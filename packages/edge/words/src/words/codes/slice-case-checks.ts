@@ -131,7 +131,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
     "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",
   own_side_found_wrong: "In a contradiction that bore on this finding, its own side was found wrong.",
   look_again: "Something this finding rests on has changed since the project concluded it.",
-  bias_debt: "This finding was not concluded under the declared bias now in force, and the case says so.",
+  bias_debt: "The case doesn't say that this finding was concluded under the declared bias now in force.",
   rests_on_another_team: "This finding rests on another team's work.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",

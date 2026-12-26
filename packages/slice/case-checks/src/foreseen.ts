@@ -11,6 +11,7 @@ import type { Found } from "./checks.ts";
 import type { Composition } from "./compose.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import type { State } from "./state.ts";
+import { orElse } from "./values.ts";
 
 type Reached = readonly Pick<MaterialPin, "material" | "behind">[];
 export const reachedBy = (now: Composition, kept: Pins | null): Reached =>
@@ -25,13 +26,15 @@ type Asked = {
   readonly signer: Actor;
 };
 export type Foreseen = {
-  /** Whether the published record was asked everything. */
+  /** Whether the published record was asked everything, which it is of a text that passes its own checks alone. */
   readonly foreseen: boolean;
   readonly refused: readonly Found[];
   /** What of the text this program can't read, or takes for another team's. */
   readonly unread: EvidencePart | null;
 };
 
+/** That something the published record would say couldn't be asked of it. */
+const UNMADE: Found = { isUnmade: true };
 /** Every document deleted as unlawful to hold that a case reaches, by the docket entry that deleted it: what it states,
  *  or what stands behind that, when what it states is named and nothing is said of what is behind. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
@@ -46,9 +49,10 @@ function unlawfulIn({ state, document, reached, statedAs }: Asked) {
 
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 export function foresee(asked: Asked, text: string | null, isNew: boolean): Foreseen {
-  const unlawful = unlawfulIn(asked);
+  const unlawful = orElse<readonly Found[]>(() => unlawfulIn(asked), [UNMADE]);
   if (text === null) return { foreseen: false, refused: unlawful, unread: null };
-  const answer = foreseeEdition(asked.state.given.publication, text, asked.signer);
+  const answer = orElse(() => foreseeEdition(asked.state.given.publication, text, asked.signer), null);
+  if (answer === null) return { foreseen: false, refused: [...unlawful, UNMADE], unread: null };
   // A document that fails its own checks is told by those, and nothing more is asked of it until they are met.
   if (!answer.ok)
     return {

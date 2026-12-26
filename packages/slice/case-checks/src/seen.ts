@@ -2,17 +2,20 @@
 // prepared it without a call of theirs, and of any other call. A thing nobody may be told of is unseen, and no more.
 
 import { useOf } from "@civicsmith/intake-file-safety";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
+import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { observationsNamed } from "@civicsmith/slice-content";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { calculationForCase } from "@civicsmith/substrate-analysis";
 import { normOf } from "@civicsmith/substrate-norms";
 import { limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type Opens, type Pins, pinsOf } from "./pins.ts";
 import { State } from "./state.ts";
+import { orElse } from "./values.ts";
 
 export const isObservation = (id: string): boolean => id.startsWith("OBS");
 /** Which projects open a document or an observation now, in the sight of a call that sees it. */
@@ -57,6 +60,35 @@ export function seesMaterial({ given }: State, ctx: CallContext, id: Id<string>)
   const use = useOf(given.safety, ctx, id, null);
   return use.ok || use.code !== "document_unknown";
 }
+/** Every account of a question that is held: its live basis, and each accepted version. */
+export function basesOf({ given }: State, ctx: CallContext, question: string): readonly BasisHeld[] | null {
+  const all: BasisHeld[] = [];
+  for (let after: string | null = null; ; ) {
+    const page = basesHeld(given.reading, ctx, question as Id<string>, after, 200);
+    if (!page.ok) return null;
+    all.push(...page.value.items);
+    if (page.value.next === null) return all;
+    after = page.value.next;
+  }
+}
+/** The digest of a version as it is held; `null` for one that isn't, or that can't be read. */
+export const versionHeld = (state: State, ctx: CallContext, question: string, version: string): Sha256Hex | null =>
+  basesOf(state, ctx, question)?.find((one) => one.version === version)?.digest ?? null;
+
+/** What the packages that fill the slots say of one act, determination or outcome; no where the slot is empty. */
+export const slotSees = (state: State, ctx: CallContext | null, project: Id<string>, cite: DraftCite): boolean => {
+  if (cite.to === "action") return state.outwardActs?.sees(ctx, project, [cite.action])[0] === true;
+  const { determinations } = state;
+  if (cite.to === "determination") return determinations?.sees(ctx, project, [cite])[0] === true;
+  return cite.to === "outcome" && determinations?.sees(ctx, project, [cite])[0] === true;
+};
+/** What a case states that the slots gave, as a draft would cite each. */
+export const givenBySlots = ({ acts, determinations, carried }: Pins): readonly DraftCite[] =>
+  [
+    ...acts.map((action) => ({ to: "action", action })),
+    ...determinations.map((determination) => ({ to: "determination", determination })),
+    ...carried.map((one) => ({ to: "outcome", carried: one })),
+  ] as unknown as readonly DraftCite[];
 /** Which findings of a prepared case a call may see, and whether anything the case rests on is out of its sight. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CasePins): ReturnType<typeof C.seenOfCase> {
@@ -78,7 +110,8 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
     !pins.calculations.every(({ calculation }) => {
       const read = calculationForCase(given.analysis, ctx, calculation);
       return read.ok || read.code !== "calculation_unknown";
-    });
+    }) ||
+    !givenBySlots(pins).every((cite) => orElse(() => slotSees(state, ctx, pins.project as Id<string>, cite), false));
   const findings = pins.findings.flatMap(({ question, role }) =>
     role !== null && seen.has(question) ? [question as C.CaseMoved["findings"][number]] : [],
   );

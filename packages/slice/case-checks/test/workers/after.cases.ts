@@ -74,6 +74,7 @@ export const Cases = casesObject({
       const { document, draft, made } = await relied(w);
       const of = kept(await made());
       const places = [{ draft, document }];
+      const twice = [...places, ...places];
       const act = { project: TIPS, places, ground: { ground: "confidential" }, reason: "It names a child." } as const;
       const none = { ...act, places: [...places, { draft, document: "INFO-2026-aaaaaaaaaaaaaaaa" }] };
       assert.equal(await w.refused("ann", C.expungeFromChecks, none), "nothing_there");
@@ -82,7 +83,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.expungeFromChecks, link), "text_malformed");
       w.here.hold = true;
       assert.equal(await w.refused("ann", C.expungeFromChecks, act), "hold_in_place");
-      const unlawful = { ...act, ground: { ground: "unlawful_to_hold" } } as const;
+      const unlawful = { ...act, places: twice, ground: { ground: "unlawful_to_hold" } } as const;
       assert.deepEqual(await w.done("ann", C.expungeFromChecks, unlawful), { expunged: 1 });
       const { expunged } = C.checksExpungedUnderHold(checking, project, null, 10);
       assert.deepEqual(
@@ -114,6 +115,10 @@ export const Cases = casesObject({
         [draft],
       );
       const of = kept(await made());
+      const isUnseen = async () => C.seenOfCase(checking, await w.as("ann"), of.pins).unseen;
+      assert.equal(await isUnseen(), false);
+      slots.hides = true;
+      assert.equal(await isUnseen(), true);
       const store = (checking as unknown as State).store(TIPS);
       const closed = () =>
         value(

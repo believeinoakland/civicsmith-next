@@ -13,7 +13,7 @@ import {
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
-import { creditOf, type EvidencePins, evidenceStill, materialOf, reachOf } from "@civicsmith/slice-case-evidence";
+import { creditOf, type EvidencePins, materialOf, reachOf } from "@civicsmith/slice-case-evidence";
 import type { Credit } from "@civicsmith/slice-case-facts";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
@@ -22,8 +22,9 @@ import { tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { calculationsStated } from "./calculations.ts";
 import { type ChainMade, chainStated } from "./chain.ts";
+import { declaredMark, declaredTies } from "./concerned.ts";
 import { contradictionsStated } from "./conflicts.ts";
-import { headsOf } from "./feeds.ts";
+import { type Heads, headsOf } from "./feeds.ts";
 import { groundsPinned } from "./grounds.ts";
 import { Making } from "./making.ts";
 import { materialsStated } from "./materials.ts";
@@ -33,9 +34,10 @@ import { type Pins, pinned } from "./pins.ts";
 import { searchedStated } from "./searched.ts";
 import { type SlotsRead, slotsStated } from "./slots.ts";
 import { isSession, State } from "./state.ts";
+import { stillOf } from "./still.ts";
 import { barStated, lensStated, peopleStated, previousStated, stakesMark, stakesStated, teamStated } from "./team.ts";
 import { timelineStated } from "./timeline.ts";
-import { accept, bytesIn, refuse } from "./values.ts";
+import { accept, bytesIn, orElse, refuse } from "./values.ts";
 import { citesOf, commentsStated, exclusionsStated, readersStated, STATEMENTS, sentencesStated } from "./words.ts";
 
 type Refused = Extract<Awaited<ReturnType<typeof C.composeCase>>, { readonly ok: false }>["code"];
@@ -65,19 +67,26 @@ export function compositionOf(composed: C.CaseComposed): Composition {
 }
 const given = ({ value, of }: Composed): C.CaseComposed => Object.defineProperty(value, MADE_OF, { value: of });
 
-export async function composeCase(
-  checking: C.Checking,
-  ctx: Parameters<typeof C.composeCase>[1],
+type Ctx = Parameters<typeof C.composeCase>[1];
+export const composeCase = (checking: C.Checking, ctx: Ctx, asked: C.CaseAsked) =>
+  composedHere(State.of(checking), ctx, asked, null);
+/** A case composed as it stands, for one act that looks at it and keeps nothing of it: where the feeds stand is not read. */
+export const composedToLook = (state: State, ctx: Ctx, asked: C.CaseAsked) =>
+  composedHere(state, ctx, asked, NOWHERE_READ);
+const NOWHERE_READ: Heads = { feeds: {} as Heads["feeds"], outward_acts: null, determinations: null, acknowledged: 0 };
+async function composedHere(
+  state: State,
+  ctx: Ctx,
   asked: C.CaseAsked,
+  read: Heads | null,
 ): Promise<Outcome<C.CaseComposed, Refused>> {
-  const state = State.of(checking);
   for (let attempt = 1; ; attempt++) {
     const refused = doorOf(state, ctx, asked);
     if (refused !== null) return refuse(refused);
-    const made = await composedOnce(state, ctx, asked, null);
+    const made = await composedOnce(state, ctx, asked, null, read);
     if (made === null) return refuse("case_too_large");
     // What each source may be shown for is asked last, in the turn that answers (rule: withheld first, consent last).
-    const still = evidenceStill(state.given.evidencing, ctx, asked.draft, made.value.evidencePins);
+    const still = stillOf(state, ctx, asked.draft, made.value.evidencePins);
     const moved = still.lapsed.some(({ why }) => why !== "withdrawal_waits");
     if (!moved || attempt === ATTEMPTS) {
       if (!moved && !still.untold) return accept(given(made));
@@ -132,7 +141,7 @@ export async function composedAgain(
     attested: null,
     at: kept.at,
   } as unknown as C.CaseAsked;
-  return (await composedOnce(state, ctx, asked, pins))?.of ?? null;
+  return (await composedOnce(state, ctx, asked, pins, pins.heads))?.of ?? null;
 }
 
 async function composedOnce(
@@ -140,6 +149,8 @@ async function composedOnce(
   ctx: Parameters<typeof C.composeCase>[1],
   asked: C.CaseAsked,
   prepared: Pins | null,
+  /** Where the feeds stood, where that is known or asked by nobody: finding it reads each from its start. */
+  read: Heads | null,
 ): Promise<Composed | null> {
   const { given } = state;
   const { draft } = asked;
@@ -160,7 +171,7 @@ async function composedOnce(
     case: draft.stands.as === "new_case" ? null : draft.stands.case,
     findings: chosen.map(({ question }) => question),
   };
-  const heads = headsOf(state, draft.project, of);
+  const heads = read ?? headsOf(state, draft.project, of);
   const reach = await reachOf(given.evidencing, ctx, {
     project: draft.project,
     draft: draft.draft,
@@ -203,7 +214,8 @@ async function composedOnce(
 
   const publisher = making.credit({ publishing: ctx.caller });
   // The ties have no part of their own among the evidence: one that can't be read is wanted with the persons.
-  const ties = await making.part("people", () => tiesStated(making, publisher));
+  const concerning = { findings: chain.pins, calculations: making.rests.calculations };
+  const ties = await making.part("people", () => tiesStated(making, publisher, declaredTies(state, ctx, concerning)));
 
   const facts: Facts = {
     method: { grading: GRADING_VERSION, checks: CHECKS_VERSION },
@@ -250,6 +262,7 @@ async function composedOnce(
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
     by: ctx.caller,
+    project: draft.project,
     draft: draft.draft,
     case: of.case,
     heads,
@@ -258,6 +271,7 @@ async function composedOnce(
     grounds: chain.pins.some(({ origins }) => origins === null) ? grounds : null,
     materials: making.materialPins(),
     ties: tiesMark(given.organisations, draft.project),
+    declared: orElse(() => declaredMark(state, ctx, concerning), null),
     stakes: stakesMark(state, draft.project),
     acts: slots.acts,
     determinations: slots.stated,

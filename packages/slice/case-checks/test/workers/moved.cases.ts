@@ -5,9 +5,11 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
+import { expungeFromQuestion } from "@civicsmith/slice-citing";
 import { tieSubjects } from "@civicsmith/slice-inquiry";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { removeRow } from "@civicsmith/slice-registers";
 import { commentOnDraft, expungeFromDraft } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
@@ -18,6 +20,7 @@ import { placed, published } from "@civicsmith/world/editions";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
+import { accepted } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
 import {
@@ -264,6 +267,34 @@ export const Cases = casesObject({
       assert.deepEqual(causes(), [["check_fails"], false, false]);
     },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "another version of its question removed for good is nothing to a case, and the version it states is gone": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, [{ document, place: paragraph(0) }]);
+    await accepted(w, question, "A claim that nobody stands on", "second");
+    const draft = await drafted(w, [question], [document]);
+    await w.pass(SECOND);
+    const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+    const of = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    let { mark } = moved(w, of);
+    const without = async (version: string) => {
+      const { seen } = await w.done("ann", readQuestion, { question });
+      const places = [{ at: "version", version }];
+      const ground = { ground: "unlawful_to_hold" };
+      await w.done("ann", expungeFromQuestion, { question, seen, places, ground, reason } as never);
+      await w.settle();
+      const look = moved(w, of, mark);
+      ({ mark } = look);
+      return [look.causes.includes("material_removed"), look.expunged];
+    };
+    assert.deepEqual(await without("second"), [false, false]);
+    assert.deepEqual(await without("first"), [true, true]);
+  },
+
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a document deleted from the edition before voids no next edition that does without it": async (state, env) => {
     const w = world(state, env);
@@ -340,9 +371,15 @@ export const Cases = casesObject({
       const { made, of, draft, question } = await prepared(w);
       const now = async (one: C.CaseComposed | C.CaseKept, who = "ann") =>
         C.judgeCaseNow(checksOf(w), await w.as(who), one, null);
+      // The case fails a check of its own, that no finding is relied on, as judging it tells.
+      const own = (await judged(w, made)).faults;
+      assert.deepEqual(
+        own.map(({ check }) => check),
+        ["no_relied_on_finding"],
+      );
       for (const one of [made, of]) {
         const { faults, moved: look } = await now(one);
-        assert.deepEqual([faults, look.causes, look.untold], [[], [], false]);
+        assert.deepEqual([faults, look.causes, look.untold], [own, [], false]);
       }
       // What may be shown of a source only whoever prepared the case can be told.
       assert.equal((await now(of, "bo")).moved.untold, true);
@@ -350,6 +387,7 @@ export const Cases = casesObject({
       await BRINGS.credit_changed(w, { draft } as Prepared);
       for (const one of [made, of])
         assert.deepEqual((await now(one)).faults.map(({ check, told }) => [check, told]).sort(), [
+          ["no_relied_on_finding", "readers"],
           ["person_without_basis", "owners"],
           ["stake_misstated", "readers"],
         ]);

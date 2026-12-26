@@ -9,7 +9,7 @@ import { draftHeld, draftNaming } from "@civicsmith/slice-case-drafts";
 import { type AsShown, CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
-import { composeCase, compositionOf, editionOf } from "./compose.ts";
+import { composedToLook, compositionOf, editionOf } from "./compose.ts";
 import { type Acknowledgeable, thingKey } from "./making.ts";
 import type { Thing } from "./standing.ts";
 import { isSession, keptUnder, nextAct, runIn, type State } from "./state.ts";
@@ -61,7 +61,7 @@ async function standsAs(
     // A draft of a new case prepared before is named for an edition already, by which who read its statement is told.
     const { draft: whole } = read.value;
     const as = editionOf(whole) ?? draftNaming(state.given.caseDrafts, whole.project, whole.draft)?.as ?? null;
-    const made = await composeCase(state as unknown as C.Checking, ctx, {
+    const made = await composedToLook(state, ctx, {
       draft: whole,
       opens,
       as,

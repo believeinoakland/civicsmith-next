@@ -28,6 +28,7 @@ import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/sli
 import { legRests } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
+import { versionHeld } from "./seen.ts";
 
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 /** A question's key in the case: its id, in the words and hyphens a key may hold. It names a folder of the file. */
@@ -197,6 +198,7 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
     pins.push({
       question: id,
       version: one.version,
+      digest: versionHeld(making.state, making.ctx, id, one.version),
       entry: chosen.get(id)?.entry ?? null,
       role: chosen.get(id)?.role ?? null,
       key: findingKey(id),

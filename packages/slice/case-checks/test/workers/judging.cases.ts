@@ -5,10 +5,12 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
 import { declareBar } from "@civicsmith/slice-project-stances";
+import { declareStake } from "@civicsmith/slice-public-read";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { acknowledgeStatement, draftFor } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
+import { declareTie } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
@@ -252,4 +254,112 @@ export const Cases = casesObject({
     for (const one of ["came_in_today", "no_timestamp_to_show"]) assert.ok(told.includes(one as never), one);
     assert.doesNotMatch(JSON.stringify([notices, faults]), /clerk at the counter/);
   },
+
+  // canon:0pq0q9 — The check covers every place a case names someone
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  "a person is found by each name the record holds of them, however it stands in the case's own words": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const long = "Maria de la Cruz y Santos Fernandez";
+    await w.done("ann", createEntity, { kind: "person", label: "Jane Doe", aliases: ["Janey", "王小明", long] });
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, [{ document, place: paragraph(0) }]);
+    const draft = await drafted(w, [question], [document]);
+    const named = async (title: string) =>
+      (await judged(w, await composed(w, draft, {}, "ann", { ...worded(question), title }))).faults.flatMap((one) =>
+        one.check === "person_without_basis" ? [one.name] : [],
+      );
+    assert.deepEqual(await named("Jane Doe's lease"), ["Jane Doe"]);
+    assert.deepEqual(await named("The lease of jane doe’s berth"), ["jane doe"]);
+    assert.deepEqual(await named("What Janey did"), ["Janey"]);
+    assert.deepEqual(await named("何と王小明が"), ["王小明"]);
+    assert.deepEqual(await named(`The lease of ${long}.`), [long]);
+    assert.deepEqual(await named("What nobody named did"), []);
+    await w.done("ann", declareStake, { says: "Jane Doe pays our rent." } as never);
+    await w.pass(SECOND);
+    assert.deepEqual(await named("The lease of the berth"), ["Jane Doe"]);
+  },
+
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  "a case discloses a tie its publisher declared to whom it concerns and never disclosed there, and one declared since voids it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
+      const declared = (capacity: string, attribution: string) =>
+        w.done("ann", declareTie, { entity, kind: "holds", capacity, note: "I keep its books.", attribution });
+      await declared("employee", "team");
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [document], { about: [{ entity }] as never });
+      const draft = await drafted(w, [question], [document]);
+      await w.pass(SECOND);
+      const made = await composed(w, draft, {}, "ann", worded(question));
+      assert.deepEqual(
+        made.document?.ties.map(({ by, signs, ties }) => [by, signs, ties]),
+        [
+          [{ level: "team" }, true, []],
+          [{ level: "team" }, false, ["Harbor Board"]],
+        ],
+      );
+      const { concerns } = await judged(w, made);
+      assert.deepEqual(concerns, [{ entity, name: "Harbor Board", declared: true }]);
+      const of = kept(made);
+      const checks = async () => [
+        codes(await judged(w, of)),
+        C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null).faults.map(({ check }) => check),
+      ];
+      const own = ["no_relied_on_finding"];
+      assert.deepEqual(await checks(), [own, own]);
+      await declared("volunteer", "name");
+      const since = [...own, "tie_undisclosed"];
+      assert.deepEqual(await checks(), [since, since]);
+      // One to be told by name is, though the publisher signs as the team.
+      const next = await composed(w, draft, {}, "ann", worded(question));
+      assert.deepEqual(
+        next.document?.ties.map(({ by, ties }) => [by, ties]),
+        [
+          [{ level: "team" }, []],
+          [{ level: "team" }, ["Harbor Board"]],
+          [{ level: "name", name: "ann" }, ["Harbor Board"]],
+        ],
+      );
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+  "what can't be stated, asked or read is a fault or a want of the case at both looks, and nothing is judged of a part left empty":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const now = async (of: C.CaseComposed | C.CaseKept) => C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
+      // Nobody has looked through the document, so the case has no text.
+      const unlooked = await composed(w, await drafted(w, [question], []), {}, "ann", worded(question));
+      const first = await judged(w, unlooked);
+      assert.deepEqual([unlooked.text, codes(first)], [null, ["no_relied_on_finding"]]);
+      const { faults: none, moved } = await now(unlooked);
+      assert.deepEqual([none, moved.untold], [first.faults, true]);
+
+      const draft = await drafted(w, [question], [document]);
+      const untitled = await composed(w, draft, {}, "ann", { ...worded(question), title: "" });
+      const { faults } = await judged(w, untitled);
+      assert.ok(faults.some(({ check }) => check === "metadata_missing"));
+      assert.deepEqual((await now(untitled)).faults, faults);
+
+      const made = await composed(w, draft, {}, "ann", worded(question));
+      const given = (checksOf(w) as unknown as State).given as unknown as Record<string, unknown>;
+      const without = async (name: string, of: C.CaseComposed | C.CaseKept) => {
+        const was = given[name];
+        given[name] = {};
+        const [then, last] = [await judged(w, of), await now(of)];
+        given[name] = was;
+        const unmade = [then.faults, last.faults].map((all) => all.flatMap((one) => (one.unmade ? [one.check] : [])));
+        return { unmade, isReady: then.ready || then.foreseen, untold: last.moved.untold };
+      };
+      const { unmade, ...rest } = await without("publication", made);
+      assert.ok(unmade.every((all) => all.includes("not_publishable")));
+      assert.deepEqual(rest, { isReady: false, untold: true });
+      assert.equal((await without("evidencing", kept(made))).untold, true);
+    },
 });

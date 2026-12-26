@@ -45,6 +45,7 @@ import type {
   ArgumentsMalformed,
   ContributeReader,
   CounselMatterReader,
+  CoverReader,
   HiddenReader,
   JoinedReader,
   NotAnOwner,
@@ -259,6 +260,7 @@ export type CaseChecksStart = {
   readonly standards: Standards;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
+  readonly cover: CoverReader;
   readonly position: PositionReader;
   readonly counselMatter: CounselMatterReader;
   readonly ownMatter: OwnMatterReader;
@@ -383,7 +385,7 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *    the order of the digests, so one of these is a fault of ours.
  *
  *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
- *  it is undetermined.
+ *  it is undetermined; and `not_publishable` has no `why`.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
@@ -406,7 +408,7 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
     } & FaultPlace)
   | ({
       readonly check: "not_publishable";
-      readonly why: EditionRefusal;
+      readonly why: EditionRefusal | null;
       readonly by: EntryRef | null;
       readonly name: null;
       readonly hour: null;
@@ -1056,7 +1058,8 @@ export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
 /** Takes the handle, the context of a member's session and what a case is composed from, and composes it, or refuses.
  *  It reads every feed's position first, then what the case reaches (`reachOf` of `slice/case-evidence`), its material
  *  (`materialOf`) and its credits (`creditOf`), and the rest from its owners, and states each part from what it was
- *  answered. It writes nothing, draws no id and asks no outside service.
+ *  answered. It writes nothing, draws no id and asks no outside service; but that the first time a project is asked of,
+ *  the secrets are drawn by which what is shown is known again (`AsShown`), which say nothing of a case or a check.
  *
  *  It is judged in that member's sight: of a finding they may not see in full it states nothing and wants
  *  `in_your_sight`. It waits for the project's stances, the chains, the copies, other teams' work, conflicts, a
@@ -1124,7 +1127,7 @@ export type CaseJudged = {
  *  `unlawfulOver` of `slice/public-docket` is asked of all that a case reaches, what it states
  *  and the archive or file behind it, and each is told once. A check that throws, or whose thing can't be read, is that
  *  check's fault or want, never passed over. Of a case composed that something wanted leaves without a document, it
- *  judges the parts that could be stated. It writes nothing and waits; `slice/case-preparation` therefore asks
+ *  judges the parts that could be stated. It writes no more than `composeCase` does, and waits; `slice/case-preparation` therefore asks
  *  `judgeCaseNow` in the turn that writes. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
@@ -1183,7 +1186,10 @@ export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | nu
  *
  *  It asks the published record as `judgeCase` does, `whatMoved`, and, last, `evidenceStill` of `slice/case-evidence`
  *  with that context: one chain of calls in one turn, answered from the record (rule: withheld first, consent last). A
- *  withdrawal is told by its check alone, and never at which document. */
+ *  withdrawal is told by its check alone, and never at which document. Of a text that fails the document's own checks,
+ *  of which the published record is asked nothing, each of those is a fault; and of a case without a text it is
+ *  `untold` that the record would take it. That whoever prepared it declared or withdrew a tie of theirs to anybody it
+ *  concerns is told here and by `judgeCase` alone (`tie_undisclosed`), since only their own session may ask. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:4v8k5m — A held check is void as soon as anything it covered changes

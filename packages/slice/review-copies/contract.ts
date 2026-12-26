@@ -295,12 +295,13 @@ export type MissingCheck = DocumentCheck | RecordCheck | "not_factual" | "not_pu
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 export type MissingToldTo = "readers" | "members" | "owners";
 
-/** One thing missing, and where, as a fault of the case document says it. */
+/** One thing missing, and where, as a fault of the case document says it. The published record's reason is `null` where
+ *  it couldn't be asked what it would refuse. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 export type Missing = Omit<CheckFault, "check"> &
   (
     | { readonly check: Exclude<MissingCheck, "not_publishable"> }
-    | { readonly check: "not_publishable"; readonly why: EditionRefusal }
+    | { readonly check: "not_publishable"; readonly why: EditionRefusal | null }
   );
 
 /** What is missing, as the caller may be told it; `more` where something else is that they may not, with no number and

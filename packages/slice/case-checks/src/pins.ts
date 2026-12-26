@@ -17,6 +17,8 @@ export type SideHeld = { readonly finding: string; readonly side: string; readon
 export type FindingPin = {
   readonly question: string;
   readonly version: string;
+  /** The digest of that version, by which it is known from a later one of its name. */
+  readonly digest: Sha256Hex | null;
   readonly entry: string | null;
   readonly role: "relied_on" | "supporting" | null;
   readonly key: string;
@@ -42,6 +44,7 @@ export type Pins = {
   readonly format: string;
   readonly checks: string;
   readonly by: string;
+  readonly project: string;
   readonly draft: string;
   readonly case: string | null;
   readonly heads: Heads;
@@ -87,7 +90,10 @@ export type Pins = {
   }[];
   /** The editions it states, that before it among them. */
   readonly editions: readonly { readonly case: string; readonly edition: number }[];
+  /** The mark of the ties disclosed to the project, and one over those that whoever prepared the case declared to anybody
+   *  it concerns, `null` where they can't be read. */
   readonly ties: string | null;
+  readonly declared: Sha256Hex | null;
   /** The stakes as their owners hold them (`stakesMark`), `null` where they can't be read. */
   readonly stakes: Sha256Hex | null;
   /** Each person named, the draft's own basis and cites digested. */

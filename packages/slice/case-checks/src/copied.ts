@@ -17,7 +17,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
-import { type DraftHere, evidenceStill } from "@civicsmith/slice-case-evidence";
+import type { DraftHere } from "@civicsmith/slice-case-evidence";
 import { contentNamed, observationsNamed } from "@civicsmith/slice-content";
 import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
@@ -25,7 +25,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { type LookId, readLook } from "@civicsmith/slice-looks";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
-import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
+import type { BasisHeld } from "@civicsmith/slice-question-reading";
 import type { Composed, CopyEvidence } from "@civicsmith/slice-review-copies";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { factOf } from "@civicsmith/substrate-money";
@@ -37,8 +37,9 @@ import { type EntryOf, readOn } from "./feeds.ts";
 import type { Making, Quoted } from "./making.ts";
 import { goneSince } from "./moved.ts";
 import { pinsOf } from "./pins.ts";
-import { isObservation, seesMaterial } from "./seen.ts";
+import { basesOf, givenBySlots, isObservation, seesMaterial, slotSees } from "./seen.ts";
 import type { State } from "./state.ts";
+import { stillOf } from "./still.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Is = (cite: DraftCite) => boolean;
@@ -115,19 +116,14 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   if (!isOpen || !quoted.every(({ from, stood }) => stood !== null && readsAs(state, from) === stood)) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
   // What the slots gave may be told of no more, with all that it rests on.
-  const given = [
-    ...pins.acts.map((action) => ({ to: "action", action })),
-    ...pins.determinations.map((determination) => ({ to: "determination", determination })),
-    ...pins.carried.map((carried) => ({ to: "outcome", carried })),
-  ] as unknown as readonly DraftCite[];
-  if (!eachOf(given, (cite) => slotSees(state, null, project, cite)).every(Boolean)) return false;
+  if (!eachOf(givenBySlots(pins), (cite) => slotSees(state, null, project, cite)).every(Boolean)) return false;
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
   let isTold = false;
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
     isTold ||= reached.has(document);
   });
   if (isTold) return false;
-  const { lapsed, untold } = evidenceStill(state.given.evidencing, null, on, evidencePins);
+  const { lapsed, untold } = stillOf(state, null, on, evidencePins);
   return lapsed.length === 0 && !untold;
 }
 
@@ -194,24 +190,22 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>, cut: Cut): Leg {
 
 // ---- what a cite names ----
 
-/** Both sides of a conflict and what an amount in them was read from, as the feed last told them; `null` for none. */
-function conflictOf(state: State, id: string): EntryOf<"conflicts"> | null {
-  let found: EntryOf<"conflicts"> | null = null;
-  readOn(state, "conflicts", "" as Id<string>, null, (entry) => {
-    if (entry.candidate === id) found = entry;
-  });
-  return found;
-}
-/** Every account of a question that is held: its live basis, and each accepted version. */
-function basesOf({ given }: State, ctx: CallContext, question: string): readonly BasisHeld[] | null {
-  const all: BasisHeld[] = [];
-  for (let after: string | null = null; ; ) {
-    const page = basesHeld(given.reading, ctx, question as Id<string>, after, 200);
-    if (!page.ok) return null;
-    all.push(...page.value.items);
-    if (page.value.next === null) return all;
-    after = page.value.next;
-  }
+type Told = EntryOf<"conflicts">;
+/** Both sides of each conflict that these cites name, and what an amount in them was read from, as the feed last told
+ *  them. The feed is read once for all, and only where one is asked for. */
+function conflictsOf(state: State, cites: readonly DraftCite[]): (id: string) => Told | null {
+  let told: Map<string, Told> | null = null;
+  return (id) => {
+    if (told === null) {
+      const named = new Set<string>(cites.flatMap((cite) => (cite.to === "contradiction" ? [cite.contradiction] : [])));
+      const found = new Map<string, Told>();
+      readOn(state, "conflicts", "" as Id<string>, null, (entry) => {
+        if (named.has(entry.candidate)) found.set(entry.candidate, entry);
+      });
+      told = found;
+    }
+    return told.get(id) ?? null;
+  };
 }
 const inLens = (
   { given }: State,
@@ -224,18 +218,11 @@ const inLens = (
     lens.inForce === true && lens.statements.some(({ set, id }) => set === statement.set && id === statement.statement)
   );
 };
-/** What the packages that fill the slots say of one act, determination or outcome; no where the slot is empty. */
-const slotSees = (state: State, ctx: CallContext | null, project: Id<string>, cite: DraftCite): boolean => {
-  if (cite.to === "action") return state.outwardActs?.sees(ctx, project, [cite.action])[0] === true;
-  const { determinations } = state;
-  if (cite.to === "determination") return determinations?.sees(ctx, project, [cite])[0] === true;
-  return cite.to === "outcome" && determinations?.sees(ctx, project, [cite])[0] === true;
-};
-
 /** Whether a member may see what each cite of a draft names. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export const seesCited = (state: State, ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) =>
-  eachOf(cites, (cite) => {
+export const seesCited = (state: State, ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => {
+  const conflictOf = conflictsOf(state, cites);
+  return eachOf(cites, (cite) => {
     const { given } = state;
     switch (cite.to) {
       case "finding":
@@ -258,7 +245,7 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
         return inLens(state, ctx, project, cite.statement);
       case "contradiction": {
         // Whoever is told of a conflict beside a side of it, one whose other side they may not see among them, may cite it.
-        const one = conflictOf(state, cite.contradiction);
+        const one = conflictOf(cite.contradiction);
         const told = one === null ? [] : tensionsOn(given.contradictions, ctx, [one.a, one.b]);
         return told.some(({ marks }) => marks.some(({ candidate }) => candidate === cite.contradiction));
       }
@@ -272,12 +259,14 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
         return true;
     }
   });
+};
 
 /** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. */
 // canon:fef1ad — The outside reviewer
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export function mayShowCited(state: State, project: Id<string>, cites: readonly DraftCite[]): readonly boolean[] {
   const { given } = state;
+  const conflictOf = conflictsOf(state, cites);
   const whole = given.whole();
   const taken = stancesTaken(given.stances, whole, project);
   const stands = new Map<string, string>(taken.ok ? taken.value : []);
@@ -396,7 +385,7 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
       case "lens":
         return inLens(state, whole, project, cite.statement);
       case "contradiction": {
-        const one = conflictOf(state, cite.contradiction);
+        const one = conflictOf(cite.contradiction);
         return one !== null && isSideShown(one.a, one.readFrom.a) && isSideShown(one.b, one.readFrom.b);
       }
       case "action":

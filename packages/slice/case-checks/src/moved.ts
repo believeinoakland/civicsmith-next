@@ -7,6 +7,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill } from "@civicsmith/slice-case-evidence";
+import { tensionsOn } from "@civicsmith/slice-contradiction";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
@@ -20,7 +21,7 @@ import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, sl
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
 import { type Pins, pinsOf } from "./pins.ts";
-import { maySeeAll } from "./seen.ts";
+import { maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
@@ -48,6 +49,8 @@ export type Look = {
   readonly mark: C.MovedMark;
   /** What the published record would refuse it for that voids nothing, and is `untold`. */
   readonly refused: readonly Found[];
+  /** Whether the published record was asked everything (`Foreseen`). */
+  readonly foreseen: boolean;
 };
 /** How far everything was dealt with: each feed's position, and each mark that the case couldn't be given as it was
  *  composed, or that couldn't be told since, as it stood then. */
@@ -125,9 +128,19 @@ const TOLD: Told = {
     else if (did === "expunged" && question === null) looking.move("finding_moved", "bar_changed");
     else if (did === "expunged" && of.opens === "public") looking.move("material_not_in_use", "material_removed");
   },
-  questions: (looking, of, { question, what }) => {
+  questions: (looking, of, { question, what, version }, state) => {
     if (!rests(of, question)) return;
     if (what === "version_expunged") {
+      // Another version than the one it states is nothing to the case. Where the name went too, whether the one it
+      // states is held yet tells which it was.
+      const isAnother = of.pins.findings.every(
+        (one) =>
+          one.question !== question ||
+          (version === null
+            ? one.digest !== null && versionHeld(state, state.given.whole(), question, one.version) === one.digest
+            : one.version !== version),
+      );
+      if (isAnother) return;
       looking.expunged = true;
       looking.moveOf("material_not_in_use", "material_removed", question);
     } else looking.moveOf("finding_moved", "finding_moved", question);
@@ -234,11 +247,11 @@ const EVIDENCE = {
   how_they_know: ["withheld_source_unexplained", "source_lapsed"],
 } as const satisfies Readonly<Record<string, readonly [Checked, C.MovedCause]>>;
 
-/** A conflict that the case states is a cause. So is a duty that isn't resolved where one of its sides is one that a
- *  finding of the case holds; of one resolved the feed doesn't say whether it is held irreconcilable, which a case
- *  states, and where a side stands elsewhere in a document that a leg cites, or in another portion of a standard, it
- *  isn't told whether it bears: both only `conflictsToDisclose` tells. */
-function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"conflicts">): void {
+/** A conflict that the case states is a cause. So is a duty that isn't resolved, or is held irreconcilable, where one of
+ *  its sides is one that a finding of the case holds; one resolved otherwise is stated in no case. Where a side stands
+ *  elsewhere in a document that a leg cites, or in another portion of a standard, it isn't told whether it bears: only
+ *  `conflictsToDisclose` tells that. */
+function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"conflicts">, state: State): void {
   const stated = pins.conflicts.filter(({ candidate }) => candidate === entry.candidate);
   for (const { finding } of stated) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
   if (stated.length > 0 || entry.weight !== "duty" || entry.stale !== null) return;
@@ -254,9 +267,21 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
       isNear ||= "rule" in of && isOfNorm(held, of.rule.norm);
     }
   }
-  if (entry.state === "resolved") looking.untold ||= bears.size > 0 || isNear;
+  if (bears.size === 0 && !isNear) return;
+  const isStated = entry.state !== "resolved" || isIrreconcilable(state, entry);
+  if (isStated === null) looking.untold = true;
+  else if (!isStated) return;
   else if (bears.size === 0) looking.untold ||= isNear;
   else for (const finding of bears) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+}
+/** Whether a conflict that is resolved is held irreconcilable, by its marks on its sides; `null` where a side has more
+ *  marks than are told. */
+function isIrreconcilable({ given }: State, { candidate, a, b }: EntryOf<"conflicts">): boolean | null {
+  const sides = tensionsOn(given.contradictions, given.whole(), [a, b]);
+  const isHeld = sides.some(({ marks }) =>
+    marks.some((one) => one.candidate === candidate && one.mark === "held_irreconcilable"),
+  );
+  return isHeld || (sides.every(({ more }) => more) ? null : false);
 }
 const isOfNorm = (side: string, norm: string): boolean => {
   const [kind, of] = JSON.parse(side) as readonly unknown[];
@@ -417,7 +442,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   const isOwner = looking.ask(() => given.owners(project)?.owners.includes(by) === true, true);
   if (!isOwner || !looking.ask(() => maySeeAll(state, by, pins), true))
     looking.move("chain_incomplete", "preparer_changed");
-  const held = draftHeld(given.caseDrafts, project, draft.draft);
+  const held = looking.ask(() => draftHeld(given.caseDrafts, project, draft.draft), null);
   if (held === null) looking.untold = true;
   else {
     const people = (held.parts.people.words ?? []).map((one) => ({ key: one.key, stood: personStood(one) }));
@@ -467,6 +492,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     expunged: looking.expunged,
     mark: asJson(mark) as C.MovedMark,
     refused: looking.refused,
+    foreseen: foreseen?.foreseen === true,
   };
 }
 /** Reads a feed on from a position; one that throws is told as untold, and is read from there again. */

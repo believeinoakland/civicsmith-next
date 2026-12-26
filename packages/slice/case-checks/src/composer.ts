@@ -8,7 +8,7 @@ import { coveredByForm, mayShowCited, restsMade, seesCited, standsStill } from "
 import { judgeCase } from "./judge.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, orElse, refuse } from "./values.ts";
 
 export const composerOf = (state: State): DraftComposer => ({
   compose: async (ctx, draft) => {
@@ -29,7 +29,8 @@ export const composerOf = (state: State): DraftComposer => ({
     const evidence = coveredByForm(making, made.value.evidence);
     return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, making) });
   },
-  stands: (rests) => standsStill(state, rests),
+  // What can't be told may not be shown.
+  stands: (rests) => orElse(() => standsStill(state, rests), false),
   sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
   mayShow: (project, cites) => mayShowCited(state, project, cites),
 });

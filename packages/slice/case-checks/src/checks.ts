@@ -9,7 +9,7 @@ import type { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
 import { type EditionRefusal, editionAsSigned, editionsOf, editionsOfFinding } from "@civicsmith/slice-publication";
-import { type GrantId, saidExpunged } from "@civicsmith/slice-review-copies";
+import { type EvidencePart, type GrantId, saidExpunged } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
 import type { Composition } from "./compose.ts";
@@ -117,6 +117,17 @@ export const saidGone = ({ given }: State, project: Id<string>, { comments, gran
     grants: grants as readonly GrantId[],
   });
 type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
+/** The parts each of the next checks goes by: nothing is judged of the case where one of them couldn't be stated, and
+ *  stands empty. */
+const TEXT_GOES_BY: Readonly<Record<keyof typeof OF_THE_TEXT, readonly EvidencePart[]>> = {
+  person_without_basis: ["people"],
+  statement_repeated: ["previous"],
+  unpublished_reference: ["findings", "chain", "materials", "calculations"],
+};
+const ofText = (check: keyof typeof OF_THE_TEXT, judging: Judging): readonly Found[] =>
+  judging.kept === null && TEXT_GOES_BY[check].some((part) => judging.now.undrawn.has(part))
+    ? []
+    : OF_THE_TEXT[check](judging);
 /** The checks that go by the case's own text and what is published, and by nothing composed, so that the last look can
  *  ask them of a case prepared before. */
 export const OF_THE_TEXT = {
@@ -236,7 +247,7 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   // canon:da63c0 — Publication names a person outside any official, professional or public role only where their documented act, tie or interest bears on a finding
   // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
   person_without_basis: (judging) => [
-    ...OF_THE_TEXT.person_without_basis(judging),
+    ...ofText("person_without_basis", judging),
     ...peopleMoved(judging.kept?.people ?? [], judging.now.pins.people, judging.document),
     ...lapsed(judging, "credit_changed"),
   ],
@@ -245,11 +256,11 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     ...judging.now.making.unaccepted.map(({ question, leg }) => ({ finding: findingKey(question), leg })),
     ...legsDiffering(judging, (leg) => ("accepted" in leg ? { ...leg.accepted, accepted: null } : null)),
   ],
-  statement_repeated: OF_THE_TEXT.statement_repeated,
+  statement_repeated: (judging) => ofText("statement_repeated", judging),
   copy_outdated: (judging) => lapsed(judging, "copy_changed"),
   home_details_unchecked: (judging) => lapsed(judging, "cover_changed"),
   home_detail_told: ({ tells }) => tells,
-  unpublished_reference: OF_THE_TEXT.unpublished_reference,
+  unpublished_reference: (judging) => ofText("unpublished_reference", judging),
   independence_misstated: (judging) => {
     const { document, now, kept } = judging;
     if (kept === null || now.undrawn.has("chain")) return [];
@@ -265,8 +276,13 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     ...legsDiffering(judging, (leg) => ("published" in leg ? leg.published : null)),
   ],
   // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
-  tie_undisclosed: ({ state, project, kept }) =>
-    kept === null || kept.ties === tiesMark(state.given.organisations, project) ? [] : [{}],
+  tie_undisclosed: ({ state, ctx, project, kept, now }) => {
+    if (kept === null) return [];
+    // Of their own ties only whoever prepared it is told.
+    const isOwn = kept.by === ctx.caller && !now.undrawn.has("people");
+    const isSame = kept.ties === tiesMark(state.given.organisations, project);
+    return isSame && (!isOwn || kept.declared === now.pins.declared) ? [] : [{}];
+  },
   standard_misstated: (judging) => legsDiffering(judging, bindingOf),
   stake_misstated: (judging) => (differs(judging, "stakes") ? [{}] : []),
   extract_misstated: ({ document, now, kept }) => {
