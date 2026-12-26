@@ -18,7 +18,7 @@ import { tellCures } from "./cures.ts";
 import { tell } from "./feed.ts";
 import { pinPublished } from "./findings.ts";
 import { type DeterminationKept, determinationKept, latestLook, supersededBy } from "./kept.ts";
-import { FEEDS, type Feed, gather, hasMore, lastKept } from "./moves.ts";
+import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
 import { mayBeKept } from "./norms.ts";
 import { noteFallen, standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
@@ -36,7 +36,7 @@ const EVERY = 24 * 60 * 60 * 1000;
 // ---- what tells that something moved ----
 
 /** The feeds of `moves.ts` by which a determination can fall. What moves under a finding of ours only stirs. */
-const BEARING: readonly Feed[] = FEEDS.filter((feed) => feed !== "questions");
+const BEARING: readonly Feed[] = WAKING.filter((feed) => feed !== "questions");
 
 /** A place in one of them, as its owner gives it. */
 type Place = string | number;
@@ -44,7 +44,10 @@ type Page = { readonly bears: boolean; readonly next: Place | null };
 /** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published, or by
  *  which a text comes to be kept inside the team, or is so no more. */
 type Hearing = { readonly name: string; readonly read: (after: Place | null, limit: number) => Page };
-const STANDS_STILL: ReadonlySet<string> = new Set(["published", "linked", "case_file", "flagged", "flag_cleared"]);
+const STANDS_STILL: ReadonlySet<string> = new Set([
+  ...["published", "linked", "case_file"],
+  ...["flagged", "flag_cleared", "publisher_said"],
+]);
 const bears = ({ happened }: { readonly happened: string }): boolean => !STANDS_STILL.has(happened);
 function hearings(state: State): readonly Hearing[] {
   const { publication, importing, held, norms } = state.given;
@@ -267,7 +270,7 @@ function wanted(state: State, now: Instant): Instant | null {
   const isWaiting =
     roundNow(state) !== null ||
     isOwed(state) ||
-    FEEDS.some((feed) => hasMore(state, feed)) ||
+    WAKING.some((feed) => hasMore(state, feed)) ||
     hearings(state).some((one) => toHear(state, one));
   return isWaiting ? now : nextWhole(state, now);
 }

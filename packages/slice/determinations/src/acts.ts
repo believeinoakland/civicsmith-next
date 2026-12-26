@@ -90,9 +90,10 @@ function settle(
   tx: Transaction,
   did: EffectOf,
   one: { readonly determination: string; readonly project: string },
+  tells = EFFECTS[did].tells as C.DeterminationsChanged["did"],
 ): void {
   if (EFFECTS[did].look) runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${one.determination}`);
-  tell(state, tx, one, EFFECTS[did].tells);
+  tell(state, tx, one, tells);
 }
 
 /** Clears the record's flag on a bundle, if it has one. The record keeps the act that looked, and not its words, which
@@ -106,7 +107,8 @@ export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, act: 
   must(recordReevaluation(record, tx, eyes.ctx, bundle, version, act), "a look at a flagged record");
 }
 
-/** Keeps an act on a record that stands: `on` is the bundle it is on, and `told` the determination the feed names. */
+/** Keeps an act on a record that stands: `on` is the bundle it is on, `told` the determination the feed names, and
+ *  `tells` what the feed says, where that isn't what `EFFECTS` has. */
 export function actOn(
   state: State,
   tx: Transaction,
@@ -115,9 +117,10 @@ export function actOn(
   on: string,
   told: string,
   texts: Texts,
+  tells?: C.DeterminationsChanged["did"],
 ): C.DeterminationActId {
   const act = keepAct(state, tx, eyes.ctx, did, eyes.project, on, texts);
-  settle(state, tx, did, { determination: told, project: eyes.project });
+  settle(state, tx, did, { determination: told, project: eyes.project }, tells);
   return act;
 }
 

@@ -6,8 +6,10 @@ import { declareNorm, type Norm, roleKinds, writeRelation } from "@civicsmith/su
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   adoptionsOf,
+  bindingTurnsOn,
   binds,
   bindsAt,
+  bindsWithout,
   declareBenchmark,
   recordAdoption,
   recordImposition,
@@ -562,4 +564,61 @@ export const Cases = casesObject({
         restsOn: [by(there, one, [by(back, two, null), by(relation, bylaw, [{ issued: true }])])],
       });
     },
+
+  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  "on what it turns whether a norm binds is told of the bodies meant alone, by each norm that leads there": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { board, code } = await chain(w);
+    const other = await entity(w);
+    const [asked, near, far] = [await code("MHS 300"), await code("MHS 301"), await code("MHS 302")];
+    await takesIn(w, near, asked);
+    await takesIn(w, far, near);
+    await takesIn(w, asked, far);
+    const doc = captured(w);
+    const its = { kind: "statute", citation: "Harbour Act s. 4", period: period(doc, "2000-01-01", "2030-12-31") };
+    const law = await norm(w, its, doc);
+    const [cites, reason] = [whole(doc), "It says so."];
+    const by = { norm: law.id, path: null };
+    const imposed = await wrote(w, recordImposition, { norm: far.id, body: board, by, cites, reason });
+    const { id: start } = await attestedEvent(w, doc, "2024-02-01");
+    const { id: vote } = await attestedEvent(w, doc, "2024-01-10", "vote");
+    const adopted = (norm: Norm, body: string) =>
+      wrote(w, recordAdoption, {
+        norm: norm.id,
+        body,
+        act: { event: vote },
+        cites,
+        from: { event: start },
+        detail: null,
+        reason,
+      });
+    const own = await adopted(near, board);
+    const elsewhere = await adopted(asked, other);
+    const turns = (...bodies: readonly string[]) =>
+      value(bindingTurnsOn(w.bindings, w.ctx.ann, asked.id, (body) => bodies.includes(body)));
+    type Ids = readonly string[];
+    const on = ({ id }: Norm, facts: Ids = [], laws: Ids = [], events: Ids = []) => ({
+      norm: id,
+      facts,
+      laws,
+      events,
+    });
+    const boards = [on(near, [own.id], [], [start, vote]), on(far, [imposed.id], [law.id])];
+    assert.deepEqual(turns(board), [on(asked), ...boards]);
+    const adoptedElsewhere = on(asked, [elsewhere.id], [], [start, vote]);
+    assert.deepEqual(turns(other), [adoptedElsewhere, on(near), on(far)]);
+    assert.deepEqual(turns(board, other), [adoptedElsewhere, ...boards]);
+
+    // By the adoption alone, by the imposition alone, and by neither.
+    const without = (...left: Ids) => {
+      const ask = { norm: asked.id, body: board, date: "2024-06-03" };
+      return value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set(left))).answer;
+    };
+    assert.deepEqual([without(), without(own.id), without(vote), without(law.id)], Array(4).fill("binds"));
+    for (const left of [[own.id, imposed.id], [vote, law.id], [near.id]]) assert.notEqual(without(...left), "binds");
+    await wrote(w, withdrawBinding, { fact: elsewhere.id, reason });
+    assert.deepEqual(turns(board, other), [on(asked), ...boards]);
+  },
 });

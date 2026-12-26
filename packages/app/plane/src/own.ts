@@ -195,6 +195,12 @@ import {
   standingActsRebuild,
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
+import {
+  SUCCESS_RECORDS_PACKAGE,
+  SUCCESS_RECORDS_READINGS,
+  type Successes,
+  successRecordsRebuild,
+} from "@civicsmith/slice-success-records";
 import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
 import {
   UNDERSTANDING_PACKAGE,
@@ -319,6 +325,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
   DETERMINATIONS_PACKAGE,
+  SUCCESS_RECORDS_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   PROJECTS_PACKAGE,
@@ -416,6 +423,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
+  SUCCESS_RECORDS_READINGS,
   PROJECT_JOURNAL_READINGS,
   PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
@@ -530,6 +538,7 @@ export const rebuildsOf = (made: {
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly determining: Determinations;
+  readonly successes: Successes;
   readonly evidencing: Evidencing;
   readonly checking: Checking;
   readonly journal: ProjectJournal;
@@ -573,6 +582,7 @@ export const rebuildsOf = (made: {
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
+  successRecordsRebuild(made.successes),
   caseEvidenceRebuild(made.evidencing),
   caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),

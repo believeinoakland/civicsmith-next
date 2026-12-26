@@ -28,7 +28,7 @@ import type {
 } from "../contract.ts";
 import { standingLine } from "./line-acts.ts";
 import { linesAt } from "./lines.ts";
-import { actsMarkOf, lastOf } from "./office-acts.ts";
+import { lastOf, readFor } from "./office-acts.ts";
 import { seededOfficeFor } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { OrgState, type OrgState as State } from "./state.ts";
@@ -146,8 +146,8 @@ export function seededOffice(organisations: Organisations, ctx: CallContext, off
 export const officeReadAs = (organisations: Organisations, office: EntityId): EntityId =>
   lastOf(OrgState.of(organisations).serve(), office);
 
-export const officeActsMark = (organisations: Organisations, office: EntityId): string =>
-  actsMarkOf(OrgState.of(organisations).serve(), office);
+export const officesReadFor = (organisations: Organisations, office: EntityId): readonly EntityId[] =>
+  readFor(OrgState.of(organisations).serve(), office);
 
 export function holderOf(
   organisations: Organisations,
