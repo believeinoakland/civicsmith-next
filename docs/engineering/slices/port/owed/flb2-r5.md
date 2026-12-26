@@ -31,7 +31,7 @@ From 2027 a time that runs over a weekday holiday is mostly told as two days. Th
 
 ## Owed by others
 
-- `found/jurisdictions`, `found/civil-time`, `found/recognisers`: three more facts whose body isn't asked: the days for minutes, the fiscal year of every body, and an office's zone and own closed days. Flaw notice `n81025sf8` (`Profile`), parts 2 to 4.
+- `found/jurisdictions`, `found/civil-time`, `found/recognisers`: three more facts whose body isn't asked: the days for minutes, the fiscal year of every body, and an office's zone and own closed days. Flaw notice `n81025sf8` (`Profile`), parts 2 to 4. By part 4, the latest day told for a body whose own closed days aren't held may be a day too early, never too late, where that body alone is closed.
 
 ## Must act
 

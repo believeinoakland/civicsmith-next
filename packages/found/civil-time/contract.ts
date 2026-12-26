@@ -349,7 +349,8 @@ export type NoteCode =
   | "receipt_rule_own"
   /** The law counts business days and doesn't say whose, and the rule's list and the office's own closed days give
    *  different days, so both are kept (`from`, `to`: the earliest day and the latest). Where the office's own closed days
-   *  aren't known, the earliest leaves out weekends alone. */
+   *  aren't known, the earliest leaves out weekends alone, and the latest passes over the rule's list alone: a day on
+   *  which only that office is closed may make it later. */
   | "business_days_open"
   /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
    *  condition holds (`when`), so it is counted from both. */
