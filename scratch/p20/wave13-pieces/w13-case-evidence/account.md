@@ -1,4 +1,4 @@
-# w13-case-evidence: both parts written, pushed at a4ae6e435
+# w13-case-evidence: both parts written, pushed at 0cdfbf774
 
 `slice/case-evidence` is whole: every item bound, nothing declared. Contract 72,909 bytes. `pnpm check` passed for slice/case-evidence, tools/world-drafts, edge/words and app/plane; biome clean; key lists and citation titles current. No pull request opened.
 

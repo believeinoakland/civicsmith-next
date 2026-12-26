@@ -1,0 +1,31 @@
+{
+ "plan": "flaws found on main (rulings 531 and 533: a flaw is mended at once, and nothing is installed while a flaw notice is open).",
+ "scratch": "/tmp/claude-0/s/095118760139/scratchpad/p19/small-p20-4",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "ph-1",
+    "wt": "/home/user/ph-1",
+    "branch": "claude/ph-1",
+    "dir": "packages/found/jurisdictions",
+    "npm": "@civicsmith/found-jurisdictions",
+    "owed": "(found/jurisdictions|substrate/datasets)`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "a telephone number joined to more digits is found again, and a workbook's sheet names are searched",
+    "mode": "flaws mended in two finished packages and the template",
+    "title": "A telephone number with a footnote's figure or a range after it is found again, and a sheet's name holds none",
+    "read": "the newest open flaw notices of found/jurisdictions (`contactFinder`) and substrate/datasets (`TableSource`), whole; `vkn739`; packages/found/jurisdictions/src/contacts.ts and the test of `contactFinder`; docs/engineering/slices/port/owed/lo-1.md and lo-2.md; for (c) /tmp/claude-0/s/095118760139/scratchpad/p18/wave10-pieces/w10-docket-inbox/left.md (its point A2) and tools/template's consumer, kernel/scheduler's contract and `gcrkad`",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. the two flaws on `contactFinder` and `TableSource` are this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is (836 is the newest pull request in it as this was written). Nothing is waited for. ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). (a) `contactFinder`: seven digits are left as no telephone number only where the whole run is a parcel's: groups of 3-4-3, 3-4-2 or 3-4-3-2 digits, all parted by one and the same sign, and what 830 left for ten digits that no North American number can be. \"555-0100.12\" (a footnote's figure), \"555-0100-0107\" (a range) and the like are found, with the whole of what may be a number. \"024-0481-012\", \"024-0481-12\" and \"024-0481-012-00\" stay. In doubt it is a number: a mark too many can be undone by the member's word, a number published can't.\n(b) substrate/datasets: the name of the sheet a table is read from is searched as a column's heading is; what is kept and shown has none, and the sheet is still found in the captured file by its own name (by its place, or whatever the design finds plainest). Look for the like in substrate/analysis' workbooks.\n(c) tools/template's consumer: its alarm fires again and again while a legal hold stands. Mend the example as the contract of kernel/scheduler and `gcrkad` have it, and look by grep whether a package on main copied the fault: mend it there if it is a few lines, otherwise raise a flaw notice on it.\n(d) Cases in the tests that are there. Of the other users of `contactFinder`, run only those whose cases hold such a run of digits (grep). \"Must act\" by package.",
+    "probes": "numbers and parcels in running text, in brackets, at the end of a sentence, in lists, with each kind of dash, on two lines, with an extension, followed by a footnote's figure or a page range; a parcel with mixed signs; ranges written short (\"555-0100/07\", \"555-0100-07\"); two sheets whose names differ only by what is left out; a table read again from its sheet; a consumer with one held row among many",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes the two flaw notices named in the notes, by their ids, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date. "
+   }
+  ]
+ ]
+}
