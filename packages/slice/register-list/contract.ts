@@ -818,11 +818,12 @@ export type FileSettled = {
 export type FileMisstated = "file_misstated";
 
 /** Where a file came from. `served`: from an address, when, and when the source says it was last changed, `null` where
- *  it does not say. The address of a document is asked of capture each time it is told, never kept here: cut back where
- *  capture cut it back, and `null` once that document was expunged. `given`: a member was given it, on the day they
- *  brought it in, and `published` is the address they say it is published at, `null` where they say none, or once that
- *  document was expunged, which is their word. Nothing is stated that is not known. */
+ *  it does not say. The address of a document is asked of capture each time it is told, never kept here, and is `null`
+ *  once that document was expunged or its address cut back as a paid result's: what is left then names no file. `given`: a member was given it, on the day they
+ *  brought it in, and `published` is the address they say it is published at, `null` where they say none, or, being
+ *  their word, once that document was expunged or the address cut back. Nothing is stated that is not known. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:170x29 — An upload requires the member's statement of where the file came from
 export type FileOrigin =
   | {

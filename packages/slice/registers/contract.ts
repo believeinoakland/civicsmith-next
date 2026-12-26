@@ -991,8 +991,9 @@ export type RowMovePosition = Branded<number, "RowMovePosition">;
  *  went from the register, came back, was looked for and not found, or is looked for no longer; it is held under
  *  another period since that of a file was corrected, where its id answers for it as before (`RowId`); it was removed
  *  here (`removeRow`, or with the last document that kept it); or the limit on its use changed, or what is said of the
- *  register itself, its name, who publishes it or its address, which is told once for the register, `row` being
- *  `null`. */
+ *  register itself, its name, who publishes it or its address; or the record came to tell otherwise from where a file
+ *  of it came (`FileOrigin`), the document it was read from having been expunged or its address cut back, which any row
+ *  read from that file states (`origin_changed`). Each of these is told once for the register, `row` being `null`. */
 export type RowMoved = {
   readonly position: RowMovePosition;
   readonly register: RegisterId;
@@ -1002,12 +1003,13 @@ export type RowMoved = {
       readonly row: RowId;
       readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "period_corrected" | "removed";
     }
-  | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" }
+  | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" | "origin_changed" }
 );
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what changed of the rows
  *  held, oldest first, one put back since included, with the position to read the next after. It is written in the
- *  commit that made the change. A reading that finds a row as it was tells nothing, nor does a file that is not the
+ *  commit that made the change, but for what the profiles changed and an address cut back, of which nobody tells this
+ *  package: `register-rows` finds those in the firing that follows. A reading that finds a row as it was tells nothing, nor does a file that is not the
  *  last to speak of it (`RowStanding`). It is for a package that holds something resting on a row, such as a case
  *  checked and held. Internal: it applies no sight, and gives no cell. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes

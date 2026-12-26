@@ -239,6 +239,13 @@ export const UNDER_HOLD = table(
 
 // ---- a register, as it is held ----
 
+/** The documents that files were read from whose address was cut back, as the feed has told it. */
+export const CUT_TOLD = table(
+  "cut_told",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY)`],
+  forAdministrators,
+);
+
 /** When what is held of a register last changed, and what was last told of it and of its limit. */
 export const HELD = table("held", (t) => [
   sql`CREATE TABLE ${t} (register TEXT PRIMARY KEY, changed TEXT, described TEXT, use_limit TEXT)`,
@@ -297,6 +304,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   REMOVED,
   EMPTIED,
   UNDER_HOLD,
+  CUT_TOLD,
   HELD,
   PROVED,
   PROVED_ALONE,

@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import type { World } from "./history.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
 import { parsed, runIn, type State, textOrNull } from "./state.ts";
-import { DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
+import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
 import { digestOf, jsonOf } from "./values.ts";
 
 // ---- the data a file holds ----
@@ -239,6 +239,19 @@ export function judgeLesser(state: State, tx: Transaction, n: number, world: Wor
       runIn(tx, sql`INSERT INTO ${LESSER} (file, than) VALUES (${n}, ${other.n})`);
 }
 
+// ---- from where a document came, as it was last told ----
+
+export const isAddressCut = (state: State, document: string): boolean =>
+  documentFacts(state.given.capturing, [document as Id<string>])[0]?.addressCut === true;
+/** Notes whether a document's address is told as cut back. */
+export const setCutTold = (tx: Transaction, document: string, isCut: boolean): void =>
+  void runIn(
+    tx,
+    isCut
+      ? sql`INSERT INTO ${CUT_TOLD} (document) VALUES (${document}) ON CONFLICT DO NOTHING`
+      : sql`DELETE FROM ${CUT_TOLD} WHERE document = ${document}`,
+  );
+
 // ---- noting a file ----
 
 /** Notes a file as it is first read, and answers its number; one held already is that one. */
@@ -255,6 +268,7 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
   const n = numberDrawn(state);
   const isBy = file.dated.dated === "member";
   const standingBy = file.standing.by === null ? null : jsonOf(file.standing);
+  if (from.document !== null && isAddressCut(state, from.document)) setCutTold(tx, from.document, true);
   runIn(
     tx,
     sql`INSERT INTO ${FILE_ALONE} (n, file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole, cut)
@@ -293,13 +307,14 @@ type Known = Pick<
 const without = (standing: C.FileStanding): C.FileStanding => ({ ...standing, words: null, passage: null });
 
 /** The one place that says what a file is and where it came from. Its address is asked of capture for a document, as it
- *  stands there now; and its own words go once that document is expunged. */
+ *  stands there now, and one cut back names no file; its own words go once that document is expunged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export function toldOf(state: State, known: Known, told: Pick<C.SourceFile, "file" | "order" | "why">): C.SourceFile {
   const { from } = known;
   const isDocument = from.arrival !== null;
   const facts = from.document === null ? null : (documentFacts(state.given.capturing, [from.document])[0] ?? null);
-  const address = isDocument ? (facts?.address ?? null) : from.address;
+  const address = isDocument ? (facts === null || facts.addressCut ? null : facts.address) : from.address;
   const isGone = isDocument && facts === null;
   const [dated, standing] = [datedNow(known), standingNow(known)];
   const page = standing.passage?.in === "document" ? standing.passage.document : null;

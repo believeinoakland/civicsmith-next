@@ -328,6 +328,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   return w;
 }
 const EVENT = { producedBy: { component: READER.name, version: "0.1.0" }, actor: "ann" as Actor };
+export const readerStore = (w: World) => w.holds(READER).store;
 /** Runs work in one transaction of the reader's own. */
 export const inOne = <T>(w: World, work: (tx: Transaction) => T): T =>
   value(transact(w.holds(READER).store, EVENT, (tx) => ({ ok: true, value: work(tx) })) as never);
@@ -532,6 +533,7 @@ export async function brought(
   w: World,
   text: string,
   limitedTo: readonly string[] | null = null,
+  where: { readonly address: string } | null = null,
 ): Promise<InformationId> {
   const bytes = bytesOf(text);
   const { upload } = await w.done("ann", beginUpload, {
@@ -539,7 +541,7 @@ export async function brought(
     bytes: bytes.length,
     name: "contributions.csv",
     mediaType: null,
-    arrival: { came: "given", from: "a clerk at the counter", where: null },
+    arrival: { came: "given", from: "a clerk at the counter", where },
     evidence: "document",
     letter: "B",
     weighing: { classification: "fact", criticality: "supporting" },

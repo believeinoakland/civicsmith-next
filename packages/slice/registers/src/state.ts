@@ -24,6 +24,7 @@
 //   what may not come in again                       `bar`, written by `src/barring.ts` alone
 //   by what a mark was made                          `known_by`: every key and set of columns the register had
 //   who keeps a file now, and what a stop left       `keeping`, written by `src/keeping.ts` alone
+//   whether a file's address was cut back           capture, at each use; `cut_told` what the feed has told of it
 //   which row an id names, or that it is removed     `src/asked.ts`
 //   what is left of a removal                        `removed`: its places that `text` still has
 //   whether what was compared still holds            `mark`

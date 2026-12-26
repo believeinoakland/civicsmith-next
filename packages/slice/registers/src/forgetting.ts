@@ -14,10 +14,10 @@ import {
 import type { FileStanding } from "@civicsmith/slice-register-list";
 import { bar, freezeAll, leaveBarring } from "./barring.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
-import { changeFile, fileAt, filesFrom } from "./files.ts";
+import { changeFile, fileAt, filesFrom, setCutTold } from "./files.ts";
 import { type Barring, jobOf, rowOf } from "./moving.ts";
-import { bump, moveKept, noteChanged, parsed, rowsIn, runIn, type State } from "./state.ts";
-import { KEPT_FILE, MEANT, PUT_BY, REMOVED, ROW, SETTLED, UNDER_HOLD } from "./tables.ts";
+import { bump, moveKept, noteChanged, parsed, rowsIn, runIn, type State, tell } from "./state.ts";
+import { FILE, KEPT_FILE, MEANT, PUT_BY, REMOVED, ROW, SETTLED, UNDER_HOLD } from "./tables.ts";
 import { keptOfRow } from "./texts.ts";
 import { jsonOf, must } from "./values.ts";
 
@@ -127,6 +127,10 @@ function forgetMeant(state: State, tx: Transaction, document: string, { ground, 
 /** A document that rows were read from: the file keeps its place, its date, its fingerprint and what it said, without
  *  the document and any words of it; and the rows that stood in it come in by no later file. */
 function forgetSource(state: State, tx: Transaction, document: string, going: Going): void {
+  const told = runIn(tx, sql`SELECT DISTINCT register FROM ${FILE} WHERE document = ${document}`);
+  // Rows looked for no more already are told of by this alone, and state the file all the same.
+  for (const { register } of told) tell(tx, String(register), null, "origin_changed", going.at);
+  setCutTold(tx, document, false);
   for (const file of filesFrom(state, document)) {
     const { dated, standing, standingBy } = file;
     const isOwn = (one: FileStanding | null): boolean => one !== null && one.passage?.in !== "document";

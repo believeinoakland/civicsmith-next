@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import { beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
-import { approveRedaction, expungeDocument, redactDocument } from "@civicsmith/intake-withholding";
+import { approveRedaction, cutPaidAddress, expungeDocument, redactDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { askHold } from "@civicsmith/kernel-store";
 import { contentOfDocument, readContent } from "@civicsmith/slice-content";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -27,7 +29,22 @@ import {
   searchRegisters,
 } from "../../contract.ts";
 import { ADA, BEN, CID, countsOf, csv, did, filesOf, NONE, rowNamed, told, written } from "./support.ts";
-import { COLUMNS, EVERY, importsOf, named, PART, type Reading, reads, registersOf, scannerOf, world } from "./world.ts";
+import {
+  brought,
+  COLUMNS,
+  captureOf,
+  EVERY,
+  importsOf,
+  inOne,
+  named,
+  PART,
+  type Reading,
+  readerStore,
+  reads,
+  registersOf,
+  scannerOf,
+  world,
+} from "./world.ts";
 
 type Order = "latest" | "largest" | "as_filed";
 const search = (
@@ -424,6 +441,52 @@ export const Cases = casesObject({
     const ada = await rowNamed(w, first, "Ada Lane");
     assert.deepEqual([written(ada.latest), ada.standing.standing], ["100.00", "not_read"]);
     assert.equal(countsOf(await reads(w, read, csv("Ada Lane,120.00,F-1"))).passedOver, 1);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "an address cut back, or gone with its document, is told of the file no more, and the feed says so once": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const address = "https://records.example.com/list?name=J+Doe";
+    const document = await brought(w, csv(ADA), null, { address });
+    const first = await reads(w, read, csv(ADA), { document, on: "2024-02-01" });
+    const ada = await rowNamed(w, first, "Ada Lane");
+    const stated = async () => {
+      const { latest } = await rowNamed(w, first, "Ada Lane");
+      const extract = value(
+        await extractOf(registersOf(w), await w.as("bo"), latest.document as never, latest.place as never),
+      );
+      return [(await filesOf(w, read))[0]?.origin, extract.source.origin].map((origin) =>
+        origin?.came === "served" ? origin.address : origin?.published,
+      );
+    };
+    assert.deepEqual(await stated(), [address, address]);
+    assert.deepEqual(told(w), []);
+    const { capturing, withholding } = captureOf(w);
+    const ctx = await w.as("ann");
+    const [arrived] = arrivalsOf(capturing, document);
+    value(
+      await askHold(readerStore(w), { form: "whole" }, (hold) => ({
+        ok: true as const,
+        value: inOne(w, (tx) =>
+          value(cutPaidAddress(withholding, tx, hold, ctx, document, arrived?.at ?? ("" as never), null)),
+        ),
+      })),
+    );
+    assert.deepEqual(await stated(), [null, null]);
+    await w.settle();
+    await w.pass(HOUR);
+    assert.deepEqual(told(w), ["origin_changed"]);
+    await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "An order." });
+    await w.settle();
+    assert.deepEqual(await stated(), [null, null]);
+    assert.deepEqual(told(w), ["origin_changed", "origin_changed", "not_read"]);
+    assert.equal((await rowNamed(w, first, "Ada Lane")).row, ada.row);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

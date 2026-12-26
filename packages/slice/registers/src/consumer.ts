@@ -4,7 +4,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import { isUnnamed, nameCopies } from "./copies.ts";
-import { hasNews, noteDescribed } from "./held.ts";
+import { hasNews, noteDescribed, noteRecut, recut } from "./held.ts";
 import { jobStep, partsLeft } from "./jobs.ts";
 import { begunSince, endKeeping, letGo } from "./keeping.ts";
 import { takeIn } from "./searched.ts";
@@ -40,6 +40,7 @@ const described = (state: State): readonly string[] =>
 const isOwed = (state: State): boolean =>
   partsLeft(state, 1).length > 0 ||
   described(state).length > 0 ||
+  recut(state).length > 0 ||
   isUnnamed(state) ||
   state.one(sql`SELECT 1 AS held FROM ${LET_GO} WHERE at <= ${state.instant()} LIMIT 1`) !== null ||
   released(state).length > 0;
@@ -56,6 +57,7 @@ export const rowsConsumer = (state: State): ConsumerSpec => ({
   async run(ctx, began) {
     let hasEnded = false;
     for (const register of described(state)) noteDescribed(state, register);
+    noteRecut(state);
     for (const { register, part } of partsLeft(state, STEPS))
       for (let step = 0; step < STEPS; step += 1) {
         if (!(await jobStep(state, ctx, register, part))) break;

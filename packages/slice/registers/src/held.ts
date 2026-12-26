@@ -4,11 +4,11 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import { describedNow, forgetStatedWords, type RegisterUse } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
-import { dateOf, type FileRow, fileAt, fileNamed, filesHeld, isPlaced } from "./files.ts";
+import { dateOf, type FileRow, fileAt, fileNamed, filesHeld, isAddressCut, isPlaced, setCutTold } from "./files.ts";
 import { noteGiven } from "./given.ts";
 import { laterOf } from "./order.ts";
 import { isHeld, runIn, State, tell, textOrNull } from "./state.ts";
-import { DATA, DESCRIBED, FOUND, HELD, PASS, PROVED, PROVED_ALONE, ROW } from "./tables.ts";
+import { CUT_TOLD, DATA, DESCRIBED, FILE, FILE_ALONE, FOUND, HELD, PASS, PROVED, PROVED_ALONE, ROW } from "./tables.ts";
 import { accept, byText, grouped, jsonOf, refuse } from "./values.ts";
 
 function newsOf(state: State, register: string) {
@@ -35,6 +35,36 @@ export function noteDescribed(state: State, register: string): void {
       tx,
       sql`INSERT INTO ${HELD} (register, described, use_limit) VALUES (${register}, ${described}, ${limit}) ON CONFLICT (register) DO UPDATE SET described = excluded.described, use_limit = excluded.use_limit`,
     );
+    return accept(true);
+  });
+}
+
+/** The documents that files were read from whose address was cut back, or stands whole again, since that was last told:
+ *  capture tells nobody of it. */
+export const recut = (state: State): readonly { readonly document: string; readonly isCut: boolean }[] =>
+  state
+    .rows(
+      sql`SELECT d.document, c.document AS told FROM (SELECT document FROM ${FILE} UNION SELECT document FROM ${FILE_ALONE}) d LEFT JOIN ${CUT_TOLD} c ON c.document = d.document WHERE d.document IS NOT NULL`,
+    )
+    .map(({ document, told }) => {
+      const isCut = isAddressCut(state, String(document));
+      return { document: String(document), isCut, isNews: isCut !== (textOrNull(told) !== null) };
+    })
+    .filter(({ isNews }) => isNews);
+/** Tells of each register that a file of it, by which something goes, says otherwise from where it came. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function noteRecut(state: State): void {
+  const news = recut(state);
+  if (news.length === 0) return;
+  state.transact(null, (tx) => {
+    const registers = new Set<string>();
+    for (const { document, isCut } of news) {
+      setCutTold(tx, document, isCut);
+      for (const row of runIn(tx, sql`SELECT DISTINCT register FROM ${FILE} WHERE document = ${document}`))
+        registers.add(String(row.register));
+    }
+    for (const register of registers) tell(tx, register, null, "origin_changed", state.instant());
     return accept(true);
   });
 }
