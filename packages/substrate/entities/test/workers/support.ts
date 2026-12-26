@@ -33,6 +33,7 @@ import {
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
+  type SessionId,
 } from "@civicsmith/kernel-ops";
 import {
   bindRecordPackage,
@@ -169,8 +170,8 @@ export const doc = (text: string) => text as DocumentId;
 
 /** The callers the test resolver knows, by what is presented. */
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
-  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
-  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: null },
+  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-ann" as SessionId },
+  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-bo" as SessionId },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };

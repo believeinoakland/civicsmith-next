@@ -1,5 +1,6 @@
 // The reverse reads: the documents that concern an entity and those that name it, each a page of the documents the
 // call may see; the entities a member's words name; and the directory of the entities held.
+import type { NotASession } from "@civicsmith/kernel-authority";
 import { canonicalJson, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
@@ -11,11 +12,13 @@ import type {
   EntityId,
   EntityUnknown,
   KindUnknown,
+  LeftOut,
   Page,
   PositionMalformed,
   Resolution,
 } from "../contract.ts";
 import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declare.ts";
+import { keptIn } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reportsOn, resolutionsOfRows } from "./resolve.ts";
@@ -48,7 +51,9 @@ function strongestPosition(position: string | null): Strongest | null {
 }
 
 /** For each document holding a resolution to the entity and seen by the call, its strongest resolution, strongest
- *  first and then by document, after the position; at most `limit`, and whether more are held. */
+ *  first and then by document, after the position; at most `limit`, and whether more are held. Given what is kept from
+ *  the call, a document is answered by the strongest that isn't, and left out where all are; `membersOnly` says that
+ *  some of a document gone through were. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 export function strongestAfter(
   state: EntitiesState,
@@ -56,15 +61,39 @@ export function strongestAfter(
   entity: EntityId,
   after: Strongest,
   limit: number,
-): { readonly documents: readonly ConcernedDocument[]; readonly more: boolean } {
+  keptOf: ReturnType<typeof keptIn> | null = null,
+): { readonly documents: readonly ConcernedDocument[]; readonly more: boolean } & LeftOut {
   const kept: Row[] = [];
+  const read = (statement: Statement) => state.rows(statement);
+  let leftOut: LeftOut = {};
+  /** The row that a document with something kept from the call is answered by, by its document. */
+  const chosen = new Map<string, Row | null>();
+  const choose = (document: DocumentId, isKept: NonNullable<ReturnType<ReturnType<typeof keptIn>>>): Row | null => {
+    const all = state.rows(
+      sql`SELECT r.*, f.body, f.unchecked FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity} AND r.document = ${document} ORDER BY r.rank DESC, r.made_at, r.ref_key`,
+    );
+    const given = resolutionsOfRows(read, all).map((one) => !isKept(one));
+    if (given.includes(false)) leftOut = { membersOnly: true };
+    return all[given.indexOf(true)] ?? null;
+  };
+  /** What a document is answered by at the row's rank, if at that rank: its strongest, unless that is kept. */
+  const answeredBy = (row: Row): Row | null => {
+    const document = text(row.document) as DocumentId;
+    if (!state.sees(ctx, document)) return null;
+    const isKept = keptOf?.(document) ?? null;
+    if (isKept === null) return row.rank === row.top ? row : null;
+    if (!chosen.has(document)) chosen.set(document, choose(document, isKept));
+    const one = chosen.get(document) ?? null;
+    return one !== null && one.rank === row.rank ? one : null;
+  };
   let cursor = after;
   for (;;) {
     const rows = state.rows(
-      sql`SELECT * FROM (SELECT r.*, f.body, f.unchecked, row_number() OVER (PARTITION BY r.document ORDER BY r.rank DESC, r.made_at, r.ref_key) AS pick FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}) WHERE pick = 1 AND (rank < ${cursor.rank} OR (rank = ${cursor.rank} AND document > ${cursor.document})) ORDER BY rank DESC, document LIMIT ${BATCH}`,
+      sql`SELECT * FROM (SELECT r.*, f.body, f.unchecked, max(r.rank) OVER (PARTITION BY r.document) AS top, row_number() OVER (PARTITION BY r.document, r.rank ORDER BY r.made_at, r.ref_key) AS pick FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}) WHERE pick = 1 AND (rank = top OR ${keptOf === null ? 0 : 1}) AND (rank < ${cursor.rank} OR (rank = ${cursor.rank} AND document > ${cursor.document})) ORDER BY rank DESC, document LIMIT ${BATCH}`,
     );
     for (const row of rows) {
-      if (state.sees(ctx, text(row.document) as DocumentId)) kept.push(row);
+      const one = answeredBy(row);
+      if (one !== null) kept.push(one);
       if (kept.length > limit) break;
     }
     const last = rows[rows.length - 1];
@@ -72,9 +101,8 @@ export function strongestAfter(
     cursor = { rank: Number(last.rank), document: text(last.document) };
   }
   const page = kept.slice(0, limit);
-  if (page.length === 0) return { documents: [], more: false };
+  if (page.length === 0) return { documents: [], more: false, ...leftOut };
   const documents = page.map((row) => text(row.document));
-  const read = (statement: Statement) => state.rows(statement);
   const reports = reportsOn(read, documents);
   const since = namedSince(read, reports, entity, documents);
   const resolutions = resolutionsOfRows(read, page, reports);
@@ -84,6 +112,7 @@ export function strongestAfter(
       return { document, strongest, since: since.get(document) ?? strongest.at };
     }),
     more: kept.length > limit,
+    ...leftOut,
   };
 }
 
@@ -130,13 +159,14 @@ export function mentionsIn(
   return { mentions, more: rows.length > limit };
 }
 
-/** A page of the documents that concern the entity, strongest first. */
+/** A page of the documents that concern the entity, strongest first, by no reference that is kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 export async function concernsRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<ConcernedDocument>, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
+): Answer<Page<ConcernedDocument> & LeftOut, ArgumentsMalformed | EntityUnknown | PositionMalformed | NotASession> {
   const args = parsePage(given);
   if (!args.ok) return args;
   if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
@@ -144,10 +174,18 @@ export async function concernsRun(
   if (entity === null) return refuse("entity_unknown");
   const after = strongestPosition(args.value.after);
   if (after === null) return refuse("position_malformed");
-  const { documents, more } = strongestAfter(state, ctx, entity, after, args.value.limit);
+  const { documents, more, ...leftOut } = strongestAfter(
+    state,
+    ctx,
+    entity,
+    after,
+    args.value.limit,
+    keptIn(state, ctx),
+  );
+  if (documents.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
   const last = documents[documents.length - 1];
   const next = more && last !== undefined ? `c:${rankOfGrade(last.strongest.grade.letter)}:${last.document}` : null;
-  return accept({ items: documents, next });
+  return accept({ items: documents, next, ...leftOut });
 }
 
 const rankOfGrade = (letter: "A" | "B" | "C" | "D" | null): number =>

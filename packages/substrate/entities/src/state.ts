@@ -1,6 +1,6 @@
 // Entities' state, which its handle is: the store handle, the readers the composition root gives, the clock, the names
-// `kernel/dimension` gave its kinds, and its one slot, the judge of what is cited. It holds nothing read from storage,
-// so nothing outlives a request.
+// `kernel/dimension` gave its kinds, and its two slots, the judge of what is cited and the reader of what is kept inside
+// the team. It holds nothing read from storage, so nothing outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -19,6 +19,7 @@ import type {
   DocumentSight,
   DocumentUse,
   JurisdictionReader,
+  KeptReader,
   PassageJudge,
   RelationKind,
   Unchecked,
@@ -38,6 +39,7 @@ export class EntitiesState {
   readonly #clock: Clock;
   kinds: KindNames | null = null;
   judge: { readonly passage: PassageJudge; readonly inUse: DocumentUse } | null = null;
+  kept: KeptReader | null = null;
 
   constructor(store: PackageStore, jurisdiction: JurisdictionReader, documents: DocumentSight, clock: Clock) {
     this.store = store;

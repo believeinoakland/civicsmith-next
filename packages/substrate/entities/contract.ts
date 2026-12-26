@@ -4,11 +4,21 @@
 // rows in the meaning scope, under no project; it is not a dimension, but registers its relationship kinds with
 // `kernel/dimension` so the one exploration walks them. What a document says reaches it pushed down by the slice that
 // reads the document; it reads no slice.
+//
+// Rule: what is kept inside the team. A reference and the text that matched are their document's own words. Where a
+// reference stands in a text kept inside the team, or touches one, an op here gives it, with its resolution, to nobody
+// but a member, signed in or away, and the scheduler's own call: `keptFrom` of `intake/text`, by the slot
+// `registerKeptReader`, says which. One that a later reading no longer gives is kept so wherever anything of its document
+// is, since nothing tells where it would stand now. What is left out is said by `membersOnly` (`LeftOut`), naming
+// nothing; where that leaves nothing, the op refuses as `not_a_session`. A read through the handle leaves out nothing for
+// this, since grades are worked out by it: whoever answers a call with words it gave asks `keptFrom` first.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
-import type { BoundLevel, BoundUnchecked, ExtentBounds, Passage } from "@civicsmith/found-passages";
+import type { BoundLevel, BoundUnchecked, Extent, ExtentBounds, Passage } from "@civicsmith/found-passages";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -72,6 +82,7 @@ import {
   resolutionsChangedAfter as resolutionsChangedAfterImpl,
   strongestByDocument as strongestByDocumentImpl,
 } from "./src/handle-reads.ts";
+import { registerKeptReader as registerKeptReaderImpl } from "./src/kept.ts";
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { referencesIn as referencesInImpl } from "./src/resolve.ts";
 import { entitiesResting as entitiesRestingImpl } from "./src/resting.ts";
@@ -221,6 +232,24 @@ export const registerPassageJudge: (
   judge: PassageJudge,
   inUse: DocumentUse,
 ) => Outcome<true, PassageJudgeRegistered> = registerPassageJudgeImpl;
+
+// ---- a text kept inside the team ----
+
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
+/** Takes the handle and the reader of what is kept inside the team, and registers it, once at startup. There is one, and
+ *  a second is a defect and throws. Until it is registered every reference counts as kept (rule: what is kept inside the
+ *  team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptReader: (entities: Entities, kept: KeptReader) => void = registerKeptReaderImpl;
+
+/** On an answer: `membersOnly` is present exactly where references were left out of it that are kept from the call (rule:
+ *  what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type LeftOut = { readonly membersOnly?: true };
 
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";
@@ -628,11 +657,14 @@ export const entityByIdentifier: Op<
   "look"
 > = entityByIdentifierImpl;
 
-/** Takes a document, and answers every resolution and unresolved reference held for it. */
+/** Takes a document, and answers every resolution and unresolved reference held for it. Those kept from the call are left
+ *  out, and each one given then says so of the others by `membersOnly`; where that leaves none, it is refused as
+ *  `not_a_session` (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const resolutionsFor: Op<
   { readonly document: string },
-  readonly (Resolution | Unresolved)[],
-  ArgumentsMalformed | DocumentUnknown,
+  readonly ((Resolution | Unresolved) & LeftOut)[],
+  ArgumentsMalformed | DocumentUnknown | NotASession,
   "look"
 > = resolutionsForImpl;
 
@@ -646,12 +678,16 @@ export type ConcernedDocument = {
 };
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
- *  holding a reference resolved to it, each with its strongest resolution, strongest first. */
+ *  holding a reference resolved to it, each with its strongest resolution, strongest first. A document with references
+ *  kept from the call is answered by the strongest of the others, and is left out where there is none; `membersOnly` says
+ *  of a page that some were kept in the documents it was read through, and where nothing is left it is refused as
+ *  `not_a_session` (rule: what is kept inside the team). */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<ConcernedDocument>,
-  ArgumentsMalformed | EntityUnknown | PositionMalformed,
+  Page<ConcernedDocument> & LeftOut,
+  ArgumentsMalformed | EntityUnknown | PositionMalformed | NotASession,
   "look"
 > = concernsImpl;
 
@@ -816,7 +852,9 @@ export const entitiesListed: (
 
 /** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution
  *  to it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether
- *  more were held: the ends a connection through the entity is graded by. */
+ *  more were held: the ends a connection through the entity is graded by. What is kept inside the team is among them
+ *  whatever the call: whoever answers the call with any of the words asks `keptFrom` of `intake/text` (rule: what is kept
+ *  inside the team). */
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
 export const strongestByDocument: (
   entities: Entities,
@@ -833,7 +871,8 @@ export const strongestByDocument: (
  *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are
  *  held. One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give
  *  now are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
- *  document. */
+ *  document. What is kept inside the team is among them whatever the call: whoever answers the call with any of the words
+ *  asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
 export const mentionsOf: (
   entities: Entities,
@@ -847,7 +886,8 @@ export const mentionsOf: (
 
 /** Takes the handle, the call's context, a document, an entity and a reference as a resolution holds it, and answers
  *  that reference's strongest resolution to the entity as it stands now, or `null` where none is held or the call may
- *  not see the document. */
+ *  not see the document. One kept inside the team is answered whatever the call: whoever answers the call with its words
+ *  asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 export const mentionAt: (
   entities: Entities,
   ctx: CallContext,
@@ -857,7 +897,9 @@ export const mentionAt: (
 ) => Resolution | null = mentionAtImpl;
 
 /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for
- *  it, as `resolutionsFor` does; none where the call may not see the document. */
+ *  it, as `resolutionsFor` answers a member; none where the call may not see the document. What is kept inside the team
+ *  is among them whatever the call: whoever answers the call with any of the words asks `keptFrom` of `intake/text` (rule:
+ *  what is kept inside the team). */
 export const referencesIn: (
   entities: Entities,
   ctx: CallContext,

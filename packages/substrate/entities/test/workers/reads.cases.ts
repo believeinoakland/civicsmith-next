@@ -21,8 +21,13 @@ import {
   entitiesListed,
   entityDirectory,
   entityOf,
+  type KeptReader,
   labelsOf,
+  markReferencesStale,
   namingDocuments,
+  referencesIn,
+  registerKeptReader,
+  resolutionsFor,
   resolve,
   subjectsNamed,
   testify,
@@ -100,6 +105,80 @@ export const Cases = casesObject({
         value(await act(w, concerns, { entity: fund, after: null, limit: 500 }, w.ctx.bo)).items.map((c) => c.document),
         [doc(1), doc(3), doc(4)],
         "a document the call may not see is left out",
+      );
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a reference in a text kept inside the team is given to no caller but a member, who alone reads any until the slot is filled":
+    async (s) => {
+      const w = await world(s);
+      const fund = await entity(w, "fund", "Sewer Fund", ["fund:2310"]);
+      value(await act(w, addIdentifier, { entity: fund, space: "fund", value: "2310", valid: null, basis: null }));
+      const KEPT_PAGE = 3;
+      const strong = (document: string) => ref(document, "fund:2310", "2310", null, KEPT_PAGE);
+      const read = async (document: string, references: readonly ReturnType<typeof ref>[]) =>
+        value(await act(w, resolve, { document, references }));
+      await read(doc(1), [strong(doc(1)), ref(doc(1), "Sewer Fund"), ref(doc(1), "Nobody")]);
+      await read(doc(2), [strong(doc(2))]);
+      await read(doc(3), [ref(doc(3), "Sewer Fund")]);
+      await read(doc(4), [ref(doc(4), "Sewer Fund")]);
+      // What stood on an open page in an earlier reading may stand in the kept text by the current one.
+      value(await act(w, markReferencesStale, { document: doc(4), references: [ref(doc(4), "Sewer Fund")] }));
+      const { ann, assistant } = w.ctx;
+      const named = async (document: string, ctx = assistant) =>
+        value(await act(w, resolutionsFor, { document }, ctx)).map((one) => [one.reference.text, one.membersOnly]);
+      const concerned = (ctx = assistant, after: string | null = null) =>
+        act(w, concerns, { entity: fund, after, limit: 1 }, ctx);
+      const whole = [value(await concerned(ann)), await named(doc(1), ann)];
+      assert.deepEqual(whole[1], [
+        ["fund:2310", undefined],
+        ["Sewer Fund", undefined],
+        ["Nobody", undefined],
+      ]);
+
+      refusedWith(await concerned(), "not_a_session");
+      refusedWith(await act(w, resolutionsFor, { document: doc(3) }, assistant), "not_a_session");
+      assert.deepEqual(await named(doc(5)), [], "where nothing is held nothing is left out");
+
+      const kept: KeptReader = (ctx) => (document) =>
+        ctx.class === "assistant" && document !== doc(3)
+          ? (place) => place.kind === "pdf-page" && place.page === KEPT_PAGE
+          : null;
+      registerKeptReader(w.entities, kept);
+      assert.throws(() => registerKeptReader(w.entities, kept), TypeError);
+      assert.deepEqual(await named(doc(1)), [
+        ["Sewer Fund", true],
+        ["Nobody", true],
+      ]);
+      for (const document of [doc(2), doc(4)])
+        refusedWith(await act(w, resolutionsFor, { document }, assistant), "not_a_session", undefined, document);
+      assert.deepEqual(await named(doc(3)), [["Sewer Fund", undefined]]);
+      const told = [];
+      for (
+        let after: string | null = null, page = value(await concerned());
+        ;
+        page = value(await concerned(assistant, after))
+      ) {
+        told.push(...page.items.map((one) => [one.document, one.strongest.grade.letter, one.strongest.matched]));
+        assert.equal(page.membersOnly, true);
+        after = page.next;
+        if (after === null) break;
+      }
+      assert.deepEqual(told, [
+        [doc(1), "C", "Sewer Fund"],
+        [doc(3), "C", "Sewer Fund"],
+      ]);
+      assert.deepEqual([value(await concerned(ann)), await named(doc(1), ann)], whole, "a member reads what they did");
+      assert.equal(referencesIn(w.entities, assistant, doc(1) as never).length, 3, "a package is given them all");
+      // A document that the call may not see tells nothing of what is kept in it.
+      w.documents.delete(doc(1));
+      w.documents.delete(doc(2));
+      w.documents.delete(doc(4));
+      const open = value(await concerned());
+      assert.deepEqual(
+        [open.items.map((one) => one.document), open.next, open.membersOnly],
+        [[doc(3)], null, undefined],
       );
     },
 
