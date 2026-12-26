@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import {
@@ -93,6 +95,7 @@ import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
   type ReadingChanged,
   type ReadingId,
+  registerKeptTexts,
   registerReadingListener,
   registerTextIndex,
   startText,
@@ -164,6 +167,8 @@ export type World = Awaited<ReturnType<typeof world>>;
 export type Options = {
   /** Whether no index and no listener is registered. */
   readonly bare?: true;
+  /** The projects that every member here has joined. */
+  readonly projects?: readonly Id<"PROJ">[];
 };
 /** What the index holds of one document, as it was told. */
 type Indexed = { current: ReadingId | null; readonly units: Map<number, { reading: ReadingId; unit: UnitIndexed }> };
@@ -203,7 +208,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ops,
       (caller): Outcome<Sight, string> => ({
         ok: true,
-        value: { projects: caller.actsFor === null ? "all" : [], skeleton: [], administers: false },
+        value: {
+          projects: caller.actsFor === null ? "all" : (options.projects ?? []),
+          skeleton: [],
+          administers: false,
+        },
       }),
     ),
   );
@@ -309,9 +318,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     linksTo,
     contribute,
     activeMember,
-    joined: () => false,
+    joined: (project) => options.projects?.some((one) => one === project) ?? false,
     owners: () => null,
-    everyProject: () => [],
+    everyProject: () => options.projects ?? [],
     systemOf: () => null,
     systemKnown: () => true,
     demandKnown: () => true,
@@ -408,8 +417,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const here = {
     /** Has the listener throw, as one that can't mark what rests on a reading. */
     listenerThrows: false,
+    /** The documents that hold a text kept inside the team, each with the test of where. */
+    kept: new Map<string, (place: Extent) => boolean>(),
   };
   if (!options.bare) {
+    registerKeptTexts(text, () => (document) => here.kept.get(document) ?? null);
     value(
       registerTextIndex(text, {
         take: (_, document, reading, units) => {
@@ -484,8 +496,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
   }
   /** A file brought in and scanned, so in use. */
-  async function brought(words: string, who: CallerName = "ann"): Promise<Id<string>> {
-    const bytes = new TextEncoder().encode(words);
+  async function brought(
+    given: string | Uint8Array,
+    who: CallerName = "ann",
+    limitedTo: readonly Id<string>[] | null = null,
+  ): Promise<Id<string>> {
+    const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
     const { upload } = await done(who, beginUpload, {
       sha256: sha256(bytes),
       bytes: bytes.length,
@@ -496,12 +512,28 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       letter: "B",
       weighing: { classification: "fact", criticality: "supporting" },
       purpose: { question: null, project: null },
-      limitedTo: null,
+      limitedTo,
     });
     await done(who, putUploadPart, { upload, index: 0, bytes });
     const { document } = await done(who, finishUpload, { upload });
     await settle();
     return document;
+  }
+  /** Expunges a document through the door, which alone asks for the member's password. */
+  async function expunged(document: Id<string>): Promise<void> {
+    const removal = { document, ground: { ground: "court_order", order: "24-117" }, reason: "the court ordered it" };
+    value(
+      await serve(ops, {
+        op: expungeDocument.description.name,
+        args: removal,
+        dryRun: undefined,
+        target: undefined,
+        credential: "ann",
+        browser: "Mozilla/5.0 (ann)",
+        password: "a member's own",
+        source: "192.0.2.1",
+      }),
+    );
   }
   /** Lets time pass, running what falls due on the way. */
   async function pass(milliseconds: number): Promise<void> {
@@ -544,6 +576,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     done,
     settle,
     brought,
+    expunged,
     alter,
     mend,
     pass,

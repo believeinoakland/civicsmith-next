@@ -216,27 +216,54 @@ export const Cases = casesObject({
 
   // canon:86wenk — An AI credential sees no more than the one it acts for
   // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
-  "the assistant sees what its run may, at most fifty hits at once, and nothing as watched": async (state, env) => {
-    const w = await world(state, env);
-    const tip = await w.note({ title: "Tip", body: "a pier note", project: TIPS });
-    const due = await w.note({ title: "Due", body: "a pier note", project: DUES });
-    w.slots.watched.set(tip, "ann");
-    const answer = await searched(w, "pier", {}, "run", null, 500);
-    assert.equal(answer.limit, 50);
-    assert.deepEqual(sorted(...idsOf(await searched(w, "pier"), "team")), sorted(tip, due));
-    const only = { only: { only: "watched" } } as const;
-    assert.deepEqual(idsOf(await searched(w, "pier", only, "run"), "team"), []);
-    assert.deepEqual(idsOf(await searched(w, "pier", only), "team"), [tip]);
-    const listed = await w.done("run", browse, {
-      kinds: ["jot"],
-      within: WHOLE,
-      only: null,
-      order: null,
-      after: null,
-      limit: 10,
-    });
-    assert.ok(listed.items.every(({ marks }) => marks?.watched === false));
-  },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "the assistant sees what its run may, at most fifty hits at once, nothing as watched, and no text kept inside the team":
+    async (state, env) => {
+      const w = await world(state, env);
+      const tip = await w.note({ title: "Tip", body: "a pier note", project: TIPS });
+      const due = await w.note({ title: "Due", body: "a pier note", project: DUES });
+      w.slots.watched.set(tip, "ann");
+      const answer = await searched(w, "pier", {}, "run", null, 500);
+      assert.equal(answer.limit, 50);
+      assert.deepEqual(sorted(...idsOf(await searched(w, "pier"), "team")), sorted(tip, due));
+      const only = { only: { only: "watched" } } as const;
+      assert.deepEqual(idsOf(await searched(w, "pier", only, "run"), "team"), []);
+      assert.deepEqual(idsOf(await searched(w, "pier", only), "team"), [tip]);
+      const listed = await w.done("run", browse, {
+        kinds: ["jot"],
+        within: WHOLE,
+        only: null,
+        order: null,
+        after: null,
+        limit: 10,
+      });
+      assert.ok(listed.items.every(({ marks }) => marks?.watched === false));
+
+      const code = await w.read("A berth pays $40 a day.\n\nThis page is of the harbour code.\n", { name: "code.txt" });
+      w.keptIn.set(code, (place) => place.kind !== "doc-para" || place.para === 0);
+      const berth = async (who: CallerName, query = "berth") => {
+        const found = await searched(w, query, { lanes: ["passages"], join: "all" }, who);
+        const [counted] = (await w.done(who, countMatches, { ask: asked(query, { lanes: ["passages"], join: "all" }) }))
+          .lanes;
+        const n = counted?.searched === true ? counted.n : null;
+        return [idsOf(found, "passages"), n, found.tally?.membersOnly] as const;
+      };
+      assert.deepEqual(await berth("run"), [[], 0, 1]);
+      assert.deepEqual(await berth("run", "harbour"), [[code], 1, 1]);
+      assert.deepEqual(await berth("ann"), [[code], 1, undefined]);
+      const amounts = async (who: CallerName) => {
+        const within = { in: "documents", documents: [code] } as const;
+        const found = await w.done(who, findInThis, {
+          ask: { within, kinds: ["money"], term: null },
+          after: null,
+          limit: 9,
+        });
+        return [found.matches.map(({ words }) => words), found.kinds[0]?.cameOut, found.notRead] as const;
+      };
+      const notRead = [{ document: code, kinds: ["money"], why: "part", membersOnly: true }];
+      assert.deepEqual(await amounts("run"), [[], "none_so_far", notRead]);
+      assert.deepEqual(await amounts("ann"), [["$40"], "found", []]);
+    },
 
   // canon:xrdpye — A member's standing question that runs without a member's act only reads
   // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run

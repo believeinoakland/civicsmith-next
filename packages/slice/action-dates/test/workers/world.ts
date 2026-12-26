@@ -1,5 +1,6 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the packages
 // of actions over it, and this one.
+import assert from "node:assert/strict";
 import type { CustodyReader } from "@civicsmith/kernel-authority";
 import {
   ACTION_ITEMS,
@@ -36,6 +37,7 @@ import {
 } from "@civicsmith/slice-litigation-holds";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
+import { seedOffices } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { biasOf } from "@civicsmith/world/slice-bias";
@@ -215,6 +217,12 @@ export const states = (office: string, given: Partial<ActionAsked> = {}): Action
   ...{ follows: null, forStep: null },
   ...given,
 });
+/** Has the offices of the place's profile made, and answers each by its role and body. */
+export async function officesMade(w: World): Promise<(named: string) => string> {
+  const { created } = await w.done("ann", seedOffices, {});
+  return (named) =>
+    created.find(({ rule }) => rule.entry === `counterparties/${named}`)?.office ?? assert.fail(`no ${named}`);
+}
 /** Has a member start an action, under laws where a test gives some. */
 export async function opened(
   w: World,

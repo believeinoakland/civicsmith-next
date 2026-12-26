@@ -19,6 +19,12 @@
 // A call made for a member who is away reads here as that member would, and keeps nothing: every act is an op, which
 // such a call does not reach, and the one function that keeps something for its caller, `interpretCited`, throws for
 // it.
+//
+// Rule: what is kept inside the team. The words of a document that lie in a text kept inside the team are given to no
+// caller but a member, signed in or away, and the scheduler's own call, which answers nobody: `keptFrom` of `intake/text`
+// says which. An item that refers to this rule leaves out what holds such words, by the place of the words it would give,
+// and says so by `membersOnly`; where that leaves nothing it refuses as `not_a_session`.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { CivilPeriod } from "@civicsmith/found-civil-time";
@@ -432,7 +438,10 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
  *  and so it does while pages of it are read again, from the first of their words until that reading ends.
  *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
  *  such a picture changes nothing here, `ofPart` says nothing of one, and what its words name is found by a search and
- *  read at the picture's place. Admitted to a member's session and to the assistant. */
+ *  read at the picture's place. The facts of the document whole, which have no place, are kept wherever any of its text
+ *  is; so is each thing found, since its places are where its number stands and not where its reader took all that is
+ *  said of it, but for an item of an agenda, which is kept where any of the text is from the number before it to its own
+ *  (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:wwq7da — Reading
 // canon:2dec2a — A reading is a form content takes, not what content is
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
@@ -446,14 +455,16 @@ export const contentOf: Op<
     readonly factsMachineRead: boolean;
     readonly why: ContentUnread | null;
     readonly ofPart: boolean;
+    readonly membersOnly?: true;
   },
-  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed | NotASession,
   "look"
 > = contentOfImpl;
 
 /** Takes the handle, the call's context, a document, a position (or `null`) and a limit, and returns what `contentOf`
  *  answers, or refuses as it does: for a package that reads on a member's behalf where no op is reached, as while they
- *  are away. */
+ *  are away. What is kept from the call is left out as there, and `membersOnly` says so; where that leaves nothing it
+ *  isn't refused, and there are no items (rule: what is kept inside the team). */
 // canon:wwq7da — Reading
 export const contentRead: (
   interpreting: Interpreting,
@@ -466,6 +477,7 @@ export const contentRead: (
     readonly factsMachineRead: boolean;
     readonly why: ContentUnread | null;
     readonly ofPart: boolean;
+    readonly membersOnly?: true;
   },
   DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed
 > = contentReadImpl;
@@ -504,10 +516,13 @@ export type DocumentNaming = {
  *  read again, or name it by what `Named` leaves out, or only in the words of a picture beside its text, which a search
  *  finds and this does not (`contentOf`). An answer may hold few or none and still give a place to read on after, where
  *  the search stopped short among what the call may see; what it may not see never makes it stop short. Nothing more
- *  may follow. Admitted to a member's session and to the assistant. */
+ *  may follow. A name whose words are kept inside the team (`keptFrom` of `intake/text`) is none to a caller that is no
+ *  member, and no answer says so, since that would tell that the name stands there. Admitted to a member's session and
+ *  to the assistant. */
 // canon:9h9mg8 — From readings to entities
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:m3nb22 — A count is a disclosure
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const documentsNaming: Op<
   {
     readonly names: { readonly key: string } | { readonly label: string };
@@ -792,14 +807,15 @@ export type CellShown = {
  *  holds more than an answer does is given whole and alone, and a narrower range of it is asked for as a part. The cells are read from the
  *  captured file each time and never stored, and no row is taken for a header. Of a sheet or a delimited file larger than
  *  `limit.table.bytes` none can be read, nor of a delimited file of more cells than `limit.table.cells`, whatever range is
- *  asked for (`cells_unreadable`, and `over-limit` for the part), though its text is read whole. Admitted to a member's session and to
- *  the assistant. */
+ *  asked for (`cells_unreadable`, and `over-limit` for the part), though its text is read whole. A cell is judged by its
+ *  own place (rule: what is kept inside the team), and `membersOnly` said wherever the part asked for touches a text kept
+ *  so, empty cells of it too. Admitted to a member's session and to the assistant. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:b29evm — In a CSV, row 1 is row 1, and a header is a reading, never assumed
 // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
 export const cellsIn: Op<
   { readonly document: string; readonly part: JsonValue; readonly fromRow: number | null },
-  { readonly cells: readonly CellShown[]; readonly nextRow: number | null },
+  { readonly cells: readonly CellShown[]; readonly nextRow: number | null; readonly membersOnly?: true },
   | ArgumentsMalformed
   | DocumentUnknown
   | DocumentNotInUse
@@ -808,7 +824,8 @@ export const cellsIn: Op<
   | PartNotInterpreted
   | NotCells
   | CellsUnreadable
-  | FilesUnavailable,
+  | FilesUnavailable
+  | NotASession,
   "look"
 > = cellsInImpl;
 
@@ -1021,7 +1038,10 @@ export type NameGrade = "B" | "C";
  *  new id: until a member takes it up nothing counts it, searches it or resolves what it names. It is labeled a
  *  machine's where the call is the assistant's, whatever it says of itself, and never otherwise. Its chain is the
  *  document's with the machine's step after it, whose cap is never above the document's. It answers what each name
- *  earns, none for the other contents. Admitted to a member's session and to the assistant. */
+ *  earns, none for the other contents. Of words kept inside the team it takes from a caller that is no member only what
+ *  a member's request asked for (`ReadingWork`): that sort of thing, all of it within the part named, until somebody took
+ *  up an answer to it; and else refuses as `not_a_session`, since whether some words stand there
+ *  would tell what does (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:0z3x76 — What the assistant may propose in extraction
@@ -1037,7 +1057,8 @@ export const proposeReading: Op<
   | PlaceRefused
   | ContentRefused
   | ProgramMisstated
-  | PurposeUnknown,
+  | PurposeUnknown
+  | NotASession,
   "propose"
 > = proposeReadingImpl;
 
@@ -1055,13 +1076,14 @@ export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
 
 /** Takes a request and a document, each `null` for any, a position and a limit, and answers the proposals not yet
  *  decided whose document the call may see and use, newest first. Parts proposed for a question or project are left
- *  out, unsaid, for a call that does not see all they are for. Admitted to a member's session and to the assistant. */
+ *  out, unsaid, for a call that does not see all they are for. What the call's own run proposed is given to it, wherever it
+ *  stands (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const openReadingProposals: Op<
   OpenProposalsAsked & { readonly document: string | null },
-  AcquisitionPage<ReadingProposed>,
-  ArgumentsMalformed | DocumentUnknown | PositionMalformed,
+  AcquisitionPage<ReadingProposed> & { readonly membersOnly?: true },
+  ArgumentsMalformed | DocumentUnknown | PositionMalformed | NotASession,
   "look"
 > = openReadingProposalsImpl;
 
@@ -1219,12 +1241,13 @@ export const withdrawStated: Op<
 > = withdrawStatedImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the readings members stated of it, newest first,
- *  those withdrawn included. Admitted to a member's session and to the assistant. */
+ *  those withdrawn included. One is kept where any place it names is, and, of a document with a text kept so, where its
+ *  words stand no more (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
 export const statedReadings: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
-  AcquisitionPage<StatedReading>,
-  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed,
+  AcquisitionPage<StatedReading> & { readonly membersOnly?: true },
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | PositionMalformed | NotASession,
   "look"
 > = statedReadingsImpl;
 
@@ -1247,10 +1270,14 @@ export const registerDimensions: (
  *  `several` that differ, one whose standing is told and another of which nothing is said being so; that whoever stated
  *  something of its data found nothing said of it; or that nothing stated of it stands. Of the same data, who found
  *  nothing gives way to who found the words: data that measures the same of the same days, or that is of the same part
- *  and told apart by nothing but what one of the two leaves out. */
+ *  and told apart by nothing but what one of the two leaves out. The words, and where they stand, are `null` where they
+ *  are kept from the call (rule: what is kept inside the team). */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type StandingTold =
-  | ({ readonly is: Exclude<FigureStanding, "undetermined">; readonly reading: StatedReadingId } & SaidAt)
+  | ({ readonly is: Exclude<FigureStanding, "undetermined">; readonly reading: StatedReadingId } & (
+      | SaidAt
+      | { readonly place: null; readonly quote: null; readonly membersOnly: true }
+    ))
   | "several"
   | "not_stated"
   | "not_read";
@@ -1343,7 +1370,8 @@ export const statesOfDocuments: (
 ) => readonly Outcome<DataOfDocument, DocumentUnknown | DocumentNotInUse>[] = statesOfDocumentsImpl;
 
 /** Takes what `statesOfData` told, and returns the later states among it, each document once for each standing it says and
- *  the words that say so; `null` where it told of nothing measured, which doesn't say that no later state is held. */
+ *  the words that say so, `null` where they are kept from the call; or `null` where it told of nothing measured, which
+ *  doesn't say that no later state is held. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const laterAmong: (told: readonly StatesOfData[]) => LaterHeldTold | null = laterAmongImpl;
@@ -1358,7 +1386,10 @@ export const laterAmong: (told: readonly StatesOfData[]) => LaterHeldTold | null
  *  reasoning stopped, and its trail. Two readings made by different readers are said to be so (`readersDiffer`), since
  *  a difference may then be the readers'. A change that rests, or may rest, on words a machine read from a picture says
  *  so in its detail (`machineRead: true`), and so does what was confirmed. What `Named` leaves out is in none of this;
- *  a change in that alone is told without its words. */
+ *  a change in that alone is told without its words. `membersOnly` says that words of either text are kept from the call
+ *  (`keptFrom` of `intake/text`), so that no detail, nothing that connects and none of a trail's details is given but what
+ *  of them says that something was not read (`textMissing`, `picturesDiffer`, `wordsDiffer`); the comparison is the same. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:f39rqx — How change is assessed, layer by layer
 // canon:r63ywg — Every result of a change check carries a trail saying where the reasoning stopped
@@ -1388,6 +1419,7 @@ export type ChangeShown = {
     readonly detail: Readonly<Record<string, JsonValue>>;
   }[];
   readonly readersDiffer: boolean;
+  readonly membersOnly?: true;
 };
 
 /** The two documents are not of one address; or the address of one was cut back as a paid result's is, and names no one

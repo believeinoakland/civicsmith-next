@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { type Jurisdiction } from "@civicsmith/found-id-spaces";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -93,6 +94,7 @@ import { startTraverse, TRAVERSE_PACKAGE, type Traverse } from "@civicsmith/subs
 import {
   type OriginReader,
   registerHypothesisTest,
+  registerKeptReader,
   registerTextReader,
   startTies,
   THEME_PLACEMENT_WORK,
@@ -265,6 +267,8 @@ export type World = {
   readonly origins: Map<string, string>;
   /** The ids the hypothesis test answers true for. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** The documents held out of use, of those holding their captured bytes. */
   readonly outOfUse: Set<string>;
   /** How the passage reader answers for a document whose passages it does not find inside. */
@@ -432,6 +436,8 @@ export async function world(
   };
   const ties = value(startTies(start));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(ties, () => (given) => keptPlaces.get(given) ?? null));
   if (options.hypothesisTest !== false) value(registerHypothesisTest(ties, (given) => hypotheses.has(given)));
   const texts = new Map<string, string>();
   const read: string[] = [];
@@ -476,6 +482,7 @@ export async function world(
     requests,
     origins,
     hypotheses,
+    keptPlaces,
     outOfUse,
     passages,
     texts,

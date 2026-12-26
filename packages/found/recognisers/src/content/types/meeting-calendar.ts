@@ -5,7 +5,8 @@
 // shows. And a meeting past its date with no minutes is a fact about the body with a date attached, not a gap.
 
 import { evaluateRule, localDay } from "@civicsmith/found-civil-time";
-import type { View } from "@civicsmith/found-jurisdictions";
+import { systemOf } from "@civicsmith/found-id-spaces";
+import { type BodyLevel, bodyLevel, bodyLevels, type View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, Connection, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { unescapeHtml } from "../../stack/digests.ts";
@@ -33,12 +34,44 @@ type MinutesDue =
   | { readonly due: string; readonly unit: "days" | "business_days"; readonly amount: number; readonly zone: string }
   | { readonly due: null; readonly why: "no_practice" | "period_not_counted" };
 
+// The levels of the bodies whose meetings the system at that address publishes, as the profiles say; none where they
+// don't. Most of the bodies a calendar lists are committees that no profile names.
+function publishedFor(view: View, address: string | null | undefined): readonly BodyLevel[] {
+  if (!address) return [];
+  const { origin } = systemOf({ view, conflicts: [] }, [address]);
+  if (origin === null) return [];
+  const systems = (Array.isArray(view.systems) ? view.systems : []) as readonly {
+    readonly origin?: unknown;
+    readonly bodies?: unknown;
+  }[];
+  const said = systems.filter((one) => one.origin === origin).map(({ bodies }) => bodies);
+  return bodyLevels.filter((level) => said.some((bodies) => Array.isArray(bodies) && bodies.includes(level)));
+}
+
+// Whether a practice of the bodies of some levels is the practice of the body that met: by its own level where a profile
+// names it, else by those of the bodies whose meetings the calendar's system publishes.
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isPracticeOf(
+  view: View,
+  bodies: readonly BodyLevel[] | null,
+  body: string | null,
+  published: readonly BodyLevel[],
+): boolean {
+  if (bodies === null) return false;
+  const level = body === null ? null : bodyLevel(view, body);
+  if (level !== null) return bodies.includes(level);
+  const may = published.length ? published : bodyLevels;
+  return may.every((one) => bodies.includes(one));
+}
+
 // When minutes of a meeting held on `day` are due: the jurisdiction's practice period, counted by civil-time the way
 // the profile states it (business days on its own weekend and closures, else calendar days) from the meeting's day in
-// the profile's zone. A threshold for raising a question, never for asserting a violation; with none stated, no date.
-function minutesDue(view: View, day: string): MinutesDue {
+// the profile's zone. A threshold for raising a question, never for asserting a violation; with none stated for the body
+// that met, no date.
+function minutesDue(view: View, day: string, body: string | null, published: readonly BodyLevel[]): MinutesDue {
   const p = practiceValue(view, "minutes_due_days");
-  if (!p) return { due: null, why: "no_practice" };
+  if (!p || !isPracticeOf(view, p.bodies, body, published)) return { due: null, why: "no_practice" };
   const entry = section(view, "practice")?.minutes_due_days as { closures?: unknown } | undefined;
   const closures = entry && typeof entry.closures === "string" ? entry.closures : null;
   const count = p.count === "business" ? "business" : "calendar";
@@ -58,6 +91,7 @@ function minutesDue(view: View, day: string): MinutesDue {
     rule,
     anchor: { value: day, precision: "day", zone },
     jurisdiction: { view, conflicts: [] },
+    level: "unknown",
   });
   if (!("due" in r) || !r.due) return { due: null, why: "period_not_counted" };
   // An uncertain due is the body's latest candidate: lateness is raised only after it.
@@ -132,7 +166,7 @@ const wordIn = (re: RegExp | null, s: string): boolean =>
 
 export const meetingCalendar: ContentType = counted({
   key: "meeting_calendar",
-  version: 1,
+  version: 2,
   // A list: what matters is which meetings are on it and whether each still says what it said.
   watching: "membership",
   detect(ctx) {
@@ -226,7 +260,7 @@ export const meetingCalendar: ContentType = counted({
         }),
       );
     }
-    return { entities, window, at: ctx.at ?? null };
+    return { entities, window, at: ctx.at ?? null, publishedFor: publishedFor(ctx.view, ctx.locator) };
   },
   assess(a, b): Assessment {
     // A read that found nothing is a failed reader, never an emptied calendar.
@@ -298,6 +332,7 @@ export const meetingCalendar: ContentType = counted({
   connections(_a, b, ctx): Connection[] {
     const out: Connection[] = [];
     const now = Date.parse(ctx.now);
+    const published = Array.isArray(b.publishedFor) ? (b.publishedFor as readonly BodyLevel[]) : [];
     for (const m of b.entities) {
       const self = `meeting:${m.key}`;
       const agenda = str(m.facts.agenda);
@@ -314,7 +349,7 @@ export const meetingCalendar: ContentType = counted({
       if (m.facts.status === "cancelled") continue;
       if (minutes) out.push(temporal(self, `document:${minutes}`, "minutes_published_after", { at: date }));
       else if (when < now) {
-        const due = minutesDue(ctx.view, date);
+        const due = minutesDue(ctx.view, date, body, published);
         const today =
           due.due !== null ? localDay(new Date(now).toISOString().replace(/\.\d{3}Z$/, "Z"), due.zone) : null;
         out.push(

@@ -41,19 +41,30 @@
 // says that its numbers and addresses are none of a person's (`Column.contacts`); a cell that reads as the type of its
 // column, of numbers, days or yes-and-no, whose heading names no telephone number; and in a column of text, one that a
 // workbook stores as a number, a day or a yes-or-no. Every other cell is searched, by `contactFinder`, under the
-// profiles active then. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
+// profiles active then, by itself and with the heading of its column before it (`headingLabel` of
+// `found/jurisdictions`), so that "612 345 678" under "Home" is found; but a cell that reads as its column's type, under a
+// heading that names a telephone number, by itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
 // that is counted, matched, resolved or written, and is not undetermined. So these stay: a street that nothing shows to
-// be one ("100 Broadway"); seven digits run together; and a telephone number typed as a number into a column of amounts.
+// be one ("100 Broadway"); seven digits run together that no word beside them or in their column's heading says are a
+// telephone's; and a telephone number typed as a number into a column of amounts.
 // A heading is searched as a cell of text is, unless the member says that its column's are none of a person's: it is held
 // and answered with the mark, its place in the header after that in parentheses where two would be alike; it is given as
 // the file has it or as it is held, and the file's own heading row is known by either. The name of the sheet a table is
 // read from is searched so too, and the sheet is still found in the captured file, by its place there; the
 // workbook is then read whole for it, and is held to the bounds of one. The captured file is never changed.
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+//
+// Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
+// from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
+// away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
+// The words by which another document says how settled its data is are judged by their own passage: where that is kept so,
+// the standing is told, and the words and the passage are `null`.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Validity } from "@civicsmith/found-civil-time";
-import type { HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
+import type { Extent } from "@civicsmith/found-passages";
+import type { HiddenReader, NotASession, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
@@ -163,6 +174,11 @@ export type SourceExtent =
  *  on it follows, and its capture grade as provenance grades it. */
 export type CaptureRead = { readonly bytes: Uint8Array; readonly document: DocumentId; readonly grade: Grade };
 
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
 /** The capture holds more bytes than were asked for at most; the detail carries how many. */
 export type CaptureOver = "capture_over";
 
@@ -221,6 +237,7 @@ export type DatasetsStart = {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly keptFrom: KeptReader;
   readonly clock: Clock;
 };
 
@@ -269,9 +286,12 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
  *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
- *  has said it, nor the first where the source says it row by row. Money's slot names a table and a binding by this package's own keys (money's `TableKey` and
- *  `BindingKey` are these), which are their only identity, and a row crosses to money as the decimal form of the row
- *  number its sheet gave it. */
+ *  has said it, nor the first where the source says it row by row. `membersOnly` says that the table's words are kept from
+ *  the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept inside the
+ *  team), and money keeps those of its facts so too. Money's slot names a table and a binding by this package's own keys
+ *  (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses to money as the
+ *  decimal form of the row number its sheet gave it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingResolverImpl;
@@ -294,7 +314,9 @@ export const tableSources: (datasets: Datasets) => TableSourcesReader = tableSou
  *  name `datasets`: for an organisation, its units and a date, each table with roster roles whose vintage is valid on
  *  the date and that the call may see, with its rows for those units as written and the person a member matched each
  *  to; a table with rows for those units whose vintage is undetermined on the date is not read, and is answered without
- *  entries, with `notRead` saying why. No row is copied into lines. */
+ *  entries, with `notRead` saying why. So is each table with roster roles whose words are kept from the call, whatever
+ *  units and date are asked for, since whether it names them is of its words (rule: what is kept inside the team). No row
+ *  is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export const rosterSource: (datasets: Datasets) => RosterSource = rosterSourceImpl;
@@ -466,7 +488,9 @@ export type StandingWhy = "not_stated" | "by_row";
 
 /** How settled its source says a table's data is, as a whole: the standing, the source's words and the passage that
  *  says it, with a bound that could not be checked (`unchecked`), and who read it so; or undetermined, with why, never
- *  `final`, and who said that it is, `null` where nobody did. (Rule: what is said of a table's data.) */
+ *  `final`, and who said that it is, `null` where nobody did. The words and the passage are `null`, and `membersOnly`
+ *  says so, where they are kept from the call (rule: what is kept inside the team). (Rule: what is said of a table's
+ *  data.) */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 export type TableStanding =
@@ -476,6 +500,13 @@ export type TableStanding =
       readonly passage: CitedPassage;
       readonly said: Said;
     } & Unchecked)
+  | {
+      readonly standing: Exclude<FigureStanding, "undetermined">;
+      readonly words: null;
+      readonly passage: null;
+      readonly said: Said;
+      readonly membersOnly: true;
+    }
   | { readonly standing: "undetermined"; readonly why: StandingWhy; readonly said: Said | null };
 
 /** The unit of the period that each row of a table is of; a fiscal year with whose it is. */
@@ -668,22 +699,26 @@ export const stateTableData: Op<
 /** One row of a table as read: the row number its sheet gave it, and its cells in canonical form. */
 export type TableRow = { readonly row: number; readonly cells: readonly (string | null)[] };
 
-/** Takes a table, a position and a limit (at most 500 rows), and answers the table with a page of its rows. */
+/** Takes a table, a position and a limit (at most 500 rows), and answers the table with a page of its rows. One whose
+ *  words are kept from the call is refused as `not_a_session` (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const readTable: Op<
   { readonly table: string; readonly after: string | null; readonly limit: number },
   { readonly table: Table; readonly rows: Page<TableRow> },
-  ArgumentsMalformed | TableUnknown | PositionMalformed,
+  ArgumentsMalformed | TableUnknown | PositionMalformed | NotASession,
   "look"
 > = readTableImpl;
 
 /** Takes a position and a limit (at most 100), and answers a page of the tables held, frozen tables of uses among them,
  *  the last declared first, each once and as `readTable` answers it, and only those the call may see (the head's rule).
+ *  One whose words are kept from the call is left out, and `membersOnly` says so; where that leaves none, it is refused as
+ *  `not_a_session` (rule: what is kept inside the team).
  *  A position is the key of a table the read answered; any other is refused, a hidden one's as one never made. */
 // canon:m3nb22 — A count is a disclosure
 export const tablesHeld: Op<
   { readonly after: string | null; readonly limit: number },
-  Page<Table>,
-  ArgumentsMalformed | PositionMalformed,
+  Page<Table> & { readonly membersOnly?: true },
+  ArgumentsMalformed | PositionMalformed | NotASession,
   "look"
 > = tablesHeldImpl;
 
@@ -949,12 +984,13 @@ export type DrawnThing = { readonly item: string; readonly row: TableRow | null;
 
 /** Takes a draw, a position and a limit (at most 500), and answers the draw, with its seed and its question, and a page
  *  of the things drawn, in rank order, whether or not any was visited. A position is the name of a thing the draw drew.
- *  */
+ *  Of a table whose words are kept from the call each `row` is `null`, and `membersOnly` says so (rule: what is kept
+ *  inside the team). */
 // canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
 export const readDraw: Op<
   { readonly draw: string; readonly after: string | null; readonly limit: number },
-  { readonly draw: DrawMade; readonly things: Page<DrawnThing> },
+  { readonly draw: DrawMade; readonly things: Page<DrawnThing>; readonly membersOnly?: true },
   ArgumentsMalformed | SetUnknown | PositionMalformed,
   "look"
 > = readDrawImpl;
@@ -1071,11 +1107,19 @@ export const freezeUses: Op<
 // ---- for the package that computes ----
 
 /** A table as the call sees it, with `rows`, which reads all its rows in their order. They never change under a table's
- *  key, so whoever asks for the table alone reads none. */
+ *  key, so whoever asks for the table alone reads none. `membersOnly` says that its words are kept from the call, though
+ *  they are given here to be computed over: whoever answers the call gives it none (rule: what is kept inside the
+ *  team). */
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
-export type TableWhole = { readonly table: Table; readonly rows: () => readonly TableRow[] };
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type TableWhole = {
+  readonly table: Table;
+  readonly rows: () => readonly TableRow[];
+  readonly membersOnly?: true;
+};
 
-/** Takes the handle, the call's context and a table's key, and answers the table as `readTable` does, whole; or
+/** Takes the handle, the call's context and a table's key, and answers the table whole, as `readTable` answers it but refused
+ *  to no call for its words being kept (`TableWhole`); or
  *  refuses. */
 export const tableWhole: (datasets: Datasets, ctx: CallContext, table: TableKey) => Outcome<TableWhole, TableUnknown> =
   tableWholeImpl;

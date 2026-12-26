@@ -1,30 +1,22 @@
 // Bounded recurrences and fiscal periods. The RFC 5545 subset is FREQ (WEEKLY, MONTHLY, YEARLY), INTERVAL, BYDAY
 // (with an ordinal), BYMONTHDAY, BYSETPOS, EXDATE and UNTIL; any other part is refused by name. Wall time is kept
 // across daylight-saving changes.
+import { bodyLevel, bodyLevels } from "@civicsmith/found-jurisdictions";
 import type {
   FiscalPeriod,
   FiscalTrace,
   Instance,
   Jurisdiction,
+  LevelGiven,
   Note,
+  OfficeLevel,
   RecurrenceTrace,
   Refusal,
   Undetermined,
   Weekday,
   When,
 } from "../contract.ts";
-import {
-  arr,
-  isObj,
-  isRefusal,
-  isUndetermined,
-  json,
-  note,
-  type Obj,
-  reason,
-  refuse,
-  undetermined,
-} from "./answers.ts";
+import { arr, isObj, isRefusal, json, note, type Obj, reason, refuse, undetermined } from "./answers.ts";
 import {
   addMonths,
   civil,
@@ -404,18 +396,62 @@ function periodFor(y: number, f: Obj): Period {
   return { label, start: dayText(start), end: dayText(next - 1), startN: start, endN: next - 1 };
 }
 
-/** The fiscal year a body goes by: its own, else every body's (`*`). One that is withheld, alone or with the whole
- *  section, is never passed over for the next, and another body's says nothing of this one. */
+type YearRead = { readonly year: Obj; readonly level?: OfficeLevel };
+type NoYear = Undetermined<"fact_withheld" | "fact_absent">;
+
+const yearForm = (f: Obj): string => JSON.stringify([f.start, f.named_by, f.label]);
+
+/** The fiscal year a body goes by: its own; else that of the bodies of its level, by the level's entry or by the one of
+ *  the bodies that no profile names (`*`), where it is for that level. Where the level isn't known, it is told only if
+ *  bodies of every level have one year. One that is withheld, alone or with the whole section, is never passed over for
+ *  the next, and another body's says nothing of this one. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
-function yearOfBody(j: Jurisdiction, body: string): Obj | Undetermined<"fact_withheld" | "fact_absent"> {
+// canon:8ghvb1 — Undetermined is a first-class answer
+function yearOfBody(j: Jurisdiction, body: string, given: LevelGiven | undefined): YearRead | NoYear {
   const list = arr(j.view.fiscal_year).filter(isObj);
-  for (const name of [body, "*"]) {
-    const held = list.find((x) => x.body === name);
-    if (held) return held;
-    const at = j.conflicts.map((c) => c.at).filter((one) => one === "fiscal_year" || one === `fiscal_year[${name}]`);
-    if (at.length) return undetermined("fact_withheld", reason("fiscal_year_withheld", { body, at: at.join(", ") }));
+  const withheld = (key: string, level?: OfficeLevel): NoYear | null => {
+    // The year of whoever is not named is a level's too, where one of the profiles says that it is for that level.
+    const isOfLevel = (values: Jurisdiction["conflicts"][number]["values"]): boolean =>
+      values.length === 0 ||
+      values.some(({ value }) => !isObj(value) || !Array.isArray(value.bodies) || value.bodies.includes(level));
+    const at = j.conflicts
+      .filter(
+        (c) =>
+          c.at === "fiscal_year" ||
+          c.at === `fiscal_year[${key}]` ||
+          (level !== undefined && c.at === "fiscal_year[*]" && isOfLevel(c.values)),
+      )
+      .map((c) => c.at);
+    if (!at.length) return null;
+    return undetermined("fact_withheld", reason("fiscal_year_withheld", { body, at: [...new Set(at)].join(", ") }));
+  };
+  const absent: NoYear = undetermined("fact_absent", reason("fiscal_year_absent", { body }));
+  const own = list.find((x) => x.body === body);
+  if (own) return { year: own };
+  const ownWithheld = withheld(body);
+  if (ownWithheld) return ownWithheld;
+  if (body === "*") return absent;
+  const every = list.find((x) => x.body === "*");
+  // One that says of no level was stated by the caller for whatever is asked: no profile holds such a one.
+  if (every && !Array.isArray(every.bodies)) return { year: every };
+  const atLevel = (level: OfficeLevel): YearRead | NoYear => {
+    // An entry of the level's own is held only where every profile that speaks of the level agrees with it.
+    const its = list.find((x) => x.level === level);
+    if (its) return { year: its, level };
+    const no = withheld(level, level);
+    if (no) return no;
+    return every && arr(every.bodies).includes(level) ? { year: every, level } : absent;
+  };
+  const level = given !== undefined && given !== "unknown" ? given : bodyLevel(j.view, body);
+  if (level !== null) return atLevel(level);
+  let same: Obj | null = null;
+  for (const one of bodyLevels) {
+    const read = atLevel(one);
+    if ("undetermined" in read) return read;
+    if (same && yearForm(same) !== yearForm(read.year)) return absent;
+    same ??= read.year;
   }
-  return undetermined("fact_absent", reason("fiscal_year_absent", { body }));
+  return same ? { year: same } : absent;
 }
 
 /** The fiscal period holding a date, from the fiscal year its body goes by. */
@@ -423,14 +459,16 @@ function yearOfBody(j: Jurisdiction, body: string): Obj | Undetermined<"fact_wit
 export function fiscalPeriod(q: {
   readonly date: When;
   readonly body: string;
+  readonly level?: LevelGiven;
   readonly jurisdiction: Jurisdiction;
 }):
   | (FiscalPeriod & { trace: FiscalTrace })
   | (Undetermined & { candidates?: FiscalPeriod[]; trace?: FiscalTrace })
   | SpanRefusal {
   const { body, jurisdiction: j } = q;
-  const f = yearOfBody(j, body);
-  if (isUndetermined(f)) return f;
+  const read = yearOfBody(j, body, q.level);
+  if ("undetermined" in read) return read;
+  const { year: f, level } = read;
   if (
     typeof f.start !== "string" ||
     !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(f.start) ||
@@ -449,7 +487,9 @@ export function fiscalPeriod(q: {
   const b = yearOf(hi);
   const out = (p: Period): FiscalPeriod => ({ label: p.label, start: p.start, end: p.end });
   const trace: FiscalTrace = {
-    body: String(f.body),
+    // A level's own year names no body, so the one asked stands for it: asked again, it has the same year.
+    body: typeof f.body === "string" ? f.body : body,
+    ...(level === undefined ? {} : { level }),
     start: f.start,
     namedBy: f.named_by,
     status: json(f.status),

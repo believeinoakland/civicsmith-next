@@ -108,7 +108,9 @@ import {
   CALENDAR_PACKAGE,
   type Calendar,
   type CalendarStart,
+  type OfficeRead,
   registerGoverningLines,
+  registerOfficeReader,
   startCalendar,
 } from "../../contract.ts";
 
@@ -305,6 +307,8 @@ export type World = {
   /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
    *  was asked for them. */
   readonly lines: { from: string; to: string; fromDay: string; toDay: string }[];
+  /** Each office that is read as another, or was made from a profile's entry, as the office reader answers it. */
+  readonly offices: Map<string, OfficeRead>;
 };
 
 export type Options = {
@@ -439,6 +443,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const calendar = value(startCalendar(calendarStart));
+  const offices: World["offices"] = new Map();
+  value(registerOfficeReader(calendar, (_ctx, office) => offices.get(office) ?? { office, rule: null }));
   const lines: World["lines"] = [];
   if (options.governingLines === true) {
     const ORGS = pkg("substrate-orgs-test");
@@ -520,6 +526,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     holds,
     hypotheses,
     lines,
+    offices,
   };
 }
 
@@ -552,6 +559,13 @@ export async function entity(
   aliases: readonly string[] = [],
 ): Promise<EntityId> {
   return value(await act(w, createEntity, { kind, label, aliases })).written.entity;
+}
+
+/** An office of that label, made from the entry of the town's profile that names its role and body. */
+export async function seeded(w: World, label: string, role = "Town Clerk", body = "Town of Harbor"): Promise<EntityId> {
+  const office = await entity(w, "office", label);
+  w.offices.set(office, { office, rule: { profile: HARBOR.id, entry: `counterparties/${role}/${body}` } });
+  return office;
 }
 
 export function documentText(type: string, references: readonly JsonValue[]): string {

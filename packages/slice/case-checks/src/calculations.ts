@@ -29,11 +29,13 @@ import {
   readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
+import type * as C from "../contract.ts";
 import { citeKey, type Making } from "./making.ts";
 import { asJson } from "./values.ts";
 
 type Calculation = Id<"CALC">;
 type Held = CalculationForCase["calculation"];
+type Unstated = Extract<C.Wanted, { readonly want: "calculation_stated" }>["why"];
 type Over = TableInput | Figure;
 
 /** Every calculation of the case, or `null` where one can't be stated. */
@@ -72,7 +74,7 @@ async function calculationStated(
   const readings = new Map(under.spaces.map((space) => [space.space, readingsTable(space.readings)]));
   const settings = settingsStated(under, readings);
   const results = resultsStated({ calculation, recipe, inputs, settings, over, readings });
-  if (results === null) return null;
+  if (results === null) return wantedStated(making, id, "kept_in_part");
 
   rested(making, calculation, inputs);
   if (isCarried)
@@ -114,6 +116,11 @@ async function calculationStated(
   } as RecipeCalculation;
 }
 
+/** Wants what a member can do so that a calculation can be stated. */
+function wantedStated(making: Making, calculation: Calculation, why: Unstated): null {
+  making.want({ want: "calculation_stated", calculation, why });
+  return null;
+}
 /** Notes what any calculation stated brings: the files of its inputs, its place for a sentence that cites it, and how it
  *  stood. */
 function rested(making: Making, { id, status }: Held, inputs: readonly CalculationInput[]): void {
@@ -158,11 +165,16 @@ async function workbookStated(
   grades: GradeFacts["inputs"],
 ): Promise<WorkbookCalculation | null> {
   const { id } = calculation;
-  if (workbook === null || workbook.results.cells.length === 0) return null;
+  if (workbook === null) return null;
   const files = filesOf(making, workbook.document);
   const recompute = recomputeStated(making, workbook.recompute);
+  const isEmpty = workbook.results.cells.length === 0;
+  if (isEmpty) wantedStated(making, id, "no_result");
+  if (recompute === null) wantedStated(making, id, "not_recomputed");
+  // One that waits for its copy, or for somebody to look through it, is wanted as a document is.
+  if (files === null && making.travelling.has(workbook.document)) wantedStated(making, id, "not_whole");
   const read = await call(making.state.given.ops, making.ctx, readWorkbook, { calculation: id });
-  if (files === null || recompute === null || !read.ok) return null;
+  if (isEmpty || files === null || recompute === null || !read.ok) return null;
 
   rested(making, calculation, inputs);
   if (!files.nothingToClean) making.files.push({ sha256: files.copy, calculation: id, is: "workbook" });

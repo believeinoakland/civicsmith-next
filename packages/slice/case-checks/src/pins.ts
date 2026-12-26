@@ -2,6 +2,7 @@
 // feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
 // no name and no source. Only this package reads it.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -17,6 +18,8 @@ export type SideHeld = { readonly finding: string; readonly side: string; readon
 export type FindingPin = {
   readonly question: string;
   readonly version: string;
+  /** The digest of that version, by which it is known from a later one of its name. */
+  readonly digest: Sha256Hex | null;
   readonly entry: string | null;
   readonly role: "relied_on" | "supporting" | null;
   readonly key: string;
@@ -30,17 +33,26 @@ export type MaterialPin = {
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
   readonly tells: boolean;
 };
+/** What tells whose legs share an origin where no mark can: each document the case reaches with its capture, and a mark
+ *  over who issued each and every line between bodies. */
+export type Grounds = {
+  readonly documents: readonly { readonly document: string; readonly capture: Sha256Hex }[];
+  readonly mark: Sha256Hex;
+};
 export type Pins = {
   readonly form: 1;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
   readonly by: string;
+  readonly project: string;
   readonly draft: string;
   readonly case: string | null;
   readonly heads: Heads;
   readonly stands: readonly (readonly [string, string])[];
   readonly findings: readonly FindingPin[];
+  /** `null` where each finding has a mark of its own. */
+  readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
@@ -59,6 +71,14 @@ export type Pins = {
     readonly calculation: string;
     readonly mark: string | null;
     readonly stale: boolean;
+  }[];
+  /** Each connection and each occurrence that a leg names, with the mark by which it stood (`derivedMark`), `null` where
+   *  that couldn't be told. */
+  readonly derived: readonly {
+    readonly question: string;
+    readonly leg: number;
+    readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
+    readonly mark: Sha256Hex | null;
   }[];
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
@@ -79,7 +99,10 @@ export type Pins = {
   }[];
   /** The editions it states, that before it among them. */
   readonly editions: readonly { readonly case: string; readonly edition: number }[];
+  /** The mark of the ties disclosed to the project, and one over those that whoever prepared the case declared to anybody
+   *  it concerns, `null` where they can't be read. */
   readonly ties: string | null;
+  readonly declared: Sha256Hex | null;
   /** The stakes as their owners hold them (`stakesMark`), `null` where they can't be read. */
   readonly stakes: Sha256Hex | null;
   /** Each person named, the draft's own basis and cites digested. */
@@ -87,7 +110,10 @@ export type Pins = {
   /** The readers' comments it carries, and the grants by which it names a reader, of a comment or an acknowledgment. */
   readonly comments: readonly string[];
   readonly grants: readonly string[];
+  readonly acts: readonly string[];
   readonly determinations: readonly string[];
+  /** Those of them it states with their cause, whose words may be removed. */
+  readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
    *  determinations that read undetermined, the outcomes that hold no more, and what waits for a publication, each only

@@ -988,7 +988,9 @@ export type VersionsUnknown = "versions_unknown";
  *  brought or met at one address, the earlier first, a position (or `null`) and a limit, and answers what differs row
  *  by row, with the counts over all of them, worked out now and kept nowhere. It says what each version reads and
  *  nothing of what that means. Two versions of any other thing followed are compared by `intake/interpretation`'s
- *  `compareCaptures`. Admitted to a member's session and to the assistant. */
+ *  `compareCaptures`. Where any text of either is kept from the call (`keptFrom` of `intake/text`), the counts are given
+ *  and no row, and `membersOnly` says so. Admitted to a member's session and to the assistant. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:k96jgc — Following watches and captures, and never says what a change means
 // canon:v4vvtc — What is followed, and how each is read
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
@@ -1000,7 +1002,7 @@ export const compareVersions: Op<
     readonly position: string | null;
     readonly limit: number;
   },
-  FollowingPage<RowChanged> & { readonly counts: RowCounts },
+  FollowingPage<RowChanged> & { readonly counts: RowCounts; readonly membersOnly?: true },
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | VersionsUnknown | RowsUnread | PositionMalformed,
   "look"
 > = compareVersionsImpl;
@@ -1048,7 +1050,7 @@ export type LeftOut =
 
 /** One row not handed on: the document it stands in, the row's own key there (`null` for none), the source's identifier
  *  of whom it names, `null` where that is not the reason, and why. No name is kept: a screen reads it from the
- *  document. */
+ *  document. The key and the identifier are `null` too where any of the document's text is kept from the call. */
 export type RowLeftOut = {
   readonly document: InformationId;
   readonly key: string | null;
@@ -1058,12 +1060,14 @@ export type RowLeftOut = {
 
 /** Takes a follow, a position (or `null`) and a limit, and answers the rows its last whole reading left out, those
  *  whose document the call may see, so that a member can register who is missing. Once somebody holds the identifier,
- *  the next whole reading hands the row on. Admitted to a member's session and to the assistant. */
+ *  the next whole reading hands the row on. `membersOnly` says that what a row of a text kept inside the team reads was
+ *  left out (`RowLeftOut`). Admitted to a member's session and to the assistant. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const rowsLeftOut: Op<
   { readonly follow: string; readonly after: string | null; readonly limit: number },
-  FollowingPage<RowLeftOut>,
+  FollowingPage<RowLeftOut> & { readonly membersOnly?: true },
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
 > = rowsLeftOutImpl;
@@ -1077,7 +1081,11 @@ export const rowsLeftOut: Op<
  *  `later` is asked only where `held` is `null` and the link has words: a document that the call may see and that holds
  *  the data those words name in a later or more final state (`heldLater` of `intake/gathering`), as that document says
  *  it; else `null`. It is worked out at each call and kept nowhere, so it is told to nobody who may not see that
- *  document. `null` never says that none is held. */
+ *  document. `null` never says that none is held.
+ *
+ *  `words` and `later` are `null` too where any text of the listing is kept from the call (`keptFrom` of
+ *  `intake/text`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
 export type PortalEntry = {
@@ -1094,7 +1102,7 @@ export type PortalEntry = {
  *  listed no longer, or whose listing page was taken out of the portal), a position (or `null`) and a limit, and
  *  answers them, the latest listed first. A member brings one in by capturing it (`captureAddress` of
  *  `intake/gathering`), with a reason where the team holds its data in a later or more final state (`later`), or drafts
- *  a sweep over the listing.
+ *  a sweep over the listing. `membersOnly` says that the words of a listing kept inside the team were left out.
  *  Admitted to a member's session and to the assistant. */
 // canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
 export const portalEntries: Op<
@@ -1104,7 +1112,7 @@ export const portalEntries: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  FollowingPage<PortalEntry>,
+  FollowingPage<PortalEntry> & { readonly membersOnly?: true },
   ArgumentsMalformed | FollowUnknown | NotOfThatKind | PositionMalformed,
   "look"
 > = portalEntriesImpl;

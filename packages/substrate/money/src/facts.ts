@@ -8,8 +8,10 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type AsJson,
   type CitedPassage,
+  type DocumentId,
   type EntityId,
   entityOf,
+  mentionsOf,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
@@ -24,6 +26,7 @@ import type {
   Party,
   Withdrawal,
 } from "../contract.ts";
+import { areWordsKept, factUnquoted, isGivenAll } from "./kept.ts";
 import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
@@ -65,17 +68,25 @@ export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean
 export const tablePassage = (state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null =>
   boundOf(state, ctx, row)?.passage ?? null;
 
-/** The passage a fact rests on in the end: its own, or the one at the root of the facts it cites, or its table's;
- *  `null` where none is named. */
-export function passageUnder(state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null {
+/** What a fact rests on in the end, its own source or the one at the root of the facts it cites: a passage, or the row of
+ *  the fact read from a table; `null` where it isn't reached. */
+function rootOf(state: MoneyState, row: Row): { readonly passage: CitedPassage } | { readonly ofTable: Row } | null {
   let at: Row | null = row;
   for (let depth = 0; at !== null && depth < SOURCE_DEPTH_MAX; depth++) {
     const source = json<FactSource>(at.source);
-    if ("passage" in source) return { document: source.passage.document, extent: source.passage.extent };
-    if (!("fact" in source)) return tablePassage(state, ctx, at);
+    if ("passage" in source) return { passage: { document: source.passage.document, extent: source.passage.extent } };
+    if (!("fact" in source)) return { ofTable: at };
     at = factRow(state, source.fact);
   }
   return null;
+}
+
+/** The passage a fact rests on in the end: its own, or the one at the root of the facts it cites, or its table's;
+ *  `null` where none is named. */
+export function passageUnder(state: MoneyState, ctx: CallContext, row: Row): CitedPassage | null {
+  const root = rootOf(state, row);
+  if (root === null) return null;
+  return "passage" in root ? root.passage : tablePassage(state, ctx, root.ofTable);
 }
 
 /** A fact's row held and seen by the call, with its period read afresh (`rowNow`), or `null`. */
@@ -122,7 +133,8 @@ const onConnection = (grade: Grade): Grade =>
 
 /** How one side resolved: A where the side's identifier resolved through entities to the entity it names; else the
  *  strongest resolution of the entity in the document the fact rests on; else the recording member's attribution, at
- *  the lowest grade. `null` where the side names no entity. */
+ *  the lowest grade. `null` where the side names no entity. Where the fact's words (`isKept`), or anything of its
+ *  document, are kept from the call, it goes by what is not kept alone (`gradeGiven`). */
 // canon:gt5tke — A vendor is matched by an identifier at both ends, or by a member's attribution at the lowest grade, never by name alone
 function sideGrade(
   state: MoneyState,
@@ -131,12 +143,15 @@ function sideGrade(
   matched: boolean,
   document: string | null,
   by: string,
+  isKept: boolean,
 ): Grade | null {
   if (!party.stated) return null;
   const id = party.entity ?? party.fund ?? party.account;
   if (id === null) return null;
   const entity = entityOf(state.entities, ctx, id);
-  if (matched && party.identifier !== null && entity.ok) return { scale: "connection", letter: "A" };
+  if (matched && party.identifier !== null && entity.ok && !isKept) return { scale: "connection", letter: "A" };
+  if (isKept || (document !== null && !isGivenAll(ctx) && state.keptFrom(ctx, document) !== null))
+    return gradeGiven(state, ctx, document, entity.ok ? id : null);
   if (document !== null && entity.ok) {
     const strongest = strongestByDocument(state.entities, ctx, id, 500);
     const resolution = strongest.ok ? strongest.value.documents.find((one) => one.document === document) : undefined;
@@ -145,13 +160,33 @@ function sideGrade(
   return { scale: "testimony", letter: "D", author: by as never };
 }
 
+/** The most mentions of an entity in one document that are gone through for one that is not kept from a call. */
+const MENTIONS_MAX = 500;
+
+/** How a side resolved, as a call is told it from which something of the fact's source is kept: by the strongest mention
+ *  that a reading gives now and that is not kept; undetermined where there is none, whether or not a kept one names the
+ *  entity, since to tell the two apart would tell whom the kept text names. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function gradeGiven(state: MoneyState, ctx: CallContext, document: string | null, entity: EntityId | null): Grade {
+  const held =
+    document === null || entity === null
+      ? null
+      : mentionsOf(state.entities, ctx, document as DocumentId, entity, MENTIONS_MAX, "now");
+  const given = held?.ok
+    ? held.value.mentions.find(({ reference }) => !areWordsKept(state, ctx, () => reference.passage))
+    : undefined;
+  return given === undefined ? { scale: "connection", letter: null } : onConnection(given.grade);
+}
+
 /** The parties' grade: each side's, with the weaker beside them; `null` where neither side names an entity. */
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
 export function partiesGrade(state: MoneyState, ctx: CallContext, row: Row): EndGrades | null {
   const document = textOrNull(row.sight_document);
   const by = text(row.author);
-  const from = sideGrade(state, ctx, json<Party>(row.payer), Number(row.payer_matched) === 1, document, by);
-  const to = sideGrade(state, ctx, json<Party>(row.payee), Number(row.payee_matched) === 1, document, by);
+  const isKept = isUnquoted(state, ctx, row);
+  const from = sideGrade(state, ctx, json<Party>(row.payer), Number(row.payer_matched) === 1, document, by, isKept);
+  const to = sideGrade(state, ctx, json<Party>(row.payee), Number(row.payee_matched) === 1, document, by, isKept);
   if (from === null && to === null) return null;
   const undetermined: Grade = { scale: "connection", letter: null };
   const a = from ?? undetermined;
@@ -183,12 +218,28 @@ export function concernsSeen(state: MoneyState, ctx: CallContext, fact: string):
   });
 }
 
-/** The fact as answered to the call: what it concerns and the inquiry, each shown only to who may see it. */
+/** Whether the words a fact was read from are kept from the call: by the passage it rests on in the end; or, of a row of a
+ *  table, by the table's own rule, as `substrate/datasets` says it (`AdoptedBinding`), since a table may be declared from
+ *  other places than the one its binding names. A table that names no place, or isn't told, is kept. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function isUnquoted(state: MoneyState, ctx: CallContext, row: Row): boolean {
+  if (isGivenAll(ctx)) return false;
+  const root = rootOf(state, row);
+  if (root === null) return true;
+  if ("passage" in root) return areWordsKept(state, ctx, () => root.passage);
+  const { ofTable } = root;
+  const key = `${ofTable.sight_table}|${ofTable.sight_binding}`;
+  const bound = state.tableOnce(ctx, key, () => boundOf(state, ctx, ofTable));
+  return bound?.membersOnly === true || areWordsKept(state, ctx, () => bound?.passage ?? null);
+}
+
+/** The fact as answered to the call: what it concerns and the inquiry, each shown only to who may see it; and the words
+ *  it was read from only where they are not kept from the call, unless `all` are asked for. */
 // canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
-export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFact {
+export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): MoneyFact {
   const id = text(row.id);
   const inquiry = textOrNull(row.inquiry);
-  return {
+  const fact: MoneyFact = {
     id: id as MoneyFactId,
     figure: json<AsJson<Figure>>(row.figure),
     kind: text(row.kind) as MoneyFact["kind"],
@@ -197,7 +248,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFa
     adjusts: textOrNull(row.adjusts) as MoneyFactId | null,
     basis: text(row.basis) as MoneyFact["basis"],
     period: json<AccountingPeriod>(row.period),
-    standing: standingOf(state, ctx, row),
+    standing: standingOf(state, ctx, row, words),
     debtPart: textOrNull(row.debt_part) as MoneyFact["debtPart"],
     payer: json<Party>(row.payer),
     payee: json<Party>(row.payee),
@@ -213,6 +264,8 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row): MoneyFa
     at: text(row.made_at) as Instant,
     withdrawn: withdrawnOf(state, id),
   };
+  if (!isUnquoted(state, ctx, row)) return fact;
+  return words === "all" ? { ...fact, membersOnly: true } : factUnquoted(fact);
 }
 
 /** The fact's figure as `found/calc` reads it. */

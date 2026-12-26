@@ -298,16 +298,19 @@ function movedSince(state: State, project: Id<string>, position: string | null) 
     const releases = changesSince(state, from.profile, kinds);
     isUntold = own.acts.length > 0 && (releases === null || risks + releases > 1);
   }
+  // What this family tells is in fixed sentences, with no words that could be removed.
+  let expunged = false;
   const sources: { [name: string]: string } = {};
   for (const [name, source] of state.sources) {
     const theirs = source.movedAfter(project, from?.sources[name] ?? null);
     if (theirs === null) return null;
     moved ||= theirs.moved;
+    expunged ||= theirs.expunged;
     sources[name] = theirs.next;
   }
-  if (!moved && isUntold) return null;
+  if (!moved && !expunged && isUntold) return null;
   const profile = timesChanged(state);
-  return { moved, next: JSON.stringify({ after, profile, told, sources } satisfies Place) };
+  return { moved, expunged, next: JSON.stringify({ after, profile, told, sources } satisfies Place) };
 }
 
 export function addSource(state: State, name: string, source: C.OutwardActSource): boolean {

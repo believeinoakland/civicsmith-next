@@ -475,7 +475,8 @@ export type ContentShown = {
 /** Why a piece is shown without its words: its document is out of use; it is cited as itself, and is looked at with
  *  `pictureOf` of `slice/renditions`; its document holds no text there, all that stands there having been read; nobody
  *  read what stands there, or it was not legible, so that nothing says whether it holds any; or its words were longer
- *  than are kept, and the reading that gave them has since been replaced. */
+ *  than are kept, and the reading that gave them has since been replaced. `held` is also said of words that are held
+ *  back from the call alone, which `membersOnly` of `ContentWords` tells apart. */
 export type WordsAbsent = "held" | "cited_as_itself" | "no_text" | "not_read" | "not_kept";
 
 /** The longest words kept with a piece, in characters. The words of a longer one are read from the document's current
@@ -502,7 +503,11 @@ export type WordStretch = {
  *  them is, in order, together covering them all, neighbors that are alike joined; and whether they are all of it,
  *  since one answer holds `KEPT_WORDS_MAX` characters and a longer piece is read on with `intake/text`'s
  *  `readText`. `digest` is of all the piece's words, whether or not all are given here; it is what an attestation
- *  names, and it stays where the words were not kept. */
+ *  names, and it stays where the words were not kept. `membersOnly` says that the document is in use and its words are
+ *  there, but some lie in a text kept inside the team, whose words go to no caller but a member, signed in or away
+ *  (`keptFrom` of `intake/text`): a member who opens the piece reads them. It is said too where that can't be told, since
+ *  an earlier reading of a document with such a text gave the words. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export type ContentWords =
   | {
@@ -512,12 +517,12 @@ export type ContentWords =
       readonly whole: boolean;
     }
   | { readonly words: null; readonly why: "not_kept"; readonly digest: Sha256Hex }
-  | { readonly words: null; readonly why: Exclude<WordsAbsent, "not_kept"> };
+  | { readonly words: null; readonly why: Exclude<WordsAbsent, "not_kept">; readonly membersOnly?: true };
 
 /** Takes a piece and answers it: what it is, what it says, the attestations that bear on it, and the releases of its
  *  file's holds, which whoever shows its words shows beside them. It is asked when a member opens a citation. It does
  *  not say what cites it, or whether anything does. Admitted to a member's session and to the assistant, which is given
- *  30,000 characters of the words at most. */
+ *  30,000 characters of the words at most, and none of a text kept inside the team (`ContentWords`). */
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
@@ -577,7 +582,9 @@ export const markCitable: Op<
 /** Takes the same from the assistant, on its own, and marks the place as `markCitable` does. A quote is required where
  *  the place has text, and is held to the document's words. A piece it is the first to have made is labeled the
  *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it.
- *  Admitted to the assistant alone. */
+ *  A place in a text kept inside the team, or whose words are of a wider place that is, is refused as `not_a_session`,
+ *  since whether some words stand there would tell what does: a member marks it. Admitted to the assistant alone. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:0hxwea — The machine may mark a passage as citable, an assistant on its own
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:evbmpc — Machine-made content is part of a finding only when a member's leg cites it
@@ -585,7 +592,7 @@ export const markCitable: Op<
 export const proposeCitable: Op<
   { readonly document: string; readonly place: JsonValue; readonly quote: string | null },
   ContentShown,
-  ArgumentsMalformed | DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent | QuoteMissing,
+  ArgumentsMalformed | DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent | QuoteMissing | NotASession,
   "propose"
 > = proposeCitableImpl;
 
@@ -1350,7 +1357,8 @@ export const registerCited: (contents: Contents, reader: CitedReader) => Outcome
 /** What a search of content asks, each `null` for any: the kind of place; whether it is stale; who had it made; its
  *  cap; how its place was read, `mixed` where parts of it differ; whether a leg cites it; one document; and words,
  *  which are matched (`found/query`'s `wordsMatch`) against what a member typed of a part and against nothing else,
- *  since every other word of a document is in the text index. A typing whose document is out of use matches no words.
+ *  since every other word of a document is in the text index. A typing whose document is out of use, or whose words are
+ *  kept from the call (`membersOnly` of `ContentWords`), matches no words.
  *  Of the cap, `is` finds one that is that letter, or is undetermined, or does not apply; `below` finds only caps that
  *  are a letter weaker than the one given, never an undetermined one, which is asked for by its own name. */
 // canon:w5j55g — Search at content grain

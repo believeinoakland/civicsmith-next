@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,
@@ -110,6 +111,7 @@ import {
   type MoneyFactId,
   recordFact,
   registerBindingResolver,
+  registerKeptReader,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -343,6 +345,8 @@ export type Fakes = {
   readonly notCitable: Set<string>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly kept: Map<string, (place: Extent) => boolean>;
   /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined
    *  it. */
   readonly positions: Map<string, Position>;
@@ -575,6 +579,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     missingPassages,
     untoldPassages,
     notInUse,
+    kept: new Map(),
     notCitable,
     positions: new Map(),
     discoverable: new Set(),
@@ -617,6 +622,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     const bytes = maxBytes === 0 ? new Uint8Array() : held.bytes;
     return { ok: true, value: { bytes, document, grade: held.grade } };
   };
+  /** The assistant is given nothing at the places that `fakes.kept` has; every other caller is given all. */
+  const keptFrom: AnalysisStart["keptFrom"] = (ctx) => (document) =>
+    ctx.class === "assistant" ? (fakes.kept.get(document) ?? null) : null;
   const shared = {
     time,
     obligations,
@@ -630,6 +638,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const datasets = value(
     startDatasets({
       ...shared,
+      keptFrom,
       store: value(bindPackage(store, DATASETS_PACKAGE)),
       ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
@@ -649,6 +658,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     bindings,
     policies,
+    keptFrom,
     sheets: options.sheets ?? null,
   };
   const analysis = value(startAnalysis(start));
@@ -660,6 +670,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
   value(registerBindingResolver(money, bindingResolver(datasets)));
+  value(registerKeptReader(money, (ctx) => (document) => keptFrom(ctx)(document)));
   value(registerRosterSource(organisations, "datasets", rosterSource(datasets)));
   value(registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)));
   value(registerCommitmentsReader(bindings, commitmentsReader(obligations)));

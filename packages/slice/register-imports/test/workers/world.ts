@@ -124,7 +124,15 @@ const fetches = starter("fetch", (w) => {
       browser,
       settings: { appetitePerMinute: 60 },
       clock: w.clock,
-      randomness: w.randomness,
+      randomness: {
+        fill: (bytes: Uint8Array): void => {
+          w.randomness.fill(bytes);
+          // Four bytes are a chance drawn, the first the greatest part of it: the gap after a request is then never so
+          // short that a case's requests spend the host's allowance, nor that a service with a slow pace of its own
+          // is asked again at once where a case has it held off.
+          if (bytes.length === 4) bytes[0] = 128;
+        },
+      },
     }),
   );
   return { fetching, browser, sources };
@@ -488,6 +496,7 @@ const started = starter("slice-registers", (w) => {
       gathering,
       reviewing,
       withholding,
+      text: contents(w).text,
       safety: safe(w).safety,
       contents: contents(w).contents,
       entities: entitiesOf(w),

@@ -89,6 +89,7 @@ import {
   type PositionReader,
   recordFact,
   registerHypothesisTest,
+  registerKeptReader,
   sayWhetherSame,
   startMoney,
 } from "@civicsmith/substrate-money";
@@ -250,12 +251,15 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** The documents whose text is kept inside the team. */
+  readonly keptTexts: Set<string>;
   /** Each caller's position in a project, by `caller project`, as `kernel/authority` would answer it. */
   readonly positions: Map<string, ReturnType<PositionReader>>;
   /** Actors the contribute reader says hold contribute, beside what `kernel/members` answers. */
   readonly contributors: Set<string>;
-  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
-  readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
+  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. Another
+   *  profile may be active beside it. */
+  readonly reprofile: (edit: (town: typeof HARBOR) => object, beside?: (town: typeof HARBOR) => object) => void;
 };
 
 export type Options = {
@@ -409,6 +413,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       whole: () => whole ?? assert.fail("the scheduler's context was asked for before everything had started"),
     }),
   );
+  const keptTexts = new Set<string>();
+  value(registerKeptReader(money, () => (given) => (keptTexts.has(given) ? () => true : null)));
   const hypotheses = new Set<string>();
   if (options.hypothesisTest !== false) value(registerHypothesisTest(money, (id) => hypotheses.has(id)));
   const positions: World["positions"] = new Map([
@@ -460,10 +466,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiries,
     ctx,
     hypotheses,
+    keptTexts,
     contributors,
     positions,
-    reprofile: (edit) => {
-      current = jurisdiction(edit(HARBOR));
+    reprofile: (edit, beside) => {
+      current = jurisdiction(edit(HARBOR), ...(beside === undefined ? [] : [beside(HARBOR)]));
     },
   };
 }

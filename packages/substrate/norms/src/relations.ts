@@ -52,7 +52,7 @@ import {
   textOrNull,
   within,
 } from "./shapes.ts";
-import { type Asker, isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
+import { type Asker, isMember, type KindInfo, type Layer, NormsState, placeOf, ROLE_HUB_BOUND } from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -253,7 +253,7 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function placeAfterRelation(state: NormsState, ctx: CallContext, id: string): number | null {
   const [row] = state.rows(sql`SELECT * FROM ${RELATION} WHERE id = ${id}`);
-  return row === undefined || !relationSeen(state, ctx, row) ? null : Number(row.write_order);
+  return row === undefined || !relationSeen(state, ctx, row) ? null : placeOf(row);
 }
 
 type RelationDetail = { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems;
@@ -434,7 +434,7 @@ export function setKnown(state: NormsState, set: string): boolean {
 export function relationsAtRows(state: NormsState, ctx: CallContext, norm: string, set: string): readonly Row[] {
   return state
     .rows(
-      sql`SELECT r.* FROM ${RELATION} r WHERE r.set_name = ${set} AND (r.from_norm = ${norm} OR r.to_norm = ${norm}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY r.write_order`,
+      sql`SELECT r.* FROM ${RELATION} r WHERE r.set_name = ${set} AND (r.from_norm = ${norm} OR r.to_norm = ${norm}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY coalesce(r.place, r.write_order)`,
     )
     .filter((row) => relationSeen(state, ctx, row));
 }
@@ -476,7 +476,7 @@ export async function relationsOfRun(
   if (position === null) return refuse("position_malformed");
   const rows = state
     .rows(
-      sql`SELECT * FROM ${RELATION} WHERE set_name = ${set} AND (from_norm = ${norm} OR to_norm = ${norm}) AND write_order > ${position} ORDER BY write_order`,
+      sql`SELECT * FROM ${RELATION} WHERE set_name = ${set} AND (from_norm = ${norm} OR to_norm = ${norm}) AND coalesce(place, write_order) > ${position} ORDER BY coalesce(place, write_order)`,
     )
     .filter(
       (row) =>
@@ -645,7 +645,7 @@ export function neighboursOf(
   const node = ask.node;
   const standingAt = (kind: string) =>
     state.rows(
-      sql`SELECT r.* FROM ${RELATION} r WHERE r.kind = ${kind} AND (r.from_norm = ${node} OR r.to_norm = ${node}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY r.write_order`,
+      sql`SELECT r.* FROM ${RELATION} r WHERE r.kind = ${kind} AND (r.from_norm = ${node} OR r.to_norm = ${node}) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id) ORDER BY coalesce(r.place, r.write_order)`,
     );
   const rows: Row[] = [];
   for (const info of kinds) {
@@ -653,12 +653,12 @@ export function neighboursOf(
     if (seen.length > info.hubBound) return accept({ items: [], next: null, hub: { setSize: seen.length } });
     rows.push(...seen);
   }
-  rows.sort((a, b) => Number(a.write_order) - Number(b.write_order));
+  rows.sort((a, b) => placeOf(a) - placeOf(b));
   const atDay = ask.at === null ? null : String(ask.at).slice(0, 10);
   const items: Relationship[] = [];
   let next: NeighboursCursor | null = null;
   for (const row of rows) {
-    if (Number(row.write_order) <= after) continue;
+    if (placeOf(row) <= after) continue;
     const effective = row.effective === null ? null : json<{ date?: string; event?: string }>(row.effective);
     const from = effective?.date ?? null;
     if (atDay !== null && from !== null && atDay < from) continue;

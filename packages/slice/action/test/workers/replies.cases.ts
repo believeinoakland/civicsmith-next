@@ -27,6 +27,7 @@ import {
   changeFor,
   code,
   day,
+  declareMeeting,
   fields,
   received,
   sent,
@@ -63,11 +64,11 @@ export const Cases = casesObject({
     assert.equal(await lay([bears(claim)], (await sent(w, action)).entry), "not_a_reply_to_comment");
     assert.equal(await lay([bears(claim)]), "done");
     assert.equal(await w.refused("ann", layOutReply, { entry, seen, claims: [] }), "action_moved");
-    const change = async (one: ChangeIn, reason: string | null = null) => {
-      const read = await seenOf(w, action);
+    const change = async (one: ChangeIn, reason: string | null = null, of = action) => {
+      const read = await seenOf(w, of);
       const why = reason === null ? null : words(reason);
       return above(w, "ann", (tx, ctx) =>
-        changeIn(actionsOf(w), tx, ctx, { action, seen: read, change: one, reason: why }),
+        changeIn(actionsOf(w), tx, ctx, { action: of, seen: read, change: one, reason: why }),
       );
     };
     const brings = { ...bears(claim), bearing: "new_evidence" } as const;
@@ -92,6 +93,11 @@ export const Cases = casesObject({
     const request = await started(w, office);
     const reply = await received(w, request.action);
     assert.equal(await w.refused("ann", sayNotQuotable, { ...says, entry: reply.entry }), "not_a_reply_to_comment");
+
+    await declareMeeting(w);
+    const seeks = [{ progression: "port-meeting", of: await entity(w, "body", "The Port Board"), stage: "agenda" }];
+    value(await change({ set: "seeks", seeks }, null, request.action));
+    assert.deepEqual((await shown(w, request.action)).seeks, seeks);
   },
   // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
   // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus

@@ -404,14 +404,20 @@ export type ReadingsRelated =
  *  different precisions and differ beyond the coarser one's. `standing` is named only beside another dimension, as why
  *  they differ: two equal readings are consistent, whatever their standings. Or, where no other dimension differs but
  *  either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a
- *  contradiction, and no event is made to join them. */
+ *  contradiction, and no event is made to join them.
+ *
+ *  Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's
+ *  `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same:
+ *  where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the
+ *  answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 // canon:n8e337 — Two readings that disagree are answered with why
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type Reconciled = { readonly related: ReadingsRelated } & (
+export type Reconciled = { readonly related: ReadingsRelated; readonly membersOnly?: true } & (
   | { readonly consistent: true }
   | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {

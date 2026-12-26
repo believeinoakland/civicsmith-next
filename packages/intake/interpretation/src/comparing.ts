@@ -13,7 +13,14 @@ import {
   type NothingCaptured,
 } from "@civicsmith/intake-capture";
 import { objectForUse, readForUse } from "@civicsmith/intake-file-safety";
-import { citedFacts, type ReadingUnderWay, type TextHeld, type TextWaiting, textsHeld } from "@civicsmith/intake-text";
+import {
+  citedFacts,
+  keptFrom,
+  type ReadingUnderWay,
+  type TextHeld,
+  type TextWaiting,
+  textsHeld,
+} from "@civicsmith/intake-text";
 import type { Id, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { FilesUnavailable } from "@civicsmith/kernel-store";
@@ -208,8 +215,28 @@ export async function comparingRun(
     return ofOne(failure.document, "files_unavailable");
   }
   const assessed = both === null ? byBytes : judged(kindOfBoth(both, view));
-  return accept(shownOf(assessed, { sides, both, byMarkup, view, readersDiffer }));
+  const shown = shownOf(assessed, { sides, both, byMarkup, view, readersDiffer });
+  // The comparison reads both whole, whoever asks: only what is told of it is without the words.
+  const keptIn = keptFrom(state.given.text, ctx);
+  return accept(documents.every((one) => keptIn(one) === null) ? shown : withoutWords(shown));
 }
+
+/** What a trail says of what was not read or not told, which holds no word of either text. */
+const UNREAD: readonly string[] = ["textMissing", "wordsDiffer", "picturesDiffer"];
+/** A comparison as it is told to a call from which words of either text are kept: that something changed and what kind of
+ *  change it is, and nothing in the documents' words. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const withoutWords = (shown: C.ChangeShown): C.ChangeShown => ({
+  ...shown,
+  changes: shown.changes.map((one) => ({ ...one, detail: {} })),
+  connections: [],
+  confirmed: shown.confirmed === null ? null : { ...shown.confirmed, detail: {} },
+  trail: shown.trail.map((one) => ({
+    ...one,
+    detail: Object.fromEntries(Object.entries(one.detail).filter(([name]) => UNREAD.includes(name))),
+  })),
+  membersOnly: true,
+});
 
 type Assessed = ReturnType<typeof assessChange>;
 type Around = {

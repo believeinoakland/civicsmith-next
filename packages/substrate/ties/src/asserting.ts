@@ -29,6 +29,7 @@ import { notInUse } from "./citing.ts";
 import { connectionOf, heldWith, linksWith, standingConnection, testimony, writeConnection } from "./connections.ts";
 import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "./declare.ts";
 import { derivationCut } from "./derive.ts";
+import { isGivenAll, referencesKept, toldTo } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { memberReason } from "./shapes.ts";
 import { isMember, runIn, type TiesState } from "./state.ts";
@@ -144,23 +145,33 @@ const byStrength = (a: Connection, b: Connection): number =>
 
 const positionOf = (connection: Connection): string => `${gradeRank(connection.grade)}:${connection.id}`;
 
-/** A page of the node's connections, strongest first and then by id: those held with it at an end or through it, and
- *  a document's links. Every page says whether the list is truncated: whether the derivation through the entity asked,
+/** A page of the node's connections as the call is told them, strongest first and then by id: those held with it at an
+ *  end or through it, and a document's links. That one may be left out is said to every call that anything may be kept
+ *  from, or it would tell that a kept text names the entity. Every page says whether the list is truncated: whether the derivation through the entity asked,
  *  one a connection runs through or one the document resolves to was, as the call's sight reaches it, cut or is
  *  incomplete. */
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function connectionsOfRun(
   state: TiesState,
   ctx: CallContext,
   args: ConnectionsOfArgs,
-): Answer<Page<Connection> & { readonly truncated: boolean }, ArgumentsMalformed | EndUnknown | PositionMalformed> {
+): Answer<
+  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
+  ArgumentsMalformed | EndUnknown | PositionMalformed
+> {
   if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > CONNECTIONS_MAX)
     return refuse("arguments_malformed");
   const after = args.after === null ? null : /^([0-4]):(.+)$/.exec(args.after);
   if (after === undefined || (args.after !== null && after === null)) return refuse("position_malformed");
   const memo = new Map<string, boolean>();
   if (!state.sees(ctx, args.of, memo)) return refuse("end_unknown");
-  const all = [...heldWith(state, ctx, args.of, null, memo), ...linksWith(state, ctx, args.of, memo)].sort(byStrength);
+  const told = toldTo(state, ctx);
+  const all = [
+    ...heldWith(state, ctx, args.of, null, memo).flatMap((one) => told(one) ?? []),
+    ...linksWith(state, ctx, args.of, memo),
+  ].sort(byStrength);
   const rest =
     after === null
       ? all
@@ -173,16 +184,20 @@ export async function connectionsOfRun(
   const last = items[items.length - 1];
   // A document left out of every pair through an entity has no connection to show for it, so its resolutions are asked.
   // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  const isKept = referencesKept(state, ctx)(args.of as DocumentId);
   const through = new Set([
     args.of as EntityId,
     ...all.flatMap((one) => (one.kind === "mentioned_together" && one.through !== null ? [one.through] : [])),
-    ...referencesIn(state.entities, ctx, args.of as DocumentId).flatMap((one) => ("entity" in one ? [one.entity] : [])),
+    ...referencesIn(state.entities, ctx, args.of as DocumentId).flatMap((one) =>
+      "entity" in one && isKept?.(one) !== true ? [one.entity] : [],
+    ),
   ]);
   const truncated = [...through].some((entity) => derivationCut(state, ctx, entity));
   return accept({
     items,
     next: rest.length > args.limit && last !== undefined ? positionOf(last) : null,
     truncated,
+    ...(isGivenAll(ctx) ? {} : { membersOnly: true as const }),
   });
 }
 

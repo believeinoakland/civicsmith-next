@@ -45,10 +45,12 @@ const WORDS_MAX = 500;
 export const AMENDMENTS_MAX = 200;
 
 /** Whether a standard's text, held as its detail says, is kept inside the team: its access is reading room or
- *  paywalled. */
+ *  paywalled. `null` where its access isn't recorded. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function keptInTeam(detail: JsonValue): boolean {
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+export function keptInTeam(detail: JsonValue): boolean | null {
   if (!isObject(detail)) return false;
+  if (detail.access === null) return null;
   return detail.access === "reading_room" || detail.access === "paywalled";
 }
 

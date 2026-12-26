@@ -20,6 +20,7 @@
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*"
   },

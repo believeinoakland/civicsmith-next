@@ -797,6 +797,15 @@ test("a standard whose text is not known to be free travels as the passages reli
   // How its text may be had is said one way by the document and by the leg on the standard it holds.
   // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
   has("material_not_presentable", on("paywalled", { ...passages, access: "reading_room" }), { material: MEMO });
+  // It may be another's there, that a duty rests on; and then too it isn't carried whole.
+  const { chain } = everyForm();
+  const onOccurrence = chain[0]?.legs.find((leg) => "occurrence" in leg);
+  assert.ok(onOccurrence && "occurrence" in onOccurrence);
+  const onDuty = { ...onOccurrence, occurrence: { ...onOccurrence.occurrence, heldIn: [MEMO] } };
+  const free = onStandard({ access: "free", heldIn: [MEMO] });
+  clean("material_not_presentable", { ...legs(minutesLeg, free, onDuty), materials: withMemo({ travels: passages }) });
+  const sold = onStandard({ access: "paywalled", heldIn: [MEMO] });
+  has("standard_text_carried", { ...legs(minutesLeg, sold, onDuty), materials: withMemo() }, { material: MEMO });
   // With none of its words quoted, a reader has nothing of what the finding relies on.
   has("material_not_presentable", on("paywalled", passages, { text: " " }), {
     finding: "lease",

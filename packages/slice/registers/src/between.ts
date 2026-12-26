@@ -6,13 +6,14 @@ import { REGISTERS_PAGE_MAX } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { dateOf, type FileRow, filesOf, orderIn, tellFile, worldOf } from "./files.ts";
+import { rowsKept } from "./kept.ts";
 import { alikeIn, type RowRow, rowOf } from "./moving.ts";
 import { laterOf } from "./order.ts";
 import { bytesOf, historyIn, registerRows, type Shelf, shelfFor, versionOf, worldIn } from "./rows.ts";
 import { seenFile } from "./settling.ts";
 import { numberAt, positionAt, type State } from "./state.ts";
-import { PASS, ROW, SAY } from "./tables.ts";
-import { cellsOf } from "./texts.ts";
+import { KEPT_FILE, PASS, ROW, SAY } from "./tables.ts";
+import { cellsOf, keptOfRow } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there } from "./values.ts";
 import { passSeen, type Word, wordsOf } from "./words.ts";
 
@@ -126,15 +127,24 @@ export async function betweenRun(
   let [last, bytes, looked] = [from.value, 0, 0];
   let isEnded = false;
   const places = worldOf(state, a.data);
-  const answer = () =>
-    accept({
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = rowsKept(state, ctx);
+  // It is said of the part, before a row is looked at, or it would tell that one differs so.
+  const isLeftOut = state
+    .rows(sql`SELECT * FROM ${KEPT_FILE} WHERE register = ${a.register} AND part = ${a.part} AND stands <> 'gone'`)
+    .some((row) => isKept.any(keptOfRow(row)));
+  const answer = (): AnswerOf<typeof C.rowsBetween> => {
+    if (isLeftOut && isEnded && items.length === 0 && after === null) return refuse("not_a_session");
+    return accept({
       items,
       next: isEnded ? null : positionAt(state, list, last),
       first: tellFile(state, ctx, a, places),
       second: tellFile(state, ctx, b, places),
       stands: standsTo(a, b),
       others: "not_told" as const,
+      ...(isLeftOut ? { membersOnly: true as const } : {}),
     });
+  };
   while (looked < LOOKED_AT) {
     const rows = next(last);
     if (rows.length === 0) {
@@ -143,8 +153,13 @@ export async function betweenRun(
     }
     looked += rows.length;
     const shelf = await shelfFor(state, ctx, rows, [], true);
+    const isRowKept = ({ did, text }: Word): boolean => {
+      if (did !== "reads" || text === null) return false;
+      const of = there(shelf.ready.texts.get(text), "a text");
+      return isKept.row(there(shelf.kept.get(of.kept), "a kept file"), of);
+    };
     const found = differing(shelf, ctx, a, b, rows)
-      .filter(({ did }) => did === which)
+      .filter(({ did, first: was, second: is }) => did === which && !isRowKept(was) && !isRowKept(is))
       .slice(0, most - items.length + 1);
     const told = await registerRows(
       shelf,

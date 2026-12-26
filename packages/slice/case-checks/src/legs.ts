@@ -34,7 +34,7 @@ export const addressOf = (making: Making, target: PublicTarget): string | null =
 
 const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, at: At) => Rests | Promise<Rests> } = {
   // canon:gmhdxy — Everything a conclusion rests on must be presentable
-  content: (making, target) => {
+  content: (making, target, at) => {
     const material = making.stated(target.document);
     const [piece] = contentNamed(making.state.given.contents, making.ctx, [target]);
     if (material === null || piece == null) return null;
@@ -56,7 +56,7 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
       quoted,
       address,
     };
-    const passage = isWhole ? asRecorded : asCarried(making, material, asRecorded);
+    const passage = isWhole ? asRecorded : asCarried(making, material, asRecorded, at);
     if (passage === null) return null;
     return {
       target: { ...target, address },
@@ -77,18 +77,15 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     const accepted = await acceptedStated(making, target as ImportedFindingRef, at);
     return accepted === null ? null : { target, accepted };
   },
-  standard: async (making, target, { question }) => {
-    const standard = await standardStated(making, target, question);
+  standard: async (making, target, at) => {
+    const standard = await standardStated(making, target, at);
     return standard === null ? null : { target, standard };
   },
-  occurrence: async (making, target) => {
-    const occurrence = await occurrenceStated(making, target);
+  occurrence: async (making, target, at) => {
+    const occurrence = await occurrenceStated(making, target, at);
     return occurrence === null ? null : { target, occurrence };
   },
-  derived_connection: async (making, target) => {
-    const connection = await connectionStated(making, target);
-    return connection === null ? null : { target, connection };
-  },
+  derived_connection: connectionStated,
 };
 export const legRests = (making: Making, target: LegTarget, at: At): Rests | Promise<Rests> =>
   LEG[target.kind](making, target as never, at);

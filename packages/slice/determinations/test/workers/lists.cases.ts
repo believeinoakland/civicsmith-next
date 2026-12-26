@@ -148,7 +148,12 @@ export const Cases = casesObject({
     const norms = [{ ...its, outcome: "noncompliant" as const }];
     const id = await determined(w, { ...of, norms });
     const part = await recorded(w, id, partOf(its));
-    const stands = (one: ConsequenceId) => outcomeStands(handle, one);
+    /** How one stands, which is marked while it does and not otherwise. */
+    const stands = (one: ConsequenceId) => {
+      const { mark, ...now } = outcomeStands(handle, one) ?? assert.fail("there is such a part");
+      assert.equal(mark !== null, now.stands === true);
+      return now;
+    };
     assert.deepEqual(stands(part.consequence), { of: [id], statement: null, stands: false });
     const { act } = await stating(w, { ...of, norms });
     const shownBy = act.shownBy.map((piece) => ({ piece }));
@@ -175,7 +180,7 @@ export const Cases = casesObject({
     const anew = await determined(w, { ...of, norms, inPlaceOf: id });
     assert.deepEqual(stands(part.consequence), { of: [anew], statement, stands: true });
     const other = await revised(w, part.consequence, partOf(its));
-    assert.deepEqual([stands(part.consequence)?.stands, stands(other.consequence)?.stands], [false, false]);
+    assert.deepEqual([stands(part.consequence).stands, stands(other.consequence).stands], [false, false]);
     assert.equal(outcomeStands(handle, id as never), null);
 
     // A cure shows to who sees both its determinations, one that was ended too.

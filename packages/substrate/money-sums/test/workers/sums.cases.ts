@@ -11,6 +11,7 @@ import {
   entity,
   event,
   fact,
+  HARBOR,
   issued,
   looked,
   onPage,
@@ -178,6 +179,40 @@ export const Cases = casesObject({
     assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), { related: TWO, consistent: true });
   },
 
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  "a body's fiscal year is suggested where the profiles agree on it, and not by another of its names where they disagree on one":
+    async (s) => {
+      const office = (body: string) => ({ role: body, body, level: "city", elected: false, basis: "TEST" });
+      const by = (start: string) => (h: typeof HARBOR) => ({
+        ...h,
+        id: start === "07-01" ? h.id : "test-harbor-two",
+        counterparties: [...h.counterparties, office("Harbor Works"), office("Old Works")],
+        fiscal_year: [
+          { ...h.fiscal_year[0], body: "Harbor Works", start },
+          { ...h.fiscal_year[0], body: "Old Works" },
+        ],
+      });
+      const w = await world(s);
+      w.reprofile(by("07-01"), by("10-01"));
+      const works = await entity(w, "body", "Harbor Works", ["Old Works"]);
+      const over = (dates: string) =>
+        fact(w, document(w), {
+          period: {
+            period: { value: dates, precision: "edtf", zone: ZONE },
+            fiscal: { label: "FY2026", body: works },
+          },
+        });
+      const facts = [await over("2025-08"), await over("2026-02")];
+      const differs = [{ axis: "period", values: ["FY2026 (2025-08)", "FY2026 (2026-02)"] }];
+      assert.deepEqual(await looked(w, summable, { facts, chosen: null }), no(differs));
+      w.reprofile(by("07-01"));
+      const year = { start: "2025-07-01", end: "2026-06-30" };
+      assert.deepEqual(
+        await looked(w, summable, { facts, chosen: null }),
+        no(differs, [], { over: { unit: "fiscal_year", body: "Harbor Works" }, ...year }),
+      );
+    },
+
   // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
   // canon:vg7kd8 — Amounts at different precision are not a contradiction
   // canon:n8e337 — Two readings that disagree are answered with why
@@ -291,6 +326,35 @@ export const Cases = casesObject({
           { dimension: "parties", a: `not_stated > ${vendor}`, b: "not_stated > not_stated" },
         ],
       });
+
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const text = document(w);
+      const paidTo = (asWritten: string, figure = "$10.00") =>
+        fact(w, text, { figure, payee: { stated: true, asWritten } });
+      const [bay, sea, more] = [await paidTo("Bay Co."), await paidTo("Sea Co."), await paidTo("Bay Co.", "$12.00")];
+      w.keptTexts.add(text);
+      const parties = { dimension: "parties", a: "not_stated > Bay Co.", b: "not_stated > Sea Co." };
+      const [whole, told, apart] = [
+        await looked(w, reconcile, { a: bay, b: sea }),
+        await looked(w, reconcile, { a: bay, b: sea }, w.ctx.assistant),
+        await looked(w, reconcile, { a: more, b: sea }, w.ctx.assistant),
+      ];
+      assert.deepEqual(whole, { related: TWO, consistent: false, differs: [parties] });
+      assert.deepEqual(told, {
+        related: TWO,
+        consistent: "undetermined",
+        periodUndetermined: [],
+        membersOnly: true,
+      });
+      const differs = [{ dimension: "amount", a: "12.00", b: "10.00" }];
+      assert.deepEqual(apart, { related: TWO, consistent: false, differs, membersOnly: true });
+      const paidBy = (entity: string) =>
+        fact(w, text, { payer: { stated: true, entity }, payee: { stated: true, asWritten: "Bay Co." } });
+      const city = await entity(w, "institution", "Harbor");
+      const [one, two] = [await paidBy(vendor), await paidBy(city)];
+      const byPayer = await looked(w, reconcile, { a: one, b: two }, w.ctx.assistant);
+      const payers = { dimension: "parties", a: `${vendor} > undetermined`, b: `${city} > undetermined` };
+      assert.deepEqual("differs" in byPayer && byPayer.differs, [payers], "the payers are told, the payee is open");
       const paid = await fact(w, doc);
       assert.deepEqual(
         await looked(w, summable, { facts: [paid, adopted], chosen: null }),
@@ -358,6 +422,18 @@ export const Cases = casesObject({
       // No calendar year holds these two, and the town's fiscal year does.
       const august = await over("2025-08");
       const fiscal = { start: "2025-07-01", end: "2026-06-30" };
+      assert.deepEqual(
+        await sum([august, february]),
+        no([{ axis: "period", values: ["2025-08", "2026-02"] }], [], { over: { unit: "named", ...fiscal }, ...fiscal }),
+      );
+      // So does the year of whoever is not named, though the bodies of another level have another.
+      w.reprofile((h) => ({
+        ...h,
+        fiscal_year: [
+          { ...h.fiscal_year[0], body: "*", bodies: ["state", "county", "city"] },
+          { level: "federal", start: "10-01", named_by: "end", label: "FY{end}", status: "researched", basis: "TEST" },
+        ],
+      }));
       assert.deepEqual(
         await sum([august, february]),
         no([{ axis: "period", values: ["2025-08", "2026-02"] }], [], { over: { unit: "named", ...fiscal }, ...fiscal }),

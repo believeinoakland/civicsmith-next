@@ -160,11 +160,21 @@ export type Replaying = {
 };
 
 /** A revision: the bundle, and the version the writer started from. The revision keeps the producing team its creation
- *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. */
+ *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. `follows` names
+ *  a document the whole of whose history was expunged, where the revision takes out what the bundle read from it: a
+ *  mechanical write over a version one of whose texts names that document may then take something out of files, beside
+ *  the fields its operation declares, and never add or change anything there: of a file that holds JSON, members and
+ *  items, or a value with `null` left in its place; of any other, words. Over any other version it may change no file.
+ *  Anything else is `fields_undeclared`. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:n69qqm — Documents already written under a wrong team are not rewritten
-export type Revising = { readonly bundle: Id<string>; readonly base: VersionKey };
+// canon:ja743p — A mechanical write changes only its operation's declared fields
+export type Revising = {
+  readonly bundle: Id<string>;
+  readonly base: VersionKey;
+  readonly follows?: Id<string>;
+};
 
 /** A write that only adds to the bundle's append-only surfaces, and so names no base. */
 // canon:7k1wtx — Accretive add
@@ -308,16 +318,21 @@ export type Deleted = {
 /** Every version the bundle has had, and every annotation it held with its answer. */
 export type EveryVersion = "every";
 
-/** An expunging of a bundle's history asked for: the bundle, the versions to remove, the ground, and what the
- *  litigation hold's check answered of that bundle (`kernel/store`'s `askHold`). */
+/** An expunging of a bundle's history asked for: the bundle, what the litigation hold's check answered of that bundle
+ *  (`kernel/store`'s `askHold`), and either the versions to remove and the ground, for a member's own act, or `follows`:
+ *  the document whose own expunging this one follows, for what the bundle read out of it. The versions are then those,
+ *  the live one apart, of which a text names that document, as the record finds them; the ground and the member are
+ *  those of the act that expunged the whole of its history, as the record tells them; and the call may be the
+ *  scheduler's. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type HistoryExpunging = {
   readonly bundle: Id<string>;
-  readonly versions: readonly VersionKey[] | EveryVersion;
-  readonly ground: ExpungeGround;
   readonly hold: HoldAnswer;
-};
+} & (
+  | { readonly versions: readonly VersionKey[] | EveryVersion; readonly ground: ExpungeGround }
+  | { readonly follows: Id<string> }
+);
 
 /** What an expunging of a bundle's history answers: the bundle, and the digests of the large files the versions removed
  *  held that no version left of it holds, whose bytes the caller then removes from the store of captured files, once it
@@ -328,11 +343,12 @@ export type HistoryExpunged = {
   readonly largeFiles: readonly Sha256Hex[];
 };
 
-/** The expunging is not a member's own act: the context's class is not the interface's. */
+/** The expunging is not a member's own act: the context's class is not the interface's; or, of one that follows a
+ *  document's, neither that nor the scheduler's, or no act expunged the whole of that document's history. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
-/** The versions named are none, or one of them is not held of this bundle, which the detail names; or every version was
- *  asked for, and neither a version nor an annotation of the bundle is left; or the one version to be read is not held
+/** The versions named are none, or one of them is not held of this bundle, which the detail names; or no version before
+ *  the live one names the document that the expunging follows; or every version was asked for, and neither a version nor an annotation of the bundle is left; or the one version to be read is not held
  *  of this bundle, or its document is not. */
 export type VersionUnknown = "version_unknown";
 /** The live version, or every version of a live bundle, was asked for. A live version is first replaced by a revision,

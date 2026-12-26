@@ -71,6 +71,9 @@ type Met = Codes<
   | At<Action.BasisAsked, "as">
   | At<Action.OfficeSuggested, "because">
   | At<Action.ActionHeld, "thanksFor">
+  | Action.OfficeLevel
+  | At<Action.LawForOffice, "level">
+  | Action.ForOfficeUntold
 >;
 
 export const action = vocabulary<Met | Told>()({
@@ -108,6 +111,15 @@ export const action = vocabulary<Met | Told>()({
   itself: "This is the office itself",
   compliant: "It thanks for something found to keep the rules",
   success: "It thanks for a change for the better that is recorded",
+  federal: "Federal",
+  state: "State",
+  county: "County",
+  city: "City",
+  district: "District",
+  office_level_unknown:
+    "because it isn't known whether this office belongs to a city, a county, a district or the state",
+  request_unknown: "because it isn't known whose records were asked for",
+  bodies_untold: "because the places your team works in don't say in one way which bodies this is for",
   promise_only: "It thanks for what was only promised",
 
   name: "Name of the action",

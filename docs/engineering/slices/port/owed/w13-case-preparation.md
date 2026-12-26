@@ -22,8 +22,6 @@ The package's code whole, with `slice/network`, its words and its start in `app/
 
 ## Owes
 
-- `slice/success-records`: the slot `registerDeterminations` of `slice/case-checks`, which `app/plane` leaves empty. Determinations are recorded in this build, so a stand-in that has none would leave one out unsaid; while the slot is empty no case can be prepared in the program.
-- `slice/action-dates`: the slot `registerOutwardActs`, which stands filled in `app/plane` with one that has nothing and that nothing moves, as its item says of a build without that package.
 - `slice/litigation-holds`: `registerPreparationHolds`, `preparationHoldReleased`, `preparationsExpungedUnderHold` and `preparedCaseSeen`. Until the first is called a hold is taken to stand, and no text is cleared.
 
 ## Decided
@@ -51,6 +49,6 @@ The package's code whole, with `slice/network`, its words and its start in `app/
 ## Must act
 
 - `slice/case-preparation` * -> none: its items are bound as the paper had them; one passage of prose on the order of preparing is worded anew, which no item's comment holds. Since the blind check, five say more of what is written: `HeldState`, `readPrepared`, `recheck`, `heldFindings` and `heldStateOf`. `slice/determinations`, the one user, takes `undetermined` as its table has it (`check_unread`), and asks `heldFindings` before its transaction. `slice/case-signing`, on its branch, stops a signing once `heldStateOf` says void, which it does as soon as a look has written it, and every act of its own is one.
-- `slice/network` `NetworkStart`, `startNetwork` -> none: it asks for `preparations`, and `app/plane`, `tools/world-drafts` and the tests' worlds of `slice/review-copies` and `slice/restore` give it here.
+- `slice/network` `NetworkStart`, `startNetwork` -> none: it asks for `preparations`, and `app/plane`, `tools/world-drafts` and the tests' worlds of `slice/review-copies`, `slice/restore` and `slice/projects` give it here.
 - `slice/network` `PreparationsWorked`, `WorkCounted` -> none: the first is new; the second says in its comment what counts since.
 - `slice/publication` `foreseeEdition` -> none: it leaves out `case_not_drawn` and opens no transaction. `slice/case-checks`, its one user, passed that code over for a new case, and asks of any other only a text whose id was drawn as it was prepared.

@@ -125,11 +125,15 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, namedIn.address), []);
     assert.equal(parts[0]?.by, "ann");
     const changes = determinationsChangedAfter(determinationsOf(w), null, 500).changes.filter(
-      (one) => one.did === "expunged",
+      ({ did }) => did === "expunged" || did === "cause_expunged",
     );
     assert.deepEqual(
-      changes.map((one) => one.determination),
-      [id, id, id],
+      changes.map((one) => [one.determination, one.did]),
+      [
+        [id, "cause_expunged"],
+        [id, "expunged"],
+        [id, "expunged"],
+      ],
     );
 
     // Done again, as after a stop, it changes nothing; and nothing written since is written back.

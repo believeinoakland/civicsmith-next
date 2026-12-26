@@ -4,7 +4,7 @@ import { parseFigure } from "@civicsmith/found-calc";
 import { type Extent, extentCovers, extentsBeside } from "@civicsmith/found-passages";
 import { type Matchers, matchersOf } from "@civicsmith/found-recognisers";
 import { type CellShown, cellsIn, contentRead, type Named } from "@civicsmith/intake-interpretation";
-import { type UnitShown, type UnitsPosition, unitsHeld, unitsNamed } from "@civicsmith/intake-text";
+import { keptFrom, type UnitShown, type UnitsPosition, unitsHeld, unitsNamed } from "@civicsmith/intake-text";
 import { FIND_IDS_MAX, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call as callOp } from "@civicsmith/kernel-ops";
@@ -89,7 +89,7 @@ type Match = Omit<FoundHere, "recorded" | "recordedMore"> & { readonly range: st
 type Stands = TextStands["stands"] | "undetermined";
 
 /** What of a document was not read for some kinds. */
-type Unread = { readonly kinds: readonly FindKind[]; readonly why: NotReadFor };
+type Unread = { readonly kinds: readonly FindKind[]; readonly why: NotReadFor; readonly membersOnly?: true };
 
 /** What is looked for, and by what. */
 type Finder = {
@@ -139,11 +139,14 @@ class Reading {
         if (why !== null) unread.push({ kinds: ["events"], why });
       }
     }
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const isKept = this.hasText ? finder.call.keptIn(document) : null;
+    if (isKept !== null) unread.push({ kinds, why: "part", membersOnly: true });
     this.unread = unread;
-    this.#placed = placed;
+    this.#placed = isKept === null ? placed : placed.filter(({ place }) => !isKept(place));
     this.#consumed = new Given(begun?.placed);
-    this.#waiting = new Set(placed.filter((one) => !this.#consumed.has(placedKey(one))));
-    this.#beside = extentsBeside(placed.map(({ place }) => place));
+    this.#waiting = new Set(this.#placed.filter((one) => !this.#consumed.has(placedKey(one))));
+    this.#beside = extentsBeside(this.#placed.map(({ place }) => place));
     this.#tables = new Map(
       (matchers === null ? [] : (begun?.tables ?? [])).map((one) => [one.table, this.#gathered(one)]),
     );
@@ -678,6 +681,7 @@ function through(finder: Finder, documents: readonly Id<string>[], from: Place, 
  *  somebody opened, cited or asked for. */
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export async function foundWithRows(
   state: FindState,
   ctx: CallContext,
@@ -686,6 +690,7 @@ export async function foundWithRows(
   const read = located(state, ctx, asked);
   if (!read.ok) return read;
   const { found, ranges } = read.value;
+  const keptIn = keptFrom(state.given.text, ctx);
   const rows = new Map<string, readonly CellShown[] | null>();
   const matches: FoundHere[] = [];
   for (const one of found.matches) {
@@ -698,7 +703,11 @@ export async function foundWithRows(
     }
     const of = rowIn(range, at.row);
     const key = `${one.document}\n${place.sheet}\n${of}`;
-    if (!rows.has(key)) rows.set(key, await cellsOf(state, ctx, one.document, place.sheet, of));
+    if (!rows.has(key)) {
+      const part: Extent = { kind: "sheet-range", sheet: place.sheet, range: of, ref: `${place.sheet}!${of}` };
+      const isKept = keptIn(one.document)?.(part) === true;
+      rows.set(key, isKept ? null : await cellsOf(state, ctx, one.document, part));
+    }
     matches.push({ ...one, row: rows.get(key) ?? null });
   }
   return accept(plain({ ...found, matches }));
@@ -715,10 +724,8 @@ async function cellsOf(
   state: FindState,
   ctx: CallContext,
   document: Id<string>,
-  sheet: string,
-  range: string,
+  part: Extent,
 ): Promise<readonly CellShown[] | null> {
-  const part = { kind: "sheet-range", sheet, range, ref: `${sheet}!${range}` };
-  const read = await callOp(state.given.ops, ctx, cellsIn, { document, part, fromRow: null });
+  const read = await callOp(state.given.ops, ctx, cellsIn, { document, part: part as never, fromRow: null });
   return read.ok ? (read.value as { readonly cells: readonly CellShown[] }).cells : null;
 }

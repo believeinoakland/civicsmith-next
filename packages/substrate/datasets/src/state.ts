@@ -19,7 +19,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
-import type { CaptureReader, DatasetsStart, HypothesisTest } from "../contract.ts";
+import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 
 export class DatasetsState {
@@ -33,6 +33,8 @@ export class DatasetsState {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly #keptFrom: KeptReader;
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   readonly #clock: Clock;
   /** Whether this package has served a call: from then on its slot is closed. */
   served = false;
@@ -49,6 +51,7 @@ export class DatasetsState {
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
+    this.#keptFrom = given.keptFrom;
     this.#clock = given.clock;
   }
 
@@ -61,6 +64,13 @@ export class DatasetsState {
   serve(): DatasetsState {
     this.served = true;
     return this;
+  }
+
+  /** Tells what is kept from a call, made once for each: the answer holds for that call alone. */
+  keptFrom(ctx: CallContext): ReturnType<KeptReader> {
+    const kept = this.#kept.get(ctx) ?? this.#keptFrom(ctx);
+    this.#kept.set(ctx, kept);
+    return kept;
   }
 
   /** The jurisdiction the active profiles read as, read afresh at each call. */

@@ -40,13 +40,15 @@ export const periodOf = (fact: MoneyFact) => datesOf(fact.period.period);
 
 /** How settled a fact's source says its figure is. Undetermined says why. Any other says the source's words and the
  *  passage they stand in, which is left out where they stand in the fact's own row. Words holding a digit are withheld,
- *  since they may be a street address or a phone number, and nobody judged those of a whole table's standing. */
+ *  since they may be a street address or a phone number, and nobody judged those of a whole table's standing; and those
+ *  of a text kept inside the team come without their passage where the copy isn't made in a member's own session. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function standingOf(source: Source, { id, standing: told }: MoneyFact) {
   if (told.standing === "undetermined")
     return { standing: told.standing, why: told.why, words: null, passage: null } as const;
-  const isWithheld = /\p{Nd}/u.test(told.words);
+  const isWithheld = told.words === null || /\p{Nd}/u.test(told.words);
   if (isWithheld) source.withhold(id, "standing_in_words");
   const passage = told.passage === null ? null : passageOf(told.passage);
   return { standing: told.standing, why: null, words: isWithheld ? null : told.words, passage };

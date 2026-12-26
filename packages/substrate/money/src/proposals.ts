@@ -29,7 +29,16 @@ import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { MONEY_WORK_KINDS, parseAcceptMoneyProposal } from "./declare.ts";
 import { seenRow } from "./facts.ts";
-import { holdFact, type Judging, judgeProposed, type ProposedCode, readProposed, refused } from "./judge.ts";
+import {
+  holdFact,
+  type Judging,
+  judgeProposed,
+  type ProposedCode,
+  readFigure,
+  readProposed,
+  refused,
+} from "./judge.ts";
+import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { decidedSince, holdAct, latestActs, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
@@ -174,6 +183,18 @@ export async function proposeToMoneyRun(
   });
 }
 
+/** A proposal as a call is told it: the text of its figure, and the words of its standing, only where they are not kept
+ *  from the call. */
+function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyProposal): MoneyProposal {
+  if (!("fact" in proposal)) return proposal;
+  const { fact } = proposal;
+  const standing = standingTold(state, ctx, fact.standing, () => areWordsKept(state, ctx, () => fact.passage));
+  if (!areWordsKept(state, ctx, () => fact.passage)) return { fact: { ...fact, standing } };
+  const read = readFigure(fact.figure);
+  const figure = refused(read) ? "" : digitsOf(read, read.currency);
+  return { fact: { ...fact, figure, standing, membersOnly: true } };
+}
+
 /** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -203,7 +224,7 @@ export async function openMoneyProposalsRun(
     items.push({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: held,
+      proposal: proposalTold(state, ctx, held),
       by: text(row.proposer) as OpenProposal<MoneyProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,

@@ -6405,6 +6405,7 @@ export const SCREEN_WORDS = {
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
   "screen.due-date.quote": { en: "Quote what the office answered" },
   "screen.due-date.quote-needed": { en: "Choose what its answer says first." },
+  "screen.due-date.received-later": { en: "It may count as received later" },
   "screen.due-date.reported-means": {
     en: "A member found the office's answer and said which one it is. The answers are named as your places word them; beneath each stand the passage and the office's own words there, or the document alone where no part of it was cited. Whether it is so is not judged here.",
   },
@@ -6445,6 +6446,9 @@ export const SCREEN_WORDS = {
   "screen.due-date.uncertain": { en: "because the rule can be read two ways, and each gives another day:" },
   "screen.due-date.uncertain-other": {
     en: "because what it rests on leaves the day open. The earliest and the latest day it may be:",
+  },
+  "screen.due-date.uncertain-receipt": {
+    en: "because it isn't certain from which day of receipt the time is counted, and each gives another day:",
   },
   "screen.due-date.uncertain-span": {
     en: "because what it is counted from is not known to the day. The earliest and the latest day it may be:",
@@ -7253,6 +7257,8 @@ export const SCREEN_WORDS = {
   "screen.standard.copy-needed": { en: "Say what copy you have. If you can't tell, choose Undetermined." },
   "screen.standard.copy-says": { en: "What the copy says of itself:" },
   "screen.standard.copy-untold": { en: "because it can't be told what copy of it your team has" },
+  "screen.standard.corrected-by": { en: "Corrected by" },
+  "screen.standard.corrects": { en: "Corrects" },
   "screen.standard.criteria": { en: "Does the provision say by what they decide?" },
   "screen.standard.criteria-cited": { en: "Yes, in the words quoted" },
   "screen.standard.criteria-needed": { en: "Say whether the provision says by what they decide." },
@@ -7283,6 +7289,8 @@ export const SCREEN_WORDS = {
     en: "because its source states no end, and nobody has recorded a day it was still in force",
   },
   "screen.standard.event-undated": { en: "because the day of the event that sets its dates isn't known" },
+  "screen.standard.followed-by": { en: "Followed by" },
+  "screen.standard.follows": { en: "Follows" },
   "screen.standard.form": { en: "What kind of decision is it?" },
   "screen.standard.form-needed": { en: "Say whether it is a decision, an order or a ruling." },
   "screen.standard.from": { en: "in force from" },
@@ -7417,6 +7425,16 @@ export const SCREEN_WORDS = {
   "screen.standard.versions-unread": { en: "Whether there are other versions could not be read just now." },
   "screen.standard.versions-untold": {
     en: "Which other entries are versions of it can't be told from how it is cited.",
+  },
+  "screen.standard.which": { en: "What is this entry?" },
+  "screen.standard.which-correction": {
+    en: "A correction: the earlier entry was mistaken. The place it named is opened to the assistant, unless this entry or another keeps it with your members.",
+  },
+  "screen.standard.which-later": {
+    en: "A later edition, or a newer copy. The earlier text stays with your members.",
+  },
+  "screen.standard.which-needed": {
+    en: "Say whether this entry corrects the earlier one, or is a later edition or a newer copy.",
   },
   "screen.standard.whom": { en: "Whom it binds, and until when" },
   "screen.standard.whom-none": { en: "Nothing recorded here says whom it binds." },

@@ -673,11 +673,18 @@ export const readCopy: (
  *  nothing here can take it out by itself: it was read by a machine in a picture, whose words have no place there, or
  *  stands in a web page's menus or footer. A member then marks the area, or relies on other material.
  *
- *  It goes by shape (`found/jurisdictions`' `contactFinder`) and says nothing of whose it is: an office's is found as a
- *  person's is, and so is the street of a matter that an agenda or a staff report prints; only a member can tell. This
- *  is of what a published case covers, and takes no street out of the lists of what a document names, which keep them
- *  (`intake/interpretation`). A number written with neither a mark nor an area code, or its digits run together, is not
- *  taken for one, since a table is full of such figures. So some are missed, and a member looks. */
+ *  It is whatever `found/jurisdictions`' `contactFinder` finds, which says nothing of whose it is: an office's is found
+ *  as a person's is, and so is the street of a matter that an agenda or a staff report prints; only a member can tell.
+ *  This is of what a published case covers, and takes no street out of the lists of what a document names, which keep
+ *  them (`intake/interpretation`). A telephone number is found by its country's code, by its shape, its digits run
+ *  together too, or by a word beside it, which in a table may stand in another cell of its row or in a heading of its
+ *  column (`CellBeside` of `found/redaction`). So a figure of that shape is found as well, "345 2500", and under a
+ *  telephone's heading any figure of five digits or more, an amount or two years among them, until a member says that it
+ *  is no telephone's. One written just as a figure is, with none of these, "612 345 678", is not found, nor one under
+ *  "Number" alone, one that is divided among cells, or one that only a heading in a slide's table, or in one on a page of
+ *  a PDF or in a picture, names. So some are missed, and stay readable until a member who looks covers them. Nor is a
+ *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
+ *  and says where the other stands (`CoverUnmade`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type PrintedDetail = {
@@ -802,8 +809,9 @@ export const coveredText: (
 
 /** Takes the handle, the covered copies a case states, each by its document and digest, and texts of that case, and
  *  returns of each text whether it holds an address or a number that one of the copies covers, however it is spaced or
- *  marked, by its words as they were found when the copy was made. What a member covered by hand as an area has no
- *  words here, so of that it tells nothing. Internal: it applies no sight. */
+ *  marked, by its words as they were found when the copy was made, or without the country's code that stood parted from
+ *  it there. What a member covered by hand as an area has no words here, so of that it tells nothing. Internal: it
+ *  applies no sight. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const tellsCovered: (
   renditions: Renditions,

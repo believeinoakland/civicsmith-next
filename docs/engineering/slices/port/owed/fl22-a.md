@@ -10,4 +10,4 @@
 
 ## Must act
 
-- `substrate/calendar` `progressionOf` -> none: new; `slice/action` and `slice/action-dates` call it with their own code, which is not on `main`. They read only the stages' keys. Whoever comes to show the basis asks the record first whether the call may see the document it cites, as the item says.
+- `substrate/calendar` `progressionOf` -> none: new; `slice/action` and `slice/action-dates` call it with their own code. They read only the stages' keys. Whoever comes to show the basis asks the record first whether the call may see the document it cites, as the item says.

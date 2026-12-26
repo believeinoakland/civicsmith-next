@@ -68,6 +68,14 @@ export const ASKED_OF = table(
   (t) => [sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, act TEXT NOT NULL, entities TEXT NOT NULL)`],
   { key: ["project"] },
 );
+/** Through what the evidence that a condition asks a letter on connection of was last read to be connected: the entities,
+ *  a list, `null` where they were too many to keep; and the documents whose names they are among, by which one that a
+ *  document has come to name since is known too. A project with no row has not been read since it asked for one. */
+export const LINKED = table(
+  "linked",
+  (t) => [sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, entities TEXT, documents TEXT NOT NULL)`],
+  { key: ["project"] },
+);
 /** Each time a project's progress came to stand otherwise, with the ids of all that was read for it, a list, or `null`
  *  where they were too many to keep. Nothing makes it again, so it travels. */
 export const MEASURED = table(
@@ -104,6 +112,6 @@ export const KEPT = table("kept", (t) => [
 ]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[ACT, READING, GAP_OF, RESTS, ASKED_OF, MEASURED],
+  ...[ACT, READING, GAP_OF, RESTS, ASKED_OF, LINKED, MEASURED],
   ...[TAKEN, QUIET, NEWS, KEPT],
 ]);

@@ -88,7 +88,7 @@ export const REMEDIES = {
   set_aside_norms_proposal: { proposal_set_aside: "There is nothing more to do." },
   settle_case_numbers: {
     numbers_unsure:
-      "What you give doesn't fit what your team holds: the last one published can't come before one held here, or have a number that another text has here. Look again at the numbers and the fingerprints.",
+      "What you give doesn't fit what your team holds: the last one published can't come before one held here or one that your team is known to have published, or have a number that another text has here. Look again at the numbers and the fingerprints.",
   },
   settle_finding_numbers: {
     numbers_unsure:

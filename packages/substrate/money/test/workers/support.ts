@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -106,6 +107,7 @@ import {
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
+  registerKeptReader,
   registerLineReader,
   startMoney,
   type TableKey,
@@ -250,6 +252,8 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
@@ -259,15 +263,16 @@ export type World = {
     string,
     { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
       AdoptedBinding,
-      "passage" | "standing" | "dated"
+      "passage" | "standing" | "dated" | "membersOnly"
     >
   >;
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
   readonly inside: Map<string, boolean | null>;
-  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
-  readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
+  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. Another
+   *  profile may be active beside it. */
+  readonly reprofile: (edit: (town: typeof HARBOR) => object, beside?: (town: typeof HARBOR) => object) => void;
 };
 
 export type Options = {
@@ -410,6 +415,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   };
   const money = value(startMoney(start));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(money, () => (given) => keptPlaces.get(given) ?? null));
   const lines = new Set<string>();
   const lineSight = new Map<string, readonly string[]>();
   const bindings: World["bindings"] = new Map();
@@ -475,13 +482,14 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiries: { store: inquiriesStore, hold: inquiriesHold },
     ctx,
     hypotheses,
+    keptPlaces,
     lines,
     lineSight,
     bindings,
     heldFor,
     inside,
-    reprofile: (edit) => {
-      current = jurisdiction(edit(HARBOR));
+    reprofile: (edit, beside) => {
+      current = jurisdiction(edit(HARBOR), ...(beside === undefined ? [] : [beside(HARBOR)]));
     },
   };
 }

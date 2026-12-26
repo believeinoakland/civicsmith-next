@@ -8,6 +8,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  later: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -17,7 +18,8 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "document",
-      migrations: [{ step: 1, statements: create }],
+      // A change to a merged table is a step more, never another first step.
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -153,7 +155,8 @@ export const AGENDA_LINK = table(
 
 // ---- proposals ----
 
-/** Whose request for a reading it was, by which it is told to them alone which proposals answer it. */
+/** Whose request for a reading it was, by which it is told to them alone which proposals answer it; and, by step 2, what
+ *  it asked: the part, `null` for all of the document, and what is sought. */
 export const READING_ASK = table(
   "reading_ask",
   (t) => [
@@ -161,6 +164,7 @@ export const READING_ASK = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { ...NEVER, key: ["request"] },
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN part TEXT`, sql`ALTER TABLE ${t} ADD COLUMN seeks TEXT`]],
 );
 /** A proposal, all but what it holds: open, `taken` or `set_aside`. `for_question` and `for_project` are what parts are
  *  proposed for; `words` as a stated reading has it. */
