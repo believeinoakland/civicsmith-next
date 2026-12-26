@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { run, sql, tombstones } from "@civicsmith/kernel-store";
+import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
 import { attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CALENDAR_PACKAGE,
+  calendarExpungedUnderHold,
   declareProgression,
   dischargeStage,
   expectedMeetings,
@@ -25,7 +26,7 @@ import {
   takeOutOfStage,
   withdrawRecurrence,
 } from "../../contract.ts";
-import { PLACEMENT, RECURRENCE } from "../../src/tables.ts";
+import { PLACEMENT, RAISED, RECURRENCE } from "../../src/tables.ts";
 import {
   act,
   DAY,
@@ -138,7 +139,7 @@ export const Cases = casesObject({
           value(
             registerInForceResolver(calendar, (ctx) => ({
               ok: true,
-              value: ctx.caller === "bo" ? null : { inForce: "in", version: null },
+              value: ctx.caller === "bo" ? null : { inForce: "out", version: null },
             })),
           ),
       });
@@ -156,6 +157,17 @@ export const Cases = casesObject({
         assert.deepEqual(held.basis, basis);
         assert.deepEqual(await read(version, w.ctx.bo), { ...held, basis: { withheld: true } });
       }
+      const council = await entity(w, "body", "Harbor Council");
+      const at = { progression: "meetings", entity: council };
+      const { id: item } = await event(w, "meeting", "2026-11-02");
+      await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      await fireOnce(w);
+      const told = async (ctx: CallContext) => {
+        const minutes = value(await act(w, readInstance, at, ctx)).stages[1];
+        return [minutes?.state, minutes?.why, value(overdueRaised(w.calendar, ctx, null, 10)).items.length];
+      };
+      assert.deepEqual(await told(w.ctx.ann), ["undetermined", "basis_undetermined", 0]);
+      assert.deepEqual(await told(w.ctx.bo), ["overdue", null, 1], "as it would with no norm named");
       const again = {
         ...MEETINGS,
         name: "All meetings",
@@ -229,6 +241,7 @@ export const Cases = casesObject({
     assert.ok(standing("page 4") > 0, "a definition belongs to no document, so any hold keeps it");
     assert.deepEqual(await read(), basisGone, "and it is shown to nobody meanwhile");
 
+    await w.purgeBundle(doc);
     w.holds.clear();
     w.clock.advance(DAY);
     await fireOnce(w);
@@ -253,6 +266,59 @@ export const Cases = casesObject({
         ["gone_document", { document: doc }],
       ].map((one) => [...one, "confidential", w.ctx.admin.caller]),
     );
+  },
+
+  // canon:2fvj3r — Expunging
+  "the day an expunged document gave can't be counted back from the day its stage was found overdue": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const stages = MEETINGS.stages.map((one) => ({ ...one, holds: "any" }));
+    await wrote(w, declareProgression, { ...MEETINGS, stages });
+    const [doc, other] = [document(w), document(w)];
+    const given = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+    for (const [from, on] of [
+      [other, "2026-12-13"],
+      [doc, "2026-12-12"],
+      [doc, "2026-12-13"],
+    ] as const) {
+      const attestation = { datedFact: (await datedFact(w, from, on)).id, passage: null };
+      const { id: item } = await wrote(w, holdEvent, { ...given, attestation });
+      const at = { progression: "meetings", entity: council, stage: "meeting" };
+      await wrote(w, placeInStage, { ...at, item, reason: "It is so." });
+    }
+    for (let day = 0; day < 4; day++) {
+      await fireOnce(w);
+      w.clock.advance(DAY);
+    }
+    const raised = value(overdueRaised(w.calendar, w.ctx.ann, null, 10)).items;
+    assert.deepEqual(
+      raised.map(({ day, derivation }) => [day, derivation.fromWhen.value]),
+      [["2026-12-24", "2026-12-13"]],
+    );
+    const days = () =>
+      value(read(heldApart(s), sql`SELECT day FROM ${RAISED} ORDER BY position`)).map((one) => one.day);
+    assert.deepEqual(days(), ["2026-12-23", "2026-12-24", "2026-12-24"]);
+    await expungeDocument(w, doc, { ground: "unlawful_to_hold" });
+    await fireOnce(w);
+    assert.deepEqual(days().slice(0, 3), ["", "2026-12-24", ""]);
+    assert.deepEqual(value(overdueRaised(w.calendar, w.ctx.ann, null, 10)).items, raised);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a basis expunged as unlawful to hold while a hold stands is told to the package that keeps the holds": async (s) => {
+    const w = await world(s);
+    const [doc, other] = [document(w), document(w)];
+    await wrote(w, declareProgression, { ...MEETINGS, basis: { statement: "The rules say so.", cites: whole(doc) } });
+    w.holds.add(other);
+    await expungeDocument(w, doc, { ground: "unlawful_to_hold" });
+    await fireOnce(w);
+    const { expunged, next } = calendarExpungedUnderHold(w.calendar, null, 10);
+    assert.deepEqual(
+      expunged.map(({ over, ground, by, hold }) => [over, ground, by, hold]),
+      [[null, "unlawful_to_hold", w.ctx.admin.caller, "in_place"]],
+    );
+    assert.equal(next, expunged[0]?.position);
+    assert.deepEqual(calendarExpungedUnderHold(w.calendar, next, 10), { expunged: [], next });
   },
 
   // canon:dcw5xt — An id carries no count and is never issued again

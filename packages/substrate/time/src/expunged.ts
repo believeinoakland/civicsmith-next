@@ -31,11 +31,12 @@ function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<
   const asked = canonicalJson(documents);
   return runIn(
     tx,
-    sql`SELECT DISTINCT d.value AS document FROM json_each(${asked}) d WHERE EXISTS (SELECT 1 FROM ${DATED_FACT} f WHERE f.document = d.value) OR EXISTS (SELECT 1 FROM ${ATTESTATION} a WHERE json_extract(a.passage, '$.document') = d.value AND a.passage IS NOT NULL AND json_type(a.passage, '$.extent') IS NOT NULL) OR d.value IN (SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document')`,
+    sql`SELECT DISTINCT d.value AS document FROM json_each(${asked}) d WHERE EXISTS (SELECT 1 FROM ${DATED_FACT} f WHERE f.document = d.value) OR EXISTS (SELECT 1 FROM ${ATTESTATION} a WHERE json_extract(a.passage, '$.document') = d.value AND a.passage IS NOT NULL AND json_type(a.passage, '$.extent') IS NOT NULL) OR EXISTS (SELECT 1 FROM ${ATTESTATION} a WHERE a.fact_from = d.value AND a.dated_fact IS NOT NULL) OR d.value IN (SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document')`,
   ).map((row) => text(row.document) as Id<string>);
 }
 
-/** Takes the document's words, and where they stood, out of the rows that stay. An attestation keeps which documents it
+/** Takes the document's words, and where they stood, out of the rows that stay, its dated facts' among them that a purge
+ *  took first. An attestation keeps which documents it
  *  rested on, by which it stays hidden, and neither the passage nor its dated fact's id, a digest of what the fact said.
  *  What it stated in the document's words, a place and a vote, goes. Of a proposal, what was proposed and what a member
  *  took up in its place each go where that cites the document itself: one not decided goes whole, and one decided keeps
@@ -46,7 +47,7 @@ function takeWords(tx: Transaction, document: string): void {
   const resting = canonicalJson(
     runIn(
       tx,
-      sql`SELECT id FROM ${ATTESTATION} WHERE dated_fact IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document}) UNION SELECT id FROM ${ATTESTATION} WHERE json_extract(passage, '$.document') = ${document} AND passage IS NOT NULL`,
+      sql`SELECT id FROM ${ATTESTATION} WHERE dated_fact IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document}) UNION SELECT id FROM ${ATTESTATION} WHERE fact_from = ${document} UNION SELECT id FROM ${ATTESTATION} WHERE json_extract(passage, '$.document') = ${document} AND passage IS NOT NULL`,
     ).map((row) => text(row.id)),
   );
   runIn(
@@ -63,11 +64,7 @@ function takeWords(tx: Transaction, document: string): void {
   );
   runIn(
     tx,
-    sql`UPDATE ${ATTESTATION} SET dated_fact = NULL WHERE dated_fact IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document})`,
-  );
-  runIn(
-    tx,
-    sql`UPDATE ${PROPOSAL} SET made = NULL WHERE made IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document})`,
+    sql`UPDATE ${ATTESTATION} SET dated_fact = NULL WHERE fact_from = ${document} OR dated_fact IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document})`,
   );
   const citing = runIn(
     tx,
@@ -75,6 +72,11 @@ function takeWords(tx: Transaction, document: string): void {
   );
   const citedIn = (proposed: 0 | 1) =>
     canonicalJson(citing.filter((row) => Number(row.proposed) === proposed).map((row) => text(row.id)));
+  const cites = canonicalJson(citing.map((row) => text(row.id)));
+  runIn(
+    tx,
+    sql`UPDATE ${PROPOSAL} SET made = NULL WHERE made IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document}) OR (coalesce(json_type(proposal, '$.datedFact'), json_type(uptake, '$.content.datedFact')) IS NOT NULL AND id IN (SELECT value FROM json_each(${cites})) AND made NOT IN (SELECT id FROM ${DATED_FACT}))`,
+  );
   runIn(
     tx,
     sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${citedIn(1)}))`,

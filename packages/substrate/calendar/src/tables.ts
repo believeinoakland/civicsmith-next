@@ -137,11 +137,12 @@ export const RECURRENCE = table(
  *  day it was found. The rows of a stage, read in order under one sight, say what was raised for that sight and what of
  *  it has ended, so neither is held here. An act that takes out what a stage was timed from adds a row too. With each is
  *  how the stage read overdue to a sight that sees everything (`derivation`; JSON's `null` where it did not).
- *  A row raised before `observed` was held has only that derivation, what it was counted from and to (`counted`; in a
+ *  A row raised before `observed` was held, which the next scan gives it, has only that derivation, what it was counted from and to (`counted`; in a
  *  later row its own id), and the attestation that gave the when it was counted from (`governing`; `null` where its
  *  event was given another when before that was held). Once a document is expunged that gave a day the stage was counted
  *  from, the row stands without it: `derivation` is JSON's `null`, `counted` its own id, and `day` empty, unless another
- *  event left in it can still tell the stage by that day.
+ *  event left in it can still tell the stage by that day. A row is added for each event whose due day has passed, so
+ *  that a day left tells of none that went (`apart`).
  *  A row's id is drawn at random and says nothing of its place among them; one raised before this table had ids has none
  *  until the scan's next run gives it one, since a migration is given no randomness and no ledger of ids. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

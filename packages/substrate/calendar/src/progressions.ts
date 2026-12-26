@@ -203,6 +203,16 @@ function basisOf(
   return { statement, cites: at, ...uncheckedAt(unchecked) };
 }
 
+/** Whether the call may see a norm; `null` while no reader of norms is registered. A read that refuses can't say so, and
+ *  counts as one that doesn't see it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function normSeen(state: CalendarState, ctx: CallContext, norm: Id<string>): boolean | null {
+  if (state.slots.inForce === null) return null;
+  const now = { value: instantAt(state.nowMs(), "second").slice(0, 19), precision: "second", zone: "UTC" } as const;
+  const read = state.slots.inForce(ctx, norm, now);
+  return read.ok && read.value !== null;
+}
+
 /** A definition as the call may be shown it: its basis withheld, statement and all, where it cites a document or a norm
  *  that the call may not see. A norm that the norms' read can't answer for counts as one not seen. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -211,9 +221,7 @@ function definitionShown(state: CalendarState, ctx: CallContext, held: Definitio
   if (!("statement" in held.basis)) return held;
   const { cites } = held.basis;
   if ("document" in cites) return state.sees(ctx, cites.document) ? held : { ...held, basis: { withheld: true } };
-  const now = { value: instantAt(state.nowMs(), "second").slice(0, 19), precision: "second", zone: "UTC" } as const;
-  const norm = state.slots.inForce?.(ctx, cites.norm, now);
-  return norm?.ok === true && norm.value !== null ? held : { ...held, basis: { withheld: true } };
+  return normSeen(state, ctx, cites.norm) === true ? held : { ...held, basis: { withheld: true } };
 }
 
 /** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
@@ -416,8 +424,9 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
 export const latestOf = (due: Due): DateTime =>
   "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
 
-/** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
- *  undetermined. */
+/** Whether the definition's basis names a norm, one that the call may see, that is not answered in force on the date;
+ *  with no resolver, it is undetermined. Of one it may not see nothing is told, so the stage reads as with no norm. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function basisUndetermined(
   state: CalendarState,
   ctx: CallContext,
@@ -427,6 +436,7 @@ export function basisUndetermined(
   if (!("statement" in basis) || !("norm" in basis.cites)) return false;
   const resolver = state.slots.inForce;
   if (resolver === null) return true;
+  if (normSeen(state, ctx, basis.cites.norm) === false) return false;
   const read = resolver(ctx, basis.cites.norm, at as never);
   return !read.ok || read.value === null || read.value.inForce !== "in";
 }
