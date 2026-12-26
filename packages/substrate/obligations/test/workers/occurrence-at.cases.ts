@@ -9,6 +9,7 @@ import {
   type OccurrenceRead,
   type Occurrences,
   occurrenceAt,
+  occurrencesFor,
   occurrencesOf,
   reviseObligation,
   startedBy,
@@ -48,7 +49,10 @@ const read = (w: World, obligation: string, occurrence: string, ctx: CallContext
 
 /** The one occurrence a window's read gives of the obligation, read by its key. */
 async function only(w: World, obligation: string): Promise<OccurrenceRead> {
-  const [one, ...more] = (await listed(w, obligation)).occurrences;
+  const given = await listed(w, obligation);
+  const ask = { obligation, asOf: AS_OF, from: given.from, to: given.to };
+  assert.deepEqual(value(await occurrencesFor(w.obligations, w.ctx.scheduler, ask)), given, "whatever the class");
+  const [one, ...more] = given.occurrences;
   assert.ok(one !== undefined && more.length === 0);
   const found = value(await read(w, obligation, one.key));
   assert.deepEqual(found.occurrence, one);

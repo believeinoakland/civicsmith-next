@@ -121,6 +121,7 @@ import {
   obligationOf as obligationOfImpl,
   obligationRests as obligationRestsImpl,
   occurrenceAt as occurrenceAtImpl,
+  occurrencesFor as occurrencesForImpl,
   overdueNoticed as overdueNoticedImpl,
   overdueNow as overdueNowImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
@@ -787,6 +788,16 @@ export const occurrencesOf: Op<
   ArgumentsMalformed | DateMalformed | ObligationUnknown,
   "look"
 > = occurrencesOfImpl;
+
+/** Takes the handle, the call's context and what `occurrencesOf` takes, and answers as that does, whatever the call's
+ *  class. Internal: read by packages that look by themselves for whether an occurrence came. */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+export const occurrencesFor: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: string; readonly asOf: string; readonly from: string | null; readonly to: string | null },
+) => Promise<Outcome<Occurrences, ArgumentsMalformed | DateMalformed | ObligationUnknown>> = occurrencesForImpl;
 
 /** The occurrence named is not one the obligation derives. */
 export type OccurrenceUnknown = "occurrence_unknown";

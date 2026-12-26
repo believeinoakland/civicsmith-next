@@ -613,10 +613,7 @@ export const Cases = casesObject({
 
       await expunged(inDocument);
       for (const calculation of [sum, less]) {
-        refusedWith(
-          await act(w, readCalculation, { calculation }),
-          "calculation_unknown",
-        );
+        refusedWith(await act(w, readCalculation, { calculation }), "calculation_unknown");
         assert.deepEqual(left(calculation), []);
       }
       assert.deepEqual(left(other), ["computed_row", "held_json"]);
@@ -658,17 +655,18 @@ export const Cases = casesObject({
     later(w, 1);
     await fireOnce(w);
     const all = told(w.ctx.scheduler);
-    assert.deepEqual(all.items.map(({ calculation, input }) => [calculation, input]).toSorted(), [
-      [seen, "n0"],
-      [hidden, "n0"],
-    ]);
+    const both = [seen, hidden].toSorted();
+    assert.deepEqual(
+      all.items.map(({ calculation, input }) => [calculation, input]).toSorted(),
+      both.map((one) => [one, "n0"]),
+    );
     assert.deepEqual(
       [w.ctx.ann, w.ctx.bo].map((ctx) =>
         told(ctx)
           .items.map(({ calculation }) => calculation)
           .toSorted(),
       ),
-      [[seen, hidden], [seen]],
+      [both, [seen]],
     );
     later(w, 120);
     await fireOnce(w);

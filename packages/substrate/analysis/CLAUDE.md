@@ -57,6 +57,8 @@ Two readers of `kernel/authority` are given at startup: `position` says who has 
 
 **A workbook's texts**, those quoted in its formulas and defined names too, are held without the telephone numbers and street addresses that stand in them (`withoutContacts`, `src/workbooks.ts`). Lint and a recompute go by the file's own cells: a recompute reads them from the file again, and cuts only the texts it lists as differing.
 
+**Once a document is expunged** (`src/expunged.ts`, the consumer `analysis-expunged`), whatever rests on it is gone for everybody, by the mark `gone`, and is told of once by `staleSince`. What it rests on can't be asked of the packages beneath by then, so what stands behind a calculation, a piece of evidence or a proposal is noted as it is written (`src/behind.ts`, `CALC_BEHIND`): an act that ties one to something more notes it again, and a table added that holds what was read is emptied there.
+
 Export classes: every table is exported. `ANALYSIS_READINGS` (`src/readings.ts`) states what the rows name: the captures workbooks and proposals of a table's structure are read from, and never a source. A table added is stated there. What each op that admits the assistant tells a model is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
 `acts.ts`, `citations.ts`, `outcome.ts`, `platform.ts`, `refusals.ts`, `shapes.ts` and `stated.ts` have siblings in `substrate/datasets`: small plumbing written in both, neither resting on the other.
