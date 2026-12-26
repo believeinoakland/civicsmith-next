@@ -35,6 +35,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { passageField, passageIn, quoteOf } from "./citing.ts";
 import { type Candidate, standingsIn, type TensionView } from "./contradiction.ts";
+import { askingOfOffice, officeAnswered } from "./office.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -773,7 +774,10 @@ function concluding(view: TensionView, one: Candidate): View {
                                 })),
                               },
                               choices: "plain",
-                              atOnce: { stands: memory.version ?? "", choose: (version) => remember({ version }) },
+                              atOnce: {
+                                stands: memory.version ?? "",
+                                choose: (version) => remember({ version, against: null }),
+                              },
                             })
                           : layout(
                               "note",
@@ -795,6 +799,7 @@ function concluding(view: TensionView, one: Candidate): View {
                 takes: { any: [{ value: "none", words: said("screen.contradiction.no-falsifier") }] },
                 choices: "plain",
               }),
+              askingOfOffice(view),
               meantField("concluded", personsInIt(view)),
               memory.version === null
                 ? null
@@ -813,12 +818,15 @@ function concluding(view: TensionView, one: Candidate): View {
                   if (version === undefined) return { missing: "screen.contradiction.version-needed" };
                   if (stated === "" && !given.ticked("no-falsifier").includes("none"))
                     return { missing: "screen.contradiction.falsifier-needed" };
+                  const office = officeAnswered(view, given);
+                  if ("missing" in office) return office;
                   return {
                     question,
                     seen,
                     version,
                     falsifier: stated === "" ? { none: true as const } : { stated },
                     drafted: null,
+                    againstOffice: office.answer,
                     acknowledged: meantOf("concluded", personsInIt(view), given),
                     limited: citesLimited(version, given),
                     turnedOut: what,

@@ -50,6 +50,7 @@ async function thinking(w: World) {
   const said = {
     falsifier: { none: true },
     falsifierDrafted: null,
+    againstOffice: { against: false } as const,
     comment: null,
     limited: false,
     seen: null,
