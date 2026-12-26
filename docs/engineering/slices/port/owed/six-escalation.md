@@ -11,6 +11,7 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - `slice/escalation`: `OutwardActSource` of `slice/action-dates` ([`w14-action-dates.md`](w14-action-dates.md), "Must act"): each act with its escalation's id, and `sees`; the contract's comment says so.
 - `slice/escalation`: `nmv8bna9w` (`cyhzyr`): of an ended escalation, which ending it was, and by what, or who judged anew, when and why (`EscalationListed`, `ExitShown`).
 - `app/plane`: the start, right after the dates; the source of outward acts and the lane of the timeline (`src/escalating.ts`), the feed of removals (`src/holds.ts`), the package and its readings. No rebuild, and no name in `RESTING`: nothing here rests on a document.
+- `app/plane`: the feed of `slice/projects` (`projectWorkExpungedUnderHold`) among those a litigation hold is told of, as [`w14-litigation-holds.md`](w14-litigation-holds.md), "Owes", asks; the two meet here first.
 - `edge/words`: every act, item, refusal, code and fact of `slice/escalation`: the facts `stage`, `lacks` and `consequences` are new.
 - `slice/restore`'s test starts nothing for this package, which rebuilds nothing: every row comes back as it was, and the number of the last act with it.
 
@@ -20,6 +21,7 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 
 ## Decided
 
+- `slice/escalation`: `sees` of its public acts tells of an escalation by its id alone, and not by an act, since a draft cites it so: of several acts the place is the escalation's. *Tradeoff:* a draft can't point to one of its acts.
 - `slice/escalation`: how an escalation stands is read off its acts and kept in no row; the record's own state is written from the same table in the same commit. *Tradeoff:* a list by state or stage reads each escalation's acts.
 - An escalation that moved since it was read is told before that it has ended or was stopped, so that whoever acts on an old page reads it again. *Tradeoff:* a second look, to learn that it ended.
 - Suspending and resuming between a member's reading and their act don't count as a move, since `EscalationSeen` stands for the state and not for how it came about.
