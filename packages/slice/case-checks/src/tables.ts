@@ -12,7 +12,7 @@
 //   ended                                                 `closed`, by the edition
 //   that an outcome an edition states is still to be told `outcome_owed`: a row is what is owed
 //   that something was expunged, and under which hold     `expunged`
-//   the secret by which `AsShown` is made                 `kept`, drawn anew in a copy put back
+//   the secret of `AsShown` and of marks in the pins       `kept`, drawn anew in a copy put back
 //
 // Worked out at each read and kept nowhere: whether an acknowledgment still stands (`STANDS` of `standing.ts`), what
 // a case is, what is wanted for it, and whether one prepared still stands.

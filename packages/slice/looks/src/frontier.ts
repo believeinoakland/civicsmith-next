@@ -34,7 +34,7 @@ import { leadsRead } from "./leads.ts";
 import { openedOf, readMissing } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageOf } from "./reads.ts";
-import { lookOf, type Place, rowOf, type SubjectAt, standingAt, walkRows } from "./rows.ts";
+import { isGuess, lookOf, type Place, rowOf, type SubjectAt, standingAt, walkRows } from "./rows.ts";
 import { isCode, isObject, json, leadKey, matchOf, matchOfRow, pageLimit, subjectOf, textOrNull } from "./shapes.ts";
 import { Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
@@ -91,7 +91,8 @@ function* standings(
     const rows = next(at);
     for (const row of rows) {
       at = { ms: Number(row.latest_ms), written: Number(row.written) };
-      if (lookOf(viewer, row) === null) continue;
+      const look = lookOf(viewer, row);
+      if (look === null || isGuess(look)) continue;
       const subject = onLead ? { lead: String(row.subject_key) } : matchOfRow(row);
       const key = JSON.stringify(subject);
       const known = met.get(key);
@@ -418,7 +419,7 @@ function channelPage(
   if (answered === null) return null;
   const items =
     isObject(answered) && Array.isArray(answered.items) && answered.items.length <= limit
-      ? answered.items.map(knownOf)
+      ? answered.items.map((one) => knownOf(viewer, one))
       : [null];
   const next = isObject(answered) ? answered.next : undefined;
   // A page that stands still would be read for ever.
@@ -428,7 +429,15 @@ function channelPage(
   return null;
 }
 
-function knownOf(value: unknown): Known | null {
+/** A subject as the call is told it: a reference without its words where they are kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const seenBy = (viewer: Viewer, subject: LookSubject): SubjectSeen =>
+  subject.kind === "reference" && viewer.keeps(subject.document)
+    ? { ...subject, reference: null, membersOnly: true }
+    : subject;
+
+/** One subject a channel knows of, as the call is told it, or `null` for an answer that is none. */
+function knownOf(viewer: Viewer, value: unknown): Known | null {
   if (!isObject(value) || !oneOf(EARLIER_TRACES, value.trace)) return null;
   const subject = subjectOf(value.subject);
   const entered = value.entered === null ? null : parseInstant(value.entered);
@@ -436,7 +445,7 @@ function knownOf(value: unknown): Known | null {
   if (subject === null || (entered !== null && !entered.ok) || !isKnownHow(value)) return null;
   return {
     subject: matchOf(subject),
-    seen: subject,
+    seen: seenBy(viewer, subject),
     entered: entered?.value ?? null,
     trace,
     foundIn: value.foundIn,
@@ -480,6 +489,7 @@ function tallyOf(viewer: Viewer, level: SearchLevel): LookTally {
   const counts: Record<LookState, number> = { present: 0, partial: 0, looked_absent: 0, looked_indeterminate: 0 };
   const subjects = new Set<string>();
   for (const [look, row] of walkRows(viewer, (from, size) => latestRows(viewer.state, level, from, size))) {
+    if (isGuess(look)) continue;
     const key = JSON.stringify(matchOfRow(row));
     if (subjects.has(key)) continue;
     if (subjects.size === TALLY_MAX) return { ...counts, bounded: true };

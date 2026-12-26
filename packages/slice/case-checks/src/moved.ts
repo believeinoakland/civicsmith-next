@@ -27,6 +27,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
+import { bearsOnText, textsMark } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof C.CHECKED;
@@ -188,9 +189,14 @@ const TOLD: Told = {
       looking.moveAt("extract_misstated", "register_changed", one.material);
     }
   },
-  norms: (looking, { pins }, entry) => {
+  // A standard that the case doesn't name bears on it where its text lies in what the case brings. One that took the
+  // place of another is a standard too, and is told of as declared.
+  norms: (looking, { pins }, entry, state) => {
     const named = "norm" in entry ? [entry.norm] : entry.norms;
-    if (named.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
+    const isNamed = named.some((norm) => pins.norms.includes(norm));
+    const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
+    if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
+    looking.untold ||= isTexts === null;
   },
   bindings: (looking, { pins }, { norms }) => {
     if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
@@ -424,7 +430,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   }
   if (pins.grounds !== null) {
     const { documents, mark } = pins.grounds;
-    const now = looking.ask(() => groundsMark(state, documents), null);
+    const now = looking.ask(() => groundsMark(state, project, documents), null);
     // That something they turn on changed may have changed nothing: only judging the case again tells.
     looking.untold ||= now === null || now !== (after?.marks.grounds ?? mark);
     looking.marks.grounds = now;
@@ -439,6 +445,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
+  const texts = looking.ask(() => textsMark(state, pins), null);
+  if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");
   const ties = looking.ask(() => tiesMark(given.organisations, project), null);
   if (ties !== null && ties !== pins.ties) looking.move("tie_undisclosed", "check_fails");
 

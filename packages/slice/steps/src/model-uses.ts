@@ -45,7 +45,8 @@ const USES: Readonly<Record<string, ModelUse>> = {
     args: record("The work.", { work: text("What is to be done, in your words.") }),
   },
   step_finds: {
-    purpose: "Lists what a step looked for, with what came of each look, and what it brought into the record.",
+    purpose:
+      "Lists what a step looked for, with what came of each look, and what it brought into the record. Where membersOnly is given, the words of a reference and what it was found to be are left out, since only members may read them: they are not missing from the document.",
     args: record("Which step.", { step, after, limit }),
   },
   steps_behind: {

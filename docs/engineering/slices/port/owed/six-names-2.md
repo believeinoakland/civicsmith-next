@@ -19,11 +19,6 @@ The names job of [`six-filings-contracts.md`](six-filings-contracts.md) and of [
 - `edge/words`: its row of `six-filings-contracts.md`, "Users", for the first landing. Of "with the code" it has five already, since it doesn't compile without them: the refusals `text_withheld`, `words_removed` and `packet_moved`, and why a blank is open, `not_for_all` and `expunged`. The words of `packet_malformed` and `template_not_offered` say what the codes now mean.
 - `slice/filings`, `slice/escalation`: their rows of `w12-projects-contracts.md`, "Handles", on `ownMatter` and `registerOpened`, in types.
 
-## Owed by others
-
-- `slice/import`: `registerPublisherWordsCopied` and `workNamed`, by `six-filings-contracts.md`, "Beneath, before this code". They block the code of `slice/filings`, and no contract here. `main` has neither.
-- `slice/litigation-holds`: the comment of `registerBundleAction` names `slice/filings` for packets too: they are `actionOfPacket`'s, of `slice/counsel-packets`. With its code.
-
 ## Owes
 
 - The code of the three, by "Owes" of the two pages. `edge/words` with it: the acts, looks and items of the three, `language_unread`, the refusals of `slice/escalation`, each face line in the text's language, the facts `sentence`, `blank`, `state`, `stage`, `lacks` and `consequences`.

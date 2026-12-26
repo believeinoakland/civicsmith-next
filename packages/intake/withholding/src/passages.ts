@@ -7,15 +7,16 @@ import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
-import { wholeExpunging } from "@civicsmith/kernel-record";
+import { wholeExpunging, wholeRestriction } from "@civicsmith/kernel-record";
 import { askHold, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { sawRemoved } from "./items.ts";
 import { filesOf, mayHold } from "./made-from.ts";
 import { evidenceOf, notMismatched, seenOf } from "./redacting.ts";
 import { copiesNoted, holderGone, keepBeside, noteCopy, untoldOf } from "./remains.ts";
 import { forgetAbove, forgetWaiting, holdRefused, keepRemoval } from "./removing.ts";
 import { factsOf, isSeen, runIn, State } from "./state.ts";
-import { PASSAGE } from "./tables.ts";
+import { PASSAGE, REMOVED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
@@ -101,6 +102,12 @@ function judge(state: State, ctx: CallContext, { document, words }: C.PassageGoi
   going.sort(inTurn);
   return accept({ capture: seen.capture, gone, going });
 }
+/** Whether a removed document was open to all as it went, `false` too where nothing says so any more: a purge takes the
+ *  row of its removal with its limits, and a copy put back holds neither. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+const wasOpen = (state: State, source: Id<string>): boolean =>
+  wholeRestriction(state.given.record, source) === null &&
+  state.rows(sql`SELECT 1 FROM ${REMOVED} WHERE document = ${source} AND passage = 0 LIMIT 1`).length > 0;
 const heldBack = (going: readonly Act[], hold: HoldAnswer) =>
   going.map(({ ground }) => holdRefused(ground, hold)).find((code) => code !== null) ?? null;
 
@@ -164,7 +171,7 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
           const { source, ground, by } = one;
           runIn(
             tx,
-            sql`INSERT INTO ${PASSAGE} (document, source, at, ground, by_actor, within) VALUES (${document}, ${source}, ${at}, ${JSON.stringify(ground)}, ${by}, ${within})`,
+            sql`INSERT INTO ${PASSAGE} (document, source, at, ground, by_actor, within, limited) VALUES (${document}, ${source}, ${at}, ${JSON.stringify(ground)}, ${by}, ${within}, ${Number(!wasOpen(state, source))})`,
           );
           const isTold = one === act && isHeldYet;
           if (hold.stands === false && !isTold) continue;
@@ -179,6 +186,30 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
     if (done.ok) await armCapture(capturing);
     return done as Exclude<typeof done, { readonly code: "moved" }>;
   }
+};
+
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const passageToldOf: typeof C.passageToldOf = (withholding, ctx, document, until) => {
+  const state = State.of(withholding);
+  const { record } = state.given;
+  const rows = state.rows(sql`SELECT source, ground, at, limited FROM ${PASSAGE} WHERE document = ${document}`);
+  // The file gave way in the act that the passages went by, at its instant or just after it.
+  const last = Math.max(...rows.map(({ at }) => Date.parse(String(at))).filter((at) => at <= Date.parse(until)));
+  const went = rows.filter(({ at }) => Date.parse(String(at)) === last);
+  // One that was limited, and whose limits nothing tells any more, is taken to have been seen by nobody.
+  const couldSee = (source: Id<string>): boolean => {
+    const limits = wholeRestriction(record, source);
+    return limits !== null && sawRemoved(ctx, limits);
+  };
+  return (
+    went.length > 0 &&
+    went.every(
+      ({ ground, source, limited }) =>
+        (JSON.parse(String(ground)) as Act["ground"]).ground !== "confidential" ||
+        limited === 0 ||
+        couldSee(String(source) as Id<string>),
+    )
+  );
 };
 
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

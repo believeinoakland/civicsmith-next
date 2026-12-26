@@ -1,7 +1,8 @@
 // What norms do once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). Each passage
 // in the document keeps the document's id alone, by which every read judges its sight: what rested on it stays hidden
 // from everybody, as it has been since the document was deleted. So no reader's answer moves, and nobody is told. A
-// norm stands in its row and in its bundle; the bundle gets a version without the passages, and those before it go.
+// norm stands in its row and in its bundle; the bundle gets a version without the passages, and those before it go. What
+// tells the text again without its words stays (`src/marks.ts`).
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
@@ -18,6 +19,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { marksConsumer } from "./marks.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, isObject, json, text } from "./shapes.ts";
 import { NormsState, placeOf, runIn } from "./state.ts";
@@ -290,6 +292,8 @@ export function normsFollowExpunged(
   scheduler: SchedulerHold,
 ): Outcome<true, C.RegistrationRefused, { readonly kernelCode?: string }> {
   const state = NormsState.of(norms);
+  const marking = registerConsumer(scheduler, marksConsumer(state));
+  if (!marking.ok) return refuse("registration_refused", { kernelCode: marking.code });
   const registered = registerConsumer(
     scheduler,
     whenExpunged({

@@ -25,11 +25,6 @@ The flaw notices `naaxp5a7b` and `na311530b` (`substrate/calendar`), met whole.
 
 - Nothing of its own. The notices on what the other dimensions keep (`fl22-f.md`) use `whenExpunged`, `declareExpungedTables` and, where they use `elsewhere`, `despiteHold`.
 
-## Owed by others
-
-- `kernel/record` (`ng4zddcz1`): a document purged between its expunging and the first firing after it leaves the ground and the member told by nobody. What was read out of it stays marked, shown to nobody, and is tried again each day, until the record tells them. No package calls that purge today.
-- `app/plane`: `calendarExpungedUnderHold` to `registerRemovedUnderHold`, once `slice/litigation-holds` has its code on `main`.
-
 ## Must act
 
 - `substrate/calendar` `DefinitionBasis`, `declareProgression`, `readProgression`, `progressionOf` -> none: `ui/subjects`, which alone shows a basis, is brought into step here; `slice/aspirations` reads only whether a flow is there; `progressionOf` answers what it did.

@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { registeredHomes } from "@civicsmith/kernel-provenance";
 import { bundleHistory, heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { ActAuthorityKind } from "../contract.ts";
+import type { ActAuthorityKind, KeptReader } from "../contract.ts";
 import type { Named } from "./rows.ts";
 import type { LooksState } from "./state.ts";
 import { LEAD, LEAD_SHARE, LEAD_WORDS } from "./tables.ts";
@@ -54,6 +54,7 @@ export type Reach = { readonly author: string | null; readonly projects: readonl
 
 /** The ids of the registry of entities. */
 const ENTITY = /^ENT-/;
+export const isEntity = (id: string): boolean => ENTITY.test(id);
 
 export class Viewer {
   readonly state: LooksState;
@@ -64,6 +65,8 @@ export class Viewer {
   readonly #acts = new Map<string, boolean>();
   readonly #purged = new Map<string, boolean>();
   readonly #leads = new Map<string, Row | null>();
+  readonly #kept = new Map<string, boolean>();
+  #keptFrom: ReturnType<KeptReader> | null = null;
   #reach: Reach | null = null;
 
   constructor(state: LooksState, ctx: CallContext) {
@@ -82,7 +85,7 @@ export class Viewer {
    *  seen by a call that may see its history. An entity is none of these, though the record answers one to every call:
    *  `entity` judges it. */
   thing(id: string): Standing {
-    if (ENTITY.test(id)) return "hidden";
+    if (isEntity(id)) return "hidden";
     const known = this.#things.get(id);
     if (known !== undefined) return known;
     const { record } = this.state;
@@ -108,6 +111,26 @@ export class Viewer {
     return inUse;
   }
 
+  /** Whether any of a document's words are kept from the call, since they lie in a text kept inside the team. Nothing is
+   *  from a member, signed in or away, or from the scheduler's own call, which answers nobody; from any other, all is
+   *  while nobody says, or where the reader fails. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  keeps(document: string): boolean {
+    const { class: is, session, away } = this.ctx;
+    if (away || is === "scheduler" || (is === "interface" && session !== null)) return false;
+    const known = this.#kept.get(document);
+    if (known !== undefined) return known;
+    let isKept = true;
+    try {
+      this.#keptFrom ??= this.state.kept?.(this.ctx) ?? null;
+      isKept = this.#keptFrom?.(document as Id<string>) !== false;
+    } catch {
+      // A reader that throws keeps the words, and its error goes no further.
+    }
+    this.#kept.set(document, isKept);
+    return isKept;
+  }
+
   /** How an entity stands to the call, as the registry answers it; hidden while nobody answers for it. Asked only of what
    *  a row names as an entity, or found by its id alone: never of a document or a question. */
   entity(id: string): Standing {
@@ -127,7 +150,7 @@ export class Viewer {
    *  is judged by the registry's reader alone, since the row tells that somebody looked into it. */
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   record(id: string): Standing {
-    return ENTITY.test(id) ? this.entity(id) : this.thing(id);
+    return isEntity(id) ? this.entity(id) : this.thing(id);
   }
 
   /** Whether what a row names by an id was purged, whoever may see it. */

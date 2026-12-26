@@ -1,13 +1,23 @@
 import assert from "node:assert/strict";
-import { arrivalsOf, documentsSeen, filesArrived, type InformationId } from "@civicsmith/intake-capture";
+import { oweDayEndTimestamp, requestTimestamp, retryAttestations } from "@civicsmith/intake-attestations";
+import {
+  arrivalsOf,
+  documentsSeen,
+  fileDocument,
+  filesArrived,
+  type InformationId,
+  readyFile,
+} from "@civicsmith/intake-capture";
 import { keptFiles, namingOf } from "@civicsmith/intake-captured-files";
 import { filesInArchive, finishUpload } from "@civicsmith/intake-gathering";
 import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { flagOn, originalsOf } from "@civicsmith/kernel-record";
+import * as storeContract from "@civicsmith/kernel-store";
 import { askHold, type ExpungeGround, parsePackageName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack } from "@civicsmith/workers-test/copies";
 import {
   approveRedaction,
   asItCame,
@@ -16,6 +26,7 @@ import {
   expungeDocument,
   expungedUnderHold,
   type PassageGoing,
+  passageToldOf,
   redactDocument,
   redactionsOf,
   registerDocumentForgetter,
@@ -24,7 +35,7 @@ import {
 } from "../../contract.ts";
 import { tar, zip } from "./archive.ts";
 import { NAME, nameIn, redactorOf } from "./redactor.ts";
-import { bytesOf, codeOf, DAY, DUES, TIPS, value, type World, world } from "./world.ts";
+import { actor, bytesOf, codeOf, DAY, DUES, stream, TIPS, value, type World, world } from "./world.ts";
 
 const TEXTS = value(parsePackageName("@civicsmith/texts-stand-in"));
 const WATCHES = value(parsePackageName("@civicsmith/watches-stand-in"));
@@ -324,6 +335,150 @@ export const Cases = casesObject({
       const again = (words: string) => w.bring("bo", words, { limitedTo: [TIPS] });
       assert.notEqual(await again(second.copy), letter, "no copy is known as the letter's");
       assert.equal(await again(text), letter);
+    },
+
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+  "the team's own copy, brought in again, is a second sighting that nothing is asked over, and whoever brings in the letter itself has a receipt of their own":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET), await w.bring("ann", OTHER)];
+      const letter = await w.sends("bo", LETTER);
+      const goes = async (words: PassageGoing["words"]) =>
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words }));
+      await expunge(w, lease, UNLAWFUL);
+      await goes(["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]);
+      const copy = await reads(w, letter);
+      const digest = sha256(bytesOf(copy));
+      assert.equal(await w.bring("ann", copy), letter);
+      assert.equal(await w.refused("ann", requestTimestamp, { capture: digest }), "teams_own_copy");
+      const attesting = w.attesting;
+      assert.deepEqual(value(await oweDayEndTimestamp(attesting, await w.as("ann"), digest)), { due: null });
+      const { attempts, owed } = value(await retryAttestations(attesting, await w.as("ann"), digest));
+      assert.deepEqual([attempts, owed], [[], []]);
+      await w.pass(2 * DAY);
+
+      await expunge(w, paper, UNLAWFUL);
+      await goes(["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]);
+      for (const days of [40, 1]) await w.pass(days * DAY);
+      assert.equal(w.finds(digest), 0);
+      assert.equal(await w.bring("ann", LETTER), letter);
+      const arrivals = arrivalsOf(w.capturing, letter);
+      assert.deepEqual(
+        arrivals.map(({ by, came }) => [by, came]),
+        [
+          ["bo", "given"],
+          ["ann", "given"],
+          ["ann", "given"],
+        ],
+      );
+      const receipts = receiptsOf(w.provenance, await w.as("bo"), sha256(bytesOf(LETTER)));
+      assert.deepEqual(
+        receipts.map(({ by, at }) => [by, at]),
+        [arrivals[0], arrivals[2]].map((one) => [one?.by, one?.at]),
+      );
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "on a person, what went on a confidence is told to whoever could see the document it was of, and what went on another ground to whoever sees the letter":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET, { limitedTo: [DUES] }), await w.bring("ann", OTHER)];
+      const letter = await w.sends("bo", LETTER);
+      const told = async () => {
+        const until = originalsOf(w.readings.record, letter).gone.at(-1)?.at ?? assert.fail("no file gave way");
+        const of = async (who: "ann" | "bo" | "cy") => passageToldOf(w.withholding, await w.as(who), letter, until);
+        return [await of("ann"), await of("bo"), await of("cy")];
+      };
+      const goes = async (words: PassageGoing["words"]) =>
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words }));
+      await expunge(w, lease, CONFIDENTIAL);
+      await goes(["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]);
+      assert.deepEqual(await told(), [true, false, true]);
+      await w.pass(DAY);
+      await expunge(w, paper, COURT);
+      await goes(["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]);
+      assert.deepEqual(await told(), [true, true, true]);
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "on a person, a confidence is told to nobody once its document was purged, nor in a copy put back, whenever its passage goes":
+    async (state, env) => {
+      const w = await world(state, env);
+      const limitedTo = [DUES];
+      const [lease, paper] = [await w.bring("ann", SECRET, { limitedTo }), await w.bring("ann", OTHER, { limitedTo })];
+      const letter = await w.sends("bo", LETTER);
+      const told = async (on: World) => {
+        const until = originalsOf(on.readings.record, letter).gone.at(-1)?.at ?? assert.fail("no file gave way");
+        const of = async (who: "ann" | "bo") => passageToldOf(on.withholding, await on.as(who), letter, until);
+        return [await of("ann"), await of("bo")];
+      };
+      const goes = async (on: World, words: PassageGoing["words"]) =>
+        value(await removePassage(on.withholding, await on.as("scheduler"), { document: letter, words }));
+      await expunge(w, lease, CONFIDENTIAL);
+      await expunge(w, paper, CONFIDENTIAL);
+      await goes(w, ["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]);
+      assert.deepEqual(await told(w), [true, false]);
+      for (const document of [lease, paper]) await w.purge(document);
+      assert.deepEqual(await told(w), [false, false]);
+
+      const [copy, team] = [w.copy(), state.id.toString()];
+      await state.storage.deleteAll();
+      const back = await world(state, env, { team });
+      putBack(storeContract, back.store, "@civicsmith/slice-restore", copy);
+      back.letters.add(letter);
+      assert.deepEqual(await told(back), [false, false]);
+      back.wait(DAY);
+      await goes(back, ["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]);
+      assert.deepEqual(await told(back), [false, false]);
+    },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "the place that a letter whose file gave way, or the team's copy of it, is fetched signed in at is kept with it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const lease = await w.bring("ann", SECRET);
+      const letter = await w.sends("bo", LETTER);
+      await expunge(w, lease, UNLAWFUL);
+      const words = ["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`] as const;
+      value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words }));
+      const comes = async (words: string, site: string) => {
+        const file = value(await keptFiles(w.fileHold).keep(stream(bytesOf(words)), null));
+        const ready = value(await readyFile(w.captureHold, file, null));
+        const address = `https://${site}/letter`;
+        const fetch = { retrievedFrom: address, onBehalfOf: actor("ann"), signedInAs: "member" } as const;
+        const filed = await w.inOne("ann", (tx, ctx) =>
+          fileDocument(w.captureHold, tx, ctx, ready, {
+            ...{ name: null, mediaType: null, note: null, evidence: "document", letter: null, weighing: null },
+            ...{
+              asked: null,
+              member: null,
+              limitedTo: null,
+              heldOpenly: "refuse",
+              archiveSave: "declined",
+              copy: null,
+            },
+            purpose: { question: null, project: null },
+            transport: {
+              ...{ through: { route: "publisher" }, sent: [], presented: true, redirects: [], headers: [] },
+              ...{ servedFrom: address, status: 200, at: w.now() },
+            },
+            observed: {
+              ...{ route: "direct", locator: { locator: "address", address }, servedBy: site },
+              ...{ fetch: { ...fetch, directedBy: { directed: "none" } }, hostAlone: true, otherOrigins: [] },
+            },
+            place: { site, whose: "own" },
+          }),
+        );
+        assert.equal(value(filed).document, letter);
+      };
+      await comes(LETTER, "letters.example.org");
+      await comes(await reads(w, letter), "copies.example.org");
+      const kept = state.storage.sql.exec("SELECT * FROM corpus__intake_member_sign_ins__held_place ORDER BY site");
+      assert.deepEqual(
+        kept.toArray().map(({ document, member, site }) => [document, member, site]),
+        ["copies.example.org", "letters.example.org"].map((site) => [letter, "ann", site]),
+      );
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

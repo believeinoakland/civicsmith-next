@@ -32,13 +32,8 @@ Every rule of both profiles was counted before and after, from each day of 2 Jan
 
 For the County, the state, a district and an unknown level, the rows of `records_response` and `immediate_disclosure` move on 104 of the 330 days: a weekend day or a closure of the rule's list. The City's date moves on the two days of its rows, which close the courts and not the City. `foia_response` moves on every day.
 
-## Owed by others
-
-- `found/jurisdictions`: a venue's `receipt` doesn't say on whose closed days a request waits, nor a deadline's `observed` whose practice it is. No answer of `found/civil-time` claims either any longer, so what is owed is a surer answer: once the profile names the list (the City's), a request the City receives on Friday 25 September 2026 is due on 5 October alone; once it says whose the practice is, that no longer goes by the venue. `found/civil-time` then reads both. Flaw notice `nxbavn8mg` (`validate`).
-
 ## Must act
 
 - `found/civil-time` `RuleQuery`, `evaluateRule`, `RuleTrace`, `RuleHead`, `Observed`, `NoteCode`, `ReasonCode` -> none: `found/recognisers`, `substrate/calendar`, `substrate/obligations` and `edge/words` are brought into step here, and `ui/subjects`, which shows the trace; no other package asks for a rule's date itself.
 - `found/civil-time` `DueQuery`, `due` -> none: the same query, by the same users.
-- `substrate/calendar` `dueDate` -> `slice/action-dates`: hand over as `office` the office that the request went to, never `null` where the action has one, since its level is found by it in the profiles' `counterparties`; and `{ venue: kind }` only for what the team files at that very venue, since the date is then counted for the level the venue is for. A date with `candidates` has the earlier first, and is shown with both. `proposed.ts` (`ruleDates`) does the first two on claude/w14-action-dates as it stands.
 - `substrate/calendar` `dueDate`, `proposeDeadline` -> none: `substrate/obligations` gives the office of the duty and reads both candidates already, and `slice/watches` counts notices of meetings, which no venue moves.

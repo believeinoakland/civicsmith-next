@@ -10,31 +10,11 @@
 
 **Brought up to date again on 25 December** (origin/main at 4e719466, pull request 531), by the notices still open and the descriptions of pull requests 499 to 531. Of sections 1 and 2 nothing more was mended: every notice they name is open, but row 31's. In section 3 one point was gone further into (`kernel/authority` `deactivateMember`), and one is gone (`substrate/money` `acceptMoneyProposal`). What was found since stands in section 7: 28 flaws, of which 11 are mended and 17 hold. **Later that day** (pull requests 533 and 534 merged) five more of section 7 are mended, and two are new: of its 30, 16 are mended and 14 hold. **Then two more,** which Bob's ruling of that day makes faults (harvest map §6 item 606), the last two rows of section 7.
 
-**Held against `main` at pull request 552, and against the canon's notices, the same day.** Every flaw notice that is open has a row here, and no row that is said to hold has a closed one. Of section 1, 33 hold and 12 are mended (row 32 by 544). All 60 of section 2 hold. Section 7 has five rows more; of its 37, 19 are mended and 18 hold. Where a contract on paper already has the mend, the fault holds until the code has landed: rows 4, 5, 28 to 30 and 33 to 36, and in section 7 those of `organisations`, `norms`, `analysis` and `publication`.
-
-**Held against `main` at pull request 579, and against the canon's notices, the same day** (08:02 UTC, 135 flaw notices open). Every one of them has a row here, and no row said to hold has a closed one. Nothing changed in sections 1 to 3. Section 7 has 28 rows more; of its 65, 23 are mended and 42 hold. Five of the new ones have no job yet, and say so.
-
-**Held against `main` at pull request 606, and against the canon's notices, the same day** (09:36 UTC, 136 flaw notices open). Every one of them has a row here, and no row said to hold has a closed one. In section 1 row 36 is mended (585), so 32 hold and 13 are mended. All 60 of section 2 hold. Section 7 has 17 rows more; of its 82, 39 are mended and 43 hold. **Two have no job yet:** `nckq250j3` (`fleet/browser`) and `n64q7711z` (`kernel/provenance`), both mended since by 627. One is mended while its notice still stands open: `nrphkxtmn`, by 596.
-
-**Held against `main` at pull request 653, and against the canon's notices, the same day** (11:55 UTC, 116 flaw notices open). Every one of them has a row here, and no row said to hold has a closed one. In section 1 four rows more are mended (21, 33 to 35), so 28 hold and 17 are mended. All 60 of section 2 hold; those of waves 10 to 14 are met on paper, so each holds until its code has landed. Section 7 has eight rows more; of its 90, 63 are mended and 27 hold. Three had no job then, and have one, or are mended, since.
-
-**Held against `main` at pull request 673, and against the canon's notices, the same day** (13:30 UTC, 116 flaw notices open). Every one of them has a row here, no row said to hold has a closed one, and **every one has a job:** a unit that runs, or a script of the graph in Port #16's `todo-p16.md` ([`HANDOFF.md`](../../../harvest/HANDOFF.md)). In section 1 rows 28 to 30 are mended (667), so 25 hold and 20 are mended. All 60 of section 2 hold; the contracts of all of them are now on paper, and each holds until its code has landed. Section 7 has eight rows more; of its 98, 68 are mended and 30 hold.
-
-**Held against `main` at pull request 690, and against the canon's notices, the same day** (14:45 UTC, 113 flaw notices open). Every one of them has a row here, and no row said to hold has a closed one; `nse0zh31b` and `nzqtje306` are mended by 690 while their notices still stood open. In section 1 rows 4 to 6 and 8 are mended (676, 678), so 21 hold and 24 are mended. All 60 of section 2 hold. Section 7 has five rows more; of its 103, 73 are mended and 30 hold. **Three have no job yet:** `n2xa5vkyr`, `n8ktw71e9` and `n0bhe129h`.
-
-**Held against `main` at pull request 723, and against the canon's notices, the same day** (17:35 UTC, 95 flaw notices open). Every one of them has a row here, no row said to hold has a closed one, and **every one has its job,** listed in section 8. In section 1 rows 7 and 16 are none any more, by Bob's item [716](../../../harvest/rulings/716.md), so 19 hold, 24 are mended and 4 are none. All 60 of section 2 hold, each until its code has landed. Section 7 has eight rows more; of its 111, 95 are mended, one is none and 15 hold. **At pull request 747** (18:58 UTC, 102 flaw notices open) those of wave 7 are mended (727, 733, 737), and 12 raised since stand in section 8 alone, two of them with no job yet: `nxg0s1r7p` and `nkdyj18w9`.
-
-**Held against `main` at pull request 790, and against the canon's notices, the same day** (22:55 UTC, 110 flaw notices open). Every one of them stands here, in a row or in section 8, and no row said to hold has a closed one. Mended since 747: `nzc6x7mf5` (778), `nxg0s1r7p` (765), `nkdyj18w9` (759), `n3dq9nmbv` (782) and `nexvbzeb9` (768). So in section 1 19 hold, 24 are mended and 4 are none; all 60 of section 2 hold; of the 111 of section 7, 102 are mended, one is none and 8 hold. The 16 raised since that are still open stand in section 8 alone. **Five have no job yet:** `n49q578sx`, `nhxxe6ccj`, `ne2em9a9w`, `nsqcq09ne` and `ndh0dt9nk`.
-
-**Held against `main` at pull request 811, and against the canon's notices** (26 December, 01:30 UTC, 76 flaw notices open). Every one of them stands in section 8, and no row said to hold has a closed one. 36 of those that stood open at 790 are closed since, by 788, 794, 796, 797, 799, 804 to 806, 808 and 809: section 7 has them, with those found and mended meanwhile. So in section 1 9 hold, 34 are mended and 4 are none; all 60 of section 2 hold, each until its code has landed; and of the first 111 rows of section 7, 108 are mended, one is none and 2 hold. **Two were new and had no job then:** `n5pfr92cg` (`slice/inquiry`) and `n7nr4k4zp` (`ui/shell`).
-
-**Held against `main` at pull request 836, and against the canon's notices** (26 December, 03:46 UTC, 80 flaw notices open). Every one of them stands in section 8, with its job, and no row said to hold has a closed one. Section 1 is as it was at 811. In section 2 the four of `slice/understanding` that 834 mended hold no longer, so 56 hold; of the first 111 rows of section 7, 109 are mended, one is none and one holds. 14 are new since 811; three comments of `slice/case-preparation` that named the wrong package are put right.
-
-**Held against `main` at pull request 848, and against the canon's notices** (26 December, 06:35 UTC, 82 flaw notices open). 78 of them stand in section 8, with their job. The other four are mended by 847 while their notices still stood open: `nap95d25e`, `nn00bfx1t`, `n26mb0d3c`, `ntfsvcyv1`. No row said to hold has a closed one. The registers' family (848) mended six rows of section 1, so there 3 hold, all the docket's, 40 are mended and 4 are none; 56 of section 2 hold; and of the first 111 rows of section 7 none holds any more, 110 are mended and one is none.
-
-**Held against `main` at pull request 862, and against the canon's notices** (26 December, 08:35 UTC, 70 flaw notices open). Every one of them stands in section 8, with its job, and no row said to hold has a closed one. The docket (850) mended the last three rows of section 1, so none holds there, 43 are mended and 4 are none; 53 of section 2 hold, each until its code has landed; and none of the first 111 of section 7. Of the 78 that stood in section 8 at 848, 26 are mended, and 18 are new.
+**Held against `main`, and against the canon's notices, at 552, 579, 606, 653, 673, 690, 723, 790, 811, 836, 848 and 862** (25 and 26 December): git tells what was found each time (`git log -p` on this page).
 
 **Held against `main` at pull request 899, and against the canon's notices** (26 December, 17:34 UTC, 85 flaw notices open; 898 is in too). Every one of them stands in section 8, and no row said to hold has a closed one. Nothing changed in section 1; 39 of section 2 hold, each until its code has landed, since 868, 887 and 895 mended 14; and none of the first 111 of section 7. Of the 70 that stood in section 8 at 862, 26 are mended, and 41 are new. Two families make up most of these: what the packages of the substrate keep of a document that was expunged, and what the assistant is still given of a standard's text that is kept inside the team. **Every one has its job.** Three stand in neither `HANDOFF.md` nor the porting session's list, and have theirs by the list of the other porting session, Port B: `nrsw9aafg`, `nep78n9wa` and `nxh1d8dm8`.
+
+**Held against `main` at pull request 949, and against the canon's notices** (26 December, 21:36 UTC, 52 flaw notices open). Every one of them stands in section 8, and no row said to hold has a closed one. Nothing changed in section 1; 24 of section 2 hold, those of `slice/case-signing`, `filings`, `plans` and the assistant, since 903, 912, 923, 928, 931, 933 and 949 mended 15. Of the 85 that stood in section 8 at 899, 59 are mended, which with the later finds are in the last table of section 7; 27 are new. The new ones are mostly of three kinds: what stays of an expunged document in a letter or a copy that stands, a sold standard's text that can go out, and a telephone number that only a heading names. **Three have no job yet:** `n9v8469zv`, `nk34awmqs` and `nft64y7cd`.
 
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
@@ -109,11 +89,11 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | Item | Point | What it gets wrong | Notice |
 |---|---|---|---|
 | `slice/case-preparation` `CaseFault` | C2 | an owner isn't told of what bars a document until after signing (`k69p2v`); a court's order bars none any more (item 734) | `nrqwadcb6` (**mended** by 895) |
-| `slice/case-preparation` `HeldState` | C3 | a case is told as held though signing would refuse it | `n6h98r47s` |
+| `slice/case-preparation` `HeldState` | C3 | a case is told as held though signing would refuse it | `n6h98r47s` (**mended** by 903) |
 | `slice/case-preparation` `VoidCause` | C4 | a determination that waits voids the case it waits for | `n1psj4xka` (**mended** by 895) |
 | `slice/case-preparation` `registerDeterminations` | C5 | two slots can't do what they promise | `npg7vb2t8` (**mended** by 895) |
-| `slice/case-preparation` `recheck` | C6 | a case set to publish later stops, since nobody is signed in | `ncq1cdkmv` |
-| `slice/case-preparation` `preparedCaseSeen` | C8 | texts are cleared under a litigation hold (`6v3f9w`) | `n1ns85q53` |
+| `slice/case-preparation` `recheck` | C6 | a case set to publish later stops, since nobody is signed in | `ncq1cdkmv` (**mended** by 903) |
+| `slice/case-preparation` `preparedCaseSeen` | C8 | texts are cleared under a litigation hold (`6v3f9w`) | `n1ns85q53` (**mended** by 903) |
 | `slice/case-preparation` `CHECK_VOIDS` | C9 | a change of bar voids nothing | `nq3g8n7s6` (**mended** by 895) |
 | `slice/case-signing` `signCase` | C3 | a repeated press is refused once the case is out | `nczn60sdx` |
 | `slice/case-signing` `signCase` | C4 | what must be withheld never matches by its fingerprint | `nczn60sdx` |
@@ -130,7 +110,7 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | `slice/understanding` `askOfNoticed` | C6 | a finding can be left undecided for good | `nzqzsrf99` (**mended** by 834) |
 | `slice/understanding` `NoticedDecided` | C7 | a decision shows its reader what they may not see | `nsht4gy8k` (**mended** by 834) |
 | `slice/understanding` `reevaluations` | C10 | an empty list can be false (`rmtb4v`) | `ndbpzm81t` (**mended** by 858) |
-| `slice/determinations` `outcomesPublished` | C2 | a determination on a held case voids that case (`zx7qjw`) | `nvw7c5mk3` |
+| `slice/determinations` `outcomesPublished` | C2 | a determination on a held case voids that case (`zx7qjw`) | `nvw7c5mk3` (**mended** by 912) |
 | `slice/determinations` `Standing` | C3 | what was put back reads as never moved (`e2accy`) | `ndts44z8h` (**mended** by 868) |
 | `slice/determinations` `Affected` | C5 | what is withheld has no form | `nypm2pjmx` (**mended** by 868) |
 | `slice/determinations` `Follows` | C6 | a question answered "no" proves the harm (`gaggfp`) | `nq9f05t57` (**mended** by 868) |
@@ -138,22 +118,22 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | `slice/determinations` `expungeFromDeterminations` | C8 | a person named as harmed can't be removed (`9vk4q9`) | `n307xd1gf` (**mended** by 868) |
 | `slice/determinations` `reevaluate` | C10 | looking again is refused where nothing changed | `nm3wfs70r` (**mended** by 868) |
 | `slice/determinations` `CureShown` | C11 | a cure that came before the breach still stands | `nh8xqa8bv` (**mended** by 868) |
-| `slice/action` `holdCheck` | C1 | what belongs to no project escapes every litigation hold (`5qbxm3`) | `nzpr2d8jd` |
-| `slice/action` `RemovedUnderHold` | C3 | whose hold it was isn't told (`5qbxm3`) | `nrc1mh7ag` |
-| `slice/action` `releaseHold` | C6 | somebody let in only to look could release a hold for good | `ndrs78cyg` |
-| `slice/action` `remindMe` | C7 | a reminder that nobody can end | `nk3xv3mer` |
-| `slice/action` `startActions` | C9 | an entry that rests on a document doesn't stop its being limited (`72kdx3`) | `n5w9a03y0` |
-| `slice/action` `takeBackEntry` | C11 | a reply recorded by mistake stays a step's product | `nn8yq0343` |
+| `slice/action` `holdCheck` | C1 | what belongs to no project escapes every litigation hold (`5qbxm3`) | `nzpr2d8jd` (**mended** by 931) |
+| `slice/action` `RemovedUnderHold` | C3 | whose hold it was isn't told (`5qbxm3`) | `nrc1mh7ag` (**mended** by 931) |
+| `slice/action` `releaseHold` | C6 | somebody let in only to look could release a hold for good | `ndrs78cyg` (**mended** by 931) |
+| `slice/action` `remindMe` | C7 | a reminder that nobody can end | `nk3xv3mer` (**mended** by 933) |
+| `slice/action` `startActions` | C9 | an entry that rests on a document doesn't stop its being limited (`72kdx3`) | `n5w9a03y0` (**mended** by 923) |
+| `slice/action` `takeBackEntry` | C11 | a reply recorded by mistake stays a step's product | `nn8yq0343` (**mended** by 928) |
 | `slice/assistant` `runMandate` | C4 | a site that redirects can never be read | `nkvnce66w` |
 | `slice/assistant` `readWebPage` | C5 | an AI's own words can pass as the record's (`rf0e22`) | `nc8yv90eh` |
 | `slice/assistant` `RunResult` | C6 | an AI led by a page could offer an expunging | `ndqvncn7g` |
 | `slice/assistant` `Withheld` | C7 | an AI may say that something was done | `n62nveayj` |
 | `slice/assistant` `expungeFromAssistant` | C8 | an expunged run goes on without knowing what it was asked | `n6ymnv4nf` |
-| `slice/escalation` `EdgeShown` | C2 | an answer can be passed over for good | `n8hfsx3v3` |
-| `slice/escalation` `EdgeShown` | C3 | what was filed before it was attached never counts | `n8hfsx3v3` |
-| `slice/escalation` `escalationActs` | C4 | a published case would tell of what is only planned (`mdzrps`) | `n6gg5r8h0` |
-| `slice/escalation` `escalationActs` | C5 | a published case would tell of a breach not yet public (`m6s7s4`) | `n6gg5r8h0` |
-| `slice/escalation` `Written` | C12 | withheld and removed look alike | `ne97yxsmq` |
+| `slice/escalation` `EdgeShown` | C2 | an answer can be passed over for good | `n8hfsx3v3` (**mended** by 949) |
+| `slice/escalation` `EdgeShown` | C3 | what was filed before it was attached never counts | `n8hfsx3v3` (**mended** by 949) |
+| `slice/escalation` `escalationActs` | C4 | a published case would tell of what is only planned (`mdzrps`) | `n6gg5r8h0` (**mended** by 949) |
+| `slice/escalation` `escalationActs` | C5 | a published case would tell of a breach not yet public (`m6s7s4`) | `n6gg5r8h0` (**mended** by 949) |
+| `slice/escalation` `Written` | C12 | withheld and removed look alike | `ne97yxsmq` (**mended** by 949) |
 | `slice/filings` `FaceLine` | C2 | findings a text cites are not disclosed | `nycr84pmv` |
 | `slice/filings` `TextSent` | C3 | a sending taken back closes the text for good | `nn26qb5gn` |
 | `slice/filings` `TextCite` | C4 | a colleague who sees less strips a cite | `nd769mwqm` |
@@ -405,33 +385,51 @@ Mended since 811:
 | `slice/docket-signing` `Owed`; `slice/docket` `FilingStands` | what an entry did that a copy put back lacks was told as sure; a filing that such an entry listed was never owed again | `nrbh5qnw7`; `nq3q1vx5b` | 898 |
 | `substrate/calendar` `instancesFor` | no feed told that a stage was filled, emptied or discharged | `n3nxbtj6b` | 899 |
 
+Mended since 899:
+
+| Item | What went wrong | Notice | Mended by |
+|---|---|---|---|
+| `slice/content` `readContent`; then `intake/interpretation`, `slice/citing` `narrowerParts`, `substrate/datasets` `readTable`, `slice/determinations` `DETERMINATIONS_TEAM_TEXTS`, `substrate/organisations` `RosterNotReadCode`; then `substrate/analysis`, `slice/follow-readings`, `slice/registers`, `slice/sweeps`, `substrate/money`, `substrate/ties`; `substrate/entities` `resolutionsFor` | the assistant was given words of a standard's text that is kept inside the team | `n41ymbjzx`; `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx`, `nb58f9g8b`, `nx447cpvx`, `n21zcw8gs`, `n6zrg9fhd`; `nh2xfqeqs`, `n4v6swqf7`, `nbnvd8dr9`, `n07h8sw8j`, `ny5j1sk55`, `nec5t75vb`; `nmsnp2n9k` | 888; 915; 939; 940 |
+| `intake/text` `keptFrom` | another copy of such a text's file was opened once the one it was entered from was expunged | `ntcysax42` | 926 |
+| `substrate/norms`, `judgments`, `contracts`; then `entities`, `people`, `organisations`, `ties`, `money`, `norm-binding`, `money-sums`, `obligations`, `datasets`, `analysis`, with `app/plane` | each kept what it read out of a document that was expunged | `nk29qkpb8`, `n6x6sw42v`, `nmk948zbq`; `nnkv475yw`, `nh6ngtmtb`, `nr991nqsq`, `nyf25jxyw`, `nbpt7z43f`, `nm0cjpkhb`, `n8zddmx2v`, `npgyc4c6c`, `n3j4w5ps3`, `n0yvv2abf`, `nskt0cra0` | 906; 940 |
+| `kernel/record` `bundleHistory`, `focusOf` | who expunged a document was told no more after a purge; while any hold stood, no words of a project's could be removed as confidential | `ng4zddcz1`, `nqfe2g4ne` | 906 |
+| `substrate/organisations` `OrganisationsProposal`, `expunge`; `substrate/obligations` `occurrencesOf` | a proposed match showed values to whoever may not see their document; a line removed left a plain digest; the scheduler could read no occurrences | `n9451g4j7`, `njqwzy8gz`; `nkx9tt3h6` | 940 |
+| `slice/import` `workNamed`; `substrate/norm-binding` `bindingsChangedAfter`; `substrate/norms` `NormChanged`; `substrate/organisations` `officeActsMark`; `slice/determinations`; `slice/success-records` `determinationsForCases` | what moved under a determination was told too coarsely or not at all; a reader outside was refused every determination | `n0cd7hk4d`; `nehfdky7q`; `nhekq2s1j`; `n3bnaecag`; `nscep1k0p`, `nvw7c5mk3`; `nhycx3q0h` | 912 |
+| `slice/determinations` `determinationsChangedAfter` | no change said whether the determination rests on a finding not yet published | `nn54fvwh1` | 924 |
+| `substrate/time` | a purge not told of yet as a complete copy was taken was told of nowhere; judging a moved day cost twice as much with each set of limits | `ngtystjtm`; `nea9st6mn` | 908; 921 |
+| `slice/case-preparation` | section 2 | `n6h98r47s`, `ncq1cdkmv`, `n1ns85q53` | 903 |
+| `slice/case-evidence` `reachOf`; `slice/case-checks` `caseStates` | what stands behind a derived connection was told by nobody, and what a case tells of ties and names was wrong in places | `n6ks9bw8x`; `nkt1v63kk` | 919 |
+| `slice/action-keeping`; `slice/action` `startActions` | the note of a first mark of pressure couldn't be read, something could arise from a reply alone, a federal request had no stages; section 2 | `nt33ek19d`, `nt86ycmd0`, `nvq01m806`; `n5w9a03y0` | 923 |
+| `slice/action` `takeBackEntry` | section 2 | `nn8yq0343` | 928 |
+| `slice/action` `holdCheck`, `RemovedUnderHold`, `releaseHold`, now of `slice/litigation-holds`; `slice/watches` `expungeSecondLookNotes` | section 2; a comment | `nzpr2d8jd`, `nrc1mh7ag`, `ndrs78cyg`; `n5fpf425m` | 931 |
+| `slice/action` `remindMe`, now of `slice/action-dates`, with two more there | section 2; an answer asked within its own asking, and two comments | `nk3xv3mer`; `n3kma7qzs`, `nzg03wq9j` | 933 |
+| `slice/escalation` | section 2; when a stage was reached couldn't be asked by the scheduler | `n8hfsx3v3`, `n6gg5r8h0`, `ne97yxsmq`; `nv3rc4ezc` | 949 |
+| `found/jurisdictions` `Profile`, `validate`; `found/civil-time` `evaluateRule` | a request to a federal agency couldn't be said to be under its own law; deadlines, minutes, fiscal years and closed days went by another body's rules | `nep78n9wa`, `nxbavn8mg`, `n81025sf8`; `nf5xgbknc` | 904, 925, 938 (with 934); 914 |
+| `substrate/calendar` `dueDate`; `slice/action-keeping` `kindForOffice` | an office was taken for one of the profiles' by its name | `ntx0e1d8n`; `n7sxsedpa` | 927 |
+| `found/jurisdictions` `contactFinder`; `found/redaction` `LookedAt` | a telephone number beside an abbreviation, or that only a table's heading names, wasn't found | `nwjgwyrq1`; `n7x9hdwj5` | 900; 945 |
+| `ui/published` `publishedCase` | the public page didn't say how far contradictions were looked for | `ntwvbw1v6` | 902 |
+| `slice/projects` `ProjectsConsumer` | what is kept of a project's gaps was up to a day behind | `nrsw9aafg` | 907 |
+| `slice/watches` `planWatches` | a watch taken off a closed plan read as withheld; `slice/plans` has to ask `linksSeen` | `naj94e2yr` | 937 |
+
 ## 8. The job of each open flaw
 
-Each script stands in the porting session's `runs/`, by its list `todo-p22.md` on `claude/p22-scratch`; the order of the porting session's jobs is in [`HANDOFF.md`](../../../harvest/HANDOFF.md). The repairs of the other porting session, "Port B", are listed in [`ARCH-HANDOFF.md`](../../../harvest/ARCH-HANDOFF.md), "The sessions", and in `scratch/port-b2/runs/todo-port-b2.md` on `claude/port-b2-scratch`, which is newer. A flaw of a family is closed by the pull request that lands the family. As of 899, with 898, 26 December 2026, 17:34 UTC.
+The porting session's jobs and their order are in [`ARCH-HANDOFF.md`](../../../harvest/ARCH-HANDOFF.md), "The sessions", which is newer than [`HANDOFF.md`](../../../harvest/HANDOFF.md); its scripts stand in its `runs/`, by its list `todo-p24.md` on `claude/p24-scratch`. The repairs of the other porting session, "Port B", are listed there too, and in `todo-port-b4.md` on `claude/port-b4-scratch`. A flaw of a family is closed by the pull request that lands the family. As of 949, 26 December 2026, 21:36 UTC.
 
 | Package | Notices | Job |
 |---|---|---|
-| `slice/import` `workNamed`; `substrate/norm-binding` `bindingsChangedAfter`; `substrate/norms` `NormChanged`; `substrate/organisations` `officeActsMark`; `slice/determinations` `determinationsOnFindings`, `outcomesPublished`; `slice/success-records` `determinationsForCases` | `n0cd7hk4d`; `nehfdky7q`; `nhekq2s1j`; `n3bnaecag`; `nscep1k0p`, `nvw7c5mk3`; `nhycx3q0h` | `claude/six-success-records`, which has `claude/dt-1` and `claude/sm-22-b` in it; Port #22 lands it. The first six: what moved, or was made and undone, is told too coarsely or not at all, so a held case's check stands or falls wrongly. The last: a reader outside the team is refused every determination |
-| `slice/case-preparation` | `n6h98r47s`, `ncq1cdkmv`, `n1ns85q53` | `claude/w13-case-preparation`; Port #22 lands it |
-| `substrate/norms` `Norm`; `substrate/judgments` `ProceedingFacet`; `substrate/contracts` `startContracts`; `kernel/record` `bundleHistory`, `focusOf` | `nk29qkpb8`; `n6x6sw42v`; `nmk948zbq`; `ng4zddcz1`, `nqfe2g4ne` | **unit K** with unit Q, on `claude/sm-22-k`; Port #22 lands it. The first three keep what they read of an expunged document. The last: while any hold stands, no words of a project's can be removed as confidential |
-| `substrate/entities` `SchemeIdentifier`; `substrate/people` `PersonFact`; `substrate/organisations` `Line`, `OrganisationsProposal`; `substrate/ties` `Connection`; `substrate/money` `MoneyFact` | `nnkv475yw`; `nh6ngtmtb`; `nr991nqsq`, `n9451g4j7`; `nyf25jxyw`; `nbpt7z43f` | **unit J,** finished on `claude/sm-22-j`, which lands with M: the same. An identifier's value is still shown; and a proposal that two people may be one shows values, such as a birth date, to whoever may not see the document they came from |
-| `substrate/norm-binding` `startNormBinding`; `substrate/money-sums` `CheckParameter`; `substrate/obligations` `startObligations` | `nm0cjpkhb`; `n8zddmx2v`; `npgyc4c6c` | **unit L,** on `claude/sm-22-l`, which lands with M: the same |
-| `substrate/datasets` `startDatasets`; `substrate/analysis` `startAnalysis`; `app/plane` `mainProgram` | `n3j4w5ps3`; `n0yvv2abf`; `nskt0cra0` | **unit M,** not begun: the same, whole tables among them; the third registers the consumers of J, without which nothing is removed for people, entities and money |
-| `slice/action-keeping`; and of `slice/action` `startActions` | `nt33ek19d`, `nt86ycmd0`; `n5w9a03y0` | the landing of `claude/w14-action-keeping`, after success-records. For the second, `3e9684029` of `claude/w14-action` goes there first |
-| `slice/action` `takeBackEntry` | `nn8yq0343` | `claude/w14-action`, after action-keeping |
-| `slice/action` `holdCheck`, `RemovedUnderHold`, `releaseHold`; `slice/watches` `expungeSecondLookNotes` | `nzpr2d8jd`, `nrc1mh7ag`, `ndrs78cyg`; `n5fpf425m` | `claude/w14-litigation-holds`, after action, case-preparation and unit K; the last is a comment |
-| `slice/action` `remindMe`; `slice/action-dates` | `nk3xv3mer`; `n3kma7qzs`, `nzg03wq9j` | `claude/w14-action-dates`, handed over by Port #22; it lands after litigation-holds |
-| `slice/case-signing` | `nczn60sdx`, `nfkf51p9g`, `n83t174zr`, `n3ktxn40b` | `claude/six-case-signing`, being joined by Port #22, then handed over |
-| `slice/escalation` | `n8hfsx3v3`, `n6gg5r8h0`, `ne97yxsmq` | `claude/six-escalation`, the same |
-| `slice/filings` | `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h` | `claude/six-filings`, the same; of the first, what is said of packets is `six-pieces-5b-counsel-packets`', not begun |
-| `slice/plans` | `nemag8xpe`, `n4tscx3jk`, `np8r8egk5`, `nxm14zc0f`, `n2t9pdhcp`, `ntyfccyqs`, `n81m164bb` | `six-pieces-7-plans`, not begun; for its part of the second, the fifth and the last, `six-pieces-8-plan-replies` |
-| `slice/assistant` | `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nkvnce66w`, `n6ymnv4nf` | `six-pieces-10-assistant`, not begun. `slice/run-web` (861) did its part of the first; the script doesn't name the second and the third, so its SAY does |
-| `slice/content` `readContent` | `n41ymbjzx` | Port B's pull request 888, open: the assistant is given the words of a standard's text that is kept inside the team (`5cajqx`). It brings `keptFrom`, which the next three rows need |
-| `intake/interpretation` `cellsIn`, `contentOf`, `statedReadings`, `compareCaptures`; `slice/citing` `narrowerParts`; `substrate/datasets` `readTable`; `slice/determinations` `DETERMINATIONS_TEAM_TEXTS` | `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx`; `nb58f9g8b`; `nx447cpvx`; `n21zcw8gs` | Port B's unit V, written on `claude/sm-22-v`: the same. Of the last, a search now finds no note on a standard's row |
-| `substrate/analysis` `readCalculation`; `slice/follow-readings` `compareVersions`; `slice/registers` `readRow`; `slice/sweeps` `sweepPassedOver`; `substrate/money` `FactStanding` | `nh2xfqeqs`; `n4v6swqf7`; `nbnvd8dr9`; `n07h8sw8j`; `ny5j1sk55` | Port B, after V, not begun: the same |
-| `substrate/entities` `resolutionsFor`; `substrate/organisations` `RosterNotReadCode` | `nmsnp2n9k`; `n6zrg9fhd` | Port B's unit X, on `claude/sm-b2-x`, for unit M: the same; and a roster kept so is passed over unsaid |
-| `slice/determinations` `Stirred`; `substrate/norms` `normsChangedAfter` | `nn1h913mj`; `nxh1d8dm8` | Port B, in two units on one design, after success-records and unit K: a member may be told of a move that they couldn't see; and that a deleted document took something from a norm is told to nobody |
-| `found/jurisdictions` `contactFinder` | `nwjgwyrq1` | Port B's pull request 900, open: a foreign number beside an abbreviation ("mob.") isn't found |
-| `ui/published` `publishedCase` | `ntwvbw1v6` | Port B, on `claude/sm-b2-n`, begun: the public page doesn't say how far contradictions were looked for where none is disclosed |
-| `found/jurisdictions` `Profile` | `nep78n9wa` | Port B, on `claude/sm-b2-foia`, begun: a member who asks a federal agency for its records can't say that the request is under the Freedom of Information Act |
-| `slice/projects` `ProjectsConsumer` | `nrsw9aafg` | Port B, last on its list: what is kept of a project's gaps is up to a day behind in all but steps, questions, stances and stages. What a member is told is worked out as they ask, and is never behind |
+| `slice/case-checks` `composeCase`; `slice/case-judging` `checkCaseDocument`; `slice/renditions` `ContainerCarried` | `nnp66pceb`; `n43xr942b`; `n45k6r0ge` | Two jobs. **A finding against an office** is published as against nobody: Port #24's three units by [its page](owed/904-against-an-office.md), of which the second is on `main` (948). **A sold standard's text can go out with a case:** `claude/sm-23-e`, Port #23's, which mends the other two notices and the second part of the first |
+| `slice/case-checks` `startCaseChecks` | `n9v8469zv` | **None yet:** raised today by two units, on `claude/sm-23-e` and 951. For Arch to assign. A review copy keeps a plain fingerprint of each passage it quotes, and quotes a table's cell without its heading |
+| `slice/docket` `PlacingBar` | `nteejx6fw` | Port B #4, once `claude/sm-23-e` is on `main`, with item [937](../../../harvest/rulings/937.md): what the team adds to a public docket may be a sold standard's text |
+| `intake/withholding` `giveWayToCopy`; `kernel/passages` `whenExpunged`, `OnceExpunged`; `kernel/provenance` `registerBytes`; `kernel/record-forms` `HistoryExpunging`; `intake/captured-files` `letFilesGo`; `intake/gathering` `forgetGathered`; `intake/review` `forgetReviewed` | `nesz30c95`; `nyvvgkc2t`, `nxxtarr6c`; `nzqt6b68z`; `ndy655zg6`; `nrpkym3q3`; `npcgem4bx`; `nd40xjwgh` | Pull request 935, a draft, with units K and P (`claude/sm-b3-k`, `claude/sm-b3-p1`), which Port B #4 lands as one: a passage of an expunged document stays in the kept copy of a letter that quoted it, and in what was read or kept of that letter |
+| `slice/action` `EntryShown` | `n4fh9ga3g` | Port #24's "Unit H", with filings, after 935: the entry of a sending can't name the copy without the passage |
+| `kernel/provenance` `Redacted`; `kernel/passages` `ExpungedDocument` | `nzxggwxxq`; `nedtcxjvg` | Port B #4, right after 935: the receipt of a redacted copy keeps its original's plain fingerprint; and what was read from an expunged document is gone from a page with nothing told |
+| `slice/determinations` `Stirred`; `substrate/norms` `normsChangedAfter` | `nn1h913mj`; `nxh1d8dm8` | Pull request 941, Port B #3's: a member may be told of a move that they couldn't see; and that a deleted document took something from a norm is told to nobody |
+| `slice/looks` `SubjectSeen`; `slice/register-imports` `ImportReading` | `n9mqv0s0c`; `ng824g28q` | Pull request 950, Port B #3's: the assistant is given words of a text kept inside the team |
+| `intake/text` `keptFrom`; `intake/capture` `madeFrom` | `nzyzy66w2`; `nydta7erw` | Port B #4, on `claude/sm-b4-made`: the same, by a copy that Civicsmith made of such a document; the second is what the first needs |
+| `found/formats` `Unit`; `found/redaction` `findPlaces`; `found/register-files` `rowCutter`; `substrate/analysis` `addWorkbook` | `nqh5zx0ct`; `ny9y1cxte`; `n45qf3qcc`; `nq7gh8sab` | Pull request 951, Port B #4's: a telephone number that only a heading names isn't found in slides, web pages, PDFs, registers and workbooks |
+| `found/recognisers` `Reading`; `intake/interpretation` `Named` | `nft64y7cd`; `nk34awmqs` | **None yet:** raised by 951's unit, the same in a staff directory and in a fact named by its document. For Arch to assign |
+| `found/jurisdictions` `get` | `nnnrew9xp` | Port B #4, last on its list, by item [927](../../../harvest/rulings/927.md): the closed days of the County's, the state's and the districts' offices aren't held, so their deadlines show two days |
+| `slice/case-signing` | `nczn60sdx`, `nfkf51p9g`, `n83t174zr`, `n3ktxn40b` | `claude/six-case-signing`, Port #24's, after `claude/sm-23-e`, the finding against an office and `nteejx6fw`; Arch says when |
+| `slice/filings` | `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h` | `claude/six-filings`, Port #24's "Unit H", after 935; of the first, what is said of packets is `claude/six-counsel-packets`' |
+| `slice/plans` | `nemag8xpe`, `n4tscx3jk`, `np8r8egk5`, `nxm14zc0f`, `n2t9pdhcp`, `ntyfccyqs`, `n81m164bb` | `claude/six-plans`, checked and mended, which lands after filings; for its part of the second, the fifth and the last, `claude/six-plan-replies`, begun |
+| `slice/assistant` | `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nkvnce66w`, `n6ymnv4nf` | `six-pieces-10-assistant`, not begun, the last. `slice/run-web` (861) did its part of the first; the script doesn't name the second and the third, so its SAY does |

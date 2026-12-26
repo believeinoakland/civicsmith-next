@@ -51,6 +51,7 @@ import {
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
 import { forgetFile as forgetFileImpl } from "./src/forget-file.ts";
+import { isTeamsCopy as isTeamsCopyImpl } from "./src/holding.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
@@ -1183,6 +1184,13 @@ export const removedElsewhere: (
   ctx: CallContext,
   document: Id<string>,
 ) => readonly RemovedElsewhere[] = removedElsewhereImpl;
+
+/** Takes provenance's handle, a document and one of its captures, and answers whether that is the team's own copy, which
+ *  stands in the place of the file the document came as (`replaceOriginal` of `kernel/record`): no file that anybody
+ *  sent, over which nothing is asked of a service (`intake/attestations`). Internal: it applies no sight. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const isTeamsCopy: (provenance: Provenance, document: Id<string>, capture: Sha256Hex) => boolean =
+  isTeamsCopyImpl;
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document
  *  whose file another has just taken the place of (`replaceOriginal` of `kernel/record`), or that was just expunged
