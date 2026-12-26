@@ -1030,7 +1030,9 @@ test("Closure lists: a holiday entry's list and citation; a year once per list a
       "judicial 2026",
       "city 2026",
       "federal 2026",
+      "federal_observed 2026",
       "federal 2027",
+      "federal_observed 2027",
       "city 2027",
       "judicial 2027",
       "judicial 2018",
@@ -2432,5 +2434,5 @@ test("The judicial lists of 2018 and 2020 (courts' published lists): Columbus Da
   }
 
   const fed = new Set(f.holidays.find((h: any) => h.list === "federal").days.map((d: any) => d.date));
-  assert.ok(fed.has("2026-07-03") && fed.has("2026-10-12") && fed.has("2026-11-11"));
+  assert.ok(fed.has("2026-10-12") && fed.has("2026-11-11"));
 });

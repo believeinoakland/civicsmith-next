@@ -15,6 +15,8 @@ const R = String.raw;
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const RECORDS_LAW_READ = "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const RECORDS_BOUND_READ = "2026-12-26 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+// The holidays of the federal law, and the order by which its agencies keep one that falls on a Sunday, on the same page.
+const FEDERAL_DAYS_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s6103";
 const FOIA_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s552";
 const FEDERAL_RULES_READ =
   "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
@@ -66,6 +68,11 @@ const CITY_2027_READ = `${SWEEPING_READ}; ${CITY_STAFF_READ}; ${CITY_FILES}/2/ci
 
 const CITY_2026_CITED =
   'City of Oakland, holidays of 2026 as its staff are given them; Friday 3 July is left out, which only the list for street sweeping adds for the holiday on Saturday 4 July; Oakland Mun. Code § 2.20.070 "holidays"';
+
+// The days the federal law names and, beside them, those its agencies' staff have off for one that falls on a weekend.
+// The Freedom of Information Act leaves out "legal public holidays"; the law makes the Friday one only for pay and leave.
+const FEDERAL_OBSERVED_CITED =
+  "5 U.S.C. § 6103(a), with the Friday or Monday that federal staff have off for a holiday on a Saturday or Sunday: § 6103(b)(1), for the purpose of statutes on pay and leave alone, and Executive Order 11582, § 3(a)";
 
 const CITIES_READ = "2026-12-23 https://www.acgov.org/about/cities.htm";
 
@@ -1140,7 +1147,8 @@ export const oaklandAlameda: Profile = {
       binds: {
         levels: ["city"],
         text: "the City's departments and agencies and its local bodies, the Board of Port Commissioners among them; no County, state or federal body",
-        citation: "Oakland Mun. Code §§ 2.20.030(D), (E), 2.20.230(A)",
+        citation:
+          "Oakland Mun. Code §§ 2.20.030(D), (E), 2.20.230(A), read in the copy that the City published in 2020; whether they have changed since is not known",
         status: "researched",
         basis: SUNSHINE_READ,
       },
@@ -1489,13 +1497,6 @@ export const oaklandAlameda: Profile = {
         citation: "5 U.S.C. § 552(a)(3)(A)",
         bodies: ["federal"],
         basis: FOIA_READ,
-        receipt: {
-          undetermined:
-            "The time starts when the part of the agency that is to answer first receives the request, and no later than ten days after any part that the agency's rules name to take requests does. Which parts those are, its own rules say.",
-          citation: "5 U.S.C. § 552(a)(6)(A)",
-          status: "researched",
-          basis: FOIA_READ,
-        },
       },
       templates: starter.federalRecordsRequestTemplates,
       evidence: starter.federalRecordsRequestEvidence,
@@ -1564,9 +1565,12 @@ export const oaklandAlameda: Profile = {
       tier: 2,
       laws: ["California Public Records Act"],
 
+      // The petition goes to the court of the county where the records are (Gov. Code § 7923.100), which for a state
+      // agency's may be another county's.
       venue: {
         name: "Alameda County Superior Court",
         how: "court",
+        bodies: LOCAL,
         basis: "NOT_YET_REREAD",
         hours: {
           weekly: [
@@ -1811,6 +1815,7 @@ export const oaklandAlameda: Profile = {
       direction: "forward",
       starts: "received",
       closures: "federal",
+      observed: { closures: "federal_observed", status: "researched", basis: FEDERAL_DAYS_READ },
       extension: {
         days: 10,
         count: "business",
@@ -1827,6 +1832,12 @@ export const oaklandAlameda: Profile = {
           citation: "5 U.S.C. § 552(a)(6)(A)(ii)(II)",
         },
       ],
+      start_delay: {
+        days: 10,
+        count: "calendar",
+        when: "a part of the agency that its rules name to take requests received the request before the part that is to answer it did",
+        citation: "5 U.S.C. § 552(a)(6)(A)",
+      },
       owed_by: "body",
       consequence: {
         text: "shall be deemed to have exhausted his administrative remedies with respect to such request if the agency fails to comply with the applicable time limit provisions of this paragraph",
@@ -1869,6 +1880,7 @@ export const oaklandAlameda: Profile = {
       direction: "forward",
       starts: "received",
       closures: "federal",
+      observed: { closures: "federal_observed", status: "researched", basis: FEDERAL_DAYS_READ },
       extension: {
         days: 10,
         count: "business",
@@ -3524,7 +3536,6 @@ export const oaklandAlameda: Profile = {
         { date: "2026-02-16", name: "Washington's Birthday" },
         { date: "2026-05-25", name: "Memorial Day" },
         { date: "2026-06-19", name: "Juneteenth National Independence Day" },
-        { date: "2026-07-03", name: "Independence Day (observed, 5 U.S.C. § 6103(b))" },
         { date: "2026-07-04", name: "Independence Day" },
         { date: "2026-09-07", name: "Labor Day" },
         { date: "2026-10-12", name: "Columbus Day" },
@@ -3533,13 +3544,54 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FEDERAL_DAYS_READ,
+    },
+    {
+      year: 2026,
+      list: "federal_observed",
+      citation: FEDERAL_OBSERVED_CITED,
+      days: [
+        { date: "2026-01-01", name: "New Year's Day" },
+        { date: "2026-01-19", name: "Birthday of Martin Luther King, Jr." },
+        { date: "2026-02-16", name: "Washington's Birthday" },
+        { date: "2026-05-25", name: "Memorial Day" },
+        { date: "2026-06-19", name: "Juneteenth National Independence Day" },
+        { date: "2026-07-03", name: "Independence Day (observed)" },
+        { date: "2026-07-04", name: "Independence Day" },
+        { date: "2026-09-07", name: "Labor Day" },
+        { date: "2026-10-12", name: "Columbus Day" },
+        { date: "2026-11-11", name: "Veterans Day" },
+        { date: "2026-11-26", name: "Thanksgiving Day" },
+        { date: "2026-12-25", name: "Christmas Day" },
+      ],
+      status: "researched",
+      basis: FEDERAL_DAYS_READ,
     },
 
     {
       year: 2027,
       list: "federal",
-      citation: "5 U.S.C. § 6103(a), (b)",
+      citation: "5 U.S.C. § 6103(a)",
+      days: [
+        { date: "2027-01-01", name: "New Year's Day" },
+        { date: "2027-01-18", name: "Birthday of Martin Luther King, Jr." },
+        { date: "2027-02-15", name: "Washington's Birthday" },
+        { date: "2027-05-31", name: "Memorial Day" },
+        { date: "2027-06-19", name: "Juneteenth National Independence Day" },
+        { date: "2027-07-04", name: "Independence Day" },
+        { date: "2027-09-06", name: "Labor Day" },
+        { date: "2027-10-11", name: "Columbus Day" },
+        { date: "2027-11-11", name: "Veterans Day" },
+        { date: "2027-11-25", name: "Thanksgiving Day" },
+        { date: "2027-12-25", name: "Christmas Day" },
+      ],
+      status: "researched",
+      basis: FEDERAL_DAYS_READ,
+    },
+    {
+      year: 2027,
+      list: "federal_observed",
+      citation: FEDERAL_OBSERVED_CITED,
       days: [
         { date: "2027-01-01", name: "New Year's Day" },
         { date: "2027-01-18", name: "Birthday of Martin Luther King, Jr." },
@@ -3558,7 +3610,7 @@ export const oaklandAlameda: Profile = {
         { date: "2027-12-31", name: "New Year's Day 2028 (observed)" },
       ],
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FEDERAL_DAYS_READ,
     },
 
     {

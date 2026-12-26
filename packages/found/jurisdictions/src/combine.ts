@@ -10,7 +10,7 @@ import type {
   ProfileId,
   View,
 } from "../contract.ts";
-import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
+import { apart, isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
 import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
@@ -33,6 +33,7 @@ const deadlineOneValue: readonly string[] = [
   "extension",
   "amended",
   "tolling",
+  "start_delay",
   "observed",
   "applies_on",
   "due_at",
@@ -720,10 +721,21 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         byKind.get(k.kind).push({ profile: p.id, k });
       }
     view.action_kinds = [] as Raw[];
+    const binding = new Map<Raw, Raw[]>(
+      (view.records_laws || []).filter((l: Raw) => own(l, "binds")).map((l: Raw) => [l.name, l.binds.levels]),
+    );
     for (const [kind, given] of byKind) {
       const e: Raw = { kind, label: [...new Set(given.map((g: Raw) => g.k.label))].join("; ") };
       const laws = [...new Set(given.flatMap((g: Raw) => g.k.laws || []))];
-      if (given.some((g: Raw) => own(g.k, "laws"))) e.laws = laws;
+      // Laws that bind no body in common can't all be this kind's, and none is chosen.
+      if (apart(laws.flatMap((l: Raw) => (binding.has(l) ? [binding.get(l)] : []))))
+        conflict(
+          `action_kinds[${kind}].laws`,
+          given
+            .filter((g: Raw) => own(g.k, "laws"))
+            .map((g: Raw) => ({ profile: g.profile, value: copy(g.k.laws), basis: g.k.basis })),
+        );
+      else if (given.some((g: Raw) => own(g.k, "laws"))) e.laws = laws;
       for (const f of ["tier", "venue", "template", "advisory", "evidence", "shape"]) {
         const carriesBasis = f === "venue" || f === "evidence" || f === "template";
         const vals: Raw[] = given
