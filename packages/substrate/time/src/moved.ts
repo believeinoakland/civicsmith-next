@@ -10,14 +10,24 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AttestationId, CascadeReach, EventId, EventStatus } from "../contract.ts";
 import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { plain } from "./dates.ts";
-import { type DayHeld, datedBy, dateGiven, daysHeld, daysThen, documentsOf, isPutOff, rebuildWhen } from "./events.ts";
+import {
+  type DayHeld,
+  datedBy,
+  dateGiven,
+  daysHeld,
+  daysThen,
+  documentsOf,
+  isPutOff,
+  putOffInZone,
+  rebuildWhen,
+} from "./events.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, STATED, WHEN } from "./tables.ts";
 
 /** All that anybody's reading of an event's date rests on: every day its attestations give, in the order in which they
  *  govern, and every status stated of it, the latest first, with what each that put it off keeps. */
-type DateHeld = {
+export type DateHeld = {
   readonly days: readonly DayHeld[];
   readonly statuses: readonly {
     readonly by: AttestationId;
@@ -43,9 +53,13 @@ export function dateHeld(tx: Transaction, event: EventId): DateHeld {
   return { days: daysHeld(tx, event), statuses };
 }
 
-/** What an event's date rested on, with the day a source's row gave in one zone read in another. */
+/** What an event's date rested on, with the day a source's row gave in one zone read in another, there and in what each
+ *  status keeps. */
 export const inZone = (held: DateHeld, row: string, was: string, zone: string): DateHeld => ({
-  ...held,
+  statuses: held.statuses.map((one) => ({
+    ...one,
+    from: one.from === null ? null : putOffInZone(one.from, row, was, zone),
+  })),
   days: held.days.map((day) =>
     day.by === row && day.when.zone === was ? { ...day, when: { ...day.when, zone } } : day,
   ),
