@@ -9,6 +9,7 @@ import { type AttachedSeen, attachedTo, repliesOf, unansweredBy, waitingOf } fro
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { edgesOf } from "./edges.ts";
 import { actionSeen, type Seen } from "./eyes.ts";
+import type { FactKept } from "./facts.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, EVALUATED } from "./tables.ts";
 import { accept, listOf, naming, oneOf, parser, refuse, text, wording, written } from "./values.ts";
@@ -104,9 +105,10 @@ export const runAnswer: RunOf<typeof C.answerStage> = (state, ctx, { answer, to,
         return refuse("stage_not_proposed", naming([over], lacks));
       }
       const by = keepAct(state, tx, ctx, { did: answer === "advance" ? "advanced" : "declined", over, project, why });
+      const kept = edge.facts.map(({ met, action }): FactKept => ({ met, action }));
       runIn(
         tx,
-        sql`INSERT INTO ${ANSWERED} (act, over_bundle, from_stage, to_stage, facts) VALUES (${by}, ${over}, ${stands.stage}, ${edge.shown.to}, ${written(edge.facts)})`,
+        sql`INSERT INTO ${ANSWERED} (act, over_bundle, from_stage, to_stage, facts) VALUES (${by}, ${over}, ${stands.stage}, ${edge.shown.to}, ${written(kept)})`,
       );
       return accept(true);
     },

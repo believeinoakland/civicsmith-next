@@ -189,21 +189,32 @@ import {
   ESCALATION_READINGS as ESCALATION_READINGSImpl,
 } from "./src/declare.ts";
 import { STAGE_EDGES as STAGE_EDGESImpl } from "./src/effects.ts";
-import { expungeFromEscalation as expungeFromEscalationImpl } from "./src/expunging.ts";
+import {
+  escalationsExpungedUnderHold as escalationsExpungedUnderHoldImpl,
+  expungeFromEscalation as expungeFromEscalationImpl,
+} from "./src/expunging.ts";
+import { ESCALATION_ITEMS as ESCALATION_ITEMSImpl } from "./src/items.ts";
 import { answerStage as answerStageImpl, evaluateResponse as evaluateResponseImpl } from "./src/judging.ts";
-import { escalationHistory as escalationHistoryImpl, escalations as escalationsImpl } from "./src/listing.ts";
+import {
+  escalationHistory as escalationHistoryImpl,
+  escalations as escalationsImpl,
+  escalationsOf as escalationsOfImpl,
+  readEscalation as readEscalationImpl,
+} from "./src/listing.ts";
 import {
   beforeEscalating as beforeEscalatingImpl,
   declineToEscalate as declineToEscalateImpl,
   openEscalation as openEscalationImpl,
   whetherEscalated as whetherEscalatedImpl,
 } from "./src/opening.ts";
+import { escalationActs as escalationActsImpl } from "./src/outward.ts";
 import {
   changePursuit as changePursuitImpl,
   endEscalation as endEscalationImpl,
   takeUpEscalation as takeUpEscalationImpl,
 } from "./src/pursuing.ts";
 import { startEscalation as startEscalationImpl } from "./src/start.ts";
+import { escalationTimeline as escalationTimelineImpl } from "./src/timeline.ts";
 
 // ---- binding ----
 
@@ -837,12 +848,12 @@ export type EscalationShown = EscalationListed & {
 /** Takes an escalation and answers it whole, as far as the call may see. */
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
-export declare const readEscalation: Op<
+export const readEscalation: Op<
   { readonly escalation: string },
   { readonly escalation: EscalationShown },
   ArgumentsMalformed | EscalationUnknown,
   "look"
->;
+> = readEscalationImpl;
 /** Takes a project, a determination, a stage and a state to list by, each `null` for any, a position (or `null`) and a
  *  limit, and answers the escalations the call may see, newest first. To list by something the call may not see answers
  *  none, as by an id that names nothing. */
@@ -951,7 +962,7 @@ export type StageProposedCode = "stage_proposed";
 // canon:41geq4 — The feed is judged at the server's own time
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const ESCALATION_ITEMS: readonly [ItemKind<StageProposedCode>];
+export const ESCALATION_ITEMS: readonly [ItemKind<StageProposedCode>] = ESCALATION_ITEMSImpl;
 
 // ---- for the packages above, and readers the root hands on ----
 
@@ -960,11 +971,11 @@ export declare const ESCALATION_ITEMS: readonly [ItemKind<StageProposedCode>];
  *  (`ended`) is never read as a breach put right. */
 // canon:e7erc9 — The plan never moves an escalation
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
-export declare const escalationsOf: (
+export const escalationsOf: (
   escalations: Escalations,
   ctx: CallContext,
   determination: Id<string>,
-) => readonly EscalationListed[];
+) => readonly EscalationListed[] = escalationsOfImpl;
 /** Takes the handle, and returns the source `slice/action-dates` asks for a case's record of actions
  *  (`registerOutwardActSource`, under `escalation`). `read` answers what is public of the project's escalations (rule:
  *  what is public), each act with its day. What was done is said in one of this package's own fixed sentences, one for
@@ -986,22 +997,22 @@ export declare const escalationsOf: (
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
-export declare const escalationActs: (escalations: Escalations) => OutwardActSource;
+export const escalationActs: (escalations: Escalations) => OutwardActSource = escalationActsImpl;
 /** Takes the handle, and returns the lane of the timeline (`registerTimelineSource`, under `escalations`): the acts
  *  that the rule "what is public" gives the timeline, among what the team did, for whatever is asked of the
  *  determination's event or office, under the call's sight. Each item names its escalation and, as its kind, what was
  *  done, an end by its ending. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-export declare const escalationTimeline: (escalations: Escalations) => TimelineSource;
+export const escalationTimeline: (escalations: Escalations) => TimelineSource = escalationTimelineImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, for `slice/litigation-holds` (`registerRemovedUnderHold`), in order, each act
  *  once for each escalation or decline: `over` is what the hold was asked of, the escalation or the determination
  *  declined; and `next` the position to read after, the one given where nothing followed. Internal: it applies no
  *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const escalationsExpungedUnderHold: (
+export const escalationsExpungedUnderHold: (
   escalations: Escalations,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = escalationsExpungedUnderHoldImpl;

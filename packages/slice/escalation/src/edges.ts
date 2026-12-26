@@ -1,6 +1,7 @@
 // The edges from where an escalation stands: the one table of what meets each and what it lacks (rule: the stages), and
 // the declines that stand beside a proposal (rule: a proposal declined). Everything is worked out as it is read.
 import type { Due } from "@civicsmith/found-civil-time";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntryShown } from "@civicsmith/slice-action";
 import type { ClockHeld } from "@civicsmith/slice-action-dates";
@@ -17,8 +18,9 @@ import type { State } from "./state.ts";
 import { ACT, ANSWERED, EVALUATED } from "./tables.ts";
 import { parsed } from "./values.ts";
 
-/** A fact that meets an edge, with the day it counts from, `null` where that can't be told. */
-type Fact = FactKept & { readonly day: string | null };
+/** A fact that meets an edge, with the day it counts from and when the record came to hold it, each `null` where that
+ *  can't be told: of a date that passed nothing was recorded. */
+export type Fact = FactKept & { readonly day: string | null; readonly known: Instant | null };
 /** What the edges are read from: the escalation, and of its actions, letters and dates what the call sees. */
 export type Ground = {
   readonly state: State;
@@ -35,6 +37,7 @@ const letter = ({ state }: Ground, entry: EntryShown): Fact => ({
   met: { entry: entry.entry },
   action: entry.action,
   day: dayOf(state, entry.at, entry.recordedAt),
+  known: entry.recordedAt,
 });
 /** The last day a due date may fall on; one that passed has one. */
 function dueDay(state: State, due: ClockHeld["due"]): string | null {
@@ -49,7 +52,7 @@ function dueDay(state: State, due: ClockHeld["due"]): string | null {
 const breachStands: Condition = ({ state, one }) => {
   const { determination, at } = lastOf(one.line);
   return breachOf(state, determination) === "live"
-    ? met([{ met: { determination }, action: null, day: teamDay(state, at) }])
+    ? met([{ met: { determination }, action: null, day: teamDay(state, at), known: at }])
     : lacking("live_determination");
 };
 /** Something sent that `counts`, under an action attached at the stage. */
@@ -84,7 +87,7 @@ const cameOf = (ground: Ground, { held, entries, dates }: AttachedSeen): readonl
   return [
     ...[...replies, ...(byTime ? silent : [])].map((one) => letter(ground, one)),
     ...(byTime ? passed : []).map(
-      ({ clock, action, due }): Fact => ({ met: { clock }, action, day: dueDay(ground.state, due) }),
+      ({ clock, action, due }): Fact => ({ met: { clock }, action, day: dueDay(ground.state, due), known: null }),
     ),
   ];
 };
@@ -117,7 +120,8 @@ const foundShort: Condition = ({ state, one }) => {
         );
   if (inForce === null || row === null) return lacking("evaluation", "found_short");
   if (row.found === "complied") return lacking("found_short");
-  return met([{ met: { evaluation: inForce }, action: null, day: teamDay(state, String(row.at) as never) }]);
+  const at = String(row.at) as Instant;
+  return met([{ met: { evaluation: inForce }, action: null, day: teamDay(state, at), known: at }]);
 };
 const replyWaits: Condition = (ground) =>
   ground.waiting.length === 0 ? lacking("reply") : met(ground.waiting.map((one) => letter(ground, one)));
@@ -144,9 +148,9 @@ const CONDITIONS: { readonly [From in keyof Edges]: Readonly<Record<Edges[From][
 
 // ---- an edge as it is read ----
 
-/** An edge as it is shown, with each fact that meets it as an answer to the stage keeps it. */
-export type EdgeRead = { readonly shown: C.EdgeShown; readonly facts: readonly FactKept[] };
-const sameFact = (one: C.MetBy) => JSON.stringify(one);
+/** An edge as it is shown, with each fact that meets it. */
+export type EdgeRead = { readonly shown: C.EdgeShown; readonly facts: readonly Fact[] };
+export const sameFact = (one: C.MetBy): string => JSON.stringify(one);
 
 /** The declines of an edge that stand: those made since the stage was entered, of which a fact still meets it. */
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
@@ -173,7 +177,10 @@ function declinesOf({ state, one }: Ground, to: C.Stage, by: readonly Fact[]): C
 }
 /** Since which of the team's days an edge is met, and how many days ago that is. */
 // canon:41geq4 — The feed is judged at the server's own time
-function sinceOf({ state, one }: Ground, by: readonly Fact[]): Pick<C.EdgeShown, "since" | "days"> {
+export function sinceOf(
+  { state, one }: Pick<Ground, "state" | "one">,
+  by: readonly Fact[],
+): Pick<C.EdgeShown, "since" | "days"> {
   const today = teamDay(state, state.instant());
   const entered = teamDay(state, one.stands.since);
   const days = by.map(({ day }) => day);
@@ -207,7 +214,7 @@ export function edgesOf(ground: Ground): readonly EdgeRead[] {
         proposed: by.length > 0 && stands === "open",
         declined: declinesOf(ground, to, by),
       },
-      facts: by.map(({ met: fact, action }) => ({ met: fact, action })),
+      facts: by,
     };
   });
 }

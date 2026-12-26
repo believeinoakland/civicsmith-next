@@ -1,13 +1,13 @@
 // Removing for good what may not be held: the words of a reason, wherever they show, and nothing else.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
+import { type Actor, askHold, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { actorRefused, keepAct, placeRefused } from "./acts.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { type Did, EFFECTS } from "./effects.ts";
 import { readerOf } from "./eyes.ts";
-import { idOf, runIn, type State } from "./state.ts";
+import { idOf, runIn, State } from "./state.ts";
 import { ACT, EXPUNGED, WORDS } from "./tables.ts";
 import { accept, ground, listOf, naming, parser, reasonOf, refuse, text } from "./values.ts";
 
@@ -115,4 +115,29 @@ export const runExpunge: RunOf<typeof C.expungeFromEscalation> = async (state, c
     if (!gone.ok) return gone;
   }
   return accept({ expunged: true });
+};
+
+// ---- told to whoever placed the hold ----
+
+/** What went on under a hold, after a place among the acts. An act's place is never given twice, so none is told again or
+ *  passed over once a copy is put back. */
+export const escalationsExpungedUnderHold: typeof C.escalationsExpungedUnderHold = (handle, after, limit) => {
+  const state = State.of(handle);
+  const from = after === null ? 0 : Number(after);
+  if (!Number.isSafeInteger(from)) throw new TypeError("escalation: not a position of this feed");
+  const rows = state.rows(
+    sql`SELECT a.n, a.over_bundle, a.project, a.by_actor, a.at, e.ground, e.hold FROM ${EXPUNGED} e JOIN ${ACT} a ON a.act = e.act WHERE e.hold <> 'none' AND a.n > ${from} ORDER BY a.n LIMIT ${Math.max(1, limit)}`,
+  );
+  const last = rows.at(-1);
+  return {
+    removed: rows.map((row) => ({
+      over: idOf(row.over_bundle),
+      project: idOf(row.project),
+      ground: String(row.ground) as ExpungeGround["ground"],
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    })),
+    next: last === undefined ? after : String(last.n),
+  };
 };

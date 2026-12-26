@@ -1,20 +1,23 @@
-// The lists: escalations, and what was done to one.
+// What is read of escalations: one whole, the lists, and what was done to one.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { shapes } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import type { ActionId } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { type ArgsOf, ESCALATION_PAGE_MAX, look, type RunOf } from "./declare.ts";
 import { type Did, STAGES } from "./effects.ts";
 import { actionSeen, escalationSeen, readerOf, type Seen, seenIn, whyOf } from "./eyes.ts";
 import { type FactKept, factsSeen } from "./facts.ts";
 import { breachSeen } from "./opening.ts";
-import { pageOf, type State, textOrNull } from "./state.ts";
+import { pageOf, State, textOrNull } from "./state.ts";
 import { ACT, ANSWERED, ATTACHED, ENDED, ESCALATION } from "./tables.ts";
 import { accept, limitOf, number, oneOf, orNull, parsed, parser, refuse, text } from "./values.ts";
-import { listed } from "./whole.ts";
+import { listed, whole } from "./whole.ts";
 
 const STATES = ["open", "suspended", "stopped", "ended"] as const satisfies readonly C.EscalationState[];
 export const PARSE = {
+  read: parser<ArgsOf<typeof C.readEscalation>>({ escalation: text }),
   list: parser<ArgsOf<typeof C.escalations>>({
     project: orNull(text),
     determination: orNull(text),
@@ -25,6 +28,19 @@ export const PARSE = {
   }),
   history: parser<ArgsOf<typeof C.escalationHistory>>({ escalation: text, after: orNull(text), limit: number }),
 };
+// canon:3vfby0 — The proposal is computed from the record at the time of reading
+export const readEscalation: typeof C.readEscalation = look("read_escalation", PARSE.read, {
+  purpose:
+    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks.",
+  args: shapes.record("Which escalation.", { escalation: shapes.text("The escalation's id.") }),
+});
+export const runRead: RunOf<typeof C.readEscalation> = async (state, ctx, { escalation }) => {
+  const one = escalationSeen(state, ctx, escalation);
+  return one === null ? refuse("escalation_unknown") : accept({ escalation: await whole(state, one) });
+};
+
+// ---- the lists ----
+
 const place = {
   after: shapes.orNull(shapes.text("The position the page before answered as `next`, or null for the first page.")),
   limit: shapes.whole("How many to answer at most.", { least: 1, most: ESCALATION_PAGE_MAX }),
@@ -79,7 +95,44 @@ export const runEscalations: RunOf<typeof C.escalations> = async (state, ctx, { 
   );
 };
 
-// ---- the history of one ----
+/** The escalations of a line, for the packages above. */
+// canon:e7erc9 — The plan never moves an escalation
+export const escalationsOf: typeof C.escalationsOf = (handle, ctx, determination) => {
+  const state = State.of(handle);
+  const breach = breachSeen(state, ctx, determination);
+  const all = Number.MAX_SAFE_INTEGER;
+  const rows = breach === null ? [] : escalationRows(state, { line: breach.first, project: null }, all, all);
+  return rows.flatMap((row) => {
+    const one = seenIn(state, ctx, row);
+    return one === null ? [] : [listed(state, one)];
+  });
+};
+
+// ---- what was done to one ----
+
+/** What was done to an escalation, the oldest first, as it is kept: whoever shows it judges what the call may see. */
+export type ActDone = {
+  readonly did: Did;
+  readonly at: Instant;
+  readonly action: ActionId | null;
+  readonly to: C.Stage | null;
+  readonly ending: C.EscalationEnding | null;
+};
+export const actsDone = (state: State, escalation: string): readonly ActDone[] =>
+  actRows(state, escalation, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER)
+    .map((row) => ({
+      did: String(row.did) as Did,
+      at: String(row.at) as Instant,
+      action: textOrNull(row.action) as ActionId | null,
+      to: textOrNull(row.to_stage) as C.Stage | null,
+      ending: textOrNull(row.ending) as C.EscalationEnding | null,
+    }))
+    .toReversed();
+/** Its acts under a place in their order, the newest first, each with what it set. */
+const actRows = (state: State, escalation: string, under: number, most: number): readonly Row[] =>
+  state.rows(
+    sql`SELECT a.n, a.act, a.did, a.by_actor, a.at, t.action, m.from_stage, m.to_stage, m.facts, e.ending FROM ${ACT} a LEFT JOIN ${ATTACHED} t ON t.act = a.act LEFT JOIN ${ANSWERED} m ON m.act = a.act LEFT JOIN ${ENDED} e ON e.act = a.act WHERE a.over_bundle = ${escalation} AND a.n < ${under} ORDER BY a.n DESC LIMIT ${most}`,
+  );
 
 export const escalationHistory: typeof C.escalationHistory = look("escalation_history", PARSE.history, {
   purpose: "Reads what members did to an escalation, the newest first, with who did it, when and why.",
@@ -119,10 +172,7 @@ export const runHistory: RunOf<typeof C.escalationHistory> = async (state, ctx, 
     state,
     JSON.stringify(["history", one.escalation]),
     { after, limit: limitOf(limit, ESCALATION_PAGE_MAX) },
-    (under, most) =>
-      state.rows(
-        sql`SELECT a.n, a.act, a.did, a.by_actor, a.at, t.action, m.from_stage, m.to_stage, m.facts, e.ending FROM ${ACT} a LEFT JOIN ${ATTACHED} t ON t.act = a.act LEFT JOIN ${ANSWERED} m ON m.act = a.act LEFT JOIN ${ENDED} e ON e.act = a.act WHERE a.over_bundle = ${one.escalation} AND a.n < ${under} ORDER BY a.n DESC LIMIT ${most}`,
-      ),
+    (under, most) => actRows(state, one.escalation, under, most),
     (row) => actShown(state, one, row),
   );
   return page.ok ? accept(page.value) : page;
