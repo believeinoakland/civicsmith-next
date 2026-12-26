@@ -5519,6 +5519,9 @@ export const SCREEN_WORDS = {
   "screen.project.become-owner": { en: "Become its owner" },
   "screen.project.begun-from": { en: "Begun from" },
   "screen.project.bring": { en: "Bring along what it began from" },
+  "screen.project.bring-again": {
+    en: "Bringing it was begun, and this project has no objective yet. If it broke off, go on with it here: what came along already stays. If that project had no objective either, there is nothing more to bring.",
+  },
   "screen.project.bring-from": { en: "Bring it from “{name}”" },
   "screen.project.bring-says": {
     en: "What that project is to establish, its bar, its questions, its milestones and what it chose come along, as far as you can see them. What it concluded, its reports, what its members recalled and their reasons stay there.",

@@ -61,8 +61,9 @@ export function begunFrom(view: ProjectView): View | null {
   return name === null ? null : layout("small", together(said("screen.project.begun-from"), space, name));
 }
 
-/** Whether what it was begun from can still be brought: nothing is written here, or bringing it broke off, since what the
- *  project is to establish comes last. */
+/** Whether what it was begun from can still be brought: nothing is written here, or bringing it may have broken off, since
+ *  what the project is to establish comes last. No answer tells one that broke off from one that found no objective to
+ *  bring, so the page then says for which of the two the act is. */
 function isUnbrought({ readings: { work, selection, drawn, milestones } }: ProjectView): boolean {
   if (work.is !== "read" || selection.is !== "read" || drawn.is !== "read" || milestones.is !== "read") return false;
   const { last, begunFrom: from } = work.value;
@@ -98,13 +99,14 @@ export function bringing(view: ProjectView): View | null {
               ),
         );
   const from = readings.origin.is === "read" ? readings.origin.value.from : null;
-  if (from === null || !isOwner(view) || !isUnbrought(view)) return told;
+  if (from === null || brought !== null || !isOwner(view) || !isUnbrought(view)) return told;
+  const began = readings.work.is === "read" && readings.work.value.begunFrom !== null;
   return together(
     told,
     section(
       "screen.project.bring",
       together(
-        layout("note", said("screen.project.bring-says")),
+        layout("note", said(began ? "screen.project.bring-again" : "screen.project.bring-says")),
         layout(
           "acts",
           act(OPS.startFrom, {
