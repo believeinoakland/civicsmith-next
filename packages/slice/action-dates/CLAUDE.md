@@ -42,7 +42,7 @@ What members did is only added to (`src/tables.ts`): `clock`, `deed`, `taken`, `
 
 An act that writes in two packages opens the transaction here, and `slice/action` joins it (`src/letters.ts`, `src/write.ts`, `src/proposals.ts`, `src/expunging.ts`).
 
-**What is proposed** (`src/proposals.ts`) is judged by one function, `judged`, as it is sent, whenever it is listed and as it is decided on: what no longer passes names a thing that is gone or kept from the call, and is unknown to it. Its row says how it stands; its content is a row of its own, which an expunging takes. A flow that records are sought for is read before the transaction, since its definition has to be waited for.
+**What is proposed** (`src/proposals.ts`) is judged by one function, `judged`, as it is sent, whenever it is listed and as it is decided on: what no longer passes names a thing that is gone or kept from the call, and is unknown to it. Its row says how it stands; its content is a row of its own, which goes as it is taken up, or by an expunging. A flow that records are sought for is read before the transaction, since its definition has to be waited for.
 
 **The consumer** (`src/consumer.ts`) keeps no position: the line `date_passed`, with the latest day the date had, is the mark. It wakes for the first date to pass, and each day while an open date goes by an event, since whoever moves an event tells nobody here. Its cost is a read of the open dates at each look.
 

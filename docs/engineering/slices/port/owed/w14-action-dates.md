@@ -39,6 +39,7 @@
 - The item for whoever left is raised for the contact, else the starter, whom `toldOfAction` names no more. *Tradeoff:* a contact who never joined the project reads the same, so the sentence says that they take no part there now.
 - `takeReminder` keeps a reminder for a member who has joined the action's project, or any active one where it has none: no reader tells whether somebody else may see it. Else it answers `null`, and the plan keeps its own.
 - While an open date goes by an event the dates are looked at once a day. *Tradeoff:* one wake a day; else a date that its event brought forward, or back to life after it was told, would be told only at the next firing of anything.
+- What a proposal held goes as it is taken up: that it was proposed, by whom and how it was taken up stays, and its words are the member's, where they were written. *Tradeoff:* what the machine wrote before a member edited it can't be read again; kept, it would outlive the removal of the member's words. One set aside is kept whole, and is removed by its own id.
 - Whoever sends a proposal needs no more than to see the action as `sees`: it changes nothing.
 - An item for a date that passed can't be set aside by a project: settling the date ends it.
 - What was removed of a proposal alone is a line of the history with no date, and stands in no feed of dates.

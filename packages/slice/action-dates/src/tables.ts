@@ -105,8 +105,8 @@ export const PROPOSAL = kept("proposal", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
 ]);
-/** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, and its
- *  proposal is then open to nobody. */
+/** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, or its
+ *  proposal was taken up, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const PROPOSED = kept(
   "proposed",
