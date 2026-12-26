@@ -1,9 +1,10 @@
-// What here rests on a document that is about to be limited to some projects, as seen from outside them.
+// What here rests on a document that is about to be limited to some projects, as seen from outside them; and what stays
+// here of one that was expunged.
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
-import { factsOutside } from "@civicsmith/substrate-money";
+import { factsOutside, moneyMoved } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -15,11 +16,15 @@ import {
   datasetsResting,
   freezeSet,
   freezeUses,
+  readMoneyIngest,
+  readTable,
   recordDraw,
   recordVisit,
   type SetKey,
   stateTableData,
   type TableKey,
+  tableSources,
+  tableStandIn,
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
@@ -29,8 +34,12 @@ import {
   column,
   day,
   entity,
+  expungeDocument,
+  fireOnce,
   heldUses,
   identifier,
+  later,
+  looked,
   PROJECT_A,
   page,
   table,
@@ -255,5 +264,214 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, document), []);
     w.fakes.discoverable.add(PROJECT_A);
     assert.deepEqual(resting(w, document), [], "it goes with the document");
+  },
+
+  // canon:2fvj3r — Expunging
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what was read of an expunged document is gone, its declaration staying, and what others share or resolve through goes with the last of them":
+    async (s) => {
+      const w = await world(s);
+      const rows = (name: string) => {
+        const { sql } = s.storage;
+        const [table] = sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%datasets%${name}`)
+          .toArray();
+        return sql.exec(`SELECT * FROM "${table?.name}"`).toArray();
+      };
+      const says = (word: string) =>
+        [
+          ...["data_table", "table_row", "roster_match", "table_said", "money_binding", "ingest_outcome", "held_list"],
+          ...["ingest", "gone_document"],
+        ].filter((name) => JSON.stringify(rows(name)).includes(word));
+      const documentOf = (address: string) => w.fakes.captures.get(address)?.document ?? "";
+      const expunged = async (document: string) => {
+        await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+        later(w, 1);
+        await fireOnce(w);
+      };
+      const [works, city] = [await entity(w), await entity(w)];
+      await identifier(w, works, "vendor", "V-100");
+      await identifier(w, city, "vendor", "V-999");
+      const pairs = "shop,number\r\nHarbour Works,V-100\r\n";
+      const walk = capture(w, pairs);
+      const crosswalk = value(
+        await table(
+          w,
+          pairs,
+          [
+            column("shop", "string", { role: "crosswalk_from" }),
+            column("number", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+          ],
+          { capture: walk },
+        ),
+      ).written.key;
+      const ledger = "dockhand,mooring,amount\r\nHarbour Works,V-999,1500.00\r\n";
+      const columns = [
+        column("dockhand", "string", { role: "payee", resolves: { crosswalk } }),
+        column("mooring", "string", { role: "payer", resolves: { space: "vendor" } }),
+        column("amount", "number", { role: "amount", unit: "USD" }),
+      ];
+      const [first, second] = [capture(w, ledger), capture(w, `${ledger}\r\n`)];
+      const estimate = captured(w);
+      const vintage = {
+        key: "berths",
+        valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+      };
+      const said = {
+        standing: { standing: "preliminary", words: "a harbour estimate", passage: page(estimate) },
+        resolution: { rows: { unit: "fiscal_year", body: "the harbour board" } },
+        sourceDate: { date: day("2025-04-05"), reason: "Ann saw its cover." },
+      };
+      const { key } = value(await table(w, ledger, columns, { capture: first, vintage, said })).written;
+      assert.equal(value(await table(w, ledger, columns, { capture: second })).written.key, key);
+      const one = (given: string) => ({ value: given });
+      const roles = {
+        ...{ amount: { column: "amount" }, payer: { column: "mooring" }, payee: { column: "dockhand" } },
+        ...{ period: one("2025"), kind: one("payment"), phase: one("actual"), stage: one("paid") },
+        ...{ basis: one("cash"), currency: one("USD") },
+      };
+      const bound = await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." });
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: bound.key, rows: [2], reason: null });
+      const drawn = await wrote(w, recordDraw, { set: key, n: 1, seed: "s", question: null, focus: null });
+      const lists = (of: string) => rows("held_list").filter(({ list }) => String(list).startsWith(of));
+      assert.deepEqual([lists("asked").length, lists("drawn").length], [1, 1]);
+      await fireOnce(w);
+      const { outcomes } = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
+      assert.ok(outcomes.items.every((one) => "written" in one) && outcomes.items.length === 1);
+
+      const roster = "unit,helm\r\nV-999,Harbour Works\r\n";
+      const crew = await table(w, roster, [
+        column("unit", "string", { role: "roster_organisation", resolves: { space: "vendor" } }),
+        column("helm", "string", { role: "roster_person", resolves: { crosswalk } }),
+      ]);
+      assert.ok(crew.ok && says(works).includes("roster_match"));
+
+      // What another document said of its data goes with that one alone.
+      await expunged(estimate);
+      assert.deepEqual(says("harbour estimate"), []);
+      assert.deepEqual(says("Ann saw its cover."), ["table_said"]);
+
+      // The rows are the other document's still; what was adopted over this one, and written by it, is not.
+      const moved = moneyMoved(w.money, () => w.ctx.scheduler);
+      await expunged(documentOf(first));
+      assert.notEqual(
+        moneyMoved(w.money, () => w.ctx.scheduler),
+        moved,
+      );
+      const read = await looked(w, readTable, { table: key, after: null, limit: 10 });
+      assert.deepEqual(read.rows.items, [{ row: 2, cells: ["Harbour Works", "V-999", "1500.00"] }]);
+      assert.deepEqual(says("berths"), []);
+      assert.deepEqual(says("2025-04-05"), []);
+      assert.deepEqual(says("Ann saw its cover."), ["table_said"]);
+      assert.deepEqual(says("The ledger pays by it."), ["money_binding"]);
+      assert.deepEqual([rows("money_binding")[0]?.roles, rows("ingest_outcome").length], ["{}", 0]);
+      assert.deepEqual(says("the harbour board"), []);
+      const period = rows("table_said").find(({ part }) => part === "resolution");
+      assert.deepEqual([period?.said, period?.author], [JSON.stringify({ rows: { unit: "fiscal_year" } }), "ann"]);
+      assert.deepEqual([lists("asked").length, lists("drawn").length], [0, 1]);
+      const readFrom = (named: typeof key) =>
+        tableSources(w.datasets)(null, named).map(({ passage }) => passage.document);
+      const standIn = tableStandIn(w.datasets, key);
+      assert.ok(standIn !== null && standIn !== key);
+      for (const named of [key, standIn]) assert.deepEqual(readFrom(named), [documentOf(first), documentOf(second)]);
+      assert.deepEqual(tableSources(w.datasets)(w.ctx.ann, standIn), [], "no call reads a table by its stand-in");
+
+      // With the last document the rows go, and the same bytes captured again are read again.
+      await expunged(documentOf(second));
+      assert.deepEqual(says("dockhand"), []);
+      assert.deepEqual(
+        rows("table_row").filter((row) => row.data_table === key),
+        [],
+      );
+      const draw = rows("draw").find((row) => row.key === drawn.key);
+      assert.deepEqual([draw?.frame_hash, draw?.frame_size, draw?.author, lists("drawn").length], ["", 0, "ann", 0]);
+      const tombstones = s.storage.sql.exec("SELECT key_json FROM store__meaning__tombstones").toArray();
+      assert.ok(!JSON.stringify(tombstones).includes(key), "a tombstone holds no digest of the cells");
+      const anywhere = (word: string) => [
+        ...says(word),
+        ...(JSON.stringify(rows("draw")).includes(word) ? ["draw"] : []),
+      ];
+      assert.deepEqual(anywhere(key), [], "the key is a digest of the cells, and is held nowhere");
+      assert.deepEqual(readFrom(standIn), [documentOf(first), documentOf(second)]);
+      const newly = capture(w, `${ledger}\r\n\r\n`);
+      const again = value(await table(w, ledger, columns, { capture: newly })).written;
+      assert.equal(again.key, key);
+      assert.deepEqual(
+        [readFrom(key), readFrom(standIn)],
+        [[documentOf(newly)], [documentOf(first), documentOf(second)]],
+      );
+      const back = await looked(w, readTable, { table: key, after: null, limit: 10 });
+      assert.equal(back.rows.items.length, 1);
+
+      // Whom a roster's rows name by a crosswalk goes with that; whom they name of themselves stays.
+      await expunged(documentOf(walk));
+      assert.deepEqual([says(works), says(city)], [[], ["roster_match"]]);
+
+      // A document that alone states whom a frozen act concerned takes the frozen rows with it.
+      const { events } = await heldUses(w, ["waiver"]);
+      const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
+      const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
+      await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
+      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      assert.ok(says(subject.entity).includes("table_row"));
+      await expunged(only.document);
+      assert.ok(!says(subject.entity).includes("table_row") && !says(uses.table.key).includes("data_table"));
+
+      // So does one that a power was adopted from, by whose office alone the row says who decided.
+      const report = captured(w);
+      const from = { kind: "recommendation", cites: page(report), by: null };
+      const kept = await heldUses(w, ["waiver"], false, undefined, from);
+      const offices = await wrote(w, freezeUses, { office: kept.clerk, from: null, to: null, focus: null });
+      const heldRows = () => rows("table_row").filter((row) => row.data_table === offices.table.key).length;
+      assert.equal(heldRows(), 1);
+      await expunged(report);
+      assert.equal(heldRows(), 0);
+      assert.deepEqual(rows("gone_document"), []);
+    },
+
+  // canon:2fvj3r — Expunging
+  "rows held before they named their document or their declaration go with it all the same": async (s) => {
+    const w = await world(s);
+    const physical = (name: string) => `meaning__substrate_datasets__${name}`;
+    const every = (name: string) => s.storage.sql.exec(`SELECT * FROM "${physical(name)}"`).toArray();
+    for (const number of ["V-100", "V-999"]) await identifier(w, await entity(w), "vendor", number);
+    const ledger = "payer,payee,amount\r\nV-999,V-100,1500.00\r\n";
+    const address = capture(w, ledger);
+    const party = (role: "payer" | "payee") => column(role, "string", { role, resolves: { space: "vendor" } });
+    const columns = [party("payer"), party("payee"), column("amount", "number", { role: "amount", unit: "USD" })];
+    const { key } = value(await table(w, ledger, columns, { capture: address })).written;
+    const roles = {
+      ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "payee" } },
+      ...{
+        period: { value: "2025" },
+        kind: { value: "payment" },
+        phase: { value: "actual" },
+        stage: { value: "paid" },
+      },
+      ...{ basis: { value: "cash" }, currency: { value: "USD" } },
+    };
+    const bound = await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." });
+    await wrote(w, writeMoneyFromTable, { binding: bound.key, rows: [2], reason: null });
+    await fireOnce(w);
+    assert.equal(every("ingest_outcome").length, 1);
+    // As the migration leaves rows held before it, which it may not change.
+    for (const [name, left] of [
+      ["money_binding", "document"],
+      ["ingest_outcome", "document"],
+      ["table_row", "declaration"],
+    ] as const) {
+      s.storage.sql.exec(`DROP TRIGGER "${physical(name)}__append_only_update"`);
+      s.storage.sql.exec(`UPDATE "${physical(name)}" SET ${left} = NULL`);
+    }
+    await expungeDocument(w, w.fakes.captures.get(address)?.document ?? "", { ground: "unlawful_to_hold" });
+    later(w, 1);
+    await fireOnce(w);
+    assert.deepEqual([every("ingest_outcome"), every("table_row")], [[], []]);
+    assert.deepEqual(
+      every("money_binding").map((row) => [row.roles, row.reason]),
+      [["{}", "The ledger pays by it."]],
+    );
+    assert.deepEqual(every("gone_document"), []);
   },
 });

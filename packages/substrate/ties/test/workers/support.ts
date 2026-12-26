@@ -44,6 +44,8 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   onProject,
   type Promoted,
@@ -51,6 +53,8 @@ import {
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
+  readBundle,
+  registerEveryProjectReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -65,9 +69,11 @@ import {
 } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageStore,
   parseActor,
@@ -87,6 +93,7 @@ import {
   type Entities,
   type EntityId,
   type Reference,
+  registerEntitiesExpunged,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -283,6 +290,8 @@ export type World = {
   readonly meaning: Parameters<typeof bindRecordPackage>[1];
   /** What ties was started with. */
   readonly start: TiesStart;
+  /** What a litigation hold stands over: a document, or `whole` for the store. */
+  readonly holds: Set<string>;
   /** Purges the whole store, no hold standing. */
   purgeWhole(): Promise<void>;
 };
@@ -313,7 +322,8 @@ export async function world(
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
-  value(registerHoldCheck(store, async () => false));
+  const holds = new Set<string>();
+  value(registerHoldCheck(store, async (over) => holds.has(over.form === "whole" ? "whole" : over.bundle)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
@@ -322,6 +332,7 @@ export async function world(
       project === PROJECT_A ? { owners: [actor("ann")] } : project === PROJECT_B ? { owners: [actor("bo")] } : null,
     ),
   );
+  value(registerEveryProjectReader(record, () => [PROJECT_A, PROJECT_B] as never));
   const outOfUse = new Set<string>();
   const passages: World["passages"] = new Map();
   value(
@@ -401,6 +412,13 @@ export async function world(
       alarm,
       value(bindPackage(store, SCHEDULER_PACKAGE)),
       60_000,
+    ),
+  );
+  value(
+    registerEntitiesExpunged(
+      entities,
+      value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)),
+      value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, [])),
     ),
   );
   const workKernel = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
@@ -491,6 +509,7 @@ export async function world(
     working,
     meaning: stores.meaning,
     start,
+    holds,
     async purgeWhole() {
       value(await purge(store, storeName, { form: "whole" }));
     },
@@ -628,6 +647,22 @@ export function capture(
     note: "linked in the source",
   }));
   return (value(promoteCapture(w, links, options.hidden === true, options.text, options.original)) as Promoted).bundle;
+}
+
+/** Deletes a captured document and expunges its history on the ground given, as the act that expunges one does. */
+export async function expungeCapture(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: captures, store } = w.captures;
+  const by = { producedBy: { component: pkg("slice-capture"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const base = value(readBundle(captures, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(captures, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(captures, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
 }
 
 /** Registers an entity and answers its id. */

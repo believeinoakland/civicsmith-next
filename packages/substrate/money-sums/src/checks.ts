@@ -32,7 +32,7 @@ import type {
 } from "../contract.ts";
 import { contractOf, inTransaction, isMember } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
-import { documentsInUse, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, isSourceGone, readCites } from "./citations.ts";
 import { contractFacts, together } from "./contract-money.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { eventsRelated } from "./events.ts";
@@ -60,8 +60,16 @@ const CHECK_PARAMETERS: Readonly<Record<AmountCheckName, readonly string[]>> = O
 
 // ---- parameters ----
 
-/** A parameter's governing statement: the contract's own latest, else the latest for every contract; never a default. */
-function parameterOf(state: SumsState, check: string, name: string, contract: string | null): CheckParameter | null {
+/** A parameter's governing statement as the call sees it: the contract's own latest, else the latest for every contract;
+ *  never a default. One whose source is gone governs still, stating nothing, so that none it took the place of comes back
+ *  unsaid. */
+function parameterOf(
+  state: SumsState,
+  ctx: CallContext,
+  check: string,
+  name: string,
+  contract: string | null,
+): CheckParameter | null {
   const own =
     contract === null
       ? undefined
@@ -73,18 +81,21 @@ function parameterOf(state: SumsState, check: string, name: string, contract: st
     state.rows(
       sql`SELECT * FROM ${CHECK_PARAMETER} WHERE check_name = ${check} AND name = ${name} AND contract = ${""} ORDER BY seq DESC LIMIT 1`,
     )[0];
-  return row === undefined ? null : parameterView(row);
+  return row === undefined ? null : parameterView(state, ctx, row);
 }
 
-const parameterView = (row: Row): CheckParameter => ({
-  check: text(row.check_name),
-  name: text(row.name),
-  value: json(row.value),
-  cites: json(row.cites),
-  contract: row.contract === "" ? null : (text(row.contract) as EntityId),
-  by: text(row.author) as CheckParameter["by"],
-  at: text(row.made_at) as Instant,
-});
+function parameterView(state: SumsState, ctx: CallContext, row: Row): CheckParameter {
+  const cites = json<HeldCites>(row.cites);
+  return {
+    check: text(row.check_name),
+    name: text(row.name),
+    value: isSourceGone(state, cites) ? null : json(row.value),
+    cites: citesSeen(state, ctx, cites),
+    contract: row.contract === "" ? null : (text(row.contract) as EntityId),
+    by: text(row.author) as CheckParameter["by"],
+    at: text(row.made_at) as Instant,
+  };
+}
 
 /** A share as stated, as a proportion: `10%` reads as 0.1, `0.1` as itself; for anything else, what is wrong with it. */
 function shareFigure(value: string): Outcome<Figure, "figure_malformed", OffendingItems> {
@@ -182,25 +193,24 @@ const shown = (figure: Figure): string =>
 
 const idsIn = ({ facts }: FactsGiven): readonly MoneyFactId[] => facts.map(({ id }) => id);
 
-/** What a check's sums come to: noticed where the first side stands to the second as the check notices, nothing noticed
+/** What a check's sums come to, against the share given where it is measured by one: noticed where the first side stands to the second as the check notices, nothing noticed
  *  where it does not, or why that is undetermined. Never a violation, and never "overpaid". */
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 // canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function judged(
-  state: SumsState,
-  { check, subject, sides: [first, second], notice, shareOf }: Asked,
+  { check, subject, sides: [first, second], notice }: Asked,
+  share: Figure | null | undefined,
   sums: readonly [Outcome<Figure, AmountCheckUndetermined>, Outcome<Figure, AmountCheckUndetermined>],
   read: readonly MoneyFactId[],
 ): Outcome<Noticed | null, AmountCheckUndetermined> {
-  const share = shareOf === undefined ? undefined : parameterOf(state, check, "share", shareOf.contract);
   if (share === null) return refuse("no_threshold_stated");
   const [one, other] = sums;
   // A share is taken of the second side, so that is told first where neither has a sum.
   const refused = (share === undefined ? [one, other] : [other, one]).find((sum) => !sum.ok);
   if (refused?.ok === false) return refused;
   if (!one.ok || !other.ok) throw new TypeError("money-sums: a sum was neither given nor refused");
-  const limit = share === undefined ? other.value : multiply(other.value, share.value as Figure);
+  const limit = share === undefined ? other.value : multiply(other.value, share);
   if ("ok" in limit) return refuse(limit.code);
   const relation = relate(one.value, limit);
   if (typeof relation !== "string") {
@@ -239,12 +249,16 @@ const readFor = (state: SumsState, ctx: CallContext, asked: readonly Asked[]): r
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, chosen: SumChosen): AmountCheck {
-  const { check, sides, cut } = asked;
-  const none = { check, chosen, counted: [], leftOut: [] };
+  const { check, sides, cut, shareOf } = asked;
+  const stated = shareOf === undefined ? undefined : parameterOf(state, ctx, check, "share", shareOf.contract);
+  const share = stated == null ? stated : (stated.value as Figure | null);
+  const isGone = stated?.cites != null && "sourceGone" in stated.cites;
+  const measured = { check, chosen, ...(isGone ? { shareSourceGone: true as const } : {}) };
+  const none = { ...measured, counted: [], leftOut: [] };
   if (cut) return { ...none, undetermined: "concerning_events_cut", waitsOn: [], suggested: null };
   const [first, second] = [idsIn(sides[0].facts), idsIn(sides[1].facts)];
   // What is measured as a share of the other side is no part of it, by another state of its figure either.
-  const inSecond = new Set(asked.shareOf === undefined ? [] : reading.figuresOf(second));
+  const inSecond = new Set(share === undefined ? [] : reading.figuresOf(second));
   const own = first.filter((id) => !reading.figuresOf([id]).some((figure) => inSecond.has(figure)));
   // Both sides are asked about, so an adjustment in the one goes with the amount that it adjusts in the other.
   const taken = [take(state, reading, own, chosen, second), take(state, reading, second, chosen, own)] as const;
@@ -253,14 +267,13 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
     ...new Map(list.map((one) => [JSON.stringify(one), one])).values(),
   ];
   const told = {
-    check,
-    chosen,
+    ...measured,
     counted: [...new Set(taken.flatMap(({ counted }, at) => (sums[at]?.ok ? counted.map(({ fact }) => fact.id) : [])))],
     leftOut: once(taken.flatMap(({ leftOut }) => leftOut)),
   };
   // The denominator's facts first, as they are asked.
   const read = [...new Set([...taken[1].read, ...taken[0].read])];
-  const answer = judged(state, asked, sums, read);
+  const answer = judged(asked, share, sums, read);
   if (answer.ok) return { ...told, noticed: answer.value };
   return {
     ...told,
