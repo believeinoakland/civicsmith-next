@@ -1436,6 +1436,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["FactChanged", "PositionReader", "TeamFiscalYearReader"],
     starting: ["RegistrationRefused", "SlotClosed"],
   },
+  "substrate/money-sums": {
+    between_packages: ["AdjustedReader"],
+  },
   "substrate/norm-binding": {
     between_packages: ["BindingChanged"],
     starting: ["RegistrationRefused"],

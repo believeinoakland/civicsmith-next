@@ -8498,6 +8498,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../money-sums
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../norm-binding
@@ -11980,6 +11983,9 @@ importers:
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../packages/substrate/obligations
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../packages/substrate/organisations
     devDependencies:
       typescript:
         specifier: 7.1.2

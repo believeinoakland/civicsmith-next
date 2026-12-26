@@ -903,7 +903,15 @@ export function everyForm(): CaseDocument {
           population: "Every berth let by the port",
           definition: "Rent waived in writing",
           measuresOn: { ...due, value: "2024-12-31", precision: "day" },
+          figures: { resolution: { by: "natural" }, combining: null, states: { by: "latest" }, named: ["rents"] },
         },
+        // The standings in another order than the canonical text has them.
+        figures: [
+          {
+            ...{ input: "rents", count: 3, standings: { undetermined: 1, final: 2 }, span: null, unplaced: 3 },
+            ...{ listed: [], leftOut: { count: 0, listed: [] }, chosen: null },
+          },
+        ],
         period: { ...due, value: "2023-07-01/2024-06-30", precision: "edtf" },
         methodNote: "Waived rent over all rent owed",
         moneyFacts: { withdrawn: 2, transfers: true },

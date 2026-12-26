@@ -473,7 +473,9 @@ export type FileNotInUse = "file_not_in_use";
 
 /** Takes the handle, the call's context, a document, one of its files (`null` for its capture) and a range, and
  *  returns those bytes with the whole file's size, a range past the end cut there; or refuses. It asks at every range
- *  whether the file is still released. Captured bytes reach other packages by this contract alone: for use, here, by
+ *  whether the file is still released, and gives a range whole or not at all: where the storage no longer holds all of
+ *  it, the file is of other bytes and is held for `file_altered` from then on, or, found whole meanwhile, is
+ *  `files_unavailable` for now. Captured bytes reach other packages by this contract alone: for use, here, by
  *  `objectForUse` and by `captureReader`; and for a member to look at, by `openOriginal`, and in a view by
  *  `intake/safe-views`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -517,7 +519,8 @@ export type CaptureOver = "capture_over";
  *  call's context, a capture's digest and the most bytes to read, and answers the bytes, the document whose sight
  *  applies and the capture's grade, or refuses. Where several documents the call may see hold those bytes, it is the
  *  earliest of those in which they are released; and where they are released in none, the refusal names the earliest.
- *  Asked for no bytes (0), it says only whether the capture may be read, answering none and never `CaptureOver`. */
+ *  Asked for no bytes (0), it says only whether the capture may be read, answering none and never `CaptureOver`. It
+ *  gives a capture whole or not at all: one the storage no longer holds all of is held as `readForUse` says. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export const captureReader: (

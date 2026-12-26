@@ -33,6 +33,8 @@ import {
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
   RUN,
+  TIE_DISCLOSURE,
+  TIES_MARK,
 } from "./tables.ts";
 import { type HeldValidity, judgeValidity, resolveValidity } from "./validity.ts";
 
@@ -274,6 +276,22 @@ export function moveLinesMark(tx: Transaction): void {
 export const linesMarkOf = (state: OrgState): string =>
   text(state.rows(sql`SELECT moves FROM ${LINES_MARK}`)[0]?.moves ?? 0);
 
+/** Moves the mark of the ties disclosed to a project, in the transaction that changes one. */
+export function moveTiesMark(state: OrgState, tx: Transaction, project: string): void {
+  const mark = must(allocateId(tx, ROW_ID, state.year(), null), "a mark of ties");
+  runIn(
+    tx,
+    sql`INSERT INTO ${TIES_MARK} (project, mark) VALUES (${project}, ${mark}) ON CONFLICT (project) DO UPDATE SET mark = excluded.mark`,
+  );
+}
+
+/** Moves the marks of the projects a tie is disclosed to, in the transaction that withdraws or expunges it, before its
+ *  disclosures go. */
+export function moveMarksOf(state: OrgState, tx: Transaction, tie: string): void {
+  for (const { project } of runIn(tx, sql`SELECT project FROM ${TIE_DISCLOSURE} WHERE tie = ${tie}`))
+    moveTiesMark(state, tx, text(project));
+}
+
 /** What a line's holding writes beside its fields. */
 export type Holding = {
   readonly kind: LineKind;
@@ -472,8 +490,10 @@ export const bare = ({ seq: _seq, ...line }: Line & { readonly seq: number }): L
 export function holdWithdrawal(state: OrgState, tx: Transaction, row: Row, reason: string, by: Actor): void {
   const table = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
   must(append(tx, table, { line: text(row.id), reason, author: by, made_at: state.now() }), "a line's withdrawal");
-  if (isTie(row)) markTiesDue(tx, state.nowMs());
-  else moveLinesMark(tx);
+  if (isTie(row)) {
+    markTiesDue(tx, state.nowMs());
+    moveMarksOf(state, tx, text(row.id));
+  } else moveLinesMark(tx);
 }
 
 /** Holds a line in the place of the one its source's row stated before, which stays as withdrawn, naming what took its

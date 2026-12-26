@@ -13,8 +13,9 @@
 // - Money facts that state one figure (`substrate/money`'s `statesOf`) are its states, those among them that the input
 //   doesn't name too. Every input counts one of them, once: what counts is judged by `found/calc`'s `statesCounted`. A
 //   state chosen that the input doesn't name counts in its place. An adjustment counts only while the amount it adjusts
-//   does, whichever state gives it, and of its own states only those that do are judged; one of an amount that no figure
-//   of the input states goes by what that one adjusts, if anything.
+//   does, whichever state gives it (`adjustedCounts` of `substrate/money-sums` holds this), and of its own states only
+//   those that do are judged; one of an amount that no figure of the input states goes by what that one adjusts, if
+//   anything.
 // - Two tables are states of the same data where they have one vintage's key and period; or where they have the same
 //   columns, are each as a whole of the same period, and are of different standings. Two cited figures are states of one
 //   where a member read of both that they measure the same (letter case and spacing apart) for the same period. Of the
@@ -157,6 +158,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   registerSuggestionsReader as registerSuggestionsReaderImpl,
   staleSince as staleSinceImpl,
+  standingMark as standingMarkImpl,
 } from "./src/handle.ts";
 import { ANALYSIS_READINGS as ANALYSIS_READINGSImpl } from "./src/readings.ts";
 import {
@@ -1142,6 +1144,17 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = staleSinceImpl;
+
+/** Takes the handle and a calculation, and answers at once a mark of how it stands, opaque: another once its method
+ *  note, a check of it or a binding changed, or an input was found to read otherwise, and the same while none did;
+ *  `null` for one not held. A check is a second member's or a recompute, one kept with a workbook's acceptance among
+ *  them. An input is found to read otherwise by the hourly pass that `staleSince` tells of, whoever may see the cause,
+ *  and again where that lifts its mark; until the pass `calculationForCase` alone says so. What was done and undone
+ *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. Internal: it applies no sight,
+ *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a
+ *  package that keeps one lets it leave in no export but the team's own copy. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = standingMarkImpl;
 
 // ---- workbooks ----
 

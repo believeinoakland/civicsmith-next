@@ -38,8 +38,8 @@ import {
   zoneIn,
 } from "./parts.ts";
 
-const STANDINGS = ["partial", "preliminary", "final", "amended"] as const;
-const UNITS = ["day", "week", "month", "quarter", "year", "fiscal_year"] as const;
+export const STANDINGS = ["partial", "preliminary", "final", "amended"] as const;
+export const UNITS = ["day", "week", "month", "quarter", "year", "fiscal_year"] as const;
 const UNDETERMINED = "undetermined";
 const EVERY_BODY = "*";
 const WHOLE = "whole";
@@ -50,7 +50,7 @@ const oneOf = <T extends string>(list: readonly T[], value: string): T | undefin
 const shared = (unit: (typeof UNITS)[number]): RowsPeriod =>
   unit === "fiscal_year" ? { unit, body: EVERY_BODY } : { unit };
 /** A period in words, a fiscal year with whose it is. */
-const periodSaid = (period: RowsPeriod): View =>
+export const periodSaid = (period: RowsPeriod): View =>
   period.unit !== "fiscal_year"
     ? said(codeWord("civil-time.period-unit", period.unit))
     : period.body === EVERY_BODY

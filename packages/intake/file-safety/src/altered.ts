@@ -4,7 +4,7 @@
 //
 //   held                    what happens                                       then held
 //   whole                   a reading is asked for (`judgeBytes`)              whole, a reading owed
-//   whole                   a scan, a tool or a size finds other bytes         altered
+//   whole                   a scan, a tool, a size or a range tells of others  altered
 //   whole                   the same, begun before it was last found whole     whole, being read at once
 //   whole                   capture gives it as not sound                      altered, for capture to mend
 //   whole, a reading owed   a call or `file-scan` takes it up                  whole, being read

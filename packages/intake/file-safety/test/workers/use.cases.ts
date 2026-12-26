@@ -73,7 +73,11 @@ export const Cases = casesObject({
     const object = value(await objectForUse(w.safety, ann, document, sha256("the minutes")));
     assert.deepEqual([object.bytes, object.digest], [11, sha256("the minutes")]);
     assert.equal(object.key, w.start.keyOf("captured", sha256("the minutes")));
-    refusedWith(await readForUse(w.safety, ann, document, null, { offset: 50, length: 1 }), "range_malformed");
+    for (const range of [
+      { offset: 50, length: 1 },
+      { offset: 0, length: 2 ** 53 },
+    ])
+      refusedWith(await readForUse(w.safety, ann, document, null, range), "range_malformed");
   },
 
   "a document nobody may see, a file it does not hold and a digest that is none are told apart only where they may be":

@@ -1,6 +1,7 @@
 // What the parts of the Money trail share: what it reads and remembers, and what is told of one figure.
 
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { TeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
 import type {
@@ -69,8 +70,9 @@ export type Memory = {
   /** What the member chose for the sums of one check, by the place, the contract and the check that it is chosen for
    *  (`checkKey`). */
   readonly counts: Readonly<Record<string, SumChosenAsked>>;
-  /** The check for which they are giving a period by its two days, and whether one of these was missing. */
-  readonly naming: { readonly key: string; readonly missing: boolean } | null;
+  /** The check for which they are giving a period that its length alone doesn't tell: by its two days, or a fiscal year;
+   *  and whether what tells it was missing. */
+  readonly naming: { readonly key: string; readonly unit: "named" | "fiscal_year"; readonly isMissing: boolean } | null;
   /** The figures read or brought in here that no act of the trail names yet. */
   readonly beside: readonly string[];
   /** The figure whose authority is asked for, and the two that are compared; empty for none. */
@@ -179,6 +181,8 @@ export type Reads = {
   readonly events?: EventsRead;
   /** The zone that a period's dates are read in: that of the team's place. */
   readonly zone?: string | null;
+  /** The fiscal year that the team stated as its own. */
+  readonly "team-year"?: TeamFiscalYear;
   readonly source?: SearchAnswer;
   readonly "settled-by"?: SearchAnswer;
 } & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
@@ -277,7 +281,7 @@ const labelsOf = (all: readonly string[]): readonly Ask<FactLabels>[] => {
   return ids.length === 0 ? [] : [look(OPS.factLabelsOf, { ids })];
 };
 /** The most figures whose names one call takes (`factLabelsOf` of `substrate/money`). */
-const LABELS_MOST = 500;
+export const LABELS_MOST = 500;
 export const FIGURES = 50;
 const askPage = (entity: string, after: string | null): Ask<Page<FactListed>> =>
   look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: true, after, limit: FIGURES });

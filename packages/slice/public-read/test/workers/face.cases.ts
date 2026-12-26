@@ -1,10 +1,11 @@
 // The team's public face as administrators set it, and as everyone and nobody sees it; the signing keys and the
 // slug, copied so that no reader's question goes further; and what an export carries of it.
 import assert from "node:assert/strict";
-import { normalizeKey } from "@civicsmith/found-signatures";
+import { keyLine, normalizeKey } from "@civicsmith/found-signatures";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { readPublishedKeys } from "@civicsmith/tool-case-checker";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import type { Key } from "@civicsmith/world-published/publishers";
 import {
   displayNameOf,
   IDENTITY_LIMITS,
@@ -372,7 +373,11 @@ export const Cases = casesObject({
   "the keys listed are those that signed something here and those of owners of what is published, and no other's":
     async (state, env) => {
       const w = await world(state, env);
-      const key = (member: typeof ANA_M) => keyOf(w, member).key as string;
+      // Keys are drawn at random, and may spell a member's name: Cy, who signs nothing here, has one that ends in it.
+      const cys = normalizeKey("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOUkVOVcZ4Ll3SOmbQL8jXaHfxKYsKf90RkQ6FsqM3Cy");
+      assert.ok(cys !== null);
+      (w.keys as Map<typeof CY_M, Key>).set(CY_M, { ...keyOf(w, CY_M), key: cys });
+      const key = (member: typeof ANA_M) => keyOf(w, member).key;
       const listed = async () => (await page(w, { at: "team" })).keys.keys.map((one) => one.key as string);
       // Cy owns a project that has published nothing: neither that, nor its passing to Bo, is told.
       w.now.owners.set(OTHER_PROJECT, [CY_M]);
@@ -399,7 +404,15 @@ export const Cases = casesObject({
         value(readPublishedKeys(text)),
         [key(ANA_M), key(CY_M)].sort().map((one) => ({ key: normalizeKey(one), revoked: false })),
       );
-      assert.doesNotMatch(text, /ana|cy\b/i);
+      // Whole, so that nobody is named beside the keys.
+      assert.equal(
+        text,
+        [
+          `# civicsmith-keys team=harbor-watch owners=current ${now(w)}`,
+          ...[key(ANA_M), key(CY_M)].sort().map(keyLine),
+          "",
+        ].join("\n"),
+      );
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
