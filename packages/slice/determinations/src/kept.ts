@@ -120,24 +120,37 @@ export const restsAt = (state: State, look: string): readonly RestsKept[] =>
     pin: String(row.pin) as C.FindingPin,
   }));
 /** What else is pinned: a norm's force and binding, by `normKey`; the event of the act, by its id as kept; a figure, by
- *  the calculation or the fact it is from; a question, by its id; a piece, by its document and address. */
+ *  the calculation or the fact it is from; a question, by its id; a piece, by its document and address (`pieceKey`), the copies of
+ *  that document known by then. */
 export type StoodWhat = "norm" | "event" | "figure" | "question" | "piece";
 export type Pinned = { readonly what: StoodWhat; readonly name: string; readonly pin: string };
-/** What stood, at the latest look that pinned anything of it, of what a determination or a part of its harm names. */
+/** What stood, at the latest look that pinned anything of it, of what a determination or a part of its harm names, but
+ *  for its pieces, each of which is pinned by itself (`copiesKnown`). */
 export function stoodOf(
   state: State,
   about: string,
 ): { readonly act: string; readonly pins: readonly Pinned[] } | null {
   const last = state.row(
-    sql`SELECT s.act FROM ${STOOD} s JOIN ${ACT} a ON a.act = s.act WHERE s.about = ${about} ORDER BY a.n DESC LIMIT 1`,
+    sql`SELECT s.act FROM ${STOOD} s JOIN ${ACT} a ON a.act = s.act WHERE s.about = ${about} AND s.what <> 'piece' ORDER BY a.n DESC LIMIT 1`,
   );
   if (last === null) return null;
   const act = String(last.act);
-  const pins = state.rows(sql`SELECT what, name, pin FROM ${STOOD} WHERE about = ${about} AND act = ${act}`);
+  const pins = state.rows(
+    sql`SELECT what, name, pin FROM ${STOOD} WHERE about = ${about} AND act = ${act} AND what <> 'piece'`,
+  );
   return {
     act,
     pins: pins.map((row) => ({ what: String(row.what) as StoodWhat, name: String(row.name), pin: String(row.pin) })),
   };
+}
+
+/** The copies of a piece's document that were known when it was last pinned for what names it, or `null` where it never
+ *  was. What those say of the piece is settled. */
+export function copiesKnown(state: State, about: string, piece: string): readonly string[] | null {
+  const row = state.row(
+    sql`SELECT s.pin FROM ${STOOD} s JOIN ${ACT} a ON a.act = s.act WHERE s.about = ${about} AND s.what = 'piece' AND s.name = ${piece} ORDER BY a.n DESC LIMIT 1`,
+  );
+  return row === null ? null : readAs<readonly string[]>(row.pin);
 }
 
 /** Pins at a look what a determination rests on, or what one part of its harm names. A pin is worked out before the

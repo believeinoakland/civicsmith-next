@@ -5,10 +5,11 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { acting, actOn, clearFlag, makeDetermination, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
+import { copiesAtLook, piecesOfOwn } from "./copies.ts";
 import { tellCures } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { EFFECTS } from "./effects.ts";
-import { allOf } from "./evidence.ts";
+import { allOf, type Pieces } from "./evidence.ts";
 import { actingIn, determinationSeen, type Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding, pinAnew } from "./findings.ts";
@@ -94,9 +95,10 @@ function recorded(
   eyes: Eyes,
   tx: Transaction,
   { stated, rests, texts }: StatedNow,
+  pieces: Pieces,
   inPlaceOf: DeterminationKept | null,
 ): C.DeterminationId {
-  const stood = stoodNow(eyes.state, tx, stated, rests);
+  const stood = [...stoodNow(eyes.state, tx, stated, rests), ...pieces.pinsOf(piecesOfOwn(stated))];
   return makeDetermination(eyes.state, tx, eyes, stated, { texts, rests, stood, inPlaceOf });
 }
 
@@ -113,7 +115,7 @@ export const runDetermine: RunOf<typeof C.determine> = (state, ctx, { project, .
       const judgedAct = judgeAct(eyes, asked.act);
       if (!judgedAct.ok) return judgedAct;
       const judged = judgeStated(eyes, tx, judgedAct.value, asked, prepared, null);
-      return judged.ok ? accept({ determination: recorded(eyes, tx, judged.value, null) }) : judged;
+      return judged.ok ? accept({ determination: recorded(eyes, tx, judged.value, prepared.pieces, null) }) : judged;
     },
   );
 
@@ -147,7 +149,7 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
       const judged = judgeStated(eyes, tx, judgedAct.value, by, prepared, kept);
       if (!judged.ok) return judged;
       judged.value.texts.set("reason", why.value);
-      const made = recorded(eyes, tx, judged.value, kept);
+      const made = recorded(eyes, tx, judged.value, prepared.pieces, kept);
       if (EFFECTS.supersede.ofCured) tellCures(state, tx, kept.line);
       return accept({ determination: made });
     },
@@ -248,6 +250,7 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       const look = actOn(state, tx, eyes, "reevaluate", determination, determination, new Map([["reason", why.value]]));
       keepRests(tx, look, determination, rests.value);
       keepStood(tx, look, determination, stoodNow(state, tx, kept, rests.value));
+      for (const [about, pins] of copiesAtLook(state, kept)) keepStood(tx, look, about, pins);
       for (const part of harm)
         keepStood(
           tx,

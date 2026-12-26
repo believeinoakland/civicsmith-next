@@ -13,6 +13,7 @@ import { type EntityId, entityOf, referencesIn } from "@civicsmith/substrate-ent
 import type * as C from "../contract.ts";
 import { acting, actOn, clearFlag, makeConsequence, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
+import { piecesStated } from "./copies.ts";
 import { type ArgsOf, act, DETERMINATIONS_MAX, look, type RunOf } from "./declare.ts";
 import { allOf, evidenceAt, Pieces, piecesOf } from "./evidence.ts";
 import { consequenceSeen, determinationSeen, type Eyes } from "./eyes.ts";
@@ -23,9 +24,11 @@ import {
   type ConsequenceKept,
   type ConsequenceStated,
   consequenceKept,
+  copiesKnown,
   type DeterminationKept,
   determinationKept,
   type ExtentKept,
+  keepStood,
   type MeasureKept,
   type NormKept,
   type Pinned,
@@ -334,7 +337,8 @@ export const runRecord: RunOf<typeof C.recordConsequence> = (state, ctx, { deter
         return refuse("too_many", overBound("parts", size, DETERMINATIONS_MAX.parts));
       const judged = judgePart(eyes, breach, states, pieces);
       if (!judged.ok) return judged;
-      const { stated, texts, stood } = judged.value;
+      const { stated, texts } = judged.value;
+      const stood = [...judged.value.stood, ...pieces.pinsOf(piecesStated(stated))];
       const made = makeConsequence(state, tx, eyes, kept.determination, stated, { texts, stood, inPlaceOf: null });
       return accept({ consequence: consequenceShown(eyes, keptPart(state, made)) });
     },
@@ -370,7 +374,8 @@ export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { conse
       if (!why.ok) return why;
       const judged = judgePart(eyes, breach, states, pieces);
       if (!judged.ok) return judged;
-      const { stated, texts, stood } = judged.value;
+      const { stated, texts } = judged.value;
+      const stood = [...judged.value.stood, ...pieces.pinsOf(piecesStated(stated))];
       texts.set("reason", why.value);
       const inPlaceOf = part.consequence;
       const made = keptPart(
@@ -404,6 +409,14 @@ export const runState: RunOf<typeof C.stateAddressed> = (state, ctx, { consequen
       runIn(
         tx,
         sql`INSERT INTO ${STATEMENT} (act, consequence, addressed, how, shown_by) VALUES (${stated}, ${part.consequence}, ${addressed ? 1 : 0}, ${how}, ${written(shown.value)})`,
+      );
+      // A piece that the part names already keeps what is told of it: a statement settles nothing.
+      const pins = pieces.pinsOf(shown.value.flatMap((one) => ("piece" in one ? [one.piece] : [])));
+      keepStood(
+        tx,
+        stated,
+        part.consequence,
+        pins.filter(({ name }) => copiesKnown(state, part.consequence, name) === null),
       );
       renewBundle(state, tx, ctx, part.consequence);
       return accept({ consequence: consequenceShown(eyes, part) });

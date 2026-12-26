@@ -25,6 +25,7 @@ import type * as C from "../contract.ts";
 import { actOn, actOnProject } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { contentKept } from "./comparisons.ts";
+import { forgetUnnamed } from "./copies.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import {
   type ActorRefused,
@@ -39,7 +40,7 @@ import { tellUnderHold } from "./feed.ts";
 import { partReadUnder } from "./harm.ts";
 import { consequenceKept } from "./kept.ts";
 import { idOf, runIn, type State } from "./state.ts";
-import { COMPARISON, CURE, HARMED, IN_COPY, WORDS } from "./tables.ts";
+import { COMPARISON, CURE, HARMED, WORDS } from "./tables.ts";
 import { accept, either, ground, listOf, must, parser, refuse, shape, text } from "./values.ts";
 import { type ActKept, actKept, lastingReason, type Text } from "./words.ts";
 
@@ -174,17 +175,13 @@ type Removing = {
   readonly hold: HoldAnswer;
   readonly why: Text;
 };
-/** Takes the rows out, with what the consumer kept of the piece that named a person. */
+/** Takes the rows out, with what else is kept of the piece that named a person. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-function takeRows({ tx, ctx, ground: on, hold }: Removing, rows: Target["rows"]): Barred | null {
+function takeRows(state: State, { tx, ctx, ground: on, hold }: Removing, rows: Target["rows"]): Barred | null {
   for (const { table, key } of rows) {
-    if (table === HARMED)
-      runIn(
-        tx,
-        sql`DELETE FROM ${IN_COPY} WHERE about = ${key.consequence ?? null} AND EXISTS (SELECT 1 FROM ${HARMED} h WHERE h.consequence = about AND h.document = ${IN_COPY}.document AND h.address = ${IN_COPY}.address)`,
-      );
     const barred = barring(expunge(tx, table, key, on, ctx.caller, hold));
     if (barred !== null) return barred;
+    if (table === HARMED) forgetUnnamed(state, tx, String(key.consequence));
   }
   return null;
 }
@@ -196,7 +193,7 @@ function take(state: State, removing: Removing, over: Id<string>, targets: reado
   const [first] = targets;
   if (first === undefined || rows.size === 0) return null;
   const { eyes } = first;
-  const barred = takeRows(removing, [...rows.values()]);
+  const barred = takeRows(state, removing, [...rows.values()]);
   if (barred !== null) return barred;
   const texts = new Map([["reason", why] as const]);
   if (over === eyes.project) {

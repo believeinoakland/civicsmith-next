@@ -86,7 +86,7 @@ async function listed(state: State, ctx: CallContext, id: string): Promise<C.Det
   const showing = eyes.showing();
   if (told.withheld) showing.leaveOut();
   const read = {
-    act: { event: showing.thing(eventNow(state, kept.event)), office: kept.office },
+    act: { event: showing.thing(eventNow(state, kept.event)), office: officeNow(state, kept.office) },
     norms: normsListed(showing, kept),
     standing: standingShown(showing, kept),
   };

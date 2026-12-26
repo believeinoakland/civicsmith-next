@@ -195,9 +195,10 @@ export const Cases = casesObject({
       return found;
     };
 
-    // The project's own answer goes before the team's, which stands again once the project has none.
+    // The project's own answer goes before the team's; at the version that the member read it is the same answer.
     await concludedFor(w, TIPS, why.question);
-    assert.deepEqual((await now(proven.consequence)).follows, unproven);
+    const { follows: still, stirred: moved } = await now(proven.consequence);
+    assert.deepEqual([still, moved], [{ ...read, answered: "project" }, []]);
     const own = await revised(w, proven.consequence, by(why.question, "first"));
     assert.deepEqual(own.follows, { ...read, answered: "project" });
 

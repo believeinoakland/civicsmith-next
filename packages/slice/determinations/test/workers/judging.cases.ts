@@ -63,7 +63,7 @@ export const Cases = casesObject({
     assert.equal(read.by, "bo");
     assert.equal(read.rests.length, 1);
     assert.deepEqual(
-      read.norms.map((one) => [one.norm, one.outcome, one.binds.answer, one.questions.length, one.disagrees]),
+      read.norms.map((one) => [one.norm, one.outcome, one.binds?.answer, one.questions.length, one.disagrees]),
       [
         [its.norm, "noncompliant", "binds", 0, true],
         [other.norm, "unclear", "benchmark", 1, false],
@@ -112,6 +112,7 @@ export const Cases = casesObject({
       ["norm_not_in_force", one({ norm: ended.norm, outcome: "compliant" })],
       ["norm_not_binding", one({ norm: benchmark.norm })],
       ["norm_binding_undetermined", { act: { ...breach.act, event: undated } }],
+      ["portion_not_in_text", one({ rows: [{ ...row, requires: breach.act.shownBy[0] ?? row.requires }] })],
       ["calculation_unknown", one({ rows: [{ ...row, did: { calculation: "CALC-nothing" } }] })],
       ["text_malformed", one({ rows: [{ ...row, note: says("  ") }] })],
       ["rows_missing", one({ rows: [] })],
@@ -191,7 +192,7 @@ export const Cases = casesObject({
     const { document } = await bring(w, "The chair wrote to the tenant before any vote.");
     const did = { piece: await passage(w, document) };
     await limit(w, document, [DUES]);
-    const requires = await passage(w, its.document);
+    const requires = await passage(w, its.document, 0);
     const rows = [{ requires, did, reading: "diverges", note: null }] as const;
     const id = await determined(w, { ...of, norms: [{ ...its, outcome: "noncompliant", rows }] });
     const { seen } = await seenBy(w, id);

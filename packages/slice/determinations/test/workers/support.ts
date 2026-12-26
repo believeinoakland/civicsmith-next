@@ -121,7 +121,7 @@ export async function stating(w: World, { event, office, findings, norms }: Stat
   const asked: NormAsked[] = [];
   for (const { norm, document, outcome, rows } of norms) {
     const aligned = {
-      requires: await passage(w, document),
+      requires: await passage(w, document, 0),
       did: { piece: minutes },
       reading: "aligns",
       note: null,

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, TIPS, type Who, type World } from "@civicsmith/world";
+import { at, DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import {
@@ -18,7 +18,20 @@ import {
   reevaluate,
   supersede,
 } from "../../contract.ts";
-import { adopts, begun, day, determined, event, looked, partOf, recorded, seenBy } from "./support.ts";
+import {
+  adopts,
+  begun,
+  day,
+  determined,
+  event,
+  looked,
+  norm,
+  partOf,
+  placed,
+  recorded,
+  says,
+  seenBy,
+} from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const MINUTE = 60 * 1000;
@@ -87,6 +100,22 @@ export const Cases = casesObject({
     const other = await determined(w, { ...of, norms, inPlaceOf: id });
     assert.deepEqual([heard(id), await items(w)], [["superseded"], []]);
     assert.equal((await seenBy(w, other)).standing.is, "live");
+  },
+
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+  "whoever looked last is told of a fall whose cause they may not see, and not what it is": async (state, env) => {
+    const w = world(state, env);
+    const { of } = await begun(w);
+    const hidden = await norm(w, "LP 202", ["2000-01-01", "2024-12-31"], null, DUES);
+    const id = await determined(w, { ...of, norms: [{ ...hidden, outcome: "compliant" }] });
+    assert.equal((await looked(w, id, null, "bo")).ok, true);
+    await placed(w, of.event, day("2025-03-01"));
+    await w.settle();
+    const { standing, withheld } = await seenBy(w, id, "bo");
+    assert.deepEqual([standing, withheld], [{ is: "undetermined", because: [] }, true]);
+    assert.deepEqual(await items(w, "bo"), [[id, "cause_withheld", 0, to("bo")]]);
+    assert.deepEqual(await items(w), [[id, "norm_moved", 1, to("bo")]]);
   },
 
   // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
@@ -160,6 +189,17 @@ export const Cases = casesObject({
     assert.equal((await looked(w, id)).ok, true);
     await w.pass(DAY);
     assert.deepEqual(await stirred(), [], "each pairing is told of once");
+    // Nor is it in a copy put back, or of one made, or put in its place, once that copy was held.
+    determinationsRebuild(determinationsOf(w)).rebuild(null);
+    const { determination: other } = await w.done("ann", determine, { project: TIPS, ...shown });
+    const by = { determination: other, by: shown, reason: says("Anew.") };
+    const { determination: later } = await w.done("ann", supersede, by);
+    await w.pass(DAY);
+    const others = [(await seenBy(w, other)).stirred, (await seenBy(w, later)).stirred];
+    assert.deepEqual([await stirred(), ...others], [[], [], []]);
+    await capture(w, ADDRESS, "The page is gone.\n\nIt is kept nowhere.");
+    await w.pass(DAY);
+    assert.deepEqual([await stirred(), (await seenBy(w, later)).stirred], [["piece_moved"], ["piece_moved"]]);
   },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
@@ -221,11 +261,12 @@ export const Cases = casesObject({
     }
     const rebuilding = determinationsRebuild(determinationsOf(w));
     assert.deepEqual([rebuilding.tables, rebuilding.rebuild(null), rebuilding.rebuild(null)], [[], null, null]);
+    // The consumer goes first: it waits for no read to draw what never left.
+    await w.settle();
     assert.deepEqual(
       [(await seenBy(w, fallen)).standing.is, (await seenBy(w, settled)).standing.is],
       ["undetermined", "live"],
     );
-    await w.settle();
     const { changes } = determinationsChangedAfter(determinationsOf(w), null, 500);
     assert.deepEqual(
       changes.map(({ determination, did }) => [determination, did]),

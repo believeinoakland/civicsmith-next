@@ -2,11 +2,12 @@
 // it is read by who may see all of it, some of it and nothing of it.
 import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import {
   breachStands,
   type DeterminationHeld,
@@ -157,7 +158,7 @@ export const Cases = casesObject({
     const { determination } = await w.done("ann", readDetermination, { determination: kept });
     assert.deepEqual(determination.stirred, ["norm_reads_otherwise"]);
     await adopts(w, its, office);
-    assert.equal((await held(w, broke)).norms[0]?.binds.answer, "binds");
+    assert.equal((await held(w, broke)).norms[0]?.binds?.answer, "binds");
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
   },
 
@@ -176,7 +177,12 @@ export const Cases = casesObject({
         if (!made.ok) return [made.code];
         const id = made.value.determination;
         const [one] = (await held(w, id)).norms;
-        return [one?.inForce.answer, one?.binds.answer, Object.keys(one?.inForce.reason ?? {})[0], await stands(w, id)];
+        return [
+          one?.inForce?.answer,
+          one?.binds?.answer,
+          Object.keys(one?.inForce?.reason ?? {})[0],
+          await stands(w, id),
+        ];
       };
       const span = (written: string) => ({ ...day(written), precision: "edtf" });
       assert.deepEqual(await read(day("2024-06-15")), ["in_force", "binds", "covered", "live"]);
@@ -216,7 +222,7 @@ export const Cases = casesObject({
     const { document } = await bring(w, "The chair wrote to the tenant before any vote.");
     const did = await passage(w, document);
     await limit(w, document, [DUES]);
-    const requires = await passage(w, its.document);
+    const requires = await passage(w, its.document, 0);
     const row = (reading: RowAsked["reading"], piece: typeof did): RowAsked => ({
       requires,
       did: { piece },
@@ -236,6 +242,28 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await readings("ann"), [false, false, ["diverges", "aligns"]]);
     assert.deepEqual(await readings("bo"), [true, true, ["aligns"]]);
+
+    // Of an event kept from them, neither the day nor what the norm said on it is told, and nothing reads as unsettled.
+    const { document: minutes } = await bring(w, "The lease was signed on 3 June 2024.");
+    const happened = await w.done("ann", holdEventFound, {
+      kind: "award",
+      status: "scheduled",
+      passage: { document: minutes, extent: paragraph(0) },
+      date: { passage: { document: minutes, extent: paragraph(0) }, kind: "meeting", value: day("2024-06-03"), method: "read" },
+      directness: "direct",
+      where: null,
+      concerns: [],
+      within: null,
+    } as never);
+    const of = { event: happened.id, office, findings: [asked], norms: [{ ...its, outcome: "noncompliant" as const }] };
+    const other = await determined(w, of);
+    await limit(w, minutes, [DUES]);
+    const told = async (who: Who) => {
+      const { act: judged, norms, withheld } = await held(w, other, who);
+      return [judged.event, norms[0]?.inForce?.answer ?? null, norms[0]?.binds?.answer ?? null, withheld];
+    };
+    assert.deepEqual(await told("ann"), [happened.id, "in_force", "binds", false]);
+    assert.deepEqual(await told("bo"), [null, null, null, true]);
     for (const who of ["dee", "cy"] as const)
       assert.equal(await w.refused(who, readDetermination, { determination: id }), "determination_unknown");
     assert.equal(await w.refused("ann", readDetermination, { determination: "DETR-nothing" }), "determination_unknown");

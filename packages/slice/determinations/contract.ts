@@ -166,7 +166,14 @@ import type {
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { FactStanding, FactUnknown, FactWithdrawn, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { Binding, NormBindings } from "@civicsmith/substrate-norm-binding";
-import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
+import type {
+  InForceAnswer,
+  NormId,
+  Norms,
+  NormUnknown,
+  PortionNotInText,
+  PortionUnknown,
+} from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventUnknown, Participant, Time } from "@civicsmith/substrate-time";
 import { DETERMINATIONS_TEAM_TEXTS as TEAM_TEXTS, DETERMINATIONS_TYPES as TYPES } from "./src/bundles.ts";
@@ -530,8 +537,8 @@ export type Behind = {
   readonly standings: readonly FigureStanding[] | null;
   readonly stale: boolean | null;
 };
-/** One row of a comparison, unchecked: `requires` is a piece of the norm's text; `did` is `null` where the record
- *  doesn't show what was done; and `reading` is how the two sit. */
+/** One row of a comparison, unchecked: `requires` is a piece of the norm's text, where that is held; `did` is `null`
+ *  where the record doesn't show what was done; and `reading` is how the two sit. */
 // canon:rq3rct — Measuring conduct against a norm
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
 export type RowAsked = {
@@ -597,7 +604,7 @@ export type NormRefused =
 /** One norm of a determination as it is read. `outcome` is how it reads now: the member's, or `undetermined` while the
  *  determination is (`Standing`), when `determined` still says what the member found. `inForce` and `binds` are the
  *  norm's own answers for the act's date, read anew (rule: the day of the act): an undetermined one is stated with its
- *  reason. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
+ *  reason, and both are `null` where the event is withheld. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
  *  corrects nothing. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
@@ -607,8 +614,8 @@ export type NormShown = {
   readonly portion: PortionPath | null;
   readonly outcome: NormOutcome | "undetermined";
   readonly determined: NormOutcome;
-  readonly inForce: AsJson<InForceAnswer>;
-  readonly binds: AsJson<Binding>;
+  readonly inForce: AsJson<InForceAnswer> | null;
+  readonly binds: AsJson<Binding> | null;
   readonly rows: readonly Row[];
   readonly disagrees: boolean;
   readonly questions: readonly QuestionId[];
@@ -655,6 +662,7 @@ export type DeterminationRefused =
   | FindingRefused
   | NormRefused
   | EvidenceRefused
+  | PortionNotInText
   | CalculationUnknown
   | CalculationStale
   | DenominatorMissing
@@ -911,6 +919,7 @@ export const proposeComparison: Op<
   | PositionCode
   | ComparedRefused
   | EvidenceRefused
+  | PortionNotInText
   | CalculationUnknown
   | CalculationStale
   | DenominatorMissing
@@ -1310,8 +1319,8 @@ export const expungeFromDeterminations: Op<
 
 // ---- what members are told ----
 
-/** What an item about a determination says: why it reads undetermined. */
-export type LookAgainCode = Unsettled;
+/** What an item about a determination says: why it reads undetermined; or that every cause is withheld from its reader. */
+export type LookAgainCode = Unsettled | "cause_withheld";
 /** The kind of item determinations puts before members, for the composition root to bind to the catalog: a To-do for
  *  each determination that came to read undetermined, once for each time, to the member who made it or last looked at
  *  it again, and, once that member has left the project, to its active owners, or unassigned where it has none, as

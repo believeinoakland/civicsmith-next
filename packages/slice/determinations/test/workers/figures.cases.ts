@@ -57,7 +57,7 @@ export const Cases = casesObject({
     const found = await finding(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
     const did = { did: { calculation: id as string }, reading: "aligns", note: null } as const;
-    const rows = [{ requires: await passage(w, its.document), ...did }];
+    const rows = [{ requires: await passage(w, its.document, 0), ...did }];
     const act = { event: await event(w, day("2024-06-03")), office: sides.payer, findings: [asked] };
     const states = await stating(w, { ...act, norms: [{ ...its, outcome: "compliant", rows }] });
     assert.equal(await w.refused("ann", determine, { project: TIPS, ...states }), "denominator_missing");
