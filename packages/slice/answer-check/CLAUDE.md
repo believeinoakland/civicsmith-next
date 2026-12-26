@@ -43,21 +43,21 @@ A change keeps these:
 
 ## How it is built
 
-| File in `src/`                        | Holds                                                                                                                                                     |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `form.ts`                             | The one form of a text by which everything is compared, with the way back to the text as written; words and sentences                                     |
-| `standing.ts`                         | Where words stand whole in a text: no part of a word, nor of a figure with its unit                                                                        |
-| `figures.ts`                          | Every figure, date and number of a thing in words or in JSON, each under a key: two are the same where their keys are                                     |
-| `addresses.ts`                        | The one reader of addresses                                                                                                                               |
-| `readings.ts`                         | What was read, worked out once for a check; what one sentence rests on                                                                                    |
-| `sources.ts`                          | The sentences of it, found by the words in them                                                                                                           |
-| `parsed.ts`                           | A sentence taken apart: who did what to whom, what it denies, allows or leaves open                                                                       |
-| `borne.ts`                            | Whether one sentence says what another says                                                                                                               |
-| `cells.ts`                            | The fields of a thing the record holds, and whether they say what a sentence says                                                                          |
-| `quotes.ts`                           | The quotes in a sentence, and whether one given by itself says what its document says there                                                                |
-| `clauses.ts`                          | What a question or a supposition takes for so                                                                                                              |
-| `judge.ts`                            | Why a sentence may not stand                                                                                                                              |
-| `answer.ts`, `without.ts`, `guide.ts` | The contract's functions over these                                                                                                                       |
+| File in `src/`                        | Holds                                                                                                                                                                       |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `form.ts`                             | The one form of a text by which everything is compared, with the way back to the text as written; words and sentences                                                       |
+| `standing.ts`                         | Where words stand whole in a text: no part of a word, nor of a figure with its unit                                                                                         |
+| `figures.ts`                          | Every figure, date and number of a thing in words or in JSON, each under a key: two are the same where their keys are                                                       |
+| `addresses.ts`                        | The one reader of addresses                                                                                                                                                 |
+| `readings.ts`                         | What was read, worked out once for a check; what one sentence rests on                                                                                                      |
+| `sources.ts`                          | The sentences of it, found by the words in them                                                                                                                             |
+| `parsed.ts`                           | A sentence taken apart: who did what to whom, what it denies, allows or leaves open                                                                                         |
+| `borne.ts`                            | Whether one sentence says what another says                                                                                                                                 |
+| `cells.ts`                            | The fields of a thing the record holds, and whether they say what a sentence says                                                                                           |
+| `quotes.ts`                           | The quotes in a sentence, and whether one given by itself says what its document says there                                                                                 |
+| `clauses.ts`                          | What a question or a supposition takes for so                                                                                                                               |
+| `judge.ts`                            | Why a sentence may not stand                                                                                                                                                |
+| `answer.ts`, `without.ts`, `guide.ts` | The contract's functions over these                                                                                                                                         |
 | `lists/`                              | The words, one file for each language (`english.ts`), how its sentences are put together (`english-grammar.ts`), and those of guides (`guide-english.ts`, `guide-words.ts`) |
 
 A language is opened by writing its lists and naming them in `lists/index.ts`; for guides, by its own `GUIDE_WORDS` with what tells it, asked in `guide.ts`. A new pattern is tried on what must pass as well: `test/sentences.test.ts` has a row of each kind for each code, and `test/borne.test.ts` one for each way in which the same words say something else.
