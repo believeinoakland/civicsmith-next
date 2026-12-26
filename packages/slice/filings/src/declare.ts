@@ -1,5 +1,5 @@
 // What the package declares: itself, its bundles' types, and its ops with the parsers their arguments enter by.
-import { profileId } from "@civicsmith/found-jurisdictions";
+import { profileId, templateBlanks } from "@civicsmith/found-jurisdictions";
 import {
   declareIdKind,
   type Heading,
@@ -39,6 +39,7 @@ import {
   fields,
   flag,
   ground,
+  isObject,
   listOf,
   must,
   number,
@@ -210,6 +211,22 @@ export const sentenceMark = fields({
   ...ofSentence,
   resolved: orNull(either(fields({ stands: wording }), fields({ claimsBreach: (value) => value === true }))),
 });
+/** What fills blanks, by their names. */
+const fills = (value: unknown): boolean =>
+  isObject(value) &&
+  Object.entries(value).every(([name, one]) => (templateBlanks as readonly string[]).includes(name) && text(one));
+/** What a text states (`TextAsked`). */
+const textAsked = fields({
+  ...{ words: either(wording, fields({ template: text, version: number })), fills, marks: listOf(sentenceMark) },
+  ...{ language: text, namesBallot: flag, answerBy: orNull(text) },
+});
+/** How a member is credited: at the first two levels nobody is named. */
+const credit = either(
+  fields({ level: among("team", "project") }),
+  fields({ level: among("cover", "name"), name: text }),
+);
+/** A part of a sending, which the package that keeps it judges. */
+const passedOn = (): boolean => true;
 const POINTED = ["asserts_breach", "states_position", "asks_own_benefit", "names_staff"] as const;
 const proposal = fields({
   ...{ text, version: number },
@@ -240,6 +257,26 @@ export const PARSE = {
   }),
   readTemplate: parser<ArgsOf<typeof C.readTemplate>>({ template: text }),
   beforePreparing: parser<ArgsOf<typeof C.beforePreparing>>({ action: text, purpose: textPurpose }),
+  prepareText: parser<ArgsOf<typeof C.prepareText>>({ action: text, purpose: textPurpose, states: textAsked }),
+  reviseText: parser<ArgsOf<typeof C.reviseText>>({ text, seen: text, states: textAsked }),
+  readOutgoing: parser<ArgsOf<typeof C.readOutgoing>>({ text, version: orNull(number) }),
+  texts: parser<ArgsOf<typeof C.texts>>({
+    ...{ action: orNull(text), project: orNull(text), unsent: flag, after: orNull(text), limit: number },
+  }),
+  beforeApproving: parser<ArgsOf<typeof C.beforeApproving>>({ text }),
+  approveText: parser<ArgsOf<typeof C.approveText>>({ text, seen: text, credit }),
+  takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason: wording }),
+  recordTextSent: parser<ArgsOf<typeof C.recordTextSent>>({
+    ...{ text, version: number, document: text },
+    sent: fields({
+      ...{ at: passedOn, by: passedOn, stage: passedOn, spokenBy: passedOn, answers: passedOn, receipt: passedOn },
+      next: passedOn,
+    }),
+  }),
+  recordSignatory: parser<ArgsOf<typeof C.recordSignatory>>({
+    ...{ text, of: text, fingerprint: text, held: either(fields({ document: text }), fields({ account: wording })) },
+  }),
+  holdNotice: parser<ArgsOf<typeof C.holdNotice>>({ hold: text, words: orNull(wording), language: text, credit }),
   checkOwnWords: parser<ArgsOf<typeof C.checkOwnWords>>({
     ...{ project: text, words: text, marks: listOf(fields(ofSentence)), language: text },
   }),
@@ -295,6 +332,44 @@ export const beforePreparing: typeof C.beforePreparing = look("before_preparing"
     ]),
   }),
 });
+
+const TEXT_NAMED = said("The text's id.");
+export const prepareText: typeof C.prepareText = act("prepare_text", PARSE.prepareText, "reversible");
+export const reviseText: typeof C.reviseText = act("revise_text", PARSE.reviseText, "reversible");
+export const readOutgoing: typeof C.readOutgoing = look("read_outgoing", PARSE.readOutgoing, {
+  purpose:
+    "Reads a text prepared to be sent: its words, each sentence with what it rests on and what is wrong with it, its " +
+    "blanks, what it discloses, its exhibits, who approved it, and whether it was sent.",
+  args: shapes.record("Which text.", {
+    text: TEXT_NAMED,
+    version: shapes.orNull(shapes.whole("Which version of it, or null for the latest.", { least: 1 })),
+  }),
+});
+export const texts: typeof C.texts = look("outgoing_texts", PARSE.texts, {
+  purpose: "Lists the texts prepared to be sent, the newest first.",
+  args: shapes.record("Which texts.", {
+    action: shapes.orNull(said("The id of the action they are for, or null for any.")),
+    project: shapes.orNull(said("The id of the project they belong to, or null for any.")),
+    unsent: shapes.flag("Whether to list only those approved and not recorded as sent."),
+    after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
+    limit: shapes.whole("How many to answer at most.", { least: 1, most: FILINGS_PAGE_MAX }),
+  }),
+});
+export const beforeApproving: typeof C.beforeApproving = look("before_approving", PARSE.beforeApproving, {
+  purpose:
+    "Shows everything that would refuse a member's approval of a text now, with the sentences and blanks at fault.",
+  args: shapes.record("Which text.", { text: TEXT_NAMED }),
+});
+export const approveText: typeof C.approveText = act("approve_text", PARSE.approveText, "reversible");
+export const takeBackApproval: typeof C.takeBackApproval = act(
+  "take_back_approval",
+  PARSE.takeBackApproval,
+  "reasoned",
+);
+export const recordTextSent: typeof C.recordTextSent = act("record_text_sent", PARSE.recordTextSent, "reversible");
+export const recordSignatory: typeof C.recordSignatory = act("record_signatory", PARSE.recordSignatory, "reversible");
+/** A member puts it together and sends it, so no model is told of it. */
+export const holdNotice: typeof C.holdNotice = look("hold_notice", PARSE.holdNotice, null);
 
 /** It answers nobody but the member whose words they are, so no model is told of it. */
 export const checkOwnWords: typeof C.checkOwnWords = look("check_own_words", PARSE.checkOwnWords, null);

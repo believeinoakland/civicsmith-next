@@ -265,7 +265,7 @@ export function dayOf(when: { readonly value: string } | null): string | null {
   return day ?? null;
 }
 /** The one day a date falls due, `null` where it can't be told. */
-function dueOf({ due }: ClockHeld): DateTime | null {
+export function dueOf({ due }: Pick<ClockHeld, "due">): DateTime | null {
   if (due === null || !("due" in due)) return null;
   return "value" in due.due ? (due.due as DateTime) : null;
 }

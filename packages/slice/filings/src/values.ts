@@ -106,12 +106,10 @@ export const blanksIn = (words: string): readonly string[] => [
 export const filled = (words: string, values: ReadonlyMap<string, string | null>): string =>
   words.replace(BLANK, (blank, name: string) => values.get(name) ?? blank);
 
+declare const TextEncoder: new () => { encode(text: string): Uint8Array };
+export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 /** The length of a text in UTF-8. */
-const bytesOf = (words: string): number =>
-  [...words].reduce((sum, one) => {
-    const point = one.codePointAt(0) ?? 0;
-    return sum + (point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4);
-  }, 0);
+const bytesOf = (words: string): number => utf8(words).length;
 
 type Bound = { readonly most: number; readonly in: "characters" | "bytes" };
 /** A text as it is kept, or that it is blank, too long, or not one a document can carry, with which it was (`field`). A

@@ -1,6 +1,6 @@
 // What a text or a packet says of what it rests on, and the stamp it leaves with. Both are asked at once, so that a file
 // says what stood in its own commit.
-import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DisclosureHeld } from "@civicsmith/slice-action";
 import { actionOf } from "@civicsmith/slice-action";
@@ -64,6 +64,14 @@ export const disclosuresFor: typeof C.disclosuresFor = (handle, ctx, action, res
   return { discloses: disclosedBy(eyes, action, rests), withheld: eyes.withheld };
 };
 
+/** The stake a project declares in its matter, and since when, none where there is no project; or that it can't be read. */
+export function stakeDeclared(state: State, project: Id<string> | null) {
+  const declared = project === null ? { stake: null, since: null } : state.given.stake(project);
+  if (declared === null) return refuse("stake_unread");
+  const { stake: says, since } = declared;
+  if (says === null) return accept(null);
+  return since === null ? refuse("stake_unread") : accept({ says, since });
+}
 /** Whether a credit is one its member may choose for themself: their own handle, or the cover the roster has of them. */
 function creditIsTheirs(state: State, ctx: CallContext, credit: Parameters<typeof C.stampFor>[4]): boolean {
   if (credit.level === "name") return credit.name === String(ctx.caller);
@@ -74,14 +82,12 @@ function creditIsTheirs(state: State, ctx: CallContext, credit: Parameters<typeo
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export const stampFor: typeof C.stampFor = (handle, ctx, project, bytes, credit) => {
   const state = State.of(handle);
-  const { publicRead, stances, stake, whole } = state.given;
+  const { publicRead, stances, whole } = state.given;
   if (!creditIsTheirs(state, ctx, credit)) return refuse("credit_not_yours");
-  const declared = project === null ? { stake: null, since: null } : stake(project);
-  if (declared === null) return refuse("stake_unread");
+  const matterStake = stakeDeclared(state, project);
+  if (!matterStake.ok) return matterStake;
   // What leaves says the bar the project has, whoever sends it.
   const bar = project === null ? null : (must(barOf(stances, whole(), project), "a project's bar")?.bar ?? null);
-  const { stake: says, since } = declared;
-  if (says !== null && since === null) return refuse("stake_unread");
-  const matterStake = says === null || since === null ? null : { says, since };
-  return accept(stampRendering(publicRead, { bytes, date: state.instant(), author: credit, bar, matterStake }));
+  const stamped = { bytes, date: state.instant(), author: credit, bar, matterStake: matterStake.value };
+  return accept(stampRendering(publicRead, stamped));
 };

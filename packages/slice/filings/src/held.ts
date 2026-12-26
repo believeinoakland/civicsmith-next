@@ -133,6 +133,18 @@ export function textHeld(state: State, text: string): TextHeld | null {
 export const textsHeld = (state: State, action: string): readonly TextHeld[] =>
   state.rows(sql`SELECT * FROM ${OUTGOING} WHERE action = ${action} ORDER BY write_order`).map(textRead);
 
+/** The texts before one in the order they were first prepared, the last first: of an action or a project, or of any. */
+export const textsBefore = (
+  state: State,
+  before: number,
+  { action, project }: { readonly action: string | null; readonly project: string | null },
+): readonly TextHeld[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${OUTGOING} WHERE write_order < ${before} AND (${action} IS NULL OR action = ${action}) AND (${project} IS NULL OR project = ${project}) ORDER BY write_order DESC`,
+    )
+    .map(textRead);
+
 /** A version of a template that words were taken from: a team's by its id, or a starter one by the name its profile
  *  gives it, and then by the digest of its words too (rule: one spelling). */
 export type TemplateNamed = {
@@ -252,6 +264,8 @@ export type ApprovalHeld = {
   readonly at: Instant;
   readonly fingerprint: Sha256Hex;
   readonly stamp: Omit<InBandStamp, "matterStake">;
+  /** When the project's stake in the stamp was declared, `null` where it declares none; its words are a slot. */
+  readonly stakeSince: Instant | null;
   readonly basis: string;
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
@@ -265,11 +279,24 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
     ...{ approval: row.act as unknown as C.FilingsActId, version: Number(row.version) },
     ...{ by: row.by_actor as unknown as Actor, at: row.at as unknown as Instant },
     ...{ fingerprint: row.fingerprint as unknown as Sha256Hex, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
+    stakeSince: textOf(row.stake_since) as Instant | null,
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
   const states = approvalStates(read.map((one) => ({ ...one, takenBack: one.takenBack !== null })));
   return read.map((one, at) => ({ ...one, state: states[at] ?? "standing" }));
 }
+
+/** The texts a member ever approved, each with the order of their first approval of it, by which a list goes on. */
+export const textsApprovedBy = (
+  state: State,
+  member: string,
+  after: number,
+): readonly { readonly text: string; readonly order: number }[] =>
+  state
+    .rows(
+      sql`SELECT p.outgoing, MIN(a.write_order) AS first FROM ${APPROVAL} p JOIN ${ACT} a ON a.act = p.act WHERE a.by_actor = ${member} GROUP BY p.outgoing HAVING first > ${after} ORDER BY first`,
+    )
+    .map(({ outgoing, first }) => ({ text: String(outgoing), order: Number(first) }));
 
 export type SendingHeld = {
   readonly act: C.FilingsActId;

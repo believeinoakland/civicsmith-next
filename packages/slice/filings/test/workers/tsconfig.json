@@ -277,6 +277,9 @@
     },
     {
       "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../slice/case-drafts"
     }
   ]
 }

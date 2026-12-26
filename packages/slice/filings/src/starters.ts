@@ -41,6 +41,8 @@ type KindStated = {
   readonly label?: string;
   readonly venue?: { readonly how?: string; readonly facts?: readonly { readonly value: string }[] };
   readonly evidence?: EvidenceStated;
+  /** What the profile advises of a kind of the second tier. */
+  readonly advisory?: string;
   readonly templates?: readonly TemplateStated[];
   readonly template?: TemplateStated;
 };

@@ -132,6 +132,11 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
   return told.length > 0;
 };
 
+/** Whether what goes out for a kind goes to a venue, as a filing does. A kind that no profile gives any more may have
+ *  one, and is taken to. */
+// canon:extqfz — Filing
+export const goesToVenue = (state: State, kind: string): boolean => kindNow(state.given.actions, kind)?.venue !== null;
+
 /** Whether an action has ended. */
 export const actionOver = ({ state }: ActionHeld): boolean => state === "resolved" || state === "abandoned";
 
@@ -144,9 +149,8 @@ export const mayPrepare: MayPrepare = (eyes, purpose) => {
   const action = actionWhole(state, seen.action);
   const refused: C.TextPrepareRefused[] = [];
   if (actionOver(action)) refused.push("action_over");
-  // A kind that no profile gives any more may have a venue, and is taken to.
-  const goesToVenue = kindNow(state.given.actions, action.kind)?.venue !== null;
-  if (action.tier.governs === "undetermined" && action.claimsBreach && goesToVenue) refused.push("risk_unstated");
+  const unstated = action.tier.governs === "undetermined" && action.claimsBreach;
+  if (unstated && goesToVenue(state, action.kind)) refused.push("risk_unstated");
   if (action.tier.governs === "not_without_counsel") refused.push("counsel_drafts");
   const documented = restsOf(action).some((on) => "determination" in on || "question" in on);
   if (purpose.for !== "action" && !documented) refused.push("nothing_to_document");

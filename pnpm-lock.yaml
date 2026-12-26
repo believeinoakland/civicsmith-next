@@ -7206,6 +7206,9 @@ importers:
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../case-checks
+      '@civicsmith/slice-case-drafts':
+        specifier: workspace:*
+        version: link:../case-drafts
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation

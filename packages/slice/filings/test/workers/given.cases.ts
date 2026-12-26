@@ -3,10 +3,11 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ActionId } from "@civicsmith/slice-action";
+import { type ClockAsked, settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
 import { cite, recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { contentsOf, passage } from "@civicsmith/world/slice-content";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
@@ -23,7 +24,6 @@ import { basisMoved, basisNow, basisSeen } from "../../src/basis.ts";
 import { blanksGiven } from "../../src/blanks.ts";
 import type { RestsUpon } from "../../src/given.ts";
 import { Eyes } from "../../src/sight.ts";
-import type { Dated } from "./dates.ts";
 import { stateOf } from "./kept.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
 
@@ -45,14 +45,15 @@ const eyesOf = async (w: World, action: ActionId, who: Who = "ann") => {
   if (eyes === null) return assert.fail(`${who} may not see the action`);
   return eyes;
 };
-/** A date of an action, due on a day, as `slice/action-dates` would keep it. */
-const dated = (action: ActionId, clock: string, says: string, day: string, more: Partial<Dated["held"]> = {}) => ({
-  held: {
-    ...{ clock: id(clock), action, says: { act: `act-of-${clock}`, words: says, drafted: null } },
-    ...{ basis: null, due: { due: { value: day, precision: "day", zone: "America/Halifax" } }, owedBy: "them" },
-    ...{ stands: "pending", withheld: false, ...more },
-  } as unknown as Dated["held"],
-});
+/** Has a member state a date of an action, one the team set itself unless a test says what else it is. */
+const dated = async (w: World, action: ActionId, says: string, on: string, basis?: ClockAsked["basis"]) => {
+  const window = { basis: "window", date: { value: on, precision: "day", zone: "America/Halifax" } };
+  const states = { says: words(says), basis: basis ?? window, owedBy: "them", law: null, proposed: null } as const;
+  return (await w.done("ann", stateClock, { action, entry: null, states })).clock.clock;
+};
+const settled = (w: World, clock: string, as: Settled) =>
+  w.done("ann", settleClock, { clock, as, why: words("So it is.") });
+type Settled = { readonly met: string } | { readonly waived: true } | { readonly open: true };
 /** Has a member change what an action says. */
 async function changed(w: World, action: ActionId, set: ActionField, says: Partial<ActionSays>) {
   const { seen } = value(actionOf(actionsOf(w), await w.as("ann"), action));
@@ -68,10 +69,8 @@ export const Cases = casesObject({
       const { office, determination, document, event, norm } = await oneOfEach(w);
       const law = { law: null, level: "local", citation: words("P.E.B.L. § 4"), norm: null };
       const action = await opened(w, office, { ...resting(determination), laws: [law] as never });
-      givenOf(w).dates = [
-        dated(action, "CLOCK-2026-aaaaaaaaaaaaaaaa", "An answer", "2027-01-15"),
-        dated(action, "CLOCK-2026-bbbbbbbbbbbbbbbb", "A receipt", "2027-01-04", { stands: "met" }),
-      ];
+      await dated(w, action, "An answer", "2027-01-15");
+      await settled(w, await dated(w, action, "A receipt", "2027-01-04"), { met: at(START).slice(0, 10) });
       const { blanks, withheld } = await before(w, action);
       const told = read(blanks);
       assert.equal(withheld, false);
@@ -124,11 +123,11 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(dee).includes(theirs.determination));
       // The one that is documented is so whoever asks.
       assert.ok(!dee.refusedFor.includes("nothing_to_document"));
-      // A date that goes by an event kept from somebody is withheld from them alone.
-      const hides = (ctx: { readonly caller: unknown }) => String(ctx.caller).includes("dee");
-      givenOf(w).dates = [{ ...dated(action, "CLOCK-2026-aaaaaaaaaaaaaaaa", "An answer", "2027-01-15"), hides }];
+      // A date that goes by an event kept from somebody is withheld from them, and fills nothing for anybody.
+      const lead = { basis: "dependency", precedes: theirs.event, lead: { unit: "day", n: 1 }, why: "Before it." };
+      await dated(w, action, "An answer", "", lead);
       assert.equal(read((await before(w, action, "dee")).blanks).dates, "(withheld)");
-      assert.equal(read((await before(w, action)).blanks).dates, "An answer: 2027-01-15");
+      assert.equal(read((await before(w, action)).blanks).dates, "(not_for_all)");
     },
 
   // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
@@ -278,8 +277,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
       const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
-      const date = dated(action, "CLOCK-2026-aaaaaaaaaaaaaaaa", "An answer", "2027-01-15");
-      givenOf(w).dates = [date];
+      const date = await dated(w, action, "An answer", "2027-01-15");
       const of = upon(action);
       let basis = basisNow(stateOf(w), of);
       const told = async (who: Who) => {
@@ -295,17 +293,17 @@ export const Cases = casesObject({
           [false, false],
         ],
       );
-      // That a day passed moves nothing; that it falls on another day does.
-      givenOf(w).dates = [{ held: { ...date.held, stands: "overdue" } }];
+      // That a day passed moves nothing; that it is waived does.
+      w.clock.advance(60 * DAY);
       assert.deepEqual(await told("dee"), [false, false]);
-      givenOf(w).dates = [dated(action, "CLOCK-2026-aaaaaaaaaaaaaaaa", "An answer", "2027-02-15")];
+      await settled(w, date, { waived: true });
       assert.deepEqual(await told("dee"), [true, false]);
       basis = basisNow(stateOf(w), of);
       await changed(w, action, "laws", {
         laws: [{ law: null, level: "local", citation: words("§ 4"), norm: null }] as never,
       });
       assert.deepEqual(await told("dee"), [true, false]);
-      givenOf(w).dates = [date];
+      await settled(w, date, { open: true });
       await changed(w, action, "laws", { laws: [] });
       assert.deepEqual([(await seen("ann")) === annSaw, (await seen("dee")) === deeSaw], [true, true]);
       // The determination that the action rests on is of a project dee may not see.

@@ -231,7 +231,9 @@ import type { Time } from "@civicsmith/substrate-time";
 import { briefingOf as briefingOfImpl } from "./src/blanks.ts";
 import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
 import {
+  approveText as approveTextImpl,
   askForFilings as askForFilingsImpl,
+  beforeApproving as beforeApprovingImpl,
   beforePreparing as beforePreparingImpl,
   checkOwnWords as checkOwnWordsImpl,
   expungeFromFilings as expungeFromFilingsImpl,
@@ -240,14 +242,22 @@ import {
   FILINGS_PAGE_MAX as FILINGS_PAGE_MAX_IMPL,
   FILINGS_TYPES as FILINGS_TYPES_IMPL,
   FILINGS_WORK as FILINGS_WORK_IMPL,
+  holdNotice as holdNoticeImpl,
   openFilingsProposals as openFilingsProposalsImpl,
+  prepareText as prepareTextImpl,
   proposeForFilings as proposeForFilingsImpl,
+  readOutgoing as readOutgoingImpl,
   readTemplate as readTemplateImpl,
+  recordSignatory as recordSignatoryImpl,
+  recordTextSent as recordTextSentImpl,
   retireTemplate as retireTemplateImpl,
   reviewTemplate as reviewTemplateImpl,
+  reviseText as reviseTextImpl,
   TEMPLATE_ID as TEMPLATE_ID_IMPL,
   TEXT_ID as TEXT_ID_IMPL,
+  takeBackApproval as takeBackApprovalImpl,
   templates as templatesImpl,
+  texts as textsImpl,
   useTemplate as useTemplateImpl,
   writeTemplate as writeTemplateImpl,
 } from "./src/declare.ts";
@@ -257,6 +267,8 @@ import {
   filingsExpungedUnderHold as filingsExpungedUnderHoldImpl,
   stakeCopies as stakeCopiesImpl,
 } from "./src/expunge.ts";
+import { FILINGS_ITEMS as FILINGS_ITEMS_IMPL } from "./src/items.ts";
+import { textsOfAction as textsOfActionImpl } from "./src/outgoing.ts";
 import { ownWordsChecker as ownWordsCheckerImpl } from "./src/own-words.ts";
 import {
   FILINGS_READINGS as FILINGS_READINGS_IMPL,
@@ -859,12 +871,12 @@ export type TextStatedRefused =
 // canon:extqfz — Filing
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 // canon:0a4ywc — Every plan for an infraction offers the violating party the chance to fix and remediate
-export declare const prepareText: Op<
+export const prepareText: Op<
   { readonly action: string; readonly purpose: TextPurpose; readonly states: TextAsked },
   { readonly text: OutgoingShown },
   ActRefused | ActionUnknown | TextPrepareRefused | TextStatedRefused,
   "authored"
->;
+> = prepareTextImpl;
 /** No text has the id, or it has no such version, or the call may not see it; all alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type TextUnknown = "text_unknown";
@@ -882,12 +894,12 @@ export type TextSent = "text_sent";
 /** Takes a text not yet sent, how it read and what it states now, and keeps that as its next version. No approval of an
  *  earlier one holds for it. Rung: reversible. */
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
-export declare const reviseText: Op<
+export const reviseText: Op<
   { readonly text: string; readonly seen: string; readonly states: TextAsked },
   { readonly text: OutgoingShown },
   ActRefused | TextUnknown | TextMoved | TextSent | TextPrepareRefused | TextStatedRefused,
   "authored"
->;
+> = reviseTextImpl;
 /** What a text or a packet discloses of what it rests on: as its action does (`Disclosure` of `slice/action-dates`);
  *  and of another team's finding whose it is, by its case, edition and what shows it to be theirs, when this team
  *  accepted it, and that team's identity and stake as last read. `work` is as it was last read, `null` where nothing of
@@ -1036,17 +1048,17 @@ export type OutgoingShown = TextListed & {
   readonly seen: TextSeen;
 };
 /** Takes a text and a version, or `null` for the latest, and answers it. */
-export declare const readOutgoing: Op<
+export const readOutgoing: Op<
   { readonly text: string; readonly version: number | null },
   { readonly text: OutgoingShown },
   ArgumentsMalformed | TextUnknown,
   "look"
->;
+> = readOutgoingImpl;
 /** Takes an action or a project or neither, whether only those approved and not recorded as sent, a position (or
  *  `null`) and a limit, and answers the texts the call may see, newest first. To list by something the call may not see
  *  answers none, as by an id that names nothing. */
 // canon:m3nb22 — A count is a disclosure
-export declare const texts: Op<
+export const texts: Op<
   {
     readonly action: string | null;
     readonly project: string | null;
@@ -1057,7 +1069,7 @@ export declare const texts: Op<
   FilingsPage<TextListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = textsImpl;
 
 // ---- approving and sending ----
 
@@ -1106,7 +1118,7 @@ export type ApproveRefused =
 /** Takes a text, and answers every code by which approving its latest version would be refused now, with the sentences
  *  and the blanks each is about, in the order and by the very judge by which `approveText` refuses. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforeApproving: Op<
+export const beforeApproving: Op<
   { readonly text: string },
   {
     readonly refusedFor: readonly {
@@ -1117,7 +1129,7 @@ export declare const beforeApproving: Op<
   },
   ArgumentsMalformed | TextUnknown,
   "look"
->;
+> = beforeApprovingImpl;
 /** Takes a text, how it read and how the caller is credited, and approves its latest version as the member who will
  *  send it: the check is made again on the words as they stand, and what is approved is stamped, with the project's bar
  *  and stake as they are in that commit, which waits while the stake can't be read. Whether a claim of a breach has a
@@ -1131,23 +1143,23 @@ export declare const beforeApproving: Op<
 // canon:ym3ysx — Nothing leaves by a system path, and the instance transmits nothing
 // canon:6yerxn — A member takes every act that commits the team
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
-export declare const approveText: Op<
+export const approveText: Op<
   { readonly text: string; readonly seen: string; readonly credit: Credit },
   { readonly text: OutgoingShown; readonly approval: Approval },
   ActRefused | TextUnknown | TextMoved | ApproveRefused | CreditNotYours,
   "authored"
->;
+> = approveTextImpl;
 /** The caller has no approval standing of that version; for a partner's signature, no member has one of any. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 export type NotApproved = "not_approved";
 /** Takes a version of a text the caller approved and why, and takes that approval back, so that nobody is reminded to
  *  send it. Rung: reasoned. */
-export declare const takeBackApproval: Op<
+export const takeBackApproval: Op<
   { readonly text: string; readonly version: number; readonly reason: Wording },
   { readonly text: OutgoingShown },
   ActRefused | TextUnknown | NotApproved | TextSent,
   "authored"
->;
+> = takeBackApprovalImpl;
 /** Takes the version of a text the caller approved and sent, the document that holds what was sent, captured first, and
  *  what else `slice/action` asks of a sending; and records that they sent it, in one commit with the action's own entry
  *  (`recordSentFor` of `slice/action-dates`). That a later version was written since, or that what the text rests on
@@ -1156,7 +1168,7 @@ export declare const takeBackApproval: Op<
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:ym3ysx — Nothing leaves by a system path, and the instance transmits nothing
-export declare const recordTextSent: Op<
+export const recordTextSent: Op<
   {
     readonly text: string;
     readonly version: number;
@@ -1166,7 +1178,7 @@ export declare const recordTextSent: Op<
   { readonly text: OutgoingShown },
   ActRefused | TextUnknown | NotApproved | TextSent | ActionUnknown | SentRefused,
   "authored"
->;
+> = recordTextSentImpl;
 /** The organization is no partner of the text's action. */
 // canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
 export type NotAPartner = "not_a_partner";
@@ -1177,12 +1189,12 @@ export type FingerprintDiffers = "fingerprint_differs";
  *  that is held, and records its signature. It is that organization's own act, recorded here; no team approves for
  *  another. Rung: reversible. */
 // canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
-export declare const recordSignatory: Op<
+export const recordSignatory: Op<
   { readonly text: string; readonly of: string; readonly fingerprint: string; readonly held: HeldAsAsked },
   { readonly signatory: Signatory },
   ActRefused | TextUnknown | NotApproved | EntityUnknown | NotAPartner | FingerprintDiffers | DocumentUnknown | TooMany,
   "authored"
->;
+> = recordSignatoryImpl;
 
 /** The hold was released, so nothing is to be kept for it. */
 export type HoldOver = "hold_over";
@@ -1195,7 +1207,7 @@ export type HoldOver = "hold_over";
 // canon:c0p1qh — Hold notice
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const holdNotice: Op<
+export const holdNotice: Op<
   {
     readonly hold: string;
     readonly words: Wording | null;
@@ -1219,7 +1231,7 @@ export declare const holdNotice: Op<
   | StakeUnread
   | CreditNotYours,
   "look"
->;
+> = holdNoticeImpl;
 /** Takes the caller's own hidden project, which they are asked to have joined before anything else is said of it
  *  (`gate`, then `OwnMatterReader` of `kernel/authority`), words of their own and what they say of each sentence, and
  *  answers how each claim and position in them stands to the record: borne out, not borne out, or contradicted, one in
@@ -1353,7 +1365,7 @@ export type UnsentCode = "approved_unsent" | "approved_basis_moved";
  *  taken back. Nobody is told in the place of a member who left: whoever sends approves for themself. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const FILINGS_ITEMS: readonly [ItemKind<UnsentCode>];
+export const FILINGS_ITEMS: readonly [ItemKind<UnsentCode>] = FILINGS_ITEMS_IMPL;
 
 // ---- for the packages above, and slots of others ----
 
@@ -1370,7 +1382,8 @@ export type TextOfAction = {
 };
 /** Takes the handle, the call's context and an action, and returns its texts that the call may see. It answers at
  *  once. */
-export declare const textsOfAction: (filings: Filings, ctx: CallContext, action: ActionId) => readonly TextOfAction[];
+export const textsOfAction: (filings: Filings, ctx: CallContext, action: ActionId) => readonly TextOfAction[] =
+  textsOfActionImpl;
 /** Takes the handle and a bundle, and returns the action a text of that id is for, or `null`, for the check by which a
  *  hold on the action keeps it from a purge too (`registerBundleAction` of `slice/litigation-holds`). Internal: it
  *  applies no sight. */

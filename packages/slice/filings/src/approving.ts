@@ -1,0 +1,247 @@
+// Approving a text, taking that back, and what follows it outside: that it was sent, and a partner's signature. One
+// judge says what refuses an approval, for what a member is shown before it and for the act.
+import { INFORMATION_ID } from "@civicsmith/intake-capture";
+import { canonicalJson, parseId } from "@civicsmith/kernel-grammar";
+import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import { claimStands } from "@civicsmith/slice-action";
+import { recordSentFor } from "@civicsmith/slice-action-dates";
+import { entityOf } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
+import { basisNow, mayPrepare } from "./basis.ts";
+import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
+import { stakeDeclared, stampFor } from "./disclosures.ts";
+import { approvalsHeld, fillsHeld, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
+import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
+import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgoing.ts";
+import { asRead } from "./prepare.ts";
+import { type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
+import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
+import { sentNow } from "./standing.ts";
+import type { State } from "./state.ts";
+import { LONG, wordingOf } from "./templates.ts";
+import { accept, asJson, blanksIn, fingerprintOf, refuse, spelled, utf8 } from "./values.ts";
+import { keepApproval, keepSending, keepSignature, keepTakenBack } from "./write.ts";
+
+type Refusal = {
+  readonly code: C.ApproveRefused;
+  readonly sentences: readonly string[];
+  readonly blanks: readonly C.BlankName[];
+};
+/** How the sentences of a version stood to the record, which had to be waited for, and by what that was judged. */
+type Checked = {
+  readonly basis: string;
+  readonly version: number;
+  /** The words of those that the record contradicts, and of those that can't be checked for the call. */
+  readonly contradicted: ReadonlySet<string>;
+  readonly unchecked: ReadonlySet<string>;
+};
+async function checkedNow(eyes: Eyes, of: VersionOf): Promise<Checked> {
+  const basis = basisNow(eyes.state, upon(eyes, of));
+  const sentences = await sentencesShown(eyes, of.version);
+  const those = (which: (one: C.SentenceShown) => boolean) => new Set(sentences.filter(which).map((one) => one.words));
+  return {
+    ...{ basis, version: of.version.version },
+    contradicted: those((one) => one.faults?.some(({ code }) => code === "sentence_contradicted") === true),
+    unchecked: those((one) => one.faults === null),
+  };
+}
+
+/** Every code by which approving a version would be refused now, in the order of the contract. At once, so that the
+ *  act judges in its own transaction; `null` where what was checked has moved since, and is to be checked again. */
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] | null {
+  const { state, action } = eyes;
+  const { text, version } = of;
+  if (action === null) throw new TypeError("filings: a text is approved for an action");
+  if (checked.version !== version.version || checked.basis !== basisNow(state, upon(eyes, of))) return null;
+  const asking = Eyes.on(state, eyes.ctx, action.action);
+  if (asking === null) return null;
+
+  const refusals: Refusal[] = [];
+  const give = (code: C.ApproveRefused, sentences: readonly string[] = [], blanks: readonly string[] = []) =>
+    void refusals.push({ code, sentences, blanks: blanks as readonly C.BlankName[] });
+  if (sentNow(state, text.text) !== null) give("text_sent");
+  for (const code of mayPrepare(asking, text.purpose)) give(code);
+
+  const words = said(state, version.act, "words")?.words ?? null;
+  if (words === null) give("words_removed");
+  const read = sentencesRead(asking, version);
+  const those = (which: (one: SentenceRead) => boolean) => read.filter(which).map((one) => one.words);
+  // What else of the action is withheld refuses nothing: only what the file must say, and what a sentence cites.
+  const file = Eyes.on(state, eyes.ctx, action.action);
+  if (file !== null && words !== null) printedWith(file, of);
+  const unchecked = those((one) => checked.unchecked.has(one.words));
+  if (unchecked.length > 0 || file?.withheld === true) give("text_withheld", unchecked);
+  // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+  const contradicted = those((one) => checked.contradicted.has(one.words));
+  if (contradicted.length > 0) give("sentence_contradicted_held", contradicted);
+  // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+  const unresolved = those((one) => !one.covers);
+  if (unresolved.length > 0) give("sentence_unresolved", unresolved);
+  const claiming = action.claimsBreach ? [] : those((one) => one.mark?.resolved === "claims_breach");
+  if (claiming.length > 0) give("breach_not_claimed", claiming);
+  if (claimStands(state.given.actions, action.action) === "ungrounded") give("breach_ungrounded");
+
+  const filled = new Set<string>(fillsHeld(state, version).flatMap((one) => (one.value === null ? [] : [one.blank])));
+  const open = blanksIn(words ?? "").filter((name) => !filled.has(name));
+  if (open.length > 0) give("blank_open", [], open);
+  if (answerAsked(text.purpose) && !answerDayStands(state, of)) give("answer_day_missing");
+  if (!stakeDeclared(state, text.project).ok) give("stake_unread");
+  return refusals;
+}
+
+export async function beforeApprovingRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.beforeApproving>) {
+  for (;;) {
+    const seen = textSeen(state, ctx, args.text);
+    if (seen === null || seen.eyes.action === null) return refuse("text_unknown");
+    const { eyes, text } = seen;
+    const checked = await checkedNow(eyes, latestOf(state, text));
+    const refusals = judge(eyes, latestOf(state, text), checked);
+    if (refusals === null || eyes.action === null) continue;
+    const place = placeRefused(state, ctx, eyes.action);
+    const first = place === null || place === "not_a_session" ? [] : [{ code: place, sentences: [], blanks: [] }];
+    return accept({ refusedFor: [...first, ...refusals] });
+  }
+}
+
+/** What an approved text is, whole, as it is stored, and its words' own fingerprint, the same in every copy. */
+// canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
+function fileOf(eyes: Eyes, of: VersionOf) {
+  const words = spelled(wordsFilled(eyes.state, of.version) ?? "");
+  const { lines, exhibits } = printedWith(eyes, of);
+  const file: C.OutgoingFile = {
+    ...{ format: "civicsmith-outgoing/1", words, language: of.version.language, lines, exhibits },
+  };
+  return { file: canonicalJson(asJson(file)), fingerprint: fingerprintOf(words) };
+}
+// canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
+// canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
+export async function approveTextRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.approveText>) {
+  // Asked before a transaction is open, since it may write.
+  state.secret();
+  for (;;) {
+    const read = asRead(state, ctx, args.text, args.seen);
+    if (!read.ok) return read;
+    const checked = await checkedNow(read.value.eyes, read.value.latest);
+    const approved = state.transact(ctx, (tx) => {
+      const now = asRead(state, ctx, args.text, args.seen);
+      if (!now.ok) return now;
+      const { eyes, latest } = now.value;
+      const { text, version } = latest;
+      const refusals = judge(eyes, latest, checked);
+      if (refusals === null) return refuse("judged_otherwise");
+      const [first] = refusals;
+      if (first !== undefined) return refuse(first.code, { facts: factsOf(first) });
+      const { file, fingerprint } = fileOf(eyes, latest);
+      const stamp = stampFor(state as unknown as C.Filings, ctx, text.project, utf8(file), args.credit);
+      if (!stamp.ok) return stamp;
+      const basis = basisNow(state, upon(eyes, latest));
+      const kept = { text: text.text, version: version.version, file, stamp: stamp.value, fingerprint, basis };
+      return accept({ ...kept, approval: keepApproval(state, tx, ctx, kept) });
+    });
+    if (!approved.ok) {
+      if (approved.code === "judged_otherwise") continue;
+      return approved as Exclude<typeof approved, { readonly code: "judged_otherwise" }>;
+    }
+    const { text: id, version, approval } = approved.value;
+    const text = await nowShown(state, ctx, id, version);
+    const seen = textSeen(state, ctx, id);
+    const held = approvalsHeld(state, id).find((one) => one.approval === approval);
+    const of = versionsHeld(state, id).find((one) => one.version === version);
+    if (seen === null || held === undefined || of === undefined)
+      throw new TypeError("filings: an approval just given is not held");
+    return accept({ text, approval: approvalShown(seen.eyes, { text: seen.text, version: of }, held) });
+  }
+}
+/** Each sentence and each blank that a refusal is about, by its words. */
+const factsOf = ({ sentences, blanks }: Refusal): readonly RefusalFact[] => [
+  ...sentences.map((value) => ({ name: "sentence", value }) as const),
+  ...blanks.map((value) => ({ name: "blank", value }) as const),
+];
+
+/** The caller's approval of a version that stands, `null` for none. */
+const mineOf = (state: State, ctx: CallContext, text: string, version: number) =>
+  approvalsHeld(state, text).find(
+    (one) => one.version === version && one.by === ctx.caller && one.state === "standing",
+  ) ?? null;
+
+export async function takeBackApprovalRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.takeBackApproval>) {
+  const done = state.transact(ctx, (tx) => {
+    const may = actOnText(state, ctx, args.text);
+    if (!may.ok) return may;
+    const { text } = may.value.text;
+    if (sentNow(state, text) !== null) return refuse("text_sent");
+    const mine = mineOf(state, ctx, text, args.version);
+    if (mine === null) return refuse("not_approved");
+    const why = wordingOf(args.reason, "reason", LONG());
+    if (!why.ok) return why;
+    keepTakenBack(state, tx, ctx, { text, approval: mine.approval, why: why.value });
+    return accept(text);
+  });
+  return done.ok ? accept({ text: await nowShown(state, ctx, done.value, args.version) }) : done;
+}
+
+/** Records a sending in the commit in which the action keeps its own entry of it, so that neither stands alone. */
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+export async function recordTextSentRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.recordTextSent>) {
+  const { document, version, sent } = args;
+  const done = state.transact(ctx, (tx) => {
+    const may = actOnText(state, ctx, args.text);
+    if (!may.ok) return may;
+    const { text, action } = may.value.text;
+    if (!versionsHeld(state, text).some((one) => one.version === version)) return refuse("text_unknown");
+    if (sentNow(state, text) !== null) return refuse("text_sent");
+    if (mineOf(state, ctx, text, version) === null) return refuse("not_approved");
+    const entry = recordSentFor(state.given.dates, tx, ctx, { ...sent, action, held: { document } });
+    if (!entry.ok) return entry;
+    keepSending(state, tx, ctx, { text, version, entry: entry.value });
+    return accept(text);
+  });
+  return done.ok ? accept({ text: await nowShown(state, ctx, done.value, version) }) : done;
+}
+
+/** How a partner's signature is held: by a document that the member sees, or by their own account. */
+function signedBy(state: State, ctx: CallContext, held: ArgsOf<typeof C.recordSignatory>["held"]) {
+  if ("account" in held) {
+    const account = wordingOf(held.account, "account", LONG());
+    return account.ok ? accept({ account: account.value }) : account;
+  }
+  const document = parseId(INFORMATION_ID, held.document);
+  if (!document.ok || !heldAndVisible(state.given.record, ctx, document.value).ok) return refuse("document_unknown");
+  return accept({ document: document.value });
+}
+// canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
+export async function recordSignatoryRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.recordSignatory>) {
+  return state.transact(ctx, (tx) => {
+    const may = actOnText(state, ctx, args.text);
+    if (!may.ok) return may;
+    const { text, eyes } = may.value;
+    const approved = approvalsHeld(state, text.text).filter((one) => one.state === "standing");
+    if (approved.length === 0) return refuse("not_approved");
+    const partner = entityOf(state.given.entities, ctx, args.of);
+    if (!partner.ok) return refuse("entity_unknown");
+    const by = partner.value.id;
+    if (eyes.action?.partners.some((one) => one.of === by || one.of === args.of) !== true)
+      return refuse("not_a_partner");
+    const fingerprint = args.fingerprint.trim().toLowerCase();
+    const same = approved.find((one) => one.fingerprint === fingerprint);
+    if (same === undefined) return refuse("fingerprint_differs");
+    const signed = signaturesHeld(state, text.text);
+    const field: RefusalFact = { name: "field", code: "signatories" };
+    if (signed.some((one) => one.of === by && one.fingerprint === fingerprint))
+      return refuse("too_many", { facts: [field] });
+    const size = signed.length + 1;
+    if (size > FILINGS_MAX.signatories)
+      return refuse("too_many", {
+        facts: [field, { name: "size", value: size }, { name: "bound", value: FILINGS_MAX.signatories }],
+      });
+    const held = signedBy(state, ctx, args.held);
+    if (!held.ok) return held;
+    const kept = { text: text.text, by, fingerprint: same.fingerprint, held: held.value };
+    const act = keepSignature(state, tx, ctx, kept);
+    const now = signaturesHeld(state, text.text).find((one) => one.act === act);
+    if (now === undefined) throw new TypeError("filings: a signature just recorded is not held");
+    return accept({ signatory: signatoryShown(eyes, now) });
+  });
+}

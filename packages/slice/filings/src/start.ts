@@ -1,14 +1,26 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerWordsCopied } from "@civicsmith/slice-action";
 import { registerPublisherWordsCopied } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
+import {
+  approveTextRun,
+  beforeApprovingRun,
+  recordSignatoryRun,
+  recordTextSentRun,
+  takeBackApprovalRun,
+} from "./approving.ts";
 import { focusReaders } from "./bundle.ts";
 import * as D from "./declare.ts";
 import { actionWordsCopied, expungeRun, publisherWordsCopied } from "./expunge.ts";
 import { textHeld } from "./held.ts";
+import { holdNoticeRun } from "./hold-notice.ts";
+import { producer } from "./items.ts";
+import { readOutgoingRun, textsRun } from "./outgoing.ts";
 import { checkOwnWordsRun } from "./own-words.ts";
+import { prepareTextRun, reviseTextRun } from "./prepare.ts";
 import { beforePreparingRun } from "./preparing.ts";
 import { askForFilingsRun, openFilingsProposalsRun, proposeForFilingsRun } from "./proposals.ts";
 import { State } from "./state.ts";
@@ -31,6 +43,7 @@ export const startFilings: typeof C.startFilings = (start) => {
     ...focusReaders(state).map((register) => ["kernel/record", register] as const),
     ["slice/action", () => registerWordsCopied(start.actions, D.PACKAGE_NAME, actionWordsCopied(state))],
     ["slice/import", () => registerPublisherWordsCopied(start.importing, D.PACKAGE_NAME, publisherWordsCopied(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -61,6 +74,16 @@ export const startFilings: typeof C.startFilings = (start) => {
     provide(D.templates, PARSE.templates, templatesRun),
     provide(D.readTemplate, PARSE.readTemplate, readTemplateRun),
     provide(D.beforePreparing, PARSE.beforePreparing, beforePreparingRun),
+    provide(D.prepareText, PARSE.prepareText, prepareTextRun),
+    provide(D.reviseText, PARSE.reviseText, reviseTextRun),
+    provide(D.readOutgoing, PARSE.readOutgoing, readOutgoingRun),
+    provide(D.texts, PARSE.texts, textsRun),
+    provide(D.beforeApproving, PARSE.beforeApproving, beforeApprovingRun),
+    provide(D.approveText, PARSE.approveText, approveTextRun),
+    provide(D.takeBackApproval, PARSE.takeBackApproval, takeBackApprovalRun),
+    provide(D.recordTextSent, PARSE.recordTextSent, recordTextSentRun),
+    provide(D.recordSignatory, PARSE.recordSignatory, recordSignatoryRun),
+    provide(D.holdNotice, PARSE.holdNotice, holdNoticeRun),
     provide(D.checkOwnWords, PARSE.checkOwnWords, checkOwnWordsRun),
     provide(D.askForFilings, PARSE.askForFilings, askForFilingsRun),
     provide(D.proposeForFilings, PARSE.proposeForFilings, proposeForFilingsRun),

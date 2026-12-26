@@ -1,81 +1,34 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the held
-// actions over it, and itself. What it is given of a package that has no code yet stands in for it (`action.ts`, `dates.ts`).
+// packages of actions over it (`family.ts`), and itself.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { Actions } from "@civicsmith/slice-action";
+import { type Transaction, transact } from "@civicsmith/kernel-store";
+import { ACTION_PACKAGE } from "@civicsmith/slice-action";
 import {
-  ACTION_KEEPING_PACKAGE,
-  ACTION_TYPES,
   type ActionId,
   type ActionSays,
   type ActionWrite,
   openAction,
-  startActionKeeping,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
 import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import {
-  at,
-  world as begin,
-  DUES,
-  id,
-  packageName,
-  START,
-  starter,
-  TIPS,
-  value,
-  type Who,
-  type World,
-} from "@civicsmith/world";
+import { at, world as begin, DUES, id, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
-import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { aboveOf, determinationsOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
-import { FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
-import type { DatesGiven } from "./dates.ts";
+import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
+import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
+import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 
-const keepingOf = starter("slice-action-keeping", (w) => {
-  const own = w.holds(ACTION_KEEPING_PACKAGE);
-  const { authority } = w;
-  return value(
-    startActionKeeping({
-      store: own.store,
-      ops: own.ops,
-      record: own.record(ACTION_TYPES),
-      determinations: determinationsOf(w),
-      successes: successesOf(w),
-      steps: stepsOf(w),
-      obligations: obligationsOf(w),
-      entities: entitiesOf(w),
-      organisations: organisationsOf(w),
-      stances: stancesOf(w),
-      joined: authority.joined,
-      owners: authority.owners,
-      activeMember: authority.activeMember,
-      counselMatter: authority.counselMatter,
-      profiles: () => w.jurisdiction(),
-      whole: w.whole,
-      clock: w.clock,
-      randomness: w.randomness,
-    }),
-  );
-});
-/** Action's handle: the reading hold of the held actions, which it is too. */
-export const actionsOf = (w: World): Actions => keepingOf(w).held as Actions;
-
-/** What a test says of the dates of actions, and of the stake a project declares in its matter. */
-export const givenOf = starter("what a test gives", (): DatesGiven & { stake: string | null } => ({
-  ...{ dates: [], stake: null },
-}));
+/** What a test says of the stake a project declares in its matter. */
+export const givenOf = starter("what a test gives", (): { stake: string | null } => ({ stake: null }));
 const TEAM = "pier-watch" as never;
 /** Public-read, by which a stamp says who the team is. Nothing is fetched or checked by it here. */
 export const publicReadOf = starter("slice-public-read", (w) => {
@@ -95,17 +48,16 @@ export const publicReadOf = starter("slice-public-read", (w) => {
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
-  const unwritten = {} as never;
   return value(
     startFilings({
       store: own.store,
       ops: own.ops,
       record: own.record(FILINGS_TYPES),
       work: own.work([FILINGS_WORK]),
-      items: unwritten,
+      items: own.items(FILINGS_ITEMS),
       actions: actionsOf(w),
-      dates: givenOf(w) as never,
-      holds: unwritten,
+      dates: datesOf(w),
+      holds: holdsOf(w),
       determinations: determinationsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
@@ -142,19 +94,15 @@ export function world(state: DurableObjectState, env: CasesEnv, given: Parameter
   const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
   filingsOf(w);
   aboveOf(w);
-  w.holds(ABOVE).store;
   return w;
 }
 
 // ---- what `slice/action` does, in a transaction of its own ----
 
-const ABOVE: PackageDeclaration<"meaning"> = {
-  ...{ name: packageName("slice-action"), scope: "meaning", tables: [], idKinds: [], dependsOn: [] },
-};
 type Answer = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly code: string };
 export function acting<R extends Answer>(w: World, ctx: CallContext, work: (tx: Transaction) => R): R {
-  const by = { producedBy: { component: ABOVE.name, version: "0.1.0" }, actor: ctx.caller };
-  return transact(w.holds(ABOVE).store, by as never, work as never) as R;
+  const by = { producedBy: { component: ACTION_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller };
+  return transact(w.holds(ACTION_PACKAGE).store, by as never, work as never) as R;
 }
 export const words = (text: string) => ({ words: text, drafted: null });
 /** Has a member start an action to an office, as far as a test says nothing else, and answers its id. */
@@ -192,3 +140,4 @@ export async function wrote(w: World, action: ActionId, write: ActionWrite, who:
   const ctx = await w.as(who);
   return acting(w, ctx, (tx) => writeAction(keepingOf(w).writing, tx, ctx, action, write));
 }
+export { actionsOf } from "./family.ts";

@@ -70,6 +70,7 @@
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",
+    "@civicsmith/slice-case-drafts": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
