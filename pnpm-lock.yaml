@@ -7721,9 +7721,6 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
-      '@civicsmith/slice-standing-acts':
-        specifier: workspace:*
-        version: link:../standing-acts
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
@@ -13957,15 +13954,9 @@ importers:
 
   tools/world-stances:
     dependencies:
-      '@civicsmith/intake-fetch':
-        specifier: workspace:*
-        version: link:../../packages/intake/fetch
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../packages/kernel/grammar
-      '@civicsmith/kernel-ops':
-        specifier: workspace:*
-        version: link:../../packages/kernel/ops
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../packages/kernel/record
@@ -13987,9 +13978,6 @@ importers:
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../../packages/slice/reevaluation
-      '@civicsmith/slice-standing-acts':
-        specifier: workspace:*
-        version: link:../../packages/slice/standing-acts
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../packages/slice/steps

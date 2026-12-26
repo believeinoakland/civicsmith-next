@@ -72,10 +72,7 @@ const findingsOf = ({ acts, state }: Stance): readonly Finding[] =>
         .slice(acts.findLastIndex(({ did }) => did === "withdrawn") + 1)
         .filter((act): act is Finding => act.did === "concluded" || act.did === "looked_again")
     : [];
-function productOf(state: State, project: Id<string>, act: string): WorkProduct | null {
-  const place = placeOf(state, project, act);
-  const stance = place?.question == null ? null : stanceOn(state, project, place.question);
-  if (stance === null) return null;
+function productIn(project: Id<string>, stance: Stance, act: string): WorkProduct | null {
   const findings = findingsOf(stance);
   const at = findings.findIndex((one) => one.act === act);
   const finding = findings[at];
@@ -92,6 +89,32 @@ function productOf(state: State, project: Id<string>, act: string): WorkProduct 
         remakes: findings[at - 1]?.act ?? null,
       };
 }
+function productOf(state: State, project: Id<string>, act: string): WorkProduct | null {
+  const question = placeOf(state, project, act)?.question ?? null;
+  const stance = question === null ? null : stanceOn(state, project, question);
+  return stance === null ? null : productIn(project, stance, act);
+}
+
+type Found = { readonly n: number; readonly at: number; readonly project: Id<string>; readonly product: WorkProduct };
+/** The findings of a project after a place, in its own order. `at` never falls from one to the next, though the clock
+ *  may have been set back between them, so that sorting several projects' by it keeps the order of each. */
+function foundIn(state: State, project: Id<string>, after: number, most: number): readonly Found[] {
+  const stances = new Map<string, Stance | null>();
+  const found: Found[] = [];
+  for (const { act, n, question } of state.rows(
+    project,
+    sql`SELECT act, n, question FROM ${ACT} WHERE project = ${project} AND n > ${after} AND did IN ('concluded', 'looked_again') ORDER BY n`,
+  )) {
+    if (found.length === most) break;
+    const on = String(question);
+    const stance = stances.has(on) ? (stances.get(on) ?? null) : stanceOn(state, project, on);
+    stances.set(on, stance);
+    const product = stance === null ? null : productIn(project, stance, String(act));
+    if (product !== null)
+      found.push({ n: Number(n), at: Math.max(Date.parse(product.since), found.at(-1)?.at ?? 0), project, product });
+  }
+  return found;
+}
 
 /** The last place given of each project, by which a page goes on. A project it has nothing of begins at its start. */
 type Given = Readonly<Record<string, number>>;
@@ -105,20 +128,11 @@ export const findingsUnderLens: typeof C.findingsUnderLens = (stances) => {
     page(after, limit) {
       const given: Given = after === null ? {} : (JSON.parse(after) as Given);
       const most = limitOf(limit, 200);
-      const found = state.given.everyProject().flatMap((project) => {
-        const products: { readonly n: number; readonly project: Id<string>; readonly product: WorkProduct }[] = [];
-        for (const { act, n } of state.rows(
-          project,
-          sql`SELECT act, n FROM ${ACT} WHERE project = ${project} AND n > ${given[project] ?? 0} AND did IN ('concluded', 'looked_again') ORDER BY n`,
-        )) {
-          const product = productOf(state, project, String(act));
-          if (product !== null) products.push({ n: Number(n), project, product });
-          if (products.length === most) break;
-        }
-        return products;
-      });
-      // Those of one project stay in the order of its own places, whatever their instants.
-      const page = found.toSorted((a, b) => a.product.since.localeCompare(b.product.since)).slice(0, most);
+      const page = state.given
+        .everyProject()
+        .flatMap((project) => foundIn(state, project, given[project] ?? 0, most))
+        .toSorted((a, b) => a.at - b.at)
+        .slice(0, most);
       const last = { ...given };
       for (const { project, n } of page) last[project] = Math.max(n, last[project] ?? 0);
       return { products: page.map(({ product }) => product), next: page.length === 0 ? null : JSON.stringify(last) };
