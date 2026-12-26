@@ -144,11 +144,12 @@ export function tallyOf(call: Call, ways: readonly Way[], scope: Scope): TextTal
     readonly [K in "part" | "none" | "held"]: Map<Extract<TextStands, { stands: K }>["why"], number>;
   };
   const better = new Map<TextRepair, number>();
-  let undetermined = 0;
+  let [undetermined, membersOnly] = [0, 0];
   let nothingReads: NothingReads | null = null;
   for (const group of inGroups(first, ROWS)) {
     call.facts.texts.ready(group);
     for (const document of group) {
+      if (call.keptIn(document) !== null) membersOnly += 1;
       const [told, text] = [call.facts.texts.of(document), call.facts.textOf(document)];
       if (told === null || text === null) {
         undetermined += 1;
@@ -178,5 +179,6 @@ export function tallyOf(call: Call, ways: readonly Way[], scope: Scope): TextTal
     undetermined,
     readBetter: byWhy(better),
     nothingReads,
+    ...(membersOnly === 0 ? {} : { membersOnly }),
   };
 }

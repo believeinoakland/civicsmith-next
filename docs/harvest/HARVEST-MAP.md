@@ -1763,6 +1763,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **896** [Digits beside an abbreviation that means a telephone are a number, however round they are](rulings/896.md). 26 December, a session, under Bob's delegation
 - **897** [The public page of a case and its review copy say how far contradictions were looked for, as the signed page does](rulings/897.md). 26 December, a session, under Bob's delegation
 - **898** [A void of a prepared case is written by whoever first tells it](rulings/898.md). 26 December, a session, under Bob's delegation
+- **899** [A document's own words may fill a letter's blank for what was done, and go once that document is removed](rulings/899.md). 26 December, Bob
+- **900** [What norms, judgments and contracts read from an expunged document goes from their bundles, in their history too](rulings/900.md). 26 December, a session, under Bob's delegation
+- **901** [The order of work follows a project's amounts and connections by their feeds](rulings/901.md). 26 December, a session, under Bob's delegation
+- **902** [The duties adopted from a contract's clauses stay too, once the team's copy of it is expunged](rulings/902.md). 26 December, Bob
+- **903** [Whom a moved day is told to is kept with the move](rulings/903.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

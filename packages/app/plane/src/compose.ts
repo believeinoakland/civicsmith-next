@@ -81,7 +81,7 @@ import {
   startSources,
   WITHDRAWAL_ITEMS,
 } from "@civicsmith/intake-sources";
-import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
+import { registerKeptTexts, registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
   type RestingReader,
@@ -608,6 +608,7 @@ import {
 } from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
+  keptTexts,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   normsFollowExpunged,
@@ -2311,6 +2312,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
+  registerKeptTexts(text, () => keptTexts(norms));
   kept(registerInterestSource(readings, interestSource(bringingIn)));
   kept(registerInterestTurns(bringingIn, interestTurns(readings)));
 

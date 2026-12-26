@@ -772,8 +772,11 @@ export const heldMovedAfter: (
 /** Takes the handle and returns the reader of which prepared cases rest on a document, for the composition root to give
  *  `registerRestingReader` of `intake/withholding`: those of other projects than the ones named that are held, or can't
  *  be told, and state it (`caseStates` of `slice/case-checks`). It judges no sight, and that package names to the
- *  member only what they see. */
+ *  member only what they see. Asked within another's transaction it writes nothing, so a case void only by how things
+ *  stand at that instant counts among them; the reader's `look`, asked before one, writes that void, and the case rests
+ *  on nothing from then on. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const preparationsResting: (preparing: Preparing) => RestingReader = preparationsRestingImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns which of the

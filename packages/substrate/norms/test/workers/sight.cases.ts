@@ -11,6 +11,7 @@ import {
   holdPortion,
   inForce,
   inForceAt,
+  keptTexts,
   type LayerHold,
   NORMS_PACKAGE,
   type Norm,
@@ -447,6 +448,23 @@ export const Cases = casesObject({
     const declared = { kind: "policy", reason: "The council passed it." };
     const cleared = await norm(w, { ...declared, held: { state: "text", text: [page(doc, 6)] } });
     const stated = page(other, 8);
+    // Of a text kept inside the team, the place in the document that goes and the one that stays: read after, as before.
+    const third = captured(w);
+    await norm(w, {
+      ...{ kind: "standard", citation: "Harbour code 9", detail: { access: "reading_room" } },
+      held: { state: "text", text: [page(doc, 4), page(third, 4)] },
+    });
+    const keptOn = (document: Id<string>) =>
+      [4, 5].map(
+        (at) => keptTexts(w.norms)?.(document as never)?.(page(document as never, at).extent as never) ?? null,
+      );
+    assert.deepEqual(
+      [keptOn(doc as never), keptOn(third as never)],
+      [
+        [true, false],
+        [true, false],
+      ],
+    );
     const n = await norm(w, {
       ...{ ...declared, citation: "Harbour notice 9", held: { state: "text", text: [stated] } },
       detail: {
@@ -466,5 +484,12 @@ export const Cases = casesObject({
     const kept = JSON.stringify(tables.map((name) => [...s.storage.sql.exec(`SELECT * FROM "${name}"`)]));
     for (const text of ["page 7", "page 9", "volume 88"]) assert.ok(!kept.includes(text), text);
     assert.deepEqual((await readOf(w, n.id)).norm.detail, { cited: [{ volume: "volume 12", by: null }] });
+    assert.deepEqual(
+      [keptOn(doc as never), keptOn(third as never)],
+      [
+        [true, true],
+        [true, false],
+      ],
+    );
   },
 });
