@@ -1,11 +1,11 @@
 // The quotes in a sentence: which stretches of it are a document's own words, and whether a quote that is given by itself
 // says what its document says there, with nothing left out about it that turns it.
 
-import { mayLeaveOut, turnsIt } from "./borne.ts";
+import { borne, type How, mayLeaveOut, turnsIt } from "./borne.ts";
 import { blank, type Formed, formed, plainly, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
 import { parsed } from "./parsed.ts";
-import type { Source } from "./sources.ts";
+import { type Source, Sources } from "./sources.ts";
 import { placeIn, standsIn } from "./standing.ts";
 
 export type Quoting = {
@@ -152,6 +152,7 @@ export function takenOutright(quotes: readonly string[], sources: readonly Sourc
   });
 }
 
+const AS_SAID: How = { beside: new Set(), cause: null, rule: false, names: false, asAsked: false };
 /** Whether a sentence says these words of it outright: it isn't supposed; nothing beside them denies them, puts them
  *  under a condition or in somebody's mouth; and, where they say something, it is of whom they name. */
 function isOutright(parts: readonly string[], source: Source, lists: WordLists, isApart: boolean): boolean {
@@ -178,6 +179,13 @@ function isOutright(parts: readonly string[], source: Source, lists: WordLists, 
     if (far.some((turn) => turn === "if" || turn === "said" || turn === "asks" || turn === "false")) return false;
     const [ahead, behind] = [wordsOf(near).at(-1)?.word ?? "", wordsOf(next)[0]?.word ?? ""];
     if (grammar.alternatives.has(ahead) || grammar.alternatives.has(behind)) return false;
+    // One that says something is held to what a sentence with its words is, so that nothing is left out that may take it
+    // back; but one that ends on its verb, with more to follow, shows by itself that it breaks off.
+    const isCut = grammar.isFinite(said.at(-1) ?? "") && /^ [\p{L}\p{N}$]/u.test(after) && !grammar.joints.has(behind);
+    if ((says || isDone) && !isCut) {
+      const told = text.slice(isDone ? 0 : from, to);
+      if (!borne(told, [new Sources([{ ...source, inside: null }])], lists, AS_SAID)) return false;
+    }
     // "Took the money" names nobody, and so no wrong one.
     if (isDone && !isApart) return true;
     return !says || beginsThere(near, lists);

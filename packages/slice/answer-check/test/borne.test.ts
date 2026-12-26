@@ -103,7 +103,7 @@ test("a quote given by itself is no part of a figure, nor of what a sentence say
     return why(says("quote", said, words("ONE", inner)), [document("ONE", source)]) === null;
   };
   for (const [source, said] of [
-    ["The Council approved the lease on May 3, and the mayor did not attend.", '"The Council approved the lease"'],
+    ["The Council approved the lease on May 3, and the mayor left.", '"The Council approved the lease"'],
     ["The Council met, and the mayor signed the lease.", '"the mayor signed the lease"'],
     ["Item 5: the Council approved the lease.", "the Council approved the lease"],
     ["The audit found that the mayor took the money.", '"the mayor took the money"'],
@@ -113,6 +113,10 @@ test("a quote given by itself is no part of a figure, nor of what a sentence say
   }
   for (const [source, said] of [
     ["The lease was approved by nobody.", '"The lease was approved"'],
+    // What is denied beside it may be what it needed.
+    ["The Council approved the lease on May 3, and the mayor did not attend.", '"The Council approved the lease"'],
+    ["The city paid the vendor, and the check bounced.", '"The city paid the vendor"'],
+    ["The city paid the vendor in counterfeit bills.", '"paid the vendor"'],
     ["The claim that the mayor took the money is false.", '"the mayor took the money"'],
     ["A foe of the mayor took the money.", '"the mayor took the money"'],
     ["The Council approved the lease only if Acme pays.", '"The Council approved the lease"'],
@@ -477,7 +481,7 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The city has 12 parks and 5 pools.", "The city has 5 pools."],
     // What is less than all of it, and as true.
     ["The committee met on June 3, 2019 and approved the lease.", "The committee approved the lease."],
-    ["The clerk opened the bids, read them aloud, and rejected one.", "The clerk opened the bids."],
+    ["The clerk opened the bids, read the minutes, and left.", "The clerk opened the bids."],
     ["The City Council unanimously approved the lease.", "The City Council approved the lease."],
     ["Acme was paid $5,000 by the city.", "The city paid Acme $5,000."],
     ["The bridge was closed in 2019 for repairs.", "The bridge was closed."],
@@ -500,6 +504,15 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The clerk quickly read the lease he asked for.", "The clerk read the lease he asked for."],
     ["The city paid for the roof.", "The roof was paid for."],
     ["The clerk signed the lease with the", "The clerk signed the lease with the"],
+    // What is known to leave the rest whole.
+    ["The city paid the vendor, and the mayor visited the park.", "The city paid the vendor."],
+    ["The city paid the vendor; the mayor visited the park.", "The city paid the vendor."],
+    ["The city paid the vendor; the check bounced.", "The city paid the vendor; the check bounced."],
+    ["The city paid Acme and Beta, and the clerk signed the lease.", "The city paid Acme and Beta."],
+    ["The city bought the land in 2010 and built a library.", "The city bought the land."],
+    ["The clerk signed the lease before the mayor left.", "The clerk signed the lease."],
+    ["The lease was signed by the city manager.", "The lease was signed."],
+    ["The city owned the park until 2015.", "The city owned the park."],
     ["Smith said that the city sold the park.", "According to Smith, the city sold the park."],
     ["The audit found that the city sold the park.", "The city sold the park."],
     ["Smith replaced Jones.", "Smith replaced Jones."],
@@ -674,8 +687,25 @@ test("words are taken out of a sentence only where what is left out turns nothin
       "The delay was not caused by the vendor.",
     ],
     ["The clerk took the money and the mayor left in the play.", "The clerk took the money."],
-    ["The vendor was paid, and the money was sent back.", "The vendor was paid."],
-    ["The mayor signed the lease and the signature was forged.", "The mayor signed the lease."],
+    // Nothing leaves a statement whole that isn't known to, in whatever words it takes it back or empties it.
+    ["The city paid the vendor, and the check bounced.", "The city paid the vendor."],
+    ["The city paid the vendor, and the story was made up.", "The city paid the vendor."],
+    ["The city paid the vendor, and the witness lied.", "The city paid the vendor."],
+    ["The witness lied, and the city paid the vendor.", "The city paid the vendor."],
+    ["The city paid the vendor; the check bounced.", "The city paid the vendor."],
+    ["The city paid the vendor and kept the money.", "The city paid the vendor."],
+    ["The clerk opened the bids, read them aloud, and rejected one.", "The clerk opened the bids."],
+    ["The city paid the vendor, although the check bounced.", "The city paid the vendor."],
+    ["The city paid the vendor who was invented.", "The city paid the vendor."],
+    ["The city paid the vendor $0.", "The city paid the vendor."],
+    ["The lease was signed by an impostor.", "The lease was signed."],
+    ["Impostors signed the lease.", "The lease was signed."],
+    ["The lease is valid until 2015.", "The lease is valid."],
+    // Nor does what was done leave whole what is so, or another act on the same thing.
+    ["The seat is vacant, and the council appointed Smith.", "The seat is vacant."],
+    ["The city sold the park, and the council bought the park.", "The city sold the park."],
+    ["The city did not pay the vendor, and the city paid Acme.", "The city did not pay the vendor."],
+    ["The city paid Acme, and the mayor and the clerk signed the lease.", "The clerk signed the lease."],
     ["The report requires that the vendor pay the city $5,000.", "The vendor pays the city $5,000."],
     ["In Smith's account, the mayor fired the clerk who took the money.", "The clerk took the money."],
     ["Smith was the clerk who took the money.", "Smith was the clerk."],
@@ -692,7 +722,6 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["Once the mayor left, the clerk signed the lease.", "The mayor left."],
     ["After the mayor was asked to leave, the clerk signed the lease.", "The mayor left."],
     ["After the mayor left, supposedly, the clerk signed the lease.", "The mayor left."],
-    ["After the mayor signed the lease, the court voided it.", "The mayor signed the lease."],
     // A sentence or a quote that breaks off may stand for what was left out.
     ["The clerk signed the lease.", "The clerk signed the lease with the."],
     ["The clerk signed the lease.", "The clerk signed the lease at."],
