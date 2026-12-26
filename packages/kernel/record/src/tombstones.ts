@@ -1,9 +1,9 @@
 // The tombstones that expungings left in a bundle's history, read back.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type TableDeclaration, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
-import type { ExpungedEntry, VersionCut, VersionKey } from "../contract.ts";
+import type { ExpungedEntry, VersionCut, VersionKey, VersionReplaced } from "../contract.ts";
 import { query, type Reach } from "./rows.ts";
-import { FEED, TEXTS, VERSIONS } from "./tables.ts";
+import { FEED, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
 
 const TOMBSTONES_PAGE = 1000;
 
@@ -11,6 +11,15 @@ const TOMBSTONES_PAGE = 1000;
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const expungedOf = (reach: Reach, bundle: Id<string>): readonly ExpungedEntry[] =>
   Object.freeze(tombstonesOf(reach, VERSIONS, { bundle }).map(entryOf));
+
+/** The versions that went as another file took the original's place, in the order they were written. */
+export const replacedOf = (reach: Reach, bundle: Id<string>): readonly VersionReplaced[] =>
+  Object.freeze(
+    query(
+      reach,
+      sql`SELECT version, day FROM ${REPLACED} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY write_order`,
+    ).map((row) => Object.freeze({ version: String(row.version) as VersionKey, on: String(row.day) })),
+  );
 
 /** What expunged the whole of a bundle's history, looked for in each place given in turn; `null` where nothing did. No
  *  purge takes the tombstone that tells it. */

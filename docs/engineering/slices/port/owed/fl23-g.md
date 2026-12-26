@@ -7,7 +7,11 @@
 
 ## Owed by others
 
-- `kernel/provenance`: the register still names a document as a home of the bytes that gave way, so the audit would find them absent, once somebody runs it, and says so as an error. Its item for a redacted copy names "the member whose act it was"; the receipt of such a copy names `intake/capture`, so that no reader learns by whose act the other document went. A flaw notice says both (`nzqt6b68z`).
+- Nothing calls `removePassage` before `slice/filings` does. Each of these is to be mended before that.
+- `kernel/provenance`: the register still names a document as a home of the bytes that gave way, so the audit would find them absent, once somebody runs it, and says so as an error; `removalHolders` and `removedElsewhere` name it too, and `intake/withholding` leaves it out of what it tells. Its item for a redacted copy names "the member whose act it was"; the receipt of such a copy names `intake/capture`, so that no reader learns by whose act the other document went. A flaw notice says both (`nzqt6b68z`).
+- `intake/review` `forgetReviewed`: of a page or an archive it removes what members put on the document with what was made of the file: a set-aside, a declaration, a signed account. It must be able to take the file's part alone (`nd40xjwgh`).
+- `intake/gathering` `forgetGathered`: of a page or an archive, the request that brought it names no document from then on. The same (`npcgem4bx`).
+- `slice/sweeps`: under "Must act".
 - `kernel/passages` `whenExpunged`: a package in another scope removes what it read out of a document only once that is expunged. What it read out of a letter's own text before the passage went stays with it. A flaw notice says so (`nyvvgkc2t`).
 - `intake/captured-files`: the row of a finished upload keeps the last bytes of the file, up to 63, in the state of its digest until that row is cleared, days after the file went. So it is with every document expunged. A flaw notice says so (`nrpkym3q3`).
 
@@ -17,16 +21,24 @@
 - `intake/withholding`: the caller gives the words of the document, since no package beneath reads a file's text. It gives them whole each time, with the place of each passage that went, and the copy is made anew.
 - `intake/withholding`: the day in the note is the day on which the passage went from this document, by UTC. *Tradeoff:* where a hold kept it, that is a later day than the other document's own.
 - `intake/withholding`: all that was read or made of the old file goes with it, what members quoted from it and what a question or a sweep was told of it included, since none of it can be told from the passage here. *Tradeoff:* a quotation of another sentence of the letter goes too, and is made again from the copy. What cites the document is flagged.
-- `intake/withholding`: the two passages that one call names go together or not at all. One that a hold keeps is given as its words, and then the other goes.
+- `intake/withholding`: the two passages that one call names go together or not at all. One that a hold keeps is given as its words, and then the other goes. A row has one tombstone, so of several acts it states the one that came first; every act stands with its passage in `PASSAGE`.
+- `intake/withholding`: `slice/operations`, `slice/watches` and `slice/standing` keep of a document its id, codes, places and what members said, by their contracts, so they aren't asked when a passage goes (`WithholdingStart.namesAlone`): a watch isn't stopped, an address isn't closed, and a flag stays. *Tradeoff:* a place that a standing question told of in the old text leads nowhere.
+- `intake/withholding`: what may hold the passage yet is followed at any depth, so a file cut from an archive is named though it holds none of it.
+- `kernel/record`: the history of a document whose file gave way tells which versions went and the day; the ground and the member stay in the tombstones, since they are another document's (`3d7khy`).
 - `intake/capture`: the bytes that were sent, brought in again by somebody who sees the letter, are answered as that document's and not kept, so that nothing brings the passage back and the team learns that the copy shown to it is the letter that was sent. *Tradeoff:* they can't be filed beside the letter as a document of their own.
-- `app/plane`: it takes the note's words from `edge/words`, on which it depends from now on. They are English, as all of the program's words are where no page translates them.
+- `intake/withholding`: the copy's own sentences stand in the package, in English. They are the text of a file that never changes, as the fixed words of a published case are (`19f91f`), and are bound to no code.
+
+## Asked
+
+- `xr88q9`: may the team keep the letter as it was sent, when somebody brings it in again (`qqwqxsgwr`)? Built meanwhile: no, as under "Decided".
 
 ## Must act
 
 - `intake/withholding` `removePassage` -> `slice/filings`: from its consumer `filings-expunged`, for each version sent of which a passage goes, call `removePassage(withholding, ctx, { document, words })` with the document of the entry of the sending. `words` is all the text of that document as `intake/text` has it, cut where each passage of an emptied blank stood, with `{ of: <the document expunged> }` in its place; every blank emptied before is named again. A copy's own head and notes are left out of `words`, since they are written anew. Where the document's text isn't read, or doesn't hold the words approved, give the letter's own words, as left. Ask before the words of the blank are emptied, or find the place by the digest of the approved words. On `hold_in_place`, `hold_unknown`, `files_unavailable` keep the mark and ask again a day later; `removed: "before"` is done. It waits, so it can't run within the consumer's `remove`. Letters emptied already are followed once by their rows of `emptied`. `asApproved` is `undetermined` of a letter whose document gave way.
 - `intake/withholding` `asItCame` -> `slice/action`: the entry of a sending goes on naming the same document. Say on it, by `asItCame`, that a passage was removed from what was sent, each day, and the digest of what was sent (`n4fh9ga3g`).
-- `intake/withholding` `DocumentForgetter` -> none: it is asked too of a document that stays, and by their contracts each of the packages that register one keeps nothing by which the document would be refused when its copy arrives.
+- `intake/withholding` `DocumentForgetter` -> `slice/sweeps`: the forgetter is told by a sixth argument, `goes`, whether the document goes or its file alone. At `"file"` take out only the words of the document by which a passed-over link says how settled its data is (`LinkPassed`), and go on naming the document in the runs that found it.
+- `intake/withholding` `WithholdingStart` -> none: `namesAlone` may be left out.
 - `intake/withholding` `expungedUnderHold` -> none: `slice/litigation-holds` tells of each row it reads, and one more kind of act now writes one.
 - `intake/withholding` * -> none: new items, or comments.
-- `intake/capture` * -> none: `replaceFile` and `cameAs` are for `intake/withholding` alone.
-- `kernel/record` * -> none: `replaceOriginal` is for `intake/capture`.
+- `intake/capture` * -> none: `replaceFile`, `cameAs` and `capturesOf` are for `intake/withholding` alone.
+- `kernel/record` * -> none: `replaceOriginal` is for `intake/capture`, and `bundleHistory` answers one field more, `replaced`.

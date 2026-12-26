@@ -44,12 +44,13 @@ export const REMOVED = table(
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN passage INTEGER NOT NULL DEFAULT 0`],
 );
 /** One row for each document expunged of which a passage was taken out of one that stays: when, by whose act and on
- *  what ground. The day alone is ever told, so that nobody learns from the document that stays which other it was. */
+ *  what ground; and the files that the document held then as an archive, by their documents (`within`, a list). The day
+ *  alone is ever told, so that nobody learns from the document that stays which other it was. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const PASSAGE = table(
   "passage",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source))`,
   ],
   { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
 );

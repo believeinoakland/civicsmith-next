@@ -1,29 +1,35 @@
 // A passage of an expunged document taken out of another document, which stays under its own id: its file gives way to a
 // text of its words with a note where each passage stood.
-import { armCapture, cameAs, type InformationId, replaceFile } from "@civicsmith/intake-capture";
-import { keptFiles, namingOf } from "@civicsmith/intake-captured-files";
-import { forgetGathered } from "@civicsmith/intake-gathering";
+import { armCapture, cameAs, capturesOf, type InformationId, replaceFile } from "@civicsmith/intake-capture";
+import { keptFiles } from "@civicsmith/intake-captured-files";
+import { filesInArchive, forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeExpunging } from "@civicsmith/kernel-record";
 import { askHold, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { copiesOf, filesOf } from "./made-from.ts";
+import { filesOf, mayHold } from "./made-from.ts";
 import { evidenceOf, notMismatched, seenOf } from "./redacting.ts";
-import { holderGone } from "./remains.ts";
-import { forgetAbove, forgetRedacting, holdRefused, keepRemoval } from "./removing.ts";
-import { factsOf, isSeen, runIn, State } from "./state.ts";
+import { fileLetGo } from "./remains.ts";
+import { forgetAbove, forgetWaiting, holdRefused, keepRemoval } from "./removing.ts";
+import { isSeen, runIn, State } from "./state.ts";
 import { PASSAGE } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 
-/** What a copy says of itself. */
-function wordsOf(state: State): C.PassageWords {
-  if (state.passageWords === null) throw new TypeError("withholding: a copy without a passage has no words yet");
-  return state.passageWords;
-}
+// What a copy says of itself. These sentences are the text of a file that is kept under its digest and never changes, as
+// the fixed words of a published case are, and are bound to no code; so they stand here, in English, and not with the
+// words of the screens. None says which document the passage was of or what it said.
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const headOf = (document: string, came: Sha256Hex): string =>
+  `This is Civicsmith's own copy of document ${document}. A passage was removed from it for good, so this is not the file as it was sent or received: that file is no longer held, and these are its words without the passage. The fingerprint (SHA-256) of the file as it was: ${came}`;
+const goneOn = (day: string): string => `[A passage was removed here on ${day}.]`;
+/** Why, as the copy's receipt states it. */
+const REMOVED_WHY = "A passage was removed for good";
+
 const dayOf = (at: Instant): string => at.slice(0, 10);
 /** When each passage was taken out of a document, by the document it was of. */
 const goneFrom = (state: State, document: string): ReadonlyMap<string, Instant> =>
@@ -36,22 +42,16 @@ const goneFrom = (state: State, document: string): ReadonlyMap<string, Instant> 
 /** The copy: what it is and the digest of the file that came, then the words, with a note and the day where each passage
  *  stood. It names the document that it is of, so that no two documents ever give way to the same bytes. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-function copyText(
-  state: State,
-  { document, words }: C.PassageGoing,
-  came: Sha256Hex,
-  days: ReadonlyMap<string, string>,
-): Uint8Array {
-  const { head, gone } = wordsOf(state);
-  const body = words.map((part) => (typeof part === "string" ? part : gone({ on: days.get(part.of) ?? "" }))).join("");
-  return new TextEncoder().encode(`${head({ document, came })}\n\n${body}`);
+function copyText({ document, words }: C.PassageGoing, came: Sha256Hex, days: ReadonlyMap<string, string>): Uint8Array {
+  const body = words.map((part) => (typeof part === "string" ? part : goneOn(days.get(part.of) ?? ""))).join("");
+  return new TextEncoder().encode(`${headOf(document, came)}\n\n${body}`);
 }
 async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
   yield bytes;
 }
 
-/** Everything that tells what the document's file held goes from every package, but how it came and who did what with
- *  it. A page and an archive are of parts that hold their words too, and what is worked out of a page shows them. */
+/** Everything that tells what the document's file held goes from every package. A page and an archive are of parts that
+ *  hold their words too, and what is worked out of a page shows them. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function forgetFile(
   state: State,
@@ -62,14 +62,15 @@ function forgetFile(
   hold: HoldAnswer,
 ): void {
   const { fileHold, gathering, reviewing } = state.given;
-  forgetAbove(state, tx, document, act, hold);
-  const format = keptFiles(fileHold).known(capture)?.format ?? null;
-  if (format === "html" || format === "zip") {
+  forgetAbove(state, tx, document, act, hold, "file");
+  // An archive is known by its files, since most kinds of one have no format of their own.
+  const isArchive = filesInArchive(gathering, document, null, 1).ok;
+  if (isArchive || keptFiles(fileHold).known(capture)?.format === "html") {
     forgetGathered(gathering, tx, document, act.ground, act.by, hold);
     forgetReviewed(reviewing, tx, document, act.ground, act.by, hold);
   }
-  forgetRedacting(state, tx, document, act, hold);
-  holderGone(tx, document);
+  forgetWaiting(state, tx, document, act, hold);
+  fileLetGo(state, tx, document);
 }
 type Act = Pick<NonNullable<ReturnType<typeof wholeExpunging>>, "ground" | "by">;
 
@@ -84,25 +85,27 @@ function judge(state: State, ctx: CallContext, { document, words }: C.PassageGoi
   if (named.size === 0) throw new TypeError("withholding: no passage is named that goes");
   if ([...gone.keys()].some((source) => !named.has(source as Id<string>)))
     throw new TypeError("withholding: the words given leave out a passage that is gone already");
-  const going: (Act & { readonly source: Id<string> })[] = [];
+  const going: (Act & { readonly source: Id<string>; readonly since: Instant })[] = [];
   for (const source of named) {
     if (gone.has(source)) continue;
     const act = wholeExpunging(state.given.record, source);
     if (act === null) return refuse("not_expunged");
-    going.push({ source, ground: act.ground, by: act.by });
+    going.push({ source, ground: act.ground, by: act.by, since: act.at });
   }
+  // A row that goes has one tombstone, and the act that came first is the one that it states.
+  going.sort((one, other) => (one.since < other.since ? -1 : one.since > other.since ? 1 : 0));
   return accept({ capture: seen.capture, gone, going });
 }
 const heldBack = (going: readonly Act[], hold: HoldAnswer) =>
   going.map(({ ground }) => holdRefused(ground, hold)).find((code) => code !== null) ?? null;
 
-/** What else may hold the passage still: a document of the same bytes or one that holds them, and what was cut or made
- *  from the document. */
-function elsewhereOf(state: State, document: InformationId, capture: Sha256Hex): readonly InformationId[] {
-  const same = namingOf(state.given.fileHold, capture).map((one) => one.document);
-  const all = [...new Set([...same, ...filesOf(state, document), ...copiesOf(state, document)])];
-  const held = factsOf(state, all);
-  return all.filter((one, at) => one !== document && held[at] !== null) as InformationId[];
+/** What else may hold a passage that went from a document, by every file it held but a copy that stands there now. */
+function elsewhereOf(state: State, document: InformationId): readonly InformationId[] {
+  const files = capturesOf(state.given.captureHold, document).slice(0, -1);
+  const within = state
+    .rows(sql`SELECT within FROM ${PASSAGE} WHERE document = ${document}`)
+    .flatMap((row): readonly Id<string>[] => JSON.parse(String(row.within)));
+  return mayHold(state, document, files, within);
 }
 
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -120,13 +123,13 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
     if (!first.ok) return first;
     const { capture, gone, going } = first.value;
     const came = cameAs(captureHold, document)?.capture ?? capture;
-    if (going.length === 0) return accept({ removed: "before", came, elsewhere: elsewhereOf(state, document, came) });
+    if (going.length === 0) return accept({ removed: "before", came, elsewhere: elsewhereOf(state, document) });
     // Asked before a copy is kept, since one that a hold stops is asked for again every day.
     const stopped = await askHold(store, over, (hold) => heldBack(going, hold));
     if (stopped !== null) return refuse(stopped);
     const at = state.instant();
     const days = new Map([...gone, ...going.map(({ source }) => [source, at] as const)]);
-    const text = copyText(state, given, came, new Map([...days].map(([source, when]) => [source, dayOf(when)])));
+    const text = copyText(given, came, new Map([...days].map(([source, when]) => [source, dayOf(when)])));
     const kept = await keptFiles(fileHold).keep(once(text), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
 
@@ -139,22 +142,22 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
         const held = heldBack(going, hold);
         if (held !== null) return refuse(held);
         const [act] = going as [(typeof going)[number]];
-        const elsewhere = elsewhereOf(state, document, capture);
+        const within = JSON.stringify(filesOf(state, document));
         // Read by the file that goes, whose receipt says it.
         const evidence = evidenceOf(state, ctx, document, capture);
         forgetFile(state, tx, document, capture, act, hold);
         replaceFile(captureHold, tx, ctx, document, {
           ...{ follows: act.source, file: kept.value, evidence, answer: hold },
-          removed: { class: "other", reason: wordsOf(state).removed },
+          removed: { class: "other", reason: REMOVED_WHY },
         });
         for (const { source, ground, by } of going) {
           runIn(
             tx,
-            sql`INSERT INTO ${PASSAGE} (document, source, at, ground, by_actor) VALUES (${document}, ${source}, ${at}, ${JSON.stringify(ground)}, ${by})`,
+            sql`INSERT INTO ${PASSAGE} (document, source, at, ground, by_actor, within) VALUES (${document}, ${source}, ${at}, ${JSON.stringify(ground)}, ${by}, ${within})`,
           );
           if (hold.stands !== false) keepRemoval(tx, document, { ground, by }, hold, at, true);
         }
-        return accept({ removed: "now" as const, came, elsewhere });
+        return accept({ removed: "now" as const, came, elsewhere: elsewhereOf(state, document) });
       }),
     );
     if (!done.ok && done.code === "moved") continue;

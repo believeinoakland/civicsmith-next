@@ -70,13 +70,6 @@ export const registerPublishedReader: typeof C.registerPublishedReader = (withho
   return accept(true);
 };
 
-export const registerPassageWords: typeof C.registerPassageWords = (withholding, words) => {
-  const state = State.of(withholding);
-  if (state.passageWords !== null) return refuse("passage_words_registered");
-  state.passageWords = words;
-  return accept(true);
-};
-
 export const registerDocumentForgetter: typeof C.registerDocumentForgetter = (withholding, owner, forget) => {
   const state = State.of(withholding);
   if (!state.given.forgetters.includes(owner)) return refuse("document_forgetter_unexpected");

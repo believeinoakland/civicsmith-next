@@ -8,7 +8,8 @@ import { factsOf, runIn, type State } from "./state.ts";
 import { HELD, HELD_CONFIDED, REDACTION, REMAINS, REMOVED } from "./tables.ts";
 
 /** Keeps what holds a removed document's bytes, once the document itself is gone: by the numbers provenance gave for
- *  those that are homes of them, and by name for the rest; and beside that whom the document was limited to, where
+ *  those that are homes of them, and by name for the rest, and for the homes too where a document is registered as one
+ *  whose file gave way; and beside that whom the document was limited to, where
  *  anything holds them at all. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function keepBeside(
@@ -26,9 +27,14 @@ export function keepBeside(
   const { document, capture, limitedTo } = removed;
   const named = namingOf(state.given.fileHold, capture);
   const { numbers } = removed;
-  const homes = new Set<string>(numbers.flatMap((number) => removalHolders(state.given.provenance, number)));
+  // The register goes on naming a document as a home of bytes that gave way in it to others.
+  const registered = numbers.flatMap((number) => removalHolders(state.given.provenance, number));
+  const naming = new Set(named.filter(({ as }) => as === "document").map((one) => one.document));
+  const homes = new Set<string>(registered.filter((home) => naming.has(home)));
   const table = removed.ground.ground === "confidential" ? HELD_CONFIDED : HELD;
-  for (const number of numbers) runIn(tx, sql`INSERT INTO ${table} (removal, number) VALUES (${removal}, ${number})`);
+  if (homes.size === new Set(registered).size)
+    for (const number of numbers) runIn(tx, sql`INSERT INTO ${table} (removal, number) VALUES (${removal}, ${number})`);
+  else for (const home of homes) runIn(tx, sql`INSERT INTO ${table} (removal, document) VALUES (${removal}, ${home})`);
   const others = named.filter((one) => !homes.has(one.document));
   for (const holder of new Set(others.filter(({ as }) => as !== "waiting_copy").map((one) => one.document)))
     runIn(tx, sql`INSERT INTO ${table} (removal, document) VALUES (${removal}, ${holder})`);
@@ -98,6 +104,20 @@ export function clearIfDone(state: State, tx: Transaction, removal: number): boo
 export const holderGone = (tx: Transaction, document: string): void => {
   for (const table of [HELD, HELD_CONFIDED]) runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
 };
+
+/** Drops a document whose file gave way from those that hold a removed one's bytes. The register names it as their home
+ *  still, so the homes left are kept by their documents from then on. */
+export function fileLetGo(state: State, tx: Transaction, document: string): void {
+  for (const table of [HELD, HELD_CONFIDED])
+    for (const { removal, number } of state.rows(sql`SELECT removal, number FROM ${table} WHERE number IS NOT NULL`)) {
+      const homes = removalHolders(state.given.provenance, Number(number) as RemovalNumber);
+      if (!homes.some((home) => home === document)) continue;
+      runIn(tx, sql`DELETE FROM ${table} WHERE removal = ${removal ?? null} AND number = ${number ?? null}`);
+      for (const home of homes)
+        runIn(tx, sql`INSERT INTO ${table} (removal, document) VALUES (${removal ?? null}, ${home})`);
+    }
+  holderGone(tx, document);
+}
 
 /** A waiting copy that holds the bytes of a removed document was filed: it is told of from now on by the document it
  *  became, and no more by its original. */

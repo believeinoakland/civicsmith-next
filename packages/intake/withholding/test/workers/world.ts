@@ -102,13 +102,7 @@ import {
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { holding, takeCopy } from "@civicsmith/workers-test/copies";
-import {
-  type Redactor,
-  registerPassageWords,
-  startWithholding,
-  WITHHOLDING_ITEMS,
-  WITHHOLDING_PACKAGE,
-} from "../../contract.ts";
+import { type Redactor, startWithholding, WITHHOLDING_ITEMS, WITHHOLDING_PACKAGE } from "../../contract.ts";
 import { granted } from "./timestamps.ts";
 
 export * from "@civicsmith/clock";
@@ -166,6 +160,7 @@ type Page = {
  *  the maker of redacted copies. */
 type Above = {
   readonly forgetters?: readonly PackageName[];
+  readonly namesAlone?: readonly PackageName[];
   readonly resting?: readonly PackageName[];
   readonly redactor?: Redactor | null;
   /** The object whose files the store reads, for a team's copy put back into it. */
@@ -423,14 +418,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       demandKnown: (kind) => kind === "records_statute",
       redactor: above.redactor ?? null,
       forgetters: above.forgetters ?? [],
+      namesAlone: above.namesAlone ?? [],
       resting: above.resting ?? [],
-    }),
-  );
-  value(
-    registerPassageWords(withholding, {
-      head: ({ document, came }) => `head ${document} ${came}`,
-      gone: ({ on }) => `[gone ${on}]`,
-      removed: "why a passage went",
     }),
   );
   await startScheduler(scheduler);

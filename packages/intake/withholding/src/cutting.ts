@@ -7,9 +7,9 @@ import {
   type Arrived,
   addressServings,
   arrivalsOf,
+  capturesOf,
   cutArrivals,
   documentFacts,
-  documentsSeen,
 } from "@civicsmith/intake-capture";
 import { cutGathered } from "@civicsmith/intake-gathering";
 import { cutReviewed } from "@civicsmith/intake-review";
@@ -33,7 +33,8 @@ function addressOf(state: State, ctx: CallContext, document: Id<string>, arrival
   const servings = addressServings(captureHold, { document });
   const stated = servings.find((one) => one.by === "stated" && one.at === arrival.at);
   if (stated !== undefined) return stated.address;
-  const capture = documentsSeen(captureHold, ctx, [document])[0]?.capture ?? null;
+  // The receipts of a document's arrivals are of the file it came as, though that gave way since.
+  const [capture = null] = capturesOf(captureHold, document);
   if (capture === null || !["fetched", "own_browser", "with_page"].includes(arrival.came)) return null;
   const receipt = receiptsOf(provenance, ctx, capture)
     .filter((one) => one.document === document && one.at <= arrival.at)

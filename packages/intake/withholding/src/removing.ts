@@ -64,7 +64,7 @@ export function remove(
   const isAsked = capture !== null && ground.ground !== "confidential";
 
   const places = isAsked && state.published !== null ? state.published(capture) : [];
-  forgetAbove(state, tx, document, { ground, by }, hold);
+  forgetAbove(state, tx, document, { ground, by }, hold, "document");
   forgetGathered(given.gathering, tx, document, ground, by, hold);
   forgetReviewed(given.reviewing, tx, document, ground, by, hold);
   forgetDocument(given.attesting, tx, document);
@@ -94,18 +94,21 @@ export function remove(
   };
 }
 type Act = { readonly ground: ExpungeGround; readonly by: CallContext["caller"] };
-/** Has every package above remove what it holds of a document's file. */
+/** Has every package above remove what it holds of a document that goes, or of the file of one that stays, of which
+ *  those that keep the document's name alone hold nothing. */
 export function forgetAbove(
   state: State,
   tx: Transaction,
   document: Id<string>,
   { ground, by }: Act,
   hold: HoldAnswer,
+  goes: Parameters<C.DocumentForgetter>[5],
 ): void {
-  for (const owner of state.given.forgetters) {
+  const { forgetters, namesAlone = [] } = state.given;
+  for (const owner of forgetters) {
     const forget = state.forgetters.get(owner);
     if (forget === undefined) throw new TypeError(`withholding: ${owner} has not said how it forgets a document`);
-    forget(tx, document, ground, by, hold);
+    if (goes === "document" || !namesAlone.includes(owner)) forget(tx, document, ground, by, hold, goes);
   }
 }
 /** Keeps a removal, of a document or of a passage out of one that stays, and answers its number. */
@@ -148,29 +151,36 @@ function forgetOwn(
   by: CallContext["caller"],
   hold: HoldAnswer,
 ): void {
-  forgetRedacting(state, tx, document, { ground, by }, hold);
+  letFilesGo(state.given.fileHold, tx, { document, as: "waiting_copy", copy: null }, null);
+  for (const table of [REDACTION, CANDIDATE, COPY_REFUSED]) removeFrom(tx, table, { document }, { ground, by }, hold);
   runIn(
     tx,
     sql`UPDATE ${REDACTION} SET state = 'gone', copy = NULL, bytes = NULL, media_type = NULL, told = NULL WHERE redaction IN (SELECT redaction FROM ${APPROVAL} WHERE document = ${document})`,
   );
-  for (const table of [APPROVAL, PASSAGE]) removeFrom(tx, table, document, { ground, by }, hold);
+  for (const table of [APPROVAL, PASSAGE]) removeFrom(tx, table, { document }, { ground, by }, hold);
   holderGone(tx, document);
 }
 const removeFrom = (
   tx: Transaction,
   table: TableDeclaration,
-  document: string,
+  key: { readonly document: string; readonly redaction?: string },
   { ground, by }: Act,
   hold: HoldAnswer,
 ): void => {
-  const left = expunge(tx, table, { document }, ground, by, hold);
+  const left = expunge(tx, table, key, ground, by, hold);
   if (!left.ok && left.code !== "nothing_to_expunge") must(left, `an expunging from ${table.name}`);
 };
-/** Removes the redactions made of a document, with the files that wait, and the places flagged on it: all that is said
- *  of its file by where it stands there. */
-export function forgetRedacting(state: State, tx: Transaction, document: Id<string>, act: Act, hold: HoldAnswer): void {
+/** Removes what stands of a document's file by a place in it, where the document stays: the redactions that wait, with
+ *  their files, and the places flagged. A redaction whose copy was approved stays, with what was withheld, why and by
+ *  whom. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export function forgetWaiting(state: State, tx: Transaction, document: Id<string>, act: Act, hold: HoldAnswer): void {
   letFilesGo(state.given.fileHold, tx, { document, as: "waiting_copy", copy: null }, null);
-  for (const table of [REDACTION, CANDIDATE, COPY_REFUSED]) removeFrom(tx, table, document, act, hold);
+  for (const row of state.rows(
+    sql`SELECT redaction FROM ${REDACTION} WHERE document = ${document} AND state = 'waiting'`,
+  ))
+    removeFrom(tx, REDACTION, { document, redaction: String(row.redaction) }, act, hold);
+  for (const table of [CANDIDATE, COPY_REFUSED]) removeFrom(tx, table, { document }, act, hold);
 }
 
 /** The ops' act: judged, then judged again under the hold's answer, since anything may have changed while it was asked. */

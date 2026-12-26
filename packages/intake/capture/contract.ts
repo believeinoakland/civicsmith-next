@@ -142,7 +142,11 @@ import {
   judgeFiling as judgeFilingImpl,
 } from "./src/filing.ts";
 import { forgetCaptured as forgetCapturedImpl } from "./src/forgetting.ts";
-import { cameAs as cameAsImpl, replaceFile as replaceFileImpl } from "./src/giving-way.ts";
+import {
+  cameAs as cameAsImpl,
+  capturesOf as capturesOfImpl,
+  replaceFile as replaceFileImpl,
+} from "./src/giving-way.ts";
 import { gradeOf as gradeOfImpl } from "./src/grade.ts";
 import {
   holdersOf as holdersOfImpl,
@@ -1335,13 +1339,14 @@ export const passDocuments: (
   to: Actor,
   reason: string,
 ) => void = passDocumentsImpl;
-/** How a document came whose file gave way since (`replaceFile`): the digest and the size of the file that came, which
- *  is held no more, and when it first gave way. */
-// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-export type CameAs = { readonly capture: Sha256Hex; readonly bytes: number; readonly until: Instant };
+/** The digest and the size of the file a document came as, which gave way since (`replaceFile`) and is held no more. */
+export type CameAs = { readonly capture: Sha256Hex; readonly bytes: number };
 /** Takes the hold and a document, and answers how it came, `null` where the file it holds is the one that came. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const cameAs: (hold: CaptureHold, document: Id<string>) => CameAs | null = cameAsImpl;
+/** The digest of each file a document has held: as it came, each copy that gave way in turn, and last the one it holds;
+ *  none of what holds and held none. */
+export const capturesOf: (hold: CaptureHold, document: Id<string>) => readonly Sha256Hex[] = capturesOfImpl;
 /** What a document's file gives way to, since a passage of another document stood in it: that one, expunged whole; the
  *  copy, kept as text; what kind of evidence it is; what is told of the removal; and what the litigation hold's check
  *  answered of the document that gives way. */

@@ -20,10 +20,10 @@ import { expungeable, expungeRows } from "./expunge.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { bundleRow, versionRows } from "./rows.ts";
-import { BUNDLES, TEXTS, VERSIONS } from "./tables.ts";
+import { BUNDLES, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
 import { wholeExpungingIn } from "./tombstones.ts";
 import { machineEdgesOf } from "./withdraw.ts";
-import { land, liveOf, prepareOwnWrite, readReaches, write, writeReach, writerReader } from "./write.ts";
+import { add, land, liveOf, prepareOwnWrite, readReaches, write, writeReach, writerReader } from "./write.ts";
 
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -91,7 +91,11 @@ export function replaceOriginal(
   const inline = (of: (typeof held)[number]["files"]) =>
     of.flatMap((one) => (one.held === "inline" ? [one.sha256] : []));
   const kept = new Set(inline(prepared.value.landing.files));
-  for (const one of held) remove(VERSIONS, { bundle, version: one.version });
+  const day = prepared.value.landing.at.slice(0, 10);
+  for (const one of held) {
+    remove(VERSIONS, { bundle, version: one.version });
+    add(reach, REPLACED, { bundle, project: reach.project, version: one.version, day });
+  }
   for (const sha256 of new Set(held.flatMap((one) => inline(one.files))))
     if (!kept.has(sha256)) remove(TEXTS, { bundle, sha256 });
   return accept(Object.freeze({ landed: "original_replaced", bundle, version }));

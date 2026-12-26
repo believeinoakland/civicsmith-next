@@ -9,6 +9,8 @@
 //                                       holds, or of which a file waits outside the record
 //      kept               -> kept       one that held them is expunged or purged, and its rows go; or a waiting copy is
 //                                       approved, and its row names the document it became (`copyFiled`)
+//      kept               -> kept       a passage goes from one that held them, whose file gives way (`fileLetGo`): it is
+//                                       named no more, and the other homes are named by their documents
 //      kept               -> none       `withholding-clear` finds that nothing named there holds them, and no file waits
 //      kept               -> partly     the team's copy is put back: `REMAINS` and `HELD_CONFIDED` stayed behind
 //      partly             -> none       as from kept
@@ -23,17 +25,19 @@
 //                                       more; one it became that was purged has no `APPROVAL`, and is told no more either
 //      any                -> none       the original is expunged; a waiting copy's file is let go, and the `APPROVAL` of a
 //                                       copy that is a document stays with that
+//      waiting            -> none       a passage goes from the original, which stays (`removePassage`): the file is let go;
+//                                       one approved or gone stays as it is
 //
 // 3. A flagged place, in `CANDIDATE.state`.
 //      none               -> open       `flagForRedaction`: none at a place that stands open, nor, by a machine, at one that
 //                                       a member took or passed over
 //      open               -> taken      `redactDocument` removes that very place
 //      open               -> passed     `passOverCandidates`
-//      any                -> none       the document is expunged
+//      any                -> none       the document is expunged, or a passage goes from it
 //
 // 4. A member's last try to have a copy made here, in `COPY_REFUSED`.
 //      any                -> none       a try to have a copy made here begins, whatever becomes of it; a copy so asked for is
-//                                       made; or the document is expunged
+//                                       made; the document is expunged; or a passage goes from it
 //      any                -> refused    the redactor refuses; it takes the place of an earlier one
 //
 // 5. The round of `withholding-clear` (`clearing.ts`), in `KEPT`. It is due while a removal is `kept` or `partly`.
@@ -52,7 +56,8 @@
 //   what was removed, on what ground, by whom and when, and its place in the feeds   `REMOVED`, by `gone.ts`
 //   why it was removed                                                              the record's own word of the deletion
 //   which documents hold a removed one's bytes yet                                   `holdersYet` (`remains.ts`)
-//   which of them are homes of the bytes                                             `removalHolders` of `kernel/provenance`
+//   which of them are homes of the bytes                                             `removalHolders` of `kernel/provenance`,
+//                                                                                    less those whose file gave way
 //   which documents name a file now                                                  `namingOf` of `intake/captured-files`
 //   whether a file waits outside the record                                          `waitsOutside` of `intake/captured-files`
 //   which places in public carried a removed document                                `PUBLISHED_IN`
@@ -61,7 +66,7 @@
 //   which files an archive holds, and so what goes with it                           `filesInArchive` of `intake/gathering`
 //   what a document was cut or made from, and what from it                           `arrivalsOf`, `madeFrom` of `intake/capture`
 //   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
-//   how a document came whose file gave way                                          `cameAs` of `intake/capture`
+//   how a document came whose file gave way, and every file it held                  `cameAs`, `capturesOf` of `intake/capture`
 //   when a passage was taken out of a document                                       `PASSAGE`
 //   what a redacted copy says of itself                                              `documentsSeen` of `intake/capture`
 //   whether a waiting copy is in use                                                 `whyOutOfUse` of `intake/captured-files`
@@ -95,7 +100,6 @@ export class State {
   readonly forgetters = new Map<PackageName, C.DocumentForgetter>();
   readonly resting = new Map<PackageName, C.RestingReader>();
   published: C.PublishedReader | null = null;
-  passageWords: C.PassageWords | null = null;
   constructor(given: C.WithholdingStart) {
     this.given = given;
   }

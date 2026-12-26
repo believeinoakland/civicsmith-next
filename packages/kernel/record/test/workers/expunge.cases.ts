@@ -516,14 +516,30 @@ export const Cases = casesObject({
       );
       const everything = everythingHeld(w);
       for (const gone of [sha256("with the passage"), "words it had once"]) assert.ok(!everything.includes(gone));
-      const { revisions, expunged } = value(bundleHistory(w.notes, w.ctx.ann, bundle, 0, 10));
+      const { revisions, expunged, replaced: went } = value(bundleHistory(w.notes, w.ctx.ann, bundle, 0, 10));
       assert.deepEqual(
         revisions.map(({ version, class: by }) => [version, by]),
         [[replaced.version, "scheduler"]],
       );
       assert.deepEqual(
-        expunged.map(({ version, ground, by }) => [version, ground.ground, by]).sort(),
-        [first, now].map(({ version }) => [version, "court_order", "ann"]),
+        expunged,
+        [],
+        "whose act the other bundle's was, and its ground, are told to no reader of this one",
+      );
+      const on = String(revisions[0]?.at).slice(0, 10);
+      assert.deepEqual(
+        went,
+        [first, now].map(({ version }) => ({ version, on })),
+      );
+      const left = tombstones(w.stores.corpus, 0, 20).tombstones;
+      assert.deepEqual(
+        left
+          .filter(({ table, key }) => table === "versions" && key.bundle === bundle)
+          .map(({ ground, by }) => [ground.ground, by]),
+        [
+          ["court_order", "ann"],
+          ["court_order", "ann"],
+        ],
       );
     },
 });

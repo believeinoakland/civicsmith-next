@@ -4,7 +4,6 @@
 //
 // A package is added in two places: its start among the others, with its slots below, and its line in `own.ts`.
 import { listSource, sendToService } from "@civicsmith/dist-ai-list";
-import { say } from "@civicsmith/edge-words";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { localDay } from "@civicsmith/found-civil-time";
 import { type ProfileId, publicRegisters } from "@civicsmith/found-jurisdictions";
@@ -94,7 +93,6 @@ import {
   heldInConfidence,
   type RestingReader,
   registerDocumentForgetter,
-  registerPassageWords,
   registerPublishedReader,
   registerRestingReader,
   startWithholding,
@@ -205,6 +203,7 @@ import {
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TEAM_TEXTS,
@@ -560,6 +559,7 @@ import {
   registerGoverningLines,
   registerInForceResolver,
   registerLiveDeadlines,
+  registerOfficeReader,
   registerTimeItems,
   stagesResting,
   startCalendar,
@@ -661,6 +661,7 @@ import {
   linesResting,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
+  officeReadAs,
   registerHypothesisTest as organisationsHypotheses,
   registerPositionReader as organisationsPositions,
   overlapKinds,
@@ -668,6 +669,7 @@ import {
   registerProjectConcerns,
   registerRosterSource,
   registerTieItems,
+  seededOffice,
   startOrganisations,
   TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
@@ -1145,6 +1147,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FIND_PACKAGE,
     STANDING_PACKAGE,
   ].map(({ name }) => name);
+  // These name a document and hold nothing that its file says, so a passage that goes from one is none of theirs.
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const namesAlone = [OPERATIONS_PACKAGE, WATCHES_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
@@ -1157,22 +1162,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reviewing,
       redactor,
       forgetters,
+      namesAlone,
       resting: RESTING.map(({ name }) => name),
-    }),
-  );
-  // Said in the program's own English, since the copy is a file that is kept and not a page that is shown.
-  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  kept(
-    registerPassageWords(withholding, {
-      head: ({ document, came }) => say({ key: "screen.removed-passage.head", values: { document, came } }),
-      gone: ({ on }) => say({ key: "screen.removed-passage.gone", values: { on } }),
-      removed: say("screen.removed-passage.why"),
     }),
   );
   // Withholding stands on the log of looks, so the log can't register this itself.
   kept(
-    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (...removal) => {
-      kept(forgetLookWords(looks, ...removal));
+    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (tx, document, ground, by, hold) => {
+      kept(forgetLookWords(looks, tx, document, ground, by, hold));
     }),
   );
   const safety = kept(
@@ -2071,8 +2068,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
-  // Its hold that writes is for `slice/action`, which has no code yet, so nothing starts an action until then.
-  const { held: actions } = kept(
+  // Of the two holds the one that writes is for `slice/action` alone.
+  const actionKeeping = kept(
     startActionKeeping({
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
@@ -2087,7 +2084,30 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       profiles: jurisdiction,
     }),
   );
-  kept(registerOwnActs(successes, ownActsReader(actions)));
+  kept(registerOwnActs(successes, ownActsReader(actionKeeping.held)));
+  // Until `slice/action-dates` says which dates cite a law (`registerLawCites`), none is taken off an action.
+  const actions = kept(
+    startActions({
+      ...holds(ACTION_PACKAGE),
+      ...common,
+      ...actionKeeping,
+      record: recordOf(ACTION_PACKAGE, []),
+      items: itemsOf(ACTION_PACKAGE, ACTION_ITEMS),
+      opener: kept(bindQuestionOpener(citing, ACTION_PACKAGE.name)),
+      citing,
+      lastDeparture: lastDepartureReader(members),
+      determinations: determining,
+      successes,
+      inquiries,
+      steps,
+      norms,
+      calendar,
+      entities,
+      organisations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2255,7 +2275,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(GUIDES_PACKAGE),
       ...common,
       work: workOf(GUIDES_PACKAGE, GUIDE_WORK_KINDS),
-      actionKinds: profiles.actionKinds,
+      actionKinds: actionKindReader(actions),
       team,
     }),
   );
@@ -2380,6 +2400,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
+    () =>
+      registerOfficeReader(calendar, (ctx, named) => {
+        const office = officeReadAs(organisations, named);
+        return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
+      }),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),

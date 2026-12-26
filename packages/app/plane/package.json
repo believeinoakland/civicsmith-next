@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@civicsmith/dist-ai-list": "workspace:*",
-    "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/fleet-ai-tester": "workspace:*",
     "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
@@ -59,6 +58,7 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-action": "workspace:*",
     "@civicsmith/slice-action-keeping": "workspace:*",
     "@civicsmith/slice-ai-accounts": "workspace:*",
     "@civicsmith/slice-ai-catalog": "workspace:*",

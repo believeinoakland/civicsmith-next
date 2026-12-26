@@ -562,10 +562,18 @@ export const readOwnFile: (
   BundleUnknown | FileUnknown | FileLarge | TypeNotOwned | FilesUndeclared
 > = readOwnFileImpl;
 
+/** A version of a bundle that went as another file took the place of its captured original (`replaceOriginal`), and the
+ *  day, `YYYY-MM-DD` by UTC. Its tombstone holds the act, which expunged another bundle: that is told to no reader of
+ *  this one, who may have been unable to see the other. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type VersionReplaced = { readonly version: VersionKey; readonly on: string };
+
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
  *  `null` while it is live), its releases, each time it was restricted after its creation, what an expunging removed of
- *  its history, each version of which only a note was cut (`cutEdgeNotes`), and the position to read the next page after;
+ *  its history, each version that went as another file took the original's place (`VersionReplaced`), each version of
+ *  which only a note was cut (`cutEdgeNotes`), and the position to read the next page after;
  *  or refuses as `readBundle` does, except that a deleted bundle the context may see is answered, its versions expunged
  *  or not: a restricted bundle's history, after its deletion too, is seen only as the bundle was. A release and a
  *  restriction name only the projects the reader sees. Facts only: why the team has the bundle is answered from what it
@@ -588,6 +596,7 @@ export const bundleHistory: (
     readonly releases: readonly ReleaseEntry[];
     readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
+    readonly replaced: readonly VersionReplaced[];
     readonly cut: readonly VersionCut[];
     readonly next: number;
   },
@@ -912,7 +921,8 @@ export type OriginalReplaced = {
  *  them, so that no machine names a member: while there is none, or in a call that is neither the interface's nor the
  *  scheduler's, it is `expunging_unauthored`. The write itself is mechanical, made by the caller, and the feed tells it
  *  as a revision. Under a hold, or where it can't be told whether one stands, the confidential ground is refused; the
- *  other three proceed, and each tombstone says what was answered.
+ *  other three proceed, and each tombstone says what was answered. The bundle's history tells which versions went and
+ *  the day, and neither the ground nor the member, which are another bundle's (`VersionReplaced`).
  *
  *  It is for the package that owns the bundle's type, in an act of its own that it has judged, and that sees to the
  *  bytes, both the new and the old. A bundle with no captured original is `capture_unknown`. */

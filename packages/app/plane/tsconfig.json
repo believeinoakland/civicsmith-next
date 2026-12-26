@@ -14,9 +14,6 @@
       "path": "../../dist/ai-list"
     },
     {
-      "path": "../../edge/words"
-    },
-    {
       "path": "../../fleet/ai-tester"
     },
     {
@@ -150,6 +147,9 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/action"
     },
     {
       "path": "../../slice/action-keeping"

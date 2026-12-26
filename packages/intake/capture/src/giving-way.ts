@@ -1,7 +1,7 @@
 // A document whose file gives way to a copy of its text without a passage, and which keeps its id; and what is told of the
 // file as it came.
 import { letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
-import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
 import { cascade, replaceOriginal } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -15,13 +15,13 @@ import { must, textOrNull } from "./values.ts";
 export const COPY_TYPE = "text/plain; charset=utf-8";
 
 const firstGone = (state: State, document: string) =>
-  state.rows(sql`SELECT capture, bytes, at FROM ${GAVE_WAY} WHERE document = ${document} ORDER BY n LIMIT 1`)[0];
+  state.rows(sql`SELECT capture, bytes FROM ${GAVE_WAY} WHERE document = ${document} ORDER BY n LIMIT 1`)[0];
 /** Whether the file a document came as is held no more, and a copy without a passage stands in its place. */
 export const gaveWay = (state: State, document: string): boolean => firstGone(state, document) !== undefined;
 export const cameAs: typeof C.cameAs = (hold, document) => {
   const row = firstGone(Hold.of(hold), document);
   if (row === undefined) return null;
-  return { capture: String(row.capture) as Sha256Hex, bytes: Number(row.bytes), until: String(row.at) as Instant };
+  return { capture: String(row.capture) as Sha256Hex, bytes: Number(row.bytes) };
 };
 /** The digest a document came as, by which its arrivals, their receipts and what is attested of them go; `null` for one
  *  that holds no file. */
@@ -31,6 +31,12 @@ export function captureCame(state: State, document: string): Sha256Hex | null {
     ? (textOrNull(heldRow(state, document).capture) as Sha256Hex | null)
     : (String(row.capture) as Sha256Hex);
 }
+export const capturesOf: typeof C.capturesOf = (hold, document) => {
+  const state = Hold.of(hold);
+  const now = state.rows(sql`SELECT capture FROM ${DOCUMENT} WHERE document = ${document} AND capture IS NOT NULL`);
+  const gone = state.rows(sql`SELECT capture FROM ${GAVE_WAY} WHERE document = ${document} ORDER BY n`);
+  return [...gone, ...now].map((row) => String(row.capture) as Sha256Hex);
+};
 /** Whether a file is one that gave way, so that the bytes a document was known by are held no more. */
 export const hasGivenWay = (state: State, document: string, capture: string): boolean =>
   heldRow(state, document).capture !== capture &&
