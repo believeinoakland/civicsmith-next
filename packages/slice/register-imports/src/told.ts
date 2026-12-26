@@ -1,7 +1,7 @@
 // Imports and their readings as a call is told them, and the rows of one reading.
-import type { InformationId } from "@civicsmith/intake-capture";
+import { holdersOf, type InformationId } from "@civicsmith/intake-capture";
 import { keptFrom } from "@civicsmith/intake-text";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { registerOf } from "@civicsmith/slice-register-list";
@@ -24,37 +24,81 @@ import { DOING } from "./moves.ts";
 import { toPlace } from "./reading.ts";
 import { lastRunOf, type Run, runOf, summed } from "./runs.ts";
 import { besidesOwn } from "./since.ts";
-import { importSeen, type Standing, type State, sees, standingFrom } from "./state.ts";
-import { IMPORT, READING } from "./tables.ts";
-import { accept, limitOf, refuse } from "./values.ts";
+import { importSeen, inSession, type Standing, type State, sees, standingFrom } from "./state.ts";
+import { IMPORT, READING, READING_FILE } from "./tables.ts";
+import { accept, limitOf, refuse, textOrNull } from "./values.ts";
 import { turnOf, watchedNow } from "./watching.ts";
 
 type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
 
-/** Tells which documents have words kept from a call. */
-type Kept = ReturnType<typeof keptFrom>;
-const keptOfCall = (state: State, ctx: CallContext): Kept => keptFrom(state.given.text, ctx);
-
-/** A cut as it is told where the words of its file are kept: what the file says of its period goes with them, and what it
- *  says of its date and its standing stays. */
-function cutWordless(cut: C.ReadingCut | null): C.ReadingCut | null {
-  if (cut?.why !== "period_unconfirmed") return cut;
-  const { dated, standing } = cut.said;
-  return {
-    ...cut,
-    said: {
-      covers: null,
-      dated: dated.dated === "stated" ? { ...dated, words: null } : dated,
-      standing: { ...standing, words: null, passage: null },
-    },
+/** Which documents the words of a reading's files can come from: each that a reading of the same part of the register, or
+ *  of the same bytes, was read from or keeps rows in, whichever import it was for, and each that holds the bytes of one of
+ *  these. What the package can't know of is told at `ImportReading`. */
+function wordsFrom(state: State): (run: Run) => Iterable<string> {
+  const { registers, capturing } = state.given;
+  const all = state
+    .rows(
+      sql`SELECT r.run, r.register, r.document, f.part, CASE WHEN json_extract(f.got, '$.bytes') > 0 THEN json_extract(f.got, '$.sha256') END AS sha256 FROM ${READING} r JOIN ${READING_FILE} f ON f.run = r.run`,
+    )
+    .map((row) => ({
+      run: String(row.run),
+      from: textOrNull(row.document),
+      part: JSON.stringify([row.register, row.part]),
+      sha256: textOrNull(row.sha256),
+    }));
+  const known = new Map<string, readonly string[]>();
+  const once = (key: string, asks: () => readonly string[]): readonly string[] => {
+    const found = known.get(key) ?? asks();
+    known.set(key, found);
+    return found;
+  };
+  return function* (run) {
+    const own = all.filter((one) => one.run === run.run);
+    const [parts, bytes] = [new Set(own.map(({ part }) => part)), new Set(own.map(({ sha256 }) => sha256))];
+    for (const one of all) {
+      const { sha256 } = one;
+      if (!parts.has(one.part) && (sha256 === null || !bytes.has(sha256))) continue;
+      if (one.from !== null) yield one.from;
+      yield* once(one.run, () =>
+        keptOf(registers, one.run as ReadingId).files.flatMap(({ document }) => (document === null ? [] : [document])),
+      );
+      if (sha256 !== null)
+        yield* once(sha256, () => holdersOf(capturing, sha256 as Sha256Hex).map(({ document }) => document));
+    }
+  };
+}
+/** Tells whether the words that the files of a reading have of themselves are kept from a call, as things stand now. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+type Kept = (run: Run) => boolean;
+function keptOfCall(state: State, ctx: CallContext): Kept {
+  // Nothing is kept from a member's own session, so no document is looked for.
+  if (inSession(ctx)) return () => false;
+  const keptIn = keptFrom(state.given.text, ctx);
+  let from: ReturnType<typeof wordsFrom> | null = null;
+  return (run) => {
+    from ??= wordsFrom(state);
+    for (const document of from(run)) if (keptIn(document) !== null) return true;
+    return false;
   };
 }
 
-/** A reading as it is told. Of the files, those that came whole; what `slice/registers` kept, it alone says. The words
- *  that the files have of themselves are kept as those of the document they came as, and of those that keep their rows
- *  under its headings. */
+/** What a file says of its date and its standing, without its words. */
+const wordless = ({ dated, standing }: Pick<SourceFile, "dated" | "standing">) => ({
+  dated: dated.dated === "stated" ? { ...dated, words: null } : dated,
+  standing: { ...standing, words: null, passage: null },
+});
+/** A cut as it is told where the words of its file are kept: what the file says of its period goes with them. */
+const cutWordless = (cut: C.ReadingCut | null): C.ReadingCut | null =>
+  cut?.why === "period_unconfirmed" ? { ...cut, said: { covers: null, ...wordless(cut.said) } } : cut;
+/** A file told so says it of itself, where it had any words to leave out. */
+const fileWordless = (file: SourceFile): SourceFile =>
+  (file.dated.dated === "stated" && file.dated.words !== null) || file.standing.words !== null
+    ? { ...file, ...wordless(file), membersOnly: true }
+    : file;
+
+/** A reading as it is told. Of the files, those that came whole; what `slice/registers` kept, it alone says. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function readingAs(state: State, ctx: CallContext, run: Run, keptIn: Kept): C.ImportReading {
+function readingAs(state: State, ctx: CallContext, run: Run, isKeptOf: Kept): C.ImportReading {
   const { registers } = state.given;
   const kept = keptOf(registers, run.run as ReadingId);
   const sum = summed(run);
@@ -67,9 +111,7 @@ function readingAs(state: State, ctx: CallContext, run: Run, keptIn: Kept): C.Im
   const documents = kept.files.flatMap(({ document }): readonly InformationId[] =>
     document === null ? [] : [document],
   );
-  const isKept = [...(run.from.at === "document" ? [run.from.document] : []), ...documents].some(
-    (document) => keptIn(document) !== null,
-  );
+  const isKept = isKeptOf(run);
   const cut = run.cut as C.ReadingCut | null;
   const leftOut = new Map(run.files.flatMap((file) => file.leftOut.map((one) => [one.heading, one] as const)));
   const emptied = new Map<string, number>();
@@ -85,7 +127,7 @@ function readingAs(state: State, ctx: CallContext, run: Run, keptIn: Kept): C.Im
     because: run.because,
     doing: DOING[run.state],
     cut: isKept ? cutWordless(cut) : cut,
-    files,
+    files: isKept ? files.map(fileWordless) : files,
     documents,
     bytesRead: sum.bytes,
     rowsRead: sum.rows,
@@ -117,7 +159,7 @@ export function importAs(
   state: State,
   ctx: CallContext,
   held: Standing,
-  keptIn: Kept = keptOfCall(state, ctx),
+  isKeptOf: Kept = keptOfCall(state, ctx),
 ): C.RegisterImport {
   const last = lastRunOf(state, "reading", held.import);
   if (last === null) throw new TypeError("register imports: an import was never read");
@@ -132,7 +174,7 @@ export function importAs(
     behind: { member: held.behind, since: held.since, active: state.given.activeMember(held.behind) },
     watched: why === null ? { watched: true, turn: turnOf(state, held) } : { watched: false, why },
     until: held.until,
-    last: readingAs(state, ctx, last, keptIn),
+    last: readingAs(state, ctx, last, isKeptOf),
   };
 }
 
@@ -178,9 +220,9 @@ export async function importsRun(
     found.push(one);
   }
   const pause = fetchingPause(state.given.acts);
-  const keptIn = keptOfCall(state, ctx);
+  const isKeptOf = keptOfCall(state, ctx);
   return accept({
-    items: found.slice(0, limit).map(({ held }) => importAs(state, ctx, held, keptIn)),
+    items: found.slice(0, limit).map(({ held }) => importAs(state, ctx, held, isKeptOf)),
     next: found.length > limit ? (found[limit - 1]?.place ?? null) : null,
     paused: pause.ok ? pause.value : pause.code,
   });
@@ -203,9 +245,9 @@ export async function readingsRun(
       : sql`SELECT run FROM ${READING} WHERE owner = ${held.import} AND (began < ${from.began} OR (began = ${from.began} AND run < ${from.run})) ORDER BY began DESC, run DESC LIMIT ${limit + 1}`,
   );
   const found = rows.flatMap(({ run }) => runOf(state, "reading", String(run)) ?? []);
-  const keptIn = keptOfCall(state, ctx);
+  const isKeptOf = keptOfCall(state, ctx);
   return accept({
-    items: found.slice(0, limit).map((run) => readingAs(state, ctx, run, keptIn)),
+    items: found.slice(0, limit).map((run) => readingAs(state, ctx, run, isKeptOf)),
     next: found.length > limit ? (found[limit - 1]?.run ?? null) : null,
   });
 }

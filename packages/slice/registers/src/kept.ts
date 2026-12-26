@@ -37,14 +37,20 @@ export function rowsKept(state: State, ctx: CallContext): RowsKept {
 }
 
 /** A file as a call is told it: without the words by which it says its date and its standing where they lie in a
- *  document that holds a text kept from the call. */
+ *  document that holds a text kept from the call. `own` are the documents of the file: the one it came as, and those that
+ *  keep its rows under its headings. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function fileTold(state: State, ctx: CallContext, own: string | null, told: C.SourceFile): C.SourceFile {
+export function fileTold(
+  state: State,
+  ctx: CallContext,
+  own: readonly (string | null)[],
+  told: C.SourceFile,
+): C.SourceFile {
   const { dated, standing } = told;
   const keptIn = keptFrom(state.given.text, ctx);
   const isKept = (document: string | null): boolean => document !== null && keptIn(document) !== null;
-  const page = standing.passage?.in === "document" ? standing.passage.document : own;
-  const on = dated.dated === "stated" && dated.words !== null && isKept(own) ? { ...dated, words: null } : dated;
-  const says = standing.words !== null && isKept(page) ? { ...standing, words: null, passage: null } : standing;
+  const pages = standing.passage?.in === "document" ? [standing.passage.document] : own;
+  const on = dated.dated === "stated" && dated.words !== null && own.some(isKept) ? { ...dated, words: null } : dated;
+  const says = standing.words !== null && pages.some(isKept) ? { ...standing, words: null, passage: null } : standing;
   return on === dated && says === standing ? told : { ...told, dated: on, standing: says, membersOnly: true };
 }

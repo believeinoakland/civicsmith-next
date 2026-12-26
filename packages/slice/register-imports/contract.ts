@@ -628,11 +628,16 @@ export type ReadingCut =
  *  many cells of each kept column held a telephone number or a street address, which was left out of them
  *  (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
  *
- *  `membersOnly` says that the document it reads from, or one that keeps its rows, has a text kept inside the team, whose
- *  words are given to no caller but a member, signed in or away, and the scheduler's own call. To any other, what the
- *  file said of its period in a `cut` is then `null`, though it says it, the words of its date and of its standing are
- *  `null`, with where these stand, and `leftOut` and `emptied` are empty, since they name its headings; `files` says so
- *  for itself. The rest is told.
+ *  `membersOnly` says that a text kept inside the team lies in a document that the words of its files can come from:
+ *  each that a reading of the same part of the register, or of the same bytes, for whichever import, was read from or
+ *  keeps rows in, and each that holds the bytes of such a file. It is judged as it is told, and of a reading whole. Such
+ *  words are given to no caller but a member, signed in or away, and the scheduler's own call. To any other, what the file
+ *  said of its period in a `cut` is then `null`, though it says it; in the `cut` and in `files` the words of its date and
+ *  of its standing are `null`, with where these stand, and a file they are left out of says so for itself; and `leftOut`
+ *  and `emptied` are empty, since they name its headings. The rest is told. Of a file read at its source, which itself is
+ *  not held, no more than this is known: where no reading of the part was from a document or kept a row, and no document
+ *  held is of the same bytes, or the reading was cut before the last of them came, nothing tells that a document held
+ *  has the same words, and they are told.
  *
  *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
  *  longer meets it is read otherwise, kept so and not called gone.

@@ -10,7 +10,10 @@ The flaw notices `n9mqv0s0c` (`slice/looks`, with `slice/steps`) and `ng824g28q`
 - An address isn't the text (harvest map §6 item 906, (8)): one that a look took from such a document is told, and the contract's rule says so.
 - No guess is confirmed. Whoever asks how a kept reference stands by giving its words is told neither yes nor no (`SubjectNotLooked.membersOnly`). A run's own look at one is read by its id and under its run, and is passed over in the frontier, its count and how the reference stands. *Tradeoff:* a run doesn't find its own looks at such references in the frontier.
 - `slice/steps`: the log's answer is handed on, and no later find of such a reference is told, for the same reason. While a look waits for the log, a moment, every reference reads as kept to whoever is no member. *Tradeoff:* for that moment an open document's reference reads so too; else this package would need the rule a second time.
-- `slice/register-imports`: judged for a reading whole, by the document it reads from and by those that keep its rows under the file's headings. What the file said of its period goes with its words (`covers` is `null`, as once the document is expunged); its date, how final it is, every count and every code are told. *Tradeoff:* the period would have been a statement that may be told, but its type has words that can't be `null`.
+- `slice/register-imports`: `wordsFrom` (`src/told.ts`) is the one answer of which documents the words of a reading's files can come from: each that any reading of the same part of the register, or of the same bytes, was read from or keeps rows in, whichever import it was for, and each document that holds the bytes of one of these. If a text in any of them is kept inside the team, each reading so touched is told whole without its files' words, as things stand when it is told. So a reading that found every row held, or was cut before it kept one, is told like the one that kept them. *Tradeoff:* the files of an open period of the same part go without their words too, since the headings are the same.
+- What the files said of their period in a cut goes with their words (`covers` is `null`, as once the document is expunged); their dates, how final they are, every count and every code are told. *Tradeoff:* the period would have been a statement that may be told, but its type has words that can't be `null`.
+- What it can't know, as its contract says: a file read at its source is itself not held. Where no reading of the part was from a document or kept a row, and no document held is of the same bytes, or the reading was cut before the last of them came, nothing ties the file to a document captured otherwise.
+- `slice/registers` `fileTold`: asks of the documents that keep a file's rows too, and not only of the one the file came as; its contract said so already.
 
 ## Owed by others
 
@@ -18,7 +21,7 @@ The flaw notices `n9mqv0s0c` (`slice/looks`, with `slice/steps`) and `ng824g28q`
 
 ## Owes
 
-- `slice/register-imports`: with the assisted part (`REGISTERS_WAIT.assisted`), which refuses every proposal until it comes, `openRegisterProposals` asks too, since a proposal may hold a row's own value; and `readingRows` says `membersOnly` where a row that others brought in is refused to the call.
+- `slice/register-imports`: with the assisted part (`REGISTERS_WAIT.assisted`), which refuses every proposal until it comes, `openRegisterProposals` asks too, by `wordsFrom` where it holds a file's words, since a proposal may hold a row's own value; and `readingRows` says `membersOnly` where a row that others brought in is refused to the call.
 
 ## Must act
 

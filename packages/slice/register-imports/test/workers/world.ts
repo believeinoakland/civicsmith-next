@@ -46,6 +46,7 @@ import {
   REGISTERS_BUNDLES,
   type RegisterRead,
   type RegisterStated,
+  type RegisterWord,
   registerRead,
   startRegisterList,
 } from "@civicsmith/slice-register-list";
@@ -393,7 +394,7 @@ const lists = starter("the list of registers", (w) => {
   const profiles = {
     registers: [] as readonly ListedRegister[],
     limits: [] as readonly ListedLimit[],
-    words: [],
+    words: [] as readonly RegisterWord[],
     isPlaceless: false,
   };
   const { capturing, reviewing } = capture(w);
