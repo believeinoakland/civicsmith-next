@@ -8,3 +8,9 @@
 - 21:32 949 landed-ready; merged.sh 949 with n8hfsx3v3,n6gg5r8h0,ne97yxsmq,npaewvjgj,n71yx1faq,ncp3tfywf,ncvmgtagf,nda0r8wpa,ngbd0v77z,nkqygqs1w,nsmqwa96x,n962bj657,nc47n2mad,njp6e954h,nw465shyz,nmv8bna9w,namfe72f7,nhm11a234,nv3rc4ezc ONLY after the reader says SOUND. Plans: EscalationListed.reached in movesOf.
 - 21:33 fcd2df07c read: SOUND. merged.sh 949 runs.
 - 21:29 b3 grew (cited look, nnp66pceb): START with SAY="$(cat say-24-b3.txt)" python3 start.py small-p23-b3, once b1, sm-23-e and 950 are on main.
+- 21:31 949 (escalation) MERGED, 19 closed; Arch told. STARTED: worker on six-plans (main in; movesOf reads reached; readFrom calls occurrencesOf), then a reader.
+- 21:38 953 (records) merging. b1's landing or b3: fl23-b2.md asks slice/project-stances and slice/citing to ask again about a "yes" with no rule named where a leg may bind the office. Filings (Unit H): registerWordsCopied of slice/action, kindForOffice. ncg7qyzzt (action-keeping `requestsSent` names no `documents`): with Unit H.
+- Unit H: start with SAY="$(cat say-24-h.txt)" python3 start.py small-p24-h
+- 21:45 six-plans 1bd8b7695 pushed; bc557a37c + 1bd8b7695 being READ. claude/sm-24-a: transitionsOf of substrate/obligations for any caller (then one call in plans readFrom/phases before it lands). Plans closes also n4nvaf0kp,n6xnwyvs1.
+- 21:42 sm-23-e = 952 MERGED; Port #23 STOPPED (its watch matters no more). b3 waits: b1, 950. Case-signing: b3 and nteejx6fw with attachments.
+- 21:55 six-plans b49c7b67c (3 faults mended, transitionsFor called) being READ by a third. 954 merging (nwktzst3k).

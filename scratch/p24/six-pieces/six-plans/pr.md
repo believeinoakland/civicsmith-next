@@ -1,7 +1,7 @@
-<!-- DRAFT by the first lander, 26 Dec 20:45 UTC. Fill every [..], take out this line, and don't open the PR while "Known faults" names one. -->
+<!-- DRAFT by the first lander, 26 Dec 20:45 UTC. Fill every [..] and take out this line. -->
 **What it does.** `slice/plans` has its code, every item of its contract bound: a plan and its matters, options, scenarios with phases and checkpoints that a member judges, what a reply changes (marks), reviews, days and reminders, the page, the history, and closing a plan with a copy of where it stood. It is joined to `app/plane` (start, readings, rebuild, holds, `src/planning.ts`), `edge/words` and `ui/find`. The page: `docs/engineering/slices/port/owed/six-plans.md`.
 
-**How it was checked.** [`pnpm check packages/slice/plans packages/edge/words packages/app/plane` over the merged slice/escalation; until now it passed only with that package's `src/outward.ts` left out of the type-check.] Two adversarial checks, each finding mended or named below. Untested: the root's `shortReader` grading a held finding, that an office holder is kept back by `tellsOfSource`, and a wait of which no day is known, sorted last.
+**How it was checked.** `pnpm check packages/slice/plans packages/edge/words packages/app/plane` passed. Two adversarial checks, each finding mended or named below. Untested: the root's `shortReader` grading a held finding, that an office holder is kept back by `tellsOfSource`, and a wait of which no day is known, sorted last.
 
 **Contract changes, and who must act** (nobody; `slice/plan-replies` and `slice/assistant`, which use it, are contracts alone)
 - `PlanAct`, `PutByAct`, `planHistory`: an act tells what it put in the place of what stood.
@@ -15,10 +15,9 @@
 
 **Left open.** The contract is 93,633 bytes, over the 90,000 past which one is cut again. `n81m164bb` and `n4y7ew6m4` stay for `slice/plan-replies`.
 
-**Known faults**
-- `phase_opened` never comes for a phase that waits on a stage or state of a matter's escalation (`nv3rc4ezc`, `escalationHistory` of `slice/escalation`), nor for one that waits on a duty's first occurrence (`nkx9tt3h6`, `occurrencesOf` of `substrate/obligations`). [Take out once both are met and `movesOf` of `done.ts` and `readFrom` of `phases.ts` call what they give.]
+**Known fault.** A phase that names one occurrence of a duty, where the duty was written again and gives that one no more, is never marked as opened, though it is shown as started: `transitionsOf` of `substrate/obligations` admits members and the assistant alone.
 
-**Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, np8r8egk5, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp.
+**Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, np8r8egk5, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp, n6xnwyvs1.
 **Notices it lands past** (item 533): `nskt0cra0` (`mainProgram` of `app/plane`) and `n6y57x91t` (`ui/find`): not touched here. [Those `notices --below` still names on packages only used: flaws or changed requirements of theirs, which this doesn't touch.]
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

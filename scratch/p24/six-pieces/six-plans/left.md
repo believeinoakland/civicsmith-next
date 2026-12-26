@@ -1,3 +1,15 @@
+# NOW (26 Dec, after 949): read this first; what stands below it is older, and wrong where it differs
+
+**Branch** claude/six-plans at 1bd8b7695, pushed; main merged in at 673008058 (949) by bc557a37c. To be read by another: bc557a37c (app/plane alone: the conflict in its CLAUDE.md, and `registerNoneExists` in compose.ts, which the merge had dropped) and 1bd8b7695.
+**Passed** on what is pushed: `pnpm check packages/slice/plans packages/edge/words packages/app/plane` (189 tasks), Biome, `package-keys --check`. Don't run them again unless main brings changes to these.
+**Waits only for** claude/six-filings (fb3be57e3 is in it, not on main). slice/escalation and slice/action-dates are on main. No pull request is open.
+**Before landing, 1 and 3 below are met:** `movedAfter` gives `expunged`; `movesOf` reads `reached`; `readFrom` calls `occurrencesFor` (that, not `occurrencesOf`, serves any caller); one case of replies.cases.ts shows both phases marked as opened.
+**Item 925:** what the consumer compares (`baseline`) was a plain digest, of days too that may come from an event expunged elsewhere; it is now under the secret of the copy. No digest of words was kept.
+**Left, narrow** (the page, "Owed by others"; no notice raised): `transitionsOf` of substrate/obligations still admits members and the assistant alone, so a phase that names one occurrence, of a duty written again so that it gives that one no more, is shown as started and never marked as opened.
+**Notices to close as it lands:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, np8r8egk5, n2t9pdhcp, n8r7adkta, n4tscx3jk (this package's part), n4nvaf0kp, n6xnwyvs1. n81m164bb and n4y7ew6m4 stay for slice/plan-replies.
+**pr.md** is brought up to date but for its brackets.
+
+---
 # six-plans: left for the check and the lander (after part 6 of 6)
 
 **Branch** claude/six-plans, first pushed whole at 03a62ea26; after fix 1 at 587ea2983. Merged in, 26 Dec 19:15 UTC: main (923), six-escalation (d8a1d2055), six-filings (fb3be57e3). Every item of the contract is bound. Passed by `pnpm check` on what is pushed: slice/plans, edge/words, ui/find. app/plane passed whole (182 tasks) with ONE line patched and not committed: see 1.
