@@ -3,6 +3,7 @@
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, ActionKind, EntryId } from "@civicsmith/slice-action";
@@ -18,12 +19,14 @@ import {
   APPROVAL,
   CITE,
   COVERED,
+  EMPTIED,
   FILL,
   MARK,
   OUTGOING,
   OUTGOING_VERSION,
   PROPOSAL,
   PROPOSED,
+  REMOVAL,
   REVIEW,
   SAID,
   SENDING,
@@ -32,7 +35,7 @@ import {
   TEMPLATE_VERSION,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, textOf } from "./values.ts";
+import { filled, jsonOf, jsonOrNull, type Print, partsFilled, textOf } from "./values.ts";
 
 // ---- acts and their words ----
 
@@ -188,7 +191,7 @@ export type FillHeld = {
   readonly acts: readonly ActionActId[];
   /** The documents by which what it was read from is known. */
   readonly through: readonly Id<string>[];
-  /** `null` once it is expunged. */
+  /** `null` once it is expunged, or a document whose passage it holds is held no more. */
   readonly value: string | null;
 };
 /** The things a blank was read from, or that what a member changed was. */
@@ -202,8 +205,9 @@ export const passagesIn = (one: Pick<FillHeld, "from">): readonly InformationId[
     const document = parseId(INFORMATION_ID, thing);
     return document.ok ? [document.value] : [];
   });
-/** The blanks of a version that were filled. */
-export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
+/** The blanks of a version that were filled, each with what is kept of it: for what works out or removes what is kept,
+ *  since a passage stays there until it is removed. */
+export const fillsKept = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
   state
     .rows(
       sql`SELECT f.*, w.words FROM ${FILL} f LEFT JOIN ${WORDS} w ON w.act = ${of.act} AND w.slot = ${fillSlot("")} || f.blank WHERE f.outgoing = ${of.text} AND f.version = ${of.version} ORDER BY f.blank`,
@@ -213,6 +217,22 @@ export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version"
       through: jsonOf(row.through),
       value: textOf(row.words),
     }));
+/** The same as anything else reads them, and all that is shown, approved or made anew: without a passage of a document
+ *  that the record holds no more, whether or not it was removed here yet, as while a hold stops that. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
+  fillsKept(state, of).map((one) =>
+    passagesIn(one).every((document) => stillHeld(state, document)) ? one : { ...one, value: null },
+  );
+const stillHeld = (state: State, document: Id<string>): boolean =>
+  state.once(null, `held ${document}`, () => heldAndVisible(state.given.record, state.given.whole(), document).ok);
+/** When a passage was removed from a slot, `null` where it wasn't yet. */
+export function emptiedAt(state: State, act: string, slot: string): Instant | null {
+  const [row] = state.rows(
+    sql`SELECT r.at FROM ${EMPTIED} e JOIN ${REMOVAL} r ON r.removal = e.removal WHERE e.act = ${act} AND e.slot = ${slot}`,
+  );
+  return row === undefined ? null : (String(row.at) as Instant);
+}
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
  *  they are is `said`'s to say. */
 export const wordsFilled = (state: State, of: VersionHeld): string | null => wordsWith(state, of, () => true);
@@ -224,6 +244,13 @@ function wordsWith(state: State, of: VersionHeld, which: (one: FillHeld) => bool
   if (words === null) return null;
   const fills = fillsHeld(state, of).filter(which);
   return filled(words, new Map(fills.map(({ blank, value }) => [blank, value])));
+}
+
+/** A version's words in their order, with a place wherever a blank's value is gone; `null` once the words are expunged. */
+export function partsLeft(state: State, of: VersionHeld): readonly (string | { readonly blank: string })[] | null {
+  const words = said(state, of.act, "words")?.words ?? null;
+  if (words === null) return null;
+  return partsFilled(words, new Map(fillsHeld(state, of).map(({ blank, value }) => [blank, value])));
 }
 
 /** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */
@@ -282,6 +309,7 @@ export type ApprovalHeld = {
   readonly by: Actor;
   readonly at: Instant;
   readonly fingerprint: Sha256Hex;
+  readonly print: Print;
   readonly stamp: Omit<InBandStamp, "matterStake">;
   /** When the project's stake in the stamp was declared, `null` where it declares none; its words are a slot. */
   readonly stakeSince: Instant | null;
@@ -298,11 +326,28 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
     ...{ approval: row.act as unknown as C.FilingsActId, version: Number(row.version) },
     ...{ by: row.by_actor as unknown as Actor, at: row.at as unknown as Instant },
     ...{ fingerprint: row.fingerprint as unknown as Sha256Hex, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
-    stakeSince: textOf(row.stake_since) as Instant | null,
+    ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
   const states = approvalStates(read.map((one) => ({ ...one, takenBack: one.takenBack !== null })));
   return read.map((one, at) => ({ ...one, state: states[at] ?? "standing" }));
+}
+
+/** What an approved file holds beside its words, which is all that is kept of it once a passage was removed from them:
+ *  what is left of those is the version's. */
+export type FileRest = Omit<C.OutgoingFile, "format" | "words">;
+/** The file of an approval of a version, `null` once it is expunged; `text`, exactly what was approved, `null` once a
+ *  passage in its words is removed or its document is held no more. */
+export function fileHeld(
+  state: State,
+  { approval }: Pick<ApprovalHeld, "approval">,
+  version: VersionHeld,
+): { readonly rest: FileRest; readonly text: string | null } | null {
+  const text = said(state, approval, "file")?.words ?? null;
+  if (text === null) return null;
+  const file = jsonOf<FileRest | C.OutgoingFile>(text);
+  const whole = "words" in file && fillsHeld(state, version).every((one) => one.value !== null);
+  return { rest: file, text: whole ? text : null };
 }
 
 /** The texts a member ever approved, each with the order of their first approval of it, by which a list goes on. */

@@ -2,13 +2,13 @@
 // sentences cite and what other teams' findings claim, which is waited for; and once more in the transaction that
 // writes, where all of it must read as it was judged, or it is judged again from the start.
 import { isLocale } from "@civicsmith/found-jurisdictions";
-import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Wording } from "@civicsmith/slice-action";
 import { type ClockId, clockOf } from "@civicsmith/slice-action-dates";
 import type * as C from "../contract.ts";
 import { basisNow, mayPrepare } from "./basis.ts";
-import { blanksGiven, claimsRead } from "./blanks.ts";
+import { blanksGiven, claimsRead, givenSeen, type PassageGiven, passagesGiven } from "./blanks.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import type { ClaimsRead } from "./given.ts";
 import { fillsHeld, passagesIn, said, type TextHeld, type VersionHeld } from "./held.ts";
@@ -19,7 +19,7 @@ import { actOnAction, actOnText, type Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { blanksRefused, templateNamed, wordingOf } from "./templates.ts";
-import { accept, asJson, blanksIn, filled, refuse, spelled, wordsOf } from "./values.ts";
+import { accept, asJson, blanksIn, filled, holdsPassage, refuse, spelled, wordsOf } from "./values.ts";
 import { type BlankKept, keepVersion, makeText, type VersionKept } from "./write.ts";
 
 const WORDS = { most: FILINGS_MAX.words, in: "bytes" } as const;
@@ -53,11 +53,10 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   });
 }
 /** What fills the blanks that stand in the words: the member's own words, else what the record gives. A value that the
- *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. One
- *  that a member states where a passage of a document stood, or would stand in a first version, names the document as
- *  what they changed, however little of it is left: any measure of that would let some word of it pass for theirs. */
+ *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:343836 — A write over a stale base is never silently applied
 function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readonly string[], claims: ClaimsRead) {
   const given = new Map<string, BlankKept>(
     blanksGiven(eyes, claims).flatMap((one) =>
@@ -67,6 +66,7 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
   const earlier = new Map<string, ReturnType<typeof fillsHeld>[number]>(
     (before === null ? [] : fillsHeld(eyes.state, before.version)).map((one) => [one.blank, one] as const),
   );
+  const passages = passagesGiven(eyes);
   const fills: BlankKept[] = [];
   for (const blank of names) {
     const name = blank as C.BlankName;
@@ -83,15 +83,32 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
     if (was?.value === value) {
       const { from, acts, through } = was;
       fills.push({ name, value, from, acts, through });
-    } else if (recorded?.value === value) fills.push(recorded);
+      continue;
+    }
+    // Words given for this may be of a document that went since they were read, of which nothing is left to tell them by.
+    if (name === PASSAGES && stated.given !== givenSeen(eyes)) return refuse("text_moved");
+    if (recorded?.value === value) fills.push(recorded);
     else {
-      const began = was ?? recorded;
-      const changed = began === undefined || began.value === null ? [] : passagesIn(began);
+      const changed = changedIn(value, was, name === PASSAGES ? passages : []);
       fills.push({ name, value, from: changed.length > 0 ? { changed } : "member", acts: [], through: [] });
     }
   }
   return accept(fills);
 }
+/** The one blank that is filled with passages of documents. */
+const PASSAGES: C.BlankName = "act";
+/** The documents whose passages a member changed in what they state: each whose passage stood there in the version
+ *  before, however little of it is left, and each of which it holds words that the record gives now. */
+const changedIn = (
+  value: string,
+  was: ReturnType<typeof fillsHeld>[number] | undefined,
+  given: readonly PassageGiven[],
+): readonly Id<string>[] => [
+  ...new Set<Id<string>>([
+    ...(was === undefined || was.value === null ? [] : passagesIn(was)),
+    ...given.filter(({ words }) => holdsPassage(value, words)).map(({ document }) => document),
+  ]),
+];
 /** The date of the action by which an answer is asked for. */
 function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {
   if (answerBy === null) return accept(null);
@@ -168,13 +185,16 @@ const firstRefused = (eyes: Eyes, purpose: C.TextPurpose) => mayPrepare(eyes, pu
 
 // canon:5azazj — Communication
 // canon:extqfz — Filing
-export const prepareTextRun = (state: State, ctx: CallContext, args: ArgsOf<typeof C.prepareText>) =>
-  versionWritten(state, ctx, args.states, () => {
+export function prepareTextRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.prepareText>) {
+  // Asked before a transaction is open, since it may write.
+  state.secret();
+  return versionWritten(state, ctx, args.states, () => {
     const may = actOnAction(state, ctx, args.action, "action_unknown");
     if (!may.ok) return may;
     const refused = firstRefused(may.value, args.purpose);
     return refused === null ? accept({ eyes: may.value, purpose: args.purpose, before: null }) : refuse(refused);
   });
+}
 
 /** The latest version of a text not sent, as the member read it, or why it isn't that any more. */
 // canon:343836 — A write over a stale base is never silently applied

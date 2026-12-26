@@ -8,27 +8,33 @@ import { type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { copiesEmptied } from "@civicsmith/slice-action";
 import { actionOf } from "@civicsmith/slice-action-keeping";
+import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
+import { determine } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
+  compareCopy,
   expungeFromFilings,
   type FaceLine,
   FILINGS_PACKAGE,
   type FilingsActId,
   filingsExpungedUnderHold,
   type OutgoingShown,
+  prepareText,
   stakeCopies,
   type TextId,
 } from "../../contract.ts";
 import { publisherWordsCopied } from "../../src/expunge.ts";
 import { reasonSlot, versionsHeld, whySlot } from "../../src/held.ts";
 import { TEMPLATE_VERSION } from "../../src/tables.ts";
+import { sentenceKey } from "../../src/values.ts";
 import { keepProposal, keepReview, keepTemplateVersion } from "../../src/write.ts";
 import { approved, prepared, revised, slotOf, stateOf, versionOf, writing } from "./kept.ts";
-import { approve, prepare, readAs, refusals, revise, send } from "./saying.ts";
+import { approve, givenTo, OWN, prepare, readAs, refusals, revise, says, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
 
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
@@ -307,13 +313,16 @@ export const Cases = casesObject({
       const action = await opened(w, office, { rests, tier: "file_freely" });
       const start = "What you did: {{act}} For {{contact}}.";
       const contact = "our post box";
-      const begun = () => prepare(w, action, start, { fills: { contact } });
+      const told = "What you did: No lease was published in May.";
+      const marks = [{ sentence: told, as: "opinion" as const, cites: [], resolved: { stands: words("We hold so.") } }];
+      const begun = (given = { fills: { contact }, marks }) => prepare(w, action, start, given);
       const actIn = ({ blanks }: OutgoingShown) => blanks.find((one) => one.name === "act");
 
       const sent = await begun();
       assert.deepEqual(actIn(sent), { name: "act", value: PASSAGE, from: [document] });
       await approve(w, sent.text);
-      const went = await bring(w, `What you did: ${PASSAGE} For our post box.`);
+      const copy = `Port Ellery Watch\n\nWhat you did: No lease was\npublished in May. For our post box.\n\nPage 1`;
+      const went = await bring(w, copy);
       assert.equal((await send(w, sent.text, 1, went.document)).asApproved, true);
 
       // However often a member rewrites it, it is still known by the document.
@@ -324,41 +333,68 @@ export const Cases = casesObject({
         ...{ name: "act", value: fills.act, from: { changed: [document] } },
       });
       await approve(w, changed.text);
-      // So is what is stated in its place as a text begins.
-      const own = await prepare(w, action, start, { fills });
+      // What a member writes by themself, where nothing was filled in, is theirs.
+      const watched = "We watched, and nobody did.";
+      const own = await prepare(w, action, start, { fills: { contact, act: watched } });
+      assert.deepEqual(actIn(own), { name: "act", value: watched, from: "member" });
       const held = await begun();
+      await approve(w, held.text);
 
       w.here.hold = held.text;
       await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: "It names a child." });
       await w.settle();
-      for (const { text } of [sent, changed, own])
+      for (const { text } of [sent, changed])
         for (const { version } of versionsHeld(stateOf(w), text))
           assert.deepEqual(versionOf(w, text, version).blanks, { act: null, contact }, `${text} ${version}`);
-      assert.equal(versionOf(w, held.text, 1).blanks.act, PASSAGE);
+      // What the hold keeps is shown to nobody meanwhile, and no new copy is made of it.
+      const waits = await readAs(w, held.text);
+      const kept = versionOf(w, held.text, 1);
+      assert.equal(slotOf(w, kept.act, "fill.act"), PASSAGE);
+      assert.deepEqual(actIn(waits), { name: "act", value: null, why: "passage_removed", at: null });
+      assert.deepEqual([waits.approvals[0]?.file, waits.approvals[0]?.left?.words.length], [null, 3]);
+      assert.deepEqual(
+        (await refusals(w, held.text)).map(({ code, blanks }) => [code, blanks]),
+        [["blank_open", ["act"]]],
+      );
 
+      // The rest of a letter that was sent stays, with a place where the passage was and the day.
       const after = await readAs(w, sent.text);
-      assert.deepEqual(actIn(after), { name: "act", value: null, why: "expunged" });
+      const place = { why: "passage_removed", at: at(w.clock.now()) } as const;
+      assert.deepEqual(actIn(after), { name: "act", value: null, ...place });
       assert.deepEqual(
         [after.words.words, after.approvals.map((one) => [one.gone, one.file, one.takenBack]), after.approvedBy],
         [start, [["expunged", null, null]], ["ann"]],
       );
-      assert.deepEqual([after.sent?.version, after.asApproved], [1, "undetermined"]);
+      const [left] = after.approvals.map((one) => one.left);
+      assert.deepEqual(left?.words, ["What you did: ", place, " For our post box."]);
+      assert.ok((left?.exhibits.length ?? 0) > 0, "what was printed with it stays");
+      assert.deepEqual([after.sent?.version, after.asApproved], [1, true]);
+      // By the fingerprint alone a copy that somebody shows is told to be that letter.
+      const same = async (words: string) =>
+        (await w.done("ann", compareCopy, { text: sent.text, version: 1, words })).same;
+      assert.deepEqual([await same(copy), await same(copy.replace("May", "June"))], [true, false]);
       const items = await w.items("ann", FILINGS_PACKAGE);
       assert.deepEqual(
-        items.map((item) => [item.subject.id, item.summary.code]),
-        [[changed.text, "approved_basis_moved"]],
+        new Set(items.map((item) => `${item.subject.id} ${item.summary.code}`)),
+        new Set([`${changed.text} approved_basis_moved`, `${held.text} approved_basis_moved`]),
       );
 
       w.here.hold = false;
       await w.pass(DAY);
-      assert.equal(versionOf(w, held.text, 1).blanks.act, null);
-      for (const gone of [PASSAGE, "zanzibar"]) assert.deepEqual(everywhere(w, gone), [], gone);
+      assert.equal(slotOf(w, kept.act, "fill.act"), null);
+      // Nor is a digest left of a sentence that held it, by which its words could be guessed.
+      for (const gone of [PASSAGE, "zanzibar", sentenceKey(told)]) assert.deepEqual(everywhere(w, gone), [], gone);
+      assert.equal(actIn(await readAs(w, own.text))?.value, watched);
       assert.deepEqual(removedOf(w), []);
       assert.deepEqual(
         (await refusals(w, held.text)).map(({ code, blanks }) => [code, blanks]),
         [["blank_open", ["act"]]],
       );
-      assert.deepEqual(actIn(await begun()), { name: "act", value: null, why: "expunged" });
+      assert.deepEqual(actIn(await begun({ fills: { contact }, marks: [] })), {
+        name: "act",
+        value: null,
+        why: "expunged",
+      });
       // Nobody could see any more what was removed, so it keeps nobody from approving what a member writes in its place.
       const cites = { sentence: "It broke the rule.", as: "fact" as const, cites: [{ determination }], resolved: null };
       const instead = { fills: { act: "You kept a lease back." }, marks: [cites] };
@@ -369,6 +405,85 @@ export const Cases = casesObject({
       );
       assert.deepEqual(await refusals(w, held.text), []);
     },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:343836 — A write over a stale base is never silently applied
+  "a passage that a member puts in the place of their own words is known by its document, and none comes back by a page read before it went":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, document, determination } = await oneOfEach(w);
+      const action = await opened(w, office, { tier: "file_freely" });
+      const start = "What you did: {{act}}";
+      const began = await prepare(w, action, start, { fills: { act: "We watched." } });
+      const { seen } = value(actionOf(actionsOf(w), await w.as("ann"), action));
+      const rests = { rests: [{ on: { determination }, as: "rests_on" }] } as never;
+      value(await wrote(w, action, { write: "says", set: "rests", says: rests, seen, why: null }));
+      const edited = "No lease was ever published in May.";
+      const { blanks } = await revise(w, began.text, start, { fills: { act: edited } });
+      assert.deepEqual(blanks, [{ name: "act", value: edited, from: { changed: [document] } }]);
+      await approve(w, began.text);
+
+      const given = await givenTo(w, action);
+      await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It names a child." });
+      const stale = (seen: string | null) =>
+        w.refused("ann", prepareText, {
+          ...{ action, purpose: OWN, states: says(start, { fills: { act: PASSAGE }, given: seen }) },
+        });
+      assert.deepEqual([await stale(given), await stale(null)], ["text_moved", "text_moved"]);
+
+      // Purged before anything here has followed its expunging, it is shown to nobody all the same.
+      await w.purge(document);
+      const { approvals, blanks: open } = await readAs(w, began.text);
+      assert.deepEqual(
+        open.map((one) => one.value),
+        [null],
+      );
+      assert.deepEqual(
+        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits]),
+        [[null, "What you did: ", []]],
+      );
+      // Nobody could be asked to approve in the place of a member of whom it is withheld, since it is of all.
+      const cites = [{ determination }];
+      const marks = [{ sentence: "It broke the rule.", as: "opinion" as const, cites, resolved: null }];
+      await revise(w, began.text, "It broke the rule.", { marks });
+      assert.deepEqual(await refusals(w, began.text), []);
+    },
+
+  // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  "a member's own account that was removed keeps nobody from approving a letter on what it showed": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const { observation, address } = await w.done("ann", recordObservation, {
+      ...{ words: "Nobody posted it.", observedAt: "2026-05-01" },
+      ...{ where: null, basis: "I stood there.", relays: null, project: null, draft: null },
+    });
+    const did = { document: observation, address: String(address) };
+    const requires = await passage(w, one.document, 0);
+    const { determination } = await w.done("ann", determine, {
+      ...{ project: TIPS, act: { event: one.event, office: one.office, shownBy: [did] }, cause: null },
+      ...{
+        comparison: null,
+        findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
+      },
+      norms: [
+        {
+          ...{ norm: one.norm, portion: null, outcome: "noncompliant", questions: [] },
+          rows: [{ requires, did: { piece: did }, reading: "diverges", note: null }],
+        },
+      ],
+    } as never);
+    const rests = [{ on: { determination }, as: "rests_on" }] as never;
+    const { text } = await prepare(w, await opened(w, one.office, { rests, tier: "file_freely" }), "Please send it.");
+    assert.equal((await readAs(w, text)).exhibits.length, 2);
+    await w.done("ann", expungeObservation, { observation, ground: UNLAWFUL, reason: "It names a child." } as never);
+    await w.settle();
+    const { exhibits, withheld } = await readAs(w, text);
+    assert.deepEqual([exhibits.length, withheld], [1, false]);
+    assert.deepEqual(await refusals(w, text), []);
+  },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "a project's stake goes from the stamps that carry it as it was then declared, and a publisher from its files":
