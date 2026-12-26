@@ -1,6 +1,6 @@
 # `slice/determinations`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-determinations-contracts.md`, with `fg-determinations-papers.md` and `six-names.md` beside it, and why `slice/success-records` is a package of its own in `docs/engineering/slices/splits/determinations.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-determinations-contracts.md`, with `fg-determinations-papers.md` and `six-names.md` beside it, and why `slice/success-records` is a package of its own in `docs/engineering/slices/splits/determinations.md`.
 
 **It stands at the line where a package is cut again** (90,000 bytes, bound to its code). Nothing is added to `contract.ts` without as much taken out, or a cut first.
 
@@ -37,6 +37,49 @@ Eight rules a change must keep.
 
 Export classes: every record with what was said of it is exported, marked with its project; comparisons not yet used, never.
 
+## How it is built
+
+**What goes through states.** The first four tables stand in the contract's head and hold as they are there. Each stands as data once, in the file named.
+
+| Thing                            | States                                                                                                                                                                                                                                                                                    | Where                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| a finding pinned                 | the head's table                                                                                                                                                                                                                                                                          | `findings.ts`         |
+| a determination                  | the head's: `live`, `undetermined`, `superseded`                                                                                                                                                                                                                                          | `standing.ts`         |
+| a part of a harm                 | stands; replaced, for good (a part whose `replaces` names it)                                                                                                                                                                                                                             | `harm.ts`             |
+| a cure                           | linked; ended, for good (`ended`). Whether it stands is worked out                                                                                                                                                                                                                        | `cures.ts`            |
+| a comparison                     | open -> drawn on, by a determination of its project, event and office: it leaves `comparison` for `comparison_used`; open -> set aside, for good. One drawn on may be named again by the determination that takes the place of the one that drew on it; any other is `comparison_unknown` | `comparisons.ts`      |
+| the fall of a norm               | unnoted -> noted (`norm_fell`, under the look it fell since) -> passed over, once there is a later look                                                                                                                                                                                   | `standing.ts`         |
+| the note of a fall               | none -> noted, with its causes -> a further cause added, telling nobody -> ended by a look, by `supersede`, or as it reads live again                                                                                                                                                     | `consumer.ts`         |
+| a text, a person named as harmed | held -> expunged, for good: its slot stays in `act`, and its row goes                                                                                                                                                                                                                     | `words.ts`, `kept.ts` |
+
+What each act sets off is one table too: `EFFECTS` (`effects.ts`).
+
+**Who answers what.** Everything else asks the one named.
+
+| Fact                                                                                        | Holder                                                                                                         |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| may this call read this record, and act on it                                               | `determinationSeen`, `consequenceSeen`, `cureSeen`, `onRecord`, `actingIn` (`eyes.ts`, `acts.ts`), over `gate` |
+| may this call see what a record names, and is something withheld                            | `Showing` (`eyes.ts`), over `thingsSeen` and `tellsOfSource`                                                   |
+| whose words, and are they gone                                                              | `writtenIn` (`words.ts`)                                                                                       |
+| are these one finding, norm, event, office, act                                             | `spelling.ts`                                                                                                  |
+| was it superseded, replaced; which look is the latest; what stood then                      | `supersededBy`, `replacedBy`, `latestLook`, `restsAt`, `stoodOf` (`kept.ts`)                                   |
+| is it a finding to rest on, and since                                                       | `JudgeFinding`, `FindingNow`                                                                                   |
+| the day of the act; what a norm said then; does `determine` refuse it, and so has it fallen | `ActDayOf`, `NormThenOf`, `NormFallsBy`                                                                        |
+| how it stands; what stirred; how it reads to an act that judges it again                    | `StandingOf`, `StirredShown`, `SeenOf`                                                                         |
+| under which determination is a breach's harm read                                           | `BreachReadUnder`                                                                                              |
+| what does a figure read, and did it move                                                    | `FigureNow`                                                                                                    |
+| did the harm come of the act; was all put right; does a cure stand                          | the section on harm and the one on cures                                                                       |
+| who is told                                                                                 | `items.ts`                                                                                                     |
+
+The names in capitals are the forms in `forms.ts`, each implemented under its own name by the file said there.
+
+- **Two contexts, never mixed:** the call's, for what is shown; `whole`, for what is so and is shown to nobody.
+- **A bundle's document is written from the tables,** never the other way (`bundles.ts`): a search is given the bundle alone, so its words must stand in it. A row's note stands there only while whatever the row names is open to every member. Whoever takes a text out of `words` calls `renewBundle` and expunges every earlier version of the bundle.
+- **A row goes with the bundle whose act wrote it,** in a purge and before a hold: a part of a harm and what was said of it with the part, everything else with the determination. The store answers a hold for one bundle, so each expunging asks it of that one.
+- **A cure is no edge of the record.** An edge is seen with its holder, and would tell who sees one of the two projects that something was done in the other. The kind `cures` is registered here for the packages whose acts are linked by it.
+- **Positions are made of the clock,** so they go on past the last one given in a copy put back, where the feeds are not.
+- **`acting` gives an act its form:** judge, wait, judge again in the transaction. Within one, nothing is awaited and no other is opened.
+
 ## Dependencies
 
-`slice/case-preparation`, `citing`, `find`, `public-docket` (types); `slice/content`, `contradiction` (types), `contradiction-acts`, `import`, `inquiry`, `project-stances`, `publication`, `reevaluation`; `substrate/analysis`, `entities`, `money`, `norm-binding`, `norms`, `organisations`, `time`; `found/calc`, `civil-time` (types), `passages`; `intake/file-safety` (a type); `kernel/authority`, `dimension` (a type), `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work`. No third-party dependency.
+`slice/case-preparation`, `citing`, `find`, `public-docket` (types); `slice/content`, `contradiction` (types), `contradiction-acts`, `import`, `inquiry`, `project-stances`, `publication`, `reevaluation`; `substrate/analysis`, `entities`, `money`, `norm-binding`, `norms`, `organisations`, `time`; `found/calc`, `civil-time` (types), `passages`; `intake/file-safety` (a type); `kernel/authority`, `dimension` (a type), `grammar`, `notice`, `ops`, `provenance` (what begins with a web address), `record`, `scheduler`, `store`, `work`. No third-party dependency.

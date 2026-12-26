@@ -169,6 +169,16 @@ import type { Binding, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventUnknown, Participant, Time } from "@civicsmith/substrate-time";
+import { DETERMINATIONS_TEAM_TEXTS as TEAM_TEXTS, DETERMINATIONS_TYPES as TYPES } from "./src/bundles.ts";
+import {
+  CONSEQUENCE_ID as consequenceId,
+  DETERMINATION_ID as determinationId,
+  DETERMINATIONS_MAX as MAX,
+  DETERMINATIONS_PACKAGE as PACKAGE,
+  DETERMINATIONS_PAGE_MAX as PAGE_MAX,
+  DETERMINATIONS_TEXT_MAX as TEXT_MAX,
+} from "./src/declare.ts";
+import { startDeterminations as start } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -179,30 +189,30 @@ import type { EventId, EventUnknown, Participant, Time } from "@civicsmith/subst
  *  something, so none is a source's. A purge of a project's records clears them with what was done on each. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = PACKAGE;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const DETERMINATIONS_READINGS: OwnerReadings;
 
 /** A determination's id kind: prefix `DETR`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const DETERMINATION_ID: IdKind<"DETR">;
+export const DETERMINATION_ID: IdKind<"DETR"> = determinationId;
 /** A determination's id. */
 export type DeterminationId = Id<"DETR">;
 /** The id kind of one part of what a breach did: prefix `HARM`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const CONSEQUENCE_ID: IdKind<"HARM">;
+export const CONSEQUENCE_ID: IdKind<"HARM"> = consequenceId;
 /** The id of one part of a consequence. */
 export type ConsequenceId = Id<"HARM">;
 
 /** The types of its two bundles, each with one state. An action, an escalation or a plan cites one by an edge, so that
  *  whatever moves it reaches them. */
-export declare const DETERMINATIONS_TYPES: readonly BundleType[];
+export const DETERMINATIONS_TYPES: readonly BundleType[] = TYPES;
 
 /** What of these a search of the team's texts may find (`registerTeamText`): a determination's cause and notes, and
  *  whom a consequence reached in words. A person a document names is found through the document. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[];
+export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = TEAM_TEXTS;
 
 /** Determinations' handle, given by the composition root to the packages that depend on it. */
 export type Determinations = Branded<object, "Determinations">;
@@ -302,13 +312,13 @@ export type DeterminationsConsumer = "determination-standing";
 // canon:6yerxn — A member takes every act that commits the team
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const startDeterminations: (
+export const startDeterminations: (
   start: DeterminationsStart,
 ) => Outcome<
   Determinations,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = start;
 /** Takes the handle, and returns what determinations does over its own tables once a team's copy is put back: the feeds
  *  go on past the last position given, and what reads undetermined is noted anew, telling nobody again of what a look
  *  settled. Every record and look is as it was; a comparison not yet used is gone. */
@@ -317,7 +327,7 @@ export declare const determinationsRebuild: (determinations: Determinations) => 
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const DETERMINATIONS_PAGE_MAX: 200;
+export const DETERMINATIONS_PAGE_MAX: 200 = PAGE_MAX;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
 // canon:m3nb22 — A count is a disclosure
@@ -329,17 +339,17 @@ export type PositionMalformed = "position_malformed";
 
 /** The longest texts, in characters: a cause, a statement, a rationale or a reason; a note on a row, whom a consequence
  *  reached, a figure's label or a question. */
-export declare const DETERMINATIONS_TEXT_MAX: { readonly statement: 2000; readonly note: 500 };
+export const DETERMINATIONS_TEXT_MAX: { readonly statement: 2000; readonly note: 500 } = TEXT_MAX;
 /** The most one record holds: `rows` over all its norms; `questions` for one norm; `evidence` for one statement; and
  *  `parts` of the harm of one determination, those replaced not counted. */
-export declare const DETERMINATIONS_MAX: {
+export const DETERMINATIONS_MAX: {
   readonly findings: 50;
   readonly norms: 50;
   readonly rows: 200;
   readonly questions: 20;
   readonly evidence: 50;
   readonly parts: 200;
-};
+} = MAX;
 /** One of those bounds is passed (rule: what a refusal tells). */
 export type TooMany = "too_many";
 /** A text is blank, longer than its bound, or not one a document can carry. It is never cut. */
@@ -1431,8 +1441,8 @@ export declare const determinationsChangedAfter: (
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that
  *  went on while a litigation hold covered the record, or could not be asked, in order, each act once for each record,
  *  for the package that keeps the holds: on what ground, by whom and when, what the hold was asked of (`over`: the
- *  determination, or a comparison's project), by which whoever placed it is found, and never which words. Internal: it
- *  applies no sight. */
+ *  determination, a part of its harm, or a comparison's project), by which whoever placed it is found, and never which
+ *  words. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const determinationsExpungedUnderHold: (
   determinations: Determinations,
