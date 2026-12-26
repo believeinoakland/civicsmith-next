@@ -37,3 +37,5 @@
 - w10-docket READY (ffaa4802a). w10-docket-inbox goes on (land-w10-docket-inbox.js: V1 and its tests), then READ its change.
 - w10-docket-inbox READY (87aaec713); its late change read by me. tools/template's consumer (an alarm that fires again and again while a hold stands) WITHOUT A JOB: small unit after the hold.
 - w11-reevaluation READY (written, checked, mended, pushed). Lands by wave11-5b after the docket's family. BEFORE it lands, one small unit (decided by the coordinator; not started, hold): njjmwtr9r and nwkk2zgnv on slice/contradiction (90,808 bytes: add nothing long; undisclosedOf answers the consumer nothing; tensionsOn misses a whole norm or an amount's passage), nhz76abt1 on slice/question-keeping (record_flagged tells a member that something they may not see moved: a leak of sight, goes first).
+- six-run-kinds MERGED: Port #19 has ended; no branch is anybody else's.
+- BEFORE six-10 (assistant): a blind reading of slice/answer-check as on main: check 'blind' from 'check' on a new branch, that package alone (its account: six-pieces/six-answer-check/).
