@@ -5,9 +5,15 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import type { DraftMark } from "@civicsmith/kernel-work";
-import { type AppliedStatement, readFalsifier } from "@civicsmith/slice-basis";
+import { type AppliedStatement, type OfficeAnswer, readFalsifier } from "@civicsmith/slice-basis";
 import { type StatementRef, stampLens, statementInForce, workFinished } from "@civicsmith/slice-bias";
-import { acceptOwnVersion, armCiting, type VersionStanding, versionStanding } from "@civicsmith/slice-citing";
+import {
+  acceptOwnVersion,
+  armCiting,
+  judgeOfficeAnswer,
+  type VersionStanding,
+  versionStanding,
+} from "@civicsmith/slice-citing";
 import type { LegKey, Question } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type ActBody, type FalsifierWritten, stanceOn, type VersionNamed, type Words, writeAct } from "./documents.ts";
@@ -15,7 +21,7 @@ import { clearFlag, flagOnStance } from "./flags.ts";
 import { actingIn, eyesOf } from "./gate.ts";
 import { lookAgainAt, shownStill } from "./look-again.ts";
 import { ask } from "./needs-look.ts";
-import { Reader } from "./reader.ts";
+import { Reader, thingsNamed } from "./reader.ts";
 import { thingsSeen } from "./seen.ts";
 import { listed } from "./shown.ts";
 import { isAllShown, namesIn } from "./stamps.ts";
@@ -23,7 +29,7 @@ import { isSamePlace, isSameVersion, refusedFrom, type STANCE, type Stance } fro
 import type { State } from "./state.ts";
 import { appliedShown, judgeEffect } from "./strength.ts";
 import { accept, must, refuse, textOf } from "./values.ts";
-import { TEXT_MAX } from "./words.ts";
+import { officeWith, TEXT_MAX } from "./words.ts";
 
 type On = { readonly project: string; readonly question: string };
 type OnLast = On & { readonly was: string };
@@ -204,6 +210,7 @@ type ConcludeAsked = OnLast & {
   readonly version: string;
   readonly falsifier: { readonly stated: string } | { readonly none: true };
   readonly falsifierDrafted: DraftMark | null;
+  readonly againstOffice: OfficeAnswer | null;
   readonly comment: C.Wording | null;
   readonly limited: boolean;
   readonly seen: string | null;
@@ -243,6 +250,7 @@ const concludedNotHere = ({ state, concludedBy }: Question) =>
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:2k0v3e — A check that needs another scope's state reads it before the commit and records what it relied on
 export async function concludeRun(state: State, ctx: CallContext, args: ConcludeAsked) {
   const { given } = state;
@@ -267,6 +275,10 @@ export async function concludeRun(state: State, ctx: CallContext, args: Conclude
   if (!again.ok) return again;
   const elsewhereNow = concludedNotHere(again.value.question);
   if (elsewhereNow !== null) return elsewhereNow;
+  const { id } = again.value.question;
+  const office = judgeOfficeAnswer(given.citing, ctx, id, args.version, args.againstOffice);
+  if (!office.ok) return office;
+  const { answer, restsOn } = office.value;
   const version = versionConcluded(state, ctx, again.value.question, args, true);
   if (!version.ok) return version;
   const { project } = reader.eyes;
@@ -278,6 +290,8 @@ export async function concludeRun(state: State, ctx: CallContext, args: Conclude
       did: "concluded",
       version: version.value.named,
       falsifier: falsifier.value,
+      againstOffice: answer === null ? null : officeWith(answer, (says) => wording(says)),
+      officeNames: [...new Set(restsOn.flatMap(thingsNamed))],
       comment: args.comment === null || comment === null ? null : wording(comment.value, args.comment.drafted),
       lens: stampLens(given.bias, ctx, project),
       settled,

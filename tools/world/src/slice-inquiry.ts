@@ -157,7 +157,14 @@ export async function concluded(
   await cited(w, question, { document, place: null }, {}, who);
   const digest = await accepted(w, question, claim, "first", who);
   const { seen } = await w.done(who, readQuestion, { question });
-  await w.done(who, concludeQuestion, { question, seen, version: "first", falsifier: { none: true }, drafted: null });
+  await w.done(who, concludeQuestion, {
+    question,
+    seen,
+    version: "first",
+    falsifier: { none: true },
+    drafted: null,
+    againstOffice: { against: false },
+  });
   await w.settle();
   return { question, version: "first", digest, claim } as const;
 }

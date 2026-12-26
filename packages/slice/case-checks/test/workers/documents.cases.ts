@@ -143,6 +143,7 @@ async function policyFinding(w: World, norm: string): Promise<string> {
   const { stance } = await w.done("ann", drawOn, { project: TIPS, question } as never);
   const concluding = {
     ...{ project: TIPS, question, version: "first", falsifier: { none: true }, falsifierDrafted: null },
+    againstOffice: { against: false },
     ...{ comment: null, limited: true, seen: null, was: stance.act },
   };
   await w.done("ann", conclude, concluding as never);

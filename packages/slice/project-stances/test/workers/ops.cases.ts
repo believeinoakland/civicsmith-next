@@ -40,7 +40,8 @@ export const Cases = casesObject({
     const page = { after: null, limit: 5 };
     const bar = { capture: "A", connection: null };
     const statement = { set: "none", statement: "s1" };
-    const stated = { version: "first", falsifier: { none: true }, falsifierDrafted: null, comment: null };
+    const falsifier = { falsifier: { none: true }, falsifierDrafted: null };
+    const stated = { version: "first", ...falsifier, againstOffice: { against: false }, comment: null };
     const args: Readonly<Record<string, object>> = {
       declareBar: { bar, reason, was: "none" },
       projectBar: page,

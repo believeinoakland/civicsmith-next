@@ -1,5 +1,6 @@
 // The words of `slice/contradiction-acts`' codes.
 
+import type { OfficeAnswerPart } from "@civicsmith/slice-basis";
 import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
@@ -10,7 +11,10 @@ type Met = Codes<
   | At<ContradictionActs.TurnedOut, "error">
 >;
 
-/** Codes of `slice/contradiction`'s among them: what a conflict turned out to be, as that package keeps it. */
+/** What a refusal tells as a fact of its own: the part of an answer on an office that is at fault. */
+type Told = OfficeAnswerPart;
+
+/** Codes of other packages among them: what a conflict turned out to be, as `slice/contradiction` keeps it. */
 const ELSEWHERE = {
   contradiction: [
     "differ",
@@ -23,9 +27,10 @@ const ELSEWHERE = {
     "misquoted",
     "misread",
   ],
-} as const satisfies Elsewhere<Met>;
+  "basis.office-answer-part": ["office", "duty", "did", "cause", "effect", "action"],
+} as const satisfies Elsewhere<Met | Told>;
 
-export const contradictionActs = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
+export const contradictionActs = vocabulary<Met | Told, Record<never, never>, typeof ELSEWHERE>()(
   {
     nothing_to_join: "There is nothing to compare it with.",
     told_apart: "Only amounts that differ were found, and their sources or a member say why.",

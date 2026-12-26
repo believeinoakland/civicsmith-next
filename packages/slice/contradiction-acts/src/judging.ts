@@ -3,9 +3,10 @@
 import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
-import { askForWork, newProposalId, type ProposalHeld, type Proposed } from "@civicsmith/kernel-work";
+import { askForWork, newProposalId, type Proposed } from "@civicsmith/kernel-work";
 import {
   type CandidateId,
+  type CandidateRaised,
   candidateToActOn,
   type JudgmentLabel,
   keepAct,
@@ -28,7 +29,7 @@ import { type Answer, accept, type Judged, passOn, refuse } from "./outcome.ts";
 import { type Formed, formedBy } from "./pairing.ts";
 import { Reads } from "./reads.ts";
 import { askedOf, isTeams } from "./sides.ts";
-import { type ActsState, actRefused } from "./state.ts";
+import { ActsState, actRefused } from "./state.ts";
 
 type Worded = SideShown & { readonly words: string };
 /** The pair a key forms for the call now of two sides as they were asked for, with what each says; `null` where it
@@ -101,21 +102,39 @@ export async function toJudgeRun(
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export async function askRun(
   state: ActsState,
   ctx: CallContext,
   { pairs }: { readonly pairs: readonly C.PairAsked[] },
 ): Answer<
   { readonly request: string },
-  ArgumentsMalformed | NotASession | CapabilityMissing | C.PairsOver | C.PairUnformed | ForeignCode
+  ArgumentsMalformed | NotASession | CapabilityMissing | C.PairsOver | C.PairUnformed | C.PairMembersOnly | ForeignCode
 > {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   if (pairs.length === 0 || pairs.length > PAIRS_MAX) return refuse("pairs_over");
   const reads = new Reads(state, ctx);
   for (const pair of pairs) if ((await toJudge(reads, pair)) === null) return refuse("pair_unformed");
+  // The request may be handed to the assistant, and names each pair with its key.
+  for (const pair of pairs) if ((await formedBy(reads, pair, true)) === null) return refuse("pair_members_only");
   const asked = await askForWork(state.given.work, ctx, JUDGMENT_WORK, { pairs }, null);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
+}
+
+/** Whether every pair a request names, or the candidate it names, is still there for a caller that is no member. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export async function mayHandOver(
+  acts: C.ContradictionActs,
+  ctx: CallContext,
+  asked: Parameters<typeof C.mayHandOver>[2],
+): Promise<boolean> {
+  const state = ActsState.of(acts);
+  if ("candidate" in asked)
+    return candidateToActOn(state.given.acting, ctx, { candidate: asked.candidate, forAnyone: true }) !== null;
+  const reads = new Reads(state, ctx);
+  for (const pair of asked.pairs) if ((await formedBy(reads, pair, true)) === null) return false;
+  return true;
 }
 
 // ---- a judgment held ----
@@ -158,7 +177,7 @@ type JudgeRefused =
   | QuoteAbsent
   | TextMalformed
   | C.JudgeUntested;
-type JudgmentHeld = ProposalHeld & { readonly candidate: CandidateId; readonly already: boolean };
+type JudgmentHeld = CandidateRaised;
 
 /** Whether a label cannot be what two such sides are. */
 // canon:66gtrm — The three cases of contradiction: in the world, in the record, and neither
@@ -194,12 +213,11 @@ export async function proposeRun(
       // What was formed before has moved since.
       return code === "side_unknown" || code === "sides_one" ? refuse("pair_unformed") : passOn(code, raised);
     }
-    const { candidate, proposal: id, already } = raised.value;
-    if (already && isMember && label === "record") {
-      const said = sayTheyConflict(state, tx, ctx, candidate, reason);
+    if (raised.value.already && isMember && label === "record") {
+      const said = sayTheyConflict(state, tx, ctx, raised.value.candidate, reason);
       if (!said.ok) return said;
     }
-    return accept({ proposal: id, candidate, already });
+    return raised;
   });
   if (done.ok) await state.armed();
   return done;
@@ -228,6 +246,8 @@ export async function flagRun(
         return passOn(code, raised);
       }
       const { candidate, already } = raised.value;
+      if (candidate === null)
+        throw new TypeError("contradiction-acts: a candidate wasn't told to the member who flagged it");
       const said = already ? sayTheyConflict(state, tx, ctx, candidate, reason) : accept(true);
       return said.ok ? accept({ candidate, already }) : said;
     },

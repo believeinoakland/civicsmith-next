@@ -280,9 +280,10 @@ export const PARSE = {
     version: orNull(text),
     project: orNull(text),
   }),
-  // What is said of a falsifier is judged by the act, which has a code for each thing wrong with it.
+  againstOffice: parser<ArgsOf<typeof C.againstOffice>>({ question: text, version: text }),
+  // What is said of a falsifier, and of an office, is judged by the act, which has a code for each thing wrong with it.
   concludeQuestion: parser<ArgsOf<typeof C.concludeQuestion>>(
-    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark },
+    { question: text, seen: text, version: text, falsifier: json, drafted: draftMark, againstOffice: json },
     { acknowledged: listOf(text), limited: flag },
   ),
   divideQuestion: parser<ArgsOf<typeof C.divideQuestion>>(
@@ -439,6 +440,7 @@ export const statementsBearing: typeof C.statementsBearing = look("statements_be
   }),
 });
 
+export const againstOffice: typeof C.againstOffice = look("against_office", PARSE.againstOffice, null);
 export const concludeQuestion: typeof C.concludeQuestion = act("conclude_question", PARSE.concludeQuestion, "reasoned");
 export const divideQuestion: typeof C.divideQuestion = act("divide_question", PARSE.divideQuestion, "terminal", {
   asksPassword: false,

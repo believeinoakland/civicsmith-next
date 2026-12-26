@@ -281,8 +281,8 @@ export type SuccessUnknown = "success_unknown";
 /** A success record as it is read. A sequence says that it is no cause. The matter is `null` where the call may not see
  *  it. Each figure tells what stands behind a calculation's result, or how settled a fact about money is and whether
  *  another state of it is held (`FigureRead`). `stirred` says what moved since the record was made: a question it is
- *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites,
- *  which another in its place clears. Whether a piece still stands in a newer copy is asked where the piece is read. */
+ *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites.
+ *  Another in its place settles of it what its member was told, and the rest goes on under that one. Whether a piece still stands in a newer copy is asked where the piece is read. */
 // canon:fnwdmj — Success record
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act

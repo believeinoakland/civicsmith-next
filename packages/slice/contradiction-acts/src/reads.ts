@@ -3,7 +3,7 @@
 import { isEstablished } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Side, type SideShown, sidesShown } from "@civicsmith/slice-contradiction";
+import { type AboutAsked, pairsStanding, type Side, type SideShown, sidesShown } from "@civicsmith/slice-contradiction";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { referencesIn } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
@@ -13,7 +13,9 @@ import { idOf } from "./values.ts";
 
 export type Passage = Extract<MoneyFact["source"], { readonly passage: unknown }>["passage"];
 
-/** The entities a document names by a resolution that is established and that nobody disputes. */
+/** The entities a document names by a resolution that is established and that nobody disputes, those named in a text kept
+ *  inside the team among them: for what pairs are looked for by alone, since what joins two for a call `pairsStanding`
+ *  says. */
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export const concernsOf = (state: ActsState, ctx: CallContext, document: string): readonly Id<string>[] => {
   const found = referencesIn(state.given.entities, ctx, idOf(document)).flatMap((one) =>
@@ -67,8 +69,12 @@ export class Reads {
       return read.ok ? read.value : null;
     });
   }
-  concerns(document: string): readonly Id<string>[] {
-    return this.#once(`concerns ${document}`, () => concernsOf(this.state, this.ctx, document));
+  /** What answers how pairs stand for the call, of what is asked about, or that it may not see that; with `forAnyone`,
+   *  for any caller there may be. */
+  standings(about: AboutAsked | null, forAnyone = false): ReturnType<typeof pairsStanding> {
+    return this.#once(`standings ${forAnyone} ${JSON.stringify(about)}`, () =>
+      pairsStanding(this.state.given.acting, this.ctx, about, forAnyone),
+    );
   }
   /** A side as a member meets it, `null` where the call may not see it. */
   side(side: Side): Promise<SideShown | null> {

@@ -18,6 +18,7 @@ import { noticedRun, producer } from "./items.ts";
 import { changeRun, citeRun, restoreRun, withdrawRun } from "./legs.ts";
 import { adoptRun, keepRun, narrowRun } from "./moves.ts";
 import { newerConsumer } from "./newer.ts";
+import { againstRun } from "./offices.ts";
 import { partsRun } from "./parts.ts";
 import { State } from "./state.ts";
 import { applyRun, bearingRun } from "./statements.ts";
@@ -88,6 +89,7 @@ export const startCiting: typeof C.startCiting = (start) => {
     provide(D.keepCited, PARSE.keepCited, keepRun),
     provide(D.applyStatement, PARSE.applyStatement, applyRun),
     provide(D.statementsBearing, PARSE.statementsBearing, bearingRun),
+    provide(D.againstOffice, PARSE.againstOffice, againstRun),
     provide(D.concludeQuestion, PARSE.concludeQuestion, concludeRun),
     provide(D.divideQuestion, PARSE.divideQuestion, divideRun),
     provide(D.expungeFromQuestion, PARSE.expungeFromQuestion, expungeRun),
