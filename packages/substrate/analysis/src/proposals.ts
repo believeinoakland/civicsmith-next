@@ -28,13 +28,14 @@ import {
 } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { ContactInText } from "@civicsmith/substrate-money";
-import type { AnalysisProposal, CalculationId } from "../contract.ts";
+import type { AnalysisProposal, CalculationId, InputRef } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { heldOutOfUse, readCapture } from "./citations.ts";
 import { askedOf } from "./compute.ts";
 import { contactRefused } from "./contacts.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
+import { behindOf } from "./documents.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -180,6 +181,43 @@ async function asHeld(state: AnalysisState, ctx: CallContext, proposal: Analysis
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["table_unknown", "workbook_unknown"];
 
+/** What stands behind what is proposed, or taken up in its place, to be kept with it: the document of its capture and of
+ *  what says how settled its data is, and what stands behind each input, table or workbook it names. */
+async function behindProposal(
+  state: AnalysisState,
+  ctx: CallContext,
+  proposal: AnalysisProposal,
+): Promise<readonly string[]> {
+  if (!("structure" in proposal)) return behindOf(state, ctx, namedIn(proposal));
+  const { capture, said } = proposal.structure;
+  const read = await readCapture(state, ctx, capture, 0, "table_over");
+  const standing = said?.standing;
+  return [
+    ...(read.ok ? [read.value.document] : []),
+    ...(standing && "passage" in standing ? [standing.passage.document] : []),
+  ];
+}
+
+/** What a proposal names of what is held, but for a capture. */
+function namedIn(proposal: Exclude<AnalysisProposal, { structure: unknown }>): {
+  readonly refs: readonly InputRef[];
+  readonly ids: readonly string[];
+} {
+  if ("lint" in proposal) return { refs: [], ids: [proposal.lint.calculation] };
+  if ("recipe" in proposal) return { refs: (inputsOf(proposal.recipe.inputs) ?? []).map(({ ref }) => ref), ids: [] };
+  const { table, columns } = proposal.types;
+  const through = columns.flatMap(({ resolves }) => (resolves && "crosswalk" in resolves ? [resolves.crosswalk] : []));
+  return { refs: [table, ...through].map((key) => ({ table: key })), ids: [] };
+}
+
+/** Whether the call sees all that what is proposed names. A structure is read from one capture, whose document alone it is
+ *  asked of. */
+export function isNamedSeen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): boolean {
+  if ("structure" in proposal) return false;
+  const { refs, ids } = namedIn(proposal);
+  return refs.every((ref) => refSeen(state, ctx, ref)) && ids.every((id) => calculationRow(state, ctx, id) !== null);
+}
+
 /** Why the capture a proposed structure is read from, or the document that says how settled its data is, may not be
  *  cited: unknown to the call, or not released for use; `null` where each may, or the proposal names none. The capture's
  *  bytes are not asked for. */
@@ -249,10 +287,11 @@ export async function proposeRun(
   const id = newProposalId(state.work);
   const capture = "structure" in proposal ? proposal.structure.capture : null;
   const content = await asHeld(state, ctx, proposal);
+  const behind = await behindProposal(state, ctx, content);
   state.write(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at, behind) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()}, ${JSON.stringify(behind)})`,
     );
     hold(tx, heldAs.proposal(id), content);
   });
@@ -378,7 +417,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   if ("ok" in content) return content;
   const held = await asHeld(state, ctx, content);
   const kept = "content" in uptake.value ? { ...uptake.value, content: held } : uptake.value;
-  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason };
+  const behind = "content" in uptake.value ? await behindProposal(state, ctx, held) : null;
+  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason, behind };
   if ("types" in content || "structure" in content) {
     const declared = await takeUpTable<"proposal_unknown">(state.datasets, ctx, {
       makes: "types" in content ? { types: content.types } : { table: declaration(content.structure) },

@@ -55,7 +55,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -125,31 +125,8 @@ import type {
 } from "@civicsmith/substrate-obligations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
-import {
-  ANALYSIS_PACKAGE as ANALYSIS_PACKAGEImpl,
-  ANALYSIS_WORK_KINDS as ANALYSIS_WORK_KINDSImpl,
-  acceptAnalysisProposal as acceptAnalysisProposalImpl,
-  acceptCalculation as acceptCalculationImpl,
-  addWorkbook as addWorkbookImpl,
-  bindWorkbookInput as bindWorkbookInputImpl,
-  CALCULATION_ID as CALCULATION_IDImpl,
-  CALCULATION_KINDS as CALCULATION_KINDSImpl,
-  calculationsOf as calculationsOfImpl,
-  createCalculation as createCalculationImpl,
-  exportCalculation as exportCalculationImpl,
-  noteLint as noteLintImpl,
-  openAnalysisProposals as openAnalysisProposalsImpl,
-  proposeToAnalysis as proposeToAnalysisImpl,
-  readCalculation as readCalculationImpl,
-  readWorkbook as readWorkbookImpl,
-  recomputeWorkbook as recomputeWorkbookImpl,
-  recordMethodNote as recordMethodNoteImpl,
-  recordSecondCheck as recordSecondCheckImpl,
-  setAsideAnalysisProposal as setAsideAnalysisProposalImpl,
-  suggestResolution as suggestResolutionImpl,
-  trialEvaluation as trialEvaluationImpl,
-  unbindWorkbookInput as unbindWorkbookInputImpl,
-} from "./src/declare.ts";
+import * as core from "./src/declare.ts";
+import { analysisExpungedUnderHold as analysisExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   calculationForCase as calculationForCaseImpl,
   gradeFactsOf as gradeFactsOfImpl,
@@ -174,7 +151,7 @@ import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
  *  workbook is a calculation and takes this kind; there is no second workbook identity. The id orders nothing. */
 // canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-export const CALCULATION_ID: IdKind<"CALC"> = CALCULATION_IDImpl;
+export const CALCULATION_ID: IdKind<"CALC"> = core.CALCULATION_ID;
 
 /** A calculation's id. */
 export type CalculationId = Id<"CALC">;
@@ -230,7 +207,7 @@ export type SheetEngine = {
 /** What analysis declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = ANALYSIS_PACKAGEImpl;
+export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = core.ANALYSIS_PACKAGE;
 
 /** What analysis' rows name, for an export, stated for each table: the captured files its workbooks were read from and
  *  its proposals of a table's structure name; and no text or history. None holds what a source gave of itself, so every
@@ -285,10 +262,11 @@ export type RegistrationRefused = "registration_refused";
  *  calculations the call may see and saying so where it was cut; registers with `kernel/record` the calculation's id
  *  kind as a row kind, resolved under the call's context, so a leg citing a calculation resolves only for who may see
  *  it whole. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its own write
- *  sites: only the evaluator's result is stored, and no input or threshold names a hypothesis. It registers one
- *  consumer with `kernel/scheduler`, `analysis-staleness` (it marks stale each calculation whose input's fingerprint
- *  changed, once; nothing recomputes); provides every op below; and returns the handle, or refuses. Called once, at
- *  startup, after `substrate/datasets`' `startDatasets`. */
+ *  sites: only the evaluator's result is stored, and no input or threshold names a hypothesis. It registers two
+ *  consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each calculation whose input changed, once;
+ *  and `analysis-expunged`: what rests on an expunged document stays absent to all, and what was read there goes. It provides
+ *  every op below and returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
+// canon:2fvj3r — Expunging
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
@@ -301,6 +279,17 @@ export const startAnalysis: (
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startAnalysisImpl;
 
+/** A position in what `analysisExpungedUnderHold` tells. */
+export type AnalysisUnderHold = Branded<number, "AnalysisUnderHold">;
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const analysisExpungedUnderHold: (
+  analysis: Analysis,
+  after: AnalysisUnderHold | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<AnalysisUnderHold>[]; readonly next: AnalysisUnderHold | null } =
+  analysisExpungedUnderHoldImpl;
+
 /** The three kinds of work analysis asks for, each received by `proposeToAnalysis`: a recipe for a member's question, a
  *  table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
  *  authored statement. The composition root binds them to `kernel/work` with analysis's hold. */
@@ -309,7 +298,7 @@ export const ANALYSIS_WORK_KINDS: readonly [
   WorkKind<JsonValue, AnalysisProposal>,
   WorkKind<JsonValue, AnalysisProposal>,
   WorkKind<JsonValue, AnalysisProposal>,
-] = ANALYSIS_WORK_KINDSImpl;
+] = core.ANALYSIS_WORK_KINDS;
 
 // ---- the slots analysis declares ----
 
@@ -446,7 +435,7 @@ export type CalculationKind =
   | "waiver_share";
 
 /** The kinds, in the order above. */
-export const CALCULATION_KINDS: readonly CalculationKind[] = CALCULATION_KINDSImpl;
+export const CALCULATION_KINDS: readonly CalculationKind[] = core.CALCULATION_KINDS;
 
 /** What a member read at the passage of a figure they cite: what it measures, in the source's words; its own period;
  *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say.
@@ -832,7 +821,7 @@ export const createCalculation: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
-> = createCalculationImpl;
+> = core.createCalculation;
 
 /** What a trial evaluation answers: what creation would store. */
 export type Trial = {
@@ -874,7 +863,7 @@ export const trialEvaluation: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "look"
-> = trialEvaluationImpl;
+> = core.trialEvaluation;
 
 /** What is suggested for a calculation over some inputs, for a member to accept or not. `over` is a period to combine
  *  over: the coarsest of the resolutions (`resolutions`) that the inputs' figures are of, each told once by input; `null`
@@ -898,7 +887,7 @@ export const suggestResolution: Op<
   ResolutionSuggested,
   ArgumentsMalformed | InputUnknown | PassageUnknown,
   "look"
-> = suggestResolutionImpl;
+> = core.suggestResolution;
 
 /** The recompute of a recipe at acceptance differs from what is stored; the detail names the differing result. Nothing
  *  is written. A workbook is never refused so: no result of its own is stored to differ from. */
@@ -929,7 +918,7 @@ export const acceptCalculation: Op<
   },
   ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted | TextMalformed,
   "authored"
-> = acceptCalculationImpl;
+> = core.acceptCalculation;
 
 /** Takes a calculation, and answers it with its stored results, never recomputed on the read. */
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -938,7 +927,7 @@ export const readCalculation: Op<
   Calculation,
   ArgumentsMalformed | CalculationUnknown,
   "look"
-> = readCalculationImpl;
+> = core.readCalculation;
 
 /** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
  *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
@@ -954,7 +943,7 @@ export const calculationsOf: Op<
   Page<Calculation>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = calculationsOfImpl;
+> = core.calculationsOf;
 
 /** The calculation is a workbook, too large to export, or stale (an input no longer reads as it was computed over,
  *  so the file could not recompute to the stored results); the detail says which and names the bound. */
@@ -970,7 +959,7 @@ export const exportCalculation: Op<
   { readonly file: string; readonly name: string },
   ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused,
   "look"
-> = exportCalculationImpl;
+> = core.exportCalculation;
 
 /** The documents that one input of a calculation was taken from, each once, by the input's name in its grade facts,
  *  `workbook` for a workbook's own file, or `threshold` for the threshold; and `whole`, whether they are all of them:
@@ -1160,7 +1149,7 @@ export type Staled = { readonly calculation: CalculationId; readonly input: stri
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
  *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
- *  lifted. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
+ *  lifted; and once more each that went with an expunged document, to whoever could see all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
  *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
  *  within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
@@ -1383,7 +1372,7 @@ export const addWorkbook: Op<
   | PortRefused
   | FocusRefused,
   "authored"
-> = addWorkbookImpl;
+> = core.addWorkbook;
 
 /** Takes a workbook, a sheet's range of input cells and its source, and binds them, as the caller's act. The sheet is
  *  given by the name it is held under (`addWorkbook`), or by the one the file gives it. Rung: reversible, by
@@ -1404,7 +1393,7 @@ export const bindWorkbookInput: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
-> = bindWorkbookInputImpl;
+> = core.bindWorkbookInput;
 
 /** Takes a workbook, a binding and a reason, and withdraws the binding, as the caller's act; it is kept, shown
  *  withdrawn. */
@@ -1413,7 +1402,7 @@ export const unbindWorkbookInput: Op<
   WorkbookBinding,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown | BindingWithdrawn,
   "authored"
-> = unbindWorkbookInputImpl;
+> = core.unbindWorkbookInput;
 
 /** Takes a workbook, and recomputes it with the spreadsheet worker's pinned engine, as the caller's act, never on a
  *  read: each formula's value compared with the value the file cached, no macro run and no external link followed.
@@ -1426,7 +1415,7 @@ export const recomputeWorkbook: Op<
   Recompute,
   ArgumentsMalformed | NotAMember | WorkbookUnknown | PortRefused,
   "authored"
-> = recomputeWorkbookImpl;
+> = core.recomputeWorkbook;
 
 /** Takes a workbook, and answers it as read. */
 export const readWorkbook: Op<
@@ -1434,7 +1423,7 @@ export const readWorkbook: Op<
   Workbook,
   ArgumentsMalformed | WorkbookUnknown,
   "look"
-> = readWorkbookImpl;
+> = core.readWorkbook;
 
 /** The finding named is not one the workbook's lint reports. */
 export type FindingUnknown = "finding_unknown";
@@ -1453,7 +1442,7 @@ export const noteLint: Op<
   LintFinding,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown | VocabularyUnknown | FindingUnknown,
   "authored"
-> = noteLintImpl;
+> = core.noteLint;
 
 /** Takes a workbook and its purpose, sources, steps and limitations, and records the caller's method note; every
  *  earlier note is kept. */
@@ -1469,7 +1458,7 @@ export const recordMethodNote: Op<
   MethodNote,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown,
   "authored"
-> = recordMethodNoteImpl;
+> = core.recordMethodNote;
 
 /** Takes a workbook, an outcome and a note (or `null`), and records the caller's second check; the author cannot check
  *  their own workbook. */
@@ -1479,7 +1468,7 @@ export const recordSecondCheck: Op<
   SecondCheck,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown | VocabularyUnknown | OwnCheckRefused,
   "authored"
-> = recordSecondCheckImpl;
+> = core.recordSecondCheck;
 
 // ---- what the assistant proposes ----
 
@@ -1554,7 +1543,7 @@ export const proposeToAnalysis: Op<
   | DocumentNotInUse
   | WorkbookUnknown,
   "propose"
-> = proposeToAnalysisImpl;
+> = core.proposeToAnalysis;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
@@ -1568,7 +1557,7 @@ export const openAnalysisProposals: Op<
   Page<OpenProposal<AnalysisProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = openAnalysisProposalsImpl;
+> = core.openAnalysisProposals;
 
 /** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the
  *  caller's own suggestions are off, or another member sent it. */
@@ -1613,7 +1602,7 @@ export const acceptAnalysisProposal: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
-> = acceptAnalysisProposalImpl;
+> = core.acceptAnalysisProposal;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with
@@ -1627,7 +1616,7 @@ export const setAsideAnalysisProposal: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
-> = setAsideAnalysisProposalImpl;
+> = core.setAsideAnalysisProposal;
 
 // ---- limiting a document afterward ----
 

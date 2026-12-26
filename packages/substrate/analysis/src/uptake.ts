@@ -9,8 +9,14 @@ import { accept, refuse } from "./outcome.ts";
 import { type AnalysisState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
-/** A proposal being taken up: its id, and the uptake kept with it. */
-export type Taking = { readonly id: WorkProposalId; readonly uptake: Uptake<JsonValue>; readonly reason: string };
+/** A proposal being taken up: its id, the uptake kept with it, and what stands behind what a member put in the proposal's
+ *  place, `null` where they put nothing. */
+export type Taking = {
+  readonly id: WorkProposalId;
+  readonly uptake: Uptake<JsonValue>;
+  readonly reason: string;
+  readonly behind: readonly string[] | null;
+};
 
 /** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
  *  already decided, and the refusal, returned from the transaction, undoes the act with it. */
@@ -24,7 +30,7 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.now()}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.now()}, taken_reason = ${taking.reason}, made = ${made}, taken_behind = ${taking.behind === null ? null : JSON.stringify(taking.behind)} WHERE id = ${taking.id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
   );
   if (marked.length === 0) return refuse("proposal_unknown");
   hold(tx, heldAs.uptake(taking.id), taking.uptake);

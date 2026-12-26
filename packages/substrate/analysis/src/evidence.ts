@@ -58,8 +58,13 @@ function startedBy(state: AnalysisState, ctx: CallContext, read: OccurrenceRead)
   return on.length === 0 ? null : { rests: on.map((id) => [[id]]) };
 }
 
-/** Writes what a calculation is evidence of beside it. */
-export function keepEvidence(tx: Transaction, calculation: CalculationId, evidence: readonly EvidenceNamed[]): void {
+/** Writes what a calculation is evidence of beside it, with what stands behind each obligation. */
+export function keepEvidence(
+  tx: Transaction,
+  calculation: CalculationId,
+  evidence: readonly EvidenceNamed[],
+  behind: (obligation: string) => readonly string[],
+): void {
   for (const { obligation, occurrence, started } of evidence)
     must(
       append(tx, CALC_EVIDENCE, {
@@ -67,6 +72,7 @@ export function keepEvidence(tx: Transaction, calculation: CalculationId, eviden
         obligation,
         occurrence,
         started: started === null ? null : JSON.stringify(started),
+        behind: JSON.stringify(behind(obligation)),
       }),
       "a calculation's evidence",
     );

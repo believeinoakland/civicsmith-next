@@ -130,7 +130,8 @@ class Outside {
 
   calculation(id: string): Told {
     const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-    return row === undefined ? "apart" : together(this.computed(row));
+    if (row === undefined) return "apart";
+    return row.gone === null ? together(this.computed(row)) : "hidden";
   }
 }
 
@@ -151,7 +152,7 @@ export const analysesResting =
     const outside = new Outside(state, hidden, stands, asked);
     const kept: KeptOnDocuments[] = [];
     let isUntold = false;
-    for (const row of state.rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`)) {
+    for (const row of state.rows(sql`SELECT * FROM ${CALCULATION} WHERE gone IS NULL ORDER BY seq`)) {
       const on = outside.computed(row);
       if (on.includes("hidden")) continue;
       // The obligation is left without what measured it.

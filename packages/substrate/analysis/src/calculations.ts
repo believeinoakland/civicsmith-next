@@ -53,6 +53,7 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
+import { couldSee, keepBehind, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
@@ -66,7 +67,7 @@ import {
   parseTrial,
   STALING_ID,
 } from "./declare.ts";
-import { documentsBehind } from "./documents.ts";
+import { behindOf, documentsBehind } from "./documents.ts";
 import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
@@ -227,7 +228,8 @@ export async function judgeCalculation(
     hold(tx, heldAs.read(made), read);
     keepRows(tx, made, computed.kept);
     for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
-    keepEvidence(tx, made as CalculationId, evidence);
+    keepEvidence(tx, made as CalculationId, evidence, (obligation) => behindOf(state, ctx, { ids: [obligation] }));
+    keepBehind(state, tx, ctx, made);
     return made as CalculationId;
   });
 }
@@ -731,7 +733,7 @@ export function gradeFactsOfRun(
 
 /** The calculations the call may see whole that became stale to it after a position and still are, each once however
  *  many causes came or went since; and the position of the last answered, or the one given where none is. What is
- *  withheld moves nothing. */
+ *  withheld moves nothing. One that went with an expunged document is told to whoever could see what it rested on. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export function staleSinceRun(
@@ -750,9 +752,10 @@ export function staleSinceRun(
   let next = after;
   for (const row of state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${Number(position?.seq ?? 0)} ORDER BY seq`)) {
     if (items.length === limit) break;
-    const { seq, id, calculation, at } = stalingOf(row);
-    if (calculationRow(state, ctx, calculation) === null) continue;
-    const stale = stalingSeen(state, ctx, calculation);
+    const { seq, id, calculation, input, at } = stalingOf(row);
+    const isGone = wentBy(state, calculation) === id;
+    if (isGone ? !couldSee(state, ctx, calculation) : calculationRow(state, ctx, calculation) === null) continue;
+    const stale = isGone ? { input, since: seq } : stalingSeen(state, ctx, calculation);
     if (stale?.since !== seq) continue;
     items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant });
     next = id as string as StalePosition;

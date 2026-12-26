@@ -51,7 +51,7 @@ const input = (name: string, { documents, why }: Told): InputDocuments =>
   why === null ? { name, documents, whole: true } : { name, documents, whole: false, why };
 
 /** The name a workbook's own file is told under, which no binding's id is. */
-const WORKBOOK_NAME = "workbook";
+export const WORKBOOK_NAME = "workbook";
 
 const NONE_HIDDEN: HiddenReader = () => ({ hidden: false, lastHidden: null });
 
@@ -60,6 +60,8 @@ class Behind {
   readonly #state: AnalysisState;
   readonly #ctx: CallContext;
   readonly #known = new Map<string, Told>();
+  /** Every table met, by its key. */
+  readonly #tables = new Set<TableKey>();
 
   constructor(state: AnalysisState, ctx: CallContext) {
     this.#state = state;
@@ -109,6 +111,7 @@ class Behind {
       // A crosswalk's own columns may be resolved through another, which is added as it is met.
       const tables = new Set([key]);
       for (const table of tables) {
+        this.#tables.add(table);
         const seen = countedSeen(this.#state, this.#ctx, { table });
         const whole = tableWhole(this.#state.datasets, this.#ctx, table);
         if (seen === null || !whole.ok) {
@@ -231,6 +234,13 @@ class Behind {
     return together([...seen.map(only), ...(seen.length === kept.length ? [] : [UNTOLD])]);
   }
 
+  /** The documents behind all of these, the key of each table met, which more documents may stand behind than the call is
+   *  told, and whether more may. */
+  kept(refs: readonly InputRef[], ids: readonly Id<string>[]): readonly string[] {
+    const told = together([...refs.map((ref) => this.#ref(ref)), ...ids.map((id) => this.#named(id))]);
+    return [...new Set([...told.documents, ...this.#tables, ...(told.why === "untold" ? [MORE] : [])])];
+  }
+
   #calculation(id: string): Told {
     return this.#once(id, () => {
       const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
@@ -258,6 +268,25 @@ class Behind {
     return told;
   }
 }
+
+/** What stands in place of a document where more may stand behind a thing than is told. */
+export const MORE = "untold";
+
+/** What stands behind a calculation just written, to be kept with it: the documents told of its inputs, its threshold and
+ *  its workbook, and besides them those of its figures' standings, its norm's text, what its target binds by, and each
+ *  binding. */
+export function behindCalculation(state: AnalysisState, ctx: CallContext, row: Row): readonly string[] {
+  const read = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)));
+  const ids = [...(read?.judged?.saidIn ?? []), ...(read?.normText ?? []), ...(read?.binding ?? []).flat(2)];
+  return new Behind(state, ctx).kept([...refsHeld(state, row).values()], [...ids, text(row.id)] as Id<string>[]);
+}
+
+/** The same of anything that names inputs, or ids of what the record holds. */
+export const behindOf = (
+  state: AnalysisState,
+  ctx: CallContext,
+  { refs = [], ids = [] }: { readonly refs?: readonly InputRef[]; readonly ids?: readonly string[] },
+): readonly string[] => new Behind(state, ctx).kept(refs, ids as readonly Id<string>[]);
 
 /** The documents each input of a calculation rests on, for a call that sees the calculation whole and so everything it
  *  names, down through the calculations among them. */

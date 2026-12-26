@@ -460,7 +460,7 @@ function moneyInput(
 
 /** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's
  *  passage or norm, what states whether its target binds the body, and, for a workbook, its capture and every binding's
- *  source; one it may not see is answered as absent. */
+ *  source; one it may not see is answered as absent, and so to everybody is one that rested on an expunged document. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
@@ -471,7 +471,7 @@ export function calculationRow(
   seen: Set<string> = new Set(),
 ): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-  if (row === undefined || seen.has(id) || !state.open(ctx, row.focus)) return null;
+  if (row === undefined || row.gone !== null || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
   for (const input of inputsHeld(state, id)) if (!refSeen(state, ctx, input.ref, within)) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;

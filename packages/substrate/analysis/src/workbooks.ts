@@ -1,6 +1,7 @@
 // Workbooks: a member's captured spreadsheet held as a calculation whose engine is that file; its input cells bound to
 // their sources and compared with them; recomputed by the spreadsheet worker's pinned engine only at a member's act, or
 // recorded "not recomputed here"; its lint, method notes and second checks. Nothing about a workbook is a gate.
+
 import {
   addDecimals,
   type CellSource,
@@ -37,6 +38,7 @@ import type {
   WorkbookForCase,
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
+import { keepBehind } from "./behind.ts";
 import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
 import {
   CALCULATION_ID,
@@ -611,6 +613,7 @@ export async function addWorkbookRun(
     hold(tx, heldAs.passages(made), []);
     hold(tx, heldAs.envelope(made), kept);
     hold(tx, heldAs.lint(made), lint);
+    keepBehind(state, tx, ctx, made);
     return made;
   });
   return accept({ calculation: id as CalculationId });
@@ -740,6 +743,7 @@ export async function bindRun(
       sql`INSERT INTO ${WORKBOOK_BINDING} (id, calculation, sheet, range, source, passages_undetermined, author, made_at, withdrawn) VALUES (${id}, ${calculation}, ${sheet}, ${args.value.range}, ${JSON.stringify(source)}, ${JSON.stringify(cited?.value ?? [])}, ${ctx.caller}, ${at}, ${null})`,
     );
     if (indexed.length === 0) must(append(tx, CALC_INPUT, { calculation, ref }), "an input's index");
+    keepBehind(state, tx, ctx, calculation);
     return accept(id);
   });
   if (!bound.ok) return bound;
