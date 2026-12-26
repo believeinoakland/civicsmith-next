@@ -34,16 +34,16 @@ export type EscalationMove = {
 };
 /** What was done about a matter (the contract's rule), as far as the door sees: each thing done; its escalation, by the
  *  rule's choice, and whether that one pursued this matter alone; every move of each that pursued it, in the order
- *  made, `null` where they can't be read; and whether an action, or an escalation, that could turn a word on it is
- *  withheld. A cure that is withheld is as none, and is told by neither. */
+ *  made; and whether an action, or an escalation, that could turn a word on it is withheld. A cure that is withheld is
+ *  as none, and is told by neither. */
 export type DoneAbout = {
   readonly done: readonly Done[];
   readonly escalation: EscalationListed | null;
   readonly alone: boolean;
-  readonly moves: readonly EscalationMove[] | null;
+  readonly moves: readonly EscalationMove[];
   readonly untold: { readonly action: boolean; readonly escalation: boolean };
 };
-export type DoneFor = (door: Door, matter: MatterHeld) => Promise<DoneAbout>;
+export type DoneFor = (door: Pick<Door, "rows" | "eyes">, matter: MatterHeld) => DoneAbout;
 /** What a word on a matter turns on: what was done, how its escalation stands, and what is kept from the door. */
 export type StandsBy = Pick<DoneAbout, "done" | "untold"> & {
   readonly escalation: Pick<EscalationListed, "state"> | null;

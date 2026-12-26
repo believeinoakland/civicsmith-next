@@ -186,15 +186,17 @@ export class State {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
     return row === undefined ? null : String(row.value);
   }
-  /** The secret under which readings and positions are sealed, drawn where none is held: at the first use, and in a
-   *  copy put back. An act asks it before it opens its transaction, since drawing one is a transaction of its own. */
-  secret(): string {
+  /** The secret under which readings and positions are sealed and what is compared is digested, drawn where none is held:
+   *  at the first use, and in a copy put back. While a transaction is open it is first asked with that one, since drawing
+   *  it is a write. */
+  secret(open?: Transaction): string {
     const held = this.kept("secret");
     if (held !== null) return held;
     const bytes = new Uint8Array(32);
     this.given.randomness.fill(bytes);
     const made = sha256(bytes);
-    this.transact(null, (tx) => accept(keep(tx, "secret", made)));
+    if (open !== undefined) keep(open, "secret", made);
+    else this.transact(null, (tx) => accept(keep(tx, "secret", made)));
     return made;
   }
 }

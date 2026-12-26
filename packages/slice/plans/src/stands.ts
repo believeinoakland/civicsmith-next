@@ -141,8 +141,8 @@ export async function gathered(door: Door): Promise<StoodHeld> {
     (action) => eyes.action(action) !== null,
   ) as readonly C.OptionShown["action"][];
   const seen = actions.filter((action) => action !== null);
-  const [stood, checkpoints, watches] = await Promise.all([
-    Promise.all(matters.map(async (matter) => ({ matter, about: await doneFor(door, matter) }))),
+  const stood = matters.map((matter) => ({ matter, about: doneFor(door, matter) }));
+  const [checkpoints, watches] = await Promise.all([
     Promise.all(rows.scenarios.filter(({ aside }) => aside === null).map((held) => checkpointsOf(door, held))),
     watchesOf(door),
   ]);

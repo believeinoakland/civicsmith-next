@@ -73,7 +73,7 @@ function phasesFound(tx: Transaction, door: Door, { waited }: Ready, noting: boo
       return standing(door, scenario, asked).flatMap((stood): readonly Found[] => {
         const which = phaseNamed(scenario.scenario, stood.phase.key);
         const was = keptOf<string>(state, plan, COMPARED_OF_PHASE, which);
-        const is = startCompared(stood);
+        const is = startCompared(state, stood);
         if (was !== null && (noting || was === is || stood.started === "undetermined")) return [];
         keepCompared(tx, plan, COMPARED_OF_PHASE, which, is);
         if (was === null || stood.started !== true) return [];
@@ -121,6 +121,8 @@ function write(tx: Transaction, { rows }: Door, reply: string, { marks, which, o
 // canon:mqv3vn — What the team chose changes only by a member's act
 export function markPlan(tx: Transaction, door: Door, ready: Ready, reply: ResponseRecorded | null): void {
   const noting = reply === null;
+  // There before the first digest is made, in a copy put back too.
+  door.rows.state.secret(tx);
   const found = [
     ...door.rows.options.flatMap((option) => optionFound(tx, door, option, ready, noting)),
     ...phasesFound(tx, door, ready, noting),

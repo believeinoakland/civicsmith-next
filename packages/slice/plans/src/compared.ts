@@ -1,5 +1,6 @@
 // What the consumer compares of an option and of a phase after a reply, as the whole record has it: digests, and never a
-// day. Each is written with the option or the layout, in the same commit, so that what changed before the first reply is found too.
+// day. A day may be read from what is expunged elsewhere, so each is made under the secret of the team's copy, and nobody
+// can tell by one what stood there. Each is written with the option or the layout, in the same commit, so that what changed before the first reply is found too.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -20,7 +21,8 @@ export type ComparedOfOption = "dates" | "matters" | "support";
 /** Each part of what is compared, a date by its key or a matter by its id, with its digest, by which it is told which of
  *  them changed. */
 export type Parts = Readonly<Record<string, string>>;
-const digest = (of: unknown): string => sha256(JSON.stringify(of));
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const digest = (state: State, of: unknown): string => sha256(`${state.secret()}\n${JSON.stringify(of)}`);
 /** The parts that are not as they were, those gone and those come among them. */
 export const changedOf = (was: Parts, is: Parts): readonly string[] =>
   [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((part) => was[part] !== is[part]);
@@ -35,7 +37,9 @@ function daysCompared(door: Door, option: OptionHeld, date: DateHeld): unknown {
 }
 /** Each date, by its key. */
 export const datesCompared = (door: Door, option: OptionHeld): Parts =>
-  Object.fromEntries(option.states.dates.map((date) => [date.date, digest(daysCompared(door, option, date))]));
+  Object.fromEntries(
+    option.states.dates.map((date) => [date.date, digest(door.rows.state, daysCompared(door, option, date))]),
+  );
 /** Each matter it serves: which it is, whether it is one to plan for, what its determination says now, and whether it may
  *  be an infraction. */
 export const mattersCompared = (door: Door, { states }: OptionHeld): Parts =>
@@ -43,7 +47,10 @@ export const mattersCompared = (door: Door, { states }: OptionHeld): Parts =>
     serving(door, states.serves).seen.map((matter) => {
       const { about } = matter;
       const outcome = "question" in about ? null : (door.eyes.outcome(about)?.outcome ?? null);
-      return [matter.matter, digest([matterKey(about), liveOf(door, matter), outcome, infractionOf(door, matter)])];
+      return [
+        matter.matter,
+        digest(door.rows.state, [matterKey(about), liveOf(door, matter), outcome, infractionOf(door, matter)]),
+      ];
     }),
   );
 
@@ -63,7 +70,7 @@ export function supportCompared(door: Door, { states }: OptionHeld, supports: Su
   const its = serving(door, states.serves).seen.map(({ matter }) => [matter, supports.get(matter)] as const);
   return its.some(([, support]) => support === undefined)
     ? null
-    : Object.fromEntries(its.map(([matter, support]) => [matter, digest(support)]));
+    : Object.fromEntries(its.map(([matter, support]) => [matter, digest(door.rows.state, support)]));
 }
 /** All that is compared of an option, `null` for what was not worked out. */
 export const comparedOf = (
@@ -115,14 +122,14 @@ export function noteOption(tx: Transaction, state: State, plan: string, option: 
 
 /** What is compared of a phase, under its own name (`phaseNamed`): whether it has started, and never since when. */
 export const COMPARED_OF_PHASE = "started";
-export const startCompared = ({ started }: Pick<PhaseStood, "started">): string => digest(started);
+export const startCompared = (state: State, { started }: Pick<PhaseStood, "started">): string => digest(state, started);
 /** Keeps how each phase of a scenario stands as it is laid out, by what was waited for before. */
 export function noteScenario(tx: Transaction, state: State, plan: string, scenario: string, waited: Waited): void {
   const door = wholeDoor(state, plan);
   const held = door?.rows.scenario(scenario) ?? null;
   if (door === null || held === null) throw new TypeError("plans: a scenario just laid out is not held");
   for (const stood of standing(door, held, waited))
-    keepCompared(tx, plan, COMPARED_OF_PHASE, phaseNamed(scenario, stood.phase.key), startCompared(stood));
+    keepCompared(tx, plan, COMPARED_OF_PHASE, phaseNamed(scenario, stood.phase.key), startCompared(state, stood));
 }
 /** Keeps nothing more of the phases that a scenario had. */
 export function forgetScenario(tx: Transaction, plan: string, { scenario, phases }: ScenarioHeld): void {

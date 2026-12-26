@@ -1,5 +1,5 @@
 // What happens beneath a plan in the cases: a breach of two rules that a member determined and what comes after it, its
-// escalations, and the letters of actions.
+// escalations, a duty, and the letters of actions.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
 import { ACTION_PACKAGE, type ActionId, type EntryId } from "@civicsmith/slice-action";
@@ -28,6 +28,7 @@ import {
 } from "@civicsmith/slice-escalation";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
+import { declareObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -178,6 +179,39 @@ export const ending = (one: EscalationShown, as: EscalationEnding) => ({
 export async function ended(w: World, one: EscalationShown, as: EscalationEnding, who: Who = "ann") {
   await breathe();
   return (await w.done(who, endEscalation, ending(one, as))).escalation;
+}
+
+// ---- a duty ----
+
+const inTown = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+/** A duty of an office, set running on a day and due on another. */
+export async function duty(
+  w: World,
+  obligor: string,
+  set: string,
+  due: string,
+  trigger: unknown = { kind: "date", date: inTown(set) },
+): Promise<string> {
+  const none = { obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null };
+  const { obligation } = await w.done("ann", declareObligation, {
+    clause: "By the tenth.",
+    fields: {
+      ...{
+        ...none,
+        reviews: null,
+        focus: null,
+        exceptions: [],
+        observers: [],
+        reported: [],
+        modality: "duty",
+        obligor,
+      },
+      performance: { act: "answer us", moneyFacts: [], reaches: [] },
+      source: { kind: "dependency", why: "The council meets after it." },
+      ...{ trigger, due: { basis: "window", date: inTown(due) } },
+    },
+  } as never);
+  return obligation;
 }
 
 // ---- actions ----
