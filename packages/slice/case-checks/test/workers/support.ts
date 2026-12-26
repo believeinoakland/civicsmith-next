@@ -1,10 +1,15 @@
 // What the cases do again and again: a finding a project concluded on; a draft whose case rests on it, with what a
 // member does before a case has a text; and that case composed.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
 import type { ToCover } from "@civicsmith/slice-renditions";
 import { draftFor } from "@civicsmith/slice-review-copies";
+import { createCalculation } from "@civicsmith/substrate-analysis";
+import { declareTable } from "@civicsmith/substrate-datasets";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { at, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { draftOn, reviewCopiesOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
@@ -125,4 +130,80 @@ export function kept({ asked, document, text, pins, evidencePins }: C.CaseCompos
   const { project, draft, stands } = asked.draft;
   const as = { case: document.case, edition: document.edition };
   return { draft: { project, draft, stands }, text, as, opens: asked.opens, pins, evidencePins, at: asked.at };
+}
+
+// ---- what a leg names that is no document ----
+
+export const period = { value: "2025", precision: "edtf", zone: "America/Los_Angeles" };
+/** A column of a table, as its declaration names it. */
+export const column = (name: string, type = "string", more: object = {}) => ({
+  name,
+  type,
+  role: null,
+  resolves: null,
+  unit: null,
+  combinedMeasure: false,
+  locale: null,
+  ...more,
+});
+/** Has a member bring in a sheet of columns, or capture it from the site that serves it, and declare it a table. */
+export async function sheet(
+  w: World,
+  name: string,
+  columns: readonly object[],
+  rows: readonly string[],
+  isServed = false,
+) {
+  const header = columns.map((one) => (one as { readonly name: string }).name);
+  const text = `${[header.join(","), ...rows].join("\r\n")}\r\n`;
+  const { document, bytes } = isServed
+    ? await capture(w, `https://port.example.gov/${name}`, text)
+    : await bring(w, text, { name, mediaType: "text/csv" });
+  const { key } = await w.done("ann", declareTable, {
+    capture: sha256(bytes),
+    extent: { whole: "file" },
+    columns,
+    header,
+    vintage: null,
+    focus: null,
+  });
+  return { document, ref: { table: key } };
+}
+/** A calculation a member made. */
+export const calculated = async (w: World, given: object): Promise<Id<"CALC">> =>
+  (
+    await w.done("ann", createCalculation, {
+      question: "How many were paid?",
+      terms: { counts: "vendors", population: null, definition: null, measuresOn: null },
+      period,
+      kind: "count",
+      recipe: null,
+      threshold: null,
+      methodNote: null,
+      evidenceOf: [],
+      focus: null,
+      ...given,
+    } as never)
+  ).id;
+
+const CODE = "Pier Code 7, edition of 2020.\n\nEvery pier is inspected each year.\n\nEvery lamp is lit at dusk.";
+/** A norm whose text is a document the team captured. */
+export async function normOf(w: World, given: object, text = CODE) {
+  const { document } = await capture(w, "https://port.example.gov/code", text);
+  const { id } = await w.done("ann", declareNorm, {
+    citation: "Port Ellery Municipal Code 1.01",
+    kind: "ordinance",
+    issuer: { name: "City of Port Ellery" },
+    held: { state: "text", text: [0, 1, 2].map((para) => ({ document, extent: paragraph(para) })) },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: false }, end: { stated: false } },
+    basis: null,
+    supersedes: null,
+    reason: "It is what the port is measured by.",
+    inquiry: null,
+    restrictedTo: null,
+    detail: null,
+    ...given,
+  } as never);
+  return { document, norm: id };
 }

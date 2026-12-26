@@ -2,7 +2,7 @@
 // again.
 import assert from "node:assert/strict";
 import { evaluate } from "@civicsmith/found-calc";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id } from "@civicsmith/kernel-grammar";
 import { bytesOf } from "@civicsmith/slice-case-evidence";
 import {
   calculationKey,
@@ -11,56 +11,11 @@ import {
   type RecipeCalculation,
   readCalculationInput,
 } from "@civicsmith/slice-case-facts";
-import { createCalculation } from "@civicsmith/substrate-analysis";
-import { declareTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
-import { composed, drafted, finding, wants } from "./support.ts";
+import { calculated, column, composed, drafted, finding, sheet, wants } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
-const period = { value: "2025", precision: "edtf", zone: "America/Los_Angeles" };
-/** A column of a table, as its declaration names it. */
-const column = (name: string, type = "string", more: object = {}) => ({
-  name,
-  type,
-  role: null,
-  resolves: null,
-  unit: null,
-  combinedMeasure: false,
-  locale: null,
-  ...more,
-});
-/** Has a member bring in a sheet of columns and declare it a table. */
-async function sheet(w: World, name: string, columns: readonly object[], rows: readonly string[]) {
-  const header = columns.map((one) => (one as { readonly name: string }).name);
-  const text = `${[header.join(","), ...rows].join("\r\n")}\r\n`;
-  const { document, bytes } = await bring(w, text, { name, mediaType: "text/csv" });
-  const { key } = await w.done("ann", declareTable, {
-    capture: sha256(bytes),
-    extent: { whole: "file" },
-    columns,
-    header,
-    vintage: null,
-    focus: null,
-  });
-  return { document, ref: { table: key } };
-}
-const calculated = async (w: World, given: object): Promise<Id<"CALC">> =>
-  (
-    await w.done("ann", createCalculation, {
-      question: "How many were paid?",
-      terms: { counts: "vendors", population: null, definition: null, measuresOn: null },
-      period,
-      kind: "count",
-      recipe: null,
-      threshold: null,
-      methodNote: null,
-      evidenceOf: [],
-      focus: null,
-      ...given,
-    } as never)
-  ).id;
 /** The one calculation of a case whose finding rests on it. */
 async function statedOf(
   w: World,

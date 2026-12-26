@@ -41,7 +41,7 @@ import { type AcknowledgedAct, acknowledgedIn, standingOf } from "./standing.ts"
 /** What an owner acknowledges of a document that nothing confirms: that document, as it stands, with what is lacking.
  *  When it was asked for again is no part of it. */
 export const shownLacking = (making: Making, one: Stated) =>
-  making.state.shown(making.project, "self_attested", [one.material, one.own, [...one.confirmed.lacking].sort()]);
+  making.state.how(making.project, "self_attested", [one.material, one.own, [...one.confirmed.lacking].sort()]);
 
 /** Every document and observation of the case, in the order it lists them, or `null` where one can't be read. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
@@ -389,7 +389,7 @@ function selfAttestedOf(making: Making, one: Stated): SelfAttested | null {
   const { state, project, prepared } = making;
   const { draft } = making.asked.draft;
   const of = { kind: "self_attested", thing: material, finding: "" } as const;
-  const shown = shownLacking(making, one);
+  const how = shownLacking(making, one);
   if (prepared !== null) {
     // What a case prepared could not show then it says still, whatever came of asking since.
     const act = acknowledgedIn(state, project, prepared.acknowledged, of);
@@ -398,10 +398,10 @@ function selfAttestedOf(making: Making, one: Stated): SelfAttested | null {
     return stated(making, one, act);
   }
   if (lacking.length === 0) return null;
-  making.acknowledgeable.set(thingKey(of), { shown, asked: askedAgain !== null || waits });
-  const standing = standingOf(state, project, draft, of, shown);
+  making.acknowledgeable.set(thingKey(of), { ...how, asked: askedAgain !== null || waits });
+  const standing = standingOf(state, project, draft, of, how);
   if (standing.is !== "stands" || standing.of.reason === null) {
-    making.want({ want: "self_attested_acknowledged", document: material, lacking, askedAgain, shown });
+    making.want({ want: "self_attested_acknowledged", document: material, lacking, askedAgain, shown: how.shown });
     return null;
   }
   making.rests.acknowledged.push(standing.of.act);

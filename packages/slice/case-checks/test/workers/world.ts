@@ -187,6 +187,11 @@ export type Slots = {
   concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
+  /** How often what each slot gives moved. */
+  moved: { outward: number; determined: number };
+  /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
+  published: [string, readonly string[], object][];
+  isAway: boolean;
 };
 export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   determinations: [],
@@ -205,6 +210,9 @@ export const slotsOf = starter(
     concerns: [],
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
+    moved: { outward: 0, determined: 0 },
+    published: [],
+    isAway: false,
   }),
 );
 
@@ -268,18 +276,28 @@ export const checksOf = starter("slice-case-checks", (w) => {
       team: w.team,
       jurisdiction: w.jurisdiction,
       demandKinds: w.demandKinds,
+      whole: w.whole,
       clock: w.clock,
       randomness: w.randomness,
     }),
   );
   const slots = slotsOf(w);
-  const still = { moved: false, next: "0" };
-  value(C.registerOutwardActs(checking, { read: () => slots.outward, movedAfter: () => still }));
+  /** One that a test made no number of can't be told. */
+  const movedAfter = (which: keyof Slots["moved"]) => (_project: string, _of: object, after: string | null) =>
+    Number.isNaN(slots.moved[which])
+      ? null
+      : { moved: Number(after ?? 0) < slots.moved[which], next: String(slots.moved[which]) };
+  const seen = (_ctx: unknown, _project: string, named: readonly unknown[]) => named.map(() => true);
+  value(C.registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     C.registerDeterminations(checking, {
       read: async () => slots.determined,
-      published: () => undefined,
-      movedAfter: () => still,
+      sees: seen,
+      published: (project, carried, as) => {
+        if (slots.isAway) throw new Error("it can't be told");
+        slots.published.push([project, carried, as]);
+      },
+      movedAfter: movedAfter("determined"),
     }),
   );
   return checking;

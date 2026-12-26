@@ -4,39 +4,18 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
-import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
+import { holdPortion } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { composed, drafted, finding, wants } from "./support.ts";
+import { composed, drafted, finding, normOf, wants } from "./support.ts";
 import { world } from "./world.ts";
 
-const CODE = "Pier Code 7, edition of 2020.\n\nEvery pier is inspected each year.\n\nEvery lamp is lit at dusk.";
 const portOf = async (w: World, label = "Port of Port Ellery") =>
   (await w.done("ann", createEntity, { kind: "office", label, aliases: [] })).entity;
-/** A norm whose text is a document the team captured. */
-async function normOf(w: World, given: object, text = CODE) {
-  const { document } = await capture(w, "https://port.example.gov/code", text);
-  const { id } = await w.done("ann", declareNorm, {
-    citation: "Port Ellery Municipal Code 1.01",
-    kind: "ordinance",
-    issuer: { name: "City of Port Ellery" },
-    held: { state: "text", text: [0, 1, 2].map((para) => ({ document, extent: paragraph(para) })) },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: { stated: false }, end: { stated: false } },
-    basis: null,
-    supersedes: null,
-    reason: "It is what the port is measured by.",
-    inquiry: null,
-    restrictedTo: null,
-    detail: null,
-    ...given,
-  } as never);
-  return { document, norm: id };
-}
 /** The legs of a case's one finding, which rests on these targets. */
 async function legsOf(
   w: World,

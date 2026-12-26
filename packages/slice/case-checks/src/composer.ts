@@ -4,12 +4,12 @@ import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
 import { UNREAD_AS, WANTED_AS } from "./checked.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
+import { coveredByForm, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { judgeCase } from "./judge.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
-import { accept, asJson, refuse } from "./values.ts";
+import { accept, refuse } from "./values.ts";
 
-/** Until what a copy rested on can be asked again, nothing of it may be shown or cited: what can't be told may not be. */
 export const composerOf = (state: State): DraftComposer => ({
   compose: async (ctx, draft) => {
     const checking = state as unknown as C.Checking;
@@ -24,12 +24,14 @@ export const composerOf = (state: State): DraftComposer => ({
     const judged = await judgeCase(checking, ctx, made.value);
     if (!judged.ok) return refuse("not_composed");
     const missing = missingOf(made.value, judged.value);
-    const { evidence, cites, absent, pins, evidencePins } = made.value;
-    return accept({ evidence, cites, missing, absent, rests: asJson({ pins, evidencePins }) });
+    const { cites, absent } = made.value;
+    const { making } = compositionOf(made.value);
+    const evidence = coveredByForm(making, made.value.evidence);
+    return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, making) });
   },
-  stands: () => false,
-  sees: (_ctx, _project, cites) => cites.map(() => false),
-  mayShow: (_project, cites) => cites.map(() => false),
+  stands: (rests) => standsStill(state, rests),
+  sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
+  mayShow: (project, cites) => mayShowCited(state, project, cites),
 });
 /** Every fault and want of a case composed, each with who may be told it; a want as the check it would fail, where the
  *  case would state the thing. */

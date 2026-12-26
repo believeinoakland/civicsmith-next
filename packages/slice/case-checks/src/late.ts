@@ -1,0 +1,110 @@
+// What a case already published would have to disclose were it signed today and does not: of each calculation it rests
+// on and of each finding of another team's. Conflicts in the record the docket asks for itself.
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { LateDisclosure, LateDisclosures } from "@civicsmith/slice-docket-signing";
+import { acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
+import { editionAsSigned } from "@civicsmith/slice-publication";
+import { calculationForCase, staleSince } from "@civicsmith/substrate-analysis";
+import type * as C from "../contract.ts";
+import { type EntryOf, readOn } from "./feeds.ts";
+import type { State } from "./state.ts";
+
+type Ctx = Parameters<LateDisclosures>[0];
+type Late = readonly LateDisclosure[] | null;
+const late = (
+  code: C.LateDisclosureCode,
+  ids: Readonly<Record<string, string | number>>,
+  since: Instant,
+): LateDisclosure => ({
+  // The code with the ids alone: the same each time, whatever the words or the instant come to be.
+  key: [code, ...Object.values(ids)].join(" "),
+  code: code as string as ForeignCode,
+  values: ids,
+  since,
+});
+
+/** Everything, or `null` where any of it can't be told, and never nothing in its place. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const lateDisclosuresOf =
+  (state: State): LateDisclosures =>
+  async (ctx, at) => {
+    const signed = editionAsSigned(state.given.publication, at);
+    if (!signed.ok) return null;
+    const { document } = signed.value;
+    const stated = document.calculations.filter(({ recomputed }) => recomputed === "agrees");
+    const found: LateDisclosure[] = [];
+    if (stated.length > 0) {
+      const marked = markedStale(state, ctx);
+      for (const { calculation } of stated) {
+        const read = calculationForCase(state.given.analysis, ctx, calculation);
+        if (!read.ok) return null;
+        const { status } = read.value.calculation;
+        if (status !== "stale" && status !== "differs") continue;
+        const since = marked?.get(calculation);
+        // Until the pass that marks it, nothing says since when.
+        if (since === undefined) return null;
+        found.push(late("calculation_differs", { calculation }, since));
+      }
+    }
+    for (const { key, legs } of document.chain)
+      for (const [leg, one] of legs.entries()) {
+        if (!("accepted" in one)) continue;
+        const told = await ofAnother(state, ctx, { finding: key, leg }, one.target as ImportedFindingRef, one.accepted);
+        if (told === null) return null;
+        found.push(...told);
+      }
+    return found;
+  };
+
+/** Since when each calculation reads as stale, by the marks the call may see; `null` where that can't be read. */
+function markedStale({ given }: State, ctx: Ctx): ReadonlyMap<string, Instant> | null {
+  const marked = new Map<string, Instant>();
+  for (let after: Parameters<typeof staleSince>[2] = null; ; ) {
+    const page = staleSince(given.analysis, ctx, after, 500);
+    if (!page.ok) return null;
+    for (const { calculation, at } of page.value.items) marked.set(calculation, at);
+    if (page.value.items.length === 0 || page.value.next === after) return marked;
+    after = page.value.next;
+  }
+}
+
+type Leg = CaseDocument["chain"][number]["legs"][number];
+type Stated = Extract<Leg, { readonly accepted: unknown }>["accepted"];
+/** What was flagged on another team's finding, or found missing from it, since the case stated it; `null` where nobody
+ *  accepts it any more, or its words were expunged, so that what stands can't be held against what was said. */
+// canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
+async function ofAnother(
+  state: State,
+  ctx: Ctx,
+  at: { readonly finding: string; readonly leg: number },
+  ref: ImportedFindingRef,
+  stated: Stated,
+): Promise<Late> {
+  const work = await acceptedWork(state.given.importing, ctx, ref);
+  if (!work.ok) return null;
+  const { openIssues, missing, caveats } = work.value;
+  const issues = openIssues.filter(({ issue }) => !stated.openIssues.includes(issue as string));
+  const said = new Set([...stated.missing, ...stated.unconfirmed]);
+  const gaps = [...missing, ...caveats].filter(({ says }) => !said.has(says as string));
+  if (issues.length === 0 && gaps.length === 0) return [];
+  const isExpunged = (words: unknown) => typeof words === "object" && words !== null;
+  if (issues.some(({ issue }) => isExpunged(issue)) || gaps.some(({ says }) => isExpunged(says))) return null;
+  const { flagged, result_moved: moved } = lastOf(state, ref);
+  if ((issues.length > 0 && flagged === undefined) || (gaps.length > 0 && moved === undefined)) return null;
+  return [
+    ...issues.map(({ flag }) => late("issue_flagged", { ...at, issue: flag }, flagged as Instant)),
+    ...gaps.map(({ is }) => late("gap_found", { ...at, missing: String(is) }, moved as Instant)),
+  ];
+}
+/** When a flag was last raised on a finding or its edition, and when what it came to last moved. */
+function lastOf(state: State, { imported, finding }: ImportedFindingRef) {
+  const last: { flagged?: Instant; result_moved?: Instant } = {};
+  readOn(state, "imports", "" as never, null, (entry: EntryOf<"imports">) => {
+    const isOf = entry.edition === imported;
+    if (!isOf || !(entry.findings?.includes(finding) ?? true)) return;
+    if (entry.happened === "flagged" || entry.happened === "result_moved") last[entry.happened] = entry.when;
+  });
+  return last;
+}

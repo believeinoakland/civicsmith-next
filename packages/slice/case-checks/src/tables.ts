@@ -12,8 +12,7 @@
 //   ended                                                 `closed`, by the edition
 //   that an outcome an edition states is still to be told `outcome_owed`: a row is what is owed
 //   that something was expunged, and under which hold     `expunged`
-//   the secret by which `AsShown` is made, and the last
-//   act that a copy put back brought                      `kept`
+//   the secret by which `AsShown` is made                 `kept`, drawn anew in a copy put back
 //
 // Worked out at each read and kept nowhere: whether an acknowledgment still stands (`STANDS` of `standing.ts`), what
 // a case is, what is wanted for it, and whether one prepared still stands.
@@ -42,10 +41,10 @@ const table = (
   );
 
 /** One acknowledgment. `kind` is `conflict`, `self_attested` or `own_matter`; `thing` the conflict or the document and
- *  empty for the last; `finding` the question whose conflict it is, and else empty; `shown` how the thing stood, by
- *  which alone it stands still. `gone` marks one whose reason was expunged: it counts as none. */
+ *  empty for the last; `finding` the question whose conflict it is, and else empty; `stood` how the thing stood,
+ *  by which alone it stands still, under the row's own `salt` (`keptUnder` of `state.ts`). `gone` marks one whose reason was expunged: it counts as none. */
 export const ACKNOWLEDGED = table("acknowledged", ["project", "act"], (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, kind TEXT NOT NULL, thing TEXT NOT NULL, finding TEXT NOT NULL, shown TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, gone INTEGER NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, kind TEXT NOT NULL, thing TEXT NOT NULL, finding TEXT NOT NULL, salt TEXT NOT NULL, stood TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, gone INTEGER NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
   sql`CREATE INDEX ${t}_of ON ${t} (project, draft, kind, thing, finding, act)`,
 ]);
 export const ACKNOWLEDGED_WORDS = table("acknowledged_words", ["project", "act"], (t) => [
@@ -65,7 +64,7 @@ export const OUTCOME_OWED = table("outcome_owed", ["project", "case_id", "editio
 export const EXPUNGED = table("expunged", ["project", "position"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, act INTEGER NOT NULL, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT, PRIMARY KEY (project, position)) WITHOUT ROWID`,
 ]);
-/** The project's secret, and the last act that came with a copy put back. It never leaves the team. */
+/** The project's secret. It never leaves the team. */
 export const KEPT = table(
   "kept",
   ["project", "name"],
