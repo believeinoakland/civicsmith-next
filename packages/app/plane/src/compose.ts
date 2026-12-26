@@ -522,6 +522,7 @@ import {
   entitiesResting,
   entityOf,
   entitySeen,
+  registerEntityRows,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -894,6 +895,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(registerEntityRows(entities, recordOf(ENTITIES_PACKAGE)));
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
@@ -2042,6 +2044,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       NBF: apart,
       CASE: apart,
       THEME: apart,
+      ENT: apart,
     })(asked);
   const resting: Readonly<Record<string, RestingReader>> = {
     [ENTITIES_PACKAGE.name]: entitiesResting(entities),
