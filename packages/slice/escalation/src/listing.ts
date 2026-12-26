@@ -112,6 +112,8 @@ export const escalationsOf: typeof C.escalationsOf = (handle, ctx, determination
 
 /** What was done to an escalation, the oldest first, as it is kept: whoever shows it judges what the call may see. */
 export type ActDone = {
+  /** Its place among all acts. */
+  readonly n: number;
   readonly did: Did;
   readonly at: Instant;
   readonly action: ActionId | null;
@@ -121,6 +123,7 @@ export type ActDone = {
 export const actsDone = (state: State, escalation: string): readonly ActDone[] =>
   actRows(state, escalation, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER)
     .map((row) => ({
+      n: Number(row.n),
       did: String(row.did) as Did,
       at: String(row.at) as Instant,
       action: textOrNull(row.action) as ActionId | null,

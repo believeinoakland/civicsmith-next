@@ -3,7 +3,8 @@
 //
 // Whether it moved goes by the feeds, first: where nothing they tell of could have changed the answer, it stands. Else it
 // is read anew, and another answer has moved; and so has the same one, where in between an escalation came to be public
-// or was so no longer, or an action attached to it, though that was changed back.
+// or was so no longer, or an action attached to it, though that was changed back. Where what lay between can't be told,
+// that is what is answered (`null`), and no move.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
@@ -180,37 +181,85 @@ function changesAfter<T, P>(
   }
 }
 
-/** What happened to the determinations since: the place of each as it was made, and as a case it rests on was published;
- *  and how often each was told settled, which every look of a member's is, and a coming back by itself too. */
-type Since = {
-  readonly made: ReadonlyMap<string, number>;
-  readonly cameOut: ReadonlyMap<string, number>;
-  readonly settled: ReadonlyMap<string, number>;
-};
-/** Whether an escalation, public or not at the start, was the other for a while since. A determination that was made on a
- *  finding not yet published says so for good, in that the edition it moved to keeps when it was checked. What one rested
- *  on before a member looked again is kept nowhere: of two such looks, or one beside its making or its replacing, that
- *  can't be told, and it is taken as moved. */
-function wavered(one: Held, wasOpen: boolean, { made, cameOut, settled }: Since): boolean {
-  const { line } = one;
-  const stood = line.findLastIndex(({ determination }) => !made.has(determination));
-  const states = new Set([wasOpen]);
-  for (const [at, held] of line.entries()) {
-    if (at < stood) continue;
-    const { determination, rests, lookedAgain } = held;
-    const next = line[at + 1];
-    const looks = Math.min(settled.get(determination) ?? 0, lookedAgain.length);
-    if (looks > 1 || (looks === 1 && (made.has(determination) || next !== undefined))) return true;
-    const out = cameOut.get(determination);
-    if (made.has(determination))
-      states.add(!rests.some((rest) => rest.from === "held" || (rest.from === "published" && rest.checkedAt !== null)));
-    if (out !== undefined && (next === undefined || out < (made.get(next.determination) ?? out))) {
-      states.add(false);
-      states.add(true);
-    }
-    if (next === undefined) states.add(!isHeldBack(held));
+/** What happened to a determination, in order, that bears on whether it rests on a finding not yet published. That one
+ *  came back by itself doesn't, and is told as a look is: a look is what the determination has at that instant. */
+type Happened = { readonly position: number; readonly at: Instant; readonly what: "made" | "looked" | "came_out" };
+function happenedTo({ determination, lookedAgain }: DeterminationHeld, changes: readonly DeterminationsChanged[]) {
+  const looks = lookedAgain.map(({ at }) => at);
+  return changes.flatMap(({ determination: of, did, position, at }): readonly Happened[] => {
+    if (of !== determination) return [];
+    if (did === "made") return [{ position, at, what: "made" }];
+    if (did === "republished") return [{ position, at, what: "came_out" }];
+    const look = did === "settled" ? looks.indexOf(at) : -1;
+    if (look < 0) return [];
+    looks.splice(look, 1);
+    return [{ position, at, what: "looked" }];
+  });
+}
+
+/** Whether a determination could be told of between two things that happened to it: `null` where that can't be told,
+ *  since what it rested on before a look is kept nowhere. */
+type Stood = { readonly after: Happened | null; readonly until: Happened | null; readonly open: boolean | null };
+/** Every such while of a determination since it was made. `start` is how it stood at a position, where that is known, and
+ *  `replaced` where another took its place: whether it came out before that can't be told of what is told only after. */
+function stoodBetween(
+  held: DeterminationHeld,
+  happened: readonly Happened[],
+  start: { readonly at: number; readonly open: boolean } | null,
+  replaced: number | null,
+): readonly Stood[] {
+  const [made, ...changes] = happened;
+  const checked = new Set(
+    held.rests.flatMap((rest) =>
+      rest.from === "published" && rest.checkedAt !== null ? [canonicalJson(rest.at)] : [],
+    ),
+  );
+  const isInTime = ({ position }: Happened) => replaced === null || position < replaced;
+  const cameOut = changes.filter(({ what }) => what === "came_out").length;
+  const stood: Stood[] = [];
+  let isOut = false;
+  for (const [at, until] of [...changes, null].entries()) {
+    const after = changes[at - 1] ?? made ?? null;
+    const isStart =
+      start !== null && (after === null || after.position <= start.at) && (until === null || until.position > start.at);
+    // What came out stays out until a member looks, though it was told only after it was read so.
+    if (isStart || isOut) stood.push({ after, until, open: isOut || (start?.open ?? null) });
+    else if (until !== null)
+      stood.push({ after, until, open: until.what === "came_out" && isInTime(until) ? false : null });
+    else if (isHeldBack(held) || checked.size <= cameOut) stood.push({ after, until, open: !isHeldBack(held) });
+    // One that reads published and was never told so was held when a member last looked.
+    else stood.push({ after, until, open: false }, { after, until, open: replaced === null ? true : null });
+    isOut = until?.what === "came_out" && stood.at(-1)?.open === true;
   }
-  return states.size > 1;
+  return stood;
+}
+
+/** Whether an escalation was public for a while since a position and for a while was not; `null` where that can't be
+ *  told. One opened since (`openedAt`) was not before; of another, `wasOpen` says how it stood there. */
+function wavered(
+  { line }: Held,
+  { at, wasOpen, openedAt }: { readonly at: number; readonly wasOpen: boolean; readonly openedAt: Instant | null },
+  changes: readonly DeterminationsChanged[],
+): boolean | null {
+  const each = line.map((held) => ({ held, happened: happenedTo(held, changes) }));
+  const madeAt = (one: number) => each[one]?.happened[0]?.position ?? null;
+  const first = Math.max(
+    0,
+    each.findLastIndex((_, one) => (madeAt(one) ?? at) <= at),
+  );
+  const states = new Set<boolean | null>([wasOpen]);
+  for (const [one, { held, happened }] of each.entries()) {
+    if (one < first) continue;
+    const replaced = madeAt(one + 1);
+    const start = one === first && openedAt === null ? { at, open: wasOpen } : null;
+    for (const { after, until, open } of stoodBetween(held, happened, start, replaced)) {
+      if (until !== null && (until.position <= at || (openedAt !== null && until.at < openedAt))) continue;
+      if (replaced !== null && after !== null && after.position > replaced) continue;
+      states.add(open);
+    }
+  }
+  if (states.has(true) && states.has(false)) return true;
+  return states.has(null) ? null : false;
 }
 
 /** Whether an action attached at an instant could be told of for a while since, or could not, other than now: what was
@@ -256,10 +305,12 @@ function wentToAndFro(
 type Moved = { readonly moved: boolean; readonly next: string } | null;
 function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const { actions, determinations } = state.given;
-  const judged = changesAfter<DeterminationsChanged, number>(
-    (after) => determinationsChangedAfter(determinations, after as DeterminationsPosition | null, 200),
-    from.determinations,
-  );
+  const judgedSince = (position: number | null) =>
+    changesAfter<DeterminationsChanged, number>(
+      (after) => determinationsChangedAfter(determinations, after as DeterminationsPosition | null, 200),
+      position,
+    );
+  const judged = judgedSince(from.determinations);
   const done = changesAfter<ActionChanged, number>(
     (after) => actionsChangedAfter(actions, after as ActionPosition | null, 200),
     from.actions,
@@ -267,9 +318,9 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const last = state.row(sql`SELECT coalesce(max(n), 0) AS n FROM ${ACT} WHERE project = ${project}`);
   const at = { acts: Number(last?.n ?? 0), determinations: judged.after, actions: done.after };
 
-  const ofLines = judged.changes.filter(
-    (one) => one.project === project && ["made", "superseded", "settled", "republished"].includes(one.did),
-  );
+  const isOfLine = ({ project: of, did }: DeterminationsChanged) =>
+    of === project && ["made", "superseded", "settled", "republished"].includes(did);
+  const ofLines = judged.changes.filter(isOfLine);
   const ofActions = done.changes.filter((one) => one.project === project);
   if (at.acts === from.acts && ofLines.length === 0 && ofActions.length === 0)
     return { moved: false, next: JSON.stringify({ ...from, ...at }) };
@@ -279,16 +330,33 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
   if (held === null || told === null) return null;
   const open = held.filter(isPublic).map(({ escalation }): string => escalation);
   const next: Place = { ...at, told: markOf(told), open };
-  const placed = (did: string) =>
-    new Map(ofLines.flatMap((one) => (one.did === did ? [[one.determination, one.position] as const] : [])));
-  const settled = new Map<string, number>();
-  for (const { did, determination } of ofLines)
-    if (did === "settled") settled.set(determination, (settled.get(determination) ?? 0) + 1);
-  const since: Since = { made: placed("made"), cameOut: placed("republished"), settled };
   const count = (action: string) => ofActions.filter((one) => one.action === action).length;
+  const openedSince = new Map(
+    held.flatMap(({ escalation }) => {
+      const opened = actsDone(state, escalation).find(({ did, n }) => did === "opened" && n > from.acts);
+      return opened === undefined ? [] : [[escalation, opened.at] as const];
+    }),
+  );
+  // Nothing but these two makes an escalation public, or public no longer; and what a determination rested on when one
+  // was opened is told by all that happened to it before.
+  const isStill = ofLines.length === 0 && openedSince.size === 0;
+  const history = isStill ? [] : judgedSince(null).changes.filter(isOfLine);
+  const waverings = isStill
+    ? []
+    : held.map((one) =>
+        wavered(
+          one,
+          {
+            at: from.determinations ?? 0,
+            wasOpen: from.open.includes(one.escalation),
+            openedAt: openedSince.get(one.escalation) ?? null,
+          },
+          history,
+        ),
+      );
   const moved =
     next.told !== from.told ||
-    held.some((one) => wavered(one, from.open.includes(one.escalation), since)) ||
+    waverings.includes(true) ||
     held
       .filter(isPublic)
       .some((one) =>
@@ -297,7 +365,9 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
             action !== null && count(action) > 0 && wentToAndFro(state, action, { at, count: count(action) }),
         ),
       );
-  return { moved, next: JSON.stringify(next) };
+  if (moved || !waverings.includes(null)) return { moved, next: JSON.stringify(next) };
+  // From the start nothing was read that a check could rest on, so what can't be told is taken as moved at once.
+  return from === START ? { moved: true, next: JSON.stringify(next) } : null;
 }
 
 // ---- the source ----

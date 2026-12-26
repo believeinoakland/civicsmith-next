@@ -60,7 +60,7 @@ Export classes: every row is exported, marked with its project; the secret behin
 
 **An act** goes through `actOn` (`src/acts.ts`): judged, read for what must be waited for, judged again in its transaction, written; `keepAct` is the only writer of an act and its words. One on a determination goes through `onBreach`. No act on a stage waits for anything: each reads the letters and dates anew in its transaction. An act's number comes from `last` and is never given twice, a purge or a copy put back notwithstanding, since the feed of removals reads on by it.
 
-**Whether the public record moved** (`escalationActs`) goes by three positions: the last act here, and the feeds of `slice/determinations` and `slice/action`. A determination on a held finding asks how its prepared case stands, which asks this in turn, so a project asked about again meanwhile can't be told of; nothing here goes by what that inner answer leads to.
+**Whether the public record moved** (`escalationActs`) goes by three positions: the last act here, and the feeds of `slice/determinations` and `slice/action`. A determination on a held finding asks how its prepared case stands, which asks this in turn, so a project asked about again meanwhile can't be told of; nothing here goes by what that inner answer leads to. Whether an escalation was public in between is read off all that happened to each determination of its line while that was the last (`stoodBetween`, `wavered`); where a look hides what one rested on before, the answer is `null`, and never a move.
 
 A row's `over_bundle` is the escalation, or for a decline to escalate the determination declined, so that the litigation hold is asked of that one and a purge of it clears the decline.
 

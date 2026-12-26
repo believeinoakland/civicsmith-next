@@ -12,6 +12,7 @@ export const REMEDIES = {
     document_not_in_use: "Compare it once the document has been released.",
     content_stale: "Open the document as it now reads, and vouch for the passage there.",
   },
+  change_pursuit: { escalation_over: "So it can't be stopped. Nothing was written." },
   cite_leg: { document_not_in_use: "Cite it once it has been released, or cite another copy." },
   comment_on_case_draft: {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",

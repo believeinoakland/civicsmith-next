@@ -177,5 +177,11 @@ export const Cases = casesObject({
       await w.done("ann", expungeFromEscalation, { ...asked, ground: { ground: "unlawful_to_hold" } });
       assert.equal((await history()).length, 2);
       assert.equal(await refused({ acts: [removed?.act] }), "nothing_there");
+      // Where all of one thing is gone, a hold placed on it since keeps back nothing of another.
+      await changed(w, made, "stop");
+      const act = (await history())[0]?.act ?? assert.fail();
+      w.here.hold = determination;
+      await w.done("ann", expungeFromEscalation, { ...asked, acts: [declined.why.act, act] });
+      assert.deepEqual(w.keeps(ESCALATION_PACKAGE, "So we stop it."), []);
     },
 });

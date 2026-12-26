@@ -144,11 +144,11 @@ function begin(state: State): Round | null {
 // ---- one determination ----
 
 /** Has each held finding whose case was published rest from then on on the edition, at every look, and tells it of a
- *  determination that rests on it now. */
+ *  determination whose last look rests on it, one that another took the place of too. */
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 function takeEditions(state: State, tx: Transaction, kept: DeterminationKept): void {
   const look = latestLook(state, kept.determination).act;
-  let isTold = supersededBy(state, kept.determination) !== null;
+  let isTold = false;
   for (const row of state.rows(
     sql`SELECT act, place, pin FROM ${RESTS} WHERE determination = ${kept.determination} AND arm = 'held' ORDER BY act, place`,
   )) {

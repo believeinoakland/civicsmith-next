@@ -71,7 +71,11 @@ const keptBy = (hold: HoldAnswer, on: ExpungeGround["ground"], over: string) =>
     ? null
     : refuse(hold.stands === null ? "hold_unknown" : "hold_in_place", naming([over]));
 
-/** Every hold is asked before anything goes; then the words of each group go in one commit, under the hold asked anew. */
+/** The acts of a group whose words are not gone yet. */
+const leftOf = (state: State, { acts }: Group): readonly string[] =>
+  acts.filter((one) => state.row(sql`SELECT act FROM ${WORDS} WHERE act = ${one}`) !== null);
+
+/** What is gone already is passed over, whatever hold came since. Every hold is asked before anything goes; then the words of each group go in one commit, under the hold asked anew. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const runExpunge: RunOf<typeof C.expungeFromEscalation> = async (state, ctx, args) => {
@@ -80,28 +84,27 @@ export const runExpunge: RunOf<typeof C.expungeFromEscalation> = async (state, c
   const { store } = state.given;
   const on = args.ground as ExpungeGround;
   const asked = (over: string) => ({ form: "bundle", bundle: idOf(over) }) as const;
-  for (const { over } of first.value.groups) {
+  const left = first.value.groups.filter((group) => leftOf(state, group).length > 0);
+  for (const { over } of left) {
     const kept = await askHold(store, asked(over), (hold) => keptBy(hold, on.ground, over));
     if (kept !== null) return kept;
   }
-  for (const { over } of first.value.groups) {
+  for (const { over } of left) {
     const gone = await askHold(store, asked(over), (hold) =>
       state.transact(ctx, (tx): Outcome<true, Refused, OffendingItems> => {
         const now = judged(state, ctx, args);
         if (!now.ok) return now;
+        const group = now.value.groups.find((one) => one.over === over);
+        const held = group === undefined ? [] : leftOf(state, group);
+        if (group === undefined || held.length === 0) return accept(true);
         const kept = keptBy(hold, on.ground, over);
         if (kept !== null) return kept;
-        const group = now.value.groups.find((one) => one.over === over);
-        const held = (group?.acts ?? []).filter(
-          (one) => state.row(sql`SELECT act FROM ${WORDS} WHERE act = ${one}`) !== null,
-        );
-        if (group === undefined || held.length === 0) return accept(true);
         for (const one of held) {
-          const left = expunge(tx, WORDS, { act: one, over_bundle: over }, on, ctx.caller, hold);
-          if (left.ok) continue;
-          if (left.code === "hold_in_place" || left.code === "hold_unknown" || left.code === "ground_incomplete")
-            return refuse(left.code, naming([over]));
-          throw new TypeError(`escalation: an expunging was refused (${left.code})`);
+          const cut = expunge(tx, WORDS, { act: one, over_bundle: over }, on, ctx.caller, hold);
+          if (cut.ok) continue;
+          if (cut.code === "hold_in_place" || cut.code === "hold_unknown" || cut.code === "ground_incomplete")
+            return refuse(cut.code, naming([over]));
+          throw new TypeError(`escalation: an expunging was refused (${cut.code})`);
         }
         const by = keepAct(state, tx, ctx, { did: "expunged", over, project: group.project, why: null });
         const found = hold.stands === null ? "unknown" : hold.stands ? "in_place" : "none";

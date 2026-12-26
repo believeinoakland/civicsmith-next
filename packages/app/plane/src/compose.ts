@@ -216,6 +216,7 @@ import {
   ACTION_TYPES,
   actionsResting,
   actionTimeline,
+  noneExistsReader,
   ownActsReader,
   ownSendingCheck,
   requestsPursued,
@@ -443,6 +444,7 @@ import {
   PROJECTS_TYPES,
   projectPurposeWords,
   restingReader as projectsResting,
+  registerNoneExists,
   stakeWatcher,
   standingReader,
   startProjects,
@@ -717,7 +719,7 @@ import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
-import { datesReaders } from "./dates.ts";
+import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
@@ -1548,6 +1550,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let understandingMade: Understanding | null = null;
   let aspiringMade: Aspiring | null = null;
   let determiningMade: Determinations | null = null;
+  let actionsMade: Parameters<typeof actionsWorked>[0] | null = null;
+  let datesMade: Parameters<typeof datesWorked>[0] | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1564,6 +1568,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
         aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
         cures: later(() => (determiningMade === null ? undefined : curesWorked(determiningMade))),
+        actions: later(() => (actionsMade === null ? undefined : actionsWorked(actionsMade))),
+        dates: later(() => (datesMade === null ? undefined : datesWorked(datesMade))),
       },
       publication,
       projects: everyProject,
@@ -2289,6 +2295,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       profiles: jurisdiction,
     }),
   );
+  actionsMade = actions;
+  datesMade = dates;
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
   const escalations = kept(
     startEscalation({
@@ -2512,6 +2520,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTextOriginCheck(policies, "team_sending", ownSendingCheck(actions)),
     () => registerPursuitSource(aspiring, "action", requestsPursued(actions)),
+    () => registerNoneExists(pursued, noneExistsReader(actions)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
     () => inquiryOrder(inquiries, (question) => workServes(aspiring, question, null)),

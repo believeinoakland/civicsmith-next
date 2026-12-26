@@ -13,11 +13,11 @@
 - `app/plane`: the start, the four readers it hands on (`src/dates.ts`), `datesResting`, the feed of removals, the package, its readings and its rebuild. The stand-in for the outward acts of a case is gone, and a law can be taken off an action.
 - `edge/words`: every act, item, code and fact of `slice/action-dates`; `ActionDeed`, `ActionField` and `NothingThere` of `slice/action-keeping`, which are met by its page; the values that come with each item's code.
 - `ui/find`: `markedKind` takes `action`.
+- `slice/network`, `app/plane`: a week in which a member only recorded a letter, or stated or settled a date, is counted (`mdtadz`). `NetworkStart.worked` takes `actions`, from `actionsChangedAfter`, and `dates`, from `datesChangedAfter` by `byMember`. This closes what [`w14-action-contracts.md`](w14-action-contracts.md) and [`w14-action-keeping.md`](w14-action-keeping.md) owe there.
 
 ## Owed by others
 
 - `slice/escalation`, with its code: `escalationActs` gives each act with the escalation's id, and answers `sees` ("Must act").
-- `slice/network`: a reader of `datesChangedAfter` in `worked`, beside that of `actionsChangedAfter`, by `byMember`; until then a week in which a member only stated or settled dates isn't counted. `app/plane` gives both once it has the slot.
 - `app/plane`: `openRequestsFor` to `registerOpenRequests` once `slice/case-signing` is started, and `registerReplyFollower` with `slice/plan-replies`.
 
 ## Decided
@@ -47,6 +47,7 @@
 - What was removed of a proposal alone is a line of the history with no date, and stands in no feed of dates.
 
 - An act is cited from a draft by its action's id, so of several acts of one action the place is that of the last, as `slice/case-checks` keeps them. A member may cite what they see; whether the case holds it is judged there. A reader outside the team is told of an action only where the record of actions holds something of it. *Tradeoff:* a draft can't point to the first of two letters of one action.
+- `slice/network`: a line for an action or a date is named by its place in the feed, as that of a cure is, so that it names no action, hidden or purged since. *Tradeoff:* several acts on one action in a week are several lines; how many there are is never told. A proposal set aside and a reminder change nothing of the project's, and aren't counted.
 - A law that is to stay on a proposed list and isn't on the action's is `law_missing`, and once one goes the proposal is unknown.
 
 ## Must act
@@ -57,3 +58,5 @@
 - `slice/action-dates` `ACTION_DATES_ITEMS` -> none: the item's derivation has codes of its own, `DateWorkedOutCode`, with their words in `edge/words`, met here.
 - `slice/action-dates` `BasisMalformed`, `ReplyFollower`, `registerReplyFollower` -> none: the comments alone.
 - `slice/action-dates` * -> none: what else changed (`ActionDatesStart`, `ActionProposal`, `ClockProposed`, `outwardActs`, and comments, those of `clocksProposed` and `ActionDatesConsumer` among them) is used by `app/plane` and `edge/words` alone, which are met here.
+- `slice/network` `NetworkStart`, `startNetwork` -> none: `worked` takes `actions` and `dates` too, which `app/plane` and the worlds of `slice/restore`, `slice/review-copies` and `tools/world-drafts` give here.
+- `slice/network` `WorkCounted` -> none: its type is the same; its comment names what counts since.

@@ -82,10 +82,11 @@ export type PreparationsWorked = {
  *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`), on preparing them
  *  (`PreparationsWorked`), on hypotheses and what the system noticed
  *  (`understandingChangedAfter` of `slice/understanding`), on aspirations and goals (`aspirationsChangedAfter` of
- *  `slice/aspirations`), and on the cures of a breach, linked or ended (`determinationsChangedAfter` of
- *  `slice/determinations`); the published record; the reader of the projects; the reader of the producing team recorded,
- *  the one `kernel/record` is given; the handle of `intake/attestations`, by which it calls `timestampMade` and nothing
- *  else; the clock; and the randomness every salt, every place and every empty branch of a seal is drawn from. */
+ *  `slice/aspirations`), on the cures of a breach, linked or ended (`determinationsChangedAfter` of
+ *  `slice/determinations`), on actions, their letters among it (`actionsChangedAfter` of `slice/action`), and on the
+ *  dates of actions (`datesChangedAfter` of `slice/action-dates`); the published record; the reader of the
+ *  projects; the reader of the producing team recorded, the one `kernel/record` is given; the handle of
+ *  `intake/attestations`, by which it calls `timestampMade` and nothing else; the clock; and the randomness every salt, every place and every empty branch of a seal is drawn from. */
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NetworkStart = {
@@ -100,6 +101,8 @@ export type NetworkStart = {
     readonly understanding: RowsWorked;
     readonly aspirations: RowsWorked;
     readonly cures: RowsWorked;
+    readonly actions: RowsWorked;
+    readonly dates: RowsWorked;
   };
   readonly scheduler: SchedulerHold;
   readonly publication: Publication;
@@ -289,10 +292,11 @@ export const sealsBehind: Op<
  *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that
  *  belongs to the project, as `kernel/record`'s `focusOf` answers: one that belongs to several counts for each. So does
  *  what a member did by their own act on a step taken in the project, one deleted since included, on a draft of one
- *  of its cases, on preparing one for publishing, on a hypothesis held in it, on something noticed, on an aspiration
- *  or a goal in it, or on a cure of a breach determined in it, which are no records of the feed
- *  (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
- *  assistant's, a scheduled and a mechanical write never count, nor does reading or searching, nor work on the
+ *  of its cases, on preparing one for publishing, on a hypothesis held in it, on something noticed, on an aspiration or
+ *  a goal in it, on a cure of a breach determined in it, or on an action taken in it, its letters and dates included,
+ *  which are no records of the feed (`NetworkStart.worked`).
+ *  Work on a shared question counts through the project's own records of it. An assistant's, a scheduled and a
+ *  mechanical write never count, nor does reading or searching, nor work on the
  *  project's own record, such as a new name or member; no line names the project. A project closed since is sealed
  *  like any other.
  *
