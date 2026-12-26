@@ -1789,6 +1789,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **922** [A name never tells whose an office is](rulings/922.md). 26 December, a session, under Bob's delegation
 - **923** [What members do with an action](rulings/923.md). 26 December, a session, under Bob's delegation
 - **924** [How litigation holds are kept](rulings/924.md). 26 December, a session, under Bob's delegation
+- **925** [After an expunging no plain digest of the content stays, neither as a mark nor as a key](rulings/925.md). 26 December, Arch #16, under Bob's delegation
+- **926** [How the dates of an action are kept, and what is proposed for it](rulings/926.md). 26 December, a session, under Bob's delegation
+- **927** [Minutes, fiscal years and closed offices go by the body they are of](rulings/927.md). 26 December, a session, under Bob's delegation
+- **928** [Which links a call may see is answered for links taken back too](rulings/928.md). 26 December, a session, under Bob's delegation
+- **929** [A profile says which of its offices a kind of action is brought to](rulings/929.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
