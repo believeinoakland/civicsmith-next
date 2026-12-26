@@ -156,7 +156,7 @@ export function raise(state: ContradictionState, tx: Transaction, ctx: CallConte
     const fact = "amount" in side ? side.amount : null;
     runIn(
       tx,
-      sql`INSERT INTO ${SIDE} (candidate, side, side_key, kind, question, version, project, document, address, norm, fact, data_table) VALUES (${id}, ${name}, ${sideKey(side)}, ${kindOf(side)}, ${questionIn(side)}, ${version}, ${project}, ${whole.documentOf(side)}, ${address}, ${norm}, ${fact}, ${whole.tableOf(side)})`,
+      sql`INSERT INTO ${SIDE} (candidate, side, side_key, kind, question, version, project, document, address, norm, fact, data_table) VALUES (${id}, ${name}, ${sideKey(side)}, ${kindOf(side)}, ${questionIn(side)}, ${version}, ${project}, ${whole.documentOf(side)}, ${address}, ${norm}, ${fact}, ${whole.tableKeptBy(side)})`,
     );
   }
   if (run !== null)

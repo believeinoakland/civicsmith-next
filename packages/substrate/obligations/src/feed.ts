@@ -36,6 +36,15 @@ export function tell(
   );
 }
 
+/** Tells the feed once, as of one withdrawn, that nobody is answered the obligation any more, since something it rests on
+ *  is held no more. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function tellUnanswered(state: ObligationsState, tx: Transaction, obligation: C.ObligationId): void {
+  if (runIn(tx, sql`SELECT id FROM ${OBLIGATION} WHERE id = ${obligation} AND gone = 0`).length === 0) return;
+  tell(state, tx, { obligation, occurrence: null, did: "withdrawn", at: state.now() });
+  runIn(tx, sql`UPDATE ${OBLIGATION} SET gone = 1 WHERE id = ${obligation}`);
+}
+
 /** What was done to obligations after a position, in order. */
 export const obligationsChangedAfter: typeof C.obligationsChangedAfter = (obligations, after, limit) => {
   const changes = ObligationsState.of(obligations)

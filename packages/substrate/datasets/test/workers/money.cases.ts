@@ -56,6 +56,9 @@ export const Cases = casesObject({
     const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     assert.deepEqual([binding.table, binding.by, binding.roles.kind], [t.key, "ann", { value: "payment" }]);
     assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }), binding);
+    // A copy put back holds no secret of the first, and the binding is the same one there.
+    s.storage.sql.exec("DELETE FROM meaning__substrate_datasets__stand_in_key");
+    assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }), binding);
     const refused = async (roles: unknown) =>
       refusedWith(await act(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), "binding_roles_refused");
     await refused({ ...ROLES, payee: { column: "amount" } });
