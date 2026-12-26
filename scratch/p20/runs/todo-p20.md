@@ -56,3 +56,6 @@
 - 841 (qk-1) auto-merges, closes nhz76abt1. small-p20-5 (st-1, from claude/w12-project-stances) does what qk-1.md owes there; stances then lands WITH claude/st-1. wave11-5b takes the sentence on slice/reevaluation (an event withheld from the whole record's own context holds no flag back).
 - 842 (ph-1) auto-merges, closes n7qrn5h6z,n8a1e7ft1; Arch: one more sentence for w57fr8 (owed/ph-1.md) and a §6 item in 842. small-p20-6 (gd-1) STARTED: item 837, nt5r6xn71, and the blind reading of slice/answer-check whole.
 - 843 (ct-1) auto-merges, closes njjmwtr9r,nwkk2zgnv; its page owed/ct-1.md says what docket-signing (the family) and reevaluation (5b) take up. six-9b (run-web) STARTED from claude/w12-project-stances.
+- w13-case-checks goes on again, 04:35 (rest of the new part 1; say-w13-checks-3.txt).
+- 844 (aspirations) auto-merges, closes nzpdn2b4q,ngk368b6t. wave12-5 (projects) STARTED EARLY from claude/w12-project-journal.
+- 845 (six-owed-import) auto-merges, closes nothing. six-3b (success-records) STARTED from claude/six-determinations.
