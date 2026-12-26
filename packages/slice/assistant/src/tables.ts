@@ -48,10 +48,11 @@ export const RUN = table(
  *  span; `taken_up` says that the worker has it. `step` is the id of the step to do, `done` that of the last one done.
  *  `wait` names what it waits for, and never an address. `hold` is the room held on the account chosen; `heard` when the
  *  worker last asked something; `attended` when its member was last known to be there; `agreed` whom they agreed may
- *  pay; `picked` the account they picked; `reply_in` that the run began at a
- *  reply, with the project whose account it is chosen for. */
+ *  pay; `picked` the account they picked; `reply_in` that the run began at a reply, with the project whose account it is
+ *  chosen for. `asks` is what a step was given out with, and `short` the bound that a use of a tool met, each naming the
+ *  step or the answer it is of, so that it says nothing of the next. */
 export const WORK = table("work", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, moves_at TEXT, moves_to TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, moves_at TEXT, moves_to TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, asks TEXT, short TEXT)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
 ]);
 /** Each answer that a run works or worked toward: 1, or each reading's in turn. It stays when its words go. `act` is the
@@ -74,9 +75,10 @@ export const WORDS = table(
   ],
   { key: ["n", "answer", "kind", "id"] },
 );
-/** A use of a tool, by the worker's id for it, with how it stands and how many pages it read. */
+/** A use of a tool, by the worker's id for it, with how it stands, how many pages it read, and the code of one given
+ *  back. */
 export const USED = table("used", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, id TEXT NOT NULL, project TEXT, step TEXT NOT NULL, stretch TEXT NOT NULL, op TEXT NOT NULL, use TEXT NOT NULL, state TEXT NOT NULL, pages INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (n, id))`,
+  sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, id TEXT NOT NULL, project TEXT, step TEXT NOT NULL, pass INTEGER NOT NULL, op TEXT NOT NULL, use TEXT NOT NULL, state TEXT NOT NULL, pages INTEGER NOT NULL, code TEXT, at TEXT NOT NULL, PRIMARY KEY (n, id))`,
 ]);
 /** A proposal that passed the check, and how its sending stands. What it said stands in `words`. */
 export const PROPOSAL = table("proposal", (t) => [
@@ -88,10 +90,15 @@ export const RESTS = table("rests", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER NOT NULL, answer INTEGER NOT NULL, role TEXT NOT NULL, id TEXT NOT NULL, project TEXT, sort TEXT NOT NULL, what TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (n, role, id, sort, what, within))`,
   sql`CREATE INDEX ${t}_by_what ON ${t} (what, sort)`,
 ]);
-/** A call of an AI, from the leave given for it, with what is held for it against the run's bounds until it is told of.
- *  One that `askOnce` made has no run. */
+/** A request to capture that a run made, until it ended, and what it came to. The address stands with the words. */
+export const CAPTURE = table("capture", (t) => [
+  sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, n INTEGER NOT NULL, answer INTEGER NOT NULL, project TEXT, used TEXT NOT NULL, state TEXT NOT NULL, ended INTEGER NOT NULL, document TEXT, expires TEXT)`,
+  sql`CREATE INDEX ${t}_by_run ON ${t} (n, ended)`,
+]);
+/** A call of an AI, from the leave given for it. `tokens_in`, `tokens_out` and `searches` are what counts now: what was
+ *  held for it, or, once stated, what was metered, and `stated` says which are. One that `askOnce` made has no run. */
 export const CALLED = table("called", (t) => [
-  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, n INTEGER, answer INTEGER, project TEXT, step TEXT, hold TEXT NOT NULL, connecting INTEGER NOT NULL, state TEXT NOT NULL, sends INTEGER NOT NULL, held_tokens INTEGER NOT NULL, held_searches INTEGER NOT NULL, told TEXT, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, n INTEGER, answer INTEGER, project TEXT, step TEXT, hold TEXT NOT NULL, ai TEXT NOT NULL, connecting INTEGER NOT NULL, state TEXT NOT NULL, tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, searches INTEGER NOT NULL, stated TEXT NOT NULL, trouble INTEGER NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_run ON ${t} (n, state)`,
 ]);
 /** How much of each bound an answer has taken: the one place that says it (`spent.ts`). Minutes are held in
@@ -183,6 +190,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   USED,
   PROPOSAL,
   RESTS,
+  CAPTURE,
   CALLED,
   SPENT,
   LOGIN,

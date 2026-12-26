@@ -24,6 +24,7 @@
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-provenance": "workspace:*",

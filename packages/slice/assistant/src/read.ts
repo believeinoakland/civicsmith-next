@@ -126,7 +126,8 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
   const did = {
     looks: looks.length,
     pages: looks.reduce((sum, row) => sum + Number(row.pages), 0),
-    proposals: proposals.length,
+    // One that its holder had already was given back.
+    proposals: proposals.filter((one) => one.state !== "was_done").length,
   };
   const spent = spentBy(state, run, answer);
   return { did, hidden: SEEN_BOUNDS.some((bound) => spent[bound] > did[bound]), proposals, unseen };

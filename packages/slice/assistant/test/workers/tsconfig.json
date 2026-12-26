@@ -99,6 +99,9 @@
       "path": "../../../../../packages/kernel/members"
     },
     {
+      "path": "../../../../../packages/kernel/instance"
+    },
+    {
       "path": "../../../../../packages/kernel/notice"
     },
     {

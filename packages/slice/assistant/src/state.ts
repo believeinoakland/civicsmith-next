@@ -1,5 +1,7 @@
 // The state, which the handle is: what the composition root gave, and the slots filled at startup. It holds nothing read
 // from storage. What a sign-in opened for a run is held by the handle too, in memory alone (`openRunLogin`).
+
+import type { RunSignIn } from "@civicsmith/intake-gathering";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -22,6 +24,8 @@ import { accept, asText, must, orNothing, refuse } from "./values.ts";
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("assistant"), "the package's own name as an actor");
 
+export type Opening = RunSignIn["opening"];
+
 export class State {
   readonly given: C.AssistantStart;
   /** Which of the proposals a package received were cited, by its name. */
@@ -30,6 +34,10 @@ export class State {
   readonly opening = new Set<number>();
   /** What is being started now, by the name of its quote or its request, so that a second press waits for the first. */
   readonly starting = new Map<string, Promise<unknown>>();
+  /** What a sign-in opened for a run is presented by, by the run's number and the place. It is lost with this object, and
+   *  the member's page is then asked for another. */
+  // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+  readonly openings = new Map<string, { readonly n: number; readonly opening: Opening; readonly until: Instant }>();
   constructor(given: C.AssistantStart) {
     this.given = given;
   }

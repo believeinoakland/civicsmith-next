@@ -127,7 +127,7 @@ async function credentialAndRun(state: State, ctx: CallContext, run: Run): Promi
   const { id: name } = opened.value.written;
   state.transact(ctx, (tx) => accept(openedAs(tx, run, name)));
   if (run.step === null) return accept(name);
-  // canon:ysgr1e — A member hands a step to the assistant, which then does it in a run
+  // canon:ysgr1e — A member or the system may do a step, and its record says which
   const handed = handToRun(steps, null, ctx, run.step, { id: name, context: run.over });
   if (handed.ok) return accept(name);
   if (handed.code === "step_unknown") return refuse("subject_absent");

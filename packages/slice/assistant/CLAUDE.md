@@ -64,13 +64,21 @@ Beside the rules of the contract's head, three a change must keep:
 | who pays, and what it cost                                       | `slice/ai-use`, by the `act` of each answer (`ANSWER`), asked in one form (`useAsked`, `src/choosing.ts`)          |
 | what a refusal to choose makes of a run                          | `BECOMES`, by `chooses` (`src/choosing.ts`)                                                                        |
 | how a run is shown                                               | `shownRun` (`src/shown.ts`), for every read and act that answers one                                               |
+| does a request of the worker's go on, and under what context | `enters`, with `stillAt` again in each transaction (`src/entering.ts`) |
+| which tools a run has, and what a use counts to | `toolsOf`, `countsTo` (`src/tools.ts`), for the desk, the gate and what is proposed |
+| what a run comes to, and in what form each step is answered | `resultOf`, `formOf` (`src/composed.ts`) |
+| what an answer is checked against | `readSoFar` (`src/composed.ts`) |
+| what a call counts, and is one under way | `tells`, `silentFrom` (`src/calls.ts`) |
+| has a capture the run asked for ended | `takeEnds`, `waitsFor` (`src/captures.ts`) |
+| was a proposal sent before a stop held | `looksFor` (`src/sending.ts`) |
+| may a run use a sign-in, and what opens it | `directed`, `openingAt` (`src/openings.ts`) |
 
 **What goes through states.** A run: the contract's head (rule: how a run stands), as data `MOVES` of `src/moves.ts`, where `move` alone writes its state and its end; a caller writes beside it, in the same transaction, what else the event brings, and then has `carryOn` tell the rest. What a refusal to choose becomes, a call and a use against a bound, proposing, and a run's words: the head too. The others:
 
 | What                                         | States                                                                                                                                                                                                    |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a call (`CALLED`)                            | `left`, leave given and its most held -> `told`; or, after an hour, `untold`, counted with what was held -> `told`. Told again, only what was unsaid is added                                             |
-| a use (`USED`)                               | `asked`, counted -> `answered`, or `given_back`, no longer counted                                                                                                                                        |
+| a use (`USED`)                               | `asked`, counted -> `answered`, or `given_back`, no longer counted. Asked again after a stop it is not counted again                                                                                                                                        |
 | a proposal (`PROPOSAL`)                      | `sending`, once it passed the check and before it goes out -> `held`; `was_done`, where its holder answered that there is none; `refused`, given back; `not_known`, where it can't be looked for any more |
 | an answer (`ANSWER`)                         | begun -> over (`over_at`, `came`) -> its words gone (`taken`, or `forgotten`). The row stays                                                                                                              |
 | a sign-in a run is directed to use (`LOGIN`) | directed, while the session that did it is live -> withdrawn, or the run over, and the row goes. Its opening is held by the handle, in memory                                                             |
@@ -84,8 +92,10 @@ Beside the rules of the contract's head, three a change must keep:
 
 **Digests.** Marks, positions and the digest of a run's question are keyed by a secret of this copy, drawn as it starts, so nobody outside can test a guess. A draft's words alone have a plain one, which its holder compares, and it goes as they are expunged.
 
+**What a bound stops.** Minutes, calls, tokens and bytes end a run where they are spent. A use of a tool past its own bound is refused to the AI, which writes from what it has; `WORK.short` keeps the first bound so met, and the run ends for it once its pass does.
+
 **Another part's work** is added to `PARTS` in `src/start.ts`: its ops with their parsers, and its consumers.
 
 ## Dependencies
 
-`fleet/agent`; `found/ai-gate` and `found/jurisdictions` (types); `found/calc` (whether an estimate is above the one shown); `intake/fetch`, `capture`, `gathering`, `acquisition`, `member-sign-ins`, `withholding` and `file-safety` (a type); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `provenance` (a type), `scheduler`, `store`, `work`; `slice/answer-check`, `run-kinds` and `run-web`, cut from it; `slice/ai-accounts` (that a member was told of a recipient) and `ai-catalog` (types), `ai-use` (its seam), `basis` (a type), `bias`, `contradiction-acts`, `understanding`, `renditions`, `litigation-holds`, `plan-replies` and `standing` (each a slot's types), `guides`, `inquiry`, `looks`, `project-stances` (who may read a project, and what is seen), `projects` (whether one is open), `steps`. No third-party dependency.
+`fleet/agent`; `found/ai-gate` and `found/jurisdictions` (types); `found/calc` (whether an estimate is above the one shown); `intake/fetch`, `capture`, `gathering`, `acquisition`, `member-sign-ins`, `withholding` and `file-safety` (a type); `kernel/authority`, `credentials`, `grammar`, `instance` (the read of the team's time zone, which the gate lets through), `notice`, `ops`, `provenance` (a type), `scheduler`, `store`, `work`; `slice/answer-check`, `run-kinds` and `run-web`, cut from it; `slice/ai-accounts` (that a member was told of a recipient) and `ai-catalog` (types), `ai-use` (its seam), `basis` (a type), `bias`, `contradiction-acts`, `understanding`, `renditions`, `litigation-holds`, `plan-replies` and `standing` (each a slot's types), `guides`, `inquiry`, `looks`, `project-stances` (who may read a project, and what is seen), `projects` (whether one is open), `steps`. No third-party dependency.

@@ -18,7 +18,7 @@ import { accept, must, refuse, written } from "./values.ts";
 export type RunEvent =
   | { readonly event: "opened" | "handed_over" | "allowed" | "cut_short" }
   | { readonly event: "step_done"; readonly did: StepName; readonly next: Next }
-  | { readonly event: "renewed" | "hour_over" | "silent" | "resumed" }
+  | { readonly event: "renewed" | "hour_over" | "begun_again" | "silent" | "resumed" }
   | { readonly event: "waits"; readonly wait: WaitKept }
   | { readonly event: "news"; readonly news: string }
   | { readonly event: "over" | "ended"; readonly end: C.RunEnd };
@@ -52,6 +52,7 @@ export const MOVES: readonly Move[] = Object.freeze([
   row("working", "step_done", "working", { stretch: "goes_on", step: "next" }),
   row("working", "renewed", "working", { stretch: "begins", silences: "kept" }),
   row("working", "hour_over", "working", { stretch: "begins", step: "again", silences: "kept" }),
+  row("working", "begun_again", "working", { stretch: "begins", step: "again", silences: "kept" }),
   row("working", "silent", "working", { stretch: "begins", step: "again", silences: "one_more" }),
   row("working", "waits", "waiting"),
   row("waiting", "resumed", "working", { stretch: "begins", step: "again" }),

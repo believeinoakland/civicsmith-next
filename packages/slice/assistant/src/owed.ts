@@ -5,22 +5,25 @@
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 import { closeRun } from "@civicsmith/kernel-credentials";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { admitPackageCaller, call, type ForeignCode } from "@civicsmith/kernel-ops";
+import { admitPackageCaller, type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { UseHoldId } from "@civicsmith/slice-ai-use";
-import { endRunLooks } from "@civicsmith/slice-looks";
+import { carryLook, endRunLooks } from "@civicsmith/slice-looks";
 import { showMembers } from "@civicsmith/slice-run-web";
-import { runLeft } from "@civicsmith/slice-steps";
+import { recordRunLook, runLeft } from "@civicsmith/slice-steps";
+import { ASSISTANT_PACKAGE } from "./declare.ts";
 import { move } from "./moves.ts";
+import { closesOpenings } from "./openings.ts";
 import { type Run, runAt } from "./runs.ts";
+import { looksForSent } from "./sending.ts";
 import { runIn, type State } from "./state.ts";
-import { LOGIN, OWED, PROPOSAL, WORK } from "./tables.ts";
+import { LOGIN, OWED, WORK } from "./tables.ts";
 import { accept, asText, must, orNothing } from "./values.ts";
-import { typedIn, wordsOf } from "./words.ts";
+import { dropWords, typedIn, wordsOf } from "./words.ts";
 
 /** What may be owed, in the order it is told where a run ends. */
-export type Owed = "members" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step";
+export type Owed = "members" | "look" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step";
 
 export function owe(
   tx: Transaction,
@@ -37,13 +40,31 @@ export function owe(
 }
 
 /** Tells one thing, and answers whether it was taken. Each may be told again, and is then done once. */
-type Tell = (state: State, run: Run, of: string | null) => Promise<boolean>;
+type Tell = (state: State, run: Run, of: string | null, ctx: CallContext | null) => Promise<boolean>;
+const credentialOf = (credential: string) => must(parseActor(credential), "a credential as an actor");
 const TELL: { readonly [W in Owed]: Tell } = {
   // The addresses in what its member asked or typed are shown to the run before its AI is asked anything.
   async members(state, run) {
     const words = wordsOf(state, run, run.openedBy === "standing" ? 0 : (run.work?.answer ?? 1), "asked");
     if (run.run !== null && words !== null)
       for (const typed of typedIn(words.asked)) showMembers(state.given.web, run.run, typed);
+    return true;
+  },
+  // A look is handed to the log once its use is committed. Whose step it was made for is said in a call of the run's own
+  // or of the scheduler's, so it waits for one.
+  // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+  async look(state, run, of, ctx) {
+    const [answer = "", ...id] = (of ?? "").split(" ");
+    const used = id.join(" ");
+    const look = wordsOf(state, run, Number(answer), "look", used);
+    if (look === null || run.run === null || run.credential === null) return true;
+    if (run.step !== null && ctx === null) return false;
+    const by = { by: credentialOf(run.credential), class: "assistant", run: run.run as string as Id<string> } as const;
+    const message = state.digest("look", run.run, used);
+    const logged = must(carryLook(state.given.looks, ASSISTANT_PACKAGE, message, by, look), "a look of a run's");
+    if (run.step !== null && ctx !== null && logged.logged === "row")
+      recordRunLook(state.given.steps, ctx, run.step, run.run, logged.look);
+    state.transact(null, (tx) => accept(dropWords(tx, run, Number(answer), "look", used)));
     return true;
   },
   // One that works again has a later stretch, which ended this one.
@@ -57,12 +78,8 @@ const TELL: { readonly [W in Owed]: Tell } = {
     state.given.accounts.end(of as UseHoldId);
     return true;
   },
-  // One not found by now is told as sent and not known to be held.
   async proposals(state, run) {
-    state.transact(null, (tx) => {
-      runIn(tx, sql`UPDATE ${PROPOSAL} SET state = 'not_known' WHERE n = ${run.n} AND state = 'sending'`);
-      return accept(true);
-    });
+    await looksForSent(state, run);
     return true;
   },
   // A run is closed under its own credential. Where that is over nobody can close it, and it can do nothing.
@@ -76,6 +93,7 @@ const TELL: { readonly [W in Owed]: Tell } = {
     return closed.ok || closed.code === "run_closed";
   },
   async sign_ins(state, run) {
+    await closesOpenings(state, run, null);
     state.transact(null, (tx) => {
       runIn(tx, sql`DELETE FROM ${LOGIN} WHERE n = ${run.n}`);
       return accept(true);
@@ -87,7 +105,7 @@ const TELL: { readonly [W in Owed]: Tell } = {
     if (run.run === null || run.end === null || run.credential === null) return true;
     const { at, end } = run.end;
     const by = {
-      by: must(parseActor(run.credential), "a credential as an actor"),
+      by: credentialOf(run.credential),
       class: "assistant",
       run: run.run as string as Id<string>,
     } as const;
@@ -112,12 +130,13 @@ const TELL: { readonly [W in Owed]: Tell } = {
 };
 
 /** Has the rest of a move done, once it is committed: what is owed of the run is told, and a stretch that began is given
- *  to the worker. What isn't answered now is left for the consumer. Never called in an open transaction. */
-export async function carryOn(state: State, n: number): Promise<void> {
+ *  to the worker. What isn't answered now is left for the consumer. `ctx` is the run's own call or the scheduler's, where
+ *  there is one. Never called in an open transaction. */
+export async function carryOn(state: State, n: number, ctx: CallContext | null = null): Promise<void> {
   for (const row of state.rows(sql`SELECT id, what, of FROM ${OWED} WHERE n = ${n} ORDER BY id`)) {
     const run = runAt(state, n);
     if (run === null) return;
-    const told = await TELL[asText(row.what) as Owed](state, run, orNothing(row.of, asText));
+    const told = await TELL[asText(row.what) as Owed](state, run, orNothing(row.of, asText), ctx);
     state.transact(null, (tx) => {
       if (told) runIn(tx, sql`DELETE FROM ${OWED} WHERE id = ${Number(row.id)}`);
       else runIn(tx, sql`UPDATE ${OWED} SET tried = ${state.instant()} WHERE id = ${Number(row.id)}`);

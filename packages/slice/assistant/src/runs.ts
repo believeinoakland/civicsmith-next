@@ -1,13 +1,14 @@
 // A run as its row has it, and the questions about it that many ask, each answered here alone: who sees it and as whom;
 // what kind it is; how it stands; whether its member is there; whether its AI may still have what it is over; and which
 // answer a mark is of.
-import type { Bounds, StepName } from "@civicsmith/fleet-agent";
+import type { AiAsked, Bound, Bounds, StepName } from "@civicsmith/fleet-agent";
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { RunContext } from "@civicsmith/kernel-credentials";
 import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
+import type { AiId } from "@civicsmith/slice-ai-catalog";
 import type { UseHoldId } from "@civicsmith/slice-ai-use";
 import type { LensStamp } from "@civicsmith/slice-bias";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -73,6 +74,18 @@ export type Work = {
   /** That the run began at a reply, and the project whose account it is chosen for, that of the action replied to. */
   readonly replyIn: { readonly project: Id<string> | null } | null;
   readonly chosenAgain: boolean;
+  /** What the step was given out with; `null` for one that nobody was given yet. */
+  readonly asks: Asks | null;
+  /** The bound that a use of a tool met, for which the run ends once its pass does. */
+  readonly short: { readonly bound: Bound; readonly at: C.RunStepName } | null;
+};
+/** What a step was given out with: the AI, which search it is to use, and the room it has on the account. */
+export type Asks = {
+  readonly step: string;
+  readonly ai: AiAsked;
+  readonly named: AiId;
+  readonly searches: "own" | "system" | "none";
+  readonly room: { readonly tokens: number; readonly calls: number };
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
 export type WaitKept =
@@ -88,6 +101,7 @@ const endOf = (row: Row): C.RunEnd =>
       ? { why: "refused", code: row.code }
       : { why: row.why }) as C.RunEnd;
 
+const ofNow = <T>(kept: T | null, is: (kept: T) => boolean): T | null => (kept !== null && is(kept) ? kept : null);
 /** A run with its work beside it. One without either an end or its work came with a team's copy that was put back, whose
  *  credentials came with none of their bearers: it reads as ended when it last moved. */
 const runFrom = (row: Row): Run => {
@@ -120,6 +134,11 @@ const runFrom = (row: Row): Run => {
               : { at: asText(row.moves_at) as Instant, to: asText(row.moves_to) as AiAccountId },
           replyIn: orNothing(row.reply_in, readBack<Work["replyIn"]>),
           chosenAgain: Number(row.chosen_again) === 1,
+          asks: ofNow(orNothing(row.asks, readBack<Asks>), (asks) => asks.step === row.at_work),
+          short: ofNow(
+            orNothing(row.short, readBack<NonNullable<Work["short"]> & { readonly answer: number }>),
+            (short) => short.answer === Number(row.answer),
+          ),
         };
   const moved = asText(row.moved) as Instant;
   const end =
@@ -158,7 +177,7 @@ const runFrom = (row: Row): Run => {
 };
 const load = (state: State, by: { readonly n?: number; readonly run?: string }): Run | null => {
   const [row] = state.rows(
-    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.moves_at, w.moves_to, w.reply_in, w.chosen_again FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
+    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.moves_at, w.moves_to, w.reply_in, w.chosen_again, w.asks, w.short FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
   );
   return row === undefined ? null : runFrom(row);
 };

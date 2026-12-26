@@ -1,8 +1,10 @@
 // Where the words of a run are: one table, by the answer they led to, which this file alone writes and reads (rule: what
 // is held of a run's words). Whatever removes them does so here.
 // canon:7z23py — Transcripts are internal notes, never in the record
+import type { StepName } from "@civicsmith/fleet-agent";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { RunResult } from "@civicsmith/slice-answer-check";
+import type { ReadInRun, RunResult } from "@civicsmith/slice-answer-check";
+import type { LookGiven } from "@civicsmith/slice-looks";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type { Run } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
@@ -15,14 +17,17 @@ export const KEPT_FOR = 24 * 60 * 60_000;
 
 /** What the words of each kind are. `asked` is the whole of what was asked, a request's own among it; `used` what a use
  *  of a tool was asked and answered, by its id; `answered` a step's answer as its AI gave it, by the step's id; `sent` a
- *  proposal as it goes out, by its id; `address` where a sign-in is asked for. A standing question's own words are
+ *  proposal as it goes out, by its id; `sent_back` what the check of a step found wrong; `look` a look the log has not
+ *  taken yet, by its use; `address` where a sign-in is asked for. A standing question's own words are
  *  `asked`, under answer 0. */
 export type Words = {
   readonly asked: { readonly asked: AskedFor | null; readonly given: Json };
   readonly understood: string;
-  readonly used: { readonly takes: Json; readonly answer: Json; readonly own: Json };
-  readonly answered: Json;
-  readonly sent: Json;
+  readonly used: { readonly takes: Json; readonly answer: Json } & Pick<ReadInRun, "own" | "looked">;
+  readonly answered: { readonly step: StepName; readonly says: Json };
+  readonly sent: { readonly tool: string; readonly takes: Json };
+  readonly sent_back: { readonly failed: Json; readonly held: number };
+  readonly look: LookGiven;
   readonly address: string;
   readonly result: RunResult;
 };

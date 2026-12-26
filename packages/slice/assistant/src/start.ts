@@ -4,7 +4,7 @@ import { describeOp, type OpDescription } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
-import { ASKING } from "./asked.ts";
+import { ASKING, ATTENDING } from "./asked.ts";
 import type { Provides } from "./provides.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -14,7 +14,7 @@ type Part = {
   readonly ops: readonly Provides[];
   readonly consumers: readonly ((state: State) => ConsumerSpec)[];
 };
-const PARTS: readonly Part[] = [ASKING];
+const PARTS: readonly Part[] = [ASKING, ATTENDING];
 
 /** Why an op cannot be what it is given as, by a code of this package's own, for whoever composes the program. */
 function misgiven(start: C.AssistantStart): { readonly of: string; readonly packageCode: string } | null {

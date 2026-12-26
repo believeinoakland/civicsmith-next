@@ -1,8 +1,9 @@
 // The arguments of the acts by which a run is asked for, read from outside. Each is checked for its form here; what it
 // holds is judged by the act.
 import { BOUNDS } from "@civicsmith/fleet-agent";
+import type { SourcePlace } from "@civicsmith/intake-fetch";
 import type * as C from "../contract.ts";
-import { type Check, fields, isObject, listOf, number, orNull, parser, text } from "./values.ts";
+import { type Check, fields, flag, isObject, listOf, number, orNull, parser, text } from "./values.ts";
 
 const oneOf =
   (...of: readonly string[]): Check =>
@@ -42,6 +43,17 @@ const ASKED = { over, asked, bounds: orNull(bounds), remakes: orNull(text), agre
 export const parseAsked = parser<C.AssistantAsked>(ASKED);
 export const parseStart = parser<C.AssistantAsked & { readonly shown: string }>({ ...ASKED, shown: text });
 export const parseRun = parser<{ readonly run: string }>({ run: text });
+const place = fields({ site: text, whose: oneOf("own", "team") });
+export const parseLogin = parser<{ readonly run: string; readonly place: SourcePlace; readonly use: boolean }>({
+  run: text,
+  place,
+  use: flag,
+});
+export const parseOpening = parser<{ readonly run: string; readonly place: SourcePlace; readonly secret: unknown }>({
+  run: text,
+  place,
+  secret: text,
+});
 export const parseRequest = parser<{ readonly request: string }>({ request: text });
 export const parseAnswer = parser<{ readonly run: string; readonly answer: C.WaitAnswered }>({
   run: text,

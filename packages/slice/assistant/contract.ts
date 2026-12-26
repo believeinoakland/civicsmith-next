@@ -58,6 +58,7 @@
 // | working | what it needs isn't there | waiting: its stretch, bearer and room are ended |
 // | waiting | what it waited for | working: whether it may go on, and who pays, judged anew, and the step begun again |
 // | working | its bearer's hour over in the middle of a step | working, in a new stretch, the step begun again from what it found; it is no silence, and the run's bounds alone end it |
+// | working | what its AI was given may be read no more, or its account serves it no longer | working, in a new stretch, the step begun again |
 // | working | silence | working, in a new stretch, from what it found; the fourth time running, ended `no_sign_of_life` |
 // | working | a bound spent, or the end of its table | ended: what stands is checked and shown, and nothing more is proposed |
 // | not ended | `stopRun`, or its expunging | ended `stopped`: no answer of its AI's is taken from here |
@@ -245,17 +246,25 @@ import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing"
 import type { Steps, StepUnderWay } from "@civicsmith/slice-steps";
 import type { FalseAlarmReader } from "@civicsmith/slice-understanding";
 import {
+  attendRun as attendRunImpl,
+  directRunLogin as directRunLoginImpl,
+  openRunLogin as openRunLoginImpl,
+} from "./src/attending.ts";
+import {
   ASSISTANT_LIMITS as ASSISTANT_LIMITSImpl,
   ASSISTANT_PACKAGE as ASSISTANT_PACKAGEImpl,
   ATTENDED_MINUTES as ATTENDED_MINUTESImpl,
   FIND_ID as FIND_IDImpl,
 } from "./src/declare.ts";
+import { assistantDesk as assistantDeskImpl } from "./src/desk.ts";
 import { ASSISTANT_READINGS as ASSISTANT_READINGSImpl } from "./src/exported.ts";
+import { assistantGate as assistantGateImpl } from "./src/gate.ts";
 import {
   assistantRoute as assistantRouteImpl,
   replyRuns as replyRunsImpl,
   runOfRequest as runOfRequestImpl,
 } from "./src/handed.ts";
+import { runMandate as runMandateImpl } from "./src/mandate.ts";
 import { quoteRun as quoteRunImpl } from "./src/quote.ts";
 import { startAssistant as startAssistantImpl } from "./src/start.ts";
 import { startRun as startRunImpl } from "./src/starting.ts";
@@ -790,12 +799,12 @@ export const ATTENDED_MINUTES: 3 = ATTENDED_MINUTESImpl;
  *  a run unattended too soon, and never attended too long. It carries no rung, on the ground of an observation. */
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
-export declare const attendRun: Op<
+export const attendRun: Op<
   { readonly run: string },
   { readonly run: RunId },
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed,
   "authored"
->;
+> = attendRunImpl;
 
 /** The mark is not one this run gave. */
 export type AnswerMarkUnknown = "mark_unknown";
@@ -855,12 +864,12 @@ export type LoginNotCallers = "login_not_callers";
  *  session of the caller's is live. Only this act directs it: nothing an AI, a page or a document says does. Rung:
  *  reversible. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export declare const directRunLogin: Op<
+export const directRunLogin: Op<
   { readonly run: string; readonly place: SourcePlace; readonly use: boolean },
   RunShown,
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed | LoginNotCallers,
   "authored"
->;
+> = directRunLoginImpl;
 /** Takes a run of the caller's own that waits for a sign-in at a place they directed it to use, and the secret their
  *  page holds, and opens the place for that run (`openSourceSignIn` of `intake/member-sign-ins`), answering until when;
  *  or refuses, a refusal of fetch's by its own code. The member's open page asks it when it finds the run waiting so,
@@ -872,12 +881,12 @@ export declare const directRunLogin: Op<
 // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export declare const openRunLogin: Op<
+export const openRunLogin: Op<
   { readonly run: string; readonly place: SourcePlace; readonly secret: unknown },
   { readonly until: Instant },
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed | NotWaited | LoginNotCallers | ForeignCode,
   "authored"
->;
+> = openRunLoginImpl;
 
 // ---- what it says ----
 
@@ -1250,7 +1259,7 @@ export declare const ASSISTANT_ITEMS: readonly [
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const assistantDesk: (assistant: Assistant) => Desk;
+export const assistantDesk: (assistant: Assistant) => Desk = assistantDeskImpl;
 
 /** Why the gate refuses a call of the assistant's. */
 export type GateCode =
@@ -1270,7 +1279,7 @@ export type GateCode =
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:kh3511 — The assistant's fences are admission rules on its caller class, stated once in the kernel
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
-export declare const assistantGate: (assistant: Assistant) => AssistantGate<GateCode>;
+export const assistantGate: (assistant: Assistant) => AssistantGate<GateCode> = assistantGateImpl;
 
 /** Takes the handle, and returns the assistant's route. It keeps the request and opens for it, in the member's own
  *  call, a run that waits until the member has seen what it would take and accepts (`RunWait`'s `estimate`); or
@@ -1325,7 +1334,7 @@ export declare const runInstructions: (assistant: Assistant) => (run: RunId) => 
  *  only finishing a member's act; and a place its member directed it to use, while their session is live. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-export declare const runMandate: (assistant: Assistant) => MandateReader;
+export const runMandate: (assistant: Assistant) => MandateReader = runMandateImpl;
 /** Takes the handle, and returns runs as work made under a lens, for `slice/bias`, but for those seen by their member
  *  alone. */
 // canon:mfjdra — An AI run records the lens it was formed under

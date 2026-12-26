@@ -3,6 +3,7 @@
 
 import type { Agent } from "@civicsmith/fleet-agent";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { requestCapture } from "@civicsmith/intake-gathering";
 import {
   type AiCredentialId,
   CREDENTIALS_PACKAGE,
@@ -13,7 +14,15 @@ import {
   revokeAiCredential,
 } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { type CallContext, type Nature, type Op, provideOp, type RunId } from "@civicsmith/kernel-ops";
+import {
+  admitPackageCaller,
+  type CallContext,
+  describeOp,
+  type Nature,
+  type Op,
+  provideOp,
+  type RunId,
+} from "@civicsmith/kernel-ops";
 import {
   type AccountLine,
   type AccountOwner,
@@ -25,6 +34,7 @@ import type { AiId, Estimate, Recipient } from "@civicsmith/slice-ai-catalog";
 import {
   type AccountsForWork,
   AI_USE_PACKAGE,
+  type CallMade,
   type ChooseCode,
   type ChooseDetail,
   type Chosen,
@@ -32,10 +42,11 @@ import {
   type UseAsked,
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
+import { guidesInForce, openGuideProposals, proposeGuide } from "@civicsmith/slice-guides";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
-import type { DraftField, WorkTaken } from "@civicsmith/slice-run-kinds";
-import { RUN_WEB_PACKAGE, startRunWeb } from "@civicsmith/slice-run-web";
+import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kinds";
+import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, at, world as begin, HOUR, id, starter, value, type Who } from "@civicsmith/world";
@@ -47,7 +58,7 @@ import { biasOf } from "@civicsmith/world/slice-bias";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { guidesOf, stancesOf, stepsOf } from "@civicsmith/world-actions";
-import { ASSISTANT_PACKAGE, type AssistantStart, startAssistant } from "../../contract.ts";
+import { ASSISTANT_PACKAGE, type AssistantStart, assistantGate, startAssistant } from "../../contract.ts";
 
 /** The team's credentials for runs, by their contract: a run each, its live bearer, and whether either is over. */
 const credentialsOf = starter("the credentials of runs", (w) => {
@@ -176,12 +187,19 @@ const accountsOf = starter("the accounts", (w) => {
     takes: estimate(10, 1000, "0.50"),
     others: [] as Awaited<ReturnType<AccountsForWork["others"]>>,
     falseAlarms: null as Chosen["falseAlarms"],
+    /** Why a call is given nothing to present, by the code of `credential`. */
+    presentsNothing: null as string | null,
   };
+  const counted: CallMade[] = [];
+  const troubles: string[] = [];
   const chosen: UseAsked[] = [];
   const held = new Set<string>();
   const ended: string[] = [];
   const told: Recipient[] = [];
-  const accounts: Pick<AccountsForWork, "choose" | "others" | "estimate" | "end" | "costOf"> = {
+  const accounts: Pick<
+    AccountsForWork,
+    "choose" | "others" | "estimate" | "end" | "costOf" | "credential" | "count" | "trouble"
+  > = {
     choose: async (_ctx, asked) => {
       chosen.push(asked);
       const refusal = now.refuses?.(asked) ?? null;
@@ -224,6 +242,20 @@ const accountsOf = starter("the accounts", (w) => {
       ended.push(hold);
     },
     costOf: () => [],
+    credential: async (_ctx, hold) =>
+      now.presentsNothing !== null
+        ? { ok: false, code: now.presentsNothing as "no_ai_offered" }
+        : held.has(hold)
+          ? { ok: true, value: { presents: { by: "built_in" }, connecting: 1, opening: null } }
+          : { ok: false, code: "hold_absent" },
+    count: (made) => {
+      counted.push(made);
+      return { ok: true, value: { stopped: false, otherModel: false } };
+    },
+    trouble: (_hold, _connecting, { what }) => {
+      troubles.push(what);
+      return { ok: true, value: true };
+    },
   };
   value(
     provideOp(
@@ -246,7 +278,7 @@ const accountsOf = starter("the accounts", (w) => {
       null,
     ),
   );
-  return { accounts: accounts as AccountsForWork, now, line, estimate, chosen, held, ended, told };
+  return { accounts: accounts as AccountsForWork, now, line, estimate, chosen, held, ended, told, counted, troubles };
 });
 
 /** The assistant's worker, which a test has ask the desk in any order: what it was given, and whether it answers. */
@@ -313,6 +345,54 @@ const webOf = starter("slice-run-web", (w) => {
   );
 });
 
+type Json = JsonValue;
+/** Whether a read is asked as a look for something at an address, which it then doesn't find. */
+const isAbout = (args: Json): args is { readonly about: string; readonly at: string } =>
+  typeof args === "object" && args !== null && "about" in args;
+const NOTHING = { documents: [], things: [], work: [] } as const;
+/** A tool of each sort, by handles of packages beneath. What each answers is a test's to say (`now.door`), in a form
+ *  of this world's own: a read tells which document its words are of, and a proposal the guide it is held as. */
+const TOOLS: readonly ToolGiven[] = [
+  {
+    op: guidesInForce,
+    use: "read",
+    reads: (args: Json, answer: Json) => {
+      const { document, words, held } = answer as { document?: string; words?: string; held?: string };
+      return {
+        ...NOTHING,
+        documents: document === undefined ? [] : [id(document)],
+        things: held === undefined ? [] : [id(held)],
+        own: document === undefined ? null : { document: id(document), parts: [{ address: "p1", words: words ?? "" }] },
+        look: isAbout(args)
+          ? {
+              ...{ at: args.at, level: "documents", authority: { kind: "sweep", act: "none" } },
+              ...{ subject: { kind: "address", address: args.about }, state: "looked_absent", governed: false },
+              ...{ condition: null, bound: null, result: null, change: null, detail: null },
+            }
+          : null,
+      };
+    },
+    proposes: null,
+  },
+  { op: requestCapture, use: "capture", reads: null, proposes: null },
+  { op: searchWeb, use: "web", reads: null, proposes: null },
+  {
+    op: proposeGuide,
+    use: "propose_guide",
+    reads: () => ({ ...NOTHING, own: null, look: null }),
+    proposes: {
+      made: (answer: Json) => (answer as { made: never }).made,
+      names: () => NOTHING,
+      open: {
+        op: openGuideProposals,
+        args: () => ({ request: null, after: null, limit: 200 }),
+        same: (answer: Json, sent: Json) =>
+          (answer as { sent: string; as: never }[]).find((one) => one.sent === JSON.stringify(sent)) ?? null,
+      },
+    },
+  },
+] as unknown as readonly ToolGiven[];
+
 export const assistantOf = starter("slice-assistant", (w) => {
   const own = w.holds(ASSISTANT_PACKAGE);
   const credentials = credentialsOf(w);
@@ -323,18 +403,34 @@ export const assistantOf = starter("slice-assistant", (w) => {
     keptAway: null as null | "team_kept_away" | "keep_away_unreadable" | { readonly project: string },
     suggestions: new Set<string>(),
     concerns: new Map<string, ReturnType<AssistantStart["concerns"]>>(),
+    /** What each op answers at the door, by its name, once the gate has let it through. */
+    door: new Map<string, (args: Json) => Json | { readonly ok: false; readonly code: string }>(),
+    live: true,
+  };
+  let gate: ReturnType<typeof assistantGate> | null = null;
+  const door: AssistantStart["door"] = async ({ op, args, credential }) => {
+    const ctx = value(await admitPackageCaller(own.ops, credential));
+    const given = TOOLS.flatMap((tool) => [tool.op, ...(tool.proposes?.open ? [tool.proposes.open.op] : [])]);
+    const found = given.map((one) => describeOp(one as never)).find(({ name }) => name === op);
+    const judged = found === undefined ? null : (gate?.(ctx, found) ?? null);
+    if (judged === null || !judged.ok)
+      return { ok: false, code: "assistant_gate_refused" as never, gateCode: judged?.code ?? "op_unknown" };
+    const answer = now.door.get(String(op))?.(args as Json) ?? {};
+    return typeof answer === "object" && answer !== null && "ok" in answer
+      ? (answer as { readonly ok: false; readonly code: never })
+      : { ok: true, value: answer as Json };
   };
   const start: AssistantStart = {
     store: own.store,
     ops: own.ops,
     scheduler: own.scheduler,
     items: null as never,
-    door: async () => ({ ok: false, code: "no_door" as never }),
+    door,
     agent,
     accounts: paying.accounts,
     bearers: credentials.bearers,
     exploring: null as never,
-    sessionLive: () => true,
+    sessionLive: () => now.live,
     materialForAi: (projects) => {
       const { keptAway } = now;
       if (keptAway === null) return { ok: true, value: true };
@@ -362,7 +458,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     capturing: capturingOf(w),
     gathering: gatheringOf(w),
     withholding: withholdingOf(w),
-    tools: [],
+    tools: TOOLS,
     takes: [{ kind: PLAN_WORK as unknown as WorkTaken["kind"], part: "investigate", told: null, only: null }],
     drafts: [{ op: rewordQuestion as unknown as DraftField["op"], field: "question", part: "draft" }],
     offers: [],
@@ -372,7 +468,9 @@ export const assistantOf = starter("slice-assistant", (w) => {
     clock: w.clock,
     randomness: w.randomness,
   };
-  return { assistant: value(startAssistant(start)), start, credentials, worker, paying, now };
+  const assistant = value(startAssistant(start));
+  gate = assistantGate(assistant);
+  return { assistant, start, credentials, worker, paying, now };
 });
 
 export function world(state: DurableObjectState, env: CasesEnv) {
