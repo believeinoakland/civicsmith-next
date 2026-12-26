@@ -17,7 +17,6 @@ import {
   keepStood,
   type Pinned,
 } from "./kept.ts";
-import type { FindingNamed } from "./spelling.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, CONSEQUENCE, DETERMINATION, HARMED, JUDGED, NOTED } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
@@ -65,6 +64,8 @@ export function onRecord<Found extends Seen<unknown>, Unknown extends string>(
 
 // ---- what an act leaves ----
 
+type RestsPinned = Parameters<typeof keepRests>[3];
+
 /** Keeps an act, by the member whose call it is, and gives it its id. `on` is `null` while its bundle is being made. */
 function keepAct(
   state: State,
@@ -107,8 +108,9 @@ export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, act: 
   must(recordReevaluation(record, tx, eyes.ctx, bundle, version, act), "a look at a flagged record");
 }
 
-/** Keeps an act on a record that stands: `on` is the bundle it is on, `told` the determination the feed names, and
- *  `tells` what the feed says, where that isn't what `EFFECTS` has. */
+/** Keeps an act on a record that stands: `on` is the bundle it is on, and `told` the determination the feed names. Of
+ *  some acts more is given: `tells`, what the feed says, where that isn't what `EFFECTS` has; and `rests`, what the
+ *  determination rests on from a look on, kept before the feed tells of it. */
 export function actOn(
   state: State,
   tx: Transaction,
@@ -117,9 +119,13 @@ export function actOn(
   on: string,
   told: string,
   texts: Texts,
-  tells?: C.DeterminationsChanged["did"],
+  {
+    tells,
+    rests = [],
+  }: { readonly tells?: C.DeterminationsChanged["did"] | undefined; readonly rests?: RestsPinned } = {},
 ): C.DeterminationActId {
   const act = keepAct(state, tx, eyes.ctx, did, eyes.project, on, texts);
+  keepRests(tx, act, on, rests);
   settle(state, tx, did, { determination: told, project: eyes.project }, tells);
   return act;
 }
@@ -137,7 +143,7 @@ export function makeDetermination(
   stated: DeterminationStated,
   made: {
     readonly texts: Texts;
-    readonly rests: readonly (FindingNamed & { readonly pin: C.FindingPin })[];
+    readonly rests: RestsPinned;
     readonly stood: readonly Pinned[];
     readonly inPlaceOf: DeterminationKept | null;
   },
