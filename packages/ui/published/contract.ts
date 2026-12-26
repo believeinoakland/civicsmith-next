@@ -14,8 +14,8 @@ import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
  *  findings, each with its role, the project's bar and its grades side by side; what the case leaves out, discloses and
  *  declares; its evidence, layer by layer; its other editions, named and never followed; its docket; the check of its
  *  signature, and of a file somebody holds, in the reader's own browser; the findings that reach a strength the reader
- *  names; and the case to print, whole. What a court order withholds is said where it would have stood. With no case
- *  named, at `/public/cases`, it is the list of every published case, the most recently published first. */
+ *  names; and the case to print, whole. Where a document was destroyed for cause, that and why stand in its place. With
+ *  no case named, at `/public/cases`, it is the list of every published case, the most recently published first. */
 // canon:bas156 — Published case
 // canon:5c6yd3 — Published cases
 export const publishedCase: AnyScreen = defineScreen(publishedCaseImpl);

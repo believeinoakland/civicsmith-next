@@ -20,6 +20,8 @@ export function must<T>(
 /** A refusal with everything it tells (rule: what a refusal tells). */
 export type Told<C extends string> = Refused<C, OffendingItems>;
 export const fact = (name: string, value: string | number): RefusalFact => ({ name, value });
+/** Which field of what was given is wrong, as a code, since its words are the edge's. */
+export const fieldFact = (code: string): RefusalFact => ({ name: "field", code });
 export const refuseWith = <C extends string>(
   code: C,
   facts: readonly RefusalFact[],
