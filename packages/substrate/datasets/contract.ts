@@ -531,6 +531,7 @@ export type TableUnknown = "table_unknown";
  *  by its first and last day; and the date of the source, with the member's reason. `undetermined` says that none can be
  *  told, and takes back what was said. A telephone number or a street address in the source's words is not taken into
  *  the record: they are quoted without that part, and the source keeps it. (Rule: what is said of a table's data.) */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type TableSaid = {
   readonly standing:
     | {
@@ -552,6 +553,7 @@ export type TableSaid = {
  *  that the act would refuse (`TextMalformed`), for whoever keeps one to be said later. Whether the passage can be
  *  cited, and whether the source's words hold a telephone number or a street address, is for the act that says it to
  *  judge. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const isTableSaid: (value: unknown) => value is TableSaid = isTableSaidImpl;
 
 /** What `declareTable` takes as `unknown`. As `MoneyRolesGiven` and `ObservedGiven`, it only names what is taken: the
