@@ -63,7 +63,7 @@ export const Cases = casesObject({
     const back = await w.done("ann", C.undoSelection, { project: TIPS, change: out?.act ?? "" });
     assert.deepEqual(back.change.added, [{ record: a }]);
     const brought = await C.bringJournal(joiningOf(w), await w.as("ann"), DUES, TIPS, "The same matter.");
-    assert.deepEqual(brought, { ok: true, value: { withheld: false, noRoom: false } });
+    assert.deepEqual(brought, { ok: true, value: { withheld: false, noRoom: false, stayed: ["selected"] } });
     assert.deepEqual((await chosen(w, "ann", DUES)).ids, [a]);
   },
 

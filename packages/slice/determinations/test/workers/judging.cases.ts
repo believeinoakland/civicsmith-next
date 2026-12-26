@@ -284,7 +284,7 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual(await searched("ann"), [false, true]);
     // The code is declared from the other document of the same bytes.
-    await norm(w, "Harbour Code 3", undefined, null, null, "standard", [twin]);
+    await norm(w, "Harbour Code 4", undefined, null, null, "standard", [twin]);
     await w.settle();
     assert.deepEqual(
       [await searched(assistant), await searched("ann")],
