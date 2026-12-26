@@ -1,0 +1,292 @@
+// One case being composed: what every part of it goes by, and what it gathers. A part states what it can, wants what
+// it can't yet say, and names itself unread where something of it could not be read; it never fills a gap by a guess.
+import type { ContentAddress, Extent } from "@civicsmith/found-passages";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Actor } from "@civicsmith/kernel-store";
+import type { Cite, MachineDraft } from "@civicsmith/slice-case-document";
+import type { DraftCite } from "@civicsmith/slice-case-drafts";
+import {
+  type CaseReach,
+  type ContributionIn,
+  type CreditHeld,
+  creditOf,
+  type DaysKept,
+  type FileBehind,
+  type MaterialHere,
+  momentOf,
+} from "@civicsmith/slice-case-evidence";
+import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
+import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
+import type * as C from "../contract.ts";
+import type { MaterialPin, Pins } from "./pins.ts";
+import { opensOf } from "./seen.ts";
+import type { Thing } from "./standing.ts";
+import type { How, State } from "./state.ts";
+
+/** A document the case can state: one read, that the call may see. */
+export type Stated = Exclude<MaterialHere, { readonly is: "unseen" | "gone" | "unread" }>;
+/** Who may be told that each thing is wanted. */
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
+  credit: "members",
+  credit_asked: "members",
+  photo_check: "readers",
+  home_details_check: "readers",
+  cover: "readers",
+  copy: "readers",
+  other_material: "readers",
+  conflict_acknowledged: "owners",
+  self_attested_acknowledged: "owners",
+  how_they_know: "owners",
+  knows_source: "owners",
+  genuine_stated: "owners",
+  own_matter_stated: "owners",
+  acceptance_words: "readers",
+  in_your_sight: "owners",
+  readable: "readers",
+  falsifier_stated: "readers",
+  cited_again: "readers",
+  calculation_stated: "readers",
+  factual_only: "readers",
+  team_address: "readers",
+};
+const keyOf = (of: ContributionIn): string => JSON.stringify(of);
+
+/** Where words that a case quotes stand: a piece of content, or a place that nobody cited. */
+export type Quoted = { readonly document: Id<string> } & (
+  | { readonly address: ContentAddress }
+  | { readonly extent: Extent }
+);
+
+type Resting = Pick<
+  Pins,
+  | "sides"
+  | "conflicts"
+  | "acknowledged"
+  | "calculations"
+  | "norms"
+  | "sets"
+  | "rows"
+  | "imported"
+  | "editions"
+  | "people"
+  | "comments"
+  | "grants"
+>;
+type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
+  readonly leftOut: { events: number };
+};
+/** The mark of a machine's draft, as a text that began as one carries it. */
+type Began = { readonly edited: boolean } | null;
+/** A document of the record as a search is asked of it. */
+export type Held = { readonly own: Sha256Hex; readonly address: string | null; readonly entered: Instant };
+
+/** Another team's work that a leg of the case rests on, and whether its publisher's identity or stake was expunged. */
+export type TeamsWork = {
+  readonly question: string;
+  readonly leg: number;
+  readonly work: AcceptedWork;
+  readonly publisherRemoved: boolean;
+};
+/** One thing an owner may acknowledge, as it stands; and of a document whether what confirms it was asked for again. */
+export type Acknowledgeable = How & { readonly asked: boolean };
+export const thingKey = ({ kind, thing, finding }: Thing): string => JSON.stringify([kind, thing, finding]);
+
+export class Making {
+  readonly wants: C.CaseWant[] = [];
+  readonly undrawn = new Set<EvidencePart>();
+  /** What the parts rest on, each put here as it is composed. */
+  readonly rests: Gathering = {
+    sides: [],
+    conflicts: [],
+    acknowledged: [],
+    calculations: [],
+    norms: [],
+    sets: [],
+    rows: [],
+    imported: [],
+    editions: [],
+    people: [],
+    comments: [],
+    grants: [],
+    leftOut: { events: 0 },
+  };
+  /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
+  readonly held = new Map<string, Held>();
+  /** What an owner may acknowledge of the case, whether or not one has, by `thingKey`. */
+  readonly acknowledgeable = new Map<string, Acknowledgeable>();
+  /** Another team's work it rests on, and the legs whose acceptance is in force no more. */
+  readonly teams: TeamsWork[] = [];
+  readonly unaccepted: { readonly question: string; readonly leg: number }[] = [];
+  /** The names in a register's rows that may be a person's, and the documents fetched signed in, by the document. */
+  readonly rowNames = new Map<string, readonly string[]>();
+  readonly signedIn = new Set<string>();
+  readonly #drafted = new Map<string, MachineDraft>();
+  /** The files the case would carry, each put here with the part that states it. */
+  readonly files: FileBehind[] = [];
+  /** The method notes the case would publish, each with who wrote it. */
+  readonly notes: C.CaseComposed["notes"][number][] = [];
+  /** How each document or observation travels, put here as it is stated; one that isn't here waits for something. */
+  readonly travelling = new Map<string, Travels>();
+  /** The places the parts give what a sentence may cite, by what the draft calls it (`citeKey`). */
+  readonly places = new Map<string, Cite>();
+  /** The pieces that legs cite of each document, by their address in the record, each with its place there. */
+  readonly cited = new Map<string, Map<ContentAddress, { readonly address: ContentAddress; readonly place: Extent }>>();
+  /** What the case quotes: each piece, or place in a document, whose words it gives, by which a copy of a draft is known
+   *  to quote what reads otherwise since (`copied.ts`). */
+  readonly quoted = new Map<string, Quoted>();
+  /** The documents that hold the text of a standard not free to publish, and how each travels. */
+  // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
+  readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
+  readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
+  readonly project: Id<string>;
+  readonly state: State;
+  readonly ctx: CallContext;
+  readonly asked: C.CaseAsked;
+  readonly reach: CaseReach;
+  /** What the case rests on as it was prepared, where one already prepared is read anew; else `null`. */
+  readonly prepared: Pins | null;
+  readonly #days: DaysKept;
+  readonly materials: ReadonlyMap<string, MaterialHere>;
+  constructor(
+    state: State,
+    ctx: CallContext,
+    asked: C.CaseAsked,
+    reach: CaseReach,
+    told: { readonly days: DaysKept; readonly materials: readonly MaterialHere[] },
+    prepared: Pins | null = null,
+  ) {
+    this.prepared = prepared;
+    [this.state, this.ctx, this.asked, this.reach] = [state, ctx, asked, reach];
+    this.project = asked.draft.project;
+    this.#days = told.days;
+    this.materials = new Map(told.materials.map((one) => [one.material, one]));
+  }
+
+  /** Every instant the case states goes through this. */
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  moment = (at: Instant): CaseMoment => momentOf(this.#days, at);
+  /** Something the case needs, once. A word for a document tells that it came off the record: to owners alone. */
+  want(wanted: C.Wanted, told: MissingToldTo = TOLD_WANT[wanted.want]): void {
+    const same = JSON.stringify(wanted);
+    if (!this.wants.some(({ told: _, ...one }) => JSON.stringify(one) === same)) this.wants.push({ ...wanted, told });
+  }
+  /** A part of which something could not be read: it is wanted, and none of it is stated. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  unread(part: EvidencePart): null {
+    this.undrawn.add(part);
+    this.want({ want: "readable", part });
+    return null;
+  }
+  /** Runs a part, whose throw is that it could not be read. */
+  async part<T>(part: EvidencePart, compose: () => T | null | Promise<T | null>): Promise<T | null> {
+    try {
+      const made = await compose();
+      return made ?? this.unread(part);
+    } catch {
+      return this.unread(part);
+    }
+  }
+  quote = (one: Quoted): void => void this.quoted.set(JSON.stringify(one), one);
+  /** A document or an observation the case can state, or `null`. */
+  stated(id: string): Stated | null {
+    const one = this.materials.get(id);
+    return one === undefined || one.is === "unseen" || one.is === "gone" || one.is === "unread"
+      ? null
+      : (one as Stated);
+  }
+
+  /** How a member is credited for something. Where no level is in force it is wanted, and the team is credited, which
+   *  names nobody. */
+  // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+  // canon:9xr2xx — Choose how I am named for my observation in a case
+  credit(of: ContributionIn): Credit {
+    const key = keyOf(of);
+    let one = this.#credits.get(key);
+    if (one === undefined) {
+      const [held] = creditOf(this.state.given.evidencing, this.asked.draft, [of]).credits;
+      one = { of, held: held ?? null };
+      this.#credits.set(key, one);
+      if (!("everythingElse" in of)) {
+        const named = "publishing" in of ? "publishing" : of;
+        const told = "attested" in of ? "owners" : "members";
+        if (held?.credit == null) this.want({ want: "credit", for: named }, told);
+        else if (named !== "publishing" && held.kept !== null && held.asked === null)
+          this.want({ want: "credit_asked", for: named }, told);
+      }
+    }
+    return one.held?.credit ?? { level: "team" };
+  }
+  /** Anything else a member did that the case shows. */
+  creditOf = (member: string): Credit => this.credit({ everythingElse: member as Actor });
+  /** Every contribution credited, for the pins; and how many members are credited to the team for having chosen
+   *  nothing. */
+  credited(): { readonly of: readonly ContributionIn[]; readonly toTheTeam: number } {
+    const all = [...this.#credits.values()];
+    return {
+      of: all.map(({ of }) => of),
+      toTheTeam: all.filter(({ of, held }) => "everythingElse" in of && held?.chosen !== true).length,
+    };
+  }
+
+  /** Notes that some words of a part began as a machine's draft, by the mark each of them carries, `null` for none. */
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  began(part: MachineDraft["part"], ...marks: readonly (Began | undefined)[]): void {
+    for (const mark of marks) if (mark) this.draftedPart({ part, then: mark.edited ? "revised" : "adopted" });
+  }
+  /** Notes a part once: `revised` where any text of it was. */
+  draftedPart(one: MachineDraft): void {
+    const key = JSON.stringify(one.part);
+    if (this.#drafted.get(key)?.then !== "revised") this.#drafted.set(key, one);
+  }
+  drafted = (): readonly MachineDraft[] => [...this.#drafted.values()];
+
+  /** The documents the case reaches, by which it is judged whether a change bears on it. */
+  materialPins(): readonly MaterialPin[] {
+    return this.reach.materials.map(({ material, behind }) => ({
+      material,
+      behind,
+      opens: opensOf(this.state, this.ctx, material),
+      tells: this.stated(material)?.source.sources.length !== 0,
+    }));
+  }
+
+  cite(cite: DraftCite): Cite | null {
+    switch (cite.to) {
+      case "level":
+        return cite;
+      case "previous_edition":
+        return this.asked.as === null || this.asked.as.edition === 1 ? null : cite;
+      case "exclusion":
+      case "lens":
+      case "timeline":
+      case "determination":
+      case "outcome":
+      case "action":
+      case "look":
+      case "contradiction":
+      case "calculation":
+      case "finding":
+      case "leg":
+        return this.places.get(citeKey(cite)) ?? null;
+      case "material": {
+        const one = this.stated(cite.document);
+        // A cite of another capture than the case states is of nothing in it.
+        return one === null || (cite.capture !== null && cite.capture !== one.own)
+          ? null
+          : { to: "material", material: one.stated };
+      }
+    }
+  }
+}
+/** What a draft calls something, one spelling for each, whatever the order in which the fields of its cite stand. */
+export function citeKey(cite: Exclude<DraftCite, { readonly to: "material" | "level" | "previous_edition" }>): string {
+  if (cite.to === "leg") return JSON.stringify([cite.to, cite.question, cite.leg]);
+  if (cite.to === "lens") {
+    const { set, statement } = cite.statement;
+    return JSON.stringify([cite.to, { set, statement }]);
+  }
+  const { to, ...named } = cite;
+  return JSON.stringify([to, ...Object.values(named)]);
+}

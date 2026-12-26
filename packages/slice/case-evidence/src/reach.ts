@@ -3,7 +3,7 @@
 
 import { arrivalNamed, arrivalsOf, gradeOf } from "@civicsmith/intake-capture";
 import { arrivalsGiven, attributionOf, restsOf } from "@civicsmith/intake-sources";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { CreditLevel, LegTarget } from "@civicsmith/slice-basis";
@@ -70,7 +70,8 @@ async function ofOccurrence(
   who: CallContext,
   { obligation, occurrence }: Extract<LegTarget, { readonly kind: "occurrence" }>,
 ): Promise<Behind | null> {
-  const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf: state.instant() });
+  const asOf = instantAt(state.given.clock.now(), "second");
+  const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf });
   if (!read.ok) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
   return {
@@ -270,7 +271,7 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
   }
 
   // Who contributed what. Of one the call may not see its author isn't told, and `withheld` says that something is.
-  const contributions: { of: C.ContributionIn; by: Actor; seen: boolean }[] = [];
+  const contributions: C.CaseReach["contributions"][number][] = [];
   const words: { id: string; document: string | null; member: Actor }[] = [];
   for (const [id, one] of materials) {
     if (!one.seen) {
@@ -282,7 +283,7 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
       const by = observationsNamed(contents, ctx, [id])[0]?.by;
       if (by === undefined) continue;
       words.push({ id, document: null, member: by });
-      contributions.push({ of: { observation: id as ObservationId }, by, seen: true });
+      contributions.push({ of: { observation: id as ObservationId }, by, seen: true, attests: null });
       continue;
     }
     const members = vouching(state, ctx, id);
@@ -290,16 +291,16 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
     for (const member of members ?? []) {
       const word = wordId(state, project, id, member);
       words.push({ id: word, document: id, member });
-      contributions.push({ of: { attested: word }, by: member, seen: true });
+      contributions.push({ of: { attested: word }, by: member, seen: true, attests: id });
     }
   }
   remember(state, project, words);
   if (isSession(ctx) && state.given.position(ctx, project) === "owner")
-    contributions.push({ of: { publishing: ctx.caller }, by: ctx.caller, seen: true });
+    contributions.push({ of: { publishing: ctx.caller }, by: ctx.caller, seen: true, attests: null });
   // Everything else a case shows of a member: here the caller's own, and that of whoever captured a document.
   const capturing = [...materials].flatMap(([id, one]) => (one.seen ? capturedBy(state, id) : []));
   for (const by of unique([...(isSession(ctx) ? [ctx.caller] : []), ...capturing]))
-    contributions.push({ of: { everythingElse: by }, by, seen: true });
+    contributions.push({ of: { everythingElse: by }, by, seen: true, attests: null });
 
   // Each chain is read again at the levels in force, which decide what a member's word counts for: of an observation its
   // author's; of a document from a source who is not named, that of a member who knows them and vouches.
