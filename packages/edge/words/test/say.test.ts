@@ -418,6 +418,8 @@ test("a sentence of an item asks only for the values its package gives with that
     finding_moved: ["causes", "cited", "latest", "days"],
     published_moved: ["causes", "cited", "latest", "days"],
     stance_moved: ["question", "causes"],
+    milestone_overdue: ["milestone", "day"],
+    milestone_reminder: ["milestone", "day"],
     project_ownerless: ["project"],
     key_pending: ["member"],
     noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version"],

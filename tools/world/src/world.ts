@@ -187,6 +187,11 @@ export type Given = {
   readonly forgetters?: readonly PackageDeclaration["name"][];
   /** The profile of the place the team works in; the test one by default. */
   readonly jurisdiction?: string;
+  /** Whether the test starts `slice/find` itself, whose index then takes the text that is read, and which forgets a
+   *  document expunged. */
+  readonly finds?: boolean;
+  /** Whether the test starts `slice/standing-acts` itself, whose pause is then the gate of unattended fetching. */
+  readonly standsBehind?: boolean;
 };
 
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -559,6 +564,8 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     requests,
     resting: given.resting ?? [],
     forgetters: given.forgetters ?? [],
+    finds: given.finds === true,
+    standsBehind: given.standsBehind === true,
     demandKnown: (kind: string) => here.demandKinds.includes(kind),
     demandKinds: () => here.demandKinds,
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */

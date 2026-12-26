@@ -1,0 +1,70 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../fleet/agent"
+    },
+    {
+      "path": "../../found/formats"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../intake/addresses"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/sources"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/credentials"
+    },
+    {
+      "path": "../../kernel/dimension"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../ai-catalog"
+    },
+    {
+      "path": "../answer-check"
+    },
+    {
+      "path": "../looks"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../web-search"
+    }
+  ]
+}

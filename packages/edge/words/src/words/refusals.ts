@@ -55,6 +55,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
@@ -67,6 +68,7 @@ import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
+import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
@@ -156,6 +158,7 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
@@ -166,6 +169,7 @@ type OfOps =
   | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
   | RefusedBy<typeof ReviewCopies>
+  | RefusedBy<typeof RunWeb>
   | RefusedBy<typeof Standing>
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
@@ -208,16 +212,12 @@ type OfTheDoor = Codes<
   | Authority.SightCode
 >;
 
-/** What a person meets of a package outside its ops: as a file is opened, a page of the public door asked for, or the
- *  web searched for them; and what the packages that act on a question will pass on, and no op tells yet. */
+/** What a person meets of a package outside its ops: as a file is opened, or a page of the public door asked for; and
+ *  what the packages that act on a question will pass on, and no op tells yet. */
 type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
-  | WebSearch.WordsTooLong
-  | WebSearch.SearchNoCredit
-  | WebSearch.SearchRefused
-  | WebSearch.SearchUnreached
   | PublicRead.NothingPublished
   | PublicRead.AddressUnknown
   | PublicRead.ProgramUnavailable
@@ -537,6 +537,10 @@ export const REFUSALS = {
   address_in_confidence: [
     "Only a confidential document holds that address, so visiting it could tell its owner who has the document.",
     "Decide yourself whether to capture it.",
+  ],
+  address_composed: [
+    "The assistant worked that address out, and found it in nothing it read, so it neither visits it nor has it captured.",
+    "Visit or capture the address yourself, if you think it leads somewhere.",
   ],
   address_malformed: ["That is not a web address.", "Check the address and enter it again."],
   address_not_covered: ["The request or watch does not name that address.", "Add the address to it first."],
@@ -1346,7 +1350,40 @@ export const REFUSALS = {
     "There is nothing to show. A case that carries the document itself gives its own fingerprint.",
   ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
+  account_unknown: [
+    "The project has nothing of that kind that you can see.",
+    "Go back to what its members recalled and reported.",
+  ],
+  member_not_joined: ["This member takes no part in the project.", "Choose one of its members."],
+  milestone_unknown: [
+    "The project has no such milestone, or it was taken off.",
+    "Go back to the project's milestones.",
+  ],
+  not_in_account: [
+    "These words aren't in what they are said to be from, or that was taken back or removed.",
+    "Quote them exactly, or write the claim in your own words.",
+  ],
+  not_yours_to_withdraw: [
+    "Only whoever gave this can take it back, and a status report nobody takes back.",
+    "Ask its author. What may not be held at all can be removed for good.",
+  ],
+  nothing_to_undo: [
+    "There is nothing of that change left to undo.",
+    "Look at what the project has selected now, and change that.",
+  ],
+  own_words_unchecked: [
+    "Your words can't be checked here yet, so they aren't kept.",
+    "Keep them outside Civicsmith for now.",
+  ],
+  waits_for_nothing: [
+    "A milestone has to wait for something.",
+    "Choose a question or a step, or take the whole milestone off.",
+  ],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
+  set_moved: [
+    "What you chose from a search holds other things now than when you saw it.",
+    "Look at it again, or say that you want it as it is now.",
+  ],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
     "Read it again as it now stands, then decide.",
@@ -3107,6 +3144,14 @@ export const REFUSALS = {
   scan_pending: ["The file is being checked once more before it opens.", "Try again in a moment."],
   not_made: ["There is no such view or copy.", "Ask for one first."],
   words_too_long: ["The search is too long.", "Use fewer words."],
+  web_unreached: [
+    "The page was not reached before the assistant's work ended.",
+    "Open the page yourself, or ask again.",
+  ],
+  web_unreadable: [
+    "What that address holds is no web page whose words can be read here.",
+    "Capture it, so that Civicsmith can read it as a document.",
+  ],
   search_no_credit: [
     "What pays for this search engine is used up.",
     "Choose another search engine, or ask an administrator.",
@@ -3294,6 +3339,12 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  "project-journal": {
+    person_unacknowledged: [
+      "These words name a person who holds no public role.",
+      "Say that you mean to name them, or leave the name out.",
+    ],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3603,6 +3654,7 @@ export const OWNERS_REFUSALS = {
   },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
+  "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;

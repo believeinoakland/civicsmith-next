@@ -25,7 +25,7 @@ import type {
 } from "../contract.ts";
 import { asEngine } from "./engine.ts";
 import { canBeMadeAgain, isVirtual } from "./fulltext.ts";
-import { movesUnwatched } from "./moves.ts";
+import { countsUnwatched } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   APPEND_ONLY_MARK,
@@ -229,7 +229,7 @@ export function migrateTable(
   if (done > table.migrations.length) throw new MigrationRefused();
   if (done > 0 && done < to) {
     dropExposureViews(store, physical);
-    movesUnwatched(store, scope, physical);
+    countsUnwatched(store, scope, physical);
   }
   const migrating = new MigratingToken(physical);
   try {

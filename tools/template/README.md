@@ -63,7 +63,7 @@ The clock is `keepTime` of `tools/clock`: time stands still but for the platform
 From `@civicsmith/world/…`, the starter, then the helpers:
 
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
-- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
+- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `mandatesOf`, what the acts of each kind direct; `threatsOf`, what the scanner finds
 - `intake-acquisition`: `textKeepingOf`, `interpretingOf`, `acquiringOf`, the handles of `intake/text`, `intake/interpretation` and `intake/acquisition`
 - `slice-content`: `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`
@@ -75,7 +75,7 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `keys`: `keyOf`, `sign`, `revoke`, `newKey`
 - the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
-Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
+Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in. A test that needs `slice/find` itself begins its world with `finds: true`, and one that needs `slice/standing-acts` with `standsBehind: true`; each starts it by hand.
 
 **A world that isn't made of these starters** starts capture by `startCaptureFamily` of `tools/world-capture`, the one starter of `intake/captured-files`, `capture`, `gathering`, `review` and `withholding`, on which `tools/world` rests too. It gives what is true in it by name, and takes the four handles, and `keeping`, the captured files, which `intake/file-safety` is given. Its package has `@civicsmith/world-capture` as a `devDependency`, `$TURBO_ROOT$/tools/world-capture/src/**` among the `inputs` of its test tasks, and `tools/world-capture` among the references of its tests' `tsconfig.json`.
 

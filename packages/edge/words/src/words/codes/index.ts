@@ -201,6 +201,7 @@ import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
+import { projectJournal, projectsLane } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
@@ -231,6 +232,7 @@ import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
 import { runKinds, runKindsAskedForIs } from "./slice-run-kinds.ts";
+import { runWeb } from "./slice-run-web.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
@@ -389,6 +391,8 @@ export const VOCABULARIES = {
   contradiction,
   "contradiction-acts": contradictionActs,
   reevaluation,
+  "project-journal": projectJournal,
+  projects: projectsLane,
   "project-stances": projectStances,
   "project-stances.stance-entry.did": projectStancesStanceEntryDid,
   "contradiction.weight": contradictionWeight,
@@ -483,6 +487,7 @@ export const VOCABULARIES = {
   restore,
   "run-kinds": runKinds,
   "run-kinds.asked-for.is": runKindsAskedForIs,
+  "run-web": runWeb,
   "seal-format": sealFormat,
   standing,
   "standing-acts": standingActs,

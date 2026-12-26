@@ -1,6 +1,6 @@
 # Splitting `slice/assistant`
 
-*On paper, 25 December 2026, with its contracts written: `slice/answer-check` (now [its contract](../../../../packages/slice/answer-check/contract.ts), with its code), `slice/run-kinds` (now [its contract](../../../../packages/slice/run-kinds/contract.ts), with its code), [`slice-run-web.ts`](contracts/slice-run-web.ts) and [`slice-assistant.ts`](contracts/slice-assistant.ts). Measured on them. One reader has read the papers blind, and they were mended on it: the fourth piece came of that. The package never had code.*
+*On paper, 25 December 2026, with its contracts written: `slice/answer-check` (now [its contract](../../../../packages/slice/answer-check/contract.ts), with its code), `slice/run-kinds` (now [its contract](../../../../packages/slice/run-kinds/contract.ts), with its code), `slice/run-web` (now [its contract](../../../../packages/slice/run-web/contract.ts), with its code) and [`slice-assistant.ts`](contracts/slice-assistant.ts). Measured on them. One reader has read the papers blind, and they were mended on it: the fourth piece came of that. The package never had code.*
 
 **In short.** Four packages, since what the design and the rulings ask would bring the one contract to some 135 KB bound to its code.
 - `slice/answer-check`, **17 KB** bound: whether what an AI says may be shown or proposed. Pure, with no table.
