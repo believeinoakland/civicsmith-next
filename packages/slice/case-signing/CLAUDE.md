@@ -40,4 +40,4 @@ Ten rules a change must keep.
 
 ## Dependencies
 
-`slice/case-preparation`, `publication`, `public-docket` (types), `case-drafts`, `project-stances`, `projects`, `inquiry`, `case-document` (types); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `scheduler`, `store`. The build adds `found/signatures` and `found/civil-time`. No third-party dependency.
+`slice/case-preparation`, `case-checks` and `case-evidence` (types), `publication`, `public-docket` (types), `case-drafts`, `project-stances`, `projects`, `inquiry`, `case-document` (types); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `scheduler`, `store`. The build adds `found/signatures` and `found/civil-time`. No third-party dependency.

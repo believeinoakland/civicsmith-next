@@ -1034,8 +1034,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  is unlawful to possess there is the published record's to destroy, a document alone (`slice/public-docket`). Under a
  *  litigation hold on the project, or on any case of it, the confidential ground waits, and the other three go on. An
  *  acknowledgment's reason is removed by `expungeFromChecks` of `slice/case-checks`, and why a hold was ended by
- *  `expungeFromPreparation` of `slice/case-preparation`. Admitted to a session of an owner. Rung: terminal; it asks for
- *  the password, and can never be undone. */
+ *  `expungeFromPreparation` of `slice/case-preparation`. The reason of the act is kept where nothing can cut it later,
+ *  so one that begins with a web address is `text_malformed`. Admitted to a session of an owner. Rung: terminal; it
+ *  asks for the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1064,10 +1065,10 @@ export declare const expungeFromEvidence: Op<
 >;
 
 /** Takes a contribution of the caller's own, the ground and why, and removes for good every reason they gave for how it
- *  is credited and the cover or handle kept with it, as `expungeFromEvidence` does. No level is then in force for it
- *  until they choose again, one kept from an edition published included. Admitted to a session of the member whose
- *  contribution it is, who need be no owner nor have joined the project. Rung: terminal; it asks for the password, and
- *  can never be undone. */
+ *  is credited and the cover or handle kept with it, as `expungeFromEvidence` does, a reason that begins with a web
+ *  address refused alike. No level is then in force for it until they choose again, one kept from an edition published
+ *  included. Admitted to a session of the member whose contribution it is, who need be no owner nor have joined the
+ *  project. Rung: terminal; it asks for the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
