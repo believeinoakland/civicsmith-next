@@ -1,6 +1,6 @@
 # `six-assistant-contracts`: the contracts of `slice/answer-check`, `slice/run-kinds`, `slice/run-web` and `slice/assistant`, on paper
 
-The papers are [`slice-answer-check.ts`](../../splits/contracts/slice-answer-check.ts), [`slice-run-kinds.ts`](../../splits/contracts/slice-run-kinds.ts), [`slice-run-web.ts`](../../splits/contracts/slice-run-web.ts) and [`slice-assistant.ts`](../../splits/contracts/slice-assistant.ts), made from the contract of `slice/assistant` as `main` had it at `b0e4787e4`; the drawing of the cut is [`assistant.md`](../../splits/assistant.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code (worked out by the calculation that gave the bound sizes of `slice/plans` to within 40 bytes):
+The papers are `slice-answer-check.ts` (now [the package's contract](../../../../../packages/slice/answer-check/contract.ts)), `slice-run-kinds.ts` (now [the package's contract](../../../../../packages/slice/run-kinds/contract.ts)), [`slice-run-web.ts`](../../splits/contracts/slice-run-web.ts) and [`slice-assistant.ts`](../../splits/contracts/slice-assistant.ts), made from the contract of `slice/assistant` as `main` had it at `b0e4787e4`; the drawing of the cut is [`assistant.md`](../../splits/assistant.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code (worked out by the calculation that gave the bound sizes of `slice/plans` to within 40 bytes):
 
 | | Formatted | Bound |
 |---|---|---|

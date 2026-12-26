@@ -1,6 +1,6 @@
 # How `slice/action` is split
 
-> **Four pieces, not three.** The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `action-keeping` 69 KB, `action` 56, `litigation-holds` 45, `action-dates` 61. The action as it is held is a piece beneath, `slice/action-keeping`; there is one slot, and an expunging is one commit for each action: see [`w14-action-contracts.md`](../port/owed/w14-action-contracts.md).
+> **Four pieces, not three.** The contracts are in the four packages, and hold where this drawing says otherwise: `action-keeping` 69 KB, `action` 56, `litigation-holds` 45, `action-dates` 61. The action as it is held is a piece beneath, `slice/action-keeping`; there is one slot, and an expunging is one commit for each action: see [`w14-action-contracts.md`](../port/owed/w14-action-contracts.md).
 
 > **Mended on reading all the drawings together, 24 December 2026.** Counted again: the 9.5 KB of new promises of `slice/action` are some 22 functions and one type, about 19 KB at the usual length. The piece then comes to about **94 KB**, and grows about 1 KB with each mend. Its contract is written first; if it passes 90 KB, the second line (what an action says, and its course) is cut before any code.
 

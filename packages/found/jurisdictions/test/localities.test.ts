@@ -1,7 +1,15 @@
 // Where an address is, and which stretches of a text are a telephone number or a street address.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AddressGiven, contactFinder, localityReader } from "../contract.ts";
+import {
+  ADDRESS_LEFT_OUT,
+  type AddressGiven,
+  contactCutter,
+  contactFinder,
+  hasLeftOut,
+  localityReader,
+  PHONE_LEFT_OUT,
+} from "../contract.ts";
 import { combine, get, validate } from "./support.ts";
 
 const TEST: any = "test-port-ellery";
@@ -20,7 +28,7 @@ const areas = (a: AddressGiven, reader = PORT) => {
 };
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("an address gives its town, postal code, neighborhood and district, each area with its basis, and nothing of the street", () => {
   const read = PORT({ whole: "12 Quay St. Apt 4, Pt Ellery, QX 04999-1234" });
   assert.deepEqual(read, {
@@ -223,7 +231,7 @@ test("a street's last word that is a state's letters too is the street's, unless
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("no unit, street, part of a building or other contact is kept as a town, whichever field it stands in", () => {
   const oakland = localityReader(viewOf("oakland-alameda"));
   for (const text of [
@@ -396,7 +404,7 @@ test("a name that profiles give to different towns is told as neither, whichever
   }
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("telephone numbers and street addresses are found in a text as they are written, and other numbers are not", () => {
   const finder = contactFinder(viewOf(TEST));
   assert.equal(finder.readsStreets, true);
@@ -464,8 +472,78 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "plee@port-ellery.example",
     "the 5 members of the court",
     "Ropewalk",
+    // Digits that are no telephone number: by their first ones, and by where they part and how many they are.
+    "0240481012",
+    "15100240481",
+    "024-048-1012",
+    "024 048 1012",
+    "510-024-0481",
+    "(510) 024-0481",
+    "(012) 345-6789",
+    "APN 024-0481-012",
+    "024-0481-012-03",
+    "024-0481-12",
+    "APN 555.0100.12",
+    "024 0481 012",
+    "024-0481-012-00",
+    "024-0481-012 1234 Broadway",
+    "0.5105550100",
   ])
     assert.deepEqual(found(other), [], other);
+  // Seven digits after what can't be an area code, and before what is no part of them.
+  assert.deepEqual(found("Suite 100 555-0100"), [["phone", "555-0100"]]);
+  assert.deepEqual(found("555 0100 123 copies"), [["phone", "555 0100"]]);
+  assert.deepEqual(found("Call 555-0100. 12 did."), [["phone", "555-0100"]]);
+  // Seven digits or ten with something joined that makes no parcel's number of them.
+  for (const run of [
+    "555-0100.12",
+    "555-0100-0107",
+    "024-0481.012",
+    "024-0481-0107",
+    "12-555-0100",
+    "225-0110-045-0000",
+    "024-0481-555-0100",
+    "510-555-0100-0107",
+    "(510) 555-0100.12",
+    "5105550100-0107",
+    "3.5105550100-0107",
+    "12.15105550100",
+  ])
+    assert.deepEqual(found(`Pat Lee, ${run}`), [["phone", run]], run);
+  // Whole numbers that a dash or a point joins.
+  for (const [joined, ...each] of [
+    ["555-0100-555-0101", "555-0100", "555-0101"],
+    ["555-0100.555-0101", "555-0100", "555-0101"],
+    ["510-555-0100-555-0101-555-0102", "510-555-0100", "555-0101", "555-0102"],
+    ["555-0100-510-555-0101", "555-0100", "510-555-0101"],
+    // The last digits joined begin a number that a blank parts.
+    ["555-0100-510 555-0101", "555-0100", "510 555-0101"],
+  ] as const)
+    assert.deepEqual(
+      found(`Pat Lee, ${joined}`),
+      each.map((one) => ["phone", one]),
+      joined,
+    );
   const { language: _, language_words: __, ...wordless } = get(TEST);
   assert.equal(contactFinder(viewOf(wordless)).readsStreets, false);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a text is cut of every telephone number and street address, each leaving its mark, by which it is told", () => {
+  const { readsStreets, cut } = contactCutter(viewOf(TEST));
+  assert.equal(readsStreets, true);
+  for (const [text, left] of [
+    ["Pat Lee, (510) 555-0100", `Pat Lee, ${PHONE_LEFT_OUT}`],
+    ["12 Quay Street, Port Ellery", `${ADDRESS_LEFT_OUT}, Port Ellery`],
+    ["Call 555-0100 or 12 Quay Street", `Call ${PHONE_LEFT_OUT} or ${ADDRESS_LEFT_OUT}`],
+    // Two that a dash joins, one of them run together.
+    ["510-555-0100-5105550101", `${PHONE_LEFT_OUT}-${PHONE_LEFT_OUT}`],
+  ] as const) {
+    assert.equal(cut(text), left);
+    assert.equal(hasLeftOut(left), true);
+  }
+  for (const text of ["Pat Lee", "Parcel 024-0481-012, 3 lots", ""]) {
+    assert.equal(cut(text), text);
+    assert.equal(hasLeftOut(text), false);
+  }
 });

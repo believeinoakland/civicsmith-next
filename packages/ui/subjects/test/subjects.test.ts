@@ -11,7 +11,8 @@ import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
-import * as registers from "@civicsmith/slice-registers";
+import * as registerImports from "@civicsmith/slice-register-imports";
+import * as registerList from "@civicsmith/slice-register-list";
 import * as analysis from "@civicsmith/substrate-analysis";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as datasets from "@civicsmith/substrate-datasets";
@@ -221,7 +222,8 @@ test("each op is asked for by its own name", () => {
     ...find,
     ...followReadings,
     ...following,
-    ...registers,
+    ...registerImports,
+    ...registerList,
     ...ties,
     ...time,
     ...calendar,
@@ -2362,6 +2364,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     header: [],
     rows: 3,
     undetermined: { count: 0, listed: [] },
+    leftOut: null,
     vintage: null,
     supersededBy: null,
     unordered: null,
@@ -2450,7 +2453,7 @@ test("the form sends the natural resolution and nothing else chosen, a suggestio
   const table = {
     ...{ key: "a".repeat(64), extent: { whole: "file" }, header: [], rows: 3, vintage: null, supersededBy: null },
     ...{ columns: [{ name: "paid", type: "date", role: "period" }], undetermined: { count: 0, listed: [] } },
-    ...{ unordered: null, ...UNSAID, by: "ana", at: "2026-10-05T10:00:00.000Z" },
+    ...{ leftOut: null, unordered: null, ...UNSAID, by: "ana", at: "2026-10-05T10:00:00.000Z" },
   };
   const month = { unit: "month" };
   const begun = (memory: object) =>
@@ -2890,6 +2893,7 @@ test("a list of uses of powers is told as that among the tables, never as one re
     columns: [],
     rows: 1,
     undetermined: { count: 0, listed: [] },
+    leftOut: null,
     vintage: null,
     supersededBy: null,
     unordered: null,
@@ -2917,6 +2921,7 @@ test("a list of uses of powers is told as that among the tables, never as one re
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a table is read in with what its source says of its data, nothing chosen beforehand, and its page tells it with whose word it is", () => {
   const typing = (given: Record<string, string>) => ({
     typed: (name: string) => given[name.slice(0, name.lastIndexOf("-"))] ?? "",
@@ -2932,6 +2937,21 @@ test("a table is read in with what its source says of its data, nothing chosen b
     }).act(OPS.declareTable);
   const saidIn = (args: unknown) => (args as { readonly said?: unknown } | undefined)?.said;
   assert.equal(saidIn(form({})?.args(typing({}))), null);
+  // That a column's phone numbers and addresses are nobody's own goes with it only where the member chose it, and not
+  // with another column that comes to stand in its place.
+  const asked: string[] = [];
+  const keptOf = (column: string, picked: (field: string) => string | null) => {
+    const given = { ...typing({}), chosen: (name: string) => (name.startsWith("type-") ? "string" : picked(name)) };
+    const args = form({ columns: [column] })?.args(given);
+    return (args as { readonly columns: readonly { readonly contacts?: string }[] }).columns[0];
+  };
+  const site = keptOf("site address", (field) => {
+    if (field.startsWith("contacts-")) asked.push(field);
+    return field.startsWith("contacts-") ? "not_personal" : null;
+  });
+  assert.equal(site?.contacts, "not_personal");
+  const other = keptOf("home phone", (field) => (asked.includes(field) ? "not_personal" : null));
+  assert.ok(other !== undefined && !("contacts" in other));
   const settled = { settled: "preliminary", resolution: "whole", sourceDated: "dated" };
   const words = {
     "standing-words": "Unofficial results",
@@ -2959,6 +2979,7 @@ test("a table is read in with what its source says of its data, nothing chosen b
     columns: [],
     rows: 1,
     undetermined: { count: 0, listed: [] },
+    leftOut: null,
     vintage: null,
     supersededBy: null,
     unordered: "b".repeat(64),
@@ -2979,6 +3000,14 @@ test("a table is read in with what its source says of its data, nothing chosen b
         }),
       },
     });
+  const leaves = (leftOut: object) => shown({ leftOut });
+  const lost = leaves({ cells: [{ column: "Home address", count: 3 }], streetsSought: true });
+  assert.ok(/cells-left-out","values":\{"column":"Home address","count":3\}/.test(lost.text));
+  assert.ok(lost.keys.includes("screen.calculation.cells-left-out-keep"));
+  assert.ok(!lost.keys.includes("screen.calculation.streets-unsought"));
+  const unsought = leaves({ cells: [], streetsSought: false });
+  assert.ok(unsought.keys.includes("screen.calculation.streets-unsought"));
+  assert.ok(!unsought.keys.includes("screen.calculation.cells-left-out-keep"));
   const silent = shown({});
   assert.ok(silent.keys.includes("analysis.not_stated") && !silent.keys.includes("calc.standing.final"));
   assert.ok(silent.keys.includes("screen.calculation.source-date-orders"));

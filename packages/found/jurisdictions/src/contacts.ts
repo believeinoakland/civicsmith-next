@@ -1,21 +1,76 @@
 // Where a text holds a telephone number or a street address, by their shapes and the words of the view's language, so
-// that whoever takes words from a source can leave both behind.
-import type { ContactFinder, ContactPlace, View } from "../contract.ts";
+// that whoever takes words from a source can leave both behind; and the marks that stand in their place.
+import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
 import { DASHES, wordPiece } from "./localities.ts";
 
 /** What stands between two groups of a telephone number, and what may after its area code. */
 const GAP = `(?:\\s?[${DASHES}./]\\s?|\\s)`;
+/** Where ten digits part after an area code in parentheses, or before three more. */
+const CLOSED = `\\)\\s?[${DASHES}./]?\\s?`;
+/** The first digits of an area code and of an exchange, of which no North American number has a 0 or a 1 in front. */
+const FIRST = "[2-9]\\d{2}";
+/** What joins digits into one run. */
+const JOIN = `[${DASHES}.]`;
+/** What stands before seven digits that are the end of ten which no telephone number can be, but where a dash or a point
+ *  alone joins them, which `judged` tells. Where only the three before them can't be an area code, a blank there may part
+ *  two things, as in "Suite 100 555-0100", unless one parts the seven digits too. */
+const NO_NUMBER = [
+  `(?<![\\d$])(?:\\(\\d{3}${CLOSED}|\\d{3}(?:\\s(?:[${DASHES}./]\\s?)?|[${DASHES}./]\\s|/))(?=[01])`,
+  `\\([01]\\d{2}${CLOSED}`,
+  `(?<![\\d$])[01]\\d{2}\\s(?=\\d{3}\\s)`,
+].join("|");
+/** What stands before digits that a blank parts from the end of a parcel's number: "024-0481-212 555-0100". */
+const PARCEL_BEFORE = `(?<!\\d${JOIN}?)[01]\\d{2}${JOIN}\\d{4}${JOIN}`;
+/** Ten digits, or eleven beginning with 1, run together. */
+const TOGETHER = `1?${FIRST}${FIRST}\\d{4}`;
 const PHONE = [
   // One with its country code.
   `\\+\\d{1,3}(?:\\s?[${DASHES}./]?\\s?\\(?\\d{1,5}\\)?){1,6}(?!\\d)`,
   // One with its area code, in parentheses or with a mark after it.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])(?:1${GAP})?(?:\\(\\d{3}\\)\\s?[${DASHES}./]?\\s?|\\d{3}${GAP})\\d{3}${GAP}?\\d{4}(?!\\d)`,
-  // One with no area code.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d)`,
-  // Ten digits, or eleven beginning with 1, run together.
-  `(?<!\\d)(?<!\\d[${DASHES}.])1?\\d{10}(?![\\d@${DASHES}])`,
+  `(?<![\\d$])(?<!${PARCEL_BEFORE})(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP})${FIRST}${GAP}?\\d{4}(?!\\d)`,
+  // One with no area code. A blank between its digits may part two things, so what is joined before it then keeps it only
+  // where it can begin a number.
+  `(?<![\\d$])(?<!${PARCEL_BEFORE})(?!(?<=${NO_NUMBER})\\d{3}[${DASHES}.\\s]\\d{4}(?!${JOIN}\\d))(?!(?<=\\d${JOIN})[01]\\d{2}\\s)(?![01]\\d{2}\\s\\d{4}\\s\\d{3}(?!${JOIN}?\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d)`,
+  // One run together; ten digits that are a decimal's fraction, with nothing joined after them, are none.
+  `(?<!\\d)(?!(?<=(?<!\\d${JOIN}?)\\d{1,9}\\.)\\d{10}(?!${JOIN}?\\d))${TOGETHER}(?![\\d@])`,
 ].join("|");
+
+/** A whole number that a dash or a point may join to another. */
+const WHOLE = `(?:(?:(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP}))?${FIRST}[${DASHES}.\\s]\\d{4}|${TOGETHER})`;
+const WHOLES = new RegExp(`^${WHOLE}(?:${JOIN}${WHOLE})*(?!\\d)`);
+/** More than what can stand between the end of a run and that of a number that begins in it and goes on after a blank. */
+const PAST_RUN = 24;
+/** A run that is no telephone number: a parcel's, parted by one sign throughout, or ten digits, a 1 before them or not,
+ *  parted as a North American number is. One that is such a number is found whole, and never asked of here. */
+const NOT_ONE = new RegExp(
+  `^(?:\\d{3}(${JOIN})\\d{4}\\1(?:\\d{2}|\\d{3}(?:\\1\\d{2})?)|(?:1${JOIN})?\\d{3}${JOIN}\\d{3}[${DASHES}.\\s]\\d{4})$`,
+);
+const JOINED_AFTER = new RegExp(`(?:${JOIN}\\d+)*`, "y");
+const JOINS = new RegExp(JOIN);
+const isDigit = (one: string): boolean => one >= "0" && one <= "9";
+
+/** The digits that a dash or a point joins to a stretch that reads as a telephone number, with it, and what they are:
+ *  telephone numbers all of them; another thing's; or neither, and then the whole is taken for one, since a range's end or
+ *  a footnote's figure can't be told from the number. */
+type Run = { readonly from: number; readonly to: number; readonly is: "numbers" | "another" | "one" };
+function runAt(text: string, from: number, to: number): Run {
+  let start = from;
+  while (start > 1 && JOINS.test(text.charAt(start - 1)) && isDigit(text.charAt(start - 2))) {
+    start -= 2;
+    while (start > 0 && isDigit(text.charAt(start - 1))) start--;
+  }
+  JOINED_AFTER.lastIndex = to;
+  const end = to + (JOINED_AFTER.exec(text)?.[0].length ?? 0);
+  const run = text.slice(start, end);
+  // What the pattern found with nothing joined to it needs no other look.
+  if (start === from && end === to) return { from, to, is: "numbers" };
+  // The run's last digits may be the first of a number that a blank parts: "555-0100-510 555-0101".
+  const wholes = WHOLES.exec(text.slice(start, end + PAST_RUN))?.[0].length ?? 0;
+  const is = wholes >= end - start ? "numbers" : NOT_ONE.test(run) ? "another" : "one";
+  return { from: start, to: end, is };
+}
+
 /** Another line of the same number, its last digits alone: "555-0107/0108". */
 const ANOTHER = `(?:/\\d{2,4}(?![\\d${DASHES}]|[.\\s]\\d))*`;
 
@@ -29,9 +84,6 @@ const WORD = /\s+([\p{L}\p{N}][\p{L}\p{M}\p{N}'’.&-]*)/uy;
 const NAME_WORDS = 4;
 /** How much before a house number is read for what it numbers. */
 const BEFORE = 40;
-
-const placesOf = (re: RegExp, text: string, is: ContactPlace["is"]): ContactPlace[] =>
-  [...text.matchAll(re)].map((m) => ({ is, from: m.index, to: m.index + m[0].length }));
 
 /** What finds street addresses: a house number, one to four words and a street word, with the unit after it. */
 function streetsFinder(view: View): (text: string) => ContactPlace[] {
@@ -97,19 +149,27 @@ const anyCase = (source: string): string =>
   );
 
 export function contactFinder(view: View): ContactFinder {
+  const phone = new RegExp(PHONE, "g");
   // An extension after a number is part of it.
-  const phone = new RegExp(
-    `(?:${PHONE})${ANOTHER}(?:,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}\\b)?`,
-    "gi",
-  );
+  const more = new RegExp(`${ANOTHER}(?:,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}\\b)?`, "iy");
+  const phonesIn = (text: string): ContactPlace[] => {
+    let run: Run | null = null;
+    return [...text.matchAll(phone)].flatMap((m) => {
+      const [from, to] = [m.index, m.index + m[0].length];
+      // Many numbers may stand in one run, which is looked at once.
+      if (run === null || to > run.to) run = runAt(text, from, to);
+      if (run.is === "another") return [];
+      const place = run.is === "one" ? run : { from, to };
+      more.lastIndex = place.to;
+      return [{ is: "phone", from: place.from, to: place.to + (more.exec(text)?.[0].length ?? 0) }];
+    });
+  };
   const readsStreets = languageWords(view).ok;
   const streetsIn = readsStreets ? streetsFinder(view) : () => [];
   return {
     readsStreets,
     in: (text) => {
-      const found = [...placesOf(phone, text, "phone"), ...streetsIn(text)].sort(
-        (a, b) => a.from - b.from || b.to - a.to,
-      );
+      const found = [...phonesIn(text), ...streetsIn(text)].sort((a, b) => a.from - b.from || b.to - a.to);
       const apart: ContactPlace[] = [];
       for (const one of found) {
         const last = apart.at(-1);
@@ -120,3 +180,30 @@ export function contactFinder(view: View): ContactFinder {
     },
   };
 }
+
+export const PHONE_LEFT_OUT = "[telephone number left out]";
+export const ADDRESS_LEFT_OUT = "[street address left out]";
+
+export function contactCutter(view: View): ContactCutter {
+  const find = contactFinder(view);
+  return {
+    readsStreets: find.readsStreets,
+    cut: (text) => {
+      if (!/\d/.test(text)) return text;
+      let written = text;
+      // What is left after one is taken out could read as another.
+      for (let places = find.in(written); places.length > 0; places = find.in(written)) {
+        let left = "";
+        let at = 0;
+        for (const { is, from, to } of places) {
+          left += `${written.slice(at, from)}${is === "phone" ? PHONE_LEFT_OUT : ADDRESS_LEFT_OUT}`;
+          at = to;
+        }
+        written = left + written.slice(at);
+      }
+      return written;
+    },
+  };
+}
+
+export const hasLeftOut = (text: string): boolean => text.includes(PHONE_LEFT_OUT) || text.includes(ADDRESS_LEFT_OUT);

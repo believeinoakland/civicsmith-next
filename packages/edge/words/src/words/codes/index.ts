@@ -23,6 +23,7 @@ import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
+import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
@@ -98,6 +99,7 @@ import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
+import { actionDates } from "./slice-action-dates.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -123,6 +125,8 @@ import {
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
+import { answerCheck } from "./slice-answer-check.ts";
+import { aspirations } from "./slice-aspirations.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -190,23 +194,34 @@ import { questionKeeping } from "./slice-question-keeping.ts";
 import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
 import { reevaluation } from "./slice-reevaluation.ts";
 import {
-  registers,
-  registersAlertNotRunning,
-  registersNamePart,
-  registersPlanCount,
-  registersReadingCut,
-  registersRegisterForm,
-  registersRegisterKind,
-  registersUnmet,
-} from "./slice-registers.ts";
+  registerImports,
+  registerImportsAlertNotRunning,
+  registerImportsPlanCount,
+  registerImportsReadingCut,
+} from "./slice-register-imports.ts";
+import {
+  registerList,
+  registerListAmendment,
+  registerListColumn,
+  registerListCovers,
+  registerListDated,
+  registerListNamePart,
+  registerListPassage,
+  registerListRegisterForm,
+  registerListRegisterKind,
+  registerListUnmet,
+} from "./slice-register-list.ts";
+import { registers, registersBetween, registersUnmet } from "./slice-registers.ts";
 import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
+import { runKinds, runKindsAskedForIs } from "./slice-run-kinds.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { sweeps } from "./slice-sweeps.ts";
+import { understanding } from "./slice-understanding.ts";
 import { watches, watchesUnmet } from "./slice-watches.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
@@ -328,6 +343,7 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "action-dates": actionDates,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -350,6 +366,7 @@ export const VOCABULARIES = {
   "ai-use": aiUse,
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
+  "answer-check": answerCheck,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,
@@ -415,19 +432,30 @@ export const VOCABULARIES = {
   operations,
   "operations.look.because": operationsLookBecause,
   "operations.found-unreachable.found": operationsFoundUnreachableFound,
+  "register-files": registerFiles,
+  "register-list": registerList,
+  "register-list.amendment": registerListAmendment,
+  "register-list.column": registerListColumn,
+  "register-list.covers": registerListCovers,
+  "register-list.dated": registerListDated,
+  "register-list.name-part": registerListNamePart,
+  "register-list.passage": registerListPassage,
+  "register-list.register-form": registerListRegisterForm,
+  "register-list.register-kind": registerListRegisterKind,
   registers,
-  "registers.alert-not-running": registersAlertNotRunning,
-  "registers.name-part": registersNamePart,
-  "registers.plan-count": registersPlanCount,
-  "registers.reading-cut": registersReadingCut,
-  "registers.register-form": registersRegisterForm,
-  "registers.register-kind": registersRegisterKind,
+  "registers.between": registersBetween,
+  "register-imports": registerImports,
+  "register-imports.alert-not-running": registerImportsAlertNotRunning,
+  "register-imports.plan-count": registerImportsPlanCount,
+  "register-imports.reading-cut": registerImportsReadingCut,
   "publication.edition-refusal": publicationEditionRefusal,
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
   renditions,
   "renditions.carried.is": renditionsCarriedIs,
   "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
   restore,
+  "run-kinds": runKinds,
+  "run-kinds.asked-for.is": runKindsAskedForIs,
   "seal-format": sealFormat,
   standing,
   "standing-acts": standingActs,
@@ -435,6 +463,8 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  aspirations,
+  understanding,
   watches,
   "web-search": webSearch,
   analysis,
@@ -497,6 +527,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/public-read": publicReadUnmet,
   "slice/public-docket": publicDocketUnmet,
   "slice/review-copies": reviewCopiesUnmet,
+  "slice/register-list": registerListUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
   "slice/watches": watchesUnmet,

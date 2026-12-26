@@ -78,6 +78,7 @@ export const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-dimension"),
+    named("@civicsmith/kernel-record"),
   ]),
 }) as PackageDeclaration<MeaningScope>;
 
@@ -463,7 +464,7 @@ export const entityDirectory: Op<
 > = lookOp("entity_directory", parseDirectory);
 
 export const relationsOf: Op<EntityArgs, readonly DeclaredRelation[], ArgumentsMalformed | EntityUnknown, "look"> =
-  lookOp("relations_of", parseEntity);
+  lookOp("relations_of", parseEntity, ["interface", "assistant", "scheduler"]);
 
 // canon:w9cfn5 — Mechanical equivalence between subjects goes exactly as far as the registry declares
 export const declaredReach: Op<

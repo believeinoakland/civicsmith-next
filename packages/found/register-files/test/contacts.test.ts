@@ -17,7 +17,7 @@ const written = (columns: readonly ColumnCut[], ...cells: readonly (string | nul
     .cut(cells)
     .map((cell) => cell.written);
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("no street and no telephone number stands in a row, in whatever column each stood", () => {
   const cells = [
     "7",
@@ -98,6 +98,23 @@ test("a heading says whether its column is of streets or of telephone numbers, h
   );
   assert.deepEqual(reads("Phone", "FILER_PHONE_NO", "TelephoneNumber", "Fax"), Array(4).fill("phone"));
   assert.deepEqual(reads("Name", "E-mail Address", "Mailing Address City", "contributor_st"), Array(4).fill(null));
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a heading that counts or measures addresses or telephone numbers names no column of them", () => {
+  const reads = (...headings: readonly string[]) => headings.map((one) => [one, headingReads(VIEW, one)]);
+  const all = (reading: "address" | "phone" | null, ...headings: readonly string[]) =>
+    assert.deepEqual(
+      reads(...headings),
+      headings.map((one) => [one, reading]),
+    );
+  all(null, "Number of addresses", "No. of Addresses", "# of addresses", "num_addresses", "Total addresses");
+  all(null, "Address count", "addressCount", "Addresses inspected", "Addresses per block", "% of street addresses");
+  all(null, "Number of phones", "Phones per household", "Phone calls", "Number of addresses and phones");
+  // The number of a house, a street or a telephone is no count.
+  all("address", "House number", "Street number", "Address number", "Address No.", "House number of address");
+  all("address", "Address, number of units", "Address / phone count", "Address #");
+  all("phone", "Phone number", "Phone number of address", "Phone, total addresses", "Cell number");
 });
 
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code

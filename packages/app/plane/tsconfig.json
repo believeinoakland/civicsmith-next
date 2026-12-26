@@ -158,6 +158,9 @@
       "path": "../../slice/ai-use"
     },
     {
+      "path": "../../slice/answer-check"
+    },
+    {
       "path": "../../slice/bias"
     },
     {
@@ -242,6 +245,9 @@
       "path": "../../slice/register-imports"
     },
     {
+      "path": "../../slice/register-list"
+    },
+    {
       "path": "../../slice/registers"
     },
     {
@@ -264,6 +270,12 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/aspirations"
+    },
+    {
+      "path": "../../slice/understanding"
     },
     {
       "path": "../../slice/watches"

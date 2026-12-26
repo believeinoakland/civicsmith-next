@@ -318,6 +318,8 @@ export const ITEMS = {
       headings_changed: "The headings of the file are not the ones this register had.",
       register_changed: "What is said of the register has changed since.",
       source_whole: "Its site gives the file only as a whole, and it is too large to be read that way.",
+      period_unconfirmed:
+        "The file says that it covers another period than you confirmed. No row of it came in. Confirm the period, and have it read again.",
       held_from_use: "What came is being held back.",
       stopped: "A member stopped it.",
     },
@@ -764,6 +766,34 @@ export const ITEMS = {
         "The project concerns it by name, and {paid} of its figures name it as paid. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
       matched_vendor:
         "Figures of the project that name it as paid: {paid}. Compared: {ties} declared ties, with {entities} subjects and {facts} figures of the project.",
+    },
+  },
+  noticed_finding: {
+    name: "Something a check noticed",
+    says: {
+      money_detector: "Noticed in money figures by “{check}”: {count}.",
+      interest_check: "Noticed about people and organizations by “{check}”: {count}.",
+      pattern: "Noticed in how powers are used by “{check}”: {count}.",
+      overdue_obligation: "An obligation is past its date. Overdue: {count}.",
+      registered: "Noticed by a check: {count}.",
+      by_derivation: "How it was worked out: {derivation}",
+      by_counted_derivation: "Counted out of “{denominator}”. How it was worked out: {derivation}",
+      by_measured_derivation:
+        "Share of false alarms, as measured: {false_alarms}. Counted out of “{denominator}”. How it was worked out: {derivation}",
+      by_condition:
+        "Share of false alarms, as measured: {false_alarms}. Counted out of “{denominator}”. It was worked out by the condition of the check “{check}”, version {version}, which you can read with the check.",
+      date_untold: "It isn't known when this was noticed.",
+    },
+  },
+  hypothesis_offered: {
+    name: "The assistant suggests a hypothesis",
+    says: {
+      cause: "One thing may have led to another: {statement}",
+      identity: "Two may be the same: {statement}",
+      relation: "Two may be connected: {statement}",
+      flow: "Something may have gone from one to the other: {statement}",
+      other: "It may be so: {statement}",
+      worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;

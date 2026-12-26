@@ -1692,6 +1692,26 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **825** [How following's family lands, and what a followed portal lists](rulings/825.md). 26 December, a session, under Bob's delegation
 - **826** [A conflict, its two sides and how it stands are kept apart from the acts on it](rulings/826.md). 26 December, a session, under Bob's delegation
 - **827** [An imported case is kept by one package, and what went from it stays gone while more comes](rulings/827.md). 26 December, a session, under Bob's delegation
+- **828** [How the contracts of waves 11 to 14 stand in their places before any code](rulings/828.md). 26 December, a session, under Bob's delegation
+- **829** [An act that is for good only on this object, and a word asked only once it is needed](rulings/829.md). 26 December, a session, under Bob's delegation
+- **830** [What a team writes on an imported case goes with the case, and what brings a case in stands above what a team makes of it](rulings/830.md). 26 December, a session, under Bob's delegation
+- **831** [What a source says of a figure is quoted without a telephone number or a street address, and how settled a figure is goes out with every rendering of money](rulings/831.md). 26 December, a session, under Bob's delegation
+- **832** [A question can be marked and flagged, by a reader of `slice/question-reading`](rulings/832.md). 26 December, a session, under Bob's delegation
+- **833** [A declared table and a member's workbook hold no telephone number and no street address, unless a member says of a column that they are nobody's own](rulings/833.md). 26 December, a session, under Bob's delegation
+- **834** [How a sentence of an AI's is borne out](rulings/834.md). 26 December, a session, under Bob's delegation
+- **835** [What each part of the assistant may use](rulings/835.md). 26 December, a session, under Bob's delegation
+- **836** [How hypotheses and what was noticed are kept](rulings/836.md). 26 December, a session, under Bob's delegation
+- **837** [A reading guide in a language that its check can't read is kept from the assistant, and members use it as ever](rulings/837.md). 26 December, Bob
+- **838** [The packets for counsel, and what is proposed for a plan, are packages of their own, on `main` as contracts](rulings/838.md). 26 December, a session, under Bob's delegation
+- **839** [An act on evidence that only some members may see is told to them alone](rulings/839.md). 26 December, a session, under Bob's delegation
+- **840** [A telephone number is found with what is joined to it, and neither a sheet's name nor a heading holds one](rulings/840.md). 26 December, a session, under Bob's delegation
+- **841** [Conflicts to disclose are told in the system's own call, and a tension on any part of what a finding cites reaches it](rulings/841.md). 26 December, a session, under Bob's delegation
+- **842** [How aspirations are kept, and what a judgment of two shows](rulings/842.md). 26 December, a session, under Bob's delegation
+- **843** [The copies that other packages made of a publisher's words go with them](rulings/843.md). 26 December, a session, under Bob's delegation
+- **844** [How the check tells that it can't read a guide, and what it withholds when in doubt](rulings/844.md). 26 December, a session, under Bob's delegation
+- **845** [What the record answers of an entity, and three flaws beside it](rulings/845.md). 26 December, a session, under Bob's delegation
+- **846** [How the list of public registers, and their files and rows, are held](rulings/846.md). 26 December, a session, under Bob's delegation
+- **847** [How rows are brought in from a public register, and what its screen asks](rulings/847.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

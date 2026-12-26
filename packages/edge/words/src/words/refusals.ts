@@ -29,12 +29,14 @@ import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
+import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
 import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
+import type * as Packets from "@civicsmith/slice-counsel-packets";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
@@ -56,6 +58,7 @@ import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import type * as Reevaluation from "@civicsmith/slice-reevaluation";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
+import type * as RegisterList from "@civicsmith/slice-register-list";
 import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
@@ -64,6 +67,7 @@ import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
 import type * as Sweeps from "@civicsmith/slice-sweeps";
+import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as Analysis from "@civicsmith/substrate-analysis";
@@ -123,6 +127,7 @@ type OfOps =
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
+  | RefusedBy<typeof Packets>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
@@ -142,6 +147,7 @@ type OfOps =
   | RefusedBy<typeof QuestionReading>
   | RefusedBy<typeof Reevaluation>
   | RefusedBy<typeof RegisterImports>
+  | RefusedBy<typeof RegisterList>
   | RefusedBy<typeof Registers>
   | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
@@ -150,6 +156,8 @@ type OfOps =
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
   | RefusedBy<typeof Sweeps>
+  | RefusedBy<typeof Aspirations>
+  | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof Analysis>
@@ -1016,6 +1024,10 @@ export const REFUSALS = {
     "The date rests on a law that isn't named, or isn't among the action's laws.",
     "Add the law to the action first.",
   ],
+  day_not_of_law: [
+    "Your team doesn't hold what is named here as a law or an order.",
+    "Name a law or an order, or say that the day comes from a commitment, a report or a contract.",
+  ],
   hold_not_found: ["There is no such hold on anything you can see.", "Go back to the list of holds."],
   pressure_unknown: ["There is no such pressure recorded that you can see.", "Go back to the list."],
   stage_refused: [
@@ -1697,17 +1709,17 @@ export const REFUSALS = {
     "Say what it rests on first.",
   ],
   packet_malformed: [
-    "The packet is about nothing, or holds something only a defense packet does.",
-    "Choose what it is about, and check what is in it.",
+    "The packet is about nothing, holds something only a defense packet does, or names another action or project than its own.",
+    "Choose what it is about, and check what is in it. For another action or project, make a new packet.",
+  ],
+  packet_moved: [
+    "Another version of the packet was made since the one you read.",
+    "Read it again as it now stands, then decide.",
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
     "The packet holds something you can't see, so you can't take it out.",
     "Ask a member who can see it.",
-  ],
-  pointing_stands: [
-    "This points at a sentence, so it is answered on the letter and never just set aside.",
-    "Open the letter and deal with the sentence.",
   ],
   risk_unstated: [
     "Nobody has said how much harm a wrong filing could do, and this action says that a rule was broken.",
@@ -1726,7 +1738,7 @@ export const REFUSALS = {
     "Change it, or say why it stands. Each is named here.",
   ],
   template_not_offered: [
-    "This template is for another kind of action, is not in use, or is a briefing.",
+    "This template is for another kind of action or another purpose, is not in use, or is a briefing.",
     "Choose one of the templates offered.",
   ],
   template_retired: ["This template has been retired.", "Choose another, or write a new one."],
@@ -1744,6 +1756,11 @@ export const REFUSALS = {
     "There is no such letter, or no such version of it, that you can see.",
     "Open the action to see its letters.",
   ],
+  text_withheld: [
+    "The letter rests on something you can't see, so it can't be checked for you, nor say all that it must.",
+    "Ask a member who can see it to approve and send it.",
+  ],
+  words_removed: ["The words of this version were removed for good.", "Write a new version."],
   title_taken: ["Another template of this kind has that title.", "Choose another title."],
   field_uncounted: ["What is found can't be sorted by that.", "Choose one of those offered."],
   focus_unreadable: [
@@ -1985,7 +2002,7 @@ export const REFUSALS = {
   regrouping_unexplained: ["The reasons were grouped before, and you did not say why that should change.", "Say why."],
   requirement_held: ["A question already asks about that requirement.", "Open the one named here."],
   requirement_unknown: ["There is no such rule, or part of one, that you can see.", "Choose it again."],
-  rested_on: ["Other questions rest on this one.", "Change those first. They are named here."],
+  rested_on: ["Something else rests on this question.", "Change what is named here first."],
   rests_on_limited: [
     "This rests on another question the whole team can't see.",
     "Open that one to the team first, or leave it out.",
@@ -2168,6 +2185,77 @@ export const REFUSALS = {
     "Questions still refer to this step for your team.",
     "Take off those references first. They are named here.",
   ],
+  aim_unknown: [
+    "Something this directs work at is not in your team's record, or is not something you can see.",
+    "Choose it again, or leave it out.",
+  ],
+  aims_over: [
+    "This names more people, bodies and places, or more progressions, than fit here.",
+    "Leave out some of them.",
+  ],
+  aspiration_retired: ["This was retired, and stays as it is.", "Say what you want to achieve now in a new one."],
+  aspiration_unknown: [
+    "There is nothing of this kind that you can see.",
+    "Go back to the list of what your team wants to achieve.",
+  ],
+  departure_unchanged: ["Your project's stand on this is already so.", "There is nothing more to do."],
+  goal_closed: ["This goal was closed, and stays as it is.", "Set a new goal."],
+  goal_unknown: ["There is no such goal.", "Go back to the list of goals."],
+  link_unchanged: ["This is already said of your project and this goal.", "There is nothing more to do."],
+  no_contact: [
+    "These two do not touch each other, or not any more.",
+    "Reload the page to see which ones touch each other now.",
+  ],
+  not_the_teams: [
+    "This is not your whole team's, so there is nothing for a project to depart from.",
+    "Choose one of your team's.",
+  ],
+  not_your_aspiration: ["This is another member's own.", "Say what you want to achieve in one of your own."],
+  thing_unknown: ["There is no such thing that you can see.", "Go back to the list, and choose it again."],
+  about_over: ["This names more things than fit here.", "Leave out some of them."],
+  ends_missing: [
+    "This kind of hypothesis joins two different things, and two were not given.",
+    "Choose both, or choose another kind.",
+  ],
+  for_another_project: [
+    "A check noticed this for another project.",
+    "Decide on it there, if you take part in that project.",
+  ],
+  hypothesis_unknown: ["There is no such hypothesis that you can see.", "Go back to the question to see those held."],
+  hypothesis_withdrawn: ["This hypothesis was withdrawn.", "Hold one like it anew."],
+  made_unknown: ["There is no such thing that you can see.", "Choose it again."],
+  moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
+  not_the_holder: [
+    "This hypothesis is another member's.",
+    "Hold one of your own, or say what speaks for or against this one.",
+  ],
+  note_unknown: ["You keep no such note.", "Go back to the list of your notes."],
+  noticed_unknown: [
+    "No check notices this now, or it is not something you can see.",
+    "Go back to the list to see what is noticed now. What was decided of it before stays.",
+  ],
+  noticed_unread: [
+    "It can't be told just now whether this is still noticed.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  outside_a_run: ["The assistant can do this only in a run that a member started.", "Start a run first."],
+  project_missing: ["This is taken into a project's objective, and no project is named.", "Choose the project."],
+  proposal_kept: [
+    "This proposal is kept to a hidden project, and taking it up here would show it outside.",
+    "Take it up in that project, or open it to your team.",
+  ],
+  proposal_not_kept: [
+    "This proposal is kept to no project, so there is nothing to open.",
+    "Take it up as you would any other.",
+  ],
+  side_by_side_miscounted: [
+    "That is more hypotheses than can be set side by side, or none.",
+    "Choose at least one, and no more than fit.",
+  ],
+  unmeasured: [
+    "It isn't known how often this AI is wrong at this, or it is wrong too often.",
+    "Choose an AI that passed the test for it.",
+  ],
   subject_refused: [
     "What was looked for can't be recorded, or is something you can't see.",
     "Say again what you looked for.",
@@ -2252,7 +2340,7 @@ export const REFUSALS = {
   population_missing: ["It isn't said out of how many this is counted.", "Say what the whole is."],
   port_refused: ["Part of what this needs could not be read.", "Look at the table or document it is made from."],
   range_refused: [
-    "These cells hold formulas, overlap others already used, or do not form a rectangle.",
+    "These cells hold formulas, overlap others already used, or do not form a rectangle; or a phone number or street address was left out of one of them.",
     "Choose the cells again.",
   ],
   ranking_refused: [
@@ -2846,7 +2934,7 @@ export const REFUSALS = {
     "Leave telephone numbers out, and say of the other that it holds street addresses.",
   ],
   source_unread: [
-    "The site did not answer, or what it gave holds no rows.",
+    "The site did not answer, or what it gave can't be read.",
     "Try again in a few minutes, or capture the file yourself and use that document.",
   ],
   no_longer_listed: [
@@ -2874,14 +2962,56 @@ export const REFUSALS = {
     "Leave that part out, or choose another register.",
   ],
   not_that_register: [
-    "This document is not a file of that register: its headings are others, or it holds no rows.",
+    "This is not a file of that register: its headings are others.",
     "Choose the document again, or the register it belongs to.",
   ],
   plan_counting: ["The rows are still being counted.", "Wait for the count, or stop it."],
-  plan_stale: ["What is said of the register has changed since you planned this.", "Plan it again."],
+  plan_stale: [
+    "What is said of the register, or which period a file covers, has changed since you planned this.",
+    "Plan it again.",
+  ],
   nothing_under_way: ["It is not being read just now.", "There is nothing more to do."],
   unwatchable: ["This can't be watched.", "Open it to see why. You can have it read again yourself."],
+  period_unconfirmed: [
+    "Nobody has said which period this file covers, and no row comes in before a member has.",
+    "Say it. Where neither the file nor its site does, name the first and the last day of its rows.",
+  ],
+  file_misstated: [
+    "What you say of this file can't be so: a period or a day is none, a period ends before it begins, or the words for how final it is are missing, too long, or not at the place named.",
+    "Put right the part named here.",
+  ],
+  source_file_unknown: ["There is no such file of a register that you can see.", "Go back to the register's files."],
+  file_being_kept: ["Rows of this file are still being taken in.", "Try again in a few minutes."],
   row_unknown: ["There is no such row.", "Search the register again."],
+  row_being_kept: ["A file with this row in it is still being taken in.", "Try again in a few minutes."],
+  not_same_data: [
+    "These two files don't cover the same, or are one file, so what one has and the other hasn't is no change.",
+    "Choose two files of one part of the register and one period.",
+  ],
+  no_difference: ["This row doesn't differ between the two files.", "Cite the row itself, or choose other files."],
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  difference_untold: [
+    "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
+    "Bring in that file for the whole team first. Until then you can cite the row as it stands in each file.",
+  ],
+  file_damaged: [
+    "The file is damaged, ends too early, or is no archive that can be opened.",
+    "Try again later, or get the file once more from the register's own site.",
+  ],
+  not_in_archive: [
+    "The archive has no file of that name, or has several and none was named; or the file is no archive.",
+    "Name the file inside the archive, or none if it is no archive.",
+  ],
+  file_locked: ["The file is locked with a password.", "Get a copy that is not locked."],
+  sheet_unknown: ["The spreadsheet has no sheet of that name.", "Choose one that it has."],
+  file_too_large: [
+    "The spreadsheet is larger than Civicsmith reads.",
+    "Look for the same rows as plain text, which may be larger.",
+  ],
+  beginning_too_long: [
+    "The file's first row doesn't end within the part that Civicsmith reads to tell how it is written.",
+    "Look at the file, and say how its rows are parted.",
+  ],
   row_removed: ["This row was removed for good.", "There is nothing more to do."],
   row_held: ["The file this row stands in is being held back.", "Open the file's document to see why."],
   name_alone: [
@@ -3244,6 +3374,24 @@ export const OWNERS_REFUSALS = {
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
+  aspirations: {
+    nothing_there: [
+      "Some of these words are not held any more, or are not something you can see.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  understanding: {
+    matter_unknown: [
+      "Something named here is not in your team's record, or is not something you can see, or is what no hypothesis is about.",
+      "Choose it again.",
+    ],
+    nothing_there: [
+      "Some of these words are not held any more, or are not something you can see.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "interest-checks": {
     check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
     text_malformed: REASON_TEXT_MALFORMED,
@@ -3303,9 +3451,9 @@ export const OWNERS_REFUSALS = {
       "Open the docket to see its entries.",
     ],
   },
-  registers: {
+  "register-imports": {
     document_limited: [
-      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "This document is limited to certain projects, and a register's rows, with what is said of its files, are the whole team's.",
       "Open the document to the whole team first, if it may be.",
     ],
     identifier_unnamed: [
@@ -3316,9 +3464,10 @@ export const OWNERS_REFUSALS = {
       "Your team has brought in nothing of that name that you can see.",
       "Go back to the list of what was brought in.",
     ],
+    no_rows: ["The file holds no headings, or nothing that reads as rows.", "Check that it is the register's file."],
     not_connected: ["This alert service is not connected.", "Give it your team's own free key first."],
     nothing_to_expunge: [
-      "There is nothing here that you can see and that could be removed.",
+      "There are no older words here to remove, or no member named this register.",
       "To remove what is said of a register now, correct it first.",
     ],
     part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
@@ -3332,6 +3481,23 @@ export const OWNERS_REFUSALS = {
     standing_unknown: [
       "There is nothing of that name being watched that you can see.",
       "Go back to the list of what was brought in, or of the alerts.",
+    ],
+  },
+  "register-list": {
+    document_limited: [
+      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "Open the document to the whole team first, if it may be.",
+    ],
+  },
+  registers: {
+    document_limited: [
+      "The document that would show how final the file is, is limited to certain projects, and whoever reads the file reads it there.",
+      "Name a place that the whole team may read, or open the document to the whole team first.",
+    ],
+    part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
     ],
   },
   review: {
@@ -3408,11 +3574,15 @@ export const OWNERS_REFUSALS = {
   people: OwnRefusals<typeof People>;
   policies: OwnRefusals<typeof Policies>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
+  "register-imports": OwnRefusals<typeof RegisterImports>;
+  "register-list": OwnRefusals<typeof RegisterList>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
   standards: OwnRefusals<typeof Standards>;
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  aspirations: OwnRefusals<typeof Aspirations>;
+  understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;
 };

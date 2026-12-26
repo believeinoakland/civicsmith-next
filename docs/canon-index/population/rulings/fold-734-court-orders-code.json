@@ -1,0 +1,203 @@
+{
+ "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.",
+ "source": "docs/harvest/rulings/734.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "a74mwp",
+   "standing": "settled",
+   "body": "A published edition doesn't change. Civicsmith has no act by which a team removes, redacts, seals or deletes something it has published because a court demands it, and no screen, notice or question for that. A team may still withdraw the case, which leaves it readable, and publish a new edition. A document that is unlawful to possess is another matter, and so is removing something from the team's own record.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The code that carried out an order is gone, so the entry holds whole."
+  },
+  {
+   "op": "unlink",
+   "src": "693q64",
+   "rel": "see",
+   "dst": "mtb4xp",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "693q64",
+   "rel": "see",
+   "dst": "t5w5rx",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "xxcn1b",
+   "rel": "see",
+   "dst": "7g44pt",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "xxcn1b",
+   "rel": "see",
+   "dst": "mtb4xp",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "9gnsh8",
+   "rel": "see",
+   "dst": "t5w5rx",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "wp95fe",
+   "rel": "see",
+   "dst": "t5w5rx",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "5c6yd3",
+   "rel": "meets",
+   "dst": "t5w5rx",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "4k6wt1",
+   "rel": "see",
+   "dst": "mtb4xp",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "unlink",
+   "src": "qkztj2",
+   "rel": "implements",
+   "dst": "q990ap",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The entry it points to goes."
+  },
+  {
+   "op": "link",
+   "src": "693q64",
+   "rel": "see",
+   "dst": "a74mwp",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. What there is no act for, beside the one there is."
+  },
+  {
+   "op": "edit",
+   "key": "693q64",
+   "body": "Where a document in a published edition is unlawful to possess, an owner of the project may destroy that document in the team's copy, and it alone, but for any table or figure made from it, which goes too. The edition stays readable, with a note of what was done and why, and its conclusions aren't changed. Its fingerprint for that document stays, so that a reader can see that something was there; the edition can never again be checked whole. The captured copy that an entry of the case's docket carries may be destroyed on the same ground; the entry itself stays. A signed docket entry gives the ground. Before the owner acts, Civicsmith tells them what goes, and that the edition can't be checked whole afterward. It tells them too that destroying reaches the team's own copy alone, since a published case may already have been copied, imported by other teams, or referred to elsewhere; and that the hosting provider may be able, for a time, to restore what was destroyed.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. A court's order is no ground any more. Everything else stands as it was, by his answer to qr37stc50 (item 772), which says too that a table or figure made from the document goes with it."
+  },
+  {
+   "op": "edit",
+   "key": "7jqj2r",
+   "body": "An expunging reaches live state, future exports and future editions. \"Past published editions stand and a later edition states the correction.\" There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.\n\nOnce something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The two exceptions for a court's order go."
+  },
+  {
+   "op": "edit",
+   "key": "4v8k5m",
+   "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. \"A court order\" goes from what voids a check."
+  },
+  {
+   "op": "edit",
+   "key": "0ww3af",
+   "body": "These acts always ask for the member's password again:\n\n- changing the team's administrators;\n- giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;\n- removing something for ever, as every expunging does;\n- releasing a litigation hold, since what it alone kept may go at once;\n- releasing a policy;\n- publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.\n\nAny other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.\n\nAn act that gives someone access also tells all the team's administrators, by a Noticed item.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. \"Entering a court order\" goes from the acts."
+  },
+  {
+   "op": "edit",
+   "key": "5c6yd3",
+   "body": "Every case the team has published, the most recently published first, read without an account; a row opens the case. Where nothing has been published, it says so.\n\n**It must show:**\n- The team's identity and its declared stake, and each case's own stake.\n- For each case, its title, its newest edition and when that was published, and the first finding that edition relies on, in its own words.\n- That a case was withdrawn.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. No edition is deleted whole and nothing is withheld by an order."
+  },
+  {
+   "op": "edit",
+   "key": "n5rbt9",
+   "body": "The screens by which anyone reads a published case at the edition they name, checks its signature and a file they hold in their own browser, reads it at a strength they choose, and prints it whole; reads its docket and answers the case; and by which a reader outside the team reads a review copy by their link and comments on it. It keeps nothing once its reader has left it, and brings nothing that only a member's screens need.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The sentence on what an order withholds goes."
+  },
+  {
+   "op": "edit",
+   "key": "9q422r",
+   "body": "A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable and what it raises.",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The clause on court orders goes."
+  },
+  {
+   "op": "retire",
+   "key": "7g44pt",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. No order bars a document."
+  },
+  {
+   "op": "retire",
+   "key": "h8z6wy",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. No order's hold is kept, so none ends."
+  },
+  {
+   "op": "retire",
+   "key": "q990ap",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. No edition is deleted, so no leg stands on a deleted one."
+  },
+  {
+   "op": "retire",
+   "key": "mtb4xp",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. An edition was deleted whole for a court's order alone."
+  },
+  {
+   "op": "retire",
+   "key": "t5w5rx",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. No order withholds anything."
+  },
+  {
+   "op": "retire",
+   "key": "0dzqr5",
+   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The rule itself; what a team can still do stands in a74mwp."
+  },
+  {
+   "op": "source",
+   "key": "693q64",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "7jqj2r",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "4v8k5m",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "0ww3af",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "5c6yd3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "n5rbt9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "9q422r",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 734"
+  },
+  {
+   "op": "source",
+   "key": "693q64",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 772"
+  }
+ ]
+}

@@ -127,6 +127,85 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  "asked in the system's own context, every conflict on a finding is told with both its sides, at the version pinned":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, office } = await w.apart();
+      const top = await w.open("Did the office overspend?");
+      const leg = await w.cite(top, { target: { kind: "inquiry", inquiry: one.question } });
+      await w.version(top, "final", "The office overspent.");
+      await w.move(top, "final", "accepted");
+      const kept = await w.claims("What did they tell me?", "It paid me.", { about: [office], project: MINE });
+      await w.settled(one.question);
+      const onLeg = await w.flag(one.side, kept.side);
+      const onClaim = await w.flag({ claim: { question: top, version: "final" } }, kept.side);
+      await w.move(top, "final", "rejected");
+      const told = async (ctx: Awaited<ReturnType<typeof w.as>>) => {
+        const finding = { project: TIPS, question: id(top), version: "final" };
+        const { items, whole } = value(await C.conflictsToDisclose(w.contradictions, ctx, finding, null));
+        assert.equal(whole, true);
+        return items.map((item) => [
+          item.candidate,
+          item.standing,
+          item.held.leg,
+          "other" in item ? item.other.words : null,
+        ]);
+      };
+      assert.deepEqual(await told(w.start.whole()), [
+        [onClaim, "in_tension", null, kept.claim],
+        [onLeg, "in_tension", leg, kept.claim],
+      ]);
+      assert.deepEqual(await told(await w.as("bo")), [
+        [onClaim, "unseen", null, null],
+        [onLeg, "unseen", leg, null],
+      ]);
+    },
+
+  // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
+  // canon:gmn2hs — A candidate is shown only to a member who may see both sides
+  "what a leg names has the marks of the amounts read from its passage and of each portion of its norm, as the call sees":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+      const [report, annex] = [await w.read("Marsh & Sons,1300\n"), await w.read("Marsh & Sons,1300, again\n")];
+      const [table, binding] = [sha256("the table"), sha256("its binding")];
+      const declared = [report, annex].map((document) => ({ document, extent: PARA(0), at: at(w.clock.now()) }));
+      w.here.tables.set(table, declared);
+      const row = { source: { tableRow: { table, row: "1", binding } } };
+      const amount = { amount: await w.paid(report, "$1,300", town, firm, row) };
+      const other = { amount: await w.paid(await w.read("It paid $1,204.\n"), "$1,204", town, firm) };
+      const rules = await w.read("No fee is owed.\n");
+      const law = await w.law(rules);
+      const wrong = async (side: C.SideAsked, against: C.SideAsked): Promise<string> => {
+        const candidate = await w.flag(side, against);
+        const { a } = await w.shown(candidate);
+        const name = JSON.stringify(a.side) === JSON.stringify(side) ? "a" : "b";
+        const turnedOut = { kind: "corrected", wrong: name, reason: "Misread.", error: "misread" } as const;
+        await w.conclude(await w.takeUp(candidate), turnedOut);
+        return candidate;
+      };
+      const ofAmount = await wrong(amount, other);
+      const ofRule = await wrong(law, await w.law(await w.read("A fee is owed.\n")));
+      const passage = await w.passage(report);
+      const named = [passage, { rule: { norm: law.rule.norm, portion: null } }] as unknown as C.SideRestedOn[];
+      const marks = async (who: CallerName) =>
+        C.tensionsOn(w.contradictions, await w.as(who), named).map((each) =>
+          each.marks.map(({ candidate, mark }) => [candidate, mark]),
+        );
+      assert.deepEqual(await marks("bo"), [[[ofAmount, "stale"]], [[ofRule, "stale"]]]);
+      // The passage itself was not found wrong.
+      assert.deepEqual(await w.marks(passage), []);
+      const { changes } = C.contradictionsChangedAfter(w.contradictions, null, 100);
+      const last = changes.findLast((one) => one.candidate === ofAmount);
+      if (last === undefined) assert.fail("the feed lacks it");
+      const { a, b, stale, readFrom } = last;
+      assert.ok(stale !== null && "amount" in { a, b }[stale]);
+      assert.deepEqual([...readFrom[stale]].sort(), [report, annex].sort());
+      await w.limit(rules, [DUES]);
+      assert.deepEqual(await marks("bo"), [[[ofAmount, "stale"]], []]);
+    },
+
   // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
   "a passage in which both sides of one conflict lie has its mark once": async (state, env) => {
     const w = await world(state, env);

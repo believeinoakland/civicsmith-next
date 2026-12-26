@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",

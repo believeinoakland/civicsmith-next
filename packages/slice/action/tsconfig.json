@@ -13,12 +13,6 @@
       "path": "../../found/jurisdictions"
     },
     {
-      "path": "../../intake/capture"
-    },
-    {
-      "path": "../../intake/file-safety"
-    },
-    {
       "path": "../../kernel/authority"
     },
     {
@@ -40,34 +34,34 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../kernel/work"
+      "path": "../action-keeping"
     },
     {
-      "path": "../../slice/aspirations"
+      "path": "../case-facts"
     },
     {
-      "path": "../../slice/case-drafts"
+      "path": "../citing"
     },
     {
-      "path": "../../slice/determinations"
+      "path": "../determinations"
     },
     {
-      "path": "../../slice/docket"
+      "path": "../docket"
     },
     {
-      "path": "../../slice/find"
+      "path": "../guides"
     },
     {
-      "path": "../../slice/guides"
+      "path": "../inquiry"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../project-stances"
     },
     {
-      "path": "../../slice/projects"
+      "path": "../steps"
     },
     {
-      "path": "../../slice/steps"
+      "path": "../success-records"
     },
     {
       "path": "../../substrate/calendar"
@@ -79,28 +73,7 @@
       "path": "../../substrate/norms"
     },
     {
-      "path": "../../substrate/obligations"
-    },
-    {
       "path": "../../substrate/organisations"
-    },
-    {
-      "path": "../../substrate/policies"
-    },
-    {
-      "path": "../../substrate/time"
-    },
-    {
-      "path": "../case-facts"
-    },
-    {
-      "path": "../citing"
-    },
-    {
-      "path": "../public-docket"
-    },
-    {
-      "path": "../success-records"
     }
   ]
 }

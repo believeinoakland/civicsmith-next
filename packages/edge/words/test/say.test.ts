@@ -414,6 +414,8 @@ test("a sentence of an item asks only for the values its package gives with that
     published_moved: ["causes", "cited", "latest", "days"],
     project_ownerless: ["project"],
     key_pending: ["member"],
+    noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version"],
+    hypothesis_offered: ["statement", "false_alarms", "how"],
     own_tie_matched: [
       "member",
       "entity",

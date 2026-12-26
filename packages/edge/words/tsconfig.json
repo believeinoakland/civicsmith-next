@@ -175,6 +175,9 @@
       "path": "../../slice/action"
     },
     {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -182,6 +185,9 @@
     },
     {
       "path": "../../slice/ai-use"
+    },
+    {
+      "path": "../../slice/answer-check"
     },
     {
       "path": "../../slice/basis"
@@ -218,6 +224,9 @@
     },
     {
       "path": "../../slice/export"
+    },
+    {
+      "path": "../../slice/counsel-packets"
     },
     {
       "path": "../../slice/filings"
@@ -280,6 +289,9 @@
       "path": "../../slice/reevaluation"
     },
     {
+      "path": "../../slice/register-list"
+    },
+    {
       "path": "../../slice/registers"
     },
     {
@@ -290,6 +302,9 @@
     },
     {
       "path": "../../slice/review-copies"
+    },
+    {
+      "path": "../../slice/run-kinds"
     },
     {
       "path": "../../slice/seal-format"
@@ -305,6 +320,12 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/aspirations"
+    },
+    {
+      "path": "../../slice/understanding"
     },
     {
       "path": "../../slice/watches"
