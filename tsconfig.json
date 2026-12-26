@@ -440,6 +440,12 @@
       "path": "packages/slice/assistant/test"
     },
     {
+      "path": "packages/slice/case-evidence/test"
+    },
+    {
+      "path": "packages/slice/case-checks/test"
+    },
+    {
       "path": "packages/slice/case-preparation/test"
     },
     {
