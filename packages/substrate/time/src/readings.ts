@@ -13,6 +13,7 @@ import {
   EARNED,
   EVENT,
   GONE,
+  MOVED_FOR,
   PARTICIPANT,
   PROPOSAL,
   RELATION,
@@ -44,6 +45,7 @@ export const TIME_READINGS: OwnerReadings = Object.freeze({
     [CHANGE.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
     [ROW_DONE.name]: SAYS_NOTHING,
+    [MOVED_FOR.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

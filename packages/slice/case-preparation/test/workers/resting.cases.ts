@@ -1,12 +1,13 @@
 // What is told of a prepared case to those whose records rest on it, to the one that limits documents, to the one that
 // keeps litigation holds and to whoever counts weeks; and what members are told by items, of whose words it carries too.
 import assert from "node:assert/strict";
+import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
 import { parseActor, projectStore, transact } from "@civicsmith/kernel-store";
 import { chooseCredit } from "@civicsmith/slice-case-evidence";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
@@ -88,6 +89,31 @@ export const Cases = casesObject({
       [[preparation, voided]],
     );
     assert.deepEqual(C.heldMovedAfter(preparing, project, next, 10), { moved: [], next });
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a document that a case void already states can be limited at once, though no look had written the void": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { resting: [PACKAGE.name] });
+    const { document, draft } = await ready(w);
+    const { preparation } = await prepare(w, draft);
+    // The case states minutes that were published, which nobody limits; a letter is asked about as if it stated that.
+    const reader = C.preparationsResting(preparationOf(w));
+    const minutes = [document as Id<string>];
+    const asked = Object.assign(((_, ...rest) => reader(minutes, ...rest)) as typeof reader, {
+      look: ((_, ...rest) => reader.look?.(minutes, ...rest)) as NonNullable<typeof reader.look>,
+    });
+    value(registerRestingReader(withholdingOf(w), PACKAGE.name, asked));
+    const letter = await bring(w, "A letter about the lease.");
+    const limiting = { documents: [letter.document], projects: [DUES], reason: "It was given in confidence." };
+    assert.equal(await w.refused("ann", limitToProjects, limiting), "rests_elsewhere");
+    await chooses(w, draft, "project");
+    assert.deepEqual(C.heldStateOf(preparationOf(w), project, preparation), { is: "undetermined" });
+    await limit(w, letter.document, [DUES] as never);
+    assert.equal(C.heldStateOf(preparationOf(w), project, preparation)?.is, "void");
   },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes

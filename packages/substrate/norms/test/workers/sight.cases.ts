@@ -390,7 +390,7 @@ export const Cases = casesObject({
         text: readonly ReturnType<typeof page>[],
         after: Norm | null = null,
         corrects: boolean | null = null,
-        access = "reading_room",
+        access: string | null = "reading_room",
       ) =>
         norm(w, {
           ...{ kind: "standard", citation: "Harbour Code 9", held: { state: "text", text }, detail: { access } },
@@ -417,6 +417,12 @@ export const Cases = casesObject({
       assert.deepEqual(kept(2, 21), [true, true], "a later edition follows");
       await entered([page(doc, 27)], edition, true);
       assert.deepEqual(kept(2, 21), [true, false], "that edition is corrected, which never named it");
+
+      const same = await entered([page(doc, 10)], await entered([page(doc, 10)]), false);
+      await entered([page(doc, 28)], same, true);
+      assert.deepEqual(kept(10), [true], "that edition is corrected, which named the place again");
+      await entered([page(doc, 11)], await entered([page(doc, 11), page(doc, 12)]), true, null);
+      assert.deepEqual(kept(11, 12), [true, false], "nobody knows whether the correction's text is kept");
 
       const wrong = await entered([page(doc, 3)]);
       const right = await entered([page(doc, 22)], wrong, true);
@@ -547,6 +553,23 @@ export const Cases = casesObject({
     const declared = { kind: "policy", reason: "The council passed it." };
     const cleared = await norm(w, { ...declared, held: { state: "text", text: [page(doc, 6)] } });
     const stated = page(other, 8);
+    // Of a text kept inside the team, the place in the document that goes and the one that stays: read after, as before.
+    const third = captured(w);
+    await norm(w, {
+      ...{ kind: "standard", citation: "Harbour code 9", detail: { access: "reading_room" } },
+      held: { state: "text", text: [page(doc, 4), page(third, 4)] },
+    });
+    const keptOn = (document: Id<string>) =>
+      [4, 5].map(
+        (at) => keptTexts(w.norms)?.(document as never)?.(page(document as never, at).extent as never) ?? null,
+      );
+    assert.deepEqual(
+      [keptOn(doc as never), keptOn(third as never)],
+      [
+        [true, false],
+        [true, false],
+      ],
+    );
     const n = await norm(w, {
       ...{ ...declared, citation: "Harbour notice 9", held: { state: "text", text: [stated] } },
       detail: {
@@ -566,5 +589,12 @@ export const Cases = casesObject({
     const kept = JSON.stringify(tables.map((name) => [...s.storage.sql.exec(`SELECT * FROM "${name}"`)]));
     for (const text of ["page 7", "page 9", "volume 88"]) assert.ok(!kept.includes(text), text);
     assert.deepEqual((await readOf(w, n.id)).norm.detail, { cited: [{ volume: "volume 12", by: null }] });
+    assert.deepEqual(
+      [keptOn(doc as never), keptOn(third as never)],
+      [
+        [true, true],
+        [true, false],
+      ],
+    );
   },
 });

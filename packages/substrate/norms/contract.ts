@@ -205,7 +205,8 @@ export type Unbound = "undetermined" | "benchmark";
  *  law's), whether a norm of it may keep the sight of the confidential material its text was captured from (a
  *  policy's), and, for a kind whose text may be kept inside the team, the layer's test of a norm's detail that says so
  *  (a standard's reading-room or paywalled access; `null` for none): such a text is answered to no caller that is not a
- *  member, signed in or away. */
+ *  member, signed in or away. The test answers `null` where the detail says that nobody knows: that text is read like
+ *  any other, but opens nothing kept before it (`keptTexts`). */
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -214,7 +215,7 @@ export type KindRegistration = {
   readonly unbound: Unbound;
   readonly imposes: boolean;
   readonly restrictable: boolean;
-  readonly textKeptInTeam: ((detail: JsonValue) => boolean) | null;
+  readonly textKeptInTeam: ((detail: JsonValue) => boolean | null) | null;
 };
 
 /** The two closed sets of relations between norms the core holds and reads, kept apart and never mixed in one list or
@@ -1395,10 +1396,10 @@ export const normDocuments: (
  *  alone: another of the same bytes holds the same text, and `keptFrom` of `intake/text` sets the two together.
  *
  *  A norm superseded keeps its text so, since an older edition is no freer for being replaced. A passage of it is opened
- *  only by a norm of its line that says it corrects one holding the passage (`corrects`), and that names it no more or
- *  names it as a text that isn't kept. It stays kept after one that follows, where nobody said which, and where
- *  something of the correction's own text has been expunged; and any norm that keeps the place, in the line or not,
- *  keeps it. Internal: it takes no context and applies no
+ *  only by the norm superseding it, where that says it corrects it (`corrects`), and names the passage no more or names
+ *  it as a text that isn't kept. It stays kept where the correction still names it and nobody knows whether its text is
+ *  kept, after one that follows, whatever corrects that one, where nobody said which, and where something of the
+ *  correction's own text has been expunged; and any norm that keeps the place, in the line or not, keeps it. Internal: it takes no context and applies no
  *  sight. Whoever gives a document's words, its pages or its files asks it, by `keptFrom` where that is in reach, and
  *  gives nothing of such a text to a caller that is no member, signed in or away. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

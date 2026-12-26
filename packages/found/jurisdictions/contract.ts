@@ -33,7 +33,30 @@ export type ViewId = string & { readonly __brand: "ViewId" };
 /**
  * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a
  * profile `validate` has passed has the sections' shape; this type promises the identity alone.
+ *
+ * Whose body a fact is for is said by level: `federal`, `state`, `county`, `city` or `district`. A records law says whom
+ * it binds in `binds`, `{levels, text, citation, status, basis}`, `text` telling it to a reader with what the law leaves
+ * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a
+ * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold
+ * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another
+ * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included.
+ * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is.
+ *
+ * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds,
+ * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and
+ * where it comes of combining profiles, the view withholds the kind's `laws`. So a request to a federal agency is a kind
+ * of its own, `federal_records_request` in the profile of Oakland and Alameda. A kind is a records request if it is
+ * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages,
+ * deadlines, guide and templates of its own entry.
+ *
+ * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
+ * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
+ * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from
+ * the receipt and the one counted from the last day it may start.
  */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
 export interface Profile {
   readonly id: ProfileId;
   readonly name: string;
@@ -104,7 +127,7 @@ export type ProfileFaultCode =
   | "unknown_vocabulary"
   /** A code's copy is not one of the copies. */
   | "copy_unknown"
-  /** A law level, or an office's level, outside its list. */
+  /** A law's level, an office's, or a level of the bodies a fact is for, outside its list. */
   | "level_unknown"
   /** A standard source's kind outside its list. */
   | "source_kind_unknown"
@@ -127,6 +150,10 @@ export type ProfileFaultCode =
   | "tier_invalid"
   /** A kind's law names no records law or standard source of this profile; a contracts source is none. */
   | "law_unknown"
+  /** Two records laws of a kind bind no body in common; its venue or a deadline of it is for a body that none of them
+   *  binds, or a law's `response` for one that law doesn't bind; or such a law, venue or deadline doesn't say whose
+   *  body it is for. */
+  | "laws_apart"
   /** A template lacks what says where it comes from: who wrote it, whoever else had a hand in it, its reviews and what
    *  each names, its sources, or its basis; or it names who approved it without the day, or the day alone. That nobody
    *  approved or reviewed it is no fault. */
@@ -234,14 +261,14 @@ export type ConflictCode =
   | "time_zone"
   /** The records-request help. */
   | "records_help"
-  /** A records law's stages, first-request window, or who may request under it. */
+  /** Whom a records law binds, its stages, its first-request window, or who may request under it. */
   | "records_laws"
   /** A document family's label, cite or normal form (the family is dropped), a source's level or sector, or a
    *  contracts source's publication mark (the mark is withheld). */
   | "standard_sources"
   /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
   | "counterparties"
-  /** A kind's tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
+  /** A kind's records laws, where profiles name some that bind no body in common; its tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
    *  a profile that does not say it follows none), or a venue's fact or channel. */
   | "action_kinds"
   /** A field of a deadline. */

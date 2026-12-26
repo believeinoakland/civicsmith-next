@@ -6,60 +6,62 @@ import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { heldText, holdsKept } from "./norms.ts";
-import { canonical, json, text, within } from "./shapes.ts";
+import { heldText, holdsKept, textKept } from "./norms.ts";
+import { canonical, json, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
 
-/** A norm in the line after another: what it holds as its text, whether that is kept, and whether it corrects the norm
- *  it supersedes. */
-type Later = { readonly text: readonly CitedPassage[]; readonly isKept: boolean; readonly corrects: boolean };
+/** A passage as it keeps its document: at its place, or the document whole where that place isn't known. */
+type Kept = CitedPassage | { readonly whole: string };
 
-/** The norms that supersede one, the next first. A correction with a passage since expunged, or whose declaration was
- *  purged, no longer tells all that it names, so it isn't taken for one. */
+/** Of a document since expunged a passage's text holds the id alone (`src/expunged.ts`), and no place in it. */
+const isPlaced = (one: CitedPassage): boolean => (one as Partial<CitedPassage>).extent !== undefined;
+
+/** The norm that corrects one, or `null`. One with a passage since expunged, or whose declaration was purged, no longer
+ *  tells all that it names, so it isn't taken for a correction. */
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
-function* after(state: NormsState, norm: Row): Generator<Later> {
-  for (let id: unknown = norm.id; ; ) {
-    const [next] = state.rows(
-      sql`SELECT id, kind, held_state, held, detail, corrects FROM ${NORM} WHERE supersedes = ${text(id)}`,
-    );
-    if (next === undefined) return;
-    const passages = heldText(next) ?? [];
-    const isWhole = passages.every(({ extent }) => extent !== undefined);
-    const corrects = Number(next.corrects) === 1 && isWhole && bundleHeld(state.record, text(next.id) as Id<string>);
-    yield { text: passages, isKept: holdsKept(state, next), corrects };
-    id = next.id;
-  }
+function correctionOf(state: NormsState, norm: Row): Row | null {
+  const [next] = state.rows(
+    sql`SELECT id, kind, held_state, held, detail, corrects FROM ${NORM} WHERE supersedes = ${text(norm.id)}`,
+  );
+  if (next === undefined || Number(next.corrects) !== 1 || !bundleHeld(state.record, text(next.id) as Id<string>))
+    return null;
+  return (heldText(next) ?? []).every(isPlaced) ? next : null;
 }
 
-/** Whether a passage of a kept text is opened by the norms after its own: by a correction of a norm that holds it, which
- *  names it no more, or names it as a text that isn't kept; until a later one keeps it again. */
-// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
-// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
-function isOpened(one: CitedPassage, later: readonly Later[]): boolean {
-  let [isOpen, isHeld] = [false, true];
-  for (const next of later) {
-    const isCorrected = isHeld && next.corrects;
-    isHeld = within(one, next.text);
-    isOpen = (isOpen || isCorrected) && !(isHeld && next.isKept);
-  }
-  return isOpen;
-}
-
-/** The passages of a norm's kept text whose places are known, and of the others the documents; but none that a
- *  correction opened. */
-function* passagesKept(state: NormsState, norm: Row): Generator<CitedPassage | { readonly whole: string }> {
+/** The passages of a norm's text, each as it keeps its document. */
+function passagesOf(state: NormsState, norm: Row): readonly Kept[] {
   const [row] = state.rows(sql`SELECT passages FROM ${PLACE_UNDETERMINED} WHERE subject = ${text(norm.id)}`);
   const unplaced = new Set(
     row === undefined
       ? []
       : json<C.PlaceUndetermined>(row.passages).map(({ document, extent }) => canonical({ document, extent })),
   );
-  const later = [...after(state, norm)];
-  for (const one of heldText(norm) ?? []) {
-    if (isOpened(one, later)) continue;
-    yield unplaced.has(canonical(one)) ? { whole: one.document } : one;
-  }
+  return (heldText(norm) ?? []).map((one) =>
+    isPlaced(one) && !unplaced.has(canonical(one)) ? one : { whole: one.document },
+  );
+}
+
+const documentOf = (one: Kept): string => ("whole" in one ? one.whole : one.document);
+
+/** Whether two passages may share something. */
+const touch = (one: Kept, other: Kept): boolean =>
+  documentOf(one) === documentOf(other) &&
+  ("whole" in one ||
+    "whole" in other ||
+    !standApart(one.extent as unknown as Extent, other.extent as unknown as Extent));
+
+/** What a norm whose text is kept keeps. One that is corrected keeps nothing, since the correction and every other norm
+ *  answer for what they keep themselves; but where nobody knows whether the correction's text is to be kept, what it
+ *  still names stays. A correction of a norm that only came after this one says nothing of this one. */
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+function passagesKept(state: NormsState, norm: Row): readonly Kept[] {
+  const passages = passagesOf(state, norm);
+  const correction = correctionOf(state, norm);
+  if (correction === null) return passages;
+  const named = textKept(state, correction) === null ? passagesOf(state, correction) : [];
+  return passages.filter((one) => named.some((other) => touch(one, other)));
 }
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -73,7 +75,7 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
   for (const row of rows) {
     if (!holdsKept(state, row)) continue;
     for (const one of passagesKept(state, row)) {
-      const document = "whole" in one ? one.whole : one.document;
+      const document = documentOf(one);
       const held = places.get(document) ?? [];
       if ("whole" in one || held === "whole") places.set(document, "whole");
       else places.set(document, [...held, one.extent as unknown as Extent]);
