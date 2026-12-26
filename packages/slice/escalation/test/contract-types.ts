@@ -51,8 +51,16 @@ export const over: Refuses<typeof changePursuit> = "escalation_over";
 export const resumedFirst: Refuses<typeof changePursuit> = "escalation_not_open";
 
 /** Nothing recorded of what a breach did is never read as put right. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm has a later compliant determination and the consequences read addressed
+// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 export const unrecorded: ExitShown["consequences"] = "none_recorded";
+/** Whoever ends one says which ending is meant, and "no breach" is refused by a code of its own. */
+// canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+// @ts-expect-error `ending` is required
+export const unsaidEnding: Takes<typeof endEscalation> = {} as Omit<Takes<typeof endEscalation>, "ending">;
+// canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+export const endings: readonly Takes<typeof endEscalation>["ending"][] = ["restored", "no_breach"];
+// canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+export const notCleared: Refuses<typeof endEscalation> = "breach_not_cleared";
 /** No opening goes without the member's reason. */
 // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
 // @ts-expect-error `reason` is required
