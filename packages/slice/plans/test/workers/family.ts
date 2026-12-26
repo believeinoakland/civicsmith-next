@@ -205,6 +205,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       store: own.store,
       ops: own.ops,
       record: own.record(FILINGS_TYPES),
+      scheduler: own.scheduler,
       work: own.work([FILINGS_WORK]),
       items: own.items(FILINGS_ITEMS),
       actions: actionsOf(w),
