@@ -49,6 +49,12 @@ import {
 } from "@civicsmith/kernel-store";
 import { ACTION_PACKAGE, ACTION_READINGS, type Actions, actionRebuild } from "@civicsmith/slice-action";
 import {
+  ACTION_DATES_PACKAGE,
+  ACTION_DATES_READINGS,
+  type ActionDates,
+  actionDatesRebuild,
+} from "@civicsmith/slice-action-dates";
+import {
   ACTION_KEEPING_PACKAGE,
   ACTION_KEEPING_READINGS,
   actionKeepingRebuild,
@@ -346,6 +352,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_CHECKS_PACKAGE,
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
+  ACTION_DATES_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -446,6 +453,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_CHECKS_READINGS,
   CASE_PREPARATION_READINGS,
   LITIGATION_HOLDS_READINGS,
+  ACTION_DATES_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -486,6 +494,7 @@ export const RESTING: readonly Declared[] = [
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
+  ACTION_DATES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -562,6 +571,7 @@ export const rebuildsOf = (made: {
   readonly journal: ProjectJournal;
   readonly preparing: Preparing;
   readonly litigation: LitigationHolds;
+  readonly dates: ActionDates;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -608,6 +618,7 @@ export const rebuildsOf = (made: {
   projectJournalRebuild(made.journal),
   casePreparationRebuild(made.preparing),
   litigationHoldsRebuild(made.litigation),
+  actionDatesRebuild(made.dates),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

@@ -1114,7 +1114,7 @@ export const REFUSALS = {
   entry_held: ["This document is already entered on the action.", "Open the entry named here."],
   kind_unknown: ["That is not one of the kinds offered.", "Choose one from the list."],
   law_missing: [
-    "The date rests on a law that isn't named, or isn't among the action's laws.",
+    "The law this goes by isn't named, or isn't among the action's laws.",
     "Add the law to the action first.",
   ],
   day_not_of_law: [

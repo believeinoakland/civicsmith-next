@@ -202,6 +202,13 @@ import {
 } from "@civicsmith/kernel-store";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
+  ACTION_DATES_ITEMS,
+  ACTION_DATES_PACKAGE,
+  ACTION_WORK,
+  datesResting,
+  startActionDates,
+} from "@civicsmith/slice-action-dates";
+import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TEAM_TEXTS,
   ACTION_TYPES,
@@ -245,12 +252,7 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import {
-  CASE_CHECKS_PACKAGE,
-  registerDeterminations,
-  registerOutwardActs,
-  startCaseChecks,
-} from "@civicsmith/slice-case-checks";
+import { CASE_CHECKS_PACKAGE, registerDeterminations, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -674,6 +676,7 @@ import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
+import { datesReaders } from "./dates.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
@@ -2038,7 +2041,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerOwnActs(successes, ownActsReader(actionKeeping.held)));
-  // Until `slice/action-dates` says which dates cite a law (`registerLawCites`), none is taken off an action.
   const actions = kept(
     startActions({
       ...holds(ACTION_PACKAGE),
@@ -2170,25 +2172,16 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the packages that give a case the team's outward acts and its determinations are here, it has none of either.
-  const unmoved = () => ({ moved: false, next: "0" });
-  const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
-  kept(
-    registerOutwardActs(checking, {
-      read: () => ({ acts: [], risk: "undetermined" }),
-      sees: unseen,
-      movedAfter: unmoved,
-    }),
-  );
+  // Until the package that gives a case the team's determinations is here, it has none.
   kept(
     registerDeterminations(checking, {
       read: async () => ({
         ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
         unseen: false,
       }),
-      sees: unseen,
+      sees: (_ctx, _project, named) => named.map(() => false),
       published: () => undefined,
-      movedAfter: unmoved,
+      movedAfter: () => ({ moved: false, next: "0" }),
     }),
   );
   const preparing = kept(
@@ -2217,6 +2210,26 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       cases: casesOf(publication, preparing),
     }),
   );
+  const dates = kept(
+    startActionDates({
+      ...holds(ACTION_DATES_PACKAGE),
+      ...common,
+      record: recordOf(ACTION_DATES_PACKAGE, []),
+      work: workOf(ACTION_DATES_PACKAGE, [ACTION_WORK]),
+      items: itemsOf(ACTION_DATES_PACKAGE, ACTION_DATES_ITEMS),
+      actions,
+      holds: litigation,
+      determinations: determining,
+      steps,
+      norms,
+      calendar,
+      entities,
+      obligations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
+  for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2256,7 +2269,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions },
+    ...{ guides, actions, dates },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2349,6 +2362,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [ACTION_KEEPING_PACKAGE.name]: actionsResting(actions),
     [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
     [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
+    [ACTION_DATES_PACKAGE.name]: datesResting(dates),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2526,6 +2540,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     journal,
     preparing,
     litigation,
+    dates,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

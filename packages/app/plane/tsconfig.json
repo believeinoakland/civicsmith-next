@@ -161,12 +161,6 @@
       "path": "../../slice/litigation-holds"
     },
     {
-      "path": "../../slice/case-preparation"
-    },
-    {
-      "path": "../../slice/action"
-    },
-    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -180,9 +174,6 @@
     },
     {
       "path": "../../slice/bias"
-    },
-    {
-      "path": "../../slice/case-checks"
     },
     {
       "path": "../../slice/case-drafts"
