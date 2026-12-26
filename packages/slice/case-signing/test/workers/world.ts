@@ -1,4 +1,4 @@
-// The world of this package's tests: drafts and the published record of `tools/world` for real, what stands in for the
+// The world of this package's tests: drafts, stances and the published record for real, what stands in for the
 // two packages beneath that have no code yet, and this package over them.
 import { CREDENTIALS_PACKAGE, type KeyEntry, keyRoster } from "@civicsmith/kernel-credentials";
 import { provideOp } from "@civicsmith/kernel-ops";
@@ -8,7 +8,8 @@ import { credentialsOf } from "@civicsmith/world/kernel-credentials";
 import { questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf, DRAFTS_FORGETTERS, reviewCopiesOf } from "@civicsmith/world-drafts";
-import { CASE_SIGNING_PACKAGE, startCaseSigning } from "../../contract.ts";
+import { leaveOpened, stancesOf } from "@civicsmith/world-stances";
+import { CASE_SIGNING_ITEMS, CASE_SIGNING_PACKAGE, startCaseSigning } from "../../contract.ts";
 import { Preparations, STAND_IN } from "./stand-in/case-preparation.ts";
 import { Projects } from "./stand-in/projects.ts";
 
@@ -46,6 +47,7 @@ const rosterOf = starter("the roster of keys", (w) => {
 export const signingOf = starter("slice-case-signing", (w) => {
   const own = w.holds(CASE_SIGNING_PACKAGE);
   rosterOf(w);
+  leaveOpened(w);
   // A draft is started with the keeper of its copies.
   reviewCopiesOf(w);
   return value(
@@ -53,12 +55,12 @@ export const signingOf = starter("slice-case-signing", (w) => {
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,
-      items: own.items([]),
+      items: own.items(CASE_SIGNING_ITEMS),
       record: own.record(),
       preparing: preparingOf(w) as never,
       publication: publicationOf(w),
       caseDrafts: caseDraftsOf(w),
-      stances: {} as never,
+      stances: stancesOf(w),
       projects: projectsOf(w) as never,
       reading: questionReadingOf(w),
       contribute: w.authority.contribute,

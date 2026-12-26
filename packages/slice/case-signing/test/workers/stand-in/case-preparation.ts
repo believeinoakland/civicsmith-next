@@ -169,6 +169,21 @@ export const settlePrepared: typeof P.settlePrepared = value(
   }),
 ) as never;
 
+/** What an item offers. Nothing calls it here: a test prepares a case by `prepare`. */
+export const prepareCase: typeof P.prepareCase = value(
+  declareOp({
+    owner: name,
+    name: "prepare_case",
+    classes: ["interface"],
+    applies: "one",
+    target: null,
+    dryRun: false,
+    nature: "authored",
+    weight: { rung: "reversible", neverUndone: false, effectOutside: false },
+    parse: (input) => ({ ok: true, value: input as never }),
+  }),
+) as never;
+
 export const heldStateOf: typeof P.heldStateOf = (handle, project, preparation) => {
   const its = of(handle).cases.get(preparation);
   return its === undefined || its.project !== project ? null : of(handle).stands(its);

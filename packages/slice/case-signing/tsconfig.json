@@ -68,6 +68,9 @@
     },
     {
       "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../substrate/entities"
     }
   ]
 }

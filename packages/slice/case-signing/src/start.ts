@@ -1,12 +1,20 @@
 // Starting: what is registered with other packages, every op provided, and the handle made; and the slot filled after it.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerOpened } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { goOnRun, signRun, whatToSignRun } from "./acts.ts";
+import { askToSignRun } from "./asking.ts";
 import { publishingConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
+import { producer } from "./items.ts";
+import { judgeThinkingRun, thinkingJudgedRun } from "./judging.ts";
+import { signingsRun } from "./reads.ts";
+import { referencesConsumer } from "./references.ts";
 import { State } from "./state.ts";
+import { openedReader } from "./thinking.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -15,7 +23,10 @@ export const startCaseSigning: typeof C.startCaseSigning = (start) => {
   const state = new State(start);
   const held: object = state;
   const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["slice/project-stances", () => registerOpened(start.stances, openedReader(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, publishingConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, referencesConsumer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -42,6 +53,10 @@ export const startCaseSigning: typeof C.startCaseSigning = (start) => {
     provide(D.whatToSign, PARSE.whatToSign, whatToSignRun),
     provide(D.signCase, PARSE.signCase, signRun),
     provide(D.goOnPublishing, PARSE.goOnPublishing, goOnRun),
+    provide(D.signings, PARSE.signings, signingsRun),
+    provide(D.askToSign, PARSE.askToSign, askToSignRun),
+    provide(D.judgeThinking, PARSE.judgeThinking, judgeThinkingRun),
+    provide(D.thinkingJudged, PARSE.thinkingJudged, thinkingJudgedRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.CaseSigning);

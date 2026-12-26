@@ -4,7 +4,7 @@ import { type AuthoredNature, declareOp, type LookNature, type Op } from "@civic
 import { type PackageDeclaration, type ProjectScope, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { fields, listOf, must, parser, text } from "./values.ts";
+import { type Check, fields, listOf, must, parser, text } from "./values.ts";
 
 export const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-case-signing");
@@ -46,6 +46,18 @@ const publishing = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
+/** An act by which nothing leaves the team and which another takes back. */
+const act = <A, T extends JsonValue, K extends string>(name: string, parse: Parser<A>): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, "one", T, K, AuthoredNature>({
+      ...base,
+      name,
+      nature: "authored",
+      weight: { rung: "reversible", neverUndone: false, effectOutside: false },
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
 const look = <A, T extends JsonValue, K extends string>(name: string, parse: Parser<A>): Op<A, T, K, LookNature> =>
   must(
     declareOp<A, "one", T, K, LookNature>({
@@ -57,6 +69,7 @@ const look = <A, T extends JsonValue, K extends string>(name: string, parse: Par
     `the op ${name}`,
   );
 
+const flag: Check = (value) => typeof value === "boolean";
 const NAMED = { project: text, preparation: text };
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -71,8 +84,23 @@ export const PARSE = {
     }),
   }),
   goOnPublishing: parser<ArgsOf<typeof C.goOnPublishing>>({ ...NAMED, stamp: text }),
+  signings: parser<ArgsOf<typeof C.signings>>({
+    project: text,
+    after: (value) => value === null || text(value),
+    limit: (value) => typeof value === "number",
+  }),
+  askToSign: parser<ArgsOf<typeof C.askToSign>>({ project: text, draft: text, ask: flag }),
+  judgeThinking: parser<ArgsOf<typeof C.judgeThinking>>({
+    ...NAMED,
+    things: listOf(fields({ thing: text, tells: flag, stamp: text })),
+  }),
+  thinkingJudged: parser<ArgsOf<typeof C.thinkingJudged>>({ ...NAMED, things: listOf(text) }),
 };
 
 export const whatToSign: typeof C.whatToSign = look("what_to_sign", PARSE.whatToSign);
 export const signCase: typeof C.signCase = publishing("sign_case", PARSE.signCase);
 export const goOnPublishing: typeof C.goOnPublishing = publishing("go_on_publishing", PARSE.goOnPublishing);
+export const signings: typeof C.signings = look("signings", PARSE.signings);
+export const askToSign: typeof C.askToSign = act("ask_to_sign", PARSE.askToSign);
+export const judgeThinking: typeof C.judgeThinking = act("judge_thinking", PARSE.judgeThinking);
+export const thinkingJudged: typeof C.thinkingJudged = look("thinking_judged", PARSE.thinkingJudged);

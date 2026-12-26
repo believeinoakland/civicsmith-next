@@ -29,6 +29,11 @@ const saysItself = new WeakSet<World>();
 /** For the tests of `slice/projects`, which fills `registerLife` as it starts: leaves the slot to it. Said before
  *  anything else here is asked for; `aboveOf`'s `closed` then changes nothing. */
 export const leaveLife = (w: World): void => void saysItself.add(w);
+/** The worlds in which the package under test says itself how far a published case opened each project. */
+const opensItself = new WeakSet<World>();
+/** For the tests of `slice/case-signing`, which fills `registerOpened` as it starts: leaves the slot to it, as
+ *  `leaveLife` does the other. `aboveOf`'s `opened` and `tells` then change nothing. */
+export const leaveOpened = (w: World): void => void opensItself.add(w);
 const started = starter("slice-project-stances", (w) => {
   const own = w.holds(PROJECT_STANCES_PACKAGE);
   const { authority } = w;
@@ -63,7 +68,7 @@ const started = starter("slice-project-stances", (w) => {
     to: above.opened.get(project) ?? "closed",
     tellsOfSource: (what) => above.tells.has(what),
   });
-  value(registerOpened(made.stances, opened));
+  if (!opensItself.has(w)) value(registerOpened(made.stances, opened));
   if (!saysItself.has(w))
     value(registerLife(made.joining, (project) => (above.closed.has(project) ? "closed" : "open")));
   return { ...made, above };

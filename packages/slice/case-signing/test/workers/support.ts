@@ -1,10 +1,10 @@
 // What the cases do again and again: a case prepared from a draft, what its owner's key signs, and the signing of it.
 import { NS_RATIFY } from "@civicsmith/found-signatures";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { hasFile } from "@civicsmith/kernel-store";
-import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDocument, writeFinding } from "@civicsmith/slice-case-document";
 import { startDraft } from "@civicsmith/slice-case-drafts";
-import type { CaseDay } from "@civicsmith/slice-case-facts";
+import type { CaseDay, DividedFrom } from "@civicsmith/slice-case-facts";
 import { drawCaseId, editionsOf } from "@civicsmith/slice-publication";
 import { id, TIPS, bytesOf as utf8, value, type World } from "@civicsmith/world";
 import { type Key, keyOf, sign } from "@civicsmith/world/keys";
@@ -83,10 +83,22 @@ export type Its = {
   readonly by?: string;
   readonly project?: Id<string>;
   readonly of?: Id<"CASE">;
+  /** The question it answers, else one of its own; and what that was divided from, as the text says it. */
+  readonly question?: string;
+  readonly dividedFrom?: DividedFrom;
   readonly papers?: readonly [Paper, ...Paper[]];
   readonly text?: (sound: CaseDocument) => Partial<CaseDocument>;
   readonly over?: Partial<Case>;
 };
+/** A case whose one finding was divided from another question, as its text says that. */
+function dividing(document: CaseDocument, dividedFrom: DividedFrom): CaseDocument {
+  const chain = document.chain.map((one) => ({ ...one, dividedFrom }));
+  const findings = document.findings.map((one, nth) => {
+    const its = chain[nth];
+    return its === undefined ? one : { ...one, sha256: sha256(writeFinding(its, document.format)) };
+  });
+  return { ...document, chain, findings };
+}
 /** A case prepared from a draft of its own, or the next edition of the one given. */
 export async function prepared(w: World, its: Its = {}): Promise<Case> {
   const { by = "ann", project = TIPS, papers = [paperOf(id(MINUTES))], text, over = {} } = its;
@@ -95,10 +107,11 @@ export async function prepared(w: World, its: Its = {}): Promise<Case> {
   const out = its.of !== undefined && editionsOf(publication, its.of).length > 0;
   const { draft } = await w.done(by, startDraft, { project, case: out ? (its.of ?? null) : null, title: null });
   // A question of its own, by its first paper, so that no finding of one case is an edition of another's.
-  const about = { project, question: id(papers[0].document.replace("INFO", "INQ")), papers };
+  const about = { project, question: id(its.question ?? papers[0].document.replace("INFO", "INQ")), papers };
   const of = its.of ?? value(drawCaseId(publication));
   const sound = soundCase(all, of, about);
-  const document = text === undefined ? sound : soundCase(all, of, about, text(sound));
+  const stated = text === undefined ? sound : soundCase(all, of, about, text(sound));
+  const document = its.dividedFrom === undefined ? stated : dividing(stated, its.dividedFrom);
   const ctx = await w.as(by);
   // Has the public docket know of which bytes each document is, as the record of a team would say it.
   await clearingEdition(all, { ctx, member: ctx.caller, key: await keyOf(w, by) }, document);

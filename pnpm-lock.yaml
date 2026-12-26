@@ -5381,6 +5381,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
     devDependencies:
       '@civicsmith/clock':
         specifier: workspace:*
@@ -5529,9 +5532,6 @@ importers:
       '@civicsmith/substrate-datasets':
         specifier: workspace:*
         version: link:../../substrate/datasets
-      '@civicsmith/substrate-entities':
-        specifier: workspace:*
-        version: link:../../substrate/entities
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money

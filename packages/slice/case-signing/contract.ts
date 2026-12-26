@@ -184,15 +184,22 @@ import type {
 } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import {
+  askToSign as askToSignImpl,
   CASE_SIGNING_PACKAGE as CASE_SIGNING_PACKAGEImpl,
   goOnPublishing as goOnPublishingImpl,
+  judgeThinking as judgeThinkingImpl,
   signCase as signCaseImpl,
+  signings as signingsImpl,
+  thinkingJudged as thinkingJudgedImpl,
   whatToSign as whatToSignImpl,
 } from "./src/declare.ts";
+import { CASE_SIGNING_ITEMS as CASE_SIGNING_ITEMSImpl } from "./src/items.ts";
+import { THINKING_AT_ONCE as THINKING_AT_ONCEImpl } from "./src/judging.ts";
 import {
   CASE_SIGNING_READINGS as CASE_SIGNING_READINGSImpl,
   caseSigningRebuild as caseSigningRebuildImpl,
 } from "./src/readings.ts";
+import { CASE_SIGNING_PAGE_MAX as CASE_SIGNING_PAGE_MAXImpl } from "./src/reads.ts";
 import { PUBLISHING_TRIED_HOURS as PUBLISHING_TRIED_HOURSImpl } from "./src/signings.ts";
 import {
   registerOpenRequests as registerOpenRequestsImpl,
@@ -600,7 +607,7 @@ export type GaveUp = "gave_up";
 export type StoppedBy = Exclude<PublishRefused, FileBeingDestroyed> | NotAnOwner | FileAbsent | GaveUp;
 
 /** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
-export declare const CASE_SIGNING_PAGE_MAX: 200;
+export const CASE_SIGNING_PAGE_MAX: 200 = CASE_SIGNING_PAGE_MAXImpl;
 /** The position given is not one the read gave. */
 export type PositionMalformed = "position_malformed";
 /** Takes a project, a position (or `null`) and a limit, and answers its signings, newest first, those stopped
@@ -609,29 +616,29 @@ export type PositionMalformed = "position_malformed";
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const signings: Op<
+export const signings: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   { readonly items: readonly SigningShown[]; readonly next: string | null },
   ArgumentsMalformed | NotASession | ProjectUnknown | PositionMalformed,
   "look"
->;
+> = signingsImpl;
 
 // ---- asking an owner ----
 
 /** Takes a draft and whether to ask, and asks the project's owners to prepare its case and sign it, or takes the asking
  *  back, answering whether it now stands and who asked first. It changes nothing of the draft, and one asked for
  *  already is not asked again; any member who may ask may take it back. An asking ends as well once a signing of the
- *  draft's case is recorded, or the draft is published or set aside, and one that ended doesn't come back: a signing
- *  that stops has a To-do of its own. Admitted to a session of a member who has joined the project and holds
- *  contribute. Rung: reversible. */
+ *  draft's case is recorded or the draft is published, and one that ended doesn't come back: a signing that stops has a
+ *  To-do of its own. While the draft is set aside nobody is asked, and once it is taken up they are again. Admitted to
+ *  a session of a member who has joined the project and holds contribute. Rung: reversible. */
 // canon:cg6zej — Publication ceremony
 // canon:ben2x2 — A case is committed only under an owner's signature
-export declare const askToSign: Op<
+export const askToSign: Op<
   { readonly project: string; readonly draft: string; readonly ask: boolean },
   { readonly draft: CaseDraftId; readonly asked: { readonly by: Actor; readonly at: Instant } | null },
   ArgumentsMalformed | NotASession | DraftUnknown | CapabilityMissing | DraftPublished | DraftAside,
   "authored"
->;
+> = askToSignImpl;
 
 // ---- what of a project's thinking would tell of a source ----
 
@@ -641,7 +648,7 @@ export declare const askToSign: Op<
 export type CaseUnseen = "case_unseen";
 
 /** The most things one act judges, or one read answers for; more are refused as `arguments_malformed`. */
-export declare const THINKING_AT_ONCE: 200;
+export const THINKING_AT_ONCE: 200 = THINKING_AT_ONCEImpl;
 /** Whether something of a project's thinking may be shown where that is opened: an owner judged that it tells of no
  *  source withheld; that it does tell; or it is `not_judged`, and is kept back as one that tells (rule: what was judged
  *  of a thing). With who judged it last and when; and its stamp, by which it is judged. Of a record the caller
@@ -678,24 +685,24 @@ export type ThinkingMoved = "thinking_moved";
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export declare const judgeThinking: Op<
+export const judgeThinking: Op<
   PreparationNamed & {
     readonly things: readonly { readonly thing: string; readonly tells: boolean; readonly stamp: string }[];
   },
   readonly ThinkingJudged[],
   ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | CaseUnseen | NotHeld | ThinkingMoved,
   "authored"
->;
+> = judgeThinkingImpl;
 /** Takes a prepared case, held or published, and things of its project's thinking, and answers how each stands. That a
  *  thing tells of a source is itself such a detail, so it is admitted as `judgeThinking` is. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export declare const thinkingJudged: Op<
+export const thinkingJudged: Op<
   PreparationNamed & { readonly things: readonly string[] },
   readonly ThinkingJudged[],
   ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | CaseUnseen | NotHeld,
   "look"
->;
+> = thinkingJudgedImpl;
 
 // ---- the slot the composition root fills ----
 
@@ -736,4 +743,5 @@ export type AskedToSignCode = "asked_to_sign";
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:z23afj — An item's door belongs to its producer
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const CASE_SIGNING_ITEMS: readonly [ItemKind<NotPublishedCode>, ItemKind<AskedToSignCode>];
+export const CASE_SIGNING_ITEMS: readonly [ItemKind<NotPublishedCode>, ItemKind<AskedToSignCode>] =
+  CASE_SIGNING_ITEMSImpl;

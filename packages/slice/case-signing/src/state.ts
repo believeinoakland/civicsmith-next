@@ -14,6 +14,8 @@
 //   | where a file of a signing stands | `FILE_MOVES` below, through `moveFile` of `files.ts` |
 //   | what is left to do of a signing | its row of `owing`, through `owe` and `settled` of `signings.ts` |
 //   | what was judged of a project's thinking, and what its published cases withhold | `thinking.ts` |
+//   | which askings stand | `askingsFor` of `asking.ts` |
+//   | whether what is held to be linked is looked at | `dueNow` of `references.ts` |
 //
 // Where a signing stands is the contract's table (rule: where a signing stands). A file's states are `FILE_MOVES`. The
 // other three things that have states:
@@ -27,8 +29,8 @@
 //   An asking (`asking`), at most one of a draft that stands:
 //   | Stands | When | Leaves it by |
 //   |---|---|---|
-//   | asked | a member asked | `ended` |
-//   | ended | `ended_at` is written: it was taken back, a signing of the draft's case was recorded, or the draft was published or set aside | nothing; asking again is another |
+//   | asked | a member asked; nobody is told of it while the draft is set aside, which `slice/case-drafts` alone says | `ended` |
+//   | ended | `ended_at` is written: it was taken back, a signing of the draft's case was recorded, or the draft was published | nothing; asking again is another |
 //
 //   A thing of a project's thinking (`judgment`, `covered`), by its last judgment:
 //   | Stands | When | Leaves it by |
