@@ -2,14 +2,15 @@
 // nothing, so only a stance is ever flagged.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type RecordHold, recordReevaluation } from "@civicsmith/kernel-record";
+import { type RecordHold, recordReevaluation, type VersionKey } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { stanceRead, stancesHeld, targetOf, type Written, writeAct } from "./documents.ts";
+import { type StanceHeld, stanceRead, stancesHeld, targetOf, viewOf, type Written, writeAct } from "./documents.ts";
 import { flagEventsSeen, flagHeld } from "./flag-events.ts";
 import { actingIn, eyesOf } from "./gate.ts";
 import { pageAfter } from "./pages.ts";
 import { questionSeen, thingsSeen } from "./seen.ts";
+import { isAllShown, stampOf } from "./stamps.ts";
 import { type Stance, settledIn } from "./stance-table.ts";
 import { Joining, type State } from "./state.ts";
 import { accept, must, refuse, textOf } from "./values.ts";
@@ -17,6 +18,7 @@ import { TEXT_MAX } from "./words.ts";
 
 /** The record keeps this for good, so it is the same for every look and holds no word of the member's. */
 const LOOKED = "A member looked at what moved; what they found is kept with the project's own work.";
+const UNSEEN = "Nobody can be told any more of what moved, so nobody can look at it.";
 
 type OnStance = {
   /** What the call is told of and nobody looked at yet, oldest first. */
@@ -54,7 +56,8 @@ function flagStands(open: readonly C.FlagEventSeen[], question: Id<string>, seen
   const moved = new Map(
     told.map(({ at, event }) => [`${at} ${event.cause}`, { source: event.source, cause: event.cause, at }]),
   );
-  return { moved: [...moved.values()], last, untold: open.length > told.length, withheld: false };
+  const stamp = stampOf(open.map(({ name }) => name));
+  return { moved: [...moved.values()], last, untold: open.length > told.length, withheld: false, stamp };
 }
 
 export const stanceFlags: typeof C.stanceFlags = (joining, ctx, project, after, limit) => {
@@ -83,10 +86,28 @@ export const stanceFlags: typeof C.stanceFlags = (joining, ctx, project, after, 
   return { flags: items.map(({ flag }) => flag), next, withheld, sourceWithheld };
 };
 
+type Cleared = { readonly bundle: Id<string>; readonly version: VersionKey };
+const clear = (hold: RecordHold, tx: Transaction, ctx: CallContext, { bundle, version }: Cleared, why: string): void =>
+  void must(recordReevaluation(hold, tx, ctx, bundle, version, why), "the clearing of a flag");
 /** Clears the record's flag on a stance in the transaction that wrote why. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export function clearFlag(hold: RecordHold, tx: Transaction, ctx: CallContext, { promoted }: Written): void {
-  must(recordReevaluation(hold, tx, ctx, promoted.bundle, promoted.version, LOOKED), "the clearing of a flag");
+export const clearFlag = (hold: RecordHold, tx: Transaction, ctx: CallContext, { promoted }: Written): void =>
+  clear(hold, tx, ctx, promoted, LOOKED);
+/** Clears, as the scheduler, a flag under which nothing is left that anybody can be told of: no member could, since none
+ *  is shown it, and it would age into a finding that nobody can answer. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+// canon:92rbqw — A flag older than the policy age is a surfaced finding
+export function clearUnseen(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  project: Id<string>,
+  on: StanceHeld,
+): void {
+  if (flagOnStance(state, ctx, project, stanceRead(state, project, on))?.isDoneWith([]) !== true) return;
+  const hold = state.record(project);
+  const { version } = viewOf(state, hold, on.bundle);
+  clear(hold, tx, ctx, { bundle: on.bundle, version }, UNSEEN);
 }
 
 export const lookAtStanceFlag: typeof C.lookAtStanceFlag = (joining, ctx, project, on, note, seen) => {
@@ -101,14 +122,14 @@ export const lookAtStanceFlag: typeof C.lookAtStanceFlag = (joining, ctx, projec
     const [seenAs = "untold"] = thingsSeen(state as unknown as C.ProjectStances, ctx, [held.question]);
     const stance: Stance = stanceRead(state, project, held);
     const flag = flagOnStance(state, ctx, project, stance);
-    const last = flag === null ? null : lastOf(flag.open);
     // A flag on something withheld was never shown them, and is told of as one that isn't there.
-    if (flag === null || last === null || seenAs === "withheld") return refuse("not_flagged_here");
+    if (flag === null || flag.open.length === 0 || seenAs === "withheld") return refuse("not_flagged_here");
     if (stance.state === "concluded") return refuse("stance_concluded");
-    if (last !== seen) return refuse("moved");
+    const settled = flag.open.map(({ name }) => name);
+    // By name and never by an instant, since an event may be told to them only now that came before the last they saw.
+    if (!isAllShown(stampOf(settled), seen)) return refuse("moved");
     const words = textOf(note.words, TEXT_MAX.reason, "note");
     if (!words.ok) return words;
-    const settled = flag.open.map(({ name }) => name);
     const wrote = writeAct(state, tx, ctx, project, targetOf(held), {
       did: "flag_looked_at",
       note: { words: words.value, drafted: note.drafted },

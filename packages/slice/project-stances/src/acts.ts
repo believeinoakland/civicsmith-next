@@ -13,11 +13,12 @@ import type * as C from "../contract.ts";
 import { type ActBody, type FalsifierWritten, stanceOn, type VersionNamed, type Words, writeAct } from "./documents.ts";
 import { clearFlag, flagOnStance } from "./flags.ts";
 import { actingIn, eyesOf } from "./gate.ts";
-import { isAllShown, lookAgainAt, namesOf, shownStill } from "./look-again.ts";
+import { lookAgainAt, shownStill } from "./look-again.ts";
 import { ask } from "./needs-look.ts";
 import { Reader } from "./reader.ts";
 import { thingsSeen } from "./seen.ts";
 import { listed } from "./shown.ts";
+import { isAllShown, namesIn } from "./stamps.ts";
 import { isSamePlace, isSameVersion, refusedFrom, type STANCE, type Stance } from "./stance-table.ts";
 import type { State } from "./state.ts";
 import { appliedShown, judgeEffect } from "./strength.ts";
@@ -323,7 +324,7 @@ export async function lookedAgainRun(
   const { reader, stance, question } = first.value;
   const { stamp } = await lookAgainAt(reader, stance, question);
   if (!isAllShown(stamp, args.seen)) return moved(stance);
-  const settled = namesOf(stamp);
+  const settled = [...namesIn(stamp)];
   const { project } = reader.eyes;
   // An event may have come under the flag while the rest was read. One they aren't told of is no reason to refuse.
   const flag = flagOnStance(state, ctx, project, stance);

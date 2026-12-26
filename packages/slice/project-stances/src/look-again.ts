@@ -13,6 +13,7 @@ import type * as C from "../contract.ts";
 import type { VersionNamed } from "./documents.ts";
 import { flagOnStance, lastOf } from "./flags.ts";
 import type { Reader } from "./reader.ts";
+import { namesIn, stampOf } from "./stamps.ts";
 import { type Stance, settledIn } from "./stance-table.ts";
 import type { State } from "./state.ts";
 import { standingOf } from "./versions.ts";
@@ -21,14 +22,7 @@ type Told = C.LookAgain["causes"][number];
 type Named = { readonly names: readonly string[]; readonly told: Told };
 
 const nameOf = (...of: readonly JsonValue[]): string => sha256(canonicalJson(of)).slice(0, 32);
-const BEGINS = "look";
-const stampOf = (causes: readonly Named[]): C.LookStamp =>
-  [BEGINS, ...causes.flatMap(({ names }) => names).toSorted()].join(".") as C.LookStamp;
-/** The names in a stamp; none in what is no stamp, or where a member was shown nothing. */
-const namesIn = (stamp: string | null): ReadonlySet<string> => {
-  const [begins, ...names] = (stamp ?? "").split(".");
-  return new Set(begins === BEGINS ? names : []);
-};
+const stampOfCauses = (causes: readonly Named[]): C.LookStamp => stampOf(causes.flatMap(({ names }) => names));
 
 /** When a question's state last moved, or that of a version of it, by the feed of what changed on questions: for a member
  *  away, who reaches no op, and whose reading is the same as their session's; `null` where the feed doesn't say, as in a
@@ -170,7 +164,7 @@ export async function lookAgainAt(reader: Reader, stance: Stance, question: Ques
   const standing = [...flagOf(reader, stance), ...causes].filter(({ names }) =>
     names.some((name) => !settled.has(name)),
   );
-  return { causes: standing.map(({ told }) => told), unread, withheld, stamp: stampOf(standing) };
+  return { causes: standing.map(({ told }) => told), unread, withheld, stamp: stampOfCauses(standing) };
 }
 /** Whether there is something to look at again, as a list says it: never `false` where something wasn't read, or is
  *  withheld from the reader. */
@@ -195,10 +189,3 @@ export async function shownStill(
   ];
   return [...new Set(found.flatMap(({ names }) => names).filter((name) => shown.has(name)))];
 }
-/** Whether a member who looks again was shown every cause that they would be shown now, by the stamp of each. */
-// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export const isAllShown = (now: C.LookStamp, given: string): boolean => {
-  const shown = namesIn(given);
-  return [...namesIn(now)].every((name) => shown.has(name));
-};
-export const namesOf = (stamp: C.LookStamp): readonly string[] => [...namesIn(stamp)];
