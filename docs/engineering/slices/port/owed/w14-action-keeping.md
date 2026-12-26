@@ -13,11 +13,11 @@
 - `ActionKeepingStart`: `obligations: Obligations`. `TriggerAsk` names an obligation by its id alone, and `requestsSent` answers by its obligor and by the kind that its rule applies to (`8ynaf1`).
 - `EntryShown`, `ResponseShown`, `ActionDeed`: `withheld`. A claim laid out, what arose from a reply, and words that tell of a source were left out of these with nothing said, though the head promises that whoever may not see something named is told that something is withheld; and words so withheld read as if they had been expunged.
 - `EntryShown.expunged`, its words alone: it says that some words or names of the entry were removed for good, whichever act wrote them. It said that every one then reads `null`, which no expunging of one act could keep: what a receipt stated later stays, since nobody asked for its removal.
+- `requestsSent`: what starts a body's duty to answer is the first thing sent under an action, and each whose stage is `request`. By its comment every letter did, so that a reminder opened a second clock on one request (`yref5t`, `687gyk`). A second request that a member doesn't mark as one starts none.
+- `kindNow`, its comment alone: `stages` are in the words of `SentStage` and `ReceivedStage`, where a profile's differ (`appeal`, `appeal_decision`, `extension_notice`), and a court's filing is left out (`vrby7r`), so that `slice/action` compares an entry's stage with them as they are.
 
 ## Owed by others
 
-- `slice/action-keeping`, contract, `kindNow`: it doesn't say in whose words `stages` are. They are given in those of `SentStage` and `ReceivedStage`, where a profile's differ (`appeal`, `appeal_decision`, `extension_notice`), and a court's filing is left out (`vrby7r`), so that `slice/action` compares an entry's stage with them as they are. *Recommended:* say so in its comment.
-- `slice/action-keeping`, contract, `requestsSent`: every letter sent under such an action starts the duty, a request to waive the fee and a bare reminder too, as its comment has it. *Recommended:* the first sending, and one whose stage is `request`; `yref5t`, `687gyk`.
 - `slice/action`, with its code: the words of what this package's refusals tell as a fact: `state`, an `ActionState`, which has words under `slice/action`; and `why` of `no_reply_owed`, `nobody_said` or `none_owed`, which has none yet. And the types listed for `slice/action-keeping` in `test/unmet-types.ts` of `edge/words`, "between_packages", are met once its ops answer them.
 - `slice/projects`, with its code (`claude/w12-projects`): `app/plane` gives `noneExistsReader(actions)` to `registerNoneExists`. Whichever of the two lands second does it.
 - `slice/network`: `worked` has no place for actions, so `actionsChangedAfter` isn't given to it: each change there is a member's act (`byMember`).
@@ -54,4 +54,5 @@
 
 - `slice/action-keeping` `ActionKeepingStart` -> none: `app/plane` alone starts it, in this pull request.
 - `slice/action-keeping` `EntryShown`, `ResponseShown`, `ActionDeed` -> none: `slice/action`, `slice/litigation-holds` and `slice/action-dates` name them in contracts that have no code yet, and pass them on as they are.
+- `slice/action-keeping` `requestsSent`, `kindNow` -> none: `app/plane` hands the first over whole, and the second gives what it gave.
 - `slice/action-keeping` * -> none: what else is bound stands as its contract had it.

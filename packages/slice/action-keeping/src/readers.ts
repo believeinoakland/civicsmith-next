@@ -33,6 +33,12 @@ const seenBy = (state: State, ctx: CallContext, actions: readonly Row[]): readon
 /** The entries that count, in the order they happened. */
 const standing = (held: HeldAction): readonly HeldEntry[] =>
   [...lettersOf(held)].sort(asHappened).flatMap(({ entry }) => held.entries.find((one) => one.entry === entry) ?? []);
+/** What an action asked: the first thing sent that stands, and each that says it is a request. A reminder asks nothing new. */
+// canon:yref5t — A body's duty to respond is triggered by the team's own request
+const asksOf = (held: HeldAction): readonly HeldEntry[] =>
+  standing(held)
+    .filter(({ says }) => says.is === "sent")
+    .filter(({ says }, at) => at === 0 || says.stage === "request");
 /** The moment something may first have happened, as far as its date tells; else when it was recorded. */
 function happenedAt(one: HeldEntry): Instant {
   const from = one.letter.earliest ?? one.letter.latest;
@@ -178,8 +184,8 @@ export const requestsSent: typeof C.requestsSent = (handle) => {
     );
     return accept(
       actions.flatMap(({ held }) =>
-        standing(held).flatMap((one) => {
-          if (one.says.is !== "sent" || (ref !== null && ref !== one.entry)) return [];
+        asksOf(held).flatMap((one) => {
+          if (ref !== null && ref !== one.entry) return [];
           const at = one.receipt?.value.at ?? null;
           // With no receipt recorded its day is not known, and it is told so whatever days are asked for.
           if (ref === null && at !== null && !fallsWithin(at, from, to)) return [];

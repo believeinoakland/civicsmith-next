@@ -363,8 +363,8 @@ export type KindShown = {
 };
 
 /** Takes the hold and a kind's key, and returns what the product or the active profiles say of it now: what a member
- *  is shown; the stages a law gives it, and its words for how a request stands, by key, each `null` where the
- *  profile is silent; or `null` for a kind that neither has. An action whose kind is listed no more is read all the
+ *  is shown; the stages a law gives it, in the words of `SentStage` and `ReceivedStage`, and its words for how a
+ *  request stands, by key, each `null` where the profile is silent; or `null` for a kind that neither has. An action whose kind is listed no more is read all the
  *  same, with its tier and its stages undetermined. Nothing else compares a kind's word, `records_request` included. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
@@ -1268,9 +1268,11 @@ export const ownActsReader: (held: HeldActions) => OwnActsReader = ownActsReader
 export const actionTimeline: (held: HeldActions) => TimelineSource = actionTimelineImpl;
 
 /** Takes the handle, and returns the source obligations asks (`registerTriggerSource`, under `requests_sent`): what
- *  the team sent to an obligation's obligor by an action of a kind its rule applies to, a records request where none
+ *  the team asked of an obligation's obligor by an action of a kind its rule applies to, a records request where none
  *  is stated, on the day it was received or served as recorded, and with no day while no receipt is recorded, never
- *  the day it was sent in its place. Asked for one item it answers that one, whatever its day. */
+ *  the day it was sent in its place. What was asked is the first thing sent under the action that stands, and each
+ *  whose stage is `request`: a reminder, or a later request to waive the fee or to reconsider, starts no such duty.
+ *  Asked for one item it answers that one, whatever its day. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
