@@ -311,6 +311,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       string,
       readonly { readonly document: Id<string>; readonly extent: JsonValue; readonly at: Instant }[]
     >(),
+    /** The documents whose whole text is kept inside the team. */
+    kept: new Set<string>(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -695,6 +697,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => (here.kept.has(document) ? () => true : null),
     clock,
     randomness,
   });

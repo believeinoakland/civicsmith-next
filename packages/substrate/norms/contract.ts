@@ -1396,9 +1396,9 @@ export const normDocuments: (
 ) => Outcome<readonly DocumentId[], NormUnknown> = normDocumentsImpl;
 
 /** Takes the handle, and returns what tells of a document where a text kept inside the team lies in it: `null` where none
- *  was declared from it, and else a test of any place in it, `true` for one that lies in such a text or touches it, or that nothing tells
- *  apart from it, as a part beside the body whose place there isn't said. The document whole is no place apart: that it
- *  isn't `null` says it of that. A passage of such a text whose place could not be told as it was cited keeps the whole
+ *  was declared from it, and else a test of any place in it, `true` for one that lies in such a text or touches it, or
+ *  that nothing tells apart from it, as a part beside the body whose place there isn't said. The document whole is no
+ *  place apart: that it isn't `null` says it of that. A passage of such a text whose place could not be told as it was cited keeps the whole
  *  document. It reads every such text at once, as they stand at the asking, and is kept no longer than the call it is
  *  asked in. Where there is no such text at all it returns `null` in the place of what tells. It knows a document by its id
  *  alone: another of the same bytes holds the same text, and `keptFrom` of `intake/text` sets the two together.
@@ -1407,7 +1407,8 @@ export const normDocuments: (
  *  norm after it in its line holds too, the last of these says whether it is kept, since that is how a wrong mark is
  *  corrected. One that no later norm holds stays kept: a new edition or a newer capture supersedes in the same form as a
  *  correction of the place, and the older text is no freer for either. Internal: it takes no context and applies no
- *  sight. Whoever gives a document's words, its pages or its files asks it, by `keptFrom` where that is in reach, and gives nothing of such a text to a caller that is no member, signed in or away. */
+ *  sight. Whoever gives a document's words, its pages or its files asks it, by `keptFrom` where that is in reach, and
+ *  gives nothing of such a text to a caller that is no member, signed in or away. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null =
