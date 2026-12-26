@@ -406,9 +406,10 @@ export type ReadingsRelated =
  *  either reading's period is undetermined (`FiscalYearUnread`), undetermined, naming that reading or both. Never a
  *  contradiction, and no event is made to join them.
  *
- *  Where a side is held only in words kept from the call (`membersOnly` of money's `MoneyFact`), whether the parties
- *  differ can't be told, and `membersOnly` says so: they aren't named among what differs, and where nothing else does
- *  the answer is undetermined. A figure whose print is kept is shown by its digits. */
+ *  Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's
+ *  `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same:
+ *  where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the
+ *  answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them

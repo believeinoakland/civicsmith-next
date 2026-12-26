@@ -10,7 +10,7 @@ import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, Standin
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { oneOf, parseStateStanding } from "./declare.ts";
-import { boundOf, factRow, passageUnder, seenRow, withdrawnOf } from "./facts.ts";
+import { boundOf, factRow, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { hypothesisFence, type Judging, refused } from "./judge.ts";
 import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -143,7 +143,7 @@ const isSeen = (state: MoneyState, ctx: CallContext, standing: FactStanding): bo
 export function standingOf(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): FactStanding {
   for (const one of standings(state, ctx, row))
     if (isSeen(state, ctx, one))
-      return words === "all" ? one : standingTold(state, ctx, one, () => passageUnder(state, ctx, row));
+      return words === "all" ? one : standingTold(state, ctx, one, () => isUnquoted(state, ctx, row));
   return { standing: "undetermined", why: "not_read" };
 }
 
@@ -160,7 +160,7 @@ export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string)
       ...one,
       standing: standingTold(state, ctx, one.standing, () => {
         const row = factRow(state, fact);
-        return row === null ? null : passageUnder(state, ctx, row);
+        return row === null || isUnquoted(state, ctx, row);
       }),
     }));
 }

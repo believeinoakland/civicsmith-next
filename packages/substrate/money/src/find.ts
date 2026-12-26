@@ -37,7 +37,7 @@ import {
   readingGrade,
   withdrawnOf,
 } from "./facts.ts";
-import { unprinted, unwritten } from "./kept.ts";
+import { markOf, unprinted, unwritten } from "./kept.ts";
 import { rowNow, validityOf } from "./period.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
@@ -112,8 +112,8 @@ const written = (party: Party): readonly (string | null)[] =>
 const partIn = <T>(value: T | null): T | undefined => value ?? undefined;
 
 /** A fact as a search looks at it: the words it was read from, where they are kept from the call, are neither searched
- *  nor shown, since a word that finds the fact is told to stand there. Its period is read afresh, so one placed since it was recorded is judged by where it
- *  now lies. */
+ *  nor shown, since a word that finds the fact is told to stand there. Its period is read afresh, so one placed since it
+ *  was recorded is judged by where it now lies. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -125,6 +125,8 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
     isKept ? unwritten(json<Party>(held)) : json<Party>(held),
   ) as [Party, Party];
   const figure = isKept ? unprinted(figureOf(row)) : figureOf(row);
+  // Beside the figure as printed its digits need say no more; without it they say whether they are approximate.
+  const mark = isKept ? markOf(figure) : "";
   const buys = isKept || row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
   const { period, fiscal } = json<AccountingPeriod>(row.period);
   const concerned = () => concernsSeen(state, ctx, id);
@@ -187,7 +189,9 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
         record: id as Id<string>,
         type: MONEY_FACT_TYPE,
         shown: findParts({
-          ...("low" in figure ? { amount_low: figure.low, amount_high: figure.high } : { amount: signed(figure) }),
+          ...("low" in figure
+            ? { amount_low: `${mark}${figure.low}`, amount_high: `${mark}${figure.high}` }
+            : { amount: `${mark}${signed(figure)}` }),
           as_printed: figure.asRead,
           currency: text(row.currency),
           kind: text(row.kind),

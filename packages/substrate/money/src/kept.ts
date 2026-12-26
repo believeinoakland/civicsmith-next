@@ -31,17 +31,18 @@ export function areWordsKept(
 }
 
 /** A standing as a call is told it: its words, and where they stand, only where they are not kept from the call. Words
- *  without a passage of their own stand in the table's row that the fact was read from: `table` gives the passage the
- *  table was read from. */
+ *  without a passage of their own stand where the fact was read, as in its table's row: `isSourceKept` says whether that
+ *  is kept. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function standingTold(
   state: MoneyState,
   ctx: CallContext,
   standing: FactStanding,
-  table: () => Pick<CitedPassage, "document" | "extent"> | null,
+  isSourceKept: () => boolean,
 ): FactStanding {
   if (standing.standing === "undetermined" || standing.words === null) return standing;
-  if (!areWordsKept(state, ctx, () => standing.passage ?? table())) return standing;
+  const { passage } = standing;
+  if (!(passage === null ? isSourceKept() : areWordsKept(state, ctx, () => passage))) return standing;
   return { standing: standing.standing, words: null, passage: null, membersOnly: true };
 }
 
@@ -51,9 +52,18 @@ export function unprinted<F extends object>(figure: F): F {
   return held as unknown as F;
 }
 
-/** A figure by its digits, for a call that isn't given the text it was read from. */
-export const digitsOf = (figure: Figure): string =>
-  "low" in figure ? `${figure.low}-${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+/** What stands before the digits of a figure that its source calls approximate, as `found/calc` reads it back; nothing
+ *  before any other's. */
+// canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
+export const markOf = (figure: Figure): "~" | "" =>
+  ("low" in figure ? figure.approximate === true : figure.precision === "approximate") ? "~" : "";
+
+/** A figure by its digits, its currency before them where it is given, for a call that isn't given the text it was read
+ *  from. */
+export function digitsOf(figure: Figure, currency = ""): string {
+  const digits = "low" in figure ? `${figure.low}-${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  return `${markOf(figure)}${currency}${currency === "" ? "" : " "}${digits}`;
+}
 
 /** A side by the entities it names alone. */
 export const unwritten = (party: Party): Party =>

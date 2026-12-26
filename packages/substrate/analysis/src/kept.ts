@@ -1,15 +1,17 @@
 // What of a table, a cited passage or a workbook is kept from a call, being of a text kept inside the team: of a table
 // `substrate/datasets` says it, and of anything else `keptFrom` of `intake/text`, which the composition root gives.
 import { type Extent, readExtent } from "@civicsmith/found-passages";
+import type { Grade } from "@civicsmith/kernel-dimension";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tableWhole } from "@civicsmith/substrate-datasets";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import { factOf } from "@civicsmith/substrate-money";
+import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import type { BindingComparison, Calculation, InputRef, Results, Threshold, Workbook } from "../contract.ts";
-import { calculationRow, inputsHeld } from "./inputs.ts";
+import { calculationRow, factsUnder, type InputGiven, inputsHeld, weakestParties } from "./inputs.ts";
+import { keptRows } from "./settings.ts";
 import { json } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
-import { unprinted } from "./states.ts";
+import { sourceOf, unprinted } from "./states.ts";
 
 /** Whether an input is a table whose rows are kept from the call. One it doesn't see is answered as none by whoever
  *  binds it. */
@@ -26,7 +28,7 @@ export function isRowsKept(
 
 /** Whether nothing is ever kept from a call: a member's own session, a member who is away, and the scheduler's own call,
  *  which answers nobody. */
-const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
+export const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
 
 /** Tells whether the words at a passage are kept from the call. */
@@ -69,6 +71,32 @@ function inputsKept(state: AnalysisState, ctx: CallContext): (ref: InputRef) => 
   return isKept;
 }
 
+/** How surely the parties of a money input are who they are said to be, as a call is told it: as it was when computed
+ *  (`made`), but where anything is kept from the call of what one of the facts counted was read from, as money tells that
+ *  call of each now. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function partiesTold(
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+  input: InputGiven,
+  made: Grade | null,
+): Grade | null {
+  if (made === null) return null;
+  const counted = keptRows(state, calculation, input.name).map((row) => row.fact as MoneyFactId);
+  const facts = (counted.length > 0 ? counted : factsUnder(state, calculation, input)).map((id) => {
+    const fact = factOf(state.money, ctx, id);
+    return fact.ok ? fact.value : null;
+  });
+  const keptIn = state.keptFrom(ctx);
+  const isTouched = facts.some((fact) => {
+    if (fact === null || fact.membersOnly) return true;
+    const document = sourceOf(state, ctx, fact.source);
+    return document !== null && keptIn(document) !== null;
+  });
+  return isTouched ? weakestParties(facts.map((fact) => fact?.grade.parties?.weaker ?? null)) : made;
+}
+
 const isThresholdKept = (
   isPassageKept: (passage: CitedPassage) => boolean,
   threshold: Threshold | null,
@@ -78,7 +106,7 @@ const isThresholdKept = (
 /** A calculation as a call is told it: its result, and nothing else that a table kept from the call holds, neither the
  *  recipe, which names the table's columns and may name what stands in them, nor the steps; nothing read at a passage so
  *  kept but its figure; of neither the rows or periods behind the result; and no digest by which a guess at any of it
- *  could be confirmed. */
+ *  could be confirmed, but a table's id, which is one of the table's bytes and stays. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function calculationTold(state: AnalysisState, ctx: CallContext, held: Calculation): Calculation {
   if (isGivenAll(ctx)) return held;
@@ -117,8 +145,8 @@ export function calculationTold(state: AnalysisState, ctx: CallContext, held: Ca
 }
 
 /** A workbook as a call is told it: without what stands in the cells of a table, or is printed at a passage, kept from the
- *  call, where a binding to it differs; and where any text of the workbook's own document is kept, with no cell named or read of it but those that
- *  members bound. */
+ *  call, where a binding to it differs; and where any text of the workbook's own document is kept, with no cell named or
+ *  read of it but those that members bound. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function workbookTold(state: AnalysisState, ctx: CallContext, held: Workbook, document: string): Workbook {
   const isOwnKept = state.keptFrom(ctx)(document) !== null;

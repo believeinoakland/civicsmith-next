@@ -26,18 +26,19 @@
 //   payment or two, nothing is computed (`FiguresWait`).
 // - What a calculation taken as an input counted was chosen in its own terms, which the result tells beside it.
 //
-// Rule: what is kept inside the team. A table may have been declared from a text kept inside the team, and a figure
-// cited, or a workbook brought in, from one: `substrate/datasets` says it of a table (`TableWhole`), and `keptFrom` of
+// Rule: what is kept inside the team. A table may have been declared from a text kept inside the team, and a figure cited,
+// or a workbook brought in, from one: `substrate/datasets` says it of a table (`TableWhole`), and `keptFrom` of
 // `intake/text`, given at the start, of anything else. To a caller that is no member, signed in or away, nor the
-// scheduler's own call, a calculation that a member keeps tells its result, how many figures it was made from and how
-// settled they are, which are the record's own statement. Of a table so kept it gives nothing else: the recipe is
-// `null` and there are no steps. Of a figure cited from a kept passage, or a threshold's value, it gives no text it was
-// read from (`asRead`) and nothing else that was read there (`says`). Of neither is any figure listed or its period told:
-// `span` is `null`, and each counts as `unplaced`. What a digest covers could be guessed at by it: so the `fingerprint` is
-// `null` of an input of which anything is kept, a money fact's print and what lies beneath a calculation included, and
-// where one is, or the threshold's, so is the `resultKey`. Of a workbook it gives no cells that differ from such a table
-// or figure, nor, where its own text is kept, any that a recompute or lint names. `membersOnly` says so. What isn't kept is not worked out for such a caller either, so a trial, a
-// suggestion and an export over one are refused as `not_a_session`.
+// scheduler's own call, a calculation tells its result, how many figures it was made from and how settled they are. Of a
+// table so kept it tells its id alone: the recipe is `null` and there are no steps. Of a figure cited from a kept
+// passage, or a threshold's value, it gives neither its print (`asRead`) nor what else was read there (`says`). Of
+// neither is a figure listed or its period told: `span` is `null`, and each counts as `unplaced`. The `fingerprint` is
+// `null` of an input of which anything is kept, a money fact's print and what lies beneath a calculation included; and
+// where one is, or the threshold's, so is the `resultKey`. A table's id stays, being its id everywhere, and is a digest
+// of its bytes: whoever holds a table can tell by it that it is this one. The parties' grades are as money tells them to
+// that caller. Of a workbook it gives no cells that differ from such a table or figure, nor, where its own text is kept,
+// any that a recompute or lint names. `membersOnly` says so. A trial, a suggestion and an export over one are refused as
+// `not_a_session`.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type {
@@ -662,7 +663,7 @@ export type InputGradeWhy =
  *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. Beside them and
  *  never combined with them, how surely the parties of its money inputs are who they are said to be: for each input
  *  the weakest of its facts' party grades (a calculation's as an input, its own), and the weakest of those (`parties`),
- *  each as it was when computed and `null` where no fact names a party. A total said to be paid to someone leans on it.
+ *  each as it was when computed (but rule: what is kept inside the team), `null` where no fact names a party.
  *  A table declared from several captures is graded, on each read, by the declaration of it the call sees.
  *  An input left out whole, another state of the same being counted, is not among them. */
 // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
@@ -700,8 +701,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
- *  `membersOnly` says that something is left out since it is kept from the call (rule: what is kept inside the team). */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+ *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -917,7 +917,6 @@ export type ResolutionSuggested = {
 /** Takes inputs as `createCalculation` does, and answers what is suggested for them, writing and choosing nothing: it
  *  holds for a calculation only once its terms carry it as `accepted`. Over a table kept from the call it is refused as
  *  `not_a_session` (rule: what is kept inside the team). */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 export const suggestResolution: Op<
   { readonly inputs: readonly unknown[] },
@@ -991,7 +990,6 @@ export type ExportRefused = "export_refused";
  *  as the formula that recomputes it where a formula states the step, else its stored value; and on a sheet of its own
  *  what the terms chose of the figures, those listed of its result, and those left out with why. One of which something
  *  is kept from the call is refused as `not_a_session` (rule: what is kept inside the team). */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
 export const exportCalculation: Op<
   { readonly calculation: string },
@@ -1357,8 +1355,7 @@ export type SecondCheck = {
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
  *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included.
  *
- *  `membersOnly` says that something is left out since it is kept from the call (rule: what is kept inside the team). */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+ *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined

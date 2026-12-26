@@ -263,7 +263,7 @@ export type World = {
     string,
     { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
       AdoptedBinding,
-      "passage" | "standing" | "dated"
+      "passage" | "standing" | "dated" | "membersOnly"
     >
   >;
   /** Why a captured document is held out of use, by its id; any other is released. */

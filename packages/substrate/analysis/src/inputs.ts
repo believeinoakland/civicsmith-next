@@ -38,6 +38,7 @@ import type {
 import { chosenHeld, saidOfFigure, termsHeld } from "./chosen.ts";
 import { type GivenAs, periodSaid, standingIn, standingOver } from "./figures.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
+import { isGivenAll, partiesTold } from "./kept.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -560,13 +561,15 @@ export const refsHeld = (state: AnalysisState, row: Row): ReadonlyMap<string, In
 
 /** A held calculation's grade facts as the call reads them: as computed, save that a table input is graded by the
  *  declaration of it the call sees, and a calculation input by its own grade read so; so one made from a capture the
- *  call may not see grades nothing for it. */
+ *  call may not see grades nothing for it. The parties' go by no mention that is kept from the call (`partiesTold`). */
 // canon:m3nb22 — A count is a disclosure
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function gradeSeen(state: AnalysisState, ctx: CallContext, row: Row): GradeFacts {
   const id = text(row.id);
   const made = heldOf<GradeFacts>(state, heldAs.grade(id));
   const refs = refsHeld(state, row);
+  const isWhole = isGivenAll(ctx);
   const inputs = made.inputs.map((one) => {
     const ref = refs.get(one.name);
     if (ref !== undefined && "table" in ref) {
@@ -575,11 +578,16 @@ export function gradeSeen(state: AnalysisState, ctx: CallContext, row: Row): Gra
     }
     if (ref !== undefined && "calculation" in ref) {
       const [input] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${ref.calculation}`);
-      return input === undefined ? one : { ...one, grade: gradeSeen(state, ctx, input).grade };
+      if (input === undefined) return one;
+      const its = gradeSeen(state, ctx, input);
+      return { ...one, grade: its.grade, ...(isWhole ? {} : { parties: its.parties }) };
     }
+    if (!isWhole && ref !== undefined && "moneyFacts" in ref)
+      return { ...one, parties: partiesTold(state, ctx, id, { name: one.name, ref }, one.parties) };
     return one;
   });
-  return { ...made, grade: weakest(inputs.map((one) => one.grade)), inputs };
+  const parties = isWhole ? made.parties : weakestParties(inputs.map((one) => one.parties));
+  return { ...made, grade: weakest(inputs.map((one) => one.grade)), parties, inputs };
 }
 
 /** The weakest of the grades given; with none, undetermined. */

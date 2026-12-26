@@ -258,7 +258,10 @@ export type AssertedBy =
  *  signed in or away, nor the scheduler's own call, no reference counts that stands in a text kept inside the team
  *  (`registerKeptReader`), or that a later reading no longer gives in a document with such a text. In a page, a walk, a
  *  search and a re-derivation alike, a connection through an entity stands for that caller, at each end, on the strongest
- *  mention left, by which its grade goes, and is as one not held where an end has none. */
+ *  mention left, by which its grade goes, and is as one not held where an end has none. Every other connection rests on
+ *  no reference that a reader took, and is told whole wherever its places lie: the documents that a member named for an
+ *  identifier that two share (`shared_identifier`), whose value it doesn't give, and that one file lies in another
+ *  (`file_member`), with the place cited for it, are no words of a text. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:zetkjr — Connection
@@ -912,11 +915,15 @@ export const readTheme: Op<
  *  strongest first. `truncated` says of the whole list, alike on every page, whether it is cut: whether the derivation
  *  through the entity, through one that a connection listed runs through, or through one that the document resolves to
  *  was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every
- *  pair is told that too, and never that it has no connection; and a document that names the entity only in a text kept
- *  from the call counts for nothing in it. Admits a member's session, the assistant and the
+ *  pair is told that too, and never that it has no connection. A document that names the entity only in a text kept from
+ *  the call is not counted among those it reaches. It may still have taken a place within the bound, so that the list is
+ *  cut sooner for that caller. That tells nothing of such a text: a list is cut alike for a document hidden from the
+ *  caller, for one not released for use, and for one that no derivation has paired yet, and which it was isn't said.
+ *  Admits a member's session, the assistant and the
  *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
- *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection resting on such a text
- *  is left out (`Connection`), whether or not one is: to say it only where one was would tell whom the text names. */
+ *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection through an entity is
+ *  left out where only such a text names the entity at an end (`Connection`), whether or not one is: to say it only where
+ *  one was would tell whom the text names. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL

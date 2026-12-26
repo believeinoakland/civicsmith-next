@@ -45,6 +45,7 @@ export class TiesState {
   hypothesis: HypothesisTest | null = null;
   texts: TextReader | null = null;
   kept: KeptReader | null = null;
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   /** Set at the first call ties serves, which closes its slots. */
   served = false;
 
@@ -63,6 +64,14 @@ export class TiesState {
   static of(value: unknown): TiesState {
     if (!(value instanceof TiesState)) throw new TypeError("ties: the handle was not made by startTies");
     return value;
+  }
+
+  /** Tells what is kept from a call that isn't given all, made once for each, since the answer holds for that call alone;
+   *  everything while the slot is empty, for nothing says then which texts are kept. */
+  keptFrom(ctx: CallContext): ReturnType<KeptReader> {
+    const kept = this.#kept.get(ctx) ?? this.kept?.(ctx) ?? (() => () => true);
+    this.#kept.set(ctx, kept);
+    return kept;
   }
 
   /** The names `kernel/dimension` gave ties' kinds. */

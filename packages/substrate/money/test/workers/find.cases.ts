@@ -120,8 +120,12 @@ export const Cases = casesObject({
       }
       const quoted = ["as_printed", "payee_as_written", "buys"];
       const [kept] = found(w, {}, assistant);
+      // Whether the kept text names them isn't told: no mention is left to go by.
+      const unnamed = { scale: "connection", letter: null };
+      const ends = { from: unnamed, to: unnamed, weaker: unnamed };
       assert.deepEqual(kept, {
         ...item,
+        grounds: { ...item?.grounds, ends },
         shown: [
           ...(item?.shown ?? []).filter((one) => !quoted.includes(one.part)),
           { part: "members_only", value: true },
@@ -130,7 +134,8 @@ export const Cases = casesObject({
       const told = await looked(w, readFact, { fact: id }, assistant);
       const { asRead, ...figure } = held.figure;
       assert.equal(asRead, "$1,000.00");
-      const without = { figure, payee: { ...held.payee, asWritten: null }, buys: null, membersOnly: true };
+      const grade = { ...held.grade, parties: ends };
+      const without = { figure, payee: { ...held.payee, asWritten: null }, buys: null, grade, membersOnly: true };
       assert.deepEqual(told.fact, { ...held, ...without });
       assert.deepEqual([told.states.states[0]?.figure, told.states.states[0]?.membersOnly], [figure, true]);
       const [{ label } = { label: null }] = await looked(w, factLabelsOf, { ids: [other] }, assistant);
@@ -258,6 +263,15 @@ export const Cases = casesObject({
         [elsewhere, row],
         "by the document its table was read from",
       );
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const members = [hex("c"), hex("d")] as const;
+      w.bindings.set(members.join(":"), { by: "ann", seenBy: "all", passage: whole(other), membersOnly: true });
+      const source = { tableRow: { table: members[0], row: "1", binding: members[1] } };
+      const ofKept = await next(w, doc, { source, method: "table_binding" });
+      const asked = async (fact: string) => (await looked(w, readFact, { fact }, w.ctx.assistant)).fact;
+      const [open, kept] = [await asked(row), await asked(ofKept)];
+      assert.deepEqual([open.membersOnly, open.figure.asRead], [undefined, "$1,000.00"]);
+      assert.deepEqual([kept.membersOnly, kept.figure.asRead], [true, undefined], "the table's own rule holds");
     },
 
   // canon:m6svhy — A money fact follows its source's visibility

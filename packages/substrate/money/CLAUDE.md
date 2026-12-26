@@ -35,7 +35,7 @@ The money dimension. Money facts (`recordFact`, `withdrawFact`, `attestFigure`; 
 
 What an op is given in a shape of its own is typed `…Asked` (`PeriodAsked`, `PartyAsked`, `SourceAsked` …), unchecked: a parser passes it on, and the op judges it. A type and its reader (`src/judge.ts`, `src/period.ts`, `src/shapes.ts`, `src/citations.ts`) take the same shape, and change together.
 
-**What is kept inside the team** (`src/kept.ts`, `5cajqx`): a field that holds a source's words as written is cut in `factUnquoted`, and where a read makes its own answer (`factLabelsOf`, the states of a figure, open proposals, the search, its texts too) there; `isUnquoted` judges a fact by the passage it rests on in the end. What a fact states is never cut.
+**What is kept inside the team** (`src/kept.ts`, `5cajqx`): a field that holds a source's words as written is cut in `factUnquoted`, and where a read makes its own answer (`factLabelsOf`, the states of a figure, open proposals, the search, its texts too) there; `isUnquoted` judges a fact by the passage it rests on in the end, or by `substrate/datasets`' word on its table (`membersOnly` of `AdoptedBinding`), asked once a call for each table. What a fact states is never cut. A side's grade goes by the mentions that aren't kept (`gradeGiven`), whatever read tells it, and digits given as text say by `~` that they are approximate (`digitsOf`).
 
 **The feed** (`src/feed.ts`): every fact enters by `holdFact`, which gives it its position, and a withdrawal writes its own, both on the fact's row, so that they travel in an export. A position is the clock's, or one past the last where that is no less. What was done before there was a feed holds none, and is numbered as it is read.
 

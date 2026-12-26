@@ -348,6 +348,13 @@ export const Cases = casesObject({
       });
       const differs = [{ dimension: "amount", a: "12.00", b: "10.00" }];
       assert.deepEqual(apart, { related: TWO, consistent: false, differs, membersOnly: true });
+      const paidBy = (entity: string) =>
+        fact(w, text, { payer: { stated: true, entity }, payee: { stated: true, asWritten: "Bay Co." } });
+      const city = await entity(w, "institution", "Harbor");
+      const [one, two] = [await paidBy(vendor), await paidBy(city)];
+      const byPayer = await looked(w, reconcile, { a: one, b: two }, w.ctx.assistant);
+      const payers = { dimension: "parties", a: `${vendor} > undetermined`, b: `${city} > undetermined` };
+      assert.deepEqual("differs" in byPayer && byPayer.differs, [payers], "the payers are told, the payee is open");
       const paid = await fact(w, doc);
       assert.deepEqual(
         await looked(w, summable, { facts: [paid, adopted], chosen: null }),

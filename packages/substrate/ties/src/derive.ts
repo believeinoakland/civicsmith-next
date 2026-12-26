@@ -309,7 +309,8 @@ function documentsGiven(
  *  the call sees resolving to it are more than the last derivation's bound keeps, or a pair of those kept is not held.
  *  Judged under each call's own sight, so a derivation made under a narrower or a wider one neither hides a cut from
  *  this call nor tells it of a document it may not see; nor do the documents count that name the entity only in a text
- *  kept from it, or a cut would tell that such texts do. */
+ *  kept from it, or a cut would tell that such texts do. One of these may have taken a place within the bound, as a
+ *  hidden one may, and the pair it kept out is then missed like any other. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"

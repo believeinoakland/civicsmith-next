@@ -35,12 +35,17 @@
 //
 // Rule: what is kept inside the team. The words that a fact was read from are its source's own: its figure as printed
 // (`asRead`), each side as written with the identifier given for it, what was bought, and the words that say how settled
-// it is. Where they stand in a text kept inside the team (`registerKeptReader`), by the fact's passage, or that of the
-// fact or the table beneath it, no read here gives them to a caller that is no member, signed in or away, nor the
+// it is. Where they stand in a text kept inside the team (`registerKeptReader`), by the fact's passage or that of the
+// fact beneath it, or, of a table's row, where the table's words are kept by any place it was declared from
+// (`membersOnly` of `AdoptedBinding`), no read here gives them to a caller that is no member, signed in or away, nor the
 // scheduler's own call, and no search finds a fact by them for one; `membersOnly` says so. What the fact states by them
 // is the record's own, and told to whoever sees it: the amount by its digits, the axes, the period with its fiscal year,
-// the entities named, and where it was read. Which facts may state one payment is told to such a caller without them too:
-// a side held only in words or an identifier kept from it counts as one that its source leaves open.
+// the entities named, and where it was read. Digits given as text in place of a print follow `~` where the source calls
+// the figure approximate; that one is rounded in print is said by its `precision` in a `MoneyFact` alone. Which facts may
+// state one payment is told to such a caller without them too: a side held only in words or an identifier kept from it
+// counts as one that its source leaves open. And so is how surely a side is who it is said to be: where anything of the
+// fact's document, or its words, are kept from the call, its grade is the strongest mention's that isn't kept, and
+// undetermined where there is none, whether or not a kept one names the entity.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
@@ -314,13 +319,17 @@ export type BindingKey = Sha256Hex;
  *  see it; absent, nobody has said, or the source says it row by row. It is read afresh and never copied, so a
  *  correction there holds here at once. `dated` is the date that a member said the table's source was made or given out
  *  on, which counts only where the document states none itself, and orders the states of a figure (`FigureState`);
- *  without `passage` it does nothing, since it is documents that are ordered. */
+ *  without `passage` it does nothing, since it is documents that are ordered. `membersOnly` says that the table's words
+ *  are kept from the call, by any place it was declared from, which need not be the passage (rule: what is kept inside
+ *  the team); a binding with no passage has them kept so too, since nothing tells where they stand. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
   readonly passage?: CitedPassage;
   readonly standing?: FactStanding;
   readonly dated?: AsJson<DateTime>;
+  readonly membersOnly?: true;
   readonly adoptedBy: Actor;
   readonly at: Instant;
 };
@@ -523,7 +532,9 @@ export type FactSource =
 export type ReadingMethod = "typed" | "reader" | "ocr" | "table_binding";
 
 /** A fact's grade in two parts, kept apart: the reading (the capture scale), and the parties (how each side resolved,
- *  with the weaker beside them; `null` where neither side names an entity). */
+ *  with the weaker beside them; `null` where neither side names an entity). A caller from whom something of the fact's
+ *  document is kept is told a side by the mentions that aren't (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
 export type MoneyGrade = { readonly reading: Grade; readonly parties: EndGrades | null };
 
@@ -1040,7 +1051,7 @@ export type SideLabel =
 /** What a short name of a fact is made of, as data: its figure as the source printed it, its currency, its kind, phase
  *  and stage, how settled its source says it is, each side, its period, which says where it is undetermined, and
  *  whether the fact was withdrawn. The words are the interface's. Where what the source printed is kept from the call the
- *  figure is its digits, and `membersOnly` says so. */
+ *  figure is its digits, after `~` where it is approximate, and `membersOnly` says so. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:zmnmcn — Every amount keeps the figure as the source printed it
@@ -1074,7 +1085,7 @@ export const factLabelsOf: Op<
 /** Takes the handle, the call's context and a fact's id from outside, and answers the fact, or refuses. A package that
  *  works something out by the fact that must be the same whoever asks, as a digest, asks for the words it was read from
  *  with `all`: they are then given though they are kept from the call, `membersOnly` still says so, and that package
- *  gives them to no caller. */
+ *  gives them to no caller. Its grade is told as to the call all the same. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const factOf: (
   money: Money,
@@ -1335,7 +1346,8 @@ export const MONEY_LOOK_MAX: 2000 = MONEY_LOOK_MAXImpl;
  *
  *  Only standing facts are answered, each as the call's sight allows, and never a set, a check or a detector's result.
  *  Their texts are the parties and what was bought, as written, the figure as printed and the fiscal label; of a fact read
- *  from a text kept from the call the label alone, and the part `members_only` shows it. The days
+ *  from a text kept from the call the label alone, and the part `members_only` shows it, with `~` before the digits of an
+ *  approximate amount. The days
  *  asked are set against the accounting period, which is undetermined where the fact's is; an amount's date is its
  *  event's, and is not searched here. A fact resting on another, or on a table, is answered as resting on the passage
  *  beneath it, and a search by document finds it. "Find in this" names only the facts read at a passage themselves,
@@ -1548,8 +1560,8 @@ export const fundTypeOf: Op<
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
  *  fact's inclusion in a trail (never an attribution) with the reason proposed for it; the member who takes it up gives
  *  their own. Never a sweep over every budget book. A proposed figure is given as printed. Where that is kept from a
- *  call that lists proposals, it is told its currency and digits, or an empty text where it doesn't read, and `membersOnly`
- *  says so. */
+ *  call that lists proposals, it is told its currency and digits, after `~` where it is approximate, or an empty text
+ *  where it doesn't read, and `membersOnly` says so. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled

@@ -47,7 +47,8 @@ export class AnalysisState {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
-  readonly keptFrom: KeptReader;
+  readonly #keptFrom: KeptReader;
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   readonly sheets: SheetEngine | null;
   readonly #clock: Clock;
   /** Whether analysis has served a call: from then on its slots are closed. */
@@ -74,7 +75,7 @@ export class AnalysisState {
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
-    this.keptFrom = given.keptFrom;
+    this.#keptFrom = given.keptFrom;
     this.sheets = given.sheets;
     this.#clock = given.clock;
   }
@@ -88,6 +89,13 @@ export class AnalysisState {
   serve(): AnalysisState {
     this.served = true;
     return this;
+  }
+
+  /** Tells what is kept from a call, made once for each: the answer holds for that call alone. */
+  keptFrom(ctx: CallContext): ReturnType<KeptReader> {
+    const kept = this.#kept.get(ctx) ?? this.#keptFrom(ctx);
+    this.#kept.set(ctx, kept);
+    return kept;
   }
 
   /** The jurisdiction the active profiles read as, read afresh at each call. */

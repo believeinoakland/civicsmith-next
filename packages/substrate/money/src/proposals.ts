@@ -188,10 +188,10 @@ export async function proposeToMoneyRun(
 function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyProposal): MoneyProposal {
   if (!("fact" in proposal)) return proposal;
   const { fact } = proposal;
-  const standing = standingTold(state, ctx, fact.standing, () => fact.passage);
+  const standing = standingTold(state, ctx, fact.standing, () => areWordsKept(state, ctx, () => fact.passage));
   if (!areWordsKept(state, ctx, () => fact.passage)) return { fact: { ...fact, standing } };
   const read = readFigure(fact.figure);
-  const figure = refused(read) ? "" : [read.currency, digitsOf(read)].join(" ");
+  const figure = refused(read) ? "" : digitsOf(read, read.currency);
   return { fact: { ...fact, figure, standing, membersOnly: true } };
 }
 

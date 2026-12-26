@@ -63,7 +63,7 @@ Export classes: every table is exported. `ANALYSIS_READINGS` (`src/readings.ts`)
 
 **A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a second check's note included, since nothing here can cut it later. Of a proposal set aside `parseSettingAside` of `kernel/work` judges the reason, and the act asks `beginsWithAddress` alone.
 
-**What is kept inside the team** (`src/kept.ts`, `5cajqx`): `calculationTold` and `workbookTold` cut what a call is told by `membersOnly` of `tableWhole`, by money's `membersOnly`, and by `keptFrom` of `intake/text`, which the composition root gives at the start since that package is above. A field added to an input, a result or a workbook that holds a source's words, a period read there, or a digest of either is cut there too; a read that works something out for a call refuses first (`not_a_session`). `calculationForCase` gives all.
+**What is kept inside the team** (`src/kept.ts`, `5cajqx`): `calculationTold` and `workbookTold` cut what a call is told by `membersOnly` of `tableWhole`, by money's `membersOnly`, and by `keptFrom` of `intake/text`, which the composition root gives at the start since that package is above. A field added to an input, a result or a workbook that holds a source's words, a period read there, or a digest of either is cut there too; the parties' grades, held as they were when computed, are told by `partiesTold` as money tells them now wherever anything of a fact's document is kept; a read that works something out for a call refuses first (`not_a_session`). `calculationForCase` gives all.
 
 ## Dependencies
 

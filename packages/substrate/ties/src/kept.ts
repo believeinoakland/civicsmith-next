@@ -12,7 +12,7 @@ import {
   type Resolution,
   type Unresolved,
 } from "@civicsmith/substrate-entities";
-import type { Connection, KeptReader } from "../contract.ts";
+import type { Connection } from "../contract.ts";
 import { uncheckedAt } from "./shapes.ts";
 import type { TiesState } from "./state.ts";
 
@@ -30,8 +30,7 @@ type KeptIn = (document: DocumentId) => ((one: Read) => boolean) | null;
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function referencesKept(state: TiesState, ctx: CallContext): KeptIn {
   if (isGivenAll(ctx)) return () => null;
-  // Until the slot is filled nothing says which texts are kept, so all are.
-  const places: ReturnType<KeptReader> = state.kept?.(ctx) ?? (() => () => true);
+  const places = state.keptFrom(ctx);
   return (document) => {
     const isKept = places(document);
     if (isKept === null) return null;

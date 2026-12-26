@@ -81,7 +81,7 @@ export const periodOfFact = ({ period }: MoneyFact): FigurePeriod | null =>
   period.period ?? (period.fiscal === null ? null : { written: period.fiscal.label });
 
 /** The document a money fact was read from, or `null` where its table names none. */
-function sourceOf(state: AnalysisState, ctx: CallContext, source: FactSource): string | null {
+export function sourceOf(state: AnalysisState, ctx: CallContext, source: FactSource): string | null {
   if ("passage" in source) return source.passage.document;
   if ("tableRow" in source) return documentOf(state, ctx, source.tableRow.table);
   const from = factOf(state.money, ctx, source.fact);
@@ -455,12 +455,15 @@ export function unprinted(figure: AsJson<Figure>): AsJson<Figure> {
   return held as AsJson<Figure>;
 }
 
-/** A figure as its source wrote it, or its digits with its unit. */
-function figureText(figure: Figure): string {
+/** A figure as its source wrote it, or its digits with its unit; of a money fact, which is always held as printed, only
+ *  where the print is kept from the call, and then after `~` where its source calls it approximate. */
+function figureText(figure: Figure, isOfFact: boolean): string {
   if (figure.asRead !== undefined) return figure.asRead;
   const digits =
     "low" in figure ? `${figure.low} to ${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
-  return [digits, figure.currency ?? figure.unit].filter((one) => one !== undefined).join(" ");
+  const isApproximate = "low" in figure ? figure.approximate === true : figure.precision === "approximate";
+  const mark = isOfFact && isApproximate ? "~" : "";
+  return [`${mark}${digits}`, figure.currency ?? figure.unit].filter((one) => one !== undefined).join(" ");
 }
 
 export const periodText = (period: FigurePeriod | null): string | null => {
@@ -480,7 +483,7 @@ export function waitsTold(waits: readonly Wait[]): readonly RefusalFact[] {
     for (const { input, fact, figure, period, standing, source } of figures.slice(0, room)) {
       told.push(inputNamed(input));
       if (fact !== null) told.push({ name: "money_fact", value: fact });
-      if (figure !== null) told.push({ name: "figure", value: figureText(figure) });
+      if (figure !== null) told.push({ name: "figure", value: figureText(figure, fact !== null) });
       told.push(
         { name: "period", value: periodText(period) },
         { name: "standing", code: standing, owner: CODES_OF.calc },

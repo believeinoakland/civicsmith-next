@@ -369,6 +369,11 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await digests(made.id), [null, null, true]);
     assert.deepEqual(await digests(over.id), [null, null, over.inputs[1]?.fingerprint, true]);
+    // How surely the text names its parties is told of what is computed from it no more than of the fact.
+    for (const { id } of [made, over]) {
+      const { grade } = await looked(w, readCalculation, { calculation: id }, w.ctx.assistant);
+      assert.deepEqual([grade.parties?.letter, grade.inputs[0]?.parties?.letter], [null, null]);
+    }
     // It rests on the same words whoever asks, so it hasn't moved for a call that they are kept from.
     assert.equal(value(calculationForCase(w.analysis, w.ctx.assistant, made.id)).calculation.status, made.status);
     w.fakes.kept.clear();
