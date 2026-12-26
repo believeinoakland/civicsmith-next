@@ -15,6 +15,7 @@
 //   which words an act wrote, and whether they are shown   `textsOf`, `written` (`words.ts`)
 //   what stands under a flag                               `flagStands` (`flags.ts`)
 //   whether a reader is told of a stance's question        `Reader.question` (`reader.ts`), by `thingsSeen`
+//   whether a reader is told of a statement applied        `Reader.keeps` (`reader.ts`), by what its leg names
 //   what a version named is now                            `standingOf` (`versions.ts`), asked of `slice/citing`
 //   how the project reads a question                       `readingUnder` (`strength.ts`), over `Reader.chain`
 //   what is to be looked at again, and a cause's name      `lookAgainAt` (`look-again.ts`)

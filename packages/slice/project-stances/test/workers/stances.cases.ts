@@ -17,10 +17,23 @@ import {
   setStance,
   stances,
   standOn,
+  thinkingOf,
   whereEvidenceStands,
   withdrawConclusion,
 } from "../../contract.ts";
-import { CLAIM, concludedOn, concluding, inForce, last, on, PAGE, question, resting, wrote } from "./support.ts";
+import {
+  CLAIM,
+  concludedOn,
+  concluding,
+  inForce,
+  last,
+  on,
+  PAGE,
+  question,
+  resting,
+  restingOnLimited,
+  wrote,
+} from "./support.ts";
 import { aboveOf, stancesOf, world } from "./world.ts";
 
 const reason = "We go on with the lease first.";
@@ -144,7 +157,10 @@ export const Cases = casesObject({
     assert.deepEqual(await ask(mine, "bo"), ["version_not_accepted"]);
     assert.deepEqual(await ask({ ...mine, falsifier: { stated: " " } }), ["falsifier_unaccounted"]);
     assert.deepEqual(await ask({ ...mine, falsifier: {} as never }), ["falsifier_unaccounted"]);
-    assert.deepEqual(await ask({ ...mine, falsifier: { stated: "One\nand two" } }), ["falsifier_malformed"]);
+    assert.deepEqual(await ask({ ...mine, falsifier: { stated: "One\nand two" } }), [
+      "falsifier_malformed",
+      "falsifier",
+    ]);
     const long = { stated: "a".repeat(2001) };
     assert.deepEqual(await ask({ ...mine, falsifier: long }), ["text_malformed", "falsifier", 2001, 2000]);
     // Nothing was accepted by an act that was refused.
@@ -229,6 +245,40 @@ export const Cases = casesObject({
     assert.deepEqual([reading.applied, reading.idle.map((one) => one.leg)], [[], [leg]]);
     assert.equal(await code({ effect: null }), "accepted");
   },
+
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a statement applied to a leg that a colleague may not see is told of nowhere, but that something is withheld":
+    async (state, env) => {
+      const w = world(state, env);
+      const { question: its } = await question(w);
+      const { leg } = await restingOnLimited(w, its);
+      const { stance } = await w.done("ann", drawOn, on(its));
+      await w.done("ann", conclude, concluding(its, stance.act, { version: "second", limited: true }));
+      const statement = await inForce(w);
+      const effect = { did: "excluded" } as const;
+      await w.done("ann", applyInProject, { ...on(its), leg, statement, effect, was: await last(w, its) });
+      const told = async (who: string) => {
+        const { reading, record } = await w.done(who, readStance, { ...on(its), ...PAGE });
+        const did = record.items.map((one) => one.did);
+        return [reading.applied.length, reading.withheld, did, record.withheld, record.sourceWithheld];
+      };
+      assert.deepEqual(await told("ann"), [1, false, ["applied", "concluded", "drawn_on"], false, false]);
+      assert.deepEqual(await told("bo"), [0, true, ["concluded", "drawn_on"], true, false]);
+      // One who guesses its key learns nothing by taking it off.
+      const off = { ...on(its), leg, statement, effect: null, was: await last(w, its) };
+      assert.equal(await w.refused("bo", applyInProject, off), "stance_unchanged");
+      aboveOf(w).opened.set(TIPS, "public");
+      const { items } = thinkingOf(stancesOf(w), TIPS, [], null, 50);
+      assert.deepEqual(items.at(-1), { withheld: "limited_material" });
+      assert.equal(JSON.stringify(items).includes(leg), false);
+      // Idle under another version, it is kept from them all the same.
+      await w.done("ann", conclude, concluding(its, await last(w, its)));
+      const idle = async (who: string) => (await w.done(who, readStance, { ...on(its), ...PAGE })).reading.idle.length;
+      assert.deepEqual([await idle("ann"), await idle("bo")], [1, 0]);
+      await w.done("ann", applyInProject, { ...off, was: await last(w, its) });
+    },
 
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   // canon:m3nb22 — A count is a disclosure

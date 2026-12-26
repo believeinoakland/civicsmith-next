@@ -16,6 +16,7 @@ import { actingIn, eyesOf } from "./gate.ts";
 import { isAllShown, isFlagSettled, lookAgainAt, namesOf, shownStill } from "./look-again.ts";
 import { ask } from "./needs-look.ts";
 import { Reader } from "./reader.ts";
+import { thingsSeen } from "./seen.ts";
 import { listed } from "./shown.ts";
 import { isSamePlace, isSameVersion, refusedFrom, type STANCE, type Stance } from "./stance-table.ts";
 import type { State } from "./state.ts";
@@ -189,7 +190,10 @@ function falsifierGiven(
   const read = readFalsifier(
     "none" in falsifier ? { ...falsifier, acceptedBy: ctx.caller, acceptedAt: state.instant() } : falsifier,
   );
-  if (!read.ok) return refuse(read.code === "falsifier_malformed" ? read.code : "falsifier_unaccounted");
+  if (!read.ok)
+    return read.code === "falsifier_malformed"
+      ? refuse(read.code, { facts: [{ name: "field", code: "falsifier" }] })
+      : refuse("falsifier_unaccounted");
   if ("none" in read.value) return accept({ none: true, acceptedBy: ctx.caller, acceptedAt: read.value.acceptedAt });
   const stated = textOf(read.value.stated, TEXT_MAX.falsifier, "falsifier");
   return stated.ok ? accept({ stated: wording(stated.value, falsifierDrafted) }) : stated;
@@ -366,7 +370,12 @@ export async function applyInProjectRun(
   const { effect } = args;
   if (effect === null) {
     if (applied === undefined) return refuse("stance_unchanged");
-    const body = { did: "applied", statement, leg, effect, fingerprint: null } as const;
+    // One on a leg they may not see is told of by no answer, this refusal among them. One whose thing nobody can be told
+    // of any more is withheld from all alike, so whoever still names it may take it off.
+    if (thingsSeen(state as unknown as C.ProjectStances, ctx, applied.names).includes("withheld"))
+      return refuse("stance_unchanged");
+    const { names } = applied;
+    const body = { did: "applied", statement, leg, names, effect, fingerprint: null } as const;
     const wrote = write(state, ctx, judged.value, body);
     if (!wrote.ok) return wrote;
   } else {
@@ -381,7 +390,8 @@ export async function applyInProjectRun(
     // The same once more under a lens that moved since is another act, by which the project judges anew.
     if (applied?.fingerprint === now.fingerprint && isSameEffect(applied.effect, effect))
       return refuse("stance_unchanged");
-    const body = { did: "applied", statement, leg, effect, fingerprint: now.fingerprint } as const;
+    const names = fits.value;
+    const body = { did: "applied", statement, leg, names, effect, fingerprint: now.fingerprint } as const;
     const wrote = write(state, ctx, judged.value, body);
     if (!wrote.ok) return wrote;
   }

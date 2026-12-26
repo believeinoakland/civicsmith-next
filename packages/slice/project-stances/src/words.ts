@@ -110,11 +110,12 @@ function isVersionGone(state: State, act: ActKept): boolean {
   if (version === null || version.name === null || act.question === null) return false;
   return !versionStanding(state.given.citing, state.given.whole(), act.question, version.name).ok;
 }
-/** How an act stands to a removal: with words to go; with none left, though it had some; or with none ever. */
+/** How an act stands to a removal: with words to go; with none left, though it had some, the name of a version that was
+ *  expunged among them; or with none ever. */
 function wordsLeft(state: State, act: ActKept): "held" | "gone" | null {
   const texts = textsOf(act);
   if (texts.some(({ words }) => words !== null) || isVersionGone(state, act)) return "held";
-  return texts.length > 0 ? "gone" : null;
+  return texts.length > 0 || versionOf(act)?.name === null ? "gone" : null;
 }
 
 /** The acts that words asked for were written by. An act on a question withheld from the caller is none they could have

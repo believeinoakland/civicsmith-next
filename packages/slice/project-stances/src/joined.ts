@@ -38,7 +38,7 @@ type Kept = { readonly n: number; readonly words: C.KeptWords<On> };
 export const stanceWords: typeof C.stanceWords = (joining, ctx, project, after, limit) => {
   const state = Joining.of(joining);
   const eyes = eyesOf(state, ctx, project);
-  if (!eyes.ok) return { words: [], next: null, withheld: false };
+  if (!eyes.ok) return { words: [], next: null, withheld: false, sourceWithheld: false };
   const wordsIn = (acts: readonly ActKept[]): readonly Kept[] =>
     acts.flatMap((act, i) => {
       const as = WORDS_ON[act.did];
@@ -51,15 +51,19 @@ export const stanceWords: typeof C.stanceWords = (joining, ctx, project, after, 
       }));
     });
   let withheld = false;
+  let sourceWithheld = false;
   const kept = [...wordsIn(barKept(state, eyes.value.project)?.acts ?? [])];
   for (const { question, acts } of new Reader(state, eyes.value).stances()) {
     const seenAs = questionSeen(state, eyes.value, question);
     if (seenAs === "seen" || seenAs === "gone") kept.push(...wordsIn(acts));
-    else withheld ||= wordsIn(acts).length > 0;
+    else if (wordsIn(acts).length > 0) {
+      if (seenAs === "source") sourceWithheld = true;
+      else withheld = true;
+    }
   }
   const newestFirst = kept.toSorted((a, b) => b.n - a.n);
   const { items, next } = pageAfter(state, eyes.value.project, newestFirst, "falling", { after, limit });
-  return { words: items.map(({ words }) => words), next, withheld };
+  return { words: items.map(({ words }) => words), next, withheld, sourceWithheld };
 };
 
 // ---- whether anything was written, and since when ----

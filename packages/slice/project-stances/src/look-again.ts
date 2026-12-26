@@ -6,7 +6,7 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { ReevaluationFlag } from "@civicsmith/kernel-record";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { readVersion } from "@civicsmith/slice-citing";
-import type { Question } from "@civicsmith/slice-inquiry";
+import { type Question, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { questionHistory, readQuestion } from "@civicsmith/slice-question-reading";
 import { type Cause, causesOn } from "@civicsmith/slice-reevaluation";
 import type * as C from "../contract.ts";
@@ -33,17 +33,35 @@ const namesIn = (stamp: string | null): ReadonlySet<string> => {
 /** The name of the flag's cause: another once another event comes under it. */
 const flagName = (flag: ReevaluationFlag): string => nameOf("flagged", flag.setAt, flag.later.length);
 
+/** When a question's state last moved, or that of a version of it, by the feed of what changed on questions: for a member
+ *  away, who reaches no op, and whose reading is the same as their session's; `null` where the feed doesn't say, as in a
+ *  copy put back. */
+function lastMoved({ given }: State, question: string, what: "state" | "version", version: string | null) {
+  let at: Instant | null = null;
+  for (let after: Parameters<typeof questionsChangedAfter>[1] = null; ; ) {
+    const { changes, next } = questionsChangedAfter(given.inquiries, after, 200);
+    at = changes.findLast((one) => one.question === question && one.what === what && one.version === version)?.at ?? at;
+    if (changes.length === 0 || next === null) return at;
+    after = next;
+  }
+}
 /** When the team set a question aside; when it was divided; when a member moved a version from accepted. Each owner's own
- *  read says it, and is asked only where it is so; `null` where the call isn't let ask, as for a member away. */
-async function asideSince({ given }: State, ctx: CallContext, question: string): Promise<Instant | null> {
+ *  read says it, and is asked only where it is so; `null` where the call isn't let ask. */
+async function asideSince(state: State, ctx: CallContext, question: string): Promise<Instant | null> {
+  if (ctx.away) return lastMoved(state, question, "state", null);
+  const { given } = state;
   const read = await call(given.ops, ctx, readQuestion, { question });
   return read.ok ? (read.value.aside?.at ?? null) : null;
 }
-async function dividedSince({ given }: State, ctx: CallContext, question: string): Promise<Instant | null> {
+async function dividedSince(state: State, ctx: CallContext, question: string): Promise<Instant | null> {
+  if (ctx.away) return lastMoved(state, question, "state", null);
+  const { given } = state;
   const read = await call(given.ops, ctx, questionHistory, { question, after: null, limit: 50 });
   return read.ok ? (read.value.items.find(({ did }) => did === "divided")?.at ?? null) : null;
 }
-async function movedSince({ given }: State, ctx: CallContext, question: string, version: string) {
+async function movedSince(state: State, ctx: CallContext, question: string, version: string) {
+  if (ctx.away) return lastMoved(state, question, "version", version);
+  const { given } = state;
   const read = await call(given.ops, ctx, readVersion, { question, version });
   return read.ok ? (read.value.moved?.at ?? null) : null;
 }
@@ -87,7 +105,9 @@ async function foundOn(reader: Reader, question: Question, version: VersionNamed
   }
   if (question.state === "deferred" || question.state === "dismissed") {
     const at = await asideSince(state, ctx, id);
-    add("question_set_aside", at, at);
+    // Which move it was names the cause; where that isn't told, nobody knows whether it was looked at.
+    if (at === null) unread.push("question");
+    else add("question_set_aside", at, at);
   }
   if (version === null) return { causes, unread, withheld: false };
 
@@ -100,7 +120,7 @@ async function foundOn(reader: Reader, question: Question, version: VersionNamed
   let withheld = standing.withheld;
   if (standing.state !== "accepted") {
     const at = await movedSince(state, ctx, id, version.name);
-    add("version_not_accepted", at, version.digest, at);
+    if (at !== null) add("version_not_accepted", at, version.digest, at);
     // What moves is watched for under an accepted version, so of this one it can't be told.
     unread.push("version");
   }
@@ -134,6 +154,20 @@ function flagOf({ state, eyes }: Reader, { bundle, question, state: stands }: St
 /** The names of the causes that acts on a stance settled. */
 const settledIn = ({ acts }: Stance): ReadonlySet<string> =>
   new Set(acts.flatMap((act) => (act.did === "concluded" || act.did === "looked_again" ? act.settled : [])));
+
+/** Whether a cause may stand on a stance for some reader, whoever looked at it since, by eyes that see everything. A cause
+ *  that a member settled may stand for another under another name, since each is told what they may see of it; and what
+ *  a member of another team's case is told of a flag on it is told to nobody else (`causesOn`). So neither is taken for
+ *  nothing here. */
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+export async function mayStandForAnybody(reader: Reader, stance: Stance, question: Question): Promise<boolean> {
+  const { causes, unread } = await foundOn(reader, question, stance.stands);
+  if (causes.length > 0 || unread.length > 0 || flagOf(reader, stance).length > 0) return true;
+  if (stance.stands === null) return false;
+  const chain = await reader.chain(question.id, stance.stands.name);
+  const legs = chain.ok ? chain.value.findings.get(question.id)?.legs : undefined;
+  return legs === undefined || legs.some(({ target }) => target.kind === "imported_finding");
+}
 
 export async function lookAgainAt(reader: Reader, stance: Stance, question: Question): Promise<C.LookAgain> {
   const { causes, unread, withheld } = await foundOn(reader, question, stance.stands);

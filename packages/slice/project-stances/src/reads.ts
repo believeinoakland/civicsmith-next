@@ -132,10 +132,13 @@ export async function readStanceRun(
   const { project } = reader.eyes;
   const place = placeRead(state, project, args.after);
   if (!place.ok) return place;
-  // An act with words says of each that it is withheld; one with none is left out whole.
-  const isKept = (act: Stance["acts"][number]): boolean => act.did === "applied" && reader.eyes.tells(act.act);
+  // An act with words says of each that it is withheld; a statement applied has none, and is left out whole.
+  const kept = new Map(
+    stance.acts.filter(({ did }) => did === "applied").map((act) => [act, reader.keeps(act)] as const),
+  );
+  const isKept = (by: "withheld" | "source"): boolean => [...kept.values()].includes(by);
   const entries = stance.acts.flatMap((act) => {
-    const entry = isKept(act) ? null : entryShown(reader, stance, act);
+    const entry = (kept.get(act) ?? null) === null ? entryShown(reader, stance, act) : null;
     return entry === null ? [] : [{ n: act.n, entry }];
   });
   const { items, next } = pageAfter(state, project, entries.toReversed(), "falling", args);
@@ -144,8 +147,8 @@ export async function readStanceRun(
     record: {
       items: items.map(({ entry }) => entry),
       next,
-      withheld: false,
-      sourceWithheld: stance.acts.some(isKept),
+      withheld: isKept("withheld"),
+      sourceWithheld: isKept("source"),
     },
   });
 }

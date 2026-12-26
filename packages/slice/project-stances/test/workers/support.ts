@@ -1,11 +1,11 @@
 // What the cases do again and again: a project that draws on a question with evidence, stands on an account of it and
 // concludes; and a statement of its own lens in force.
 import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet, type StatementRef } from "@civicsmith/slice-bias";
-import { writeVersion } from "@civicsmith/slice-citing";
+import { expungeFromQuestion, moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
-import { type ArgsOf, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, MINE, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -54,6 +54,24 @@ export async function asideForAll(w: World, question: string, isAside: boolean):
   else await w.done("ann", reopenQuestion, { ...given, acknowledged: [] });
   await w.settle();
   await w.pass(SECOND);
+}
+
+/** Has an account of a question expunged where it is held. */
+export async function expungeVersion(w: World, question: string, version = "first"): Promise<void> {
+  const { seen } = await w.done("ann", readQuestion, { question });
+  const ground = { ground: "confidential" } as const;
+  const asked = { question, seen, places: [{ at: "version", version }], ground, reason: "It names her." };
+  await w.done("ann", expungeFromQuestion, asked as never);
+}
+/** Cites on a question of the team's a document limited to one project, in an account `second` that is accepted. */
+export async function restingOnLimited(w: World, question: string) {
+  const { document } = await bring(w, "What Mrs Vole gave us.", { limitedTo: [MINE] });
+  const says = { stated: { capture: null, connection: "D" }, note: "She was there." } as const;
+  const leg = await cited(w, question, { document, place: null }, { ...says, limited: true });
+  await wrote(w, question, "second", CLAIM);
+  const version = "second";
+  await w.done("ann", moveVersion, { question, version, to: "accepted", reason, limited: true });
+  return { document, leg: leg as string };
 }
 
 export const on = (question: string, project = TIPS) => ({ project, question });
