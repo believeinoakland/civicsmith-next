@@ -45,6 +45,15 @@
     },
     {
       "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../publication"
+    },
+    {
+      "path": "../../../../intake/sources"
     }
   ]
 }

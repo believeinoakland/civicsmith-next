@@ -29,12 +29,13 @@ const table = (
 /** Every placing that isn't placed: `state` is `going_on` or `stopped` (`PLACING_MOVES`). `n` is its place in the order
  *  they were signed, which `placed` goes on with. `asked`, `text` and `signature` hold words, and are `null` once it
  *  stopped; `same` is a digest under the package's own secret of what was to be placed, by which a later placing of the
- *  same is known, and `signed_again` is that one. `answers` is, as JSON, what the entry answers of what was owed, one
+ *  same is known, and `signed_again` is that one once it is public. `try_at` is when `docket-placing` takes one up that
+ *  goes on, `null` once it stopped. `answers` is, as JSON, what the entry answers of what was owed, one
  *  object for each row of `answered` it will have. */
 export const UNDER_WAY = table(
   "under_way",
   (t) => [
-    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE, case_id TEXT NOT NULL, project TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, asked TEXT, text TEXT, signature TEXT, answers TEXT NOT NULL, draft TEXT, edited INTEGER, printed TEXT, by_actor TEXT NOT NULL, session TEXT NOT NULL, signed_at TEXT NOT NULL, state TEXT NOT NULL, why TEXT, ended_at TEXT, same TEXT NOT NULL, signed_again TEXT)`,
+    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE, case_id TEXT NOT NULL, project TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, asked TEXT, text TEXT, signature TEXT, answers TEXT NOT NULL, draft TEXT, edited INTEGER, printed TEXT, by_actor TEXT NOT NULL, session TEXT NOT NULL, signed_at TEXT NOT NULL, state TEXT NOT NULL, why TEXT, ended_at TEXT, same TEXT NOT NULL, signed_again TEXT, try_at TEXT)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, state)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
@@ -42,11 +43,12 @@ export const UNDER_WAY = table(
 );
 /** The file each placing carries, or carried, while something is still to be done about it (`FILE_MOVES`): its digest and
  *  size, and the upload as it stood after its last part, `null` before the first and once it is held or given up. A
- *  row outlives the placing it was put for, one that was refused among them. */
+ *  row outlives the placing it was put for, one that was refused among them. `try_at` is when the giving up is tried,
+ *  `null` before that is owed. */
 export const CARRIED = table(
   "carried",
   (t) => [
-    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, upload TEXT, state TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, upload TEXT, state TEXT NOT NULL, try_at TEXT)`,
     sql`CREATE INDEX ${t}_by_file ON ${t} (sha256)`,
   ],
   { key: ["placing"], exportClass: "never" },

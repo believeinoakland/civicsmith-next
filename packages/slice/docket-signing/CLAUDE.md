@@ -28,10 +28,13 @@ Rules a change must keep:
 - `src/tables.ts`: the storage of every part. A placing stands in `under_way`, which never leaves the team, until the public docket has its entry, and then in `placed` alone.
 - `src/declare.ts`: the declaration, and each op with its parser; `ASKED` has the fields of everything an owner may sign.
 - `src/prepare.ts`: an entry prepared, in three steps that the acts placing one go through too. `gather` waits for what must be waited for; `compose` waits for nothing, asks everything afresh and gives the text for a day; `tell` says what the owner is told. `HELD_TO` says of each thing signed whether it waits for another placing, whether a counsel matter may have it, and whether it is final. `gather_again` never leaves the package: what was weighed changed.
+- `src/placing.ts`: a signed entry placed. `judgedAndKept` judges it and keeps the placing; `goOn` puts its file, judges it again and gives it to the public docket; `follow` makes the second commit; `takeUp` does the same for one that a call left, by `docket-placing` or by the next act. `State.underHand` keeps two runs off one placing. `placeSigned` is every act's way in, `placeAtOnce` that of one that never waits; `also` is what such an act judges of its own in the turn that keeps the placing.
+- `src/carrying.ts`: the file a placing carries: read, put part by part from the upload kept, and given up. One run puts `PARTS_A_RUN` parts.
+- `src/placings.ts`: what members see of who signed what.
 - `src/originals.ts`: whether an entry's address may show the original of a copy that leaves something out.
 - `src/owed.ts`: what a disclosure is to answer, asked of what is owed.
 - `src/later.ts` stands for every item that isn't written yet, and throws when one is called; the file goes with the last.
-- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings` holds what needs the docket's own code.
+- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings` and `placing-filings` hold what needs the docket's own code. `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act.
 
 ## Dependencies
 

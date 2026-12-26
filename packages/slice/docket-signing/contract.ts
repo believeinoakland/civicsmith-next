@@ -139,7 +139,10 @@ import type { TimelineSource } from "@civicsmith/substrate-time";
 import {
   DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl,
   PLACING_ID as PLACING_IDImpl,
+  placeEntry as placeEntryImpl,
+  placings as placingsImpl,
   prepareEntry as prepareEntryImpl,
+  withdrawEditions as withdrawEditionsImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { DOCKET_SIGNING_READINGS as DOCKET_SIGNING_READINGSImpl } from "./src/readings.ts";
@@ -701,7 +704,7 @@ export const placeEntry: Op<
   Placed,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"
-> = later("placeEntry");
+> = placeEntryImpl;
 
 /** Takes a withdrawal an owner signed, and places it: each edition it names is stamped, stays readable, and is never
  *  stood behind again. An edition published later is not withdrawn by it. What rests on a withdrawn edition is raised
@@ -717,7 +720,7 @@ export const withdrawEditions: Op<
   PlacedAtOnce,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"
-> = later("withdrawEditions");
+> = withdrawEditionsImpl;
 
 /** A placing as members see it: the case and entry; what kind of thing was signed; who signed it and when; the session
  *  it was delivered by being the signer's own always; and how it stands: going on; placed; or stopped, with why, when
@@ -759,7 +762,7 @@ export const placings: Op<
   DocketPageOf<PlacingShown>,
   ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
   "look"
-> = later("placings");
+> = placingsImpl;
 
 // ---- deleting for cause ----
 

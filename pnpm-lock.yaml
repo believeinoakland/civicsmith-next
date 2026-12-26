@@ -5354,6 +5354,9 @@ importers:
       '@civicsmith/intake-gathering':
         specifier: workspace:*
         version: link:../../intake/gathering
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../../intake/sources
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

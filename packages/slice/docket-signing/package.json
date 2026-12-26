@@ -39,6 +39,7 @@
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-docket": "workspace:*",
     "@civicsmith/world-published": "workspace:*",

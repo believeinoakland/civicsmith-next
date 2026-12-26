@@ -25,6 +25,7 @@ import {
 import { personsNamedIn } from "@civicsmith/slice-inquiry";
 import {
   type CapturedAsSent,
+  type CaseUnknown,
   DOCKET_ENTRY_MAX,
   DOCKET_FORMAT,
   type DocketEntry,
@@ -35,11 +36,13 @@ import {
   type EntryDay,
   type EntryFrom,
   type EntryRef,
+  type EntryRefusal,
   foreseeEntry,
   nextDocketEntry,
   type PublishedEntry,
   type PublishedPosition,
   type RefusalDetail,
+  type TeamDiffers,
   WITHDRAWN_RESPONSE,
   writeDocketEntry,
 } from "@civicsmith/slice-public-docket";
@@ -52,8 +55,9 @@ import { isSession, owns, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, fact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
-type Refusal = Told<C.PrepareRefused | NotAnOwner>;
-type Result<T> = { readonly ok: true; readonly value: T } | Refusal;
+/** Why an entry isn't prepared, or, of one signed already, isn't placed. */
+export type Refusal = Told<C.PlaceRefused | NotAnOwner>;
+export type Result<T> = { readonly ok: true; readonly value: T } | Refusal;
 type Published = Extract<MayPublish, { readonly may: true }>;
 /** What an entry says, with the edition it concerns. */
 type Said = DocketEntry extends infer One ? (One extends DocketEntry ? Pick<One, "edition" | "body"> : never) : never;
@@ -66,7 +70,7 @@ type OfOneEdition = Exclude<EntryBody, { kind: "withdrawal" | "document_deletion
  *    (rule: what never waits);
  *  - `isMore`: it shows more in public than there was, so that a counsel matter has none;
  *  - `final`: nothing takes it back. */
-const HELD_TO: Readonly<
+export const HELD_TO: Readonly<
   Record<C.EntryAsked["place"], { readonly waits: boolean; readonly isMore: boolean; readonly final: boolean }>
 > = {
   filing: { waits: true, isMore: true, final: false },
@@ -102,8 +106,12 @@ function subjectOf(state: State, ctx: CallContext, asked: C.EntryAsked): Result<
   const { project } = must(publishedEdition(state.given.publication, edition), "an edition listed");
   return accept({ case: id.value, project, filing: null });
 }
-const isOwners = (state: State, signer: Actor, { project }: Subject): Result<true> =>
-  owns(state, signer, project) ? accept(true) : refuse("not_an_owner", { items: [project] });
+/** Whose case an act is on, where the signer is an owner of its project, or why they may not act on it. */
+export function ownCase(state: State, ctx: CallContext, signer: Actor, asked: C.EntryAsked): Result<Subject> {
+  const subject = subjectOf(state, ctx, asked);
+  if (!subject.ok || owns(state, signer, subject.value.project)) return subject;
+  return refuse("not_an_owner", { items: [subject.value.project] });
+}
 
 // ---- what has to be waited for ----
 
@@ -132,19 +140,19 @@ function toPublish(asked: C.EntryAsked): ToPublish | null {
   }
 }
 /** Gathers what an entry needs that may be waited for, for the call of whoever is to sign it. What the call may not see,
- *  and whose case it is, is judged before anything is waited for. */
+ *  and whose case it is, is judged before anything is waited for. Of one signed already nothing is asked again of what
+ *  it answers, which was kept as it was signed. */
 export async function gather(
   state: State,
   ctx: CallContext,
   signer: Actor,
   asked: C.EntryAsked,
+  signed = false,
 ): Promise<Result<Gathered>> {
-  const subject = subjectOf(state, ctx, asked);
+  const subject = ownCase(state, ctx, signer, asked);
   if (!subject.ok) return subject;
-  const owned = isOwners(state, signer, subject.value);
-  if (!owned.ok) return owned;
   let answers: Answered | null = null;
-  if (asked.place === "disclosure" && asked.answers !== null) {
+  if (!signed && asked.place === "disclosure" && asked.answers !== null) {
     const edition = { case: subject.value.case, edition: asked.edition };
     answers = await answersOwed(state, ctx, edition, asked.answers);
     if (answers === null) return refuseWith("nothing_owed", [fact("edition", asked.edition)]);
@@ -172,12 +180,13 @@ export type Composed = {
   readonly brings: Id<string> | null;
   readonly carries: Published["file"];
   readonly printed: HomeDetailsPrinted | null;
-  readonly withdrawn: EntryDay | null;
   readonly answers: Answered | null;
   readonly told: Pick<C.EntryTold, "stamps" | "otherForms" | "final" | "otherLimited" | "senderUntold">;
 };
 /** What was weighed is no more as it was: it is gathered again. */
 export type GatherAgain = { readonly ok: false; readonly code: "gather_again" };
+export const isToGatherAgain = (one: { readonly ok: boolean; readonly code?: string }): one is GatherAgain =>
+  !one.ok && one.code === "gather_again";
 
 /** An entry a refusal names, with its case where that is another's than the act's. */
 const entryFacts = (named: EntryRef, of: Id<"CASE">): readonly RefusalFact[] => [
@@ -243,10 +252,13 @@ function* entriesOf(state: State, of: Id<"CASE">): Generator<PublishedEntry> {
   } while (after !== null);
 }
 
-/** Whether a filing may be placed as it stands: it is for an owner to place, or its last entry was taken back. */
+/** Whether a filing may be placed as it stands: it is for an owner to place, or its last entry was taken back, or it is
+ *  the placing given that goes on. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-const isToPlace = ({ stands }: FilingNow): boolean =>
-  stands.is === "to_place" || ("takenBackBy" in stands && stands.takenBackBy !== null);
+const isToPlace = ({ stands }: FilingNow, own: C.PlacingId | null): boolean =>
+  stands.is === "to_place" ||
+  (stands.is === "placing" && stands.placing === own) ||
+  ("takenBackBy" in stands && stands.takenBackBy !== null);
 
 /** What a filing's entry says, whole, by its kind. The public shelf is its kind's. */
 // canon:cn9keg — The docket has three shelves
@@ -290,10 +302,11 @@ function ofFiling(
   state: State,
   ctx: CallContext,
   brings: Weighed | null,
+  own: C.PlacingId | null,
 ): Result<{ readonly said: Said; readonly shown: Published }> | GatherAgain {
   const { edition, states } = filing;
   const items = [filing.filing];
-  if (!isToPlace(filing)) return refuse("filing_settled", { items });
+  if (!isToPlace(filing, own)) return refuse("filing_settled", { items });
   let reason = "";
   if (asked.place === "receipt") {
     // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
@@ -450,36 +463,52 @@ function namedIn({ edition, body }: DocketEntry): readonly RefusalFact[] {
 /** The fields of an entry whose words an owner gives: a form that one of them breaks is the text's fault. */
 const OWNERS_WORDS = /(?:^|\.)(says|reason|holder)$/;
 
-/** Composes what was gathered into the entry it would be on a day, `null` for the one it would bear now, or refuses.
- *  It waits for nothing, and asks again everything that may have changed since. */
+/** What a refusal of the published record to take an entry says of it. */
+export function entryRefused(
+  refused: RefusalDetail & { readonly code: EntryRefusal | TeamDiffers | CaseUnknown },
+  entry: DocketEntry,
+  document: Id<string> | null,
+): Refusal {
+  const { code } = refused;
+  if (code === "signer_not_owner") return refuse("not_an_owner");
+  const told = factsOf(refused, entry.case);
+  return refuseWith(code, told.length === 0 ? namedIn(entry) : told, document === null ? [] : [document]);
+}
+
+/** An entry signed already: the day it bears, and its placing, `null` until that is kept. */
+export type AsSigned = { readonly day: EntryDay; readonly own: C.PlacingId | null };
+
+/** Composes what was gathered into the entry it would be now, or, of one signed, on the day it bears, or refuses. It
+ *  waits for nothing, and asks again everything that may have changed since. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export function compose(
   state: State,
   ctx: CallContext,
   signer: Actor,
   { asked, brings, answers }: Gathered,
-  day: EntryDay | null,
+  signed: AsSigned | null,
 ): Result<Composed> | GatherAgain {
-  const subject = subjectOf(state, ctx, asked);
+  const subject = ownCase(state, ctx, signer, asked);
   if (!subject.ok) return subject;
   const { case: of, project, filing } = subject.value;
-  const owned = isOwners(state, signer, subject.value);
-  if (!owned.ok) return owned;
   const { waits, isMore, final } = HELD_TO[asked.place];
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
   if (isMore && state.given.counselMatter(project)) return refuse("counsel_matter", { items: [project] });
-  if (waits) {
-    const [going] = state.rows(sql`SELECT entry FROM ${UNDER_WAY} WHERE case_id = ${of} AND state = 'going_on'`);
-    if (going !== undefined) return refuseWith("placing_goes_on", [fact("entry", Number(going.entry))]);
-  }
   const team = state.given.team();
   if (team === null) return refuse("team_differs");
   const next = nextDocketEntry(state.given.publicDocket, of);
   if (!next.ok) return refuse(next.code);
+  if (waits) {
+    // One whose number the docket has an entry for is public already, or never will be.
+    const [going] = state.rows(
+      sql`SELECT entry FROM ${UNDER_WAY} WHERE case_id = ${of} AND state = 'going_on' AND entry >= ${next.value.entry} AND placing <> ${signed?.own ?? ""}`,
+    );
+    if (going !== undefined) return refuseWith("placing_goes_on", [fact("entry", Number(going.entry))]);
+  }
 
   const made =
     "filing" in asked
-      ? ofFiling(asked, filing ?? must(refuse("filing_unknown"), "a filing"), state, ctx, brings)
+      ? ofFiling(asked, filing ?? must(refuse("filing_unknown"), "a filing"), state, ctx, brings, signed?.own ?? null)
       : ofTheOwners(asked, of, state, ctx, brings);
   if (!made.ok) return made;
   const { said, shown } = made.value;
@@ -487,7 +516,9 @@ export function compose(
   const today = state.given.today();
   const last = lastDay(state, of, number);
   // The last entry's day may be later than today, once the team's zone has changed.
-  const date = day ?? (last > today ? last : today);
+  const latest = last > today ? last : today;
+  const date = signed?.day ?? latest;
+  if (date < last || date > latest) return refuseWith("entry_differs", [fact("entry", number)]);
   // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
   const entry = { format: DOCKET_FORMAT, team, case: of, entry: number, previous, date, ...said } as DocketEntry;
   const text = writeDocketEntry(entry);
@@ -504,8 +535,7 @@ export function compose(
       if (field === undefined) throw new TypeError(`docket-signing: an entry was made that is none (${at})`);
       return refuseWith("text_malformed", [fact("field", field)]);
     }
-    const told = factsOf(foreseen, of);
-    return refuseWith(code, told.length === 0 ? namedIn(entry) : told, document === null ? [] : [document]);
+    return entryRefused({ ...foreseen, code }, entry, document);
   }
   const states = filing?.states ?? null;
   const own = asked.place === "disclosure" ? asked.document : states;
@@ -519,7 +549,6 @@ export function compose(
     brings: document,
     carries: shown?.file ?? null,
     printed: own !== null && "printed" in own ? own.printed : null,
-    withdrawn: shown?.withdrawn ?? null,
     answers,
     told: {
       stamps: foreseen.value.stamps,
@@ -616,14 +645,14 @@ export async function prepareRun(
   if (!isSession(ctx)) return refuse("not_a_session");
   for (let i = 0; i < TRIES; i += 1) {
     const gathered = await gather(state, ctx, ctx.caller, asked);
-    if (!gathered.ok) return gathered;
+    if (!gathered.ok) return gathered as Told<C.PrepareRefused | NotAnOwner>;
     const composed = compose(state, ctx, ctx.caller, gathered.value, null);
     if (composed.ok) {
       const { text, sha256: digest } = composed.value;
       const statement = statementOf(composed.value);
       return accept({ text, sha256: digest, statement, told: await tell(state, ctx, composed.value) });
     }
-    if (composed.code !== "gather_again") return composed as Refusal;
+    if (!isToGatherAgain(composed)) return composed as Told<C.PrepareRefused | NotAnOwner>;
   }
   throw new TypeError("docket-signing: what an entry brings changed each time it was weighed");
 }

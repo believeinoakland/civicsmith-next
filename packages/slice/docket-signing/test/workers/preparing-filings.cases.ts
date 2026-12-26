@@ -1,35 +1,24 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { fileToDocket, type HomeDetailsPrinted } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";
 import { prepareEntry } from "../../contract.ts";
-import { bodyOf, filesOf, placedAlone, placedBeside, prepared, redacted, unprepared, zipOf } from "./support.ts";
-import { type World, world } from "./world.ts";
+import {
+  bodyOf,
+  filesOf,
+  LETTER,
+  letterFiled,
+  placedAlone,
+  placedBeside,
+  prepared,
+  redacted,
+  unprepared,
+  zipOf,
+} from "./support.ts";
+import { world } from "./world.ts";
 
-const LETTER = "We answer the case in full.\n";
-/** A letter the person the case names sent, filed to be public. */
-async function letterFiled(w: World, of: Id<"CASE">, over: { readonly namesPrivatePerson?: boolean } = {}) {
-  const document = await w.read(LETTER);
-  const states = {
-    kind: "response",
-    case: of,
-    edition: 1,
-    reason: "They wrote to us.",
-    inPlaceOf: null,
-    homeDetails: "none",
-    from: { who: "subject", name: "Dana Whitfield" },
-    received: w.today(),
-    origin: "a letter by post",
-    contests: true,
-    namesPrivatePerson: false,
-    where: { on: "public" },
-    ...over,
-  } as const;
-  const { filing } = await w.done("ann", fileToDocket, { states, rests: { document, came: null } });
-  return { filing, document };
-}
 const disclosing = (
   of: Id<"CASE">,
   document: Id<string>,

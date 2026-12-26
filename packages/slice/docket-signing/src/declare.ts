@@ -1,6 +1,6 @@
 // What the package declares: itself, and its ops with the parsers their arguments enter by.
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { declareOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
+import { type AuthoredNature, declareOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import { parseDraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
@@ -9,6 +9,8 @@ import { anyOf, type Check, exactly, must, ordinal, orNull, parser, shaped, text
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-docket-signing");
+/** Whose codes say why a key isn't accepted. */
+export const CREDENTIALS = nameOf("kernel-credentials");
 /** What every write names as its producer. */
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 export const PLACING_ID: IdKind<"DPLC"> = must(
@@ -96,9 +98,45 @@ const look = <A, T extends JsonValue, K extends string>(name: string, parse: Par
     `the op ${name}`,
   );
 
+/** What an owner signs, for their own session: it changes the public docket, so it asks for their password. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+const attested = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  neverUndone: boolean,
+): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, "one", T, K, AuthoredNature>({
+      ...base,
+      name,
+      classes: ["interface"],
+      nature: "authored",
+      weight: { rung: "attested", neverUndone, effectOutside: true },
+      asksPassword: true,
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
+/** The check of what an owner signed of the kinds given. */
+export const signedOf = (...places: readonly C.EntryAsked["place"][]): Readonly<Record<string, Check>> => ({
+  asked: askedOf(...places),
+  text,
+  signature: text,
+});
+const LISTED = EVERY_PLACE.filter((place) => place !== "withdrawal" && place !== "deletion");
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   prepareEntry: parser<C.EntryAsked>(askedOf(...EVERY_PLACE)),
+  placeEntry: parser<C.Signed<C.ListingAsked>>(shaped(signedOf(...LISTED))),
+  withdrawEditions: parser<C.Signed<C.WithdrawalAsked>>(shaped(signedOf("withdrawal"))),
+  placings: parser<{ readonly case: string; readonly after: string | null; readonly limit: number }>(
+    shaped({ case: text, after: orNull(text), limit: (value) => Number.isFinite(value) }),
+  ),
 };
 
 export const prepareEntry: typeof C.prepareEntry = look("prepare_entry", PARSE.prepareEntry);
+export const placeEntry: typeof C.placeEntry = attested("place_entry", PARSE.placeEntry, false);
+export const withdrawEditions: typeof C.withdrawEditions = attested("withdraw_editions", PARSE.withdrawEditions, true);
+export const placings: typeof C.placings = look("placings", PARSE.placings);

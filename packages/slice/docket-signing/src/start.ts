@@ -1,8 +1,12 @@
 // Starting: every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerPlacings } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import * as D from "./declare.ts";
+import { placeAtOnce, placeSigned, placingConsumer, stopsPlacing } from "./placing.ts";
+import { placingsRun } from "./placings.ts";
 import { prepareRun } from "./prepare.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -13,7 +17,10 @@ export const startDocketSigning: typeof C.startDocketSigning = (start) => {
   const state = new State(start);
   const held: object = state;
   /** What is registered with other packages, each by the package's name. */
-  const registrations: readonly (readonly [string, () => Registered])[] = [];
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["slice-docket", () => registerPlacings(start.docket, stopsPlacing(state))],
+    ["kernel-scheduler", () => registerConsumer(start.scheduler, placingConsumer(state))],
+  ];
   for (const [name, register] of registrations) {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
@@ -34,7 +41,12 @@ export const startDocketSigning: typeof C.startDocketSigning = (start) => {
       null,
       null,
     );
-  const provided = [provide(D.prepareEntry, D.PARSE.prepareEntry, prepareRun)];
+  const provided = [
+    provide(D.prepareEntry, D.PARSE.prepareEntry, prepareRun),
+    provide(D.placeEntry, D.PARSE.placeEntry, placeSigned),
+    provide(D.withdrawEditions, D.PARSE.withdrawEditions, placeAtOnce),
+    provide(D.placings, D.PARSE.placings, placingsRun),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.DocketSigning);
 };

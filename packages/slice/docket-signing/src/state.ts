@@ -1,5 +1,5 @@
-// The state, which the handle is: what the composition root gave. It holds nothing read from storage, so nothing
-// outlives a request. Here too stands what goes through states in this package, each as data once.
+// The state, which the handle is: what the composition root gave, and which placings are under hand. It holds nothing
+// read from storage, so nothing outlives a request. Here too stands what goes through states in this package, each as data once.
 //
 // How a placing stands, and the file it carried, are the contract's tables (rules: how a placing stands, the file a
 // placing carried); `PLACING_MOVES` and `FILE_MOVES` are these. Of `going_on` two are told apart, for a transaction can't
@@ -34,6 +34,7 @@
 // | how a cited passage stands in a newer copy | nowhere: it is worked out at each reading |
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   parseActor,
@@ -107,6 +108,10 @@ const ITSELF = must(parseActor("docket-signing"), "the package's own name as an 
 
 export class State {
   readonly given: C.DocketSigningStart;
+  /** The placings that a call, or `docket-placing`, is at work on now, each with that work, so that no two put one file or
+   *  place one entry at once. It is of this instance alone: once that is stopped so is the work, and nothing here says
+   *  otherwise. */
+  readonly underHand = new Map<C.PlacingId, Promise<unknown>>();
   constructor(given: C.DocketSigningStart) {
     this.given = given;
   }
@@ -150,6 +155,9 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
+
+/** Has the alarm set for what this package's consumers want now. */
+export const armed = async (state: State): Promise<void> => void (await arm(state.given.scheduler));
 
 // ---- who may do what ----
 
