@@ -27,7 +27,7 @@ import { type Carried, evidenceOf } from "./outcomes.ts";
 import { isPiece } from "./said.ts";
 import type { State } from "./state.ts";
 import { zoneOf } from "./successes.ts";
-import { writtenIn } from "./words.ts";
+import { wordsGone, writtenIn } from "./words.ts";
 
 type All = NonNullable<ReturnType<DeterminationsForCases["restsOn"]>[number]>;
 export type RestedOn = All[number];
@@ -257,7 +257,9 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   if (writtenIn(state, one.carried)("says")?.gone === "expunged") return null;
   const { determinations, whole } = state.given;
   const { kind, id, statement } = one.of;
-  if (kind === "success") return shownBy(evidenceOf(state, id));
+  // A sentence may repeat what the success itself said, which the outcome's own words leave standing.
+  if (kind === "success")
+    return together([wordsGone(state, id) ? [{ removed: true }] : [], shownBy(evidenceOf(state, id))]);
   if (kind === "addressed") {
     const part = consequenceOf(determinations, whole(), id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === statement) : undefined;

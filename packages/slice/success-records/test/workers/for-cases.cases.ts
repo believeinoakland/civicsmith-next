@@ -329,7 +329,7 @@ export const Cases = casesObject({
     assert.deepEqual(rests({ determination: its.id as Id<string> }), [now]);
 
     const shown = await piece(w, "The minutes: the lease was put to a vote.");
-    const { success } = await recorded(w, stating({ determination: its.id }, [shown.given]));
+    const { success, says: told } = await recorded(w, stating({ determination: its.id }, [shown.given]));
     const part = await harm(w, its);
     await putRight(w, its, part);
     const cure = await cured(w, its, await its.kept());
@@ -340,8 +340,12 @@ export const Cases = casesObject({
     assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried), [null, null, null]);
     // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
     const ground = { ground: "unlawful_to_hold" } as const;
+    const reason = "It named a witness.";
+    await w.done("ann", expungeFromSuccessRecords, { acts: [told.act], ground, reason });
+    const removed = [shown.document as string, JSON.stringify({ removed: true })].sort();
+    assert.deepEqual(rests(...carried), [removed, now, now], "a sentence may repeat the success's own words");
     const acts = carried.slice(0, 1).map((one) => one.carried);
-    await w.done("ann", expungeFromSuccessRecords, { acts, ground, reason: "It named a witness." });
+    await w.done("ann", expungeFromSuccessRecords, { acts, ground, reason });
     assert.deepEqual(rests(...carried), [null, now, now]);
 
     // canon:fef1ad — The outside reviewer
