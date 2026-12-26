@@ -33,6 +33,7 @@ import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
+import type * as CasePreparation from "@civicsmith/slice-case-preparation";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
@@ -126,6 +127,7 @@ type OfOps =
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
   | RefusedBy<typeof CaseEvidence>
+  | RefusedBy<typeof CasePreparation>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
@@ -1300,6 +1302,30 @@ export const REFUSALS = {
   ],
   credit_not_yours: ["Only the author chooses how they are credited.", "Ask the author."],
   day_malformed: ["That is not a day in the calendar, or it lies on the wrong side of today.", "Check the date."],
+  case_not_ready: [
+    "This case can't be prepared yet: a check fails, or something it needs is missing.",
+    "Run the checks to see what stands against it.",
+  ],
+  case_too_large: [
+    "This case holds more than one case can.",
+    "Leave out findings it can do without, or publish them as a case of their own.",
+  ],
+  check_moved: [
+    "Something this case rests on has changed since you read its check, or it was prepared meanwhile.",
+    "Run the checks again, read them, then prepare it.",
+  ],
+  preparation_unknown: [
+    "There is no such prepared case in a project you have joined.",
+    "Go back to the project's prepared cases.",
+  ],
+  prepared_by_another: [
+    "Another owner prepared this case, and its text names them as its publisher.",
+    "Ask them, or prepare it again under your own name.",
+  ],
+  ties_unattested: [
+    "You haven't said that you have no undeclared tie to anyone this case concerns.",
+    "Declare any tie you have, then say so.",
+  ],
   draft_aside: ["This draft has been set aside.", "Take it up again first."],
   draft_not_aside: ["This draft is not set aside.", "There is nothing more to do."],
   draft_published: [
@@ -3317,6 +3343,17 @@ export const OWNERS_REFUSALS = {
   "case-evidence": {
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "case-preparation": {
+    not_held: [
+      "This case has its check no more: it was ended or voided, or it is published.",
+      "Prepare it again if you need it.",
+    ],
+    nothing_there: [
+      "There is no such reason that you can see, or it is already gone.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   citing: {
     opens_to_team: [
       "Not everybody who sees this question sees this suggestion, and taking it up here would show it to them for good.",
@@ -3597,6 +3634,7 @@ export const OWNERS_REFUSALS = {
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
   "case-evidence": OwnRefusals<typeof CaseEvidence>;
+  "case-preparation": OwnRefusals<typeof CasePreparation>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;

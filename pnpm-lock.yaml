@@ -187,12 +187,18 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
+      '@civicsmith/slice-case-checks':
+        specifier: workspace:*
+        version: link:../../slice/case-checks
       '@civicsmith/slice-case-drafts':
         specifier: workspace:*
         version: link:../../slice/case-drafts
       '@civicsmith/slice-case-evidence':
         specifier: workspace:*
         version: link:../../slice/case-evidence
+      '@civicsmith/slice-case-preparation':
+        specifier: workspace:*
+        version: link:../../slice/case-preparation
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -819,6 +825,9 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../../slice/case-judging
+      '@civicsmith/slice-case-preparation':
+        specifier: workspace:*
+        version: link:../../slice/case-preparation
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -1069,9 +1078,6 @@ importers:
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../../slice/case-checks
-      '@civicsmith/slice-case-preparation':
-        specifier: workspace:*
-        version: link:../../slice/case-preparation
       '@civicsmith/slice-case-signing':
         specifier: workspace:*
         version: link:../../slice/case-signing

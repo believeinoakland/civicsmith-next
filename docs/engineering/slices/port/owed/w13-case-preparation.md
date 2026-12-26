@@ -1,6 +1,6 @@
 # `w13-case-preparation`: `slice/case-preparation` with its code
 
-Being written in two parts. This page holds what its writers met, needed and decided.
+The package's code whole, with `slice/network`, its words and its start in `app/plane`. This page holds what its writers met, needed and decided.
 
 ## Owed by others
 
@@ -10,11 +10,14 @@ Being written in two parts. This page holds what its writers met, needed and dec
 
 ## Met
 
-- `slice/case-preparation`: `n6h98r47s` (a case whose ground moved in a way nobody worked out reads `undetermined`, by `stateOf` and `settlePrepared`) and `n1ns85q53` (`registerPreparationHolds`, `clearText`). `nfthv3npe`: `4v8k5m` as it reads now is what `whatMoved` tells.
+- `slice/case-preparation`: `n6h98r47s` (a case whose ground moved in a way nobody worked out reads `undetermined`, by `stateOf` and `settlePrepared`) and `n1ns85q53` (`registerPreparationHolds`, `clearText`). `nfthv3npe`: `4v8k5m` as it reads now is what `whatMoved` tells. `ncq1cdkmv`: what signing takes is given to whoever prepared the case, in their own session, and nothing is promised for a time when they are away. `nd8qpwt1t`: what prompted a hold isn't kept here, and `preparedCaseSeen` lets a case not yet published be held. `n87qzr6va`: each table has its class and its reading, and none is a source's. `n5gadgtdt`: `expungeFromPreparation` asks for the password.
+- `slice/network`: the row of [`w13-case-preparation-contracts.md`](w13-case-preparation-contracts.md), "Owed by others": `NetworkStart.worked.preparations`.
 
 ## Owes
 
-- `slice/case-preparation`: what stands in its `CLAUDE.md`, "Left to write", with `ncq1cdkmv`, `nd8qpwt1t` and `n87qzr6va`.
+- `app/plane`, once `slice/case-checks` is started there: `startCasePreparation` takes its handle as `checking`, which stands declared nowhere until then. `src/prepared.ts` has what the root makes of prepared cases: `heldCasesOf` (`HeldCases` of `slice/determinations`, to be given in place of the one that answers none), `NO_OUTWARD_ACTS` and `NO_DETERMINATIONS`, for each slot of `slice/case-checks` whose package has no code.
+- `edge/words`: `VoidCause` leads to a vocabulary `case-checks` for the causes of `MovedCause`, which comes with that package's words. The tests of `edge/words` were not run with these words, since they name `slice/docket-signing`, which isn't among its dependencies until the docket's family is on `main`.
+- `slice/litigation-holds`: `registerPreparationHolds`, `preparationHoldReleased`, `preparationsExpungedUnderHold` and `preparedCaseSeen`. Until the first is called a hold is taken to stand, and no text is cleared.
 
 ## Decided
 
@@ -27,7 +30,18 @@ Being written in two parts. This page holds what its writers met, needed and dec
 - `slice/case-preparation`: outcomes that can't be told are told again an hour later, by a mark written in the commit that closes the case.
 - `slice/case-preparation`: takes `substrate/organisations` as a dependency, for `attestTies`, as its start's comment says.
 - `slice/case-preparation`: a case that a preparation replaces keeps, beside `replaced`, every cause it was void by already.
+- `slice/network`, `NetworkStart.worked.preparations`: three readers for a project and not one, against the contracts' page, since each of the three packages counts its positions by itself, and one reader over them could keep no position. *Tradeoff:* three feeds more a project to look at each week.
+- `slice/case-preparation`, `recheck` and `lastLook`: what can't be read or told refuses as `not_held` with `state` `undetermined`; what is found to fail or lack, as `case_not_ready` with no `state`, since where the case stands may itself read undetermined then. A fault that both judgings find is told once.
+- `slice/case-preparation`: the files a text states are kept as the case is prepared, and `readOwedFile` goes by them and by nothing read out of the text. *Tradeoff:* a list more beside the pins.
+- `slice/case-preparation`: the item for a void check goes by the void that was written. *Tradeoff:* it comes up to ten minutes after the change in a team at work, and up to a day in a quiet one; asking at every reading of the feed would hold every case against every feed each time. Where a case stands is told at once wherever it is shown.
+- `slice/case-preparation`: that item says the first cause found that is no owner's own act, and none is raised for a case an owner ended, whatever else had moved.
+- `slice/case-preparation`: a member outside the project gets one item for a calculation, however many cases would carry its note, dated by the first. It leads to `readCalculation` of `substrate/analysis`, which is a dependency for it.
+- `slice/case-preparation`, `preparationsResting`: a case whose state can't be told within the transaction that limits a document counts as resting on it. *Tradeoff:* a document may not be limited while a case that something voided, and nobody looked at since, states it.
+- `slice/case-preparation`, the rebuild: a case published and not closed when the copy was made is gone over by the consumer again, which closes it; outcomes are told again, since whether they had been isn't in a copy. `dealt` and `kept` are named as tables given in part.
+- `slice/case-preparation`: `contribute` and `activeMember` of the start are used by nothing: no refusal of the contract is for an owner who may not contribute, and no item asks whether a member is still one.
 
 ## Must act
 
 - `slice/case-preparation` * -> none: its items are bound as the paper had them; one passage of prose on the order of preparing is worded anew, which no item's comment holds.
+- `slice/network` `NetworkStart`, `startNetwork` -> none: it asks for `preparations`, and `app/plane`, `tools/world-drafts` and the tests' worlds of `slice/review-copies` and `slice/restore` give it here.
+- `slice/network` `PreparationsWorked`, `WorkCounted` -> none: the first is new; the second says in its comment what counts since.

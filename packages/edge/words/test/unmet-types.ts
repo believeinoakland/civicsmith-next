@@ -1175,6 +1175,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
   },
+  "slice/case-preparation": {
+    starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
+    between_packages: ["FileNotOwed"],
+  },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
   },

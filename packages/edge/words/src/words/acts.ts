@@ -394,6 +394,15 @@ export const ACTS = {
     "Save what is covered",
     "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
   ],
+  prepare_case: [
+    "Prepare this case",
+    "Its text is fixed as it now stands, checked, and held for you to sign. Nothing is published. A case prepared before for the same edition holds no more.",
+  ],
+  settle_prepared: [
+    "Check it again",
+    "Every check is run over the case as it was prepared. If one fails, it has to be prepared again.",
+  ],
+  end_hold: ["End this", "The prepared text is removed. The draft stays, and can be prepared again."],
   leave_out_of_case: [
     "Leave this out of the case",
     "The case doesn't show it. The record keeps it, and you can put it back.",
@@ -1174,6 +1183,10 @@ export const WARNED_ACTS = {
   expunge_from_evidence: [
     "Remove these words for good",
     "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_from_preparation: [
+    "Remove these reasons for good",
+    "Why each prepared case was ended is destroyed. That it was ended, by whom and when, stays. This can never be undone.",
   ],
   expunge_my_credit: [
     "Remove how I am named for good",

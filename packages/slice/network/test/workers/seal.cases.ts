@@ -113,7 +113,11 @@ export const Cases = casesObject({
       step(mine, LEASE);
       w.now.drafts.push({ position: 1, row: id("CDRA-1"), project: DREDGING, at: at(), byMember: true });
       // What was done to prepare a case has a feed in each of three packages, whose positions meet.
-      for (const [which, row] of [["evidence", "DRAFT-1"], ["checks", "DRAFT-2"], ["prepared", "PREP-1"]] as const)
+      for (const [which, row] of [
+        ["evidence", "DRAFT-1"],
+        ["checks", "DRAFT-2"],
+        ["prepared", "PREP-1"],
+      ] as const)
         w.now.preparations[which].push({ position: 1, row, project: DREDGING, at: at(), byMember: true });
       // A decision on something noticed has no id of its own.
       w.now.understanding.push({ position: 1, row: "decision/1", project: DREDGING, at: at(), byMember: true });
@@ -132,8 +136,8 @@ export const Cases = casesObject({
         [W50, DREDGING, "CDRA-1"],
         [W50, DREDGING, "DRAFT-1"],
         [W50, DREDGING, "DRAFT-2"],
-        [W50, DREDGING, "PREP-1"],
         [W50, DREDGING, "GOAL-1"],
+        [W50, DREDGING, "PREP-1"],
         [W50, DREDGING, "decision/1"],
       ];
       const inOrder = (rows: readonly unknown[][]) => [...rows].sort((a, b) => (String(a[2]) < String(b[2]) ? -1 : 1));
