@@ -1408,6 +1408,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ComposerRegistered", "RegistrationRefused"],
     between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts"],
   },
+  "slice/run-kinds": {
+    between_packages: ["RunOpenedBy"],
+    shape: ["SaidBefore"],
+    starting: ["DraftField", "ToolGiven"],
+  },
   "slice/seal-format": {
     between_packages: [
       "OpeningFormatUnknown",

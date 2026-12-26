@@ -26,6 +26,7 @@ import type { Nature, Op, RunId } from "@civicsmith/kernel-ops";
 import type { WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import type { LookGiven } from "@civicsmith/slice-looks";
+import { ASKED_PARTS as ASKED_PARTSImpl, PART_USES as PART_USESImpl, runKind as runKindImpl } from "./src/kinds.ts";
 
 // ---- what an op is for ----
 
@@ -46,7 +47,7 @@ export type ToolUse =
   | "propose_reading"
   /** A question worth asking, what the system noticed put as one among them. */
   | "propose_question"
-  /** Another wording of a question. */
+  /** Another version of what a question rests on. */
   | "propose_version"
   | "propose_hypothesis"
   /** A step for a member to do. */
@@ -70,7 +71,7 @@ export type ToolUse =
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 // canon:px4gjz — In a planning run the assistant drafts no letter
 // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
-export declare const PART_USES: { readonly [P in AiPart]: readonly ToolUse[] };
+export const PART_USES: { readonly [P in AiPart]: readonly ToolUse[] } = PART_USESImpl;
 /** What some words are of, or a proposal names, by which it is judged who may see them: each document; each other thing
  *  the record holds; and each act or thing of a project's own work, by its id, with the project. Where all three are
  *  empty, as of a look that found nothing, they are judged by what the run is over. */
@@ -202,7 +203,7 @@ export type AskedFor =
 /** The part each thing asked for is, by which its AI must have passed; a field's and a request's stand with them. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-export declare const ASKED_PARTS: {
+export const ASKED_PARTS: {
   readonly ask: "ask";
   readonly explain: "explain_rule";
   readonly read: "extract";
@@ -213,7 +214,7 @@ export declare const ASKED_PARTS: {
   readonly suggest: "check";
   readonly interview: "interview";
   readonly note: "draft";
-};
+} = ASKED_PARTSImpl;
 
 // ---- the kinds of run ----
 
@@ -232,4 +233,4 @@ export type RunKind = {
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
-export declare const runKind: (by: RunOpenedBy, part: AiPart) => RunKind;
+export const runKind: (by: RunOpenedBy, part: AiPart) => RunKind = runKindImpl;
