@@ -6,7 +6,7 @@
 
 import { archiveEntries } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
-import { citedFacts, passageParts } from "@civicsmith/intake-text";
+import { passageParts, textsHeld } from "@civicsmith/intake-text";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { StandardAccess, Travels } from "@civicsmith/slice-case-facts";
@@ -46,9 +46,11 @@ export const passagesOnly = (citedAs: string, access: PassagesOnly["access"]): P
 export const textsRead = ({ text, whole, randomness }: State["given"]): TextsRead => ({
   whole,
   randomness,
+  // With when words last landed, since pages read again land one after another under one reading's id.
   readingOf: (document) => {
-    const facts = citedFacts(text, document as Id<string>);
-    return facts.ok ? facts.value.reading : null;
+    const [held] = textsHeld(text, whole(), [document as Id<string>]);
+    if (typeof held !== "object" || held?.stands !== "read") return null;
+    return `${held.reading.reading} ${held.reading.at}`;
   },
   wordsOf: (document, place) => {
     const parts = passageParts(text, whole(), document as Id<string>, place ?? WHOLE);
@@ -69,12 +71,13 @@ const WHOLE = { kind: "document", ref: "the whole document" } as const;
 /** How a standard's text may be had, and how it is cited. */
 type Unfree = { readonly access: PassagesOnly["access"]; readonly citedAs: string | null };
 const UNTOLD: Unfree = { access: "undetermined", citedAs: null };
-/** A document of a case, by what stands behind it and by the archive that travels with it unless a file there holds such
- *  a text, `null` for none. */
-type Reached = Pick<MaterialPin, "material" | "behind" | "archive">;
-const askedOf = ({ material, behind, archive }: Reached) => [
+/** A document of a case, by what stands behind it, what its own files are held as, and the archive that travels with it
+ *  unless a file there holds such a text, `null` for none. */
+type Reached = Pick<MaterialPin, "material" | "behind" | "inside" | "archive">;
+const askedOf = ({ material, behind, inside, archive }: Reached) => [
   material,
   ...behind,
+  ...(inside ?? []),
   ...(archive === null ? [] : [archive.document, ...archive.files]),
 ];
 /** What `substrate/norms` answers of each document asked of: the standards whose text it holds, or may, one
@@ -89,14 +92,22 @@ type Standards = ReturnType<typeof standardsIn>;
 const isHeldTo = ({ kept, stands }: TextIn): boolean => stands && kept !== false;
 const heldToIn = (standards: Standards, { material, behind }: Reached): readonly TextIn[] => {
   const own = standards(material).filter(isHeldTo);
-  // What a document was cut or copied from tells of it only where the standard was declared from that itself, and
-  // nothing past what the document's own answer says, so that one that is gone isn't told of.
+  // What a document came from tells of it only where the standard was declared from that itself, and nothing past what
+  // the document's own answer says. A picture served with a standard's page only may be that standard's.
   const isNew = (standard: TextIn) => standard.by === "document" && !own.some(({ id }) => id === standard.id);
   return [
     ...own,
-    ...behind.flatMap((one) => standards(one).filter((standard) => isNew(standard) && isHeldTo(standard))),
+    ...behind.flatMap((one) =>
+      standards(one).flatMap((standard) =>
+        isNew(standard) && isHeldTo(standard) ? [{ ...standard, by: "undetermined" as const }] : [],
+      ),
+    ),
   ];
 };
+/** Whether a document is an archive with a file in it that holds such a text, or may, or of which that can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const isInsideHeld = (standards: Standards, { inside }: Reached): boolean =>
+  inside === null || inside.some((one) => standards(one).some(isHeldTo));
 /** Whether it is said that the text is that standard's; of any other it only may be. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
@@ -117,6 +128,7 @@ const markOf = (state: State, project: string, standards: Standards, reached: re
       reached.map((one) => [
         one.material,
         [...new Set(heldToIn(standards, one).map((held) => `${isSaid(held)} ${held.id}`))].sort(),
+        isInsideHeld(standards, one),
         isArchiveHeldBack(standards, one),
       ]),
     ),
@@ -137,14 +149,27 @@ async function archiveOf(making: Making, { travels }: Stated, behind: readonly s
     }
   return null;
 }
+/** What the files of a document that is an archive itself are held as (`filesIn`). It is asked of whatever would go along
+ *  with its own file, or a copy of it; of any other nothing goes that could hold a text. */
+const insideOf = async (making: Making, { material, travels }: Stated): Promise<readonly string[] | null> =>
+  (travels.as === "whole" && travels.is === "document") ||
+  travels.as === "cleaned_copy" ||
+  travels.as === "covered_copy"
+    ? filesIn(making, material)
+    : [];
 type Archive = NonNullable<MaterialPin["archive"]>;
 /** In whose sight something is asked. */
 type Asking = Pick<Making, "state" | "ctx">;
 /** The most entries of an archive listed at once. */
 const LISTED = 200;
 /** The documents that an archive's files are held as, and those in an archive among them; none for what is no archive,
- *  and `null` where one isn't told. */
-async function filesIn(asking: Asking, archive: string): Promise<readonly string[] | null> {
+ *  and `null` where one isn't told, or where an archive holds itself. */
+async function filesIn(
+  asking: Asking,
+  archive: string,
+  above: readonly string[] = [],
+): Promise<readonly string[] | null> {
+  if (above.includes(archive)) return null;
   const files: string[] = [];
   const { given } = asking.state;
   const listedAfter = (after: string | null) =>
@@ -157,7 +182,7 @@ async function filesIn(asking: Asking, archive: string): Promise<readonly string
     for (const { state } of items) {
       if (state.entry === "no_file") continue;
       const document = "document" in state ? state.document : null;
-      const inside = document === null ? null : await filesIn(asking, document);
+      const inside = document === null ? null : await filesIn(asking, document, [...above, archive]);
       if (document === null || inside === null) return null;
       files.push(document, ...inside);
     }
@@ -182,15 +207,17 @@ export class UnfreeTexts {
     for (const { material, behind } of making.reach.materials) {
       const one = making.stated(material);
       const archive = one === null ? null : await archiveOf(making, one, behind);
-      making.archives.set(material, archive);
-      reached.push({ material, behind, archive });
+      const inside = one === null ? [] : await insideOf(making, one);
+      making.archives.set(material, { inside, archive });
+      reached.push({ material, behind, inside, archive });
     }
     return new UnfreeTexts(making, reached);
   }
 
   /** How a document travels for a text it holds, or may hold, that is not known to be free, `null` where there is none.
    *  Where it isn't said that its text is that one, as of another edition at one address, of a file that has most of its
-   *  words, or where the standard's own document is gone, it is cited as itself, and no more is said. */
+   *  words, of an archive for a file in it, or where the standard's own document is gone, it is cited as itself, and no
+   *  more is said. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:8ghvb1 — Undetermined is a first-class answer
   async heldTo({ material, stated }: Stated): Promise<PassagesOnly | null> {
@@ -198,6 +225,7 @@ export class UnfreeTexts {
     const known: Unfree[] = [];
     for (const held of reached === undefined ? [] : heldToIn(this.#standards, reached))
       known.push(isSaid(held) ? await this.#unfreeOf(held.id) : UNTOLD);
+    if (reached !== undefined && isInsideHeld(this.#standards, reached)) known.push(UNTOLD);
     // Of several, one that says most of how the text may be had.
     const one =
       known.find(({ access }) => access !== "undetermined") ?? known.find((one) => one.citedAs !== null) ?? known[0];
@@ -238,24 +266,25 @@ async function heldAs({ state, ctx }: Asking, document: string) {
 export const heldToPassages: typeof C.heldToPassages = async (checking, ctx, document) => {
   const state = State.of(checking);
   const asking = { state, ctx };
-  const behind: string[] = [];
-  let held = await heldAs(asking, document);
+  const held = await heldAs(asking, document);
   if (held === null) return true;
-  for (let from = held.cutFrom ?? held.redactedFrom; from !== null && !behind.includes(from); ) {
-    behind.push(from);
-    held = await heldAs(asking, from);
-    from = held?.cutFrom ?? held?.redactedFrom ?? null;
-  }
-  const files = await filesIn(asking, document);
-  if (files === null) return true;
-  const reached = { material: document, behind, archive: { document, files } };
+  const behind: string[] = [];
+  const from = [held];
+  for (let one = from.pop(); one !== undefined; one = from.pop())
+    for (const each of [one.cutFrom, one.servedWith, one.redactedFrom]) {
+      if (each === null || each === document || behind.includes(each)) continue;
+      behind.push(each);
+      const next = await heldAs(asking, each);
+      if (next !== null) from.push(next);
+    }
+  const reached = { material: document, behind, inside: await filesIn(asking, document), archive: null };
   const standards = standardsIn(state, [reached]);
-  return heldToIn(standards, reached).length > 0 || isArchiveHeldBack(standards, reached);
+  return heldToIn(standards, reached).length > 0 || isInsideHeld(standards, reached);
 };
 
-/** Whether a norm declared since a case was prepared bears on how a document of it travels, or an archive that travels
- *  with one: it is a standard, and its text lies in it, or may. That may be free no more, or free now; and one that a
- *  later norm answers for since bore on it all the same. `null` where it can't be told. */
+/** Whether a norm declared since a case was prepared bears on how a document of it travels, a file in it, or an
+ *  archive that travels with one: it is a standard, and its text lies in it, or may. That may be free no more, or free
+ *  now; and one that a later norm answers for since bore on it all the same. `null` where it can't be told. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function bearsOnText(state: State, id: NormId, { materials }: Pins): boolean | null {
   const norm = normOf(state.given.norms, state.given.whole(), id);

@@ -347,6 +347,36 @@ export const Cases = casesObject({
       ]);
     },
 
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  "an archive that a case relies on itself stays behind once a file in it is known to hold a text that is sold, and is cited as itself":
+    async (state, env) => {
+      const w = world(state, env);
+      const relaid = "PIER CODE 7.\n\nEvery pier\nis inspected.\n\nFinal.";
+      const inside = await unpacked(w, { "a-cover.txt": "The Board's papers on piers.", "b-code.txt": relaid });
+      const { cutFrom } = await w.done("ann", heldDocument, { document: inside[0] ?? assert.fail("it is empty") });
+      const archive = cutFrom ?? assert.fail("cut from no archive");
+      const draft = await drafted(w, [await finding(w, [archive])], [archive, ...inside]);
+      const ctx = await w.as("ann");
+      const travelling = async () => {
+        const made = await composed(w, draft);
+        const { travels, sha256: stated } = documentOf(made);
+        const { texts } = made.pins as unknown as { readonly texts: string };
+        const files = made.files.flatMap(({ is }) => (is === "attestation" ? [] : [is]));
+        return { travels, stated, texts, files, mayNot: await heldToPassages(checksOf(w), ctx, archive) };
+      };
+      const before = await travelling();
+      assert.deepEqual([before.travels.as, before.files, before.mayNot], ["whole", ["original"], false]);
+      const words = "Pier Code 7.\n\nEvery pier is inspected.\n\nFinal.";
+      const { document: code } = await capture(w, "https://institute.example/pc-7", words);
+      await normIn(w, code, standard());
+      const now = await travelling();
+      assert.ok(now.travels.as === "passages_only");
+      assert.deepEqual([now.travels.access, now.travels.citedAs], ["undetermined", now.stated]);
+      assert.deepEqual([now.files, now.mayNot], [[], true]);
+      assert.notEqual(now.texts, before.texts);
+    },
+
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   // canon:8b69f1 — A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
   "a policy that isn't public changes nothing of a document that holds it where no leg names it, and goes along whole in a case of its project":

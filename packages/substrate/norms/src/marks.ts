@@ -242,11 +242,18 @@ export function namedBy(state: NormsState, norm: Row): ReadonlyMap<string, Named
 /** What a norm about to be declared names so. */
 export const namedByDeclared = (state: NormsState, norm: Row) => [namedBy(state, { ...norm, id: DECLARED })];
 
-/** The runs that are kept under a secret, but those that a new reading of the document takes the place of. */
-function runsKept(state: NormsState, { under }: Key, here: string, reading: string): Map<number, "here" | "elsewhere"> {
+/** The runs that are kept under a secret, but those that a new reading of the document takes the place of, being of the
+ *  norms marked `anew`. Those that another norm still has of an earlier reading count as another document's. */
+function runsKept(
+  state: NormsState,
+  { under }: Key,
+  here: string,
+  reading: string,
+  anew: readonly string[],
+): Map<number, "here" | "elsewhere"> {
   const all = new Map<number, "here" | "elsewhere">();
   const rows = state.rows(
-    sql`SELECT document = ${here} AS here, runs FROM ${TEXT_MARK} WHERE under = ${under} AND runs <> '' AND (document <> ${here} OR reading = ${reading}) ORDER BY here`,
+    sql`SELECT (document = ${here} AND reading = ${reading}) AS here, runs FROM ${TEXT_MARK} WHERE under = ${under} AND runs <> '' AND (document <> ${here} OR reading = ${reading} OR norm NOT IN (SELECT value FROM json_each(${JSON.stringify(anew)}))) ORDER BY here`,
   );
   for (const { here, runs } of rows)
     for (const run of readBack(text(runs)).runs) all.set(run, Number(here) === 1 ? "here" : "elsewhere");
@@ -289,12 +296,16 @@ export function marksToKeep(
     }
     // Chosen once of the document, for every norm that names something of it.
     let chosen: Sample | null = null;
-    for (const { norm, places } of norms.flatMap((one) => one.get(document) ?? [])) {
+    const anew = norms.flatMap((one) => {
+      const { norm, places } = one.get(document) ?? { norm: "", places: null };
       const letters = places === null || isKept(norm) ? null : lettersAt(state, document, places);
       const digest = digestOf(letters ?? []);
-      if (letters === null || digest === null) continue;
+      return letters === null || digest === null ? [] : [{ norm, letters, digest }];
+    });
+    for (const { norm, letters, digest } of anew) {
       if (chosen === null) {
-        const before = runsKept(state, key, document, reading);
+        const again = anew.map((one) => one.norm);
+        const before = runsKept(state, key, document, reading, again);
         for (const { runs } of all)
           for (const run of readBack(runs).runs) if (!before.has(run)) before.set(run, "elsewhere");
         chosen = chosenOf(whole, seal, before);

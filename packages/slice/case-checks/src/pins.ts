@@ -31,6 +31,9 @@ export type MaterialPin = {
   readonly material: string;
   readonly behind: readonly string[];
   readonly opens: Opens;
+  /** What its own files are held as, where it is an archive that would go along: none for any other, and `null` where
+   *  one isn't told. */
+  readonly inside: readonly string[] | null;
   /** The archive that travels with it unless a file there holds a text not free to publish, with the documents that its
    *  files are held as; `null` for none. */
   readonly archive: { readonly document: string; readonly files: readonly string[] } | null;
