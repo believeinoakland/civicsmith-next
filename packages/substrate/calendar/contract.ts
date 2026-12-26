@@ -398,7 +398,8 @@ export const readProgression: Op<
  *  very answer `readProgression` gives for that key and the version `null`. What is no key names no progression, and is
  *  refused the same. It waits for nothing, and may be asked within an open transaction of the meaning scope, which it
  *  sees as written so far. Internal: it applies no sight, as `readProgression` applies none, so whoever shows its
- *  answer admits the call itself. */
+ *  answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
+ *  limited to some projects, whoever shows the basis first asks the record whether the call may see that document. */
 export const progressionOf: (calendar: Calendar, key: string) => Outcome<Definition, ProgressionUnknown> =
   progressionOfImpl;
 
