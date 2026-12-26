@@ -6,7 +6,7 @@ import { looksUnder } from "@civicsmith/slice-looks";
 import { correctRegister, type RegisterStated, registerOf } from "@civicsmith/slice-register-list";
 import { removeRow, searchRegisters, settleFile } from "@civicsmith/slice-registers";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, HOUR, MINE, TIPS, value, type World } from "@civicsmith/world";
+import { DAY, HOUR, keptOf, MINE, TIPS, value, type World } from "@civicsmith/world";
 import {
   expungeRegisterWords,
   importReadings,
@@ -156,6 +156,47 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual((await importOf(w, first)).covers, [{ part: PART, covers: yearOf(2025) }]);
   },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "what a file with a text kept inside the team says of itself is told to members alone": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const { at } = sourcesOf(w);
+    // One heading no member spoke of, and a cell that is a telephone number.
+    const phoned = (row: string) => `Contributor,Amount,Filing ID,Remark\n${row},late\n510-555-0142,20.00,F-9,\n`;
+    at.set(AT, { body: phoned(ADA), etag: '"a"' });
+    const first = await broughtIn(w, read);
+    const document = await brought(w, phoned(BEN), null, "2025.csv");
+    const [kept] = first.last.documents;
+    await again(w, first, [], document);
+    const assistant = { ai: "ann", over: { kind: "project", item: TIPS } } as const;
+    const readings = async (who: "ann" | typeof assistant) =>
+      (await w.done(who, importReadings, { import: first.import, after: null, limit: 5 })).items;
+    const [unconfirmed, whole] = await readings("ann");
+    assert.ok(unconfirmed?.cut?.why === "period_unconfirmed" && whole !== undefined);
+    assert.equal(unconfirmed.cut.said.covers?.words, "2025");
+    const headings = [whole.leftOut, whole.emptied].map((of) => of.map(({ heading }) => heading));
+    assert.deepEqual(headings, [["Remark"], ["Contributor"]]);
+    assert.deepEqual(await readings(assistant), [unconfirmed, whole]);
+    // It counts of the document that is read, and of one that keeps the rows of what was read at the source.
+    keptOf(w).texts = () => (one) => (one === document || one === kept ? () => true : null);
+    const { dated, standing } = unconfirmed.cut.said;
+    const told = [
+      {
+        ...unconfirmed,
+        cut: {
+          ...unconfirmed.cut,
+          said: { covers: null, dated, standing: { ...standing, words: null, passage: null } },
+        },
+        membersOnly: true,
+      },
+      { ...whole, leftOut: [], emptied: [], membersOnly: true },
+    ];
+    assert.deepEqual(await readings(assistant), told);
+    const every = { register: null, project: null, watched: false, after: null, limit: 5 };
+    assert.deepEqual((await w.done(assistant, imports, every)).items[0]?.last, told[0]);
+    assert.deepEqual(await readings("ann"), [unconfirmed, whole]);
+  },
+
   // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
   "a file less final than one held keeps the reason it came in with, and says where none was given": async (
     state,

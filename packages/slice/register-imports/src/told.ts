@@ -1,5 +1,6 @@
 // Imports and their readings as a call is told them, and the rows of one reading.
 import type { InformationId } from "@civicsmith/intake-capture";
+import { keptFrom } from "@civicsmith/intake-text";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -30,8 +31,30 @@ import { turnOf, watchedNow } from "./watching.ts";
 
 type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
 
-/** A reading as it is told. Of the files, those that came whole; what `slice/registers` kept, it alone says. */
-export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportReading {
+/** Tells which documents have words kept from a call. */
+type Kept = ReturnType<typeof keptFrom>;
+const keptOfCall = (state: State, ctx: CallContext): Kept => keptFrom(state.given.text, ctx);
+
+/** A cut as it is told where the words of its file are kept: what the file says of its period goes with them, and what it
+ *  says of its date and its standing stays. */
+function cutWordless(cut: C.ReadingCut | null): C.ReadingCut | null {
+  if (cut?.why !== "period_unconfirmed") return cut;
+  const { dated, standing } = cut.said;
+  return {
+    ...cut,
+    said: {
+      covers: null,
+      dated: dated.dated === "stated" ? { ...dated, words: null } : dated,
+      standing: { ...standing, words: null, passage: null },
+    },
+  };
+}
+
+/** A reading as it is told. Of the files, those that came whole; what `slice/registers` kept, it alone says. The words
+ *  that the files have of themselves are kept as those of the document they came as, and of those that keep their rows
+ *  under its headings. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function readingAs(state: State, ctx: CallContext, run: Run, keptIn: Kept): C.ImportReading {
   const { registers } = state.given;
   const kept = keptOf(registers, run.run as ReadingId);
   const sum = summed(run);
@@ -41,6 +64,13 @@ export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportRea
     const place = toPlace(file);
     return place === null ? [] : [sourceFileOf(registers, ctx, run.register as never, place)];
   });
+  const documents = kept.files.flatMap(({ document }): readonly InformationId[] =>
+    document === null ? [] : [document],
+  );
+  const isKept = [...(run.from.at === "document" ? [run.from.document] : []), ...documents].some(
+    (document) => keptIn(document) !== null,
+  );
+  const cut = run.cut as C.ReadingCut | null;
   const leftOut = new Map(run.files.flatMap((file) => file.leftOut.map((one) => [one.heading, one] as const)));
   const emptied = new Map<string, number>();
   for (const file of run.files) {
@@ -54,9 +84,9 @@ export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportRea
     as: run.by,
     because: run.because,
     doing: DOING[run.state],
-    cut: run.cut as C.ReadingCut | null,
+    cut: isKept ? cutWordless(cut) : cut,
     files,
-    documents: kept.files.flatMap(({ document }): readonly InformationId[] => (document === null ? [] : [document])),
+    documents,
     bytesRead: sum.bytes,
     rowsRead: sum.rows,
     rows: {
@@ -69,7 +99,7 @@ export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportRea
       undetermined: sum.undetermined,
       passedOver: sum.passedOver,
     },
-    leftOut: [...leftOut.values()],
+    leftOut: isKept ? [] : [...leftOut.values()],
     // A file that was opened and passed over is taken to hold nothing: one that cut its reading is told by the cut.
     unsaid: [
       ...new Set(
@@ -78,11 +108,17 @@ export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportRea
         ),
       ),
     ],
-    emptied: [...emptied].map(([heading, cells]) => ({ heading, cells })),
+    emptied: isKept ? [] : [...emptied].map(([heading, cells]) => ({ heading, cells })),
+    ...(isKept ? { membersOnly: true as const } : {}),
   };
 }
 /** An import as it is told to a call that sees it. */
-export function importAs(state: State, ctx: CallContext, held: Standing): C.RegisterImport {
+export function importAs(
+  state: State,
+  ctx: CallContext,
+  held: Standing,
+  keptIn = keptOfCall(state, ctx),
+): C.RegisterImport {
   const last = lastRunOf(state, "reading", held.import);
   if (last === null) throw new TypeError("register imports: an import was never read");
   const why = watchedNow(state, ctx, held);
@@ -96,7 +132,7 @@ export function importAs(state: State, ctx: CallContext, held: Standing): C.Regi
     behind: { member: held.behind, since: held.since, active: state.given.activeMember(held.behind) },
     watched: why === null ? { watched: true, turn: turnOf(state, held) } : { watched: false, why },
     until: held.until,
-    last: readingAs(state, ctx, last),
+    last: readingAs(state, ctx, last, keptIn),
   };
 }
 
@@ -142,8 +178,9 @@ export async function importsRun(
     found.push(one);
   }
   const pause = fetchingPause(state.given.acts);
+  const keptIn = keptOfCall(state, ctx);
   return accept({
-    items: found.slice(0, limit).map(({ held }) => importAs(state, ctx, held)),
+    items: found.slice(0, limit).map(({ held }) => importAs(state, ctx, held, keptIn)),
     next: found.length > limit ? (found[limit - 1]?.place ?? null) : null,
     paused: pause.ok ? pause.value : pause.code,
   });
@@ -166,8 +203,9 @@ export async function readingsRun(
       : sql`SELECT run FROM ${READING} WHERE owner = ${held.import} AND (began < ${from.began} OR (began = ${from.began} AND run < ${from.run})) ORDER BY began DESC, run DESC LIMIT ${limit + 1}`,
   );
   const found = rows.flatMap(({ run }) => runOf(state, "reading", String(run)) ?? []);
+  const keptIn = keptOfCall(state, ctx);
   return accept({
-    items: found.slice(0, limit).map((run) => readingAs(state, ctx, run)),
+    items: found.slice(0, limit).map((run) => readingAs(state, ctx, run, keptIn)),
     next: found.length > limit ? (found[limit - 1]?.run ?? null) : null,
   });
 }

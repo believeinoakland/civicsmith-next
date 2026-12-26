@@ -22,6 +22,7 @@ import type { Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
 import type { Reviewing } from "@civicsmith/intake-review";
+import type { TextKeeping } from "@civicsmith/intake-text";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -243,7 +244,8 @@ export type RegisterImports = Branded<object, "RegisterImports">;
 /** What is given at startup: the store handle; this package's own space of derived files, where a reading sets rows
  *  aside; its holds on ops, the record (with `REGISTER_IMPORTS_BUNDLES`), the scheduler, work (with `REGISTER_WORK`),
  *  the catalog of items (with `REGISTERS_ITEMS`) and sealed secrets (with `ALERT_KEY`); the handles of registers, the
- *  list of registers, fetch, capture, review (the documents held), withholding, file safety, provenance, the log of
+ *  list of registers, fetch, capture, review (the documents held), text
+ *  (what of a document is kept inside the team), withholding, file safety, provenance, the log of
  *  looks, standing acts (the pause), following and entities; the reader of the active profiles' view; the team's time
  *  zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of a caller's position
  *  in a project, of whether a member has joined one, of a project's owners, of whether it is active, of whether it is
@@ -265,6 +267,7 @@ export type RegisterImportsStart = {
   readonly capturing: Capturing;
   readonly reviewing: Reviewing;
   readonly withholding: WithholdingActs;
+  readonly text: TextKeeping;
   readonly safety: FileSafety;
   readonly provenance: Provenance;
   readonly looks: Looks;
@@ -625,6 +628,12 @@ export type ReadingCut =
  *  many cells of each kept column held a telephone number or a street address, which was left out of them
  *  (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
  *
+ *  `membersOnly` says that the document it reads from, or one that keeps its rows, has a text kept inside the team, whose
+ *  words are given to no caller but a member, signed in or away, and the scheduler's own call. To any other, what the
+ *  file said of its period in a `cut` is then `null`, though it says it, the words of its date and of its standing are
+ *  `null`, with where these stand, and `leftOut` and `emptied` are empty, since they name its headings; `files` says so
+ *  for itself. The rest is told.
+ *
  *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
  *  longer meets it is read otherwise, kept so and not called gone.
  *
@@ -714,6 +723,7 @@ export type ReadingCut =
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:nnapet — The store is accretive
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type ImportReading = {
   readonly reading: ReadingId;
   readonly began: Instant;
@@ -739,6 +749,7 @@ export type ImportReading = {
   readonly leftOut: readonly { readonly heading: string; readonly why: ColumnLeftOut }[];
   readonly unsaid: readonly string[];
   readonly emptied: readonly { readonly heading: string; readonly cells: number }[];
+  readonly membersOnly?: true;
 };
 
 /** One import: its id; the register and its parts; the filter, kept with it; what the files of each part are taken to

@@ -14,10 +14,20 @@
 // it says and the looks it answered or was answered by, and reads `null` there. While the document is not released for
 // use, or was removed from the live record, no call is told it, the scheduler's and the operator's included: it reads
 // `null` and `withheld`, and comes back with the document. Whoever asks how a subject stands by giving those very words
-// is still answered that it was looked at. Any other address is the look's own and stays in its row: one the team asked under
+// is still answered that it was looked at, but for a reference kept from the call (`SubjectNotLooked`). Any other address is the look's own and stays in its row: one the team asked under
 // any act (`UnderAct`), when that act is expunged or purged too; and a document's, at which it was captured. A passage
 // stays named by its place in its document. No expunging or purge of a source reaches what a look took from it before looks kept the source beside it: such an address is told as
 // any other; such a reference is withheld as said here, and its words go by `expungeWords`.
+//
+// Rule: what is kept inside the team. The words of a document that lie in a text kept inside the team are given to no
+// caller but a member, signed in or away, and the scheduler's own call, which answers nobody (`registerKeptReader`). A
+// look holds no place in a document, so all of a document counts where anything of it is kept. A reference to such a
+// document reads `null` to any other caller, with `membersOnly`, whether or not its words are held still; what a look
+// at it found reads `null`, and `purged` doesn't name it. How the look came out is told, and how many there are. A
+// run's own look at such a reference is told by itself alone, and moves neither how the reference stands nor a count:
+// else a run could learn whether words that it guessed stand there. A look under an extraction or a derivation from
+// such a document that names an entity, as its subject or as what it found of anything but a reference, is withheld
+// whole, since it tells whom the text names; no answer says so.
 
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, InstantMalformed, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -96,6 +106,7 @@ import {
   registerAuthority as registerAuthorityImpl,
   registerEntityReader as registerEntityReaderImpl,
   registerFrontierSource as registerFrontierSourceImpl,
+  registerKeptReader as registerKeptReaderImpl,
   registerRepairReader as registerRepairReaderImpl,
 } from "./src/slots.ts";
 import { startLooks as startLooksImpl } from "./src/start.ts";
@@ -323,11 +334,13 @@ export type AddressSeen = {
 
 /** A subject as it is read: an address (`AddressSeen`), or one cut back since; a described one with its words, `null`
  *  once they are expunged; a reference, whose own text is its document's words, `null` once they are expunged or gone
- *  with the document, and, with `withheld`, while the document is out of use (rule: what is taken from a source); a
+ *  with the document, with `withheld`, while the document is out of use (rule: what is taken from a source), and, with
+ *  `membersOnly`, to a caller from whom they are kept (rule: what is kept inside the team); a
  *  run's search of the open web, which never had any; a lead, with its author's own words, `null` once expunged; and,
  *  for a row that sums up a run, the run. */
 // canon:arfq6z — What each level's looks record
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type SubjectSeen =
   | Exclude<LookSubject, AddressSubject | DescribedSubject | ReferenceSubject>
   | AddressSeen
@@ -338,6 +351,7 @@ export type SubjectSeen =
       readonly reference: string | null;
       readonly document: Id<string>;
       readonly withheld?: true;
+      readonly membersOnly?: true;
     }
   | { readonly kind: "described"; readonly words: string | null }
   | { readonly kind: "lead"; readonly lead: LeadId; readonly words: string | null }
@@ -443,10 +457,12 @@ export type LookId = Branded<string, "LookId">;
  *  digest, each thing the row names that has been purged since: the row is never rewritten for it, as it is for an
  *  address cut back, though what was taken from that thing is gone with it. It is answered only
  *  to a call with no member behind it, the scheduler's or the operator's class; to every other caller such a row is
- *  withheld (`registerAuthority`), so what they are answered has none. */
+ *  withheld (`registerAuthority`), so what they are answered has none. `result` is `null` too where the subject says
+ *  `membersOnly` (rule: what is kept inside the team). */
 // canon:5hfczm — What a row of the log carries
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type Look = {
   readonly id: LookId;
   readonly at: Instant;
@@ -522,6 +538,22 @@ export type EntityReaderRegistered = "entity_reader_registered";
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const registerEntityReader: (looks: Looks, reader: EntityReader) => Outcome<true, EntityReaderRegistered> =
   registerEntityReaderImpl;
+
+/** Tells, for a call, whether any of a document's words are kept from it, by its id. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: Id<string>) => boolean;
+
+/** The reader of what is kept inside the team is already registered. */
+export type KeptReaderRegistered = "kept_reader_registered";
+
+/** Takes the handle and what tells which documents have words kept from a call, as `keptFrom` of `intake/text` has it,
+ *  and registers it; there is one. Called by the composition root, at startup, once that package has started, which is
+ *  after the log has. It is asked for no member's call, nor for the scheduler's; while none is registered, and where it
+ *  answers anything but `false` or throws, a document is one of which something is kept from every other caller (rule:
+ *  what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptReader: (looks: Looks, reader: KeptReader) => Outcome<true, KeptReaderRegistered> =
+  registerKeptReaderImpl;
 
 // ---- recording a look ----
 
@@ -821,8 +853,15 @@ export type SubjectLooked = {
   readonly lastVerified: Instant | null;
   readonly unreachableSince: Instant | null;
 };
-/** A subject no look at which is recorded, and how that is read. */
-export type SubjectNotLooked = { readonly looked: false; readonly missing: MissingLook };
+/** A subject no look at which is recorded, and how that is read. `membersOnly`, which `subjectsLooked` alone says, tells that the
+ *  subject was asked for by the words of a reference kept from the call: whether it was looked at is not told, and `missing` is what would be said
+ *  were it not (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type SubjectNotLooked = {
+  readonly looked: false;
+  readonly missing: MissingLook;
+  readonly membersOnly?: true;
+};
 
 /** Takes the handle, the call's context, a level and at most `LOOKS_PAGE_MAX` subjects, and answers each in the order
  *  asked, from the looks the caller may see at that level alone; more than that is a defect and throws. The latest
@@ -1190,7 +1229,8 @@ export type KnownSubject = SubjectAsked & KnownHow;
  *  between pages, looked at or not. `known` takes the context and subjects, and answers for each, in the order given,
  *  how the channel knows of it, or `null` where it does not or the caller may not see that it does; a subject known in
  *  several ways is answered with one that is through no hunch, where there is one. A subject stays known once it is
- *  looked at. Each may refuse with a code of its owner's, and applies the caller's sight itself. */
+ *  looked at. Each may refuse with a code of its owner's, and applies the caller's sight itself. Neither the order nor a
+ *  position tells the words of a reference, which `page` gives whoever calls. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
 export type FrontierSource = {
@@ -1244,7 +1284,7 @@ export type FrontierPart = "looked" | "candidates" | "not_looked";
 /** A subject that was looked at. It is a `candidate` when its latest look did not find it present, or it could now be
  *  read better (`repair`). How it came to be looked at is its latest look's authority; `known` is each channel of the
  *  level that knows of it, in the channels' order, and how, empty when none does. Neither a channel nor the repair
- *  reader is asked about a subject whose words are gone or withheld. One whose address was cut back, is gone or is
+ *  reader is asked about a subject whose words are gone, withheld or kept from the call. One whose address was cut back, is gone or is
  *  withheld, or a run's search of the open web, is neither asked about nor ever a `candidate`: what is told of it names
  *  nothing to look at again. */
 // canon:9bva5m — Frontier
