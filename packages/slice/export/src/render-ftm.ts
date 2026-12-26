@@ -220,7 +220,7 @@ function paymentItem(source: Source, fact: MoneyFact): Json {
       startDate: start,
       endDate: to,
     }),
-    ...from(fact.id, factCitation(fact), factTold(fact, payer, payee, concerns)),
+    ...from(fact.id, factCitation(fact), factTold(source, fact, payer, payee, concerns)),
   };
 }
 

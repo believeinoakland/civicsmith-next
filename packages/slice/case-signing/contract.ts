@@ -63,6 +63,7 @@ import type {
   VoidCause,
 } from "@civicsmith/slice-case-preparation";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
+import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { Projects } from "@civicsmith/slice-projects";
 import type {
   EditionRef,
@@ -114,6 +115,7 @@ export type CaseSigningStart = {
   readonly publication: Publication;
   readonly caseDrafts: CaseDrafts;
   readonly projects: Projects;
+  readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
@@ -127,10 +129,10 @@ export type CaseSigningStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; tells `slice/projects` how far each project's thinking was opened, and what of it
- *  would tell of a source (`registerOpened`, by `opens` of the case as prepared and by `judgeThinking`); registers its
- *  producer of items and its consumers; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup.
+/** Takes what this package is given; tells `slice/project-stances` how far each project's thinking was opened, and
+ *  what of it would tell of a source (`registerOpened`, by `opens` of the case as prepared and by `judgeThinking`);
+ *  registers its producer of items and its consumers; provides every op below; and returns the handle, or refuses.
+ *  Called once by the composition root, at startup.
  *
  *  **How far a project was opened** is the widest its publishers chose in any edition published: a later edition that
  *  keeps the rest closed takes nothing back from whoever was let in. Something of its thinking tells of a source unless
@@ -532,12 +534,12 @@ export type ThinkingJudged = {
   readonly last: { readonly by: Actor; readonly at: Instant } | null;
 };
 /** Takes a prepared case, held or published, and things of its project's thinking, each an act or a record by its id,
- *  with whether it would tell a reader of a source that this case withholds; and records it, all or none, answering how
- *  each stands. Only a reader can judge it, so nothing is suggested, and what nobody judged stays back. It bears on
- *  what `slice/projects` shows of a project opened, and on what a case opened to the public carries, which is prepared
- *  after. It takes nothing out of an edition published. A later judgment takes the place of an earlier one. An id that
- *  names nothing the project has is taken like any other, so an answer never says what is there. Admitted to a session
- *  of an owner who may read all of the case. Rung: reversible. */
+ *  with whether it would tell a reader of a source that this case withholds; and records it, all or none, answering
+ *  how each stands. Only a reader can judge it, so nothing is suggested, and what nobody judged stays back. It bears
+ *  on what `slice/project-stances` lets be shown of a project opened, and on what a case opened to the public carries,
+ *  which is prepared after. It takes nothing out of an edition published. A later judgment takes the place of an
+ *  earlier one. An id that names nothing the project has is taken like any other, so an answer never says what is
+ *  there. Admitted to a session of an owner who may read all of the case. Rung: reversible. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on

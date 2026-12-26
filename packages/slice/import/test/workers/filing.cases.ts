@@ -44,6 +44,7 @@ export const Cases = casesObject({
     const file = (given: object, who: "ann" | "bo" = "ann") =>
       w.refused(who, C.fileMaterials, { at, reason: REASON, ...given });
     assert.equal(await file({ reason: "" }), "text_malformed");
+    assert.equal(await file({ reason: "news.example.org/lease" }), "text_malformed");
     assert.equal(await file({ at: { ...at, edition: 3 } }), "edition_not_held");
     await w.done("ann", C.checkAgain, { at, publisher: null });
     assert.equal(await file({}), "not_yet_checked");

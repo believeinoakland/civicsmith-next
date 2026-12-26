@@ -15,7 +15,6 @@ import {
   type Packed,
   Publisher,
   pack,
-  TIPS,
   type World,
   world,
 } from "./support.ts";
@@ -101,14 +100,12 @@ export const Cases = casesObject({
     w.here.bucketDown = () => true;
     const read = await C.importedDocument(w.importing, await w.as("ann"), at);
     assert.ok(!read.ok && read.code === "files_unavailable");
-    assert.equal(await w.refused("ann", C.weighImported, { at, lens: "removed", under: null }), "files_unavailable");
     // Its signed text gone from the store is said as that, and not as a bucket that fails.
     w.here.bucketDown = () => false;
     const [text] = (await w.filesHeld()).filter((digest) => digest === edition.document);
     await env.FILES.delete(`${w.importedPrefix}${text ?? ""}`);
-    assert.equal(await w.refused("ann", C.weighImported, { at, lens: "removed", under: null }), "text_lost");
-    const { rerun } = await w.done("ann", C.startRerun, { project: TIPS, at });
-    assert.equal(await w.refused("ann", C.readRerun, { rerun, after: null, limit: 1 }), "text_lost");
+    const lost = await C.importedDocument(w.importing, await w.as("ann"), at);
+    assert.ok(!lost.ok && lost.code === "text_lost");
     w.here.bucketDown = () => true;
     const what = { for: "edition", into: "beside", again: false } as const;
     const { bringing } = await w.done("ann", C.openBringing, { what, publisher: null });

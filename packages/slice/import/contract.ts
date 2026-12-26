@@ -5,19 +5,18 @@
 //
 // The editions themselves, their files, their check and what their publisher did are kept by `slice/import-keeping`,
 // beneath, which no other package is given; what everybody else uses of it is passed on here. How a case is brought in,
-// from its publisher's own page or from files a member holds, the watch of a publisher's docket, an edition set against
-// this team's own bar and lens, and a project's own redoing of the work are here too. What a finding accepted is worth
-// to a question is `slice/question-reading`'s.
+// from its publisher's own page or from files a member holds, and the watch of a publisher's docket are here too. An
+// edition set against this team's own bar and lens, and a project's own redoing of the work, are `slice/import-lens`'s,
+// above; what a finding accepted is worth to a question is `slice/question-reading`'s.
 //
 // Recreating shows a case intact and consistent, never true. Nothing here gives a case a strength or a mark of trust,
 // and nothing is ever sent to the team that published.
 //
-// It lives in the meaning scope, team-wide: what is imported is seen by every member. A project's rerun, with what it
-// pairs, and a statement a project applies are that project's, and answer a call that may not see it as though they had
-// never been made. So does a flag, to a call that sees no work of the team's citing what it is on (`Flag`). Of a
-// project the caller may not see nothing is told, not even that words of its were removed with an edition. A refusal
-// that names something with no id tells it as a fact (`RefusalFact`), and passes on what `intake/fetch` told with its
-// own, as what is wrong with the browser, and from when the same may be asked again.
+// It lives in the meaning scope, team-wide: what is imported is seen by every member. A flag answers a call that sees
+// no work of the team's citing what it is on (`Flag`) as though it had never been made. Of a project the caller may not
+// see nothing is told, not even that words of its were removed with an edition. A refusal that names something with no
+// id tells it as a fact (`RefusalFact`), and passes on what `intake/fetch` told with its own, as what is wrong with the
+// browser, and from when the same may be asked again.
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
@@ -32,8 +31,6 @@ import type {
   ContributeReader,
   NotASession,
   PauseReader,
-  PositionCode,
-  PositionReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -55,6 +52,7 @@ import type {
   ExpungeGround,
   FilesUnavailable,
   GroundIncomplete,
+  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   MeaningScope,
@@ -62,17 +60,16 @@ import type {
   PackageDeclaration,
   PackageStore,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
-import type { AgainstBar, AppliedStatement, Axis, Bar, CreditLevel, FrozenStrength } from "@civicsmith/slice-basis";
-import type { Bias, LensFingerprint } from "@civicsmith/slice-bias";
-import type { CaseDocument, FindingRole, LensStatement } from "@civicsmith/slice-case-document";
+import type { CreditLevel, FrozenStrength } from "@civicsmith/slice-basis";
+import type { CaseDocument, FindingRole } from "@civicsmith/slice-case-document";
 import type { AcceptedWork } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type {
   BringInto,
   Caveat,
   CheckInHand,
-  EditionExpunged,
   EditionGone,
   EditionRefused,
   EditionUnplaced,
@@ -106,7 +103,6 @@ import type {
   Words,
   WordsExpunged,
 } from "@civicsmith/slice-import-keeping";
-import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { DocketEntry, EntryBody, EntryDay } from "@civicsmith/slice-public-docket";
 import type {
   PublicFormatUnknown,
@@ -116,13 +112,12 @@ import type {
 } from "@civicsmith/slice-public-read";
 import type { AcceptedFindingReader, QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Behind, PauseNow, StandingActs } from "@civicsmith/slice-standing-acts";
-import type { FindingCheck, Lens, OpenRefused, Reweighing, StatementRef } from "@civicsmith/tool-case-checker";
+import type { FindingCheck, OpenRefused } from "@civicsmith/tool-case-checker";
 
 import { acceptedFindings as acceptedFindingsImpl, acceptedWork as acceptedWorkImpl } from "./src/acceptances.ts";
 import {
   acceptImported as acceptImportedImpl,
   addFile as addFileImpl,
-  applyOwnStatement as applyOwnStatementImpl,
   bringings as bringingsImpl,
   checkAgain as checkAgainImpl,
   clearFlag as clearFlagImpl,
@@ -130,8 +125,6 @@ import {
   docketSeen as docketSeenImpl,
   docketWatch as docketWatchImpl,
   editionsOfDocument as editionsOfDocumentImpl,
-  endRerun as endRerunImpl,
-  expungeAppliedWords as expungeAppliedWordsImpl,
   expungeDocketEntry as expungeDocketEntryImpl,
   expungeImported as expungeImportedImpl,
   fileMaterials as fileMaterialsImpl,
@@ -147,35 +140,24 @@ import {
   importHistory as importHistoryImpl,
   keepAcceptance as keepAcceptanceImpl,
   openBringing as openBringingImpl,
-  pairFinding as pairFindingImpl,
   putPiece as putPieceImpl,
   readDocketNow as readDocketNowImpl,
-  readRerun as readRerunImpl,
-  reruns as rerunsImpl,
-  startRerun as startRerunImpl,
   stopBringing as stopBringingImpl,
   stopWatching as stopWatchingImpl,
-  takeOffStatement as takeOffStatementImpl,
   takeUpBringing as takeUpBringingImpl,
   watchDocket as watchDocketImpl,
-  weighImported as weighImportedImpl,
   withdrawAcceptance as withdrawAcceptanceImpl,
 } from "./src/declare.ts";
 import {
-  appliedExpungedUnderHold as appliedExpungedUnderHoldImpl,
   armImports as armImportsImpl,
   entriesExpungedUnderHold as entriesExpungedUnderHoldImpl,
   importChangesAfter as importChangesAfterImpl,
   importsExpungedUnderHold as importsExpungedUnderHoldImpl,
   importsStandingBehind as importsStandingBehindImpl,
   movesOf as movesOfImpl,
-  registerProjects as registerProjectsImpl,
+  registerWrittenOn as registerWrittenOnImpl,
 } from "./src/handle.ts";
-import {
-  BRINGING_ID as BRINGING_IDImpl,
-  DOCKET_WATCH_ID as DOCKET_WATCH_IDImpl,
-  RERUN_ID as RERUN_IDImpl,
-} from "./src/ids.ts";
+import { BRINGING_ID as BRINGING_IDImpl, DOCKET_WATCH_ID as DOCKET_WATCH_IDImpl } from "./src/ids.ts";
 import {
   ACCEPTANCE_RAISED as ACCEPTANCE_RAISEDImpl,
   BRINGING_ENDED as BRINGING_ENDEDImpl,
@@ -255,12 +237,11 @@ export {
 // ---- binding ----
 
 /** What import declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
- *  dependencies. Its tables hold the acts of members on what is imported, each case's history, and the feeds; who
- *  watches which docket, and each entry read of one; and the statements applied under this team's own lens, with each
- *  project's reruns and pairings. All are exported, each row of a project's marked with the project, but what is being
- *  brought in, when a docket is next read, the last position of each feed, claims and the secret that positions are
- *  sealed under, which never are: so a copy put back begins no bringing in anew, and reads each watched docket from its
- *  start. None tells who gave this team anything, so none is a source's; and none is made from others. */
+ *  dependencies. Its tables hold the acts of members on what is imported, each case's history, and the feeds; and who
+ *  watches which docket, and each entry read of one. All are exported, but what is being brought in, when a docket is
+ *  next read, the last position of each feed, claims and the secret that positions are sealed under, which never are:
+ *  so a copy put back begins no bringing in anew, and reads each watched docket from its start. None tells who gave
+ *  this team anything, so none is a source's; and none is made from others. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const IMPORT_PACKAGE: PackageDeclaration<MeaningScope> = IMPORT_PACKAGEImpl;
@@ -271,6 +252,9 @@ export const IMPORT_READINGS: OwnerReadings = IMPORT_READINGSImpl;
 
 /** Import's handle, given by the composition root to the packages that depend on it. */
 export type Importing = Branded<object, "Importing">;
+/** The hold by which `slice/import-lens` fills the slot below (`registerWrittenOn`). The composition root gives it to
+ *  that package, and to `slice/import-arrivals` once that has its code, and to no other. */
+export type ImportHold = Branded<object, "ImportHold">;
 
 /** The id kind of one bringing in: prefix `BRING`, opaque. It is the act that directs the fetches made for it. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -282,26 +266,13 @@ export type BringingId = Id<"BRING">;
 export const DOCKET_WATCH_ID: IdKind<"DWATCH"> = DOCKET_WATCH_IDImpl;
 /** A docket watch's id. */
 export type DocketWatchId = Id<"DWATCH">;
-/** The id kind of a project's rerun of another team's case: prefix `RERUN`, opaque, so that no gap tells of a hidden
- *  project's. */
-// canon:qgyxh3 — Rerun
-// canon:dcw5xt — An id carries no count and is never issued again
-export const RERUN_ID: IdKind<"RERUN"> = RERUN_IDImpl;
-/** A rerun's id. */
-export type RerunId = Id<"RERUN">;
-/** Answers the name of the subject of one of this team's bias statements, as a case prints the subjects of its own, or
- *  `null` where the registry holds none that the call may see. Given by the composition root, from
- *  `substrate/entities`: an id names an entity in one team's copy alone, so two teams' statements are matched by it. */
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-export type SubjectNamer = (ctx: CallContext, subject: string) => string | null;
 
 /** What import is given at startup: its store handle; its holds on ops, on the record, of which it asks whether the
  *  call sees a document (`editionsOfDocument`), on the scheduler, and on the catalog of items, bound with
  *  `IMPORT_ITEMS`; what is held of imported cases, to be read and written; the handles of fetch, capture (whether a
  *  document filed is held yet), review (a document the team holds), file safety, provenance, standing acts (how the
- *  pause of unattended fetching stands), question reading, and bias, from which this side's own lens comes; the readers
- *  of the contribute capability, of active members, of a caller's place in a project, of the lawful demands this team's
- *  jurisdiction profiles list, and of the name of a statement's subject; the clock and the randomness. */
+ *  pause of unattended fetching stands) and question reading; the readers of the contribute capability, of active
+ *  members, and of the lawful demands this team's jurisdiction profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ImportStart = {
   readonly store: PackageStore;
@@ -318,12 +289,9 @@ export type ImportStart = {
   readonly provenance: Provenance;
   readonly acts: StandingActs;
   readonly reading: QuestionReading;
-  readonly bias: Bias;
   readonly contribute: ContributeReader;
   readonly activeMember: ActiveMemberReader;
-  readonly position: PositionReader;
   readonly demandKnown: KnownDemand;
-  readonly subjectNamed: SubjectNamer;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -362,8 +330,9 @@ export type ImportConsumer =
 /** Takes what import is given; registers with question reading the reader of accepted findings (`acceptedFindings`),
  *  and with `slice/import-keeping` what it does as it is told of a change (`ImportsHeldTold`); with fetch, and with
  *  provenance, as acts of the kind `import`, what a bringing in and a docket watch cover, and that every member may see
- *  each; registers its consumers and its producer of items; provides every op below; and returns the handle, or
- *  refuses. Called once by the composition root, at startup, which then fills the slot of `registerProjects`.
+ *  each; registers its consumers and its producer of items; provides every op below; and returns the handle and
+ *  the hold, or refuses. Called once by the composition root, at startup, which then starts `slice/import-lens`, by
+ *  which the slot of `registerWrittenOn` is filled.
  *
  *  **As it is told,** in the same commit, it has an act that judges an edition reached read it again (`EditionSeen`),
  *  and writes the case's history and the feed (`importChangesAfter`), but where the publisher's pages alone read
@@ -381,10 +350,32 @@ export type ImportConsumer =
 export const startImport: (
   start: ImportStart,
 ) => Outcome<
-  Importing,
+  { readonly importing: Importing; readonly within: ImportHold },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
 > = startImportImpl;
+
+/** The slot below is filled already. */
+export type ImportSlotFilled = "import_slot_filled";
+/** Removes, in the transaction given, every word that another package holds as written on an edition, leaving a
+ *  tombstone for each, on the ground and under the answer of the hold it is given, in the member's name; or answers the
+ *  refusal, and all is undone. It applies no sight: a hidden project's words go too, and no answer of `expungeImported`
+ *  tells of them. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type WrittenOnEdition = (
+  tx: Transaction,
+  edition: ImportedEditionId,
+  ground: ExpungeGround,
+  by: Actor,
+  hold: HoldAnswer,
+) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
+/** Takes the hold and what removes the words that package keeps on an edition, and registers it; there is one. Until it
+ *  is, no edition is expunged: the act is then a defect and throws, since words would be left. Where it throws, the
+ *  whole expunging is undone. */
+export const registerWrittenOn: (hold: ImportHold, removes: WrittenOnEdition) => Outcome<true, ImportSlotFilled> =
+  registerWrittenOnImpl;
 
 // ---- shared by the ops ----
 
@@ -394,8 +385,11 @@ export const startImport: (
  *  Nothing is written: they read it again. A flag they may not see never causes it. */
 // canon:343836 — A write over a stale base is never silently applied
 export type EditionMoved = "edition_moved";
-/** A text is blank or longer than its bound (`IMPORT_LIMITS`). It is never cut. Facts tell which text (`field`) and, of
- *  one too long, its `size` and the `bound`. */
+/** A text is blank, longer than its bound (`IMPORT_LIMITS`), or can't be held as it was typed; or it is a reason that
+ *  nothing could cut later and begins with a web address, that of an expunging or of filing a case's documents, before
+ *  which a word is put. It is never cut. Facts tell which text (`field`) and, of one too long, its `size` and the
+ *  `bound`. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 /** An edition as it stood when a member read it, opaque: given back with an act that judges it, so that nobody accepts
  *  what they were not shown. It is made for the member who read it, and takes in no flag that they may not see. */
@@ -804,9 +798,9 @@ export const clearFlag: Op<
   "authored"
 > = clearFlagImpl;
 /** One thing done to an imported case or found of it, for its history. No act of a project's is among them, and none
- *  about a statement applied under this team's own lens, which is said where the statement is (`Weighed`). A document
- *  expunged is told once for each edition that lost it, with no member where that was done where it is filed, which
- *  `intake/withholding` tells of; which document, `importedMaterials` says. */
+ *  about a statement applied under this team's own lens, which is said where the statement is (`Weighed` of
+ *  `slice/import-lens`). A document expunged is told once for each edition that lost it, with no member where that was
+ *  done where it is filed, which `intake/withholding` tells of; which document, `importedMaterials` says. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ImportAct = { readonly at: Instant; readonly by: Actor | null; readonly edition: number | null } & (
   | { readonly did: "brought_in" | "files_added" | "document_added" | "asked_to_check_again" }
@@ -843,7 +837,8 @@ export const importHistory: Op<
  *  edition states of it (`ImportedMaterial`), which goes alone, while the edition stays; what a member wrote here: an
  *  acceptance's words, or a flag's issue and the reason it was cleared with (the words of an acceptance are those of
  *  the act that gave it, and of those that kept or withdrew it); or what its publisher's page says of itself. An entry
- *  of its docket is expunged by `expungeDocketEntry`, and the reason of an applied statement by `expungeAppliedWords`.
+ *  of its docket is expunged by `expungeDocketEntry`, and the reason of an applied statement by
+ *  `expungeAppliedWords` of `slice/import-lens`.
  *  * A document that this team filed is expunged where it is filed (`intake/withholding`): from then on it is answered
  *  here as removed, and it is gone from here a moment after, by a consumer, since no commit spans that package's scope
  *  and this one's. Where it was confidential and a litigation hold was placed in between, that waits for its release.
@@ -982,32 +977,6 @@ export const entriesExpungedUnderHold: (
   }[];
   readonly next: EntryPosition | null;
 } = entriesExpungedUnderHoldImpl;
-/** A position in the feed below. Positions only increase, and are no count. */
-export type AppliedPosition = Branded<number, "AppliedPosition">;
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the applications whose
- *  words were expunged so while a litigation hold covered them, or could not be asked, in order, for the package that
- *  keeps the holds. `over` is what the hold was asked of, by which its placers are found: the project, or `null`, any
- *  hold in the team, for one of the team's. Those that went with an edition are told with it, by
- *  `importsExpungedUnderHold`. Internal: it applies no sight, so whoever reads it tells of a
- *  project's only those who may see the project. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-export const appliedExpungedUnderHold: (
-  importing: Importing,
-  after: AppliedPosition | null,
-  limit: number,
-) => {
-  readonly expunged: readonly {
-    readonly position: AppliedPosition;
-    readonly application: ApplicationId;
-    readonly over: Id<string> | null;
-    readonly ground: ExpungeGround["ground"];
-    readonly by: Actor;
-    readonly at: Instant;
-    readonly hold: "in_place" | "unknown";
-  }[];
-  readonly next: AppliedPosition | null;
-} = appliedExpungedUnderHoldImpl;
 
 // ---- for the packages below and above ----
 
@@ -1554,330 +1523,6 @@ export const docketSeen: Op<
   ArgumentsMalformed | ImportUnknown | PositionMalformed,
   "look"
 > = docketSeenImpl;
-
-// ---- the slot a higher package fills ----
-
-/** What one of a project's own questions comes to as the project reads it, under its own lens: its claim, `null` where
- *  the project has not concluded it; and its strength. */
-// canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
-// canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-export type OwnReading = { readonly claim: string | null; readonly strength: FrozenStrength };
-/** What the package that keeps projects offers: `bar`, a project's declared bar, or with `null` the team's default,
- *  `null` where there is none and `undetermined` where it can't be told; and `reading`, a question as a project reads
- *  it, or `null` where the project does not draw on it. Each is asked under the call's context, of a project the caller
- *  was judged to see. */
-// canon:vat4nm — The bar is a property of a project, and nothing composes across projects
-// canon:pzvntd — Declare the evidence bar for a project; set the team's default
-export type ProjectsReader = {
-  readonly bar: (ctx: CallContext, project: Id<string> | null) => Bar | null | "undetermined";
-  readonly reading: (ctx: CallContext, project: Id<string>, question: QuestionId) => Promise<OwnReading | null>;
-};
-/** A reader is already registered. */
-export type ProjectsRegistered = "projects_registered";
-/** Takes the handle and the reader `slice/projects` offers, and registers it; there is one.
- *  Until it is, every bar of this team's is undetermined, and no question can be paired. */
-// canon:962bct — An imported finding is shown against the importing team's own bar
-export const registerProjects: (importing: Importing, reader: ProjectsReader) => Outcome<true, ProjectsRegistered> =
-  registerProjectsImpl;
-
-// ---- against this team's own bar, and under another lens ----
-
-/** Whose bar and lens an imported case is set against: a project's, which the caller has joined; or, with `null`, the
- *  team's: its default bar and its own adopted statements. */
-// canon:vat4nm — The bar is a property of a project, and nothing composes across projects
-// canon:962bct — An imported finding is shown against the importing team's own bar
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-export type Under = string | null;
-/** The bar set against, or that none is declared, or that it can't be told now. */
-// canon:5mhwtg — A project that declares no bar has none, stated as absent and never as zero
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type OwnBar = { readonly bar: Bar | null } | { readonly bar: "undetermined" };
-/** An application's id: opaque. */
-export type ApplicationId = Branded<string, "ApplicationId">;
-/** One application of a statement to a leg of an imported finding, by this team or a project: its id; where; the
- *  statement, by its id in the case's lens or in this side's own; what it does there, which only weakens; whether it
- *  bears now, or its statement is no longer in force on this side, when it is weighed as though not made, and said; and
- *  who applied it, when, and why.
- *
- *  | From | By | To |
- *  |---|---|---|
- *  | none | `applyOwnStatement` | applied, and bears while its statement is in force on this side |
- *  | applied | `takeOffStatement` | taken off: weighed and listed no longer, and found by its id |
- *  | applied, taken off | `expungeAppliedWords` | as it was, its words answering that they were expunged |
- *  | any | the edition is expunged | gone with it | */
-// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-export type AppliedHere = {
-  readonly application: ApplicationId;
-  readonly finding: ImportedFindingId;
-  readonly leg: number;
-  readonly by: StatementRef;
-  readonly effect: AppliedStatement["effect"];
-  readonly bears: "now" | StatementNotHeld;
-  readonly appliedBy: Actor;
-  readonly appliedAt: Instant;
-  readonly reason: Words;
-};
-/** An imported edition weighed: under which lens; as the checker weighs it, by the document's keys, with its honest
- *  limit, the strength it gives one beneath being worked out and never one the edition published; each finding set
- *  against this side's own bar, as published and under the lens, beside the source's bar, which the checker's answer
- *  holds and which is never this side's; the statements of this side's own lens it was weighed under, with their lens's
- *  fingerprint, `null` where no statement is in force; which of the case's statements this side holds too; what this
- *  side applied; and how the edition stands with its publisher, so that what it took back is said beside what is
- *  weighed. */
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-// canon:962bct — An imported finding is shown against the importing team's own bar
-// canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
-// canon:9bwc6m — Every regrade report states its honest limit
-// canon:jkcfra — How regrade and rerun work
-export type Weighed = {
-  readonly at: ImportedRef;
-  readonly reweighing: Reweighing;
-  readonly ownBar: OwnBar;
-  readonly publisher: PublisherStanding;
-  readonly against: readonly {
-    readonly finding: ImportedFindingId;
-    readonly key: string;
-    readonly published: AgainstBar | null;
-    readonly under: AgainstBar | null;
-  }[];
-  readonly own: {
-    readonly fingerprint: LensFingerprint | null;
-    readonly statements: readonly Pick<LensStatement, "id" | "kind" | "subject" | "text">[];
-    readonly shared: readonly string[];
-    readonly applied: readonly AppliedHere[];
-  } | null;
-};
-/** This side's lens can't be computed now. It is never read as one with no statement. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type OwnLensUnreadable = "own_lens_unreadable";
-/** Takes an edition, which lens (as published, bias removed, or this side's own) and whose bar and lens, and answers
- *  the case weighed so. Under its own lens, a statement of the case's stands where this side has one in force of the
- *  same kind, subject and text, and every other application of the case's is reversed; and this side's own statements
- *  bear where a member applied them. It reads the case document alone, changes nothing and is kept nowhere. */
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-// canon:962bct — An imported finding is shown against the importing team's own bar
-// canon:jkcfra — How regrade and rerun work
-// canon:jx2en8 — Regrade
-// canon:p8cfbw — A team receiving another's work reruns it under its own lens
-export const weighImported: Op<
-  { readonly at: ImportedAsked; readonly lens: Lens["is"]; readonly under: Under },
-  Weighed,
-  ArgumentsMalformed | EditionRefused | PositionCode | OwnLensUnreadable | TextLost | FilesUnavailable,
-  "look"
-> = weighImportedImpl;
-/** The statement is not in force on this side, or not one the case prints that this side holds too. A refusal tells the
- *  `statement` as a fact. */
-export type StatementNotHeld = "statement_not_held";
-/** The finding has no such leg. Facts tell the `leg` asked for and how many `legs` it has. */
-export type LegNotThere = "leg_not_there";
-/** Takes an edition, whose lens, a statement, a finding and its leg, what the statement does there and why, and applies
- *  it in this side's own weighing, answering the application. It is recorded with the leg and who applied it. A
- *  project's is applied by a member who has joined it, and seen only there; the team's by any contributing member. The
- *  imported case does not change. Rung: reasoned. */
-// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-// canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
-export const applyOwnStatement: Op<
-  {
-    readonly at: ImportedAsked;
-    readonly under: Under;
-    readonly finding: FindingAsked;
-    readonly leg: number;
-    readonly by: StatementRef;
-    readonly effect: AppliedStatement["effect"];
-    readonly reason: string;
-  },
-  AppliedHere,
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | EditionRefused
-  | PositionCode
-  | ImportedFindingUnknown
-  | LegNotThere
-  | StatementNotHeld
-  | OwnLensUnreadable
-  | TextMalformed,
-  "authored"
-> = applyOwnStatementImpl;
-/** No application has the id, or it is of a project the call may not see; the two answer alike. To `takeOffStatement`
- *  one taken off already is none either; `expungeAppliedWords` still finds it. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-export type ApplicationUnknown = "application_unknown";
-/** Takes an application and a reason, and takes it off, whether or not its statement is still in force. Whoever might
- *  apply it may. Rung: reasoned. */
-// canon:y1wem8 — An importing team applies its own lens to an imported case
-export const takeOffStatement: Op<
-  { readonly application: string; readonly reason: string },
-  { readonly application: ApplicationId },
-  ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | ApplicationUnknown | TextMalformed,
-  "authored"
-> = takeOffStatementImpl;
-/** Takes an application, one taken off too, by the id it was answered with, the ground and a reason, and removes for
- *  good why it was made, and why it was taken off, leaving that this was done, by whom, when and on what ground. The
- *  application itself stays as it is, and bears as it did (`AppliedHere`); the case's history tells nothing of it. A
- *  litigation hold is asked of the project whose application it is, or, of one of the team's, of any in the team: while
- *  one covers it the confidential ground waits, and the other three go on. Any contributing member may, of one of the
- *  team's; of a project's, one who sees the project. Rung: terminal; it can never be undone. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const expungeAppliedWords: Op<
-  { readonly application: string; readonly ground: ExpungeGround; readonly reason: string },
-  { readonly application: ApplicationId },
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | ApplicationUnknown
-  | GroundIncomplete
-  | DemandKindUnlisted
-  | HoldInPlace
-  | HoldUnknown
-  | TextMalformed,
-  "authored"
-> = expungeAppliedWordsImpl;
-
-// ---- redoing the work under one's own lens ----
-
-/** A project's rerun: an ordinary project of this team's that redoes an imported edition's work under its own lens; who
- *  declared it and when; and whether it was ended. */
-// canon:qgyxh3 — Rerun
-// canon:p8cfbw — A team receiving another's work reruns it under its own lens
-export type Rerun = {
-  readonly rerun: RerunId;
-  readonly project: Id<string>;
-  readonly of: ImportedRef;
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly ended: Instant | null;
-};
-/** The project is declared a rerun of that edition already. */
-export type RerunDeclared = "rerun_declared";
-/** No rerun has the id, or the call may not see its project; the two answer alike. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-export type RerunUnknown = "rerun_unknown";
-/** The rerun was ended. */
-export type RerunEnded = "rerun_ended";
-/** Takes one of the team's own projects and an edition, and declares the project a redoing of that edition's work. An
- *  owner of the project does it. The work itself is the project's ordinary work, from its own reading of the evidence:
- *  nothing of the imported case is copied into it, no finding of it takes the source's grade, and a rerun is no
- *  acceptance. Rung: reversible. */
-// canon:p8cfbw — A team receiving another's work reruns it under its own lens
-// canon:qgyxh3 — Rerun
-// canon:jkcfra — How regrade and rerun work
-// canon:czthvc — Another team's case
-export const startRerun: Op<
-  { readonly project: string; readonly at: ImportedAsked },
-  Rerun,
-  ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | EditionRefused | RerunDeclared,
-  "authored"
-> = startRerunImpl;
-/** Takes a rerun and ends it: it can still be read, and nothing more is paired. An owner of the project does it. */
-export const endRerun: Op<
-  { readonly rerun: string },
-  Rerun,
-  ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | RerunUnknown | RerunEnded,
-  "authored"
-> = endRerunImpl;
-/** The question is not one the project draws on, or the call may not see it. */
-export type QuestionNotDrawn = "question_not_drawn";
-/** Takes a rerun, one of the edition's findings, one of the project's own questions, and whether they are paired, and
- *  records that a member says the two answer the same claim, or no longer says so. Any participant who has joined and
- *  holds contribute may. A finding may be paired with several, and a question too. A pairing never enters anyone's
- *  strength. */
-// canon:jkcfra — How regrade and rerun work
-// canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
-export const pairFinding: Op<
-  { readonly rerun: string; readonly finding: FindingAsked; readonly question: string; readonly paired: boolean },
-  { readonly rerun: RerunId },
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | PositionCode
-  | RerunUnknown
-  | RerunEnded
-  | ImportedFindingUnknown
-  | QuestionNotDrawn,
-  "authored"
-> = pairFindingImpl;
-/** How the statements of the two lenses differ, matched by kind, subject and text: those only the source printed; those
- *  only the project has in force; and those both hold; or that the project's lens can't be computed now. */
-// canon:jkcfra — How regrade and rerun work
-export type LensesCompared =
-  | {
-      readonly onlySource: readonly Pick<LensStatement, "id" | "kind" | "subject" | "text">[];
-      readonly onlyOwn: readonly Pick<LensStatement, "id" | "kind" | "subject" | "text">[];
-      readonly both: readonly Pick<LensStatement, "kind" | "subject" | "text">[];
-    }
-  | OwnLensUnreadable;
-/** One finding of the source beside one of the project's own that answers the same claim: the question, its claim, or
- *  `null` where it is not concluded, and its strength as the project reads it, or that it can't be told; who paired
- *  them and when; on which axes the two strengths part, or that this can't be told because one is not graded there; and
- *  on which they part still once the source's finding is weighed under the project's lens. Where the last is empty the
- *  difference is one of lens; where it is not, the two differ in evidence or analysis, which is a question of whether
- *  the work can be reproduced and not one of judgment. */
-// canon:jkcfra — How regrade and rerun work
-// canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
-// canon:a51ta6 — Each team keeps its own accepted body of work
-// canon:ba6par — The partner team
-export type Paired = {
-  readonly question: QuestionId;
-  readonly claim: string | null;
-  readonly own: FrozenStrength | "undetermined";
-  readonly by: Actor;
-  readonly at: Instant;
-  readonly parts: readonly Axis[] | "undetermined";
-  readonly partsBeyondLens: readonly Axis[] | "undetermined";
-};
-/** One finding of the source in a rerun: what it is; its strength as published, `null` for one beneath, and weighed
- *  under the project's lens; the statements that made that difference; and what the project paired with it, empty where
- *  nobody has yet. */
-// canon:jkcfra — How regrade and rerun work
-export type RerunFinding = {
-  readonly finding: ImportedFindingRef;
-  readonly claim: string;
-  readonly published: FrozenStrength | null;
-  readonly underOwnLens: FrozenStrength | "undetermined";
-  readonly made: Reweighing["findings"][number]["made"];
-  readonly paired: readonly Paired[];
-};
-/** Takes a rerun, a position (or `null`) and a limit, and answers the two pieces of work side by side: the lenses
- *  compared, how the edition stands with its publisher, and each finding of the edition in the case's order. That a
- *  difference is one of lens is worked out from the printed statements, the project's own and the members' pairings,
- *  and is no cause the system found; `limit` says what weighing again can't do. It is answered to a call that sees the
- *  project in full. One of an edition since expunged stays listed (`reruns`), and has nothing left to be set beside. */
-// canon:jkcfra — How regrade and rerun work
-// canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
-// canon:9bwc6m — Every regrade report states its honest limit
-export const readRerun: Op<
-  { readonly rerun: string; readonly after: string | null; readonly limit: number },
-  ImportPage<RerunFinding> & {
-    readonly rerun: Rerun;
-    readonly lenses: LensesCompared;
-    readonly publisher: PublisherStanding;
-    readonly limit: Reweighing["limit"];
-  },
-  ArgumentsMalformed | RerunUnknown | EditionExpunged | PositionMalformed | TextLost | FilesUnavailable,
-  "look"
-> = readRerunImpl;
-/** Takes a project, or `null` for every one, an edition, or `null` for any, a position (or `null`) and a limit, and
- *  answers the reruns of projects the call sees in full. It says nothing of any other. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-// canon:m3nb22 — A count is a disclosure
-export const reruns: Op<
-  {
-    readonly project: string | null;
-    readonly of: ImportedAsked | null;
-    readonly after: string | null;
-    readonly limit: number;
-  },
-  ImportPage<Rerun>,
-  ArgumentsMalformed | PositionMalformed,
-  "look"
-> = rerunsImpl;
 
 // ---- what members are told ----
 
