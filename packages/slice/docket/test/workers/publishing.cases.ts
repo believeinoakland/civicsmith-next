@@ -13,13 +13,14 @@ import {
 } from "@civicsmith/intake-sources";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { letInAgain } from "@civicsmith/slice-public-docket";
+import { type EntryBody, letInAgain } from "@civicsmith/slice-public-docket";
 import { markPhoto, originalShown } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, bytesOf, type CallerName, TIPS, value } from "@civicsmith/world-docket";
 import { held } from "@civicsmith/world-published/publishers";
 import {
   arrivalsToName,
+  filingsFitting,
   type MayPublish,
   mayPublish,
   restateFiling,
@@ -47,6 +48,28 @@ type Goes = Extract<MayPublish, { readonly may: true }>;
 const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
 
 export const Cases = casesObject({
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a filing fits an entry as it was stated only where the summary and the origin that the entry carries are its own":
+    async (state, env) => {
+      const w = await world(state, env);
+      const summary = { words: "The Post says the lease was fair.", drafted: null };
+      const states = w.states("reaction", { summary, origin: "the Post's front page" });
+      const document = await w.fetched("post", w.letter(), true);
+      const { filing } = await w.file(states, w.on(document));
+      const { captured } = goes(await judge(w, { filing, as: "whole" }));
+      const linked = captured as Extract<EntryBody, { kind: "reaction" }>["captured"];
+      const { from, received } = states;
+      const entry = { kind: "reaction", shelf: "reactions", from, received, summary: summary.words } as const;
+      const fits = async (body: EntryBody) =>
+        filingsFitting(w.docket, await w.as("bo"), w.edition.case, await w.placed(body, document));
+      const as = (fits: string) => ({ listed: null, fit: [{ filing, fits }] });
+      assert.deepEqual(await fits({ ...entry, captured: linked }), as("as_stated"));
+      const worded = { ...entry, captured: linked, summary: "The Post praises the lease." };
+      assert.deepEqual(await fits(worded), as("stated_otherwise"));
+      const elsewhere = { ...entry, captured: { ...linked, origin: "the Post's back page" } };
+      assert.deepEqual(await fits(elsewhere), as("stated_otherwise"));
+    },
+
   // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
@@ -67,7 +90,7 @@ export const Cases = casesObject({
       if (withdrawn.may) {
         const day = (await w.shown(filing)).withdrawn;
         assert.notEqual(day, null);
-        const nothing = { brings: null, captured: null, file: null, senderUntold: false };
+        const nothing = { brings: null, captured: null, file: null, senderUntold: false, withdrawnOnce: false };
         assert.deepEqual(withdrawn, { may: true, ...nothing, withdrawn: day });
       }
       const untold = receipt.may && receipt.senderUntold;
@@ -90,7 +113,8 @@ export const Cases = casesObject({
     assert.deepEqual(await told(either), { ...LISTED, untold: true });
 
     // Nobody has said who gave it; then somebody did, takes it back, and agrees anew.
-    const letter = await w.read(w.letter());
+    const words = w.letter();
+    const letter = await w.read(words);
     const { filing } = await w.file(w.states("response"), w.on(letter));
     assert.deepEqual(await told(filing), { ...LISTED, untold: true });
     const { arrivals } = await w.done("ann", arrivalsToName, { document: letter });
@@ -125,6 +149,17 @@ export const Cases = casesObject({
     await w.done("ann", recordWithdrawal, { source, of: "everything", given: earlier, evidence });
     assert.deepEqual(whyNot(await judging(w, before)), ["weigh_again"]);
     assert.deepEqual(await told(filing), WITHDRAWN);
+
+    // The same letter comes once more, and nobody has said from whom: it may be listed, and both are said of it.
+    await w.pass(1000);
+    await w.read(words);
+    const second = (await w.done("ann", arrivalsToName, { document: letter })).arrivals.at(-1);
+    const came = { of: letter, at: second?.at ?? "" };
+    const { filing: again } = await w.file(w.states("response"), w.on(letter, came));
+    assert.deepEqual(await told(again), { ...LISTED, untold: true });
+    for (const as of ["whole", "receipt"] as const)
+      assert.equal(goes(await judge(w, { filing: again, as })).withdrawnOnce, true);
+    assert.deepEqual([(await w.shown(again)).withdrawnOnce, (await w.shown(filing)).withdrawnOnce], [true, false]);
 
     // Of one that the docket doesn't owe nothing says that it came.
     const from = { who: "other", name: "Kim Lee" } as const;
@@ -190,6 +225,7 @@ export const Cases = casesObject({
         },
         file: { sha256: digest, bytes, signedIn: false, supplied: true },
         senderUntold: true,
+        withdrawnOnce: false,
         withdrawn: null,
       });
       const receipt = goes(await judge(w, { filing: response, as: "receipt" }));

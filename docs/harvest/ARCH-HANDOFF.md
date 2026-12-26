@@ -1,11 +1,12 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 15:05 UTC, `main` at pull requests 868 and 870, by **Arch #15** (`session_018BhcecBZ1pkGVq7eACfatw`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port stood when it changed accounts, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 15:30 UTC, `main` at pull request 877 (876 is open), by **Arch #15** (`session_018BhcecBZ1pkGVq7eACfatw`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port stood when it changed accounts, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
 
 ## The sessions
 
-- **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`): the port, in the order of `HANDOFF.md`.
-- **Port B #1** (`session_018BhcegKj1EgVTmKtMV5wac`): units E, G and H. Bob, typed 26 December: "Start Port B".
+- **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`): the port, in the order of `HANDOFF.md`. The units A, C, D and F are on `main`; B is on its branch. **Units I to M** mend one fault in 14 packages: each keeps what it read of a document that is expunged (item [870](rulings/870.md)). Unit I has `substrate/calendar`, and `naaxp5a7b` with it.
+- **Port B #1** (`session_018BhcegKj1EgVTmKtMV5wac`), begun on Bob's "Start Port B" (typed 26 December). Asked whether it may take unit N and later small repairs that Arch assigns, he typed the same day: "Let Port B take repairs". *Done:* H (874), g1 (869), the build cache (877). *Its list now:* E with N, in 876, open; g2, a kind of standard whose text is kept, in `tools/world`; `n41ymbjzx`; `net9gvh81`.
+- **The order of merges is Arch's.** Bob typed on 26 December: "You make the decisions about what to merge first". The order given: what is ready goes, and one that failed `ci` holds nobody up; of two that are ready, first the main chain, then a repair that something waits for, then one that exposes something, then the rest; a change of the kernel when no piece of the chain is ready.
 - **Arch #15 alone watches both, and the two don't write to each other.** Bob, typed the same day: "Arch will be the sole session watching both".
 
 ## What isn't in the repository
@@ -18,13 +19,13 @@ As of 26 December 2026, 15:05 UTC, `main` at pull requests 868 and 870, by **Arc
 
 1. `npm ci` in `tools/canon`, and see that the canon answers.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 03:38:54 UTC on 26 December are recorded, folded and marked applied; `q8bgcn5hw` and `q0vwmc08p` are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 868.** You give the numbers out. Every porting pull request merged up to 870 is numbered, or holds no decision of its own: 868 is item [866](rulings/866.md), 870 is [867](rulings/867.md). Next are 869 (unit G, first part) and 871 (unit C), both open at 15:00 UTC, each with its item's text in its description. 871 names a known fault and may not merge before that is mended (`nzga4vztz`, `slice/network`).
+3. **Next free item: 875.** You give the numbers out. Every porting pull request merged up to 877 is numbered, or holds no decision of its own: 868 to 871, 873 to 875 and 877 are items [866](rulings/866.md) to [873](rulings/873.md), and 872 is a document. Next is 876, with its item's text in its description.
 4. With `slice/projects` comes a decision made already, by Port #20: an instance whose amount is known to lie outside a need's bounds is no instance of that need.
 5. Fold for the port when it asks.
 
 ## Where the port stands
 
-Every contract is on `main`, in its package or on paper, and folded. Read on `main` at 870. What is written on branches stands in [`HANDOFF.md`](HANDOFF.md).
+Every contract is on `main`, in its package or on paper, and folded. Read on `main` at 877. What is written on branches stands in [`HANDOFF.md`](HANDOFF.md).
 
 | Wave | Code on `main` | No code on `main` yet |
 |---|---|---|
@@ -47,14 +48,15 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 **Notices owed,** beside those that `HANDOFF.md` gives a unit:
 
 - `n7frxafb7` (`slice/project-journal`, `bringJournal`): an owner who begins a project from another isn't told of a milestone that stayed behind (item [862](rulings/862.md) (5), a fault by [526](rulings/526.md)). It goes with `slice/projects`, and is mended before that lands.
-- `np7wpnqy5` (`found/jurisdictions`, `contactFinder`): a telephone number followed by two or three digits passes for a parcel's (items [840](rulings/840.md), [756](rulings/756.md)). Pull request 869, unit g1 of Port B, mends it.
-- `naaxp5a7b` (`substrate/calendar`, `readProgression`), raised with 870: the basis of a flow's definition is shown to a member who may not see the document it cites. No unit has it yet.
+- `n41ymbjzx` (`slice/content`, `readContent`): the assistant is given the words of a standard whose text is kept inside the team (`5cajqx`). It exposes something. Port B.
+- `net9gvh81` (`slice/answer-check`, `checkAnswer`): a part of a sentence passes though its source takes it back in words that no list has. Port B, before `slice/assistant` lands.
+- `naaxp5a7b` (`substrate/calendar`, `readProgression`): a flow's basis is shown to a member who may not see the document it cites. Port #22, unit I.
 
 **Not gone through:** whether the packages above the substrate refuse a reason that begins with a web address where nothing can cut it later (item [790](rulings/790.md)).
 
 ## With Bob
 
-**No question is open in the viewer,** as `canon questions` said at 14:58 UTC on 26 December.
+**No question is open in the viewer,** as of 26 December, after `q3d2dba66` (item [874](rulings/874.md)).
 
 - **The blind reader over `slice/answer-check`** is settled: he typed "Run the blind reader" to Port #21 (as its list on `claude/p21-scratch` has it), and it was made for 854. The last mend after it, 33ce251a5, is read by unit D's own blind checker, so nothing more is asked of him.
 - **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).
