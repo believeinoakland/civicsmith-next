@@ -34,7 +34,7 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 
 ## Found beneath, and told
 
-- `found/formats-pdf` `readPdf` (flaw): it doesn't tell a file that a PDF names by `/AF` alone, or that a `/GoToR` action embeds, or a ZIP joined to its end. Such a PDF goes with nobody asked until the reader tells it. Then it waits, with no change here but for the joined ZIP.
+- `found/formats-pdf` `readPdf` (flaw, `n5ebpyxhx`): it doesn't tell a file that a PDF names by `/AF` alone, or that a `/GoToR` action embeds, or a ZIP joined to its end. Such a PDF goes with nobody asked until the reader tells it. Then it waits, with no change here but for the joined ZIP.
 - `found/formats` `ActivePart` (flaw, `n7rk0wb7r`): it doesn't tell a file that a web page holds in a `data:` address, or an object in an office document written as XML. Such a page goes with nobody asked until it is told; asking for every web page would put a look at each on the members.
 
 ## Must act
