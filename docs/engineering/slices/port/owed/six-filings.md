@@ -6,10 +6,15 @@
 - `slice/filings`, of [`six-names-2.md`](six-names-2.md): `stakeCopies` takes an empty `reason`.
 - `slice/filings`: the starter templates read from the profile, with the purposes and blanks the contract names, and the label on what is made from one (OWED.md, starter-templates; items 443 and 466); `n0eydwcsg`: a team's template keeps the purpose of what it was made from, and is offered for that alone.
 - `slice/filings`: of the design, F3, F5, F6 and F11: what is withheld is told by comparing what is so with what the call sees; `nycr84pmv`, by `disclosuresFor`, which discloses what each finding cited does; `npkrne1nr`, by `not_for_all`; the bar and the stake of a stamp (C9, C10); one judge of `TextPrepareRefused`.
+- `slice/filings`: of the design, F8, F12, T3 and the pointings of T7; `nd769mwqm`, by `TextCite.withheld`; `n4n4mt5xs`, by `resolved.covers`: a reason that came after a sentence was resolved waits for the member. `src/phrasings.ts` is used as it is, and measured on nothing.
 
 ## Owed by others
 
 - `found/jurisdictions` `needsLawyerReview` (flaw `nw709wcjr`): its comment is to say the rest of what a template of a view holds, which `src/starters.ts` of `slice/filings` reads.
+
+## Owes
+
+- `slice/filings`, on `33kt9c` and `ens6rx`: a figure or a date that a finding *not yet published* rests on by a calculation, or by an occurrence of a duty, and that neither its claim nor a passage of it states, reads "in nothing it cites", though the record bears it out. It stops no approval, and is so of no published or accepted finding. `FilingsStart` has no handle that reads either. *Recommended:* `analysis: Analysis` and `obligations: Obligations` in `FilingsStart`, read by `calculationForCase` and `occurrenceAt`; nobody but `app/plane` is told. Left for the coordinator, since the contract stands (BUILDERS.md, rule 9).
 
 ## Decided
 
@@ -48,8 +53,22 @@
 - `slice/filings`: that a date passed moves nothing a text rests on; that it falls on another day, was met, waived or taken back does. No digest of a basis is of a member's words, but of the act that wrote them.
 - `slice/filings`: a stamp's bar is the project's as it is, read by the context that sees every project; whoever asks for the stamp has judged that its caller may act there.
 - `slice/filings`: the edition of another team's finding is found by paging the imported cases, since `slice/import` names an edition of a finding by its own id and reads one by its case. *Tradeoff:* a read or two more for each such finding.
+- `slice/filings`: where a sentence ends is this package's own rule, and not the platform's, whose version would move it and lose the marks. It ends at a paragraph, a list's item, a heading, and a stop; not at an abbreviation that `found/jurisdictions` holds for the view's language, an initial, an item's number, or before a small letter. *Tradeoff:* a sentence that ends in one ("on Main St.") reads with the next as one, with one mark.
+- `slice/filings`: a sentence that nobody marked is taken as stated as fact and citing nothing, so a greeting reads not borne out. It stops nothing.
+- `slice/filings`: `phrasingsHeld` goes by Civicsmith's own lists. What a profile adds for a language that has none is matched, and the text still says that it was not looked through.
+- `slice/filings`: a name pointed out is a person's label or alias as the registry has it, whole, of those who took part in an act that the action or a cite is about, but for whoever holds the office spoken to, or held the one judged on the day. *Tradeoff:* a surname alone is not pointed out.
+- `slice/filings`: a finding cited is held to its claim and to every leg of it, hunches left out, as a case's account that cites both is; one published or accepted by the document of its edition. A determination is held to its points as an account gives them, and to its outcomes; a letter to what is recorded of it and to its document's text.
+- `slice/filings`: a sentence is not checked for a reader (`faults` is `null`) also where they may see what it cites and not all that lies under that, since what they can't see may bear it out. In a member's own words, whose answer has no such form, the faults are those found in what they see.
+- `slice/filings`: a determination that doesn't stand bears out nothing, and a sentence that says that its act complied, or did not, is contradicted by it, since the record then holds neither.
+- `slice/filings`: of own words `supported` asks for a cite: an opinion or a question that cites nothing has no fault and reads `not_supported`.
+- `slice/filings`: a published finding that a sentence cites is seen by everybody, whoever may see the question behind it.
+- `slice/filings`: a finding that fell and is given back with the next version is refused as `judgeFinding` refuses it; the member takes it away. *Tradeoff:* until then the text isn't revised.
+- `slice/filings`: a proposal's sentence that neither its own version nor the latest has any more, those words being gone, is left out of what is answered.
+- `slice/filings`, contract: `PointedOut.by` of a proposal says whether it is the assistant's (`machine`), since the comment promises that it is labeled so, and an opaque id can't tell (`0xnnfv`).
+- `tools/world-stances`: `beneathArrivalsOf` gives what `slice/import-arrivals` is started with, so that a test can bring in another team's case and accept it.
 - `tools/workers-test`: `workersSuite` takes `instead`, a module that stands in for a package whose contract still declares what it has no code for.
 
 ## Must act
 
+- `slice/filings` `PointedOut` -> none: `edge/words` binds its codes, which are the same; whoever shows a proposal's reason reads `machine` beside it.
 - `slice/filings` * -> none: what is bound stands as its contract had it, and `slice/plans` and `slice/counsel-packets`, contracts alone, take its handle and types.
