@@ -311,6 +311,9 @@ export const READ_AS: Readonly<
   "slice/review-copies": {
     "case-drafts": ["Composed"],
   },
+  "slice/web-search": {
+    refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
+  },
   "slice/understanding": {
     understanding: ["Hypothesis"],
   },

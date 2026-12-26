@@ -63,7 +63,7 @@ The clock is `keepTime` of `tools/clock`: time stands still but for the platform
 From `@civicsmith/world/…`, the starter, then the helpers:
 
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
-- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
+- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `mandatesOf`, what the acts of each kind direct; `threatsOf`, what the scanner finds
 - `intake-acquisition`: `textKeepingOf`, `interpretingOf`, `acquiringOf`, the handles of `intake/text`, `intake/interpretation` and `intake/acquisition`
 - `slice-content`: `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`

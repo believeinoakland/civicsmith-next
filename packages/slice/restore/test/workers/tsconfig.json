@@ -119,6 +119,9 @@
       "path": "../../../../slice/publication"
     },
     {
+      "path": "../../../../slice/run-web"
+    },
+    {
       "path": "../../../../substrate/analysis"
     },
     {

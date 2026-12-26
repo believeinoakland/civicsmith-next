@@ -161,6 +161,7 @@ import {
   type ReviewCopies,
   reviewCopiesRebuild,
 } from "@civicsmith/slice-review-copies";
+import { RUN_WEB_PACKAGE, RUN_WEB_READINGS } from "@civicsmith/slice-run-web";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import {
   STANDING_ACTS_PACKAGE,
@@ -296,6 +297,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
+  RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -387,6 +389,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
+  RUN_WEB_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,

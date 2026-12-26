@@ -67,6 +67,7 @@ import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
+import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
@@ -166,6 +167,7 @@ type OfOps =
   | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
   | RefusedBy<typeof ReviewCopies>
+  | RefusedBy<typeof RunWeb>
   | RefusedBy<typeof Standing>
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
@@ -208,16 +210,12 @@ type OfTheDoor = Codes<
   | Authority.SightCode
 >;
 
-/** What a person meets of a package outside its ops: as a file is opened, a page of the public door asked for, or the
- *  web searched for them; and what the packages that act on a question will pass on, and no op tells yet. */
+/** What a person meets of a package outside its ops: as a file is opened, or a page of the public door asked for; and
+ *  what the packages that act on a question will pass on, and no op tells yet. */
 type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
-  | WebSearch.WordsTooLong
-  | WebSearch.SearchNoCredit
-  | WebSearch.SearchRefused
-  | WebSearch.SearchUnreached
   | PublicRead.NothingPublished
   | PublicRead.AddressUnknown
   | PublicRead.ProgramUnavailable
@@ -537,6 +535,10 @@ export const REFUSALS = {
   address_in_confidence: [
     "Only a confidential document holds that address, so visiting it could tell its owner who has the document.",
     "Decide yourself whether to capture it.",
+  ],
+  address_composed: [
+    "The assistant worked that address out, and found it in nothing it read, so it neither visits it nor has it captured.",
+    "Visit or capture the address yourself, if you think it leads somewhere.",
   ],
   address_malformed: ["That is not a web address.", "Check the address and enter it again."],
   address_not_covered: ["The request or watch does not name that address.", "Add the address to it first."],
@@ -3110,6 +3112,14 @@ export const REFUSALS = {
   scan_pending: ["The file is being checked once more before it opens.", "Try again in a moment."],
   not_made: ["There is no such view or copy.", "Ask for one first."],
   words_too_long: ["The search is too long.", "Use fewer words."],
+  web_unreached: [
+    "The page was not reached before the assistant's work ended.",
+    "Open the page yourself, or ask again.",
+  ],
+  web_unreadable: [
+    "What that address holds is no web page whose words can be read here.",
+    "Capture it, so that Civicsmith can read it as a document.",
+  ],
   search_no_credit: [
     "What pays for this search engine is used up.",
     "Choose another search engine, or ask an administrator.",

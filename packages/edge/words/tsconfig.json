@@ -313,6 +313,9 @@
       "path": "../../slice/run-kinds"
     },
     {
+      "path": "../../slice/run-web"
+    },
+    {
       "path": "../../slice/seal-format"
     },
     {
