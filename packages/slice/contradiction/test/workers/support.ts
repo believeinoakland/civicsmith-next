@@ -272,7 +272,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** Has the team conclude a question of its own on the version it accepted first. */
   async function settled(question: string, who: CallerName = "ann"): Promise<void> {
     const { seen } = await done(who, readQuestion, { question });
-    const stated = { version: "first", falsifier: { none: true }, drafted: null } as const;
+    const stated = {
+      version: "first",
+      falsifier: { none: true },
+      drafted: null,
+      againstOffice: { against: false },
+    } as const;
     await done(who, concludeQuestion, { question, seen, ...stated });
     await settle();
   }
@@ -413,7 +418,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(
       await together(who, (tx, ctx) => {
         const candidate = C.candidateToActOn(w.acting, ctx, { question })?.candidate ?? assert.fail("no candidate");
-        const asked = { question, seen, version: name, falsifier: { none: true }, drafted: null } as const;
+        const againstOffice = { against: false } as const;
+        const asked = {
+          question,
+          seen,
+          version: name,
+          falsifier: { none: true },
+          drafted: null,
+          againstOffice,
+        } as const;
         value(concludeFor(w.opener, tx, ctx, asked));
         const did = { did: "resolved_by_question", question: question as QuestionId, turnedOut } as const;
         return C.keepAct(w.acting, tx, ctx, candidate, did);

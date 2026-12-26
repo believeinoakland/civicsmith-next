@@ -56,6 +56,7 @@ import type {
   Leg,
   LegRole,
   LegTarget,
+  OfficeKept,
 } from "@civicsmith/slice-basis";
 import type { LensFingerprint, LensStamp, StatementRef } from "@civicsmith/slice-bias";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
@@ -655,15 +656,17 @@ export const versionRole: (version: Pick<HeldVersion, "state" | "hidden">) => {
 export type HunchCleared = "evidenced" | "holds_without";
 /** A question's own conclusion as it was made, outside any project: the version it stands on, with its digest; the
  *  claim adopted; what would overturn it, or that none was stated, with who accepted that and when, and the mark of
- *  a machine's draft of it; the statements applied to the claim; the lens it was made under, the team's always; who
- *  concluded it and when; and whether the version still states that claim, `null` for a conclusion older than
- *  versions. It says nothing of any project's, nor of what has become of its legs since, which can be answered only
+ *  a machine's draft of it; whether it is a finding against an office (`OfficeKept` of `slice/basis`), its legs those
+ *  of that version, whether or not the call sees what each names; the statements applied to the claim; the lens it was
+ *  made under, the team's always; who concluded it and when; and whether the version still states that claim, `null`
+ *  for a conclusion older than versions. It says nothing of any project's, nor of what has become of its legs since, which can be answered only
  *  by waiting: `readQuestion` and `chainOf` of `slice/question-reading` say that. */
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 // canon:ys7v6q — A question's own conclusion outside any project is made under the team's adopted statements alone
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
 // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:9b0gb8 — Every work product cites the manifest in force when it was made
 export type ConclusionMade = {
   readonly version: string;
@@ -671,6 +674,7 @@ export type ConclusionMade = {
   readonly claim: string;
   readonly falsifier: Falsifier;
   readonly drafted: DraftMark | null;
+  readonly againstOffice: OfficeKept;
   readonly applied: readonly AppliedHere[];
   readonly lens: LensStamp;
   readonly by: Actor;
