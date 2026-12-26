@@ -422,11 +422,27 @@ export const ACTS = {
     "File on this case's docket",
     "Every member who may see the document sees it. It is public only once an owner of the project lists it.",
   ],
+  file_submission: [
+    "File what was sent",
+    "Its file becomes a document of your team's record, and it is filed on the case's docket as what you say it is. It is public only once an owner of the project lists it.",
+  ],
+  let_material_in: [
+    "Let this be published again",
+    "It can be brought into a case or a docket again, though it was deleted because it is unlawful to hold. Nothing that was deleted comes back. Members can read your reason.",
+  ],
   mark_pressure: ["Mark as pressure on your team", "The mark is seen by members and never published."],
   restate_filing: ["Change what is said of this", "What was said before stays in the record."],
   set_claim_aside: [
     "Say that this is no response of theirs",
     "It leaves the inbox without being filed, and your reason is kept.",
+  ],
+  settle_case_numbers: [
+    "Say what was published last",
+    "New editions and entries of this case are numbered after what you say. Members can read what you gave and how you know. You can say it again if something later comes to light.",
+  ],
+  settle_finding_numbers: [
+    "Say which later versions were published",
+    "New versions of this finding are numbered after those you name, in every case. Members can read what you gave and how you know. You can say it again if another comes to light.",
   ],
   suggest_response: ["Suggest this response", "It waits until a member decides."],
   take_back_filing: ["Take back", "It stays in the record, marked as taken back, and is no longer to be listed."],
@@ -484,27 +500,31 @@ export const ACTS = {
   take_over_follow: ["Take over", "From now on its site is asked under your name in the record."],
   unlink_watch: ["Say that this plan does not need the watch", "The watch goes on."],
   accept_for_registers: ["Take it up", "What was proposed is done as if you had done it."],
-  ask_for_alert: ["Tell me of new entries", "The service is asked once a day, under your name in the record."],
   ask_for_registers: [
     "Ask the assistant",
     "What you wrote is kept until a member decides. Only you see a search asked for here.",
   ],
-  cite_register_row: ["Cite this row", "It is cited as it stands in the file your team keeps."],
-  connect_alerts: ["Connect", "Your team's free key is kept sealed and shown to nobody again."],
+  cite_difference: [
+    "Cite this difference",
+    "The row is cited as each of the two files has it. Whoever reads it is told what the other file says of the row.",
+  ],
+  cite_row: ["Cite this row", "It is cited as it stands in the file your team keeps."],
   correct_register: ["Correct", "What was said of the register before stays readable."],
   decline_for_registers: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
-  disconnect_alerts: ["Disconnect", "The key is destroyed, and the alerts wait until a member connects it again."],
-  import_register: [
-    "Bring it in",
-    "The rows become the whole team's. For a project, the register is then watched wherever it can be.",
+  disconnect_register_alerts: [
+    "Disconnect",
+    "The key is destroyed, and the alerts wait until a member connects it again.",
   ],
-  match_register_row: ["Say whose number this is", "Every row with this number is then shown as theirs."],
+  match_row: ["Say whose number this is", "Every row with this number is then shown as theirs."],
+  settle_file: [
+    "Say what this file is",
+    "The period it covers, its date and how final it is stand as you say, under your name, and its rows take their place by it. Whoever reads the file reads your reasons. What was said before stays in its history.",
+  ],
   name_register: ["Name a register", "Every member sees it on the list."],
   propose_for_registers: ["Propose", "It waits until a member decides."],
-  read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   set_register_standing_end: ["Set its last day", "After that day it is no longer watched. The rows stay."],
-  set_register_watched: ["Watch this, or stop watching", "The rows that came in stay."],
-  stop_alert: ["Stop this alert", "The service is no longer asked about this number."],
+  set_register_import_watched: ["Watch this, or stop watching", "The rows that came in stay."],
+  stop_register_alert: ["Stop this alert", "The service is no longer asked about this number."],
   stop_register_count: ["Stop counting", "The figures stay as they were estimated."],
   stop_register_reading: ["Stop reading", "What has come in by now stays."],
   take_over_register_standing: ["Take over", "From now on its site is asked under your name in the record."],
@@ -979,6 +999,29 @@ export const ACTS = {
     "Your words stand beside what you checked, under your name. They change nothing in it.",
   ],
   ...OUTSIDE_ACTS,
+  declare_aspiration: [
+    "Say what you want to achieve",
+    "It sets which work goes first, and never what is recorded, kept or shown. Every member can read your team's and your own. A project's is read only by whoever can see the project's own work.",
+  ],
+  revise_aspiration: ["Reword", "The earlier words stay in the record of what pursuing it left."],
+  depart_from_aspiration: [
+    "Say whether your project shares this",
+    "Your reason is shown to whoever can see the project's own work, and to nobody else.",
+  ],
+  judge_contact: [
+    "Say whether these two contradict each other",
+    "Your judgment stands beside the others'. It changes neither of the two.",
+  ],
+  declare_goal: [
+    "Set a goal",
+    "Every member can see it. It says what is to be reached, and how you will know it is over.",
+  ],
+  revise_goal: ["Reword", "The earlier words stay in the record."],
+  link_objective: [
+    "Say whether your project works toward this goal",
+    "It is kept as your claim, with the date. A hidden project is named only to those who may know of it.",
+  ],
+  record_dead_end: ["Record a dead end", "What was tried, and why it led nowhere, stays for whoever comes after you."],
   hold_hypothesis: [
     "Keep this as a hypothesis",
     "It is yours, needs no evidence, and nothing rests on it. Whoever sees the question and everything it names can see it, unless it is held in a hidden project.",
@@ -1167,19 +1210,23 @@ export const WARNED_ACTS = {
   ],
   delete_for_cause: [
     "Delete for cause",
-    "Nobody can read it any more, and its files are destroyed. A public entry with your reason stays. If you chose one document, its edition stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
+    "Nobody can read it any more in the editions or the entry you name. Each of its files is destroyed once nothing else your team has published carries it, and stays public there until then. What an edition's own signed words say of it stays, and so does what your team's record holds of it, until that is removed there. A public entry with your reason stays. The edition a document goes from stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
   ],
-  enter_court_order: [
-    "Enter this court order",
-    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
+  expunge_reasons: [
+    "Remove this reason for good",
+    "Its words are destroyed in your team's record. What was done by it stands, and what is published stays as it is. Why you remove it is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_docket: [
     "Remove these words for good",
     "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
+  expunge_from_docket_inbox: [
+    "Remove these words for good",
+    "They are destroyed, and what was sent stays in the inbox. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   place_entry: [
     "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
   set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
   withdraw_editions: [
@@ -1196,9 +1243,16 @@ export const WARNED_ACTS = {
   ],
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
-    "Remove these words for good",
-    "What was said or asked for here is destroyed, with its history. The rows stay. So does each address asked of the source, with any name or number in it, in the record of where your team looked. This can never be undone.",
+    "Remove the older words for good",
+    "What members said of this register before, which no longer stands, is destroyed, with any name or address that only those words had. What is said of it now stays, and so do the rows, what was brought in, and each address asked of its source, in the record of where your team looked. This can never be undone.",
   ],
+  ask_for_register_alert: ["Tell me of new entries", "The service is asked once a day, under your name in the record."],
+  connect_register_alerts: ["Connect", "Your team's free key is kept sealed and shown to nobody again."],
+  import_register: [
+    "Bring it in",
+    "The rows become the whole team's. For a project, the register is then watched wherever it can be.",
+  ],
+  read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   look_at_register: [
     "Look at this file",
     "Its site is asked for the beginning of the file, under your name in the record.",
@@ -1208,7 +1262,7 @@ export const WARNED_ACTS = {
     "Plan it",
     "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record.",
   ],
-  remove_register_row: [
+  remove_row: [
     "Remove this row for good",
     "The row is destroyed in every file your team keeps of the register, and is never brought in again. A document a member gave that holds it stays. This can never be undone.",
   ],
@@ -1287,6 +1341,15 @@ export const WARNED_ACTS = {
   release_policy: [
     "Open this policy to the whole team",
     "Every member can read it from now on. This can never be undone.",
+  ],
+  retire_aspiration: [
+    "Retire this for good",
+    "It and all that pursuing it left stay readable, and its goals stay as they are. No goal can be set under it any more. This can never be undone.",
+  ],
+  close_goal: ["Close this goal for good", "It stays readable, with what was done for it. This can never be undone."],
+  expunge_from_aspirations: [
+    "Remove these words for good",
+    "They are destroyed wherever they show. What was done, by whom and when, stays. This can never be undone.",
   ],
   take_up_hypothesis_for_team: [
     "Take this up and open it to your team",

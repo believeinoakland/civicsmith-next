@@ -1,349 +1,178 @@
-// Filing to the team's record: what a filing states, who may file, restate, take back and decline, and what is seen of it.
+// What may be filed about a published case, by whom, and what is refused for its form.
 import assert from "node:assert/strict";
-import { transact } from "@civicsmith/kernel-store";
+import { DAY } from "@civicsmith/clock";
+import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { publish } from "@civicsmith/world-docket/cases";
-import * as C from "../../contract.ts";
-import { ABOVE, DAY, outcome, PAGE, published, reaction, response, TIPS, value, world } from "./support.ts";
+import { TIPS } from "@civicsmith/world-docket";
+import { OFFICE } from "@civicsmith/world-docket/cases";
+import { DOCKET_TEXT_MAX, type FilingStated, fileToDocket, judgeOutline, subjectsNamed } from "../../contract.ts";
+import { type World, world } from "./world.ts";
 
-const REASON = "It is how it stands.";
+const NAME = { who: "other", name: "The Harbor Post" } as const;
+
+/** The code a filing is refused with, and the facts it tells, as `field=code` or `name=value`. */
+async function told(w: World, states: FilingStated, document: string | null): Promise<string> {
+  const answer = (await w.ask("ann", fileToDocket, { states: states as never, rests: w.on(document) })) as {
+    readonly ok: boolean;
+    readonly code?: string;
+    readonly facts?: readonly RefusalFact[];
+  };
+  if (answer.ok) return "filed";
+  return [answer.code, ...(answer.facts ?? []).map((one) => `${one.name}=${one.code ?? one.value}`)].join(" ");
+}
 
 export const Cases = casesObject({
   // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-  // canon:cn9keg — The docket has three shelves
-  "any member who may contribute files a response, and every member reads it with how it stands and what was done":
+  // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+  "any member who holds contribute files, whether or not they joined the project, and it goes where they choose":
     async (state, env) => {
       const w = await world(state, env);
-      const edition = await published(w);
-      const document = await w.read("We put the lease to a vote in committee.\n");
-      const states = response(edition, { contests: true });
-      // dee joined no project.
-      const filed = await w.done("dee", C.fileToDocket, { states: states as never, rests: { document } });
-      assert.deepEqual(filed.stands, { is: "to_place" });
-      const read = await w.shown(filed.filing, "cy");
-      const { at, seen, history, ...said } = read;
-      assert.deepEqual(said, {
-        filing: filed.filing,
-        kind: "response",
-        states,
-        removed: null,
-        document,
-        item: null,
-        grade: "B",
-        archived: null,
-        found: "member",
-        by: "dee",
-        stands: { is: "to_place" },
-        bars: [],
-        owed: true,
-        pressure: null,
-        project: TIPS,
-      });
-      assert.ok(seen.length > 0);
-      assert.deepEqual(history, [{ did: "filed", by: "dee", at, reason: states.reason }]);
-      const listed = await w.done("run", C.filings, { case: edition.case, stands: "to_place", ...PAGE });
-      assert.deepEqual(
-        listed.items.map((one) => one.filing),
-        [filed.filing],
-      );
-      assert.deepEqual((await w.done("dee", C.filings, { case: null, stands: "declined", ...PAGE })).items, []);
-      const again = await w.ask("ann", C.fileToDocket, { states: states as never, rests: { document } });
-      assert.deepEqual(again.ok ? null : [again.code, again.items], ["filed_already", [filed.filing]]);
-    },
+      const document = await w.read(w.letter());
+      const response = w.states("response");
+      assert.equal(await w.filing(response, w.on(document), "unsigned"), "not_a_session");
+      assert.equal(await w.filing(response, w.on(document), "run"), "assistant_fenced");
+      w.here.idle.add("dee");
+      assert.equal(await w.filing(response, w.on(document), "dee"), "capability_missing");
+      w.here.idle.delete("dee");
+      assert.equal(await w.filing(response, w.on(document), "dee"), "to_place");
 
-  // canon:y34vs4 — Only an authenticated member's act writes record state
-  "nobody files but a member in their own session who may contribute": async (state, env) => {
-    const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const args = { states: response(edition) as never, rests: { document } };
-    assert.equal(await w.refused("unsigned", C.fileToDocket, args), "not_a_session");
-    w.here.idle.add("dee");
-    assert.equal(await w.refused("dee", C.fileToDocket, args), "capability_missing");
-    for (const who of ["run", "scheduler", "stranger"] as const)
-      assert.notEqual(await w.refused(who, C.fileToDocket, args), "accepted");
-    assert.deepEqual((await w.done("ann", C.filings, { case: null, stands: null, ...PAGE })).items, []);
-  },
+      const reaction = (on: "record_only" | "public") => w.states("reaction", { where: { on } });
+      assert.equal(await w.filing(reaction("record_only"), w.on(await w.fetched("post", w.letter()))), "record_only");
+      assert.equal(await w.filing(reaction("public"), w.on(await w.fetched("other", w.letter()))), "to_place");
+      const both = w.states("reaction", { where: { on: "both", note: "We answered them by phone." } });
+      assert.equal(await w.filing(both, w.on(await w.fetched("third", w.letter()))), "to_place");
+      assert.equal(await w.filing(w.states("outcome"), null), "to_place");
+      assert.equal(await w.filing(w.states("disclosure"), null), "to_place");
+    },
 
   // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-  "what is stated is held to its form alone, each fault by its own code, and nothing is written": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const code = (states: C.FilingStated, rests: C.FilingRests = { document }) =>
-      w.refused("dee", C.fileToDocket, { states: states as never, rests });
-    const other = { who: "other", name: "A columnist" } as const;
-    const bad: readonly (readonly [string, C.FilingStated, C.FilingRests?])[] = [
-      ["case_unknown", response({ ...edition, case: "CASE-2026-0a1b2c3d4e5f6a7b" as never })],
-      ["edition_unknown", response({ ...edition, edition: 2 })],
-      ["document_missing", response(edition), null],
-      ["document_unknown", response(edition), { document: "INFO-2026-0a1b2c3d4e5f6a7b" }],
-      ["not_named_in_case", response(edition, { from: { who: "subject", name: "The Harbor Commission" } })],
-      ["not_named_in_case", response(edition, { from: { who: "subject", name: "The Port of Oak" } })],
-      ["no_standing", response(edition, { from: { who: "holder", name: "Bo Chen", grant: 1 } })],
-      ["must_be_listed", response(edition, { where: { on: "record_only" } })],
-      ["nothing_replaced", response(edition, { inPlaceOf: "DFIL-2026-0a1b2c3d4e5f6a7b" as never })],
-      ["day_malformed", response(edition, { received: "2026-02-30" })],
-      ["day_malformed", response(edition, { received: "2026-12-23" })],
-      ["day_malformed", response(edition, { received: "2026-12-20" })],
-      ["day_malformed", outcome(edition, { on: "2027-01-01" }), null],
-      ["text_malformed", response(edition, { reason: "   " })],
-      ["text_malformed", response(edition, { reason: "x".repeat(2001) })],
-      ["text_malformed", response(edition, { from: { ...other, name: "Two\nlines" } })],
-      ["text_malformed", response(edition, { from: other, where: { on: "both", note: "" } })],
-      ["text_malformed", reaction(edition, { summary: { words: "x".repeat(601), drafted: null } })],
-      ["text_malformed", outcome(edition, { says: "Call (510) 555-0143 to hear of it." }), null],
-      ["text_malformed", response(edition, { origin: "a letter from 12 Harbor Street" })],
-    ];
-    for (const [expected, states, rests] of bad)
-      assert.equal(await code(states, rests === undefined ? { document } : rests), expected, JSON.stringify(states));
-    assert.equal(
-      await w.atDoor("dee", "file_to_docket", { states: { ...response(edition), kind: "rumor" }, rests: { document } }),
-      "arguments_malformed",
-    );
-    assert.deepEqual((await w.done("ann", C.filings, { case: null, stands: null, ...PAGE })).items, []);
-    assert.equal(await code(response(edition, { reason: "x".repeat(2000) })), "accepted");
-    assert.equal(await code(response(edition, { from: { who: "subject", name: "Dana Whitfield" } })), "accepted");
-  },
-
-  // canon:343836 — A write over a stale base is never silently applied
-  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-  "what the docket owes is restated as what it doesn't, or taken back, by an owner alone, and never over a stale reading":
+  "a filing is refused for its form alone, and the refusal tells which part, and of a long text its size and bound":
     async (state, env) => {
       const w = await world(state, env);
-      const edition = await published(w);
-      const document = await w.read("We put the lease to a vote in committee.\n");
-      const filing = await w.filed(response(edition), { document });
-      const seen = await w.seen(filing);
-      const as = (over: Parameters<typeof response>[1]) => response(edition, over) as never;
-      const columnist = { from: { who: "other", name: "A columnist" }, where: { on: "record_only" } } as const;
-      const why = "It is not from the Port.";
-      const stated = { filing, seen, states: as(columnist), why };
-      assert.equal(await w.refused("dee", C.restateFiling, stated), "owner_decides");
-      assert.equal(await w.refused("dee", C.takeBackFiling, { filing, seen, reason: why }), "owner_decides");
-      assert.equal(await w.refused("cy", C.takeBackFiling, { filing, seen, reason: why }), "not_the_filer");
-      const kind = { ...stated, states: outcome(edition) as never };
-      assert.equal(await w.refused("bo", C.restateFiling, kind), "kind_fixed");
-      assert.equal(await w.refused("bo", C.restateFiling, { ...stated, why: "" }), "text_malformed");
-      assert.equal(await w.refused("bo", C.restateFiling, { ...stated, filing: "DFIL-x" }), "filing_unknown");
-
-      // Any member corrects what leaves it owed.
-      await w.done("dee", C.restateFiling, { ...stated, states: as({ contests: true }) });
-      assert.equal(await w.refused("bo", C.restateFiling, stated), "filing_moved");
-      const now = { ...stated, seen: await w.seen(filing) };
-      const { stands } = await w.done("bo", C.restateFiling, now);
-      assert.deepEqual(stands, { is: "record_only" });
-      const { owed, history, states } = await w.shown(filing);
-      assert.equal(owed, false);
-      assert.deepEqual(states, response(edition, columnist));
-      assert.deepEqual(
-        history.map(({ did, by, reason }) => [did, by, reason]),
+      const early = w.today();
+      await w.pass(2 * DAY);
+      const document = await w.read(w.letter());
+      const { response, reaction, outcome } = {
+        response: (over: Partial<Extract<FilingStated, { kind: "response" }>>) => w.states("response", over),
+        reaction: (over: Partial<Extract<FilingStated, { kind: "reaction" }>>) => w.states("reaction", over),
+        outcome: (over: Partial<Extract<FilingStated, { kind: "outcome" }>>) => w.states("outcome", over),
+      };
+      const tomorrow = new Date(w.clock.now() + DAY).toISOString().slice(0, 10);
+      const before = new Date(Date.parse(early) - DAY).toISOString().slice(0, 10);
+      const subject = (name: string) => ({ who: "subject", name }) as const;
+      const long = "a".repeat(DOCKET_TEXT_MAX.reason + 1);
+      const rows: readonly (readonly [FilingStated, string | null, string])[] = [
+        [response({ case: "CASE-2026-zzzzzzzzzzzzzzzz" as never }), document, "case_unknown"],
+        [response({ edition: 7 }), document, "edition_unknown edition=7"],
+        [response({}), "INFO-2026-zzzzzzzzzzzzzzzz", "document_unknown field=document"],
+        [response({}), null, "document_missing field=document"],
+        [response({ from: subject("Harbor Commission") }), document, "not_named_in_case field=from edition=1"],
+        // Part of a longer word names nobody.
+        [response({ from: subject("Whit") }), document, "not_named_in_case field=from edition=1"],
+        [response({ from: { who: "holder", name: "Kim Lee", grant: 9 } }), document, "no_standing field=from entry=9"],
+        [response({ from: subject(`${OFFICE}\nand others`) }), document, "text_malformed field=from"],
+        [response({ where: { on: "record_only" } }), document, "must_be_listed field=where"],
+        [response({ received: "2026-02-30" }), document, "day_malformed field=received"],
+        [response({ received: tomorrow }), document, "day_malformed field=received"],
+        [response({ received: before }), document, "day_malformed field=received"],
+        [response({ reason: " \n " }), document, "text_malformed field=reason"],
         [
-          ["filed", "dee", "It answers the case."],
-          ["restated", "dee", why],
-          ["restated", "bo", why],
+          response({ reason: long }),
+          document,
+          `text_malformed field=reason size=${long.length} bound=${long.length - 1}`,
         ],
+        [response({ origin: "" }), document, "text_malformed field=origin"],
+        [
+          response({ inPlaceOf: "DFIL-2026-zzzzzzzzzzzzzzzz" as never }),
+          document,
+          "nothing_replaced field=in_place_of",
+        ],
+        [reaction({ where: { on: "both", note: "" } }), document, "text_malformed field=note"],
+        [reaction({ summary: { words: "", drafted: null } }), document, "text_malformed field=summary"],
+        [outcome({ on: tomorrow }), null, "day_malformed field=on"],
+        [outcome({ says: "" }), null, "text_malformed field=says"],
+        // Something said before the edition came out may be a statement or a reaction, and is no response to it.
+        [reaction({ received: before }), document, "filed"],
+      ];
+      for (const [states, rests, answer] of rows) assert.equal(await told(w, states, rests), answer, answer);
+      assert.equal(
+        await w.atDoor("ann", "file_to_docket", { states: { kind: "response" }, rests: null }),
+        "arguments_malformed",
       );
-      // Now that nothing is owed, whoever filed it takes it back.
-      const back = { filing, seen: await w.seen(filing), reason: "Filed on the wrong case." };
-      const taken = await w.done("dee", C.takeBackFiling, back);
-      assert.ok(taken.stands.is === "taken_back" && taken.stands.by === "dee");
-      assert.equal(await w.refused("bo", C.restateFiling, { ...now, seen: await w.seen(filing) }), "filing_settled");
-      // It is filed again from its document.
-      assert.notEqual(await w.filed(response(edition), { document }), filing);
     },
 
-  // canon:yq4kcs — Only the submitter redacts its own material
-  // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
-  "an owner declines what the team need not list, and of what it owes only what came with parts taken out": async (
+  // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+  "a response is from whom the edition names, or from a holder until the day their standing ended": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const [one, two, three] = [
-      await w.read("We put the lease to a vote in committee.\n"),
-      await w.read("The Gazette's column on the lease.\n"),
-      await w.read("The judge's order on the case.\n"),
-    ];
-    const owed = await w.filed(response(edition), { document: one });
-    const chosen = await w.filed(response(edition, { from: { who: "other", name: "Lee" } }), { document: two });
-    const order = await w.filed(
-      { kind: "court_order", ...REASONED(edition), received: "2026-12-22", origin: null },
-      { document: three },
-    );
-    const disclosed = await w.filed(
-      { kind: "disclosure", ...REASONED(edition), says: "We knew more.", drafted: null, origin: null },
-      null,
-    );
-    const decline = async (filing: string, because: C.DeclinedFor, who: "bo" | "ann" = "bo") =>
-      w.refused(who, C.declineFiling, { filing, seen: await w.seen(filing), because, reason: REASON });
-    // An administrator does nothing in an owner's place.
-    assert.equal(await decline(chosen, "not_listed", "ann"), "not_an_owner");
-    for (const because of ["not_listed", "nothing_to_disclose", "expunged"] as const)
-      assert.equal(await decline(owed, because), "must_be_listed", because);
-    for (const because of ["redacted", "not_listed"] as const)
-      assert.equal(await decline(order, because), "must_be_listed");
-    assert.equal(await decline(chosen, "nothing_to_disclose"), "arguments_malformed");
-    assert.equal(await decline(owed, "redacted"), "accepted");
-    assert.equal(await decline(chosen, "not_listed"), "accepted");
-    assert.equal(await decline(disclosed, "nothing_to_disclose"), "accepted");
-    assert.equal(await decline(chosen, "not_listed"), "filing_settled");
-    const { stands, owed: still } = await w.shown(owed);
-    assert.ok(stands.is === "declined" && stands.because === "redacted" && stands.reason === REASON && !still);
-    // What a member kept to the record stays so until somebody restates it.
-    const kept = await w.filed(
-      response(edition, { from: { who: "other", name: "Kim" }, where: { on: "record_only" } }),
-      { document: two },
-    );
-    assert.equal(await decline(kept, "not_listed"), "filing_settled");
-  },
+    assert.deepEqual(subjectsNamed(w.docket, w.edition), { ok: true, value: [OFFICE, "Dana Whitfield"] });
+    const refused = subjectsNamed(w.docket, { ...w.edition, edition: 2 });
+    assert.equal(!refused.ok && refused.code, "edition_unknown");
 
-  // canon:2ch1t7 — Pressure is evidence
-  // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
-  "pressure is marked and unmarked by any member, whatever became of the filing, and both are told in the feed": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("Withdraw this or we will sue.\n");
-    const filing = await w.filed(response(edition, { contests: true }), { document });
-    const marked = await w.done("dee", C.markPressure, { filing, pressure: "legal", note: "A letter from counsel." });
-    assert.ok(marked.pressure?.kind === "legal" && marked.pressure.by === "dee");
-    const taken = { filing, seen: await w.seen(filing), reason: "Filed wrongly." };
-    await w.done("bo", C.takeBackFiling, taken);
-    await w.done("cy", C.markPressure, { filing, pressure: "other", note: "Not counsel after all." });
-    assert.equal((await w.shown(filing)).pressure?.note, "Not counsel after all.");
-    await w.done("cy", C.markPressure, { filing, pressure: null, note: "It is no threat." });
-    const unmarked = await w.shown(filing);
-    assert.deepEqual([unmarked.pressure, unmarked.history.at(-1)?.did], [null, "unmarked_pressure"]);
-    assert.equal(await w.refused("dee", C.markPressure, { filing, pressure: "legal", note: "" }), "text_malformed");
-    assert.equal(
-      await w.refused("dee", C.markPressure, { filing: "DFIL-2026-0a1b2c3d4e5f6a7b", pressure: null, note: "x" }),
-      "filing_unknown",
-    );
-
-    const { moved, next } = C.docketMovedAfter(w.docket, null, 3);
-    assert.deepEqual(
-      [...moved, ...C.docketMovedAfter(w.docket, next, 10).moved].map((one) =>
-        one.happened === "contests" ? [one.happened, one.stands] : [one.happened, one.kind],
-      ),
-      [
-        ["contests", true],
-        ["pressure", "legal"],
-        ["contests", false],
-        ["pressure", "other"],
-        ["pressure", null],
-      ],
-    );
-    assert.ok(moved.every((one) => one.case === edition.case && one.edition === 1 && one.project === TIPS));
-    const last = C.docketMovedAfter(w.docket, null, 50).next;
-    assert.deepEqual(C.docketMovedAfter(w.docket, last, 50), { moved: [], next: last });
-  },
-
-  // canon:3r4djs — How responses are found and placed after publication
-  "a filing that comes to contest another edition is told of both": async (state, env) => {
-    const w = await world(state, env);
-    const first = await published(w);
-    w.clock.advance(DAY);
-    await publish(w, { project: TIPS, findings: [{ ...first.finding, office: "The Port of Oakland" }] }, first.case);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const filing = await w.filed(response(first, { contests: true, received: "2026-12-23" }), { document });
-    const second = response({ ...first, edition: 2 }, { contests: true, received: "2026-12-23" });
-    const args = { filing, seen: await w.seen(filing), states: second as never, why: "It answers the second." };
-    await w.done("dee", C.restateFiling, args);
-    assert.deepEqual(
-      C.docketMovedAfter(w.docket, null, 10).moved.map((one) => [one.edition, "stands" in one && one.stands]),
-      [
-        [1, true],
-        [1, false],
-        [2, true],
-      ],
-    );
+    const holder = "Kim Lee";
+    const reason = "She speaks for the tenants.";
+    const grant = await w.placed({ kind: "standing_granted", shelf: "listed", holder, reason });
+    const from = { who: "holder", name: holder, grant } as const;
+    const response = async (over: object) =>
+      w.filing(w.states("response", { from, ...over }), w.on(await w.read(w.letter())));
+    assert.equal(await response({}), "to_place");
+    assert.equal(await response({ from: { ...from, name: "Kim Li" } }), "no_standing");
+    const last = w.today();
+    await w.placed({ kind: "standing_withdrawn", shelf: "listed", grant, reason: "She moved away." });
+    await w.pass(DAY);
+    // What came that day came while the standing held, though it is filed later; the arrival is still to be told of it.
+    assert.equal(await response({ received: last }), "to_place");
+    assert.equal(await response({}), "no_standing");
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "a filing on a document limited to projects is, to everybody else, one that does not exist": async (state, env) => {
+  "the same is filed once on an edition, by whomever, and a filing the caller may not see is told of to nobody": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const filing = await w.filed(response(edition), { document });
+    const document = await w.read(w.letter());
+    const statement = w.states("statement");
+    const { filing } = await w.file(statement, w.on(document));
+    const again = await w.ask("bo", fileToDocket, { states: statement as never, rests: w.on(document) });
+    assert.deepEqual(again, { ok: false, code: "filed_already", items: [filing] });
+    const spaced = { who: "subject", name: ` ${OFFICE.replace(" ", "  ")}` } as const;
+    assert.equal(await w.filing(w.states("statement", { from: spaced }), w.on(document)), "filed_already");
+    // As another kind, or from somebody else, it is another filing.
+    assert.equal(await w.filing(w.states("disclosure"), w.on(document)), "to_place");
+    const dana = { who: "subject", name: "Dana Whitfield" } as const;
+    assert.equal(await w.filing(w.states("statement", { from: dana }), w.on(document)), "to_place");
+
     await w.limit(document, [TIPS]);
-    const read = await w.shown(filing, "bo");
-    assert.deepEqual(read.bars, ["document_limited"]);
-    for (const who of ["dee", "cy"] as const) {
-      const [unseen, absent] = [
-        await w.ask(who, C.readFiling, { filing }),
-        await w.ask(who, C.readFiling, { filing: "DFIL-2026-0a1b2c3d4e5f6a7b" }),
-      ];
-      assert.deepEqual(unseen, absent);
-      assert.deepEqual(await w.done(who, C.filings, { case: null, stands: null, ...PAGE }), { items: [], next: null });
-      for (const after of [filing, "DFIL-2026-0a1b2c3d4e5f6a7b"])
-        assert.equal(
-          await w.refused(who, C.filings, { case: null, stands: null, after, limit: 5 }),
-          "position_malformed",
-        );
-      const args = { filing, seen: read.seen, reason: REASON };
-      assert.equal(await w.refused(who, C.takeBackFiling, args), "filing_unknown");
-      assert.equal(await w.refused(who, C.markPressure, { filing, pressure: null, note: "x" }), "filing_unknown");
-      const again = { states: response(edition) as never, rests: { document } };
-      assert.equal(await w.refused(who, C.fileToDocket, again), "document_unknown");
-    }
+    assert.equal(await w.filing(statement, w.on(document), "bo"), "filed_already");
+    assert.equal(await w.filing(statement, w.on(document), "cy"), "document_unknown");
   },
 
-  "a page of filings goes on where the one before ended, and a position of no list is refused": async (state, env) => {
+  // canon:3r4djs — How responses are found and placed after publication
+  "an outline is refused with what filing it would be, as far as it tells, and nothing for want of a document": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const all: string[] = [];
-    for (const says of ["One.", "Two.", "Three."]) all.unshift(await w.filed(outcome(edition, { says }), null));
-    const first = await w.done("dee", C.filings, { case: edition.case, stands: null, after: null, limit: 2 });
-    const second = await w.done("dee", C.filings, { case: edition.case, stands: null, after: first.next, limit: 0 });
-    assert.deepEqual(
-      [...first.items, ...second.items].map((one) => one.filing),
-      all,
-    );
-    assert.equal(second.next, null);
-    const page = { case: null, stands: null, limit: 5 };
-    assert.equal(await w.refused("dee", C.filings, { ...page, after: "nowhere" }), "position_malformed");
-    assert.equal(await w.refused("dee", C.filings, { ...page, case: "CASE-x", after: null }), "case_unknown");
-  },
-
-  // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
-  "a package above files in the commit that records its own act, and is undone with it": async (state, env) => {
-    const w = await world(state, env);
-    const edition = await published(w);
-    const by = { producedBy: { component: ABOVE.name, version: "1.0.0" }, actor: "dee" as never };
-    const ctx = await w.as("dee");
-    const states = outcome(edition) as never;
-    const undone = transact(w.aboveStore, by, (tx) => {
-      value(C.fileFor(w.docket, tx, ctx, states, null));
-      return { ok: false, code: "changed_its_mind" } as const;
-    });
-    assert.equal(undone.ok, false);
-    assert.deepEqual((await w.done("ann", C.filings, { case: null, stands: null, ...PAGE })).items, []);
-    const filed = value(transact(w.aboveStore, by, (tx) => C.fileFor(w.docket, tx, ctx, states, null)));
-    assert.deepEqual((await w.shown(filed.filing)).stands, { is: "to_place" });
-    const stranger = await w.as("run");
-    const refused = transact(w.aboveStore, by, (tx) => C.fileFor(w.docket, tx, stranger, states, null));
-    assert.ok(!refused.ok && refused.code === "not_a_session");
-  },
-
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a filing that stands is told of before its document is limited": async (state, env) => {
-    const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const filing = await w.filed(response(edition), { document });
-    const resting = C.restingReader(w.docket);
-    assert.deepEqual(resting([document], [], []), [filing]);
-    await w.done("bo", C.takeBackFiling, { filing, seen: await w.seen(filing), reason: REASON });
-    assert.deepEqual(resting([document], [], []), []);
+    const document = await w.read(w.letter());
+    const ctx = await w.as("team");
+    const outline = (given: object, on: string | null = document) => {
+      const judged = judgeOutline(w.docket, ctx, { document: on, ...given } as never);
+      return judged.ok ? "nothing" : judged.code;
+    };
+    const said = (kind: string, from: object) => ({ ...w.edition, kind, from });
+    assert.equal(outline(said("response", { who: "subject", name: OFFICE })), "nothing");
+    assert.equal(outline(said("response", { who: "subject", name: "Harbor Commission" }), null), "not_named_in_case");
+    assert.equal(outline(said("response", { who: "holder", name: "Kim Lee", grant: 3 }), null), "no_standing");
+    // What no member could file is no reaction and no statement.
+    assert.equal(outline(said("reaction", { who: "subject", name: OFFICE })), "must_be_listed");
+    assert.equal(outline(said("statement", NAME)), "no_standing");
+    assert.equal(outline({ states: w.states("response", { received: "2026-13-01" }) }, null), "day_malformed");
+    assert.equal(outline({ states: w.states("response") }, null), "nothing");
+    await w.file(w.states("response"), w.on(document));
+    assert.equal(outline({ states: w.states("response") }), "filed_already");
+    assert.equal(outline(said("response", { who: "subject", name: OFFICE })), "filed_already");
   },
 });
-const REASONED = ({ case: of, edition }: Edition) => ({ case: of, edition, reason: "A member brought it." }) as const;
-type Edition = Awaited<ReturnType<typeof published>>;

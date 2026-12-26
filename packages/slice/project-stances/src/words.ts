@@ -24,6 +24,7 @@ import {
   type Words,
   writeAct,
 } from "./documents.ts";
+import { flagLookPurged, flagLookSeen } from "./flag-events.ts";
 import type { Eyes } from "./gate.ts";
 import { thingsSeen } from "./seen.ts";
 import { Joining, type State } from "./state.ts";
@@ -119,25 +120,40 @@ function wordsLeft(state: State, act: ActKept): "held" | "gone" | null {
 }
 
 /** The acts that words asked for were written by. An act on a question withheld from the caller is none they could have
- *  been shown, so it answers as one that names nothing; the words on something purged, which nobody is shown, are asked
- *  for by that thing alone. */
+ *  been shown, and neither is a look at a flag that others alone may be told of, so it answers as one that names
+ *  nothing. By something purged are found the words on it, where it is a question, and those of a look at what acts on
+ *  it brought under a flag, once nobody can be told of that look. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function named(state: State, ctx: CallContext, project: Id<string>, words: C.WordsNamed): readonly Placed[] {
   const handle = state as unknown as C.ProjectStances;
   const seenAs = (question: Id<string>): C.ThingSeen | undefined => thingsSeen(handle, ctx, [question])[0];
+  // One that nobody is told of any more can still be removed by whoever was shown it, and so has its name.
+  const isWithheldLook = ({ bundle, act }: Placed): boolean => {
+    const kept = actKept(state, project, bundle, act);
+    return kept.did === "flag_looked_at" && flagLookSeen(handle, ctx, project, bundle, kept.settled) === "withheld";
+  };
   if ("purged" in words) {
-    const question = words.purged as Id<string>;
-    if (seenAs(question) !== "untold") return [];
+    const purged = words.purged as Id<string>;
+    if (seenAs(purged) !== "untold") return [];
+    const isOnIt = ({ bundle, act, question }: Placed): boolean => {
+      if (question === purged) return true;
+      const kept = actKept(state, project, bundle, act);
+      return kept.did === "flag_looked_at" && flagLookPurged(handle, project, bundle, kept.settled, purged);
+    };
     return state
-      .rows(project, sql`SELECT act FROM ${ACT} WHERE project = ${project} AND question = ${question} ORDER BY n`)
-      .flatMap(({ act }) => placeOf(state, project, String(act)) ?? []);
+      .rows(
+        project,
+        sql`SELECT act FROM ${ACT} WHERE project = ${project} AND (question = ${purged} OR did = 'flag_looked_at') ORDER BY n`,
+      )
+      .flatMap(({ act }) => placeOf(state, project, String(act)) ?? [])
+      .filter(isOnIt);
   }
   return [...new Set(words.acts)].flatMap((act) => {
     const place = placeOf(state, project, act);
     if (place === null) return [];
     if (place.question === null) return [place];
     const seen = seenAs(place.question);
-    return seen === "seen" || seen === "gone" ? [place] : [];
+    return (seen === "seen" || seen === "gone") && !isWithheldLook(place) ? [place] : [];
   });
 }
 

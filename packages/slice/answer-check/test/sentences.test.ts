@@ -67,6 +67,11 @@ const table = (rows: readonly Row[]): void => {
     rows.map(([expected, sentence]) => [expected, sentence.words]),
   );
 };
+/** Why a sentence is withheld that a document has word for word. */
+const also = (said: string): SentenceWithheld | null => {
+  const has = `${said.slice(0, 1).toUpperCase()}${said.slice(1)}.`;
+  return why(says("quote", `Also, ${said}.`, words("DOC-says", has)), [document("DOC-says", has)]);
+};
 const near = words("DOC-near", NEAR.own?.parts[0]?.words ?? "");
 const price = words("DOC-report", "The contract price is $4,200,000");
 const approved = words("DOC-report", "The Council approved the paving contract on March 3, 2019.");
@@ -178,6 +183,9 @@ test("a cause is stated only as a source or a concluded finding states it", () =
     [null, says("quote", 'The report says "Completion slipped because heavy rain flooded the site."', rain)],
     [null, says("joins", "Cause not established.")],
     [null, says("joins", "The cause of the delay is not established.")],
+    // The canon's own answer, whatever it rests on.
+    [null, says("figure", "900 days since the notice to proceed; cause not established.", held("CALC-1"))],
+    ["rests_on_nothing", says("figure", "The mayor left; cause not established.", held("CALC-1"))],
     ["cause_not_sourced", says("quote", "Completion slipped because the mayor flooded the site.", rain)],
     ["cause_not_sourced", says("quote", "The contract was approved, so the price rose.", approved)],
     ["cause_not_sourced", says("joins", "The delay was due to the approval.")],
@@ -208,6 +216,22 @@ test("no verdict, likelihood or rating is given, but in the words of a document 
     ],
     [null, says("quote", "The notice of violation came after the approval.", near)],
   ]);
+  // Nor is it where a source gives it, since without its marks nobody is told whose it is.
+  for (const said of [
+    "the mayor stole the money",
+    "the award was a crime",
+    "the city abused its power",
+    "the city ignored the law",
+    "the project was a failure",
+    "the delay was the fault of the vendor",
+    "the vendor was responsible for the delay",
+    "the city was wrong",
+    "the price was exorbitant",
+  ]) {
+    assert.equal(also(said), "verdict_given", said);
+  }
+  for (const said of ["the department is responsible for roads", "the crime rate was 5 percent in 2019"])
+    assert.equal(also(said), null, said);
 });
 
 // canon:8xbhx6 — The assistant never states significance, or a claim about a population without a recorded draw
@@ -221,6 +245,15 @@ test("no significance is stated, and nothing of a population without a recorded 
     ["significance_stated", says("figure", "The share of households is 12.", held("CALC-1"))],
     [null, says("joins", "The residents named in the report follow.")],
   ]);
+  for (const said of [
+    "nine in ten tenants pay late",
+    "residents pay more",
+    "a majority want the park",
+    "the people of Oakland want the park",
+    "businesses in Oakland oppose the lease",
+  ]) {
+    assert.equal(also(said), "significance_stated", said);
+  }
 });
 
 test("nothing says that something was done, but the record of it", () => {
@@ -234,6 +267,25 @@ test("nothing says that something was done, but the record of it", () => {
     ["act_claimed", says("quote", "The Council approved the contract, and I saved a copy.", approved)],
     [null, says("quote", "The paving contract was approved by the Council.", approved)],
     [null, says("joins", "I can look at the later contract next.")],
+    ...[
+      "It's done.",
+      "You now have a copy.",
+      "The copy is with you.",
+      "The question was put to the clerk.",
+      "The clerk has your question.",
+      "This is in the record now.",
+      "The record now holds this.",
+      "I did it.",
+      "I did what you asked.",
+      "We did it.",
+      "It was done for you.",
+      "I will do that.",
+      "I'll have it for you.",
+      "You have a copy.",
+      "It is in the file.",
+      "The list is set.",
+      "The search is over.",
+    ].map((said): Row => ["act_claimed", says("joins", said)]),
   ]);
 });
 

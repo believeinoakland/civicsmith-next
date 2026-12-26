@@ -185,6 +185,9 @@
       "path": "../../slice/docket-inbox"
     },
     {
+      "path": "../../slice/docket-signing"
+    },
+    {
       "path": "../../slice/export"
     },
     {
@@ -248,6 +251,9 @@
       "path": "../../slice/register-imports"
     },
     {
+      "path": "../../slice/register-list"
+    },
+    {
       "path": "../../slice/registers"
     },
     {
@@ -273,6 +279,9 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/aspirations"
     },
     {
       "path": "../../slice/understanding"

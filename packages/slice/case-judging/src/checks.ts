@@ -836,13 +836,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   cover_unexplained: ({ doc }) =>
     doc.materials.flatMap((one): readonly Place[] => {
       if (one.is === "observation") return [];
-      const { travels, leftVisible, sha256: material } = one;
+      const { travels, sha256: material } = one;
       const isTwice = (all: readonly string[]): boolean => new Set(all).size < all.length;
-      const isUntold =
-        travels.as === "covered_copy" &&
-        (travels.covered.length === 0 || isTwice(travels.covered) || isTwice(travels.leftOut));
-      const isCarried = travels.as === "whole" || travels.as === "cleaned_copy" || travels.as === "covered_copy";
-      return isUntold || (leftVisible.length > 0 && !isCarried) || leftVisible.some(({ reason }) => blank(reason))
+      return travels.as === "covered_copy" &&
+        (travels.covered.length === 0 || isTwice(travels.covered) || isTwice(travels.leftOut))
         ? [{ material }]
         : [];
     }),
@@ -914,11 +911,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.determinations.flatMap(({ act, norms: judged, cause }, determination) => {
         const isCalled = judged.some(
           ({ asked, done }, norm) =>
-            [asked.says, done?.says ?? ""].some(saysViolation) && unfit(norms.judgedBy(determination, norm)),
+            [asked.says, done?.says ?? ""].map(ownWords).some(saysViolation) &&
+            unfit(norms.judgedBy(determination, norm)),
         );
         // The act, in words, and why it fell short are of every norm it is judged by.
         const ofAll = [act.what, ...(cause === "not_established" ? [] : [cause.says])];
-        const isWhole = ofAll.some(saysViolation) && unfit(norms.judgedBy(determination));
+        const isWhole = ofAll.map(ownWords).some(saysViolation) && unfit(norms.judgedBy(determination));
         return isCalled || isWhole ? [{ determination }] : [];
       }),
       ...doc.outcomes.flatMap(({ says }, outcome) =>

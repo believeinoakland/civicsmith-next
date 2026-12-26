@@ -180,6 +180,12 @@
       "path": "../../../../slice/docket"
     },
     {
+      "path": "../../../../slice/docket-signing"
+    },
+    {
+      "path": "../../../../slice/renditions"
+    },
+    {
       "path": "../../../../slice/import"
     },
     {

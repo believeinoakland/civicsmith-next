@@ -120,6 +120,29 @@ test("a framing of a draft is kept whole or not at all, and may have the member'
   );
 });
 
+// canon:t52pyd — An answer in Civicsmith's own voice shows each baseline and the measured difference, and gives no verdict
+test("a document's words in a draft with no marks are judged as the draft's own", () => {
+  const letter = "The mayor is corrupt and stole the money.";
+  const rests = [words("DOC-letter", letter)];
+  const checked = checkAnswer(
+    "draft",
+    json({
+      framings: [
+        { words: letter, rests },
+        { words: `The letter says "${letter}"`, rests },
+      ],
+      suggests: [],
+    }),
+    against([document("DOC-letter", letter)]),
+  );
+  assert.ok(checked.ok && checked.value.result.is === "draft");
+  assert.deepEqual(
+    checked.value.result.framings.map((one) => one.words),
+    [`The letter says "${letter}"`],
+  );
+  assert.deepEqual(checked.value.result.withheld, ["verdict_given"]);
+});
+
 // canon:fen5qw — A note beside a source ties every sentence to a quote and is never shown in place of the source
 test("each sentence of a note is tied to a quote of the document it stands beside", () => {
   const other = document("DOC-other", "The Council met.");

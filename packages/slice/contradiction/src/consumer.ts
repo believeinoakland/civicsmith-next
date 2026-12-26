@@ -192,7 +192,7 @@ function lookDaily(state: ContradictionState, ctx: CallContext): boolean {
     if (rows.length === LOOKED_AT_ONCE) return;
     for (const candidate of purgedFrom(eyes)) {
       listToHandBack(tx, candidate, state.instant());
-      removeCandidate(tx, candidate);
+      removeCandidate(state, tx, candidate);
     }
     settleAll(eyes, tx);
     setReached(tx, LOOKED, state.now());
@@ -225,7 +225,7 @@ function tidy(state: ContradictionState, ctx: CallContext): boolean {
   state.write(ctx, (tx) => {
     if (candidate !== null) {
       listToHandBack(tx, candidate, state.instant());
-      removeCandidate(tx, candidate);
+      removeCandidate(state, tx, candidate);
     }
     if (proposal !== null) {
       for (const table of [REASONS, RECOMMENDATION]) runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);

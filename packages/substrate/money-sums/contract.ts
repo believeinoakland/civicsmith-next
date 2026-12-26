@@ -369,7 +369,8 @@ export type Summable = { readonly chosen: SumChosen; readonly leftOut: readonly 
 /** More facts than one call takes (500). */
 export type FactsOver = "facts_over";
 
-/** Takes up to 500 facts and what was chosen (`null` for nothing), and answers whether they may be summed. */
+/** Takes up to 500 facts and what was chosen (`null` for nothing), and answers whether they may be summed. Admitted to
+ *  the scheduler's class too, for the housekeeping of a package whose work a sum bears on. */
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export const summable: Op<
@@ -423,7 +424,8 @@ export type Reconciled = { readonly related: ReadingsRelated } & (
     }
 );
 
-/** Takes two facts, and reconciles them. */
+/** Takes two facts, and reconciles them. Admitted to the scheduler's class too, for the housekeeping of a package that
+ *  sets readings side by side. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 export const reconcile: Op<
   { readonly a: string; readonly b: string },

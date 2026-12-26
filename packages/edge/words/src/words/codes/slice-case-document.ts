@@ -8,7 +8,6 @@ type Met = Codes<
   | At<CaseDocument.CaseDocument, "language">
   | CaseDocument.CaseFormat
   | CaseDocument.ChecksVersion
-  | At<CaseDocument.PreviousEdition, "deletedBy.ground">
   | CaseDocument.FindingRole
   | At<CaseDocument.StatementWriter, "from">
   | CaseDocument.StatementKind
@@ -61,7 +60,6 @@ const ELSEWHERE = {
 export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   {
     en: "English",
-    court_order: "A court ordered it",
     relied_on: "The case rests on it",
     supporting: "Shown beside what the case rests on",
     draft: "written in the draft",
