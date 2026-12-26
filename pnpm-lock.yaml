@@ -6617,15 +6617,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
-      '@civicsmith/slice-case-document':
-        specifier: workspace:*
-        version: link:../case-document
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
-      '@civicsmith/slice-case-judging':
-        specifier: workspace:*
-        version: link:../case-judging
     devDependencies:
       '@civicsmith/clock':
         specifier: workspace:*

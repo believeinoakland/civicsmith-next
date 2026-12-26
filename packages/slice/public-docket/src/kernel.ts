@@ -15,7 +15,6 @@ import {
   parseActor,
   type Row,
   read,
-  run,
   type Statement,
   type TableDeclaration,
   type Transaction,
@@ -46,8 +45,9 @@ export class Kernel {
     return true;
   }
 
-  /** What answers for the published editions. An answer made up before there is one would show what a court withheld. */
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  /** What answers for the published editions. An answer made up before there is one would let in what
+   *  was deleted as unlawful to hold. */
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
   get editions(): EditionsAsked {
     if (this.#editions === null) throw new Error("public-docket: nothing answers for the published editions yet");
     return this.#editions;
@@ -98,10 +98,6 @@ export const add = (tx: Transaction, table: TableDeclaration, row: Row): void =>
   must(append(tx, table, row), `a row of ${table.name}`);
 };
 
-export const change = (tx: Transaction, statement: Statement): void => {
-  must(run(tx, statement), "a change of its own tables");
-};
-
 // A value bound to a statement is bounded by the platform, so a long list goes in several.
 const BOUND_AT_ONCE = 5_000;
 
@@ -128,5 +124,3 @@ export const whole = (row: Row, column: string): number => {
     throw new Error(`public-docket: a row's ${column} is not a whole number`);
   return value;
 };
-export const wholeOrNull = (row: Row, column: string): number | null =>
-  row[column] === null ? null : whole(row, column);
