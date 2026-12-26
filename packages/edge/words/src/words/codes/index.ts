@@ -100,6 +100,7 @@ import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
 import { actionDates } from "./slice-action-dates.ts";
+import { actionKeeping } from "./slice-action-keeping.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -346,6 +347,7 @@ export const VOCABULARIES = {
   work,
   action,
   "action-dates": actionDates,
+  "action-keeping": actionKeeping,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,

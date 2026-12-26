@@ -1,11 +1,11 @@
 // What an action rests on, and what that says of it: whether its claim is carried, what is disclosed, and what moved.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { value } from "@civicsmith/world";
-import { preparedOf } from "@civicsmith/world-actions";
+import { MINE, value } from "@civicsmith/world";
+import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach, succeeded } from "@civicsmith/world-actions/cases";
 import { type ActionSays, actionsHeld, claimStands, type OverrideGround } from "../../contract.ts";
-import { heldOf, opened, said, shown, words, world } from "./world.ts";
+import { heldOf, opened, said, shown, words, world, wrote } from "./world.ts";
 
 const DEADLINE: NonNullable<ActionSays["override"]> = {
   ground: { ground: "legal_deadline", cites: words("P.E.B.L. § 9"), day: "2026-06-30" },
@@ -55,6 +55,29 @@ export const Cases = casesObject({
     );
     assert.deepEqual(value(actionsHeld(held, ctx, { ...EVERY, restsOn: one.determination }, null, 10)).items.length, 2);
   },
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a norm that is broken and may not be told of is left out, and said to be withheld": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w, { project: MINE });
+    const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
+    const action = await opened(w, one.office, { project: MINE, rests, claimsBreach: true });
+    const { opened: open, tells } = aboveOf(w);
+    open.set(MINE, "team");
+    const read = async () => {
+      const { rests: shows, withheld } = await shown(w, action, "dee");
+      return [shows.map(({ on }) => ("determination" in on ? on.breach : null)), withheld];
+    };
+    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null }] }], false]);
+    tells.add(one.norm);
+    assert.deepEqual(await read(), [[{ is: "live", norms: [] }], true]);
+    // Nor is it listed by what it rests on, once that is withheld.
+    const by = { ...EVERY, restsOn: one.determination };
+    const listed = async () => value(actionsHeld(heldOf(w), await w.as("dee"), by, null, 5)).items.length;
+    assert.equal(await listed(), 1);
+    tells.add(one.determination);
+    assert.equal(await listed(), 0);
+  },
   // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
   // canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
   "an override carries a claim, is disclosed, and stays when a determination carries it": async (state, env) => {
@@ -68,6 +91,12 @@ export const Cases = casesObject({
       "P.E.B.L. § 9",
     );
     assert.deepEqual([override?.carriedSince, discloses.map((it) => it.discloses)], [false, ["override"]]);
+
+    // Another who states the claim again gave no ground, and it stays its giver's.
+    const { seen } = await shown(w, action);
+    const again = { write: "says", set: "claims_breach", says: { claimsBreach: true }, seen, why: null } as const;
+    value(await wrote(w, action, again, "bo"));
+    assert.deepEqual((await shown(w, action)).override, override);
 
     value(await said(w, action, "rests", { rests: [{ on: { determination: one.determination }, as: "rests_on" }] }));
     assert.equal(claimStands(heldOf(w), action), "determination");

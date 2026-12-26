@@ -1,6 +1,6 @@
 // Where an office comes from and how it stands: seeded from a profile, named by a member, confirmed, or corrected to
 // another. The office itself is an entity of `substrate/entities`, which learns nothing of it.
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -23,18 +23,27 @@ const latestAct = (state: OrgState, office: string): Row | undefined =>
 /** The office an office is corrected to, or `null`. */
 const correctedTo = (act: Row | undefined): EntityId | null => textOrNull(act?.corrected_to) as EntityId | null;
 
-/** The last office that corrections lead to from an office, itself where it is not corrected. No act makes corrections
- *  lead back to an office they passed; were they to, this ends at the last one before that. */
-export function lastOf(state: OrgState, office: EntityId): EntityId {
-  const passed = new Set<EntityId>();
-  let last = office;
+/** An office and each that corrections lead to from it, in that order, with the latest act on each. No act makes
+ *  corrections lead back to an office they passed; were they to, this ends at the last one before that. */
+function followed(state: OrgState, office: EntityId): ReadonlyMap<EntityId, Row | undefined> {
+  const passed = new Map<EntityId, Row | undefined>();
   for (let next: EntityId | null = office; next !== null && !passed.has(next); ) {
-    passed.add(next);
-    last = next;
-    next = correctedTo(latestAct(state, next));
+    const act = latestAct(state, next);
+    passed.set(next, act);
+    next = correctedTo(act);
   }
-  return last;
+  return passed;
 }
+
+/** The last office that corrections lead to from an office, itself where it is not corrected. */
+export const lastOf = (state: OrgState, office: EntityId): EntityId =>
+  [...followed(state, office).keys()].at(-1) ?? office;
+
+/** A digest of the latest act on an office and on each that corrections lead to from it. No mark comes again: acts are
+ *  only added, each with a greater `seq`, so where a later mark first differs from an earlier one its act is the later. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const actsMarkOf = (state: OrgState, office: EntityId): string =>
+  sha256(JSON.stringify([...followed(state, office)].map(([passed, act]) => [passed, Number(act?.seq ?? 0)])));
 
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
