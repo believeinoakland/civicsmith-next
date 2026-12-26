@@ -14,7 +14,7 @@ Mended in this part: no draft written by its own acts had a text (n0txc87x1); a 
 
 Notices this pull request closes: n94ktr9yw, njt9s1e25, nh7s4k1g3, n6538aa8d, nrqwadcb6, nq3g8n7s6, nf6xb9f2p, n1psj4xka, npg7vb2t8, nxvmjcb0z (whole now: main gives a file no address once it is gone), n0txc87x1, n2w78vzyw, n9fr7r48z, n7n0bjs54, ng67xycf6. n457ejwd5 asks nothing more here and stays with slice/case-preparation.
 
-Tests: @@TESTS@@
+Tests: `pnpm check` passes for slice/case-checks, app/plane, edge/words, slice/review-copies and slice/case-evidence (each once; the last commit, 6bc6539d3, changes one test of slice/review-copies alone, and that package was run again); biome is clean, the key lists are what the canon says. The users of tools/world, tools/world-drafts and tools/world-stances are left to ci.
 New: a comment and a row removed for good, with a draft written through its own act; a check that can't be made; a workbook's calculation; late disclosures of a case published as composed; an acknowledgment once the secrets are gone, as in a copy put back, with the feed going on.
 Not tried by a test: `sees` and `mayShow` of a calculation, an event, a look and a lens; the causes `acceptance_lapsed`, `calculation_changed` and `source_lapsed` as a feed tells them; a late issue or gap of another team's work; a workbook that is bound, or that an engine recomputed.
 
