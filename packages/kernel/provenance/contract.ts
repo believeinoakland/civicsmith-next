@@ -50,6 +50,7 @@ import {
 } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
+import { forgetFile as forgetFileImpl } from "./src/forget-file.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
@@ -66,7 +67,6 @@ import {
   registeredHomes as registeredHomesImpl,
 } from "./src/register.ts";
 import {
-  filesUntold as filesUntoldImpl,
   removalHolders as removalHoldersImpl,
   removedElsewhere as removedElsewhereImpl,
   tellFileGone as tellFileGoneImpl,
@@ -861,10 +861,11 @@ export const registerBytes: (
 ) => Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }> =
   registerBytesImpl;
 
-/** The bytes have homes the caller may see: those documents, the first registered first; how many more of the
+/** The bytes have homes the caller may see: those documents, the first registered first, one whose file gave way more than
+ *  once from when it last did (`forgetFile`); how many more of the
  *  register's rows for the bytes could not be resolved, counted apart; and which of the documents hold the bytes no
- *  more, their file having given way to another (`originalsOf` of `kernel/record`): the bytes are known as theirs
- *  still. */
+ *  more, the file they came as having given way to another (`originalsOf` of `kernel/record`): the bytes are known as
+ *  theirs still. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type Homed = {
   readonly home: "held";
@@ -1102,9 +1103,7 @@ export type RemovalNumber = Branded<number, "RemovalNumber">;
  *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
  *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
  *  not see is not mentioned, so an empty list says that the caller sees none. `removals` has one number for each capture
- *  of the document that other homes hold still, whoever may see those (`removalHolders`), and on any ground but the
- *  confidential for each of its `filesUntold` too: it is for the
- *  calling package alone. */
+ *  of the document that other homes hold still, whoever may see those (`removalHolders`): it is for the calling package alone. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -1185,21 +1184,15 @@ export const removedElsewhere: (
   document: Id<string>,
 ) => readonly RemovedElsewhere[] = removedElsewhereImpl;
 
-/** Takes provenance's handle and a document, and answers the files that went from it on the confidential ground since
- *  the last that went on another, the first first: of these nobody who holds the same bytes was told. Whatever goes from
- *  the document later stood in them too, so when that goes on a ground that is told of, their holders are told with those
- *  of the file that goes then. Internal: it applies no sight. */
-// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export const filesUntold: (provenance: Provenance, document: Id<string>) => readonly Sha256Hex[] = filesUntoldImpl;
-
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document
- *  whose file another has just taken the place of (`replaceOriginal` of `kernel/record`, in this same transaction), and
- *  the capture that went, or one of those that were its `filesUntold` before; and keeps beside each
- *  other home that holds those bytes that they were removed elsewhere, on what
- *  ground and when, as `expungeDocument` does, for whoever may act on that one (`removedElsewhere`): never of which
- *  document, nor that one stays. The ground is that of the act the last change followed, and the day is today's. On the confidential ground nothing is
- *  kept and nobody told. It answers the removal's number, for the calling package alone, or `null` where nothing is
- *  kept. A document whose file did not give way is a defect and throws. */
+ *  whose file another has just taken the place of (`replaceOriginal` of `kernel/record`), or that was just expunged
+ *  itself (`expungeDocument`) after its file had given way, in this same transaction, and a capture that went from it, now
+ *  or before; and keeps beside each other home that holds those bytes that they were removed elsewhere, on what ground
+ *  and when, as `expungeDocument` does, for whoever may act on that one (`removedElsewhere`): never of which document, nor
+ *  that one stays. The ground is that of the document's own expunging, or else of the act the last change followed, and the
+ *  day is today's. On the confidential ground nothing is kept and nobody told. It answers the removal's number, for the
+ *  calling package alone, or `null` where nothing is kept. Which files went before of which nobody was told is the
+ *  caller's to know. A document whose file did not give way is a defect and throws. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const tellFileGone: (
@@ -1208,6 +1201,25 @@ export const tellFileGone: (
   document: Id<string>,
   capture: Sha256Hex,
 ) => RemovalNumber | null = tellFileGoneImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document whose
+ *  file another has just taken the place of (`replaceOriginal` of `kernel/record`, in this same transaction), the capture
+ *  that went, being itself a copy that had taken the place of an earlier file, and what the litigation hold's check
+ *  answered of the document; and removes all that is kept of the document by that capture: its register row, its parts, its
+ *  receipts, what was determined of it, and what was told of its removal elsewhere; on the ground and by the member of the
+ *  act the change followed, leaving tombstones, none of which states the capture. So the bytes are known as the document's
+ *  no more. It is called before the capture that stands now is registered. The file that a document came as stays known
+ *  (`Homed.emptied`): to name that one, or one that the document holds, is a defect and throws. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const forgetFile: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  capture: Sha256Hex,
+  hold: HoldAnswer,
+) => void = forgetFileImpl;
 
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
  *  and hold them still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that

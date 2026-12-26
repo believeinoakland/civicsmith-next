@@ -630,6 +630,7 @@ import {
   registerHypothesisTest as moneyHypotheses,
   moneyLane,
   registerBindingResolver,
+  registerKeptReader as registerKeptInMoney,
   registerLineReader,
   startMoney,
 } from "@civicsmith/substrate-money";
@@ -705,6 +706,7 @@ import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standar
 import {
   connectionsResting,
   linksTo,
+  registerKeptReader as registerKeptInTies,
   registerOverlapKinds,
   registerTextReader,
   startTies,
@@ -1303,6 +1305,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerTextReader(ties, textReader(text)));
+  kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1366,6 +1369,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const fiscalYear = teamFiscalYearReader(instance);
   const money = kept(startMoney({ ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS), ...common, time, fiscalYear }));
+  kept(registerKeptInMoney(money, (ctx) => keptFrom(text, ctx)));
   const moneySums = kept(
     startMoneySums({
       ...holds(MONEY_SUMS_PACKAGE),
@@ -1516,6 +1520,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       bindings,
       policies,
       captures: captureReader(safety),
+      keptFrom: (ctx) => keptFrom(text, ctx),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
@@ -1796,6 +1801,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       acts,
       operating,
       record: recordOf(SWEEPS_PACKAGE),
@@ -1874,6 +1880,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTERS_PACKAGE),
       record: recordOf(REGISTERS_PACKAGE),
       list,

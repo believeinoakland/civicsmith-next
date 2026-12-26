@@ -1344,8 +1344,8 @@ export type CameAs = { readonly capture: Sha256Hex; readonly bytes: number };
 /** Takes the hold and a document, and answers how it came, `null` where the file it holds is the one that came. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const cameAs: (hold: CaptureHold, document: Id<string>) => CameAs | null = cameAsImpl;
-/** The digest of each file a document has held: as it came, each copy that gave way in turn, and last the one it holds;
- *  none of what holds and held none. */
+/** The digest of the file a document came as, where that gave way, and last that of the one it holds; none of what holds
+ *  and held none. */
 export const capturesOf: (hold: CaptureHold, document: Id<string>) => readonly Sha256Hex[] = capturesOfImpl;
 /** What a document's file gives way to, since a passage of another document stood in it: that one, expunged whole; the
  *  copy, kept as text; what kind of evidence it is; what is told of the removal; and what the litigation hold's check
@@ -1363,10 +1363,12 @@ export type FileReplaced = {
  *  its id, its arrivals, its letter, its weighing, its state and its sight; the file goes, with every version of the
  *  document's bundle before this one; and what cites the document is flagged. The digest that came stays (`cameAs`),
  *  and by it what is attested of the document; the copy has a receipt of its own, which states that digest. The same
- *  bytes brought in again are answered as this document's, for the same readers, and are not kept. The copy waits for
- *  its verdict as any file does. It is a part of `removePassage` of `intake/withholding`, which alone calls it and has
- *  judged that the hold lets it. */
+ *  bytes brought in again are answered as this document's, for the same readers, and are not kept. Of a copy that gives
+ *  way in its turn nothing stays, its digest neither. The copy waits for its verdict as any file does. It is a part of
+ *  `removePassage` of `intake/withholding`, which alone calls it and has seen that the hold lets it, and that the
+ *  document is a letter the team sent: of nothing else may the digest stay. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const replaceFile: (
   hold: CaptureHold,

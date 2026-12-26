@@ -1,6 +1,7 @@
 // The contract of `kernel/passages`: whether a passage of a document can be cited. What a passage names, whether it is
 // held and may be seen, and whether a newer document holds it; the two readers that answer it; what rests on documents
-// that are about to be limited to projects; and how a package removes what it read out of a document that is expunged.
+// that are about to be limited to projects; how a package removes what it read out of a document that is expunged; and
+// what a member is told where something read in a letter that stays went.
 //
 // The bundle, its versions, who cites it and every write are `kernel/record`'s, which this package reads through and is
 // never a way around. It keeps no table and is not started: its two readers are registered with the record kernel, and
@@ -41,6 +42,7 @@ import {
 } from "./src/expunged.ts";
 import { passageStands as passageStandsImpl, readBefore as readBeforeImpl } from "./src/given-way.ts";
 import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
+import { keepRemovedNote as keepRemovedNoteImpl, removedNotes as removedNotesImpl } from "./src/notes.ts";
 import {
   documentOutside as documentOutsideImpl,
   outsideTogether as outsideTogetherImpl,
@@ -310,7 +312,7 @@ export const passageStands: (
   at: Instant,
 ) => boolean = passageStandsImpl;
 
-/** The three tables of its own by which a package follows the documents that are expunged, and those that stay while
+/** The tables of its own by which a package follows the documents that are expunged, and those that stay while
  *  their file gives way: `read`, how far it has read the
  *  record's feed of cascades, which never leaves in an export, so that a copy put back reads the feed from its start;
  *  `gone`, each document it holds something of that the record holds no more, in the column `document`, its bundle
@@ -318,16 +320,20 @@ export const passageStands: (
  *  that gave way of which it holds something, by its document and until when it stood (`until`), with the same two,
  *  which never leaves either, since the act is another document's. A mark goes as the last
  *  of what is held of its document, so what rests on a document marked counts for nobody. No purge clears `gone` or
- *  `gaveWay`: a document purged after it was expunged leaves what was read out of it elsewhere, which still has to go. */
+ *  `gaveWay`: a document purged after it was expunged leaves what was read out of it elsewhere, which still has to go.
+ *  And `notes`, the marks that `keepRemovedNote` leaves where something went, by what they are of, its bundle column,
+ *  whose purge takes them. It holds ids, a field's name and an instant, and no act, so it leaves in an export and tells
+ *  the same in a copy put back. */
 export type ExpungedTables = {
   readonly read: TableDeclaration;
   readonly gone: TableDeclaration;
   readonly gaveWay: TableDeclaration;
+  readonly notes: TableDeclaration;
 };
 
-/** Declares the three tables, named `deletions_read`, `gone_document` and `gave_way`. The package takes them among its
- *  own tables, the third only where it states `files` as `true` (`OnceExpunged`), and
- *  states in its readings (`OwnerReadings` of `kernel/store`) that `gone` says nothing. */
+/** Declares the four tables, named `deletions_read`, `gone_document`, `gave_way` and `removed_note`. The package takes
+ *  them among its own tables, the last two only where it states `files` as `true` (`OnceExpunged`), and
+ *  states in its readings (`OwnerReadings` of `kernel/store`) that `gone` and `notes` say nothing. */
 export const declareExpungedTables: () => ExpungedTables = declareExpungedTablesImpl;
 
 /** A document that is held no more, all that was read out of it to go. */
@@ -364,7 +370,8 @@ export type FollowsDocuments = Following<Id<string>> & { readonly files: false }
 /** The package follows files that gave way too, as `whenExpunged` says. `stays` answers, of one of the tables in `under`,
  *  the rows of the document that were not read out of the file that went, each with every column as it is read: they
  *  are added again, in the order given, once the document's rows of that table are expunged, since those are found by
- *  the document alone. */
+ *  the document alone. In an append-only table they so stand last, behind later rows of other documents: a package that
+ *  takes the last written as the one that counts goes by a column of its own that says when, never by the place. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type FollowsFiles = Following<DocumentWent | FileWent> & {
   readonly files: true;
@@ -440,6 +447,75 @@ export type OnceExpunged = {
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const whenExpunged: (given: OnceExpunged) => ConsumerSpec = whenExpungedImpl;
 
+// ---- what is told where something went ----
+
+/** Something a package read, as its row says: every document it is seen by, all of them needed, the ones it was read
+ *  in among them; and when it was read, which is when the row was made. */
+export type ReadThen = { readonly seenBy: readonly Id<string>[]; readonly at: Instant };
+
+/** Where a note stands: the id of what the field is of, which stays when what was read goes; and the field, by a name in
+ *  the package's code, small letters and underscores. Neither is ever words, a place, a digest or a key of what was
+ *  read: a clause's number is the letter's own, so what went of a version's clauses is noted on the version. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type NotePlace = { readonly of: Id<string>; readonly field: string };
+
+/** A field as its package holds it: whether it has room for one thing or for several, and what would stand in it were no
+ *  file ever to give way, the rows that `passageStands` hides among the rest. What the call may not see for a reason
+ *  other than its documents is left out. */
+export type NotedField = { readonly holds: "one" | "several"; readonly rests: readonly ReadThen[] };
+
+/** What is told where something read went: that it was read in this document, a letter that stays, a passage of which
+ *  was removed; and the day, `YYYY-MM-DD` by UTC, which the letter's own history gives too (`VersionReplaced`). Nothing
+ *  says what it was, how much, on what ground, or that another document had to do with it. `went` tells this apart from
+ *  what may come to be told of a document that is itself expunged. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type RemovedNote = { readonly went: "passage"; readonly document: Id<string>; readonly on: string };
+
+/** What a package gives to keep and read its notes, as it gives it to `whenExpunged`. */
+export type KeepsNotes = Pick<OnceExpunged, "store" | "record" | "tables">;
+
+/** Takes the package's open transaction, what it gives, a place and what it removes there, and leaves a mark for each
+ *  thing read in a file that gave way since, by which `removedNotes` goes on telling it. The package calls it in the
+ *  transaction that removes the rows, with those that counted there; one whose files all stand leaves nothing, and the
+ *  same again leaves no more. A row that stays with its documents and its time, only its words being taken out, needs no
+ *  mark, and is handed to `removedNotes` as before. A mark says what the thing was seen by and the instant of the first
+ *  giving way after it was read, not of the one it is removed by, so it tells what the row told while a hold kept it.
+ *  It stays when the document is expunged itself, and is told to nobody then. A field of no such name throws. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const keepRemovedNote: (
+  tx: Transaction,
+  keeps: KeepsNotes,
+  place: NotePlace,
+  rests: readonly ReadThen[],
+) => void = keepRemovedNoteImpl;
+
+/** Takes what the package gives, the call's context, a place that the call is shown and the field as the package holds
+ *  it, and answers what the call is told went from it: one note for each letter, by its id, with the last day on which
+ *  something read in it went, and never a count. It is the one judge of who is told, of the day and of the shape: a
+ *  package hands the answer on as it is, beside the field, on every call, and says nothing of its own.
+ *
+ *  - Whoever may not see everything that a thing was seen by is told nothing of it: their answer is the one they would
+ *    have had if it had never been entered. A document that is held no more is seen by nobody.
+ *  - Of a thing seen by several documents, the one is named whose file gave way first, since it went then.
+ *  - A thing still held, whether a hold keeps it or its removal hasn't run, and one that is removed are told alike.
+ *  - Where the field holds `one`, nothing is told once the call sees something that stands in it, read anywhere. Where it
+ *    holds `several`, a letter's note goes once something that rests on it stands there and the call sees that, though
+ *    not all that went may have been read again. If what stands is taken away later, the note is there again.
+ *
+ *  A list that a thing is missing from has one place for the list. What a search doesn't find is told nowhere in it, and
+ *  is told where the thing itself is read. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:m3nb22 — A count is a disclosure
+export const removedNotes: (
+  keeps: KeepsNotes,
+  ctx: CallContext,
+  place: NotePlace,
+  field: NotedField,
+) => readonly RemovedNote[] = removedNotesImpl;
+
 /** One of a package's expungings that went on while a hold stood, or could not be asked: its position in the package's
  *  feed, what the hold was asked of (`null` for the whole store), the ground, by whom, when, and what was answered. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -459,7 +535,9 @@ export type DespiteHold<P extends number> = {
  *  document expunged is told of with the document, and the tables in `under` are not named here. A document that stays
  *  may come under a hold after its file gave way and before what was read out of that goes, which nobody else tells of:
  *  the file's mark goes with those rows, by the same answer, so naming `gaveWay` gives one entry for each file, over the
- *  document. Where the hold stood already as the file gave way, that is told of there too. `P` is a type of the package's own, so that
+ *  document. Where the hold stood already as the file gave way, that is told of there too; and once the document is expunged
+ *  itself, the marks of its files that still wait go by that act, each with an entry beside what is told of the
+ *  document. `P` is a type of the package's own, so that
  *  a position of another's feed is never taken for one. A copy put back holds no answer of the hold's, so in it each
  *  made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

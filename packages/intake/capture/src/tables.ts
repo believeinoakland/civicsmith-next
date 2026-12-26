@@ -93,12 +93,13 @@ export const ARRIVAL = table(
   ],
   { key: ["arrival"] },
 );
-/** Each file a document held whose place another took, since a passage of a document expunged stood in it: its digest and
- *  its size, and when it went. The first of a document is the file as it came; no bytes of any are kept. */
+/** The file a document came as, whose place a copy took, since a passage of a document expunged stood in it: its digest and
+ *  its size, and when it went. It has one row for a document, whatever copy took a copy's place since, and nothing tells
+ *  of those; the letters that the team sent alone have any. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const GAVE_WAY = table("gave_way", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
 ]);
 /** The names that arrivals of a document removed had. */

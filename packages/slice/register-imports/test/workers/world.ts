@@ -496,6 +496,7 @@ const started = starter("slice-registers", (w) => {
       gathering,
       reviewing,
       withholding,
+      text: contents(w).text,
       safety: safe(w).safety,
       contents: contents(w).contents,
       entities: entitiesOf(w),

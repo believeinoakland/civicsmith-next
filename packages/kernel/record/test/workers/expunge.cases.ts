@@ -465,6 +465,92 @@ export const Cases = casesObject({
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what a bundle read in a file that gave way goes from it and its history by the act that the file gave way by, and what it read in the copy stays":
+    async (s) => {
+      const w = await world(s);
+      let stands = false;
+      value(registerHoldCheck(w.store, async () => stands));
+      const operationOf = (hold: World["notes"], name: string) =>
+        value(declareMechanicalOperation(hold, name, ["last_updated"]));
+      const terms = bindTerms(w);
+      const [taking, passage] = [operationOf(terms.hold, "take_expunged"), operationOf(w.notes, "take_passage")];
+      const source = value(writeNote(w)) as Promoted;
+      const deletion = { bundle: source.bundle, base: source.version, reason: "It was given in confidence." };
+      value(inTx(w.notesStore, (tx) => deleteBundle(w.notes, tx, w.ctx.ann, deletion)));
+      const confidential: ExpungeGround = { ground: "confidential" };
+      value(await expunging(w, { bundle: source.bundle, versions: "every" }, w.ctx.ann, confidential));
+
+      const sent = { files: [large("letter.pdf", "as it was sent")], capture: "letter.pdf" };
+      const letter = (value(writeNote(w, sent)) as Promoted).bundle;
+      const reading = (target: Promotion["target"], said: readonly string[], mechanical = false) =>
+        inTx(terms.store, (tx) =>
+          promote(terms.hold, tx, mechanical ? w.ctx.scheduler : w.ctx.bo, {
+            target,
+            writer: mechanical ? { writer: "mechanical", operation: taking } : { writer: "authored" },
+            files: [
+              inline("bundle.md", documentOf("term")),
+              inline("read.json", JSON.stringify(said.map((words) => ({ from: letter, words })))),
+            ],
+            resolves: [],
+          }),
+        );
+      const first = value(
+        reading({ create: "term" as ObjectTypeName, year: 2026, slug: null }, ["old secret"]),
+      ) as Promoted;
+      const { bundle } = first;
+      w.clock.advance(1000);
+      const file = large("letter.txt", "the copy") as never;
+      value(
+        await askHold(w.notesStore, { form: "bundle", bundle: letter }, (hold) =>
+          inTx(w.notesStore, (tx) =>
+            replaceOriginal(w.notes, tx, w.ctx.scheduler, {
+              ...{ bundle: letter, follows: source.bundle, file, operation: passage, hold },
+            }),
+          ),
+        ),
+      );
+      const until = originalsOf(terms.hold, letter).gone[0]?.at ?? assert.fail("its file gave way");
+      w.clock.advance(1000);
+      const grown = value(reading({ bundle, base: first.version }, ["old secret", "of the copy"])) as Promoted;
+      const past = (at?: typeof until) =>
+        askHold(terms.store, { form: "bundle", bundle }, (hold) =>
+          inTx(terms.store, (tx) =>
+            expungeHistory(terms.hold, tx, w.ctx.scheduler, {
+              ...{ bundle, follows: letter, hold },
+              ...(at !== undefined && { until: at }),
+            }),
+          ),
+        );
+      const over = { bundle, base: grown.version, follows: letter };
+      const never = first.at;
+      refusedWith(reading(over, ["of the copy"], true), "fields_undeclared", "the letter itself was not expunged");
+      refusedWith(reading({ ...over, until: never }, ["of the copy"], true), "fields_undeclared");
+      refusedWith(reading({ ...over, until }, ["other words"], true), "fields_undeclared", "it only takes out");
+      refusedWith(await past(), "expunging_unauthored");
+      refusedWith(await past(never), "expunging_unauthored", "no file gave way then");
+      const clean = value(reading({ ...over, until }, ["of the copy"], true)) as Promoted;
+      const last = value(reading({ bundle, base: clean.version }, ["of the copy", "and more of it"])) as Promoted;
+      stands = true;
+      refusedWith(await past(until), "hold_in_place");
+      stands = false;
+      value(await past(until));
+      assert.ok(!everythingHeld(w).includes("old secret"));
+      const { revisions, expunged } = value(bundleHistory(terms.hold, w.ctx.ann, bundle, 0, 10));
+      assert.deepEqual(
+        revisions.map(({ version }) => version),
+        [last.version, clean.version],
+        "a version that read the copy alone stays",
+      );
+      assert.deepEqual(
+        expunged.map(({ version, ground, by }) => [version, ground, by]),
+        [first, grown].map(({ version }) => [version, confidential, "ann"]),
+      );
+      refusedWith(await past(until), "version_unknown", "nothing is left to go");
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "another file takes the original's place by the act that expunged another bundle, and nothing before it is left":
     async (s) => {

@@ -102,7 +102,13 @@ import {
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { holding, takeCopy } from "@civicsmith/workers-test/copies";
-import { type Redactor, startWithholding, WITHHOLDING_ITEMS, WITHHOLDING_PACKAGE } from "../../contract.ts";
+import {
+  type Redactor,
+  registerSentLetters,
+  startWithholding,
+  WITHHOLDING_ITEMS,
+  WITHHOLDING_PACKAGE,
+} from "../../contract.ts";
 import { granted } from "./timestamps.ts";
 
 export * from "@civicsmith/clock";
@@ -163,6 +169,8 @@ type Above = {
   readonly namesAlone?: readonly PackageName[];
   readonly resting?: readonly PackageName[];
   readonly redactor?: Redactor | null;
+  /** Whether nobody says which documents are letters that the team sent. */
+  readonly withoutSendings?: boolean;
   /** The object whose files the store reads, for a team's copy put back into it. */
   readonly team?: string;
 };
@@ -422,6 +430,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       resting: above.resting ?? [],
     }),
   );
+  /** The documents that are letters the team sent. */
+  const letters = new Set<string>();
+  if (!above.withoutSendings) value(registerSentLetters(withholding, (document) => letters.has(document)));
   await startScheduler(scheduler);
 
   async function ask<A, T extends JsonValue, C extends string, N extends Nature>(
@@ -482,8 +493,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     await done(who, putUploadPart, { upload, index: 0, bytes });
     return upload;
   };
+  const bring = async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}): Promise<InformationId> =>
+    (await done(who, finishUpload, { upload: await uploaded(who, words, over) })).document;
   return {
     withholding,
+    letters,
     provenance,
     reviewing,
     gathering,
@@ -542,8 +556,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     },
     uploaded,
     /** A file that somebody gave a member, a second after what came before. */
-    bring: async (who: Who, words: string | Uint8Array, over: Partial<FileStated> = {}): Promise<InformationId> =>
-      (await done(who, finishUpload, { upload: await uploaded(who, words, over) })).document,
+    bring,
+    /** The same of a letter that the team sent, the bytes as they went out. */
+    sends: async (...given: Parameters<typeof bring>): Promise<InformationId> => {
+      const letter = await bring(...given);
+      letters.add(letter);
+      return letter;
+    },
     /** What an address serves now, captured in a member's own call, a second after what came before. */
     fetched: async (who: Who, address: string, words: string, over: object = {}): Promise<InformationId> => {
       clock.advance(1000);
