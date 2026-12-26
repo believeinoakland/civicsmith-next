@@ -18,7 +18,7 @@ import {
   restingReader as stepsResting,
 } from "@civicsmith/slice-steps";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { REEVALUATION_PACKAGE, startReevaluation } from "../../contract.ts";
+import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "../../contract.ts";
 import { aboveOf, startBeneath } from "./beneath.ts";
 import { value } from "./callers.ts";
 import { using } from "./using.ts";
@@ -52,7 +52,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       record: recordOf(IMPORT_KEEPING_PACKAGE),
     }),
   );
-  const importing = value(
+  const { importing } = value(
     startImport({
       ...both,
       ...holds(IMPORT_PACKAGE),
@@ -79,7 +79,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ...both,
       ...own,
       record: recordOf(REEVALUATION_PACKAGE),
-      items: itemsOf(REEVALUATION_PACKAGE, []) as never,
+      items: itemsOf(REEVALUATION_PACKAGE, REEVALUATION_ITEMS),
       published: gives.publicDocket,
       docket,
       importing,
