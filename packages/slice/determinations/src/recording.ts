@@ -16,8 +16,9 @@ import { renewBundle } from "./bundles.ts";
 import { piecesStated } from "./copies.ts";
 import { type ArgsOf, act, DETERMINATIONS_MAX, look, type RunOf } from "./declare.ts";
 import { allOf, evidenceAt, Pieces, piecesOf } from "./evidence.ts";
-import { consequenceSeen, determinationSeen, type Eyes } from "./eyes.ts";
+import { consequenceSeen, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
 import { figureName, figureNow } from "./figures.ts";
+import { leftUnderFlag } from "./flags.ts";
 import { allAddressed, answerNow, consequenceShown, countedApart, partReadUnder, totalsOf } from "./harm.ts";
 import {
   type AffectedKept,
@@ -35,6 +36,7 @@ import {
   replacedBy,
 } from "./kept.ts";
 import { zoneOf } from "./norms.ts";
+import { copiesTakenOver, settledFrom } from "./shown.ts";
 import { breachActedOn, harmEverUnder, harmReadUnder } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { STATEMENT } from "./tables.ts";
@@ -339,7 +341,11 @@ export const runRecord: RunOf<typeof C.recordConsequence> = (state, ctx, { deter
       if (!judged.ok) return judged;
       const { stated, texts } = judged.value;
       const stood = [...judged.value.stood, ...pieces.pinsOf(piecesStated(stated))];
-      const made = makeConsequence(state, tx, eyes, kept.determination, stated, { texts, stood, inPlaceOf: null });
+      const made = makeConsequence(state, tx, eyes, kept.determination, stated, {
+        texts,
+        stood: () => stood,
+        inPlaceOf: null,
+      });
       return accept({ consequence: consequenceShown(eyes, keptPart(state, made)) });
     },
   );
@@ -357,6 +363,7 @@ function onPart(state: State, ctx: CallContext, consequence: string) {
   return accept({ eyes, part, under });
 }
 /** The new part is recorded on the determination under which the one it replaces is read, and so of a breach of its. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { consequence, states, reason }) =>
   acting(
@@ -375,14 +382,18 @@ export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { conse
       const judged = judgePart(eyes, breach, states, pieces);
       if (!judged.ok) return judged;
       const { stated, texts } = judged.value;
-      const stood = [...judged.value.stood, ...pieces.pinsOf(piecesStated(stated))];
       texts.set("reason", why.value);
       const inPlaceOf = part.consequence;
+      const whole = wholeEyes(state, eyes.project);
+      // What stirred under the one before it and wasn't told to this member goes on under this one.
+      const pins = settledFrom(eyes, inPlaceOf, [...judged.value.stood, ...pieces.pinsOf(piecesStated(stated))]);
+      const stood = (names: ReadonlySet<string>) => [...pins, ...leftUnderFlag(eyes, whole, inPlaceOf, names)];
       const made = keptPart(
         state,
         makeConsequence(state, tx, eyes, under.determination, stated, { texts, stood, inPlaceOf }),
       );
-      clearFlag(eyes, tx, part.consequence, made.act);
+      copiesTakenOver(state, tx, inPlaceOf, made.consequence, pins);
+      clearFlag(eyes, tx, inPlaceOf, made.act);
       return accept({ consequence: consequenceShown(eyes, made) });
     },
   );

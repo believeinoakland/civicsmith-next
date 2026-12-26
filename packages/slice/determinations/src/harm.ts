@@ -15,10 +15,11 @@ import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { figureName, figureNow } from "./figures.ts";
-import { type ConsequenceKept, determinationKept, lineOf, replacedBy, statementsOn } from "./kept.ts";
+import { flagsTold } from "./flags.ts";
+import { type ConsequenceKept, determinationKept, figuresPinned, lineOf, replacedBy, statementsOn } from "./kept.ts";
 import { breachReadUnder } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
-import { figuresMoved, figuresOf, flagShown, piecesShown } from "./stirred.ts";
+import { figuresMoved, piecesShown } from "./stirred.ts";
 import { must, readAs } from "./values.ts";
 import { actKept, reasonedBy, writtenThere } from "./words.ts";
 
@@ -56,7 +57,7 @@ function extentShown(showing: Showing, { consequence, extent, act }: Consequence
     const { least, most, restsOn } = extent;
     return { state: "assessed", least, most, how: writtenThere(eyes, act, "how"), restsOn: showing.evidence(restsOn) };
   }
-  const stood = figuresOf(eyes.state, consequence).find(({ from }) => figureName(from) === figureName(extent.from));
+  const stood = figuresPinned(eyes.state, consequence).find(({ from }) => figureName(from) === figureName(extent.from));
   if (stood === undefined) throw new TypeError("determinations: a figure of which nothing was pinned");
   const { figure } = must(figureNow(eyes, extent.from, stood.pin), "a figure that was named before");
   if (figure.from === null) showing.leaveOut();
@@ -161,9 +162,9 @@ function partStirred(showing: Showing, part: ConsequenceKept): C.ConsequenceShow
     ...(isReopened(eyes, part) && followsBy !== null && showing.thing(followsBy.question) !== null
       ? (["finding_reopened"] as const)
       : []),
-    ...(piecesShown(showing, part.consequence) ? (["piece_moved"] as const) : []),
+    ...(piecesShown(showing.eyes, part.consequence) ? (["piece_moved"] as const) : []),
     ...(figuresMoved(eyes, part.consequence) ? (["figure_moved"] as const) : []),
-    ...(flagShown(showing, part.consequence) ? (["flagged"] as const) : []),
+    ...(flagsTold(showing.eyes, part.consequence).length > 0 ? (["flagged"] as const) : []),
   ];
 }
 

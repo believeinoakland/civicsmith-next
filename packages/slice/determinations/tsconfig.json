@@ -19,6 +19,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -32,9 +35,6 @@
     },
     {
       "path": "../../kernel/ops"
-    },
-    {
-      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -83,6 +83,9 @@
     },
     {
       "path": "../publication"
+    },
+    {
+      "path": "../question-reading"
     },
     {
       "path": "../reevaluation"

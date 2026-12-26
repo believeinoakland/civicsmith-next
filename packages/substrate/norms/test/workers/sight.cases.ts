@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { type NeighboursCursor, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readFile } from "@civicsmith/kernel-record";
 import { append, bindPackage, declareTable, openStore, parseStoreName, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -16,6 +17,8 @@ import {
   type LayerHold,
   NORMS_PACKAGE,
   type Norm,
+  normChangesSeen,
+  normsChangedAfter,
   normsExpungedUnderHold,
   normsIn,
   portionOf,
@@ -32,6 +35,8 @@ import { NORM, TABLES } from "../../src/tables.ts";
 import {
   act,
   actor,
+  attestedEvent,
+  attestedToo,
   captured,
   declaration,
   expunged,
@@ -312,6 +317,13 @@ export const Cases = casesObject({
       const checked = { norm: room.id, through: "2026-06-10", reason: "Read that day." };
       await wrote(w, recordKnownThrough, { ...checked, source: whole(doc) });
       const elsewhere = await wrote(w, recordKnownThrough, { ...checked, source: whole(captured(w)) });
+      const lately = normsChangedAfter(w.norms, null, 500).changes.slice(-2);
+      const told = (ctx: CallContext) =>
+        normChangesSeen(
+          w.norms,
+          ctx,
+          lately.map(({ position }) => position),
+        );
       for (const ctx of [w.ctx.assistant, w.ctx.sessionless]) {
         const read = await readOf(w, room.id, ctx);
         assert.deepEqual([read.norm.held, read.portions, read.forces], [{ state: "text", text: [] }, [], []]);
@@ -324,7 +336,9 @@ export const Cases = casesObject({
           "portion_unknown",
         );
         assert.ok(!factHeld(w, force.id, ctx));
+        assert.deepEqual(told(ctx), ["withheld", "seen"]);
       }
+      assert.deepEqual(told(w.ctx.ann), ["seen", "seen"]);
       const member = await readOf(w, room.id);
       assert.deepEqual([member.portions.length, member.forces.length, member.knownThrough.length], [1, 1, 2]);
     },
@@ -543,6 +557,87 @@ export const Cases = casesObject({
         [...new Set(under.map(({ over, ground, by, hold }) => [over, ground, by, hold].join(" ")))].sort(),
         [` unlawful_to_hold ${w.ctx.ann.caller} in_place`, `${n.id} unlawful_to_hold ${w.ctx.ann.caller} in_place`],
       );
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a change of a norm is told to whoever could see all that it was on, and what goes with an expunged document is told once":
+    async (s) => {
+      const w = await world(s);
+      const [doc, hiddenDoc, gone] = [captured(w), captured(w), captured(w)];
+      const law = await norm(w, { citation: "Harbour law 1" }, doc);
+      // One document states both what amends the law and the day of the event by which it does.
+      const own = { state: "text", text: [whole(gone)] };
+      const amending = await norm(w, { kind: "policy", citation: "Harbour notice 9", held: own });
+      const policy = await norm(
+        w,
+        { kind: "policy", citation: "Harbour notice 10", restrictedTo: [PROJECT_A] },
+        hiddenDoc,
+      );
+      const event = await attestedEvent(w, gone);
+      const from = normsChangedAfter(w.norms, null, 500).next;
+      const kind = roleKinds(w.norms).implements;
+      if (kind === undefined) assert.fail("the role is claimed");
+      const related = async (by: string, cites: string, effective: object) =>
+        value(
+          await writeRelation(w.layers.policies, w.ctx.ann, {
+            ...{ kind, from: { norm: by, path: null }, to: { norm: law.id, path: null }, reason: "It says so." },
+            ...{ cites: whole(cites), effective, detail: null, proposal: null },
+          } as never),
+        );
+      const open = await related(amending.id, gone, { event: event.id });
+      const hidden = await related(policy.id, hiddenDoc, { date: "2026-02-01" });
+      // Ann reads the day of a third by a paper that bo doesn't see. One that both see states the event later, and both go.
+      const [secret, later, printed] = [captured(w, { restrictedTo: [PROJECT_A] }), captured(w), captured(w)];
+      const words = { state: "text", text: [whole(printed)] };
+      const third = await norm(w, { kind: "policy", citation: "Harbour notice 11", held: words });
+      const met = await attestedEvent(w, secret);
+      const dark = await related(third.id, printed, { event: met.id });
+      await attestedToo(w, met.id, later);
+      // The end of a fourth rests on the paper that bo doesn't see, and its start on one that he does.
+      const fourth = await released(w, [whole(printed)], {
+        citation: "Harbour notice 12",
+        period: { start: on("2020-01-01", whole(later)), end: on("2030-12-31", whole(secret)) },
+      });
+      const known = { norm: law.id, through: "2026-01-01", source: whole(gone), reason: "Read that day." };
+      const record = await wrote(w, recordKnownThrough, known);
+      for (const document of [gone, secret, later]) await expunged(w, document, { ground: "unlawful_to_hold" });
+      await w.fireOnce();
+      const { changes, next } = normsChangedAfter(w.norms, from, 500);
+      const subjectOf = (one: (typeof changes)[number]) => ("fact" in one ? one.fact : one.norm);
+      assert.deepEqual(
+        changes.map((one) => [subjectOf(one), one.did]),
+        [
+          [open.id, "recorded"],
+          [hidden.id, "recorded"],
+          [third.id, "declared"],
+          [dark.id, "recorded"],
+          [fourth.id, "declared"],
+          [fourth.id, "released"],
+          [record.id, "recorded"],
+          [open.id, "withdrawn"],
+          [record.id, "withdrawn"],
+          [fourth.id, "expunged"],
+          [fourth.id, "expunged"],
+        ],
+      );
+      const lost = changes.slice(-2).map(({ expunged: by }) => by);
+      assert.deepEqual(lost.toSorted(), [[secret], [later]].toSorted());
+      const told = (ctx: CallContext) =>
+        normChangesSeen(
+          w.norms,
+          ctx,
+          changes.map(({ position }) => position),
+        );
+      assert.deepEqual(told(w.ctx.ann), Array(11).fill("seen"));
+      assert.deepEqual(told(w.ctx.bo), [
+        ...["seen", "withheld", "seen", "seen", "seen", "seen", "seen", "seen", "seen"],
+        ...lost.map(([by]) => (by === later ? "seen" : "withheld")),
+      ]);
+      w.clock.advance(86_400_000);
+      await w.fireOnce();
+      assert.deepEqual(normsChangedAfter(w.norms, next, 500).changes, []);
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
