@@ -2,7 +2,7 @@
 // since can be read for nobody, so a disclosure is held against all that the edition pins and all that is known of each
 // conflict; and where it may be of more than one, nothing is taken to be disclosed for it.
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import type { ContradictionChanged, Side } from "@civicsmith/slice-contradiction";
+import type { Side } from "@civicsmith/slice-contradiction";
 import type { PublishedEdition } from "@civicsmith/slice-publication";
 
 type Edition = PublishedEdition["document"]["document"];
@@ -34,115 +34,124 @@ const claimKeys = (question: string, version: string, project: Id<string>): read
   digestOf({ claim: { question, version } }),
   digestOf({ conclusion: { question, project, version } }),
 ];
-const keysOf = (side: Side, project: Id<string>): readonly string[] => {
-  const { question, version } = "claim" in side ? side.claim : "conclusion" in side ? side.conclusion : {};
-  return question === undefined || version === undefined ? [sideKey(side)] : claimKeys(question, version, project);
-};
-/** What a side is in: the document of a passage, those an amount was read from, the norm of a rule. */
-const within = (kind: "passage" | "amount" | "rule", of: string): string => digestOf({ [kind]: of });
-export const placesOf = (side: Side, readFrom: ContradictionChanged["readFrom"]["a"]): readonly string[] => {
+/** What a side is in: the document of a passage, those an amount was read from, the norm of a rule, and the document that
+ *  norm is in, or that this isn't told. */
+const within = (kind: "passage" | "amount" | "rule" | "rule_document", of: string): string => digestOf({ [kind]: of });
+export const RULE_ANYWHERE = within("rule_document", "untold");
+/** Takes a side and the documents it is known to be in, and returns what it is in. */
+export const placesOf = (side: Side, documents: readonly string[]): readonly string[] => {
   if ("passage" in side) return [within("passage", side.passage.document)];
-  if ("rule" in side) return [within("rule", side.rule.norm)];
-  return "amount" in side ? readFrom.map((one) => within("amount", one)) : [];
+  if ("amount" in side) return documents.map((one) => within("amount", one));
+  if (!("rule" in side)) return [];
+  const its = documents.map((one) => within("rule_document", one));
+  return [within("rule", side.rule.norm), ...(its.length === 0 ? [RULE_ANYWHERE] : its)];
 };
 
-/** A side that a finding holds, as its edition pins it: the finding of the chain whose claim it is, or `null`; its words,
- *  or `null` where the edition doesn't say them; what it is known by; and, where the edition doesn't tell that, what it
- *  is in. */
-type Held = {
-  readonly claimOf: string | null;
-  readonly words: string | null;
-  readonly keys: readonly string[];
-  readonly in: readonly string[];
-};
+/** What a side may be known by: its name, or what it is in where that isn't told. */
+type Reach = { readonly keys: readonly string[]; readonly in: readonly string[] };
+/** A side that a finding holds, as its edition pins it, with its words, or `null` where the edition doesn't say them. */
+type Held = Reach & { readonly words: string | null };
+
+const claimHeld = ({ project }: Edition, { inquiry, version, claim }: Chained): Held => ({
+  words: claim,
+  keys: claimKeys(inquiry, version, project),
+  in: [],
+});
+/** What a leg names. */
+function legHeld(edition: Edition, leg: Chained["legs"][number]): readonly Held[] {
+  const { chain, materials } = edition;
+  const { target } = leg;
+  const unnamed = { words: null, keys: [], in: [] } as const;
+  if (target.kind === "inquiry")
+    return chain.filter((one) => one.inquiry === target.inquiry).map((one) => claimHeld(edition, one));
+  if (target.kind === "standard") {
+    const { norm, portion } = target;
+    if (portion === null) return [{ ...unnamed, in: [within("rule", norm)] }];
+    return [{ ...unnamed, keys: [digestOf({ rule: { norm, portion } })] }];
+  }
+  if (target.kind === "calculation")
+    return [{ ...unnamed, in: materials.map((one) => within("amount", one.document)) }];
+  if (target.kind !== "content" || !("passages" in leg)) return [];
+  const { document, address } = target;
+  const words = leg.passages.find((one) => one.address === address)?.quoted ?? null;
+  // Beside a sealed fingerprint the address isn't the one the record knows the passage by.
+  const isNamed = materials.some((one) => one.document === document && "sealed" in one && !one.sealed);
+  const passage = isNamed
+    ? { ...unnamed, words, keys: [digestOf({ passage: { document, address } })] }
+    : { ...unnamed, words, in: [within("passage", document)] };
+  return [passage, { ...unnamed, in: [within("amount", document)] }];
+}
 /** Every side a finding holds: its claim, and what each of its legs names. */
 // canon:g2hjvc — The disclosure reaches one level, and says so
-export function sidesHeld({ chain, materials, project }: Edition, finding: Chained): readonly Held[] {
-  const claim = ({ key, inquiry, version, claim: words }: Chained): Held => ({
-    claimOf: key,
-    words,
-    keys: claimKeys(inquiry, version, project),
-    in: [],
-  });
-  const unnamed = { claimOf: null, words: null, keys: [], in: [] } as const;
-  const legs = finding.legs.flatMap((leg): readonly Held[] => {
-    const { target } = leg;
-    if (target.kind === "inquiry") return chain.filter((one) => one.inquiry === target.inquiry).map(claim);
-    if (target.kind === "standard") {
-      const { norm, portion } = target;
-      if (portion === null) return [{ ...unnamed, in: [within("rule", norm)] }];
-      return [{ ...unnamed, keys: [digestOf({ rule: { norm, portion } })] }];
-    }
-    if (target.kind === "calculation")
-      return [{ ...unnamed, in: materials.map((one) => within("amount", one.document)) }];
-    if (target.kind !== "content" || !("passages" in leg)) return [];
-    const { document, address } = target;
-    const words = leg.passages.find((one) => one.address === address)?.quoted ?? null;
-    // Beside a sealed fingerprint the address isn't the one the record knows the passage by.
-    const isNamed = materials.some((one) => one.document === document && "sealed" in one && !one.sealed);
-    const passage = isNamed
-      ? { ...unnamed, words, keys: [digestOf({ passage: { document, address } })] }
-      : { ...unnamed, words, in: [within("passage", document)] };
-    return [passage, { ...unnamed, in: [within("amount", document)] }];
-  });
-  return [claim(finding), ...legs];
-}
+export const sidesHeld = (edition: Edition, finding: Chained): readonly Held[] => [
+  claimHeld(edition, finding),
+  ...finding.legs.flatMap((leg) => legHeld(edition, leg)),
+];
 
 // ---- which conflicts a disclosure may be of ----
 
-/** A conflict as the record gives it: the finding's own side, and the words of both, `null` where they can't be had. */
-export type Read = {
+/** A side of a conflict as it is known here, with its words, or `null` where they can't be had. */
+export type Known = { readonly key: string; readonly in: readonly string[]; readonly words: string | null };
+/** A conflict: the side the finding holds, and the other, `null` where nothing of it may be gone by; in both its orders
+ *  where it can be read for nobody, since it isn't known then which side the finding holds. */
+export type Conflict = {
   readonly candidate: string;
-  readonly side: Side;
-  readonly words: string | null;
-  readonly other: string | null;
-};
-/** A disclosure held against the conflicts read: which of them it may be of; which it states with both their sides; and
- *  what the finding's side of any other that it may be of is known by, or is in. */
-export type Meaning = {
-  readonly read: readonly string[];
-  readonly whole: readonly string[];
-  readonly keys: readonly string[];
-  readonly in: readonly string[];
+  readonly isRead: boolean;
+  readonly ways: readonly { readonly held: Known; readonly other: Known | null }[];
 };
 
-/** The finding of the chain whose claim a side is, where the edition cites it there and in its words. */
-const claimCited = ({ chain }: Edition, side: Extract<Stated["sides"][number], { readonly says: string }>) => {
-  const { at, says } = side;
+const meets = (reach: Reach, side: Known): boolean =>
+  reach.keys.includes(side.key) || reach.in.some((one) => side.in.includes(one));
+
+type Carried = Extract<Stated["sides"][number], { readonly says: string }>;
+/** What a side is known by where an edition cites it, or `null` where the cite doesn't tell: a finding or a leg tells it
+ *  of what says the very words there, and a document of whatever is in it. */
+function citedAt(edition: Edition, { at, says }: Carried): readonly Reach[] | null {
+  if (at.to === "material") {
+    const documents = edition.materials.filter((one) => one.sha256 === at.material).map((one) => one.document);
+    const its = documents.flatMap((one) =>
+      (["passage", "amount", "rule_document"] as const).map((kind) => within(kind, one)),
+    );
+    return documents.length === 0 ? null : [{ keys: [], in: [...its, RULE_ANYWHERE] }];
+  }
   if (at.to !== "finding" && at.to !== "leg") return null;
-  const cited = chain.find((one) => one.key === at.finding);
-  const target = at.to === "leg" ? cited?.legs[at.leg]?.target : undefined;
-  const of = target?.kind === "inquiry" ? chain.find((one) => one.inquiry === target.inquiry) : undefined;
-  const claim = at.to === "finding" ? cited : of;
-  return claim?.claim === says ? claim.key : null;
-};
-/** What a disclosure of an edition may be of, among the conflicts read of a finding, and beyond them. */
+  const cited = edition.chain.find((one) => one.key === at.finding);
+  const leg = at.to === "leg" ? cited?.legs[at.leg] : undefined;
+  const there = at.to === "leg" ? leg && legHeld(edition, leg) : cited && [claimHeld(edition, cited)];
+  const its = (there ?? []).filter((one) => (one.words ?? says) === says);
+  return its.length === 0 ? null : its;
+}
+/** Takes an edition, the sides a finding of it holds, one of its disclosures and every conflict that may bear on them,
+ *  and returns those the disclosure may be of; and in `whole` those that it states with the words of both sides. */
 export function meaningOf(
   edition: Edition,
   held: readonly Held[],
   stated: Stated,
-  conflicts: readonly Read[],
-): Meaning {
-  const carried = stated.sides.flatMap((side) => ("notCarried" in side ? [] : [side]));
-  const [read, whole] = [new Set<string>(), new Set<string>()];
-  const [keys, places] = [new Set<string>(), new Set<string>()];
-  for (const [i, side] of carried.entries()) {
-    const { says } = side;
-    const claim = claimCited(edition, side);
-    const own = held.filter((one) => (one.words ?? says) === says && (claim === null || one.claimOf === claim));
-    const known = new Set(own.flatMap((one) => one.keys));
-    for (const place of own.flatMap((one) => one.in)) places.add(place);
-    for (const key of known) keys.add(key);
-    const other = carried[1 - i]?.says ?? null;
-    for (const one of conflicts) {
-      if ((one.words ?? says) !== says || (claim !== null && !known.has(sideKey(one.side)))) continue;
-      for (const key of keysOf(one.side, edition.project)) keys.add(key);
-      if (other !== null && one.other !== null && one.other !== other) continue;
-      read.add(one.candidate);
-      if (one.words !== null && other !== null && one.other !== null) whole.add(one.candidate);
-    }
+  conflicts: readonly Conflict[],
+): { readonly may: readonly string[]; readonly whole: readonly string[] } {
+  const carried = stated.sides.flatMap((side) => {
+    if ("notCarried" in side) return [];
+    const cited = citedAt(edition, side);
+    const fits = (one: Known) =>
+      (one.words ?? side.says) === side.says && (cited === null || cited.some((reach) => meets(reach, one)));
+    return [{ says: side.says, fits }];
+  });
+  const [may, whole] = [new Set<string>(), new Set<string>()];
+  for (const [i, { says, fits }] of carried.entries()) {
+    const other = carried[1 - i];
+    const own = held.filter((one) => (one.words ?? says) === says);
+    // A side read says its words, which the edition may not have beside its name.
+    const read = conflicts.flatMap((one) => (one.isRead ? one.ways.map((way) => way.held) : [])).filter(fits);
+    const its = [...own, { keys: read.map((one) => one.key), in: [] }];
+    for (const { candidate, isRead, ways } of conflicts)
+      for (const way of ways) {
+        if (!fits(way.held) || !(isRead || its.some((one) => meets(one, way.held)))) continue;
+        if (other !== undefined && way.other !== null && !other.fits(way.other)) continue;
+        may.add(candidate);
+        if (other !== undefined && way.held.words !== null && (way.other?.words ?? null) !== null) whole.add(candidate);
+      }
   }
-  return { read: [...read], whole: [...whole], keys: [...keys], in: [...places] };
+  return { may: [...may], whole: [...whole] };
 }
 
 /** Takes, for each disclosure, the conflicts it may be of, and returns those that are certainly disclosed. Each disclosure

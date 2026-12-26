@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
-import { sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
+import { flagCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value } from "@civicsmith/world-docket";
@@ -292,6 +292,7 @@ export const Cases = casesObject({
       const once = await publishing([whole]);
       const both = await publishing([whole, whole]);
       const elsewhere = await publishing([{ ...stated, standing: "not_shown", sides: [ofTheLeg] }]);
+      const byDay = await publishing([{ ...whole, acknowledged: { ...stated.acknowledged, at: at.slice(0, 10) } }]);
       await w.done("ann", sayOneIsWrong, { candidate: settled.candidate, wrong: "b", reason: "No vote was held." });
       w.clock.advance(HOUR);
       const since = await inConflict(w, finding.question, other);
@@ -300,14 +301,12 @@ export const Cases = casesObject({
         return new Map(page.conflicts.map((one) => [String(one.candidate), one.mayBeDisclosed]));
       };
       const [first, later] = [open.candidate, since.candidate];
-      assert.deepEqual(
-        await undisclosed(once),
-        new Map([
-          [first, true],
-          [later, false],
-        ]),
-        "it may be the settled one that was disclosed, and never one found after the signing",
-      );
+      const either = new Map([
+        [first, true],
+        [later, false],
+      ]);
+      assert.deepEqual(await undisclosed(once), either, "it may be the settled one, and never one found since");
+      assert.deepEqual(await undisclosed(byDay), either, "nor where the day alone of the acknowledgement is known");
       assert.deepEqual(await undisclosed(both), new Map([[later, false]]), "each has a disclosure of its own");
       const surely = new Map([
         [first, false],
@@ -317,6 +316,87 @@ export const Cases = casesObject({
       const said = (await told(w, "bo")).filter((one) => one.subject.id === once.case).map((one) => one.summary.code);
       assert.deepEqual(said.sort(), ["contradiction_found", "contradiction_unsure"]);
     },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  "of two conflicts in the very same words, the one whose other side the edition cites is disclosed, and the other told":
+    async (state, env) => {
+      const w = await world(state, env);
+      const other = "The lease was put to a vote";
+      const board = await w.claimed("board", other, "The Board says that it voted.\n");
+      const clerk = await w.claimed("clerk", other, "The clerk says that they voted.\n");
+      const finding = await w.claimed(
+        "lease",
+        "The lease was approved without a vote",
+        "The Board approved the lease.\n",
+      );
+      const against = async ({ question }: typeof board) => {
+        const sides = {
+          a: { claim: { question: finding.question, version: "first" } },
+          b: { claim: { question, version: "first" } },
+        };
+        return (await w.done("ann", flagCandidate, { ...sides, reason: "Both can't be so." })).candidate;
+      };
+      const ofBoard = await against(board);
+      await against(clerk);
+      await w.settle();
+      const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+      const stated = {
+        findings: ["lease"],
+        acknowledged: { by: { level: "team" }, at },
+        publisherSays: null,
+        standing: "in_tension",
+        sides: [
+          { at: { to: "finding", finding: "lease" }, says: finding.claim },
+          { at: { to: "finding", finding: "clerk" }, says: other },
+        ],
+      };
+      w.clock.advance(HOUR);
+      const over = () => ({ contradictions: [stated] }) as never;
+      const findings = [finding, board, clerk] as const;
+      const edition = await publish(w, { project: TIPS, findings, over });
+      const { conflicts } = await undisclosedOf(w.signing, edition, finding.question as never, null);
+      assert.deepEqual(
+        conflicts.map((one) => [one.candidate, one.mayBeDisclosed]),
+        [[ofBoard, false]],
+      );
+    },
+
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  "whether the edition may disclose a conflict never tells an owner what a side they may not see says": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.owners.set(TIPS, ["bo", "ann"]);
+    const claim = "The lease was approved without a vote";
+    const finding = await w.claimed("lease", claim, "The Board approved the lease of pier one.\n");
+    const other = "The lease was put to a vote";
+    const seen = await inConflict(w, finding.question, other);
+    const hidden = await inConflict(w, finding.question, "The lease was never approved", MINE);
+    const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+    const own = { to: "finding", finding: "lease" } as const;
+    const stated = {
+      findings: ["lease"],
+      acknowledged: { by: { level: "team" }, at },
+      publisherSays: null,
+      standing: "in_tension",
+      sides: [
+        { at: own, says: claim },
+        { at: own, says: other },
+      ],
+    };
+    w.clock.advance(HOUR);
+    const over = () => ({ contradictions: [stated] }) as never;
+    const { case: of } = await publish(w, { project: TIPS, findings: [finding], over });
+    const told = async (by: "ann" | "bo") =>
+      (await owes(w, of, by)).items.map((one) => one.owes === "contradiction" && [one.candidate, one.mayBeDisclosed]);
+    assert.deepEqual(await told("ann"), [[hidden.candidate, false]], "who sees both sees which was stated");
+    // The same answer as where the hidden side says the very words the edition states.
+    assert.deepEqual(await told("bo"), [
+      [seen.candidate, true],
+      [null, true],
+    ]);
+  },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   "of a case whose newest edition a copy put back lacks, what it would have to disclose is said not to be looked for":

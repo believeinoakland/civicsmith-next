@@ -50,7 +50,7 @@ export const registerLateDisclosures: typeof C.registerLateDisclosures = (signin
 
 export const undisclosedOf: typeof C.undisclosedOf = async (signing, edition, finding, after) => {
   const state = State.of(signing);
-  const { conflicts, next, whole } = await undisclosedPage(state, state.given.whole(), edition, finding, after);
+  const { conflicts, next, whole } = await undisclosedPage(state, null, edition, finding, after);
   const told = conflicts.map(({ told: { candidate }, since, mayBeDisclosed }) => ({
     candidate,
     since,

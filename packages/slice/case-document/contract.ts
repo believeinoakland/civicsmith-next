@@ -475,7 +475,7 @@ export type DisclosedContradiction = {
 );
 
 /** One side of a contradiction that the case carries: where it is, for a claim the finding, or the leg, whose claim it
- *  is; and what it says: `says` is the side's words exactly as the record gives them (`SideShown.words` of
+ *  is, and for anything else the leg that names it or the document it is in; and what it says: `says` is the side's words exactly as the record gives them (`SideShown.words` of
  *  `slice/contradiction`), neither cut nor worded anew, since by both it is known afterwards which conflict the case
  *  disclosed. What the publisher says of it stands in `publisherSays`. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks

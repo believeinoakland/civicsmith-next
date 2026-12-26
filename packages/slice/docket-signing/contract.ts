@@ -314,11 +314,13 @@ export const registerLateDisclosures: (
  *    not be read then stays owed. A disclosure of the edition counts for a conflict only where it can be told that it
  *    is of that one, and, where it states no other side, that this stood as the edition was signed, not as it was
  *    published. Where it can't, as where it may be of another in the same words, one settled since among them, each
- *    that it may be of is owed, and `mayBeDisclosed` says that nobody can tell; for those whose other side the owner
- *    may not see, where that is so of all. `otherLimited`: the owner sees the other side and not every member may,
- *    so that the entry says that the finding rests on a side in conflict with a record not shown, and nothing of what
- *    that is or whose. `readInPart`: more stands at a side the owner may see than was read, or may, so that the words
- *    of the disclosure claim no more. The sides are read at their candidate (`slice/contradiction`);
+ *    that it may be of is owed, and `mayBeDisclosed` says so. `mayBeDisclosed` goes by what the owner may be told: of a
+ *    conflict whose other side they may not see, or that was settled, only that it is there. So one may be owed to them
+ *    that an owner who sees more is not told of. For those whose other side they may not see it is `true` where it is so
+ *    of all. `otherLimited`: the owner sees the other side and not every member may, so that the entry says that the
+ *    finding rests on a side in conflict with a record not shown, and nothing of what that is or whose. `readInPart`:
+ *    more stands at a side the owner may see than was read, or may, so that the words of the disclosure claim no more.
+ *    The sides are read at their candidate (`slice/contradiction`);
  *  - `late`: what `LateDisclosures` gave, that no entry discloses.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
@@ -372,8 +374,8 @@ export const docketOwes: Op<
  *  unresolved or held irreconcilable, that a signing today would have to disclose of the finding and that neither the
  *  edition nor an entry of its docket discloses, each since when, one that a disclosure of the edition may be of among
  *  them where that can't be told, which `mayBeDisclosed` says (`Owed`); and `whole`, `false` where any of this page
- *  could not be read, and then none is said to be disclosed for it. `docketOwes` asks the same function. Any edition may be asked
- *  of. Internal: it applies no sight, and names a conflict that a reader may not see: whoever tells of one asks
+ *  could not be read, and then none is said to be disclosed for it. It goes by all that the record holds, and
+ *  `docketOwes` by the same, as far as its owner may be told of it. Any edition may be asked of. Internal: it applies no sight, and names a conflict that a reader may not see: whoever tells of one asks
  *  `slice/contradiction` in the reader's own call. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
