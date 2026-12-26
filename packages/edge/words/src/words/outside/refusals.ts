@@ -354,6 +354,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",
+  "refusal.fact.act": "Act",
   "refusal.fact.bar": "What keeps it back",
   "refusal.fact.case": "Case",
   "refusal.fact.edition": "Edition",

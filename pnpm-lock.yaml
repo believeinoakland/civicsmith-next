@@ -8069,6 +8069,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../docket-signing
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import
@@ -8078,6 +8081,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../renditions
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
@@ -14859,6 +14865,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../packages/slice/docket
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../../packages/slice/docket-signing
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../../packages/slice/import
@@ -14871,6 +14880,9 @@ importers:
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../../packages/slice/reevaluation
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../../packages/slice/renditions
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../packages/slice/steps

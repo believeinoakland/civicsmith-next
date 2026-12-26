@@ -15,10 +15,12 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
+    "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/world": "workspace:*"
   },
