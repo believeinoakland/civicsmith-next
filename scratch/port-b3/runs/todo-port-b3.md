@@ -42,3 +42,5 @@
 - Port B #4 = session_018BhcedpBCJyzLgpHHJ36Bo, Arch told
 - p1 WAITS: 634d02141; asks (1) ndy655zg6 kernel/record (mend in K after its mender), (2) what is told where a fact went: to Arch 21:05, recommend (b)
 - Arch: (b) for letters; ONE shape shared in kernel/passages: 'something read from this letter was removed' + day, on the empty field, only to who sees the letter; gone once the copy's reading fills it; no ground, no other document. Goes into K with ndy655zg6 (after K's mender), then p1 continues, then blind check. nedtcxjvg (expunged docs) -> B#4 after 935; nyvvgkc2t has that text at its end by mistake, closes with 935
+- K mends done 7b5258cbf; new K job (ndy655zg6 + shared note + Redacted digest) runs; then p1 continues (merge K, take the note, contracts files:true), its blind check, a blind read of K's last two jobs; then tell B#4 both stand
+- 941 read3: 4 findings + factMoves; a worker mends; then I read the small diff MYSELF and land (no 4th blind read unless the diff is large)

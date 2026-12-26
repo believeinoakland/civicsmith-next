@@ -1,6 +1,6 @@
 # What pull request 935's description must say of `flb2-k`
 
-For whoever writes the description: this replaces 935's section "Known faults" (both flaws named there are dealt with below), and its sentence on the last merge of `main`. `main` went in again at 7ed30e8f4 (it stood at 58c1abf7c), with no conflict and no package changed by both sides. The rest of 935's text stands. The section on faults below is written as of this unit alone; unit P is to clear it.
+For whoever writes the description: this replaces 935's section "Known faults" (both flaws named there are dealt with below), and its sentence on the last merge of `main`. `main` went in again at 6003a838d (it stood at ebe363b25); `slice/sweeps` was changed by both sides, and its contract's comment and its test keep both. The rest of 935's text stands. The section on faults below is written as of this unit alone; unit P is to clear it.
 
 ## When a letter stays but its file gives way, the kernel says so, and the letter no longer counts as holding the old bytes (`flb2-k`)
 
@@ -20,9 +20,9 @@ For whoever writes the description: this replaces 935's section "Known faults" (
 
 ## How it was checked
 
-- `pnpm check` passed for each of the ten packages whose code this unit changes: `kernel/record`, `kernel/passages`, `kernel/provenance`, `intake/capture`, `intake/withholding`, and the five of the substrate. The first three and `intake/withholding` passed again after the last changes. Nothing was run after the last merge of `main`, since it touched none of them.
-- A blind check was made, and its findings are mended in 534183d01. A second blind reader's findings are mended after that, with a test for each of its three heavier ones: CHECKLINE
-- Not run: the packages that use these were not type-checked after 534183d01, which changed contract comments and added `filesUntold`; `ci` does that. Which documents are letters that were sent is said by a stand-in in the tests, here and in `slice/sweeps`.
+- `pnpm check` passed for each of the ten packages whose code this unit changes: `kernel/record`, `kernel/passages`, `kernel/provenance`, `intake/capture`, `intake/withholding`, and the five of the substrate. The first three and `intake/withholding` passed again after the last changes. 
+- A blind check was made, and its findings are mended in 534183d01. A second blind reader's findings are mended after that, with a test for each of its three heavier ones: after them `pnpm check` passed for `kernel/passages`, `kernel/provenance`, `intake/capture`, `intake/withholding`, `intake/inbox`, `slice/sweeps` and `edge/words`, with `main` merged in at ebe363b25.
+- Not run: the packages that use these and that this unit does not change were not checked after the last changes; `ci` does that. Which documents are letters that were sent is said by a stand-in in the tests, here and in `slice/sweeps`.
 
 ## Contract changes, and who must act
 
