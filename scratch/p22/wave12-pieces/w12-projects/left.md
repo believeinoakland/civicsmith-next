@@ -1,3 +1,8 @@
+# LANDED AS PULL REQUEST 887 (a84d03b13), for the workflow to merge
+
+- Main at 319ee9eb5 merged in; `nx4d5j91g` was not met and is mended (`InstanceRead` `apart`). slice/projects, edge/words, app/plane pass whole by `pnpm check`. The notices to close, `nvmkc26c1` among them, are in the pull request's description.
+- **A fault of the lander's, to repair:** about 16:01 to 16:03 UTC, 26 December, `canon sync-cites --help` was run here, and it ignores `--help`: it sent this unmerged branch's whole citations and uses to the canon. This branch's own packages come right when 887 merges (ci sends them). `slice/answer-check` was probably put back to before pull request 881. To repair it, from a clean checkout of main with no ci run sending: `canon sync-cites --since 319ee9eb5`. If 887 doesn't merge soon, `canon sync-cites` whole, from main. Not done here, since it is ci's to write.
+
 # w12-projects: written, merged with main; for its blind check (26 December, Port #22)
 
 Branch claude/w12-projects, pushed. In it since c45df1b5: the merge of main with 847, 850, 853, 859 and 860 (d98a6ed9e); 5ef9a0d05, an amount outside a need's bounds and the two cases that waited for main; and ddfc1667f, step 4b, **which the blind check reads too**: `NotBrought.stayed` (flaw `n7frxafb7`), in slice/project-stances (`contract.ts`, `src/joined.ts`), slice/project-journal (`contract.ts`, `src/bringing.ts`), slice/projects (`startFrom`, `src/begin.ts`) and edge/words. The unit's page (docs/engineering/slices/port/owed/w12-projects.md) is up to date.

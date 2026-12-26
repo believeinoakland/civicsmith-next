@@ -46,3 +46,9 @@
 - ORDER OF MERGES (Arch decides, Bob's word 16:00): what is ready goes; a PR whose ci failed has auto-merge OFF till ready. Main chain first, then repairs waited for, then leaks, then the rest. 881 (Port B), 880, success-records ahead of J K L M; projects and case-checks each as checked. K lands BY ITSELF once checked (Port B waits for substrate/norms); J, L, M together, when no piece of the chain is ready.
 - Arch: if K is ready while B still waits for O, K lands FIRST and claude/sm-22-b takes main in.
 - 880 mended (4ba4016d1, tests only); merged.sh runs.
+- 880 (I) MERGED.
+- 883 (Port B: eventMovedSeen of slice/determinations, nn1h913mj) before success-records: say-success-land.txt is in its landing SAY.
+- case-preparation (e2f289213) checked, mended (6); lands after case-checks: python3 land.py wave13-pieces-5-case-preparation w13-case-preparation land.
+- MAIN HAS A FAILING TEST since 873/880: slice/restore whole copy (tables of time, calendar that read deletions). Mend on claude/sm-22-p (cherry-pick a41c2b0c5, and the calendar's), to land at once; result in p18/restore.txt.
+- Port B: claude/sm-22-s before K; say-k-land.txt is K's landing SAY (K lands alone).
+- STARTED build2-six-case-signing, build3-six-escalation. NEXT when a place is free: filings: join 5 (SAY as escalation; analysis and obligations into FilingsStart).
