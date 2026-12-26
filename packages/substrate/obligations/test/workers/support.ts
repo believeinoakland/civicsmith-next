@@ -47,11 +47,14 @@ import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-pa
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -60,6 +63,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -356,6 +360,10 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   /** Whether a litigation hold stands, whatever is asked of. */
   readonly litigation: { stands: boolean };
   /** The policies layer's hold, which writes an override. */
@@ -399,9 +407,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const notInUse = new Set<string>();
   const holds = new Map<string, boolean | null>();
+  const meanwhile: World["meanwhile"] = { run: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(kernel, ({ document }) => {
+      registerPassageReader(kernel, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
         const held = holds.get(document);
         return boundsOf(held === undefined ? true : held);
       }),
@@ -434,6 +446,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -672,6 +685,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    meanwhile,
+    replaces,
     litigation,
     policies,
   };
@@ -811,6 +826,24 @@ export async function expunged(w: World, document: string, ground: ExpungeGround
       transact(store, by, (tx) => {
         value(deleteBundle(docs, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
         return expungeHistory(docs, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  captures += 1;
+  const file = { held: "large", path: "copy.bin", sha256: sha256(`copy ${captures}`), bytes: 900 } as const;
+  const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(docs, tx, w.ctx.ada, { ...replacing, hold }));
+        return cascade(docs, tx, w.ctx.ada, { cause: "source_status", source: bundle });
       }),
     ),
   );

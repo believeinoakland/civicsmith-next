@@ -1,5 +1,6 @@
 // Limiting a document afterward: which obligations rest on it outside the projects it is to be limited to, and how one
-// would then stand; and what is left of one, and told of it, once a document it rests on is expunged.
+// would then stand; and what is left of one, and told of it, once a document it rests on is expunged, or its file gave
+// way.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { holdTerms } from "@civicsmith/substrate-contracts";
@@ -25,7 +26,9 @@ import {
   obligationsExpungedUnderHold,
   obligationsOf,
   occurrencesOf,
+  openObligationsProposals,
   proposeToObligations,
+  readObligation,
   reviseObligation,
   transitionsOf,
   withdrawObligation,
@@ -42,11 +45,13 @@ import {
   expunged,
   fields,
   firePass,
+  givesWay,
   looked,
   norm,
   PROJECT_A,
   page,
   payment,
+  refusedWith,
   value,
   type World,
   world,
@@ -436,5 +441,140 @@ export const Cases = casesObject({
       assert.deepEqual([await recorded(swept), await recorded(berth)], before);
       assert.deepEqual(resting(w, captured(w)), []);
       assert.deepEqual(obligationsExpungedUnderHold(w.obligations, null, 10).expunged, []);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
+  "what obligations read in a file that gave way counts no more at once, is told once and goes once no hold keeps it; what is read in the copy stays until the document is deleted, and so does a duty that names the letter as its matter alone; one adopted from its text stays without the places":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence, unlawful] = [captured(w), captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      await expunged(w, unlawful, { ground: "unlawful_to_hold" });
+      const office = await entity(w);
+      const n = await norm(w);
+      const bylaw = await norm(w, { held: { state: "text", text: [page(letter)] } });
+      const later = () => w.clock.set(w.clock.now() + 1000);
+      const shown = async (obligation: string) =>
+        (await act(w, readObligation, { obligation, at: "2026-06-01" })).ok ? "shown" : "hidden";
+      /** A duty with a day and an exception read in the letter's present file. */
+      const reading = (word: string, from = n) =>
+        declared(
+          w,
+          fields(office, from, {
+            trigger: { kind: "date", date: day("2026-02-05") },
+            exceptions: [{ words: `but in a ${word}`, cites: page(letter, 6) }],
+          }),
+        );
+      const proposing = async (word: string) => {
+        const read = { clause: `Clause ${word}`, from: page(letter, 7), why: `It tells of a ${word}.` };
+        const proposal = { fields: fields(office, n), ...read };
+        return value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
+      };
+      const open = async () =>
+        (await looked(w, openObligationsProposals, { request: null, after: null, limit: 10 })).items.map(
+          ({ id }) => id,
+        );
+      const kept = (words: string) =>
+        [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+          .map(({ name }) => String(name))
+          .filter((name) => name.includes("substrate_obligations"))
+          .some((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
+
+      w.fakes.requests = [
+        {
+          ref: "ACT-1" as Id<string>,
+          when: day("2026-03-02") as never,
+          label: null,
+          documents: [letter as Id<string>],
+        },
+      ];
+      const trigger = { kind: "source", source: "requests" };
+      const dated = await declared(w, fields(office, n, { trigger, matter: { document: letter } }));
+      const changes = async () => {
+        const ask = { obligation: dated, occurrence: null, knownOn: null, after: null, limit: 10 };
+        return (await looked(w, transitionsOf, ask)).items.map(({ at }) => at);
+      };
+      const swept = await reading("low tide", bylaw);
+      const cites = async () =>
+        (await looked(w, readObligation, { obligation: swept, at: "2026-06-01" })).fields.exceptions.map(
+          (one) => one.cites?.extent.kind,
+        );
+      const [first, proposed] = [await reading("frost"), await proposing("frost")];
+      later();
+      await firePass(w);
+      assert.deepEqual([await shown(first), await open(), await cites()], ["shown", [proposed], ["pdf-page"]]);
+      const [recorded] = await changes();
+      assert.ok(recorded !== undefined);
+      const { next } = obligationsChangedAfter(w.obligations, null, 500);
+      const told = () =>
+        obligationsChangedAfter(w.obligations, next, 500).changes.map(({ obligation, did }) => [obligation, did]);
+      later();
+
+      // It gives way while a member takes a proposal up, so that what they took is no more what stands there.
+      w.meanwhile.run = () => givesWay(w, letter, confidence);
+      const taken = { proposal: proposed, taken: { uptake: "as_proposed" } };
+      refusedWith(await act(w, acceptObligationsProposal, taken), "proposal_unknown");
+      const place = ["document"];
+      assert.deepEqual([await shown(first), await open(), await cites()], ["hidden", [], place]);
+      assert.deepEqual([await changes(), await shown(dated), told()], [[], "shown", []]);
+
+      // A duty being declared as the file gives way again is judged by the copy, and is of it.
+      later();
+      w.meanwhile.run = () => givesWay(w, letter, confidence);
+      const second = await reading("flood");
+      assert.equal(await shown(second), "shown");
+
+      // A hold keeps what was read, which counts for nobody all the while.
+      w.litigation.stands = true;
+      later();
+      await firePass(w);
+      const moved = [dated, "state_recorded"];
+      const withdrawn = (...ids: readonly string[]) => ids.map((id) => [id, "withdrawn"]);
+      const told1 = [...withdrawn(first), moved, moved, [second, "state_recorded"]];
+      assert.deepEqual(told().sort(), told1.sort(), "each once, and the occurrence again as it is recorded anew");
+      assert.deepEqual([await shown(first), await shown(second), await open()], ["hidden", "shown", []]);
+      const [anew, ...more] = await changes();
+      assert.deepEqual([recorded === anew, more], [false, []]);
+      assert.deepEqual([kept("in a frost"), kept("Clause frost"), kept("page 7")], [true, true, true]);
+
+      // Once the hold has ended, what was read in the files that are gone goes, and the rest stays.
+      w.litigation.stands = false;
+      w.clock.set(w.clock.now() + 86_400_000);
+      await firePass(w);
+      assert.deepEqual([kept("frost"), kept("in a flood"), told().sort()], [false, true, told1]);
+      assert.deepEqual([await shown(second), await shown(dated), await cites()], ["shown", "shown", place]);
+      assert.deepEqual(await changes(), [anew]);
+      const revising = { obligation: swept, changes: { matter: { document: letter } }, reason: "It arose there." };
+      assert.equal((await wrote(w, reviseObligation, revising)).version, 2);
+      assert.deepEqual(obligationsExpungedUnderHold(w.obligations, null, 50).expunged, []);
+
+      // An act that no hold stops takes it though one stands, and the package that keeps the holds is told.
+      w.litigation.stands = true;
+      later();
+      await givesWay(w, letter, unlawful);
+      assert.equal(await shown(second), "hidden");
+      later();
+      await firePass(w);
+      assert.deepEqual([kept("in a flood"), kept("low tide"), await cites()], [false, true, place]);
+      const despite = obligationsExpungedUnderHold(w.obligations, null, 50).expunged;
+      assert.deepEqual(
+        [...new Set(despite.map(({ over, ground, hold }) => `${over} ${ground} ${hold}`))],
+        [`null unlawful_to_hold in_place`, `${letter} unlawful_to_hold in_place`],
+      );
+
+      // Of a letter that is deleted, nothing counts from then on, before anything here has heard of it.
+      const third = await reading("gale");
+      assert.equal(await shown(third), "shown");
+      later();
+      await expunged(w, letter, { ground: "unlawful_to_hold" });
+      assert.deepEqual([await shown(third), await shown(dated), kept("in a gale")], ["hidden", "hidden", true]);
+      assert.deepEqual(await cites(), place);
+      await firePass(w);
+      assert.deepEqual([kept("in a gale"), kept("low tide")], [false, true]);
+      const all = told().filter(([, did]) => did === "withdrawn");
+      assert.deepEqual(all, withdrawn(first, second, ...[third, dated].sort()), "each once");
     },
 });

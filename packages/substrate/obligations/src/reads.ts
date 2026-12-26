@@ -131,10 +131,17 @@ export function obligationRestsRead(
   if (idText(id) === null) return refuse("arguments_malformed");
   const held = seenHeld(state, ctx, id);
   if (held === null) return refuse("obligation_unknown");
-  const on = held.versions.flatMap(({ fields }) => {
-    const seen = seenBy(state, () => ctx, fields, held.gone);
-    // What went with a text it was adopted from hides the obligation only from whom that text was limited to be kept from.
-    return [...seen.held, ...seen.facts].filter((one) => one === null || held.gone.get(one)?.limitedTo.length !== 0);
+  const on = held.versions.flatMap(({ fields, at }) => {
+    const gone = held.gone(at);
+    const seen = seenBy(state, () => ctx, fields, gone);
+    // What went with a text it was adopted from hides the obligation only from who doesn't see that text, where it is
+    // held still, or from whom it was limited to be kept from.
+    return [...seen.held, ...seen.facts].flatMap((one) => {
+      const text = one === null ? undefined : gone.get(one);
+      if (text === undefined) return [one];
+      if (text.limitedTo === null) return [text.document];
+      return text.limitedTo.length === 0 ? [] : [one];
+    });
   });
   return accept({
     // Whoever sees the obligation finds its clause, so none here is `null`.

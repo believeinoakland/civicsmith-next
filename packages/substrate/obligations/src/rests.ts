@@ -5,16 +5,26 @@
 // events and norms its source's in-force answer names, and the clauses a contract's period beside that answer cites. A
 // public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
 // project's own thinking is withheld.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
-import type { EvidenceAsk, InForceRead, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
+import type {
+  Derivation,
+  EvidenceAsk,
+  InForceRead,
+  Match,
+  ObligationId,
+  OccurrenceKey,
+  OccurrenceState,
+  OccurrenceTrigger,
+  Transition,
+} from "../contract.ts";
 import { type Gone, goneSeen, seenHeld } from "./held.ts";
-import { isObject, json, text } from "./shapes.ts";
+import { isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
@@ -147,7 +157,7 @@ function periodSeen(
   ctx: CallContext,
   inForce: InForceRead,
   documents: readonly string[] | null,
-  gone: Gone,
+  gone: ReturnType<Gone>,
 ): boolean {
   if (inForce.source !== "clause" || inForce.period === null) return true;
   const { start, end, longestExtension } = inForce.period;
@@ -157,9 +167,27 @@ function periodSeen(
   return isRead || (documents?.every((one) => state.sees(ctx, one) || goneSeen(state, ctx, gone, one)) ?? false);
 }
 
+/** The documents that a recorded change's days were read from; `null` where that wasn't kept. */
+const documentsOf = (row: Record<string, unknown>): readonly string[] | null =>
+  row.documents === null ? null : json(row.documents);
+
+/** Whether the days a recorded change tells still stand where they were read, but for those of a text that the
+ *  obligation was adopted from (`gone`). */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function daysStand(state: ObligationsState, row: Record<string, unknown>, gone: ReturnType<Gone>): boolean {
+  const at = text(row.recorded_at) as Instant;
+  return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
+}
+
 /** Whether the call may see what a recorded change of state rests on, the obligation aside. */
-function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, gone: Gone): boolean {
-  const documents = row.documents === null ? null : json<readonly string[]>(row.documents);
+function restsSeen(
+  state: ObligationsState,
+  ctx: CallContext,
+  row: Record<string, unknown>,
+  gone: ReturnType<Gone>,
+): boolean {
+  const documents = documentsOf(row);
+  if (!daysStand(state, row, gone)) return false;
   const rests = json<Rests>(row.rests);
   if (rests.match !== null) {
     if (rests.match.event !== null && !eventOf(state.time, ctx, rests.match.event).ok) return false;
@@ -181,10 +209,27 @@ function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string
   return triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests);
 }
 
-/** Whether the call may see a recorded change of state, memoised for one read by obligation. */
+/** A recorded change as answered, each passage that went with a text its obligation was adopted from naming its document
+ *  whole. */
+const transitionOf = (row: Record<string, unknown>, gone: ReturnType<Gone>): Transition => ({
+  obligation: text(row.obligation) as ObligationId,
+  occurrence: text(row.occurrence) as OccurrenceKey,
+  state: text(row.state) as OccurrenceState,
+  asOf: text(row.as_of) as Instant,
+  at: text(row.recorded_at) as Instant,
+  cause: text(row.cause) as Transition["cause"],
+  derivation: placeless(json<Derivation>(row.derivation), gone),
+  by: text(row.author) as Transition["by"],
+});
+
+/** What reads a recorded change of state as the call may see it, `null` where it may not, memoised for one read by
+ *  obligation. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-export function transitionSight(state: ObligationsState, ctx: CallContext): (row: Record<string, unknown>) => boolean {
+export function transitionSight(
+  state: ObligationsState,
+  ctx: CallContext,
+): (row: Record<string, unknown>) => Transition | null {
   const memo = new Map<string, Gone | null>();
   return (row) => {
     const obligation = text(row.obligation);
@@ -193,6 +238,8 @@ export function transitionSight(state: ObligationsState, ctx: CallContext): (row
       seen = seenHeld(state, ctx, obligation)?.gone ?? null;
       memo.set(obligation, seen);
     }
-    return seen !== null && restsSeen(state, ctx, row, seen);
+    if (seen === null) return null;
+    const gone = seen(text(row.recorded_at) as Instant);
+    return restsSeen(state, ctx, row, gone) ? transitionOf(row, gone) : null;
   };
 }

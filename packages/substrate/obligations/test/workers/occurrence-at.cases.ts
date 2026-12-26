@@ -13,6 +13,8 @@ import {
   occurrencesOf,
   reviseObligation,
   startedBy,
+  transitionsFor,
+  transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -112,6 +114,11 @@ export const Cases = casesObject({
       const other = { kind: "event", eventKind: "vote", entity: clerk };
       await wrote(w, reviseObligation, { obligation: id, changes: { trigger: other }, reason: "It runs from a vote." });
       refusedWith(await read(w, id, first?.key ?? ""), "occurrence_unknown");
+      // What was recorded of one it gives no more is answered a call of any class too.
+      const past = { obligation: id, occurrence: first?.key ?? "", knownOn: null, after: null, limit: 10 };
+      const recorded = await looked(w, transitionsOf, past);
+      assert.equal(recorded.items.length, 1);
+      assert.deepEqual(value(await transitionsFor(w.obligations, w.ctx.scheduler, past)), recorded);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
