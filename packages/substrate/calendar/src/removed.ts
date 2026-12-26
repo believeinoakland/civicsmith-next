@@ -19,7 +19,8 @@ import { EXPUNGED, RECURRENCE } from "./tables.ts";
 
 const keeps = ({ store, record }: CalendarState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 const readIn = (document: unknown, row: Row): ReadThen => ({
-  seenBy: [text(document) as Id<string>],
+  readIn: [text(document) as Id<string>],
+  seenBy: [],
   at: text(row.made_at) as Instant,
 });
 
@@ -44,14 +45,16 @@ export const keepBasisNote = (state: CalendarState, tx: Transaction, row: Row): 
 
 const recurrencesNoted = (body: unknown): NotePlace => ({ of: text(body) as Id<string>, field: "recurrences" });
 
-/** What the call is told went from a body's standing recurrences. */
+/** What the call is told went from a body's standing recurrences. The note stands on an organisation, so of what went as
+ *  confidential only whoever could see the document removed is told. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const recurrencesRemoved = (state: CalendarState, ctx: CallContext, body: EntityId): readonly RemovedNote[] => {
   const observed = state.rows(
     sql`SELECT document, made_at FROM ${RECURRENCE} WHERE body = ${body} AND document IS NOT NULL AND withdrawn_at IS NULL`,
   );
   const rests = observed.map((row) => readIn(row.document, row));
-  return removedNotes(keeps(state), ctx, recurrencesNoted(body), { holds: "several", rests });
+  return removedNotes(keeps(state), ctx, recurrencesNoted(body), { holds: "several", rests, about: "party" });
 };
 /** Marks that a recurrence goes, given its row; one withdrawn was missed by nobody. */
 export function keepRecurrenceNote(state: CalendarState, tx: Transaction, row: Row): void {

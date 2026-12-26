@@ -21,16 +21,17 @@ const told = (
 ): readonly RemovedNote[] =>
   removedNotes({ store, record, tables: EXPUNGED }, ctx, { of: of as Id<string>, field }, what);
 
-const readIn = (at: Instant, ...passages: readonly CitedPassage[]): ReadThen => ({
-  seenBy: passages.map(({ document }) => document as Id<string>),
+/** A passage as read then, seen only with the others given. */
+const readIn = (at: Instant, { document }: CitedPassage, ...withThem: readonly CitedPassage[]): ReadThen => ({
+  readIn: [document as Id<string>],
+  seenBy: withThem.map((one) => one.document as Id<string>),
   at,
 });
 
-/** What a clause rests on: its passage, and, for each thing it requires, both passages, since that is seen with the
- *  clause alone. */
+/** What a clause rests on: its passage, and each thing it requires, which is seen with the clause alone. */
 const clauseRead = ({ passage, requires }: Clause, at: Instant): readonly ReadThen[] => [
   readIn(at, passage),
-  ...requires.map(({ quoted }) => readIn(at, passage, quoted)),
+  ...requires.map(({ quoted }) => readIn(at, quoted, passage)),
 ];
 
 /** What the call is told went from a version of a contract's terms as it is held: from its text, its clauses or what they

@@ -289,11 +289,9 @@ export async function expectedMeetingsRun(
     held: named[i]?.held ?? false,
   }));
   const unexpected = meetings.filter((one) => inRange(one) && !placed.has(one)).map((one) => one.id);
-  // What only some may know went is told to nobody in the whole team's sight.
+  // What the caller may be told isn't what every member may, so nothing is said of it in the whole team's sight.
   // canon:m3nb22 — A count is a disclosure
-  const removed = recurrencesRemoved(state, ctx, body).filter(
-    ({ document }) => team === null || team.document(document) !== null,
-  );
+  const removed = team === null ? recurrencesRemoved(state, ctx, body) : [];
   return accept({
     body,
     recurrences: recurrences.map((r) => r.id),

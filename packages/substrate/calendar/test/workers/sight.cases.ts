@@ -442,10 +442,11 @@ export const Cases = casesObject({
         [null, letter].map((over) => [over, "unlawful_to_hold", "in_place"]),
       );
 
-      // Of a letter kept to one project nothing is told in the whole team's sight, though who asks may see it.
+      // Of a letter kept to one project only who may see it is told, and nobody in the whole team's sight. On a body, who
+      // sees a letter but not what went from it on a confidence isn't told either.
       await givesWay(w, sealed, unlawful);
-      const toldTo = async (ctx: typeof w.ctx.ann, sight: "own" | "team") => {
-        const days = { body: excused, from: "2026-11-01", to: "2026-11-30", sight };
+      const toldTo = async (ctx: typeof w.ctx.ann, sight: "own" | "team", body = excused) => {
+        const days = { body, from: "2026-11-01", to: "2026-11-30", sight };
         return value(await act(w, expectedMeetings, days, ctx)).removed.map((one) => one.document);
       };
       const each = async () => [
@@ -456,6 +457,10 @@ export const Cases = casesObject({
       assert.deepEqual(await each(), [[sealed], [], []]);
       await fireOnce(w);
       assert.deepEqual(await each(), [[sealed], [], []]);
+      const ofCouncil = async () => [await toldTo(w.ctx.ann, "own", council), await toldTo(w.ctx.bo, "own", council)];
+      assert.deepEqual(await ofCouncil(), [[letter], [letter]]);
+      w.confided.add(letter);
+      assert.deepEqual(await ofCouncil(), [[letter], []]);
     },
 
   // canon:dcw5xt — An id carries no count and is never issued again

@@ -41,7 +41,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
@@ -306,6 +306,8 @@ export type World = {
   /** The documents that a litigation hold covers; while there is one, the hold's check of the whole store says that one
    *  stands. */
   readonly holds: Set<string>;
+  /** The letters from which something went as confidential: of these, on a person or an organisation, ann alone is told. */
+  readonly confided: Set<string>;
   /** What is done once, while the record next answers whether a document holds a passage. */
   readonly meanwhile: { run: (() => Promise<void>) | null };
   /** The operation by which another file is put in the place of a document's. */
@@ -361,6 +363,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const meanwhile: World["meanwhile"] = { run: null };
+  const confided = new Set<string>();
+  value(registerWentReader(record, (who, letter) => !confided.has(letter) || who.caller === ctx.ann.caller));
   if (options.passageReader !== false)
     value(
       registerPassageReader(record, async ({ document }) => {
@@ -538,6 +542,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     },
     holds,
     meanwhile,
+    confided,
     replaces,
     hypotheses,
     lines,

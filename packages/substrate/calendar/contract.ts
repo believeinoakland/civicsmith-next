@@ -1104,10 +1104,14 @@ export type MeetingSight = "own" | "team";
  *  its instances can't name them all, those never put off being named first. A meeting that an instance names as put off
  *  from its day is not among them, since it is that meeting, held later.
  *
- *  `removed` says that a recurrence of the body was read in a letter and removed since, and the day, to whoever may see
- *  that letter within the sight asked (`removedNotes` of `kernel/passages`), so that what is expected here may lack
- *  something; it stays once one is read again. It is empty for anybody else, and wherever none went. */
+ *  `removed` says that a recurrence of the body was read in a letter and removed since, and the day, so that what is
+ *  expected here may lack something; it stays once one is read again. It is told in the caller's own sight, to whoever
+ *  may see that letter, and since it stands on an organisation, of what went as confidential only to whoever could see
+ *  the document removed too (`removedNotes` of `kernel/passages`, `about` a `party`). It is empty for anybody else,
+ *  wherever none went, and always in the whole team's sight, which can't tell what every member may know of it: a reader
+ *  that shows a member what it read there asks for this in that member's own sight. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:aat24v — How far events reach: six rungs

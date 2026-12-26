@@ -15,15 +15,16 @@ Stands on [`flb2-k.md`](flb2-k.md) and lands with it.
 
 - `substrate/time`: `eventListed`, `eventOf`, `eventOffs`, `datedFactOf`, `teamTime` and `attestationSeen` give nothing that was read in a file its document has no more, from that moment; and `seenOrGone` answers of such an attestation as of one whose document was purged, that is, whether the call's sight could have seen it. `substrate/calendar` needs no new item: by the first, a day that a scan reads after the instant is the copy's, and by the second a position in `overdueRaised` given before stays good. Until then a day read in the old file stays in `overdue_raised` where the event still holds it by the old attestation.
 - `kernel/dimension`: a walk of joins has no room for a note, so a subcontract's join that went is told where the contract at either end is read (`joinsRemoved`), and nowhere where neither end has a record.
+- `substrate/organisations`: that a contract's party went, its line or a signing event read in a letter's old file. `readContract` says only whether a party is recorded, by the `PartyReader` that `substrate/organisations` fills with a yes or no, so it may say `none_recorded` of one that went. The note stands on an organisation or a person (`about: "party"`), and is told where the lines are read.
 - A page for a contract, which no package draws yet: it says `removed` and `joinsRemoved` by the sentence that `edge/words` holds.
 
 ## Decided
 
-- `kernel/passages`: a list keeps its note, whatever is read again. `removedNotes` couldn't be asked so by its own words, which have a package hand it all that stands too, so the item is changed, and no package has to know a way round it. *Tradeoff:* a list says so for good, also once all of it was read again.
 - `substrate/judgments`, `substrate/calendar`: a facet's caption and a definition's basis are noted on their own version, and the next version, being a later reading, says nothing of it. So whether a hold kept the row can't be told from the note.
 - `substrate/judgments`: one note stands for a caption, a number and a description, which are read as one.
 - `substrate/calendar`: where the caller is told that a basis went, stating one anew is a change and is written, though name and stages are the same (*reading* of `eqp3bt`); else it could never be read again from the copy. Whoever isn't told is answered as before.
-- `substrate/calendar`: in the whole team's sight a recurrence that went is told only where the whole team may see the letter; and one that is hidden can't be withdrawn, as one removed can't.
+- `substrate/calendar`: that a body's recurrence went is told on an organisation, so of what went as confidential only to whoever could see the document removed (`about: "party"`; `3d7khy`, by item 931 (b)). It is the one such place in the three packages: a proceeding, a progression, and a contract with its clauses, its period and its joins to other contracts are none.
+- `substrate/calendar`: in the whole team's sight nothing is told of it (`ExpectedMeetings.removed` is empty), since the ground isn't given and the caller may know what others may not. *Tradeoff:* who shows a member what was read there asks in that member's own sight for the note. And a recurrence that is hidden can't be withdrawn, as one removed can't.
 - `substrate/contracts`: no mark is kept, since each passage keeps its document and each row its instant once the words are out. One note stands on a version for its text, clauses and requirements.
 - `substrate/contracts`: whoever may not see every document a contract rests on doesn't find it in a search still, that of what went among them, so nothing they read changes.
 - `substrate/contracts`: a bundle is noted again while a later file of the document waits with more of it.
@@ -38,7 +39,6 @@ Stands on [`flb2-k.md`](flb2-k.md) and lands with it.
 
 - `substrate/contracts` `clauseAt`, `TermsVersion`, `PeriodBound`, `ContractRead` -> `substrate/obligations`: where a clause, or the bound of a contract's period, that an obligation rests on reads unknown or withheld, hand its `removed` on beside it, so that whoever may see the letter reads that it went, and the day. Until it does, such an obligation is hidden with nothing told.
 - `substrate/contracts` * -> none: comments.
-- `substrate/calendar` `ExpectedMeetings`, `expectedMeetings` -> `slice/watches`: say `removed` where it shows a body's coming meetings, by the sentence of `edge/words`. Until it does, those that a removed schedule gave are missing there with nothing told.
+- `substrate/calendar` `ExpectedMeetings`, `expectedMeetings` -> `slice/watches`: it keeps a body's coming meetings from the whole team's sight, where `removed` is always empty; where it shows them to a member, ask `expectedMeetings` in that member's own sight, and say its `removed` beside them, by the sentence of `edge/words`. Until it does, those that a removed schedule gave are missing there with nothing told.
 - `substrate/calendar` * -> none: `DefinitionRead` is a `Definition` with one field more, which `ui/subjects` shows, here; the rest is comments.
 - `substrate/judgments` * -> none: `ProceedingFacet` has one field more, which `ui/subjects` shows, here; its other user asks only whether there is a facet.
-- `kernel/passages` `removedNotes` -> none: a list keeps its note, and its only users are the three packages here.

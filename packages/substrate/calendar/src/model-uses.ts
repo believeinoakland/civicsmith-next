@@ -29,7 +29,7 @@ const lead = either("How long before.", [
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   expected_meetings: {
     purpose:
-      "Read a body's meetings its schedule leads one to expect, against those held in the record. `removed` names a letter from which a schedule read there was removed, and the day: say so.",
+      "Read a body's meetings its schedule leads one to expect, against those held in the record. `removed` names a letter from which a schedule read there was removed, and the day: say so. In the team's sight it is always empty.",
     args: record("The body and the days.", {
       body: text("The body's entity id."),
       from: day("The first day"),

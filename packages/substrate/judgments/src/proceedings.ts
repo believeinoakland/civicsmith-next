@@ -63,7 +63,8 @@ export const captionNoted = ({ proceeding, version }: Row): NotePlace => ({
 
 /** What a version's caption rests on. */
 export const captionRead = (row: Row, { document }: CitedPassage): ReadThen => ({
-  seenBy: [document as Id<string>],
+  readIn: [document as Id<string>],
+  seenBy: [],
   at: text(row.made_at) as Instant,
 });
 
