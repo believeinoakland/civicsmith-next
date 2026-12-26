@@ -3,7 +3,7 @@
 
 import { arrivalNamed, arrivalsOf, gradeOf } from "@civicsmith/intake-capture";
 import { arrivalsGiven, attributionOf, restsOf } from "@civicsmith/intake-sources";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { CreditLevel, LegTarget } from "@civicsmith/slice-basis";
@@ -70,7 +70,8 @@ async function ofOccurrence(
   who: CallContext,
   { obligation, occurrence }: Extract<LegTarget, { readonly kind: "occurrence" }>,
 ): Promise<Behind | null> {
-  const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf: state.instant() });
+  const asOf = instantAt(state.given.clock.now(), "second");
+  const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf });
   if (!read.ok) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
   return {

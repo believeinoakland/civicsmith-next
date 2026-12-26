@@ -170,7 +170,9 @@ function showsRows(making: Making, document: Id<string>, table: TableInput): boo
   const lines = read.value.units.flatMap(({ text }) => text.split("\n"));
   const rows = table.rows as readonly Readonly<Record<string, unknown>>[];
   return rows.every((row) => {
-    const told = Object.values(row).flatMap((cell): readonly unknown[] => (typeof cell === "string" ? piecesOf(cell) : [cell]));
+    const told = Object.values(row).flatMap((cell): readonly unknown[] =>
+      typeof cell === "string" ? piecesOf(cell) : [cell],
+    );
     return lines.some((line) => told.every((piece) => piece === null || line.includes(String(piece))));
   });
 }

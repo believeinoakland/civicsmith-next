@@ -21,13 +21,12 @@ export type Rests = string | Parameters<typeof cited>[2];
 export async function finding(
   w: World,
   rests: readonly Rests[],
-  words = "Was the lease put to a vote?",
-  claim = "The lease was approved without a vote",
+  given: NonNullable<Parameters<typeof opened>[2]> = {},
 ): Promise<string> {
   await pause();
-  const question = await opened(w, words);
+  const question = await opened(w, "Was the lease put to a vote?", given);
   for (const one of rests) await cited(w, question, typeof one === "string" ? { document: one, place: null } : one);
-  await accepted(w, question, claim);
+  await accepted(w, question, "The lease was approved without a vote");
   await pause();
   await concludedFor(w, TIPS, question);
   await w.settle();

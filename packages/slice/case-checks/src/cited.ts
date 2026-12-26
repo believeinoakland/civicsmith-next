@@ -5,7 +5,7 @@ import { localDay } from "@civicsmith/found-civil-time";
 import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
 import { passageText } from "@civicsmith/intake-text";
-import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type {
@@ -175,7 +175,8 @@ export async function occurrenceStated(
 ): Promise<CitedOccurrence | null> {
   const { obligations } = making.state.given;
   const held = obligationOf(obligations, making.ctx, obligation, dayOf(making));
-  const read = await occurrenceAt(obligations, making.ctx, { obligation, occurrence, asOf: making.asked.at });
+  const asOf = instantAt(Date.parse(making.asked.at), "second");
+  const read = await occurrenceAt(obligations, making.ctx, { obligation, occurrence, asOf });
   if (!held.ok || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.value.fields;
   const { source, trigger } = read.value;
