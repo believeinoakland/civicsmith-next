@@ -67,3 +67,6 @@
 - 23:00 933 = action-dates: 502ca1d1d, b6df70e54, aeac1dc33 READ, sound; merged.sh runs. NEXT: land escalation (SAY say-23-escalation-land.txt; merge claude/w14-action-dates).
 - 23:08 933 (action-dates) MERGED, 14 closed. WAVE 14 COMPLETE.
 - 23:15 HALF OF THE CONTEXT USED (545k): START NOTHING NEW. A worker writes the handoff to Port #24. This session still lands: sm-23-g, sm-22-m, sm-23-e (small-p23-e2), and finishes six-plans' mends. Everything else is Port #24's at once: six-escalation, six-case-signing (after sm-23-e), unit H on six-filings (after sm-23-g), six-counsel-packets (after filings), small-p23-b1, b2, b3, plan-replies (after plans), assistant (last).
+- 23:35 sm-23-g: 935 DRAFT, waits for two kernel flaws: nyvvgkc2t (kernel/passages, needs a design; five packages) and nzqt6b68z (kernel/provenance); offered to Port B through Arch. HANDED OVER: claude/sm-23-g (left.md in units p19/small-p23-g/fl23-g; its mends after the check are unread by anybody). Bob: qqwqxsgwr.
+- 23:42 Port B #3 has nyvvgkc2t and nzqt6b68z. 935 lands only after both AND Bob's answer to qqwqxsgwr (Arch advises: kept as a new document after a warning); Arch writes when.
+- (20:10 UTC by the clock; the hours above run ahead) 936 = the handoff, merged.sh runs. naj94e2yr (slice/watches) offered to Port B through Arch. Still run here: six-plans' mends, sm-22-m, sm-23-e.
