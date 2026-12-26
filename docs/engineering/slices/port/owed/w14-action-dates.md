@@ -6,19 +6,19 @@
 - `slice/action-dates`: `nzg03wq9j`, two comments that named `slice/plans` for what is `slice/plan-replies`'. `nhd415jyb` asks nothing of it: a court order is only one of the four grounds here.
 - `slice/action-dates`: `n6bf59vwn`, `outwardActs` and `OutwardActSource` as `{ read, movedAfter }`; its share of `n90awym4h`, the class of each table. With it no notice stays open on `slice/action`.
 - `slice/action-dates`: "Owes" of [`w14-action-contracts.md`](w14-action-contracts.md): an act is looked up here first, then by `actionOfAct`; copies, then hold and commit for each action, then copies again; `date_passed` is the mark of a passing told; what an act must say of itself (`neverUndone`, the password).
+- `slice/action-dates`: the four gaps of its contract, as the coordinator decided them. `anchor` of what `clocksProposed` gives is `null` where nobody recorded the rule's start; `BasisMalformed` says that a passage the call may not see is told by `cites`; `ClockSettled` names a date whose letter was taken back; and in `recordReceived` a day that the reply itself states has `said` as `null`, and is kept with the reply's id.
+- `slice/action-dates`: `n3kma7qzs`. `movedAfter` of `outwardActs`, asked again of a project while it answers, says that it can't tell.
+- `slice/action-dates`: what `slice/case-checks` asks since of the outward acts ([`w13-case-checks.md`](w13-case-checks.md)): each act with its action's id, and `sees`. What `slice/action` asks ([`w14-action.md`](w14-action.md), "Must act"): `armActions` after a reply, and a proposal of laws that names one on the list by its key.
+- `app/plane`: the start, the four readers it hands on (`src/dates.ts`), `datesResting`, the feed of removals, the package, its readings and its rebuild. The stand-in for the outward acts of a case is gone, and a law can be taken off an action.
 - `edge/words`: every act, item, code and fact of `slice/action-dates`; `ActionDeed`, `ActionField` and `NothingThere` of `slice/action-keeping`, which are met by its page; the values that come with each item's code.
 - `ui/find`: `markedKind` takes `action`.
 
 ## Owed by others
 
-- `slice/action-dates`, contract, `ClockProposed`: a rule's date whose start nobody recorded has to give a basis, whose `anchor` has no way to say that it is wanting. It is given as `{ at: "" }`, and `due` names the start it wants (`event_unresolved`, `event`). *Recommended:* `anchor` may be `null` there; `x7ct7b`. Nothing takes the blank for a day: stated so, it is `basis_malformed`.
-- `slice/action-dates`, contract, `judgeClockBasis`: no code is for a passage of a document that the call may not see. It is `basis_malformed` with the field `cites`, as one that is no passage. *Recommended:* say so in the comment of `BasisMalformed`; `3x3dej`.
-- `slice/action-dates`, contract, `ClockSettled`: it doesn't name a date whose letter was taken back, which `settleClock` and a day given to `remindMe` refuse by it. *Recommended:* name it there; `qh9wyc`.
-- `slice/action-dates`, contract, `recordReceived`: a day that the reply itself states for the team (`other_side`) can't be stated beside it, since the entry has no id yet; the member states it right after. *Recommended:* leave it, or let `said` be `null` for "this reply"; `3x3dej`.
-
-- `substrate/calendar`: nothing answers a flow's stages at once, so `changeIn` of `slice/action` refuses every proposal of what a request seeks as `progression_unknown` ([`w14-action.md`](w14-action.md)). Proposing and listing one works; `acceptForAction` of one doesn't until that is mended, and nothing here changes then.
+- `slice/action`, by whoever lands `claude/w14-action`: `changeIn` takes a change of what a request seeks ([`fl22-a.md`](fl22-a.md), "Owed by others"). Until then `acceptForAction` of a proposal of `seeks` is refused `progression_unknown`; proposing and listing one works, by `progressionOf`. Nothing here changes then but a case: "each thing proposed is held apart", which takes one up.
+- `slice/escalation`, with its code: `escalationActs` gives each act with the escalation's id, and answers `sees` ("Must act").
 - `slice/network`: a reader of `datesChangedAfter` in `worked`, beside that of `actionsChangedAfter`, by `byMember`; until then a week in which a member only stated or settled dates isn't counted. `app/plane` gives both once it has the slot.
-- `app/plane`: the start, once `slice/litigation-holds` and `slice/case-checks` are started there. What it gives stands ready in `src/dates.ts` and `src/holds.ts`; what is left is the start itself, `src/own.ts` and `RESTING`.
+- `app/plane`: `openRequestsFor` to `registerOpenRequests` once `slice/case-signing` is started, and `registerReplyFollower` with `slice/plan-replies`.
 
 ## Decided
 
@@ -44,6 +44,11 @@
 - An item for a date that passed can't be set aside by a project: settling the date ends it.
 - What was removed of a proposal alone is a line of the history with no date, and stands in no feed of dates.
 
+- An act is cited from a draft by its action's id, so of several acts of one action the place is that of the last, as `slice/case-checks` keeps them. A member may cite what they see; whether the case holds it is judged there. A reader outside the team is told of an action only where the record of actions holds something of it. *Tradeoff:* a draft can't point to the first of two letters of one action.
+- A law that is to stay on a proposed list and isn't on the action's is `law_missing`, and once one goes the proposal is unknown.
+
 ## Must act
 
-- `slice/action-dates` * -> none: what is bound stands as its contract had it; three comments say which package or which values, and `ActionDatesStart` has one reader more, which `app/plane` alone gives, here.
+- `slice/action-dates` `OutwardActSource` -> `slice/escalation`: `read` of `escalationActs` gives each act as `{ action, act }`, `action` being the escalation's id, by which a draft cites it, and it answers `sees`: for a call, whether it sees the escalation; for `null`, whether anything of it is public. On `main` it has no code, and its contract type-checks as it stands; the code is on `claude/six-escalation` (`src/outward.ts`).
+- `slice/action-dates` `BasisMalformed`, `ReplyFollower`, `registerReplyFollower` -> none: the comments alone.
+- `slice/action-dates` * -> none: what else changed (`ActionDatesStart`, `ActionProposal`, `ClockProposed`, `outwardActs`, and comments) is used by `app/plane` and `edge/words` alone, which are met here.
