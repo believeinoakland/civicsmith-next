@@ -33,6 +33,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - A source of the work is a document placed in an instance, or one that a leg cites, at any depth beneath the question. What stands behind a norm, an obligation or a calculation is not one. *Tradeoff:* such a document is watched only where a member asks for that.
 - The stage counts evidence from when the project draws on the question, and a case withdrawn or deleted since still counts, as `hasPublished` has it.
 - A draft that was set aside is no case of the project's. A page of cases gives those published first, each by its id.
+- Where the amounts of an instance may not be added together, the instance says on which axis they differ and by what values, which overlap, and the longer period over which they could be (`apart`, as `summable` answers it to the same reader). A member takes the period up by the days of the need. *Tradeoff:* none; `not_addable` alone named no axis, against `hbn2e5`.
 - An instance of which no fact is held, or none that counts, comes to an amount that can't be told (`not_addable`), never to zero. *Tradeoff:* the code doesn't say that nothing is held; what is added up from says it.
 - A need with a day at one end asks for the sum over a period that runs from or to the furthest day that can be written at the other: the member gave no other end. Without a day, amounts of different periods aren't added.
 - An instance in which nothing is placed has no weak connection; one whose connections have no letter yet can't be told.
@@ -83,4 +84,5 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - `slice/project-journal` `bringJournal` -> none: `slice/projects` alone reads its answer.
 - `slice/projects` `startFrom` -> none: no screen has it yet.
 - `slice/projects` `ProgressState`, `ProgressWhy`, `Gap` -> none: an instance outside the bounds of an amount is none of the need's; nobody else reads instances.
+- `slice/projects` `InstanceRead` -> none: `apart` is new in an amount that can't be told; nobody reads instances yet, and `edge/words` has the words of the axes.
 - `slice/projects` * -> none: bound to their code, with their words as they were.

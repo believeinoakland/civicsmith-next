@@ -161,14 +161,23 @@ export const Cases = casesObject({
       };
       const comesTo = async () => (await instances(w)).map((one) => [one.state, one.amount]);
       const act = await set({}, null);
-      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable", apart: null }]]);
       const first = await paid(w, board, String(papers[0]), "$60", "2026-03-01");
       // Known to be too little, it is no instance of the need, and none is left.
       assert.deepEqual(await comesTo(), []);
       const none = await gaps(w);
       assert.deepEqual([none.progress, named(none)], ["not_met", [["any_instance", null]]]);
       const second = await paid(w, board, String(papers[1]), "$50", "2026-04-01");
-      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
+      const [[, two] = []] = await comesTo();
+      assert.ok(typeof two === "object" && two?.total === null && two.apart !== null);
+      const { differs, ...apart } = two.apart;
+      assert.deepEqual(
+        differs.map(({ axis, values }) => [axis, values.toSorted()]),
+        [["period", ["2026-03-01", "2026-04-01"]]],
+      );
+      const suggested = { over: { unit: "year" }, start: "2026-01-01", end: "2026-12-31" };
+      assert.deepEqual(apart, { overlapping: [], suggested });
       const over = await set({ from: "2026-01-01", to: "2026-12-31" }, act);
       assert.deepEqual(await comesTo(), [["meets", { total: "110", from: [first, second].sort() }]]);
       // Beside a smaller one, which counts neither for nor against it, the need is met.
@@ -206,9 +215,10 @@ export const Cases = casesObject({
       assert.equal(C.openGapReader(projectsOf(w))(board as never, null), true);
       // A day far off, as by a slip in its year, leaves the condition readable all the same.
       const early = await set({ to: "0206-06-30" }, late);
-      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      const nothing = { differs: [], overlapping: [], suggested: null };
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable", apart: nothing }]]);
       await set({ from: "9500-01-01" }, early);
-      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable", apart: nothing }]]);
     },
 
   // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it

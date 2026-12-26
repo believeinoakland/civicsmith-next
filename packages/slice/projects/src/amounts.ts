@@ -57,8 +57,9 @@ export async function amountRead(
         (wanted.phase === null || phase === wanted.phase),
     );
   const from = facts.map(({ id }) => id);
-  const untold = (why: Extract<AmountRead, { readonly total: null }>["why"]): AmountJudged => ({
-    ...{ amount: { total: null, why }, fits: null, from },
+  type Untold = Extract<AmountRead, { readonly total: null }>;
+  const untold = (why: Untold["why"], apart: Untold["apart"] = null): AmountJudged => ({
+    ...{ amount: { total: null, why, apart }, fits: null, from },
   });
   if (facts.length === 0) return untold("not_addable");
   const asked = { facts: from, chosen: chosenFor(wanted) };
@@ -67,7 +68,12 @@ export async function amountRead(
   const sum = must(answer, "whether facts may be summed");
   if (sum.summable === "undetermined")
     return untold(sum.periodUndetermined.length > 0 ? "period_undetermined" : "not_addable");
-  if (!sum.summable || sum.counted.length === 0) return untold("not_addable");
+  // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
+  if (!sum.summable) {
+    const { differs, overlapping, suggested } = sum;
+    return untold("not_addable", { differs, overlapping, suggested });
+  }
+  if (sum.counted.length === 0) return untold("not_addable");
   const counted = facts.filter(({ id }) => sum.counted.includes(id)).map(valueOf);
   let total: Decimal | null = parseDecimal("0");
   for (const value of counted) total = total === null || value === null ? null : addDecimals(total, value);

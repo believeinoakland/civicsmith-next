@@ -151,6 +151,7 @@ import type {
 } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId, EntityUnknown, RelationKind } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { Summable } from "@civicsmith/substrate-money-sums";
 import type { ProjectConcernsReader } from "@civicsmith/substrate-organisations";
 import {
   caseReadiness as caseReadinessImpl,
@@ -848,7 +849,10 @@ export type NeedUnknown = "need_unknown";
  *  exists, with that request; the stages held with no record in them, since the skip is lawful or nothing was owed,
  *  each as the timeline reads it (`discharged`); the letter its connections have and the item whose link sets it, of
  *  those the caller may see (`Instance.weakest` of `substrate/calendar`); and the amount it comes to with the facts it
- *  was added up from, or why it cannot be. */
+ *  was added up from, or why it cannot be. Where its amounts may not be added together, `apart` has what `summable`
+ *  of `substrate/money-sums` answers of those the caller may see: each axis that differs with the values found, the facts
+ *  whose periods overlap, and a longer period over which they could be added, which a member asks for by the days of the
+ *  need; it is `null` where nothing refuses the sum and it only can't be told. */
 // canon:wz8wnr — Set the objective's success condition and read progress and gaps
 // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
 // canon:7t12ha — A skipped stage is a finding only without an exception document
@@ -862,7 +866,14 @@ export type InstanceRead = {
   readonly weakest: Id<string> | null;
   readonly amount:
     | { readonly total: string; readonly from: readonly MoneyFactId[] }
-    | { readonly total: null; readonly why: "not_addable" | "period_undetermined" | "too_many" }
+    | {
+        readonly total: null;
+        readonly why: "not_addable" | "period_undetermined" | "too_many";
+        readonly apart: Pick<
+          Extract<Summable, { readonly summable: false }>,
+          "differs" | "overlapping" | "suggested"
+        > | null;
+      }
     | null;
 };
 /** Takes a project, a need of its condition on a flow, a state or `null` for any, a position (or `null`) and a limit,
