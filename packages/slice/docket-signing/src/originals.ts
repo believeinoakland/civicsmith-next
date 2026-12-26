@@ -1,5 +1,5 @@
 // Whether where a document came from, as an entry gives it, may show the original of a copy that leaves something out.
-import { type Arrived, arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
+import { type Arrived, arrivalsOf, arrivalsUntold, documentFacts } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
@@ -43,12 +43,18 @@ const layInLimited = (state: State, ctx: CallContext, document: Id<string>, arch
   arrivalsUntold(state.given.capturing, document).some((one) => one === archive) &&
   heldAndVisible(state.given.record, ctx, archive).ok;
 
+/** Whether an archive is held that a call may not see. */
+const isUnseen = (state: State, ctx: CallContext, archive: Id<string>): boolean =>
+  documentFacts(state.given.capturing, [archive])[0] != null && !heldAndVisible(state.given.record, ctx, archive).ok;
+
 /** Whether a document is a copy the team made in which something may be left out, or a file cut from one that isn't known
- *  to have lain in the original as it is. */
+ *  to have lain in the original as it is. Of a file cut from an archive the call may not see it is always said, so that
+ *  it tells nothing of that archive. */
 function mayLeaveOut(state: State, ctx: CallContext, document: Id<string>): boolean {
   const arrivals = arrivalsOf(state.given.capturing, document);
   if (arrivals.some((one) => one.came === "redacted")) return true;
   return arrivals.filter(isCutFrom).some((one) => {
+    if (isUnseen(state, ctx, one.from)) return true;
     if (one.fromCopy !== true) return false;
     const original = originalOf(state, one.from);
     return original === null || !(layIn(state, document, original) || layInLimited(state, ctx, document, original));
@@ -56,10 +62,11 @@ function mayLeaveOut(state: State, ctx: CallContext, document: Id<string>): bool
 }
 
 /** Whether a text gives a web address anywhere. Any other words of where something came from lead nobody to it. */
-export const givesAddress = (text: string): boolean => {
-  const words = text.split(/\s+/u);
-  return words.some((_, at) => beginsWithAddress(words.slice(at).join(" ")));
-};
+export const givesAddress = (text: string): boolean =>
+  [...text.matchAll(STARTS)].some(({ index }) => beginsWithAddress(text.slice(index)));
+/** Where an address may begin in a text: at a word, whatever stands before it but an email's sign, and wherever a scheme
+ *  is written, though a word runs into it. */
+const STARTS = /(?<![\p{L}\p{N}@._-])[\p{L}\p{N}]|https?:/giu;
 
 /** Whether an entry that carries a file of a document points to a fuller original: by an address in where it came from, or
  *  by its copy in a public archive. */

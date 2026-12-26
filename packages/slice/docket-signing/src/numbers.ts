@@ -9,15 +9,22 @@ import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import {
   type NumbersStand,
   type NumbersUnsure,
+  type PublishedPosition,
   type SignerNotOwner,
   settleNumbers,
 } from "@civicsmith/slice-public-docket";
-import { CASE_KIND, editionsOf, editionsOfFinding, settleFinding } from "@civicsmith/slice-publication";
+import {
+  CASE_KIND,
+  editionsOf,
+  editionsOfFinding,
+  publishedEdition,
+  settleFinding,
+} from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { given } from "./prepare.ts";
 import { giveReason, isSession, moved, owns, runIn, SAID_MOVES, type State, sees, takeReason } from "./state.ts";
 import { NUMBERS, REASONS } from "./tables.ts";
-import { accept, digestOf, fact, refuse, refuseWith, type Told } from "./values.ts";
+import { accept, digestOf, fact, must, refuse, refuseWith, type Told } from "./values.ts";
 
 type Said = C.NumbersSaid["said"];
 type Refused = Told<ArgumentsMalformed | NotASession | NotAnOwner | NumbersUnsure | TextMalformed>;
@@ -117,6 +124,38 @@ function judged(state: State, ctx: CallContext, project: string, why: string): R
   return given("why", why, DOCKET_TEXT_MAX.reason) as Result<string>;
 }
 
+/** Whose numbers they are: of what is published here a project that published it, whatever the caller gave, and of anything
+ *  else the caller's word. A reason is held under it, and a litigation hold asked of it. Of a finding that several
+ *  published it is the one given where that is of these, or else one that the caller owns. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function projectOf(state: State, ctx: CallContext, given: string, published: readonly Id<string>[]): Id<string> {
+  const [first] = published;
+  if (first === undefined || published.some((one) => one === given)) return given as Id<string>;
+  return published.find((one) => owns(state, ctx.caller, one)) ?? first;
+}
+function projectOfCase(state: State, of: Id<"CASE">): readonly Id<string>[] {
+  const { publication } = state.given;
+  const newest = editionsOf(publication, of).at(-1);
+  if (newest === undefined) return [];
+  return [must(publishedEdition(publication, { case: of, edition: newest.edition }), "an edition listed").project];
+}
+function projectsOfFinding(state: State, finding: Id<"INQ">): readonly Id<string>[] {
+  const projects = new Set<Id<string>>();
+  let after: PublishedPosition | null = null;
+  do {
+    const page: ReturnType<typeof editionsOfFinding> = editionsOfFinding(
+      state.given.publication,
+      finding,
+      null,
+      after,
+      DOCKET_PAGE_MAX,
+    );
+    for (const one of page.items) projects.add(one.project);
+    after = page.next;
+  } while (after !== null);
+  return [...projects];
+}
+
 type Numbered = { readonly number: number; readonly sha256: string } | null;
 type CaseSaid = {
   readonly case: string;
@@ -139,7 +178,8 @@ export async function settleCaseRun(state: State, ctx: CallContext, asked: CaseS
   const of = parseId(CASE_KIND, asked.case);
   const [edition, entry] = [known(asked.edition), known(asked.entry)];
   if (!of.ok || edition === undefined || entry === undefined) return refuse("arguments_malformed");
-  const why = judged(state, ctx, asked.project, asked.why);
+  const project = projectOf(state, ctx, asked.project, projectOfCase(state, of.value));
+  const why = judged(state, ctx, project, asked.why);
   if (!why.ok) return why;
   const stated = {
     ...NONE,
@@ -149,7 +189,6 @@ export async function settleCaseRun(state: State, ctx: CallContext, asked: CaseS
     entry: entry?.number ?? null,
     entry_sha256: entry?.sha256 ?? null,
   };
-  const project = asked.project as Id<string>;
   const settled = settle<NumbersStand>(state, ctx, { project, why: why.value, stated }, () =>
     settleNumbers(state.given.publicDocket, { case: of.value, project }, { edition, entry }, ctx.caller),
   );
@@ -173,9 +212,9 @@ export async function settleFindingRun(state: State, ctx: CallContext, asked: Fi
     later.push({ edition, sha256: digest });
   }
   if (!finding.ok) return refuse("arguments_malformed");
-  const why = judged(state, ctx, asked.project, asked.why);
+  const project = projectOf(state, ctx, asked.project, projectsOfFinding(state, finding.value));
+  const why = judged(state, ctx, project, asked.why);
   if (!why.ok) return why;
-  const project = asked.project as Id<string>;
   const stated = { ...NONE, finding: finding.value, later: JSON.stringify(later) };
   const settled = settle(state, ctx, { project, why: why.value, stated }, () =>
     settleFinding(state.given.publication, { finding: finding.value, project }, later, ctx.caller),

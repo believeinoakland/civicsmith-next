@@ -5,7 +5,7 @@ import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import { type CaptureFeedPosition, factsChanged, filesArrived, type InformationId } from "@civicsmith/intake-capture";
 import { heldDocuments, newerDocuments } from "@civicsmith/intake-review";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
-import { compareInstants, type Id, type Instant, instantAt, parseId, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, sql } from "@civicsmith/kernel-store";
@@ -13,9 +13,9 @@ import { affectedBy, OBSERVATION_ID, type PieceNamed, survivesIn } from "@civics
 import type { EditionRef, PublishedPosition } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, movesAfter, restingDocuments } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { caseOwned, newestStanding, pageSize, placeAfter } from "./owed.ts";
-import { forget, isSession, keep, runIn, type State } from "./state.ts";
-import { TO_TELL, TOLD_CITED } from "./tables.ts";
+import { caseOwned, newestHeld, pageSize, placeAfter } from "./owed.ts";
+import { forget, isSession, keep, type State } from "./state.ts";
+import { TOLD_CITED } from "./tables.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
 
 /** A passage an edition quotes, once however often its findings rest on it: `address` is its content address as the
@@ -126,7 +126,7 @@ export async function citationsMovedRun(
   if (!isSession(ctx)) return refuse("not_a_session");
   const named = caseOwned(state, ctx, args.case);
   if (!named.ok) return named;
-  const ref = newestStanding(state, named.value);
+  const ref = newestHeld(state, named.value);
   const passages = ref === null ? [] : passagesOf(state, ref);
   // A position names the edition, the passage and the newer copy last shown.
   const after = placeAfter(args.after);
@@ -162,19 +162,13 @@ export async function citationsMovedRun(
   const cannot = [...untold].map(([document, why]) => ({ document: document as Id<string>, why }));
   return accept({ items: page, next, untold: cannot, of: "copies_you_may_see" });
 }
-/** What names a passage of an edition: its document too, since two of the same bytes have one address. */
-export const passageKey = (one: Pick<Quoted, "document" | "address">): string =>
-  sha256(`${one.document} ${one.address}`);
+/** What names a passage, whichever edition quotes it: its place in its document. The address an edition states of it is
+ *  another once the document's fingerprint is sealed there. */
+export const passageKey = ({ document, extent, chain }: Pick<Quoted, "document" | "extent" | "chain">): string =>
+  sha256(contentAddress(sha256(document), extent, chain, (text) => sha256(text)));
 
 // ---- the owners told ----
 
-const HOUR = 3_600_000;
-/** How long a newer copy may be on its way to being read before the owners are told that nobody can tell, and how often it
- *  is looked at until then. */
-const READING = HOUR;
-const AGAIN = 10 * 60_000;
-/** Why a passage can't be compared with a copy that was taken in just now, and soon may be. */
-const PASSING: readonly string[] = ["there_being_read", "there_held"];
 /** How many files, how many moves and how many documents cited a firing looks at. */
 const FILES = 200;
 const MOVES = 20;
@@ -205,31 +199,11 @@ async function tellPair(
   const [told] = state.rows(
     sql`SELECT 1 FROM ${TOLD_CITED} WHERE case_id = ${ref.case} AND passage = ${passage} AND newer = ${copy}`,
   );
-  const now = told === undefined ? await citationNow(state, ctx, ref, one, newer) : null;
-  const at = state.instant();
-  const [waiting] = state.rows(
-    sql`SELECT since FROM ${TO_TELL} WHERE case_id = ${ref.case} AND passage = ${passage} AND newer = ${copy}`,
+  if (told !== undefined || (await citationNow(state, ctx, ref, one, newer)) === null) return;
+  const row = { case_id: ref.case, edition: ref.edition, passage, newer: copy, document: one.document };
+  state.transact(null, (tx) =>
+    accept(must(append(tx, TOLD_CITED, { ...row, at: state.instant() }), "that the owners were told")),
   );
-  const since = waiting === undefined ? at : (String(waiting.since) as Instant);
-  const isPassing =
-    now?.survives.grade === "undetermined" &&
-    PASSING.includes(now.survives.why) &&
-    Date.parse(at) - Date.parse(since) < READING;
-  state.transact(null, (tx) => {
-    const key = { case_id: ref.case, passage, newer: copy };
-    runIn(tx, sql`DELETE FROM ${TO_TELL} WHERE case_id = ${ref.case} AND passage = ${passage} AND newer = ${copy}`);
-    if (isPassing) {
-      const tryAt = instantAt(Date.parse(at) + AGAIN, "millisecond");
-      runIn(
-        tx,
-        sql`INSERT INTO ${TO_TELL} (case_id, passage, newer, since, try_at) VALUES (${ref.case}, ${passage}, ${copy}, ${since}, ${tryAt})`,
-      );
-    } else if (now !== null) {
-      const row = { ...key, edition: ref.edition, document: one.document, at };
-      must(append(tx, TOLD_CITED, row), "that the owners were told");
-    }
-    return accept(true);
-  });
 }
 /** Tells of an edition's passages: all of them, or those of one document and the copies given. */
 async function tellEdition(
@@ -238,7 +212,7 @@ async function tellEdition(
   ref: EditionRef,
   only: { readonly document: string; readonly newer: readonly (InformationId | null)[] } | null,
 ): Promise<void> {
-  if (newestStanding(state, ref.case)?.edition !== ref.edition) return;
+  if (newestHeld(state, ref.case)?.edition !== ref.edition) return;
   for (const one of passagesOf(state, ref)) {
     if (only !== null && one.document !== only.document) continue;
     for (const copy of only?.newer ?? newerSeen(state, ctx, one.document) ?? [null])
@@ -304,32 +278,9 @@ async function editionsSince(state: State, ctx: CallContext): Promise<boolean> {
   return isAny;
 }
 
-/** Looks again at the copies that weren't read yet. */
-async function lookedAgain(state: State, ctx: CallContext, began: Instant): Promise<boolean> {
-  const rows = state.rows(sql`SELECT * FROM ${TO_TELL} WHERE try_at <= ${began} ORDER BY try_at LIMIT ${CITED}`);
-  for (const row of rows) {
-    const ref = newestStanding(state, String(row.case_id) as Id<"CASE">);
-    const one = ref === null ? undefined : passagesOf(state, ref).find((each) => passageKey(each) === row.passage);
-    if (ref !== null && one !== undefined)
-      await tellPair(state, ctx, ref, one, String(row.newer) === "" ? null : (String(row.newer) as InformationId));
-    else
-      state.transact(null, (tx) =>
-        accept(
-          void runIn(
-            tx,
-            sql`DELETE FROM ${TO_TELL} WHERE case_id = ${row.case_id ?? ""} AND passage = ${row.passage ?? ""} AND newer = ${row.newer ?? ""}`,
-          ),
-        ),
-      );
-  }
-  return rows.length > 0;
-}
-
 function wakeOf(state: State, now: Instant): Instant | null {
   const isMoved = movesAfter(state.given.publication, placeAt(state, MOVED_TO), 1).items.length > 0;
-  if (isMoved || walkNow(state, 1) !== null) return now;
-  const [row] = state.rows(sql`SELECT min(try_at) AS at FROM ${TO_TELL}`);
-  return row?.at == null ? null : (String(row.at) as Instant);
+  return isMoved || walkNow(state, 1) !== null ? now : null;
 }
 
 /** `docket-cited`: sees that a case's owners are told of each passage its newest standing edition quotes that a newer copy
@@ -339,15 +290,11 @@ export const citedConsumer = (state: State): ConsumerSpec => ({
   // After the packages whose feeds this one reads.
   phase: must(parsePhase(6), "the phase"),
   wake: (now) => wakeOf(state, now),
-  due: (now) => {
-    const at = wakeOf(state, now);
-    return at === null || compareInstants(at, now) > 0 ? null : at;
-  },
+  due: (now) => wakeOf(state, now),
   holdsItself: false,
-  async run(ctx, began) {
-    const looked = await lookedAgain(state, ctx, began);
+  async run(ctx) {
     const published = await editionsSince(state, ctx);
     const walked = await walk(state, ctx);
-    return { endedRows: looked || published || walked };
+    return { endedRows: published || walked };
   },
 });

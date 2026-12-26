@@ -1,10 +1,11 @@
 // What owners say with a reason, kept first and then told below: the walk of `SAID_MOVES`; and those reasons expunged.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
+import { letInAgain, publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, id, MINE, TIPS } from "@civicsmith/world-docket";
+import { actor, DUES, id, MINE, TIPS, value } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, publish, published } from "@civicsmith/world-docket/cases";
+import { held } from "@civicsmith/world-published/publishers";
 import {
   expungeReasons,
   letMaterialIn,
@@ -81,6 +82,36 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", letMaterialIn, asked), "not_refused");
   },
 
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:xx89t3 — Every authored act is attributed
+  "the same letting in after a stop goes on with the same deletion, and stays the act of whoever said it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.owners.set(TIPS, ["bo", "cy"]);
+    const { case: of, finding } = await published(w);
+    const document = id(finding.papers[0]?.document ?? "");
+    const other = await publish(w, { project: TIPS, findings: [finding] });
+    for (const one of [of, other.case]) await deleted(w, deletionOf(one, { material: fileOf(MINUTES), from: 1 }));
+    const asked = { material: { document }, reason };
+    const [first, second] = [of, other.case].map((one) => ({ case: one, entry: 1 }));
+    const stoppedAfter = async (by: typeof first) => {
+      await assert.rejects(belowAnswering(w, stopping, () => w.done("bo", letMaterialIn, asked)));
+      value(letInAgain(w.publicDocket, by as never, actor("bo")));
+    };
+    await stoppedAfter(first);
+    assert.deepEqual((await w.done("bo", letMaterialIn, asked)).by, first);
+    assert.equal(await letInShown(w, other.case), null, "and the other deletion stands");
+
+    await stoppedAfter(second);
+    const said = await letInShown(w, other.case);
+    const theirs = { material: { case: other.case, entry: 1 }, reason: "I say so too." };
+    assert.equal(await w.refused("cy", letMaterialIn, theirs), "not_refused");
+    assert.deepEqual([await letInShown(w, other.case), said?.by], [said, "bo"]);
+  },
+
   // canon:krb8v7 — A published case is revised only as a new edition
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "in a copy put back an owner says what was published, and members who may see it read who said so and why": async (
@@ -122,6 +153,54 @@ export const Cases = casesObject({
     assert.deepEqual([rest.items.length, rest.next], [2, null]);
     const beyond = { after: newest?.said ?? "", limit: 1 };
     assert.equal(await w.refused("dee", numbersSaid, beyond), "position_malformed");
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what is said of a published case's numbers is held under that case's own project, whichever was given": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.owners.set(DUES, ["cy", "bo"]);
+    const { case: of, finding } = await published(w);
+    const later = [{ edition: 2, sha256: sha256("its second version") }];
+    const why = "Dana Whitfield told me so.";
+    const ofCase = { case: of, project: DUES, edition: { number: 2, sha256: sha256("x") }, entry: null, why };
+    assert.equal(await w.refused("cy", settleCaseNumbers, ofCase), "not_an_owner");
+    const said = [
+      (await w.done("bo", settleCaseNumbers, ofCase)).said,
+      (await w.done("bo", settleFindingNumbers, { finding: finding.question, project: DUES, later, why })).said,
+    ];
+    w.here.hold = TIPS;
+    for (const one of said) {
+      const places = [{ at: "numbers", said: one }] as const;
+      const asked = { places, ground: { ground: "confidential" }, reason: "It names somebody." } as const;
+      assert.equal(await w.refused("ann", expungeReasons, asked), "hold_in_place");
+    }
+  },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "why an archive was let in again is expunged by nobody who may not see that archive": async (state, env) => {
+    const w = await world(state, env);
+    const BOX = "A box of papers.\n";
+    const box = await w.read(BOX);
+    const { finding, text } = await uncited(w);
+    w.here.archives.set(fileOf(text), [box]);
+    w.here.archiveBytes.set(box, fileOf(BOX));
+    const { case: of } = await publish(w, {
+      project: TIPS,
+      findings: [finding],
+      over: ({ materials }) => ({
+        materials: materials.map((one) => ({ ...one, travels: { as: "whole", container: held(BOX) } })) as never,
+      }),
+    });
+    await deleted(w, deletionOf(of, { material: fileOf(BOX), from: 1 }));
+    await w.done("bo", letMaterialIn, { material: { case: of, entry: 1 }, reason });
+    await w.limit(box, [DUES]);
+    const places = [{ at: "let_in", case: of, entry: 1 }] as const;
+    const asked = { places, ground: { ground: "unlawful_to_hold" }, reason: "It names somebody." } as const;
+    assert.equal(await w.refused("bo", expungeReasons, asked), "nothing_there");
+    assert.equal(await w.refused("ann", expungeReasons, asked), "accepted");
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

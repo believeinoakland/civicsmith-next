@@ -11,7 +11,7 @@
 //
 // | It stands | By | It ends by |
 // |---|---|---|
-// | `said` | the owner's act, in a commit of its own | the package below having it, in the commit after; or that package's refusing it, when what was kept goes again |
+// | `said` | the owner's act, in a commit of its own | the package below having it, in the commit after; or that package's refusing it, when what was kept goes again. A letting in that another owner's call left is told below first, as theirs |
 // | `let_in`, `settled` | the package below having it | nothing; a later statement about the same numbers governs in its place |
 //
 // Which one place answers each fact:

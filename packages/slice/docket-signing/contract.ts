@@ -605,7 +605,8 @@ export type ContactTold = {
  *    redacted archive is, it is `true` of every such file, since which archive was the original isn't known then. Where
  *    a redacted archive was made from another, the original is the one that the first was made from, and it is `true`
  *    too once any copy between is expunged. An archive expunged that wasn't the team's own copy alone, since it had
- *    come in another way too, leaves nothing to tell that by, and gives no warning. It is `false` of a response, which
+ *    come in another way too, leaves nothing to tell that by, and gives no warning. Of a file cut from an archive the
+ *    owner may not see it is always `true`, so that it tells nothing of that archive. It is `false` of a response, which
  *    goes as it was sent; of a statement too, but for one fetched signed in, or of which that can't be told, since only
  *    such a one may be a copy the team made (`slice/docket`'s `CopyNotFitting`); of a reaction, whose entry links the
  *    original always; and where no document is stated. */

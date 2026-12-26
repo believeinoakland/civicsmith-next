@@ -107,12 +107,28 @@ const goingOn = (state: State, placing: C.PlacingId): Held | null => {
 const goingOnAt = (state: State, of: Id<"CASE">): readonly Held[] =>
   state.rows(sql`SELECT * FROM ${UNDER_WAY} WHERE case_id = ${of} AND state = 'going_on' ORDER BY n`).map(heldOf);
 
-/** The public entry that is a signed text, or `null` while that isn't public. */
-function publicAs(state: State, of: Id<"CASE">, entry: number, text: string): PublishedEntry | null {
+/** The public entry of what was signed, or `null` while that isn't public. A text names no signer, so another owner's
+ *  signature over the same words is another entry. */
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+function publicAs(
+  state: State,
+  { case: of, entry, signed }: Pick<Held, "case" | "entry"> & { readonly signed: Pick<Signed, "text" | "signature"> },
+): PublishedEntry | null {
   const found = docketEntryAt(state.given.publicDocket, of, entry);
-  return found.ok && found.value.says.text === text ? found.value : null;
+  const isIt = found.ok && found.value.says.text === signed.text && found.value.says.signature === signed.signature;
+  return isIt ? found.value : null;
+}
+/** The placing by which another owner's signature put the very same words in public, `null` where none did. */
+function placedByAnother(state: State, { case: of, entry, signed }: Held): string | null {
+  const found = docketEntryAt(state.given.publicDocket, of, entry);
+  if (!found.ok || found.value.says.text !== signed.text) return null;
+  const [row] = state.rows(sql`SELECT placing FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
+  return row === undefined ? null : String(row.placing);
 }
 
+/** Which editions something is of, the same through whichever was the newest as it was signed. */
+const editionsSame = (editions: C.EditionsNamed): number | "every" =>
+  typeof editions === "number" ? editions : "every";
 /** A digest, under the package's own secret, of what is to be placed, whatever is said of it: the filing, in whichever
  *  way; or the thing on its case. */
 function sameAs(state: State, asked: C.EntryAsked, of: Id<"CASE">): string {
@@ -133,9 +149,11 @@ function sameAs(state: State, asked: C.EntryAsked, of: Id<"CASE">): string {
       case "take_back":
         return [asked.place, asked.entry];
       case "withdrawal":
-        return [asked.place, asked.editions];
+        return [asked.place, editionsSame(asked.editions)];
       case "deletion":
-        return [asked.place, asked.what];
+        return "copyOf" in asked.what
+          ? [asked.place, asked.what.copyOf]
+          : [asked.place, asked.what.material, editionsSame(asked.what.from)];
     }
   };
   return sha256(`${state.secret()}\n${JSON.stringify([of, what()])}`);
@@ -185,12 +203,14 @@ function keepPlacing(state: State, ctx: CallContext, signed: Signed, composed: C
   });
 }
 
-/** Keeps that a placing goes on no more: its words go, its file is to be given up, and its filing stands as before. */
-function stopIn(state: State, tx: Transaction, { placing, filing }: Pick<Held, "placing" | "filing">, why: Code): void {
+/** Keeps that a placing goes on no more: its words go, its file is to be given up, and its filing stands as before. One
+ *  whose very words another owner put in public is signed again already. */
+function stopIn(state: State, tx: Transaction, held: Held, why: Code): void {
+  const { placing, filing } = held;
   const now = state.instant();
   runIn(
     tx,
-    sql`UPDATE ${UNDER_WAY} SET state = ${step("going_on", "stopped")}, why = ${why}, ended_at = ${now}, asked = NULL, text = NULL, signature = NULL, answers = '[]', printed = NULL, try_at = NULL WHERE placing = ${placing}`,
+    sql`UPDATE ${UNDER_WAY} SET state = ${step("going_on", "stopped")}, why = ${why}, ended_at = ${now}, asked = NULL, text = NULL, signature = NULL, answers = '[]', printed = NULL, try_at = NULL, signed_again = ${placedByAnother(state, held)} WHERE placing = ${placing}`,
   );
   carryingEnds(tx, placing, "ended", now);
   if (filing !== null)
@@ -237,8 +257,7 @@ function follow(state: State, held: Held, entry: PublishedEntry): Instant {
   const others = HELD_TO[held.signed.asked.place].waits
     ? []
     : goingOnAt(state, held.case).filter(
-        (one) =>
-          HELD_TO[one.signed.asked.place].waits && publicAs(state, one.case, one.entry, one.signed.text) === null,
+        (one) => HELD_TO[one.signed.asked.place].waits && publicAs(state, one) === null,
       );
   state.transact(null, (tx) => {
     const { n, draft, edited, printed, signed_at } = row;
@@ -272,7 +291,7 @@ export const stopsPlacing =
     const tx = joinTransaction(open, state.given.store);
     for (const row of runIn(tx, sql`SELECT * FROM ${UNDER_WAY} WHERE filing = ${filing} AND state = 'going_on'`)) {
       const one = heldOf(row);
-      if (publicAs(state, one.case, one.entry, one.signed.text) === null) stopIn(state, tx, one, "filing_barred");
+      if (publicAs(state, one) === null) stopIn(state, tx, one, "filing_barred");
     }
   };
 
@@ -424,7 +443,7 @@ async function takeUp(state: State, ctx: CallContext, placing: C.PlacingId, budg
   if (held === null || state.underHand.has(placing)) return null;
   const { signed, by } = held;
   const went = await underHand(state, placing, async (): Promise<Went> => {
-    const entry = publicAs(state, held.case, held.entry, signed.text);
+    const entry = publicAs(state, held);
     if (entry !== null) return { went: "placed", at: follow(state, held, entry) };
     const verified = await verify(state, ctx, signed, by);
     if (!verified.ok) {
@@ -462,7 +481,8 @@ const placedNow = (one: Pick<Held, "placing" | "case" | "entry">, at: Instant): 
 
 /** The same signed entry as it stands already, where its signer sent it before: the placing that is done, or the one
  *  that goes on. One that stopped is none. */
-function sentBefore(state: State, signer: Actor, { text, signature }: Signed): C.PlacedAtOnce | Held | null {
+function sentBefore(state: State, signer: Actor, sent: Signed): C.PlacedAtOnce | Held | null {
+  const { text, signature } = sent;
   const entry = readDocketEntry(text);
   if (!entry.ok) return null;
   const { case: of, entry: number } = entry.value;
@@ -470,7 +490,7 @@ function sentBefore(state: State, signer: Actor, { text, signature }: Signed): C
     ({ signed, by }) => signed.text === text && signed.signature === signature && by === signer,
   );
   if (going !== undefined) return going;
-  if (publicAs(state, of, number, text)?.says.signature !== signature) return null;
+  if (publicAs(state, { case: of, entry: number, signed: sent }) === null) return null;
   const [row] = state.rows(
     sql`SELECT placing, placed_at FROM ${PLACED} WHERE case_id = ${of} AND entry = ${number} AND by_actor = ${signer}`,
   );
@@ -483,7 +503,7 @@ function sentBefore(state: State, signer: Actor, { text, signature }: Signed): C
  *  act that never waits itself, each other such act. */
 async function finishLeft(state: State, of: Id<"CASE">, asked: C.EntryAsked): Promise<void> {
   for (const one of goingOnAt(state, of)) {
-    const isPublic = publicAs(state, one.case, one.entry, one.signed.text) !== null;
+    const isPublic = publicAs(state, one) !== null;
     const waits = (place: C.EntryAsked["place"]): boolean => HELD_TO[place].waits;
     if (isPublic || !(waits(asked.place) || waits(one.signed.asked.place)))
       await takeUp(state, state.given.whole(), one.placing, { parts: PARTS_A_RUN });

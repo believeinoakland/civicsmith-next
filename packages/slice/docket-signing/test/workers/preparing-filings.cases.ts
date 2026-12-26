@@ -3,7 +3,7 @@ import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { HomeDetailsPrinted } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf } from "@civicsmith/world-docket";
+import { bytesOf, DUES } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";
 import { prepareEntry } from "../../contract.ts";
 import {
@@ -92,6 +92,17 @@ export const Cases = casesObject({
       code: "document_barred",
       tells: [["bar", "home_not_looked_for"]],
     });
+    assert.deepEqual(await unprepared(w, disclosing(of, document, "the clerk's\u0007 office")), {
+      code: "text_malformed",
+      tells: [["field", "origin"]],
+    });
+    const person = await w.entity("person", "Pat Quillfeather");
+    const { told: named } = await prepared(w, disclosing(of, document, "a letter from Pat Quillfeather"));
+    assert.deepEqual(
+      named.persons.map((one) => JSON.stringify(one).includes(person)),
+      [true],
+      "where it came from is the owner's words too",
+    );
     const { told } = await prepared(w, disclosing(of, document, null));
     assert.deepEqual([told.copy?.cleaned, told.copy?.printed], [null, { is: "none" }]);
     assert.equal(told.pointsToOriginal, false, "the file is the original itself");
@@ -112,6 +123,8 @@ export const Cases = casesObject({
     const pointsAt = async (document: Id<string>, origin: string, printed: HomeDetailsPrinted = covered) =>
       (await prepared(w, disclosing(of, document, origin, printed))).told.pointsToOriginal;
     assert.equal(await pointsAt(copy, `the roll at ${page}`), true);
+    assert.equal(await pointsAt(copy, `Its page:${page}`), true);
+    assert.equal(await pointsAt(copy, `Its page—city.example.org/roll`), true);
     assert.equal(await pointsAt(copy, "the city's roll, as the clerk gave it"), false);
 
     // An archive's file is the team's own copy only where the original archive didn't hold it so.
@@ -126,6 +139,9 @@ export const Cases = casesObject({
     const held = await filesOf(w, cut);
     assert.equal(await pointsAt(held["roll.txt"] ?? cut, page, { is: "none" }), true);
     assert.equal(await pointsAt(held["same.txt"] ?? cut, page, { is: "none" }), false);
+    // Of an archive the owner may not see it is said whatever that is.
+    await w.limit(cut, [DUES]);
+    assert.equal(await pointsAt(held["same.txt"] ?? cut, page, { is: "none" }), true);
   },
 
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason

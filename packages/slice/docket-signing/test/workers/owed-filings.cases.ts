@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { declineFiling, readFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { published } from "@civicsmith/world-docket/cases";
-import { docketOwes } from "../../contract.ts";
-import { codesTold, letterFiled, placed, told } from "./support.ts";
+import { docketOwes, placeEntry } from "../../contract.ts";
+import { codesTold, givenBack, letterFiled, placed, preparedAndSigned, standing, stoppedAt, told } from "./support.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -29,5 +30,24 @@ export const Cases = casesObject({
     assert.deepEqual(await codesTold(w, "bo"), []);
     await placed(w, { place: "take_back", case: of, entry: 1, reason: "The wrong letter was listed." });
     assert.deepEqual(await owes(), [[filing, "response", [], null]]);
+  },
+
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  "nobody is asked to sign again for a response its sender withdrew, once its filing is declined too": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const from = { who: "other", name: "Lee Park" } as const;
+    const { filing, document } = await letterFiled(w, of, { from });
+    await stoppedAt(w, 2, placeEntry, await preparedAndSigned(w, { place: "filing", filing }));
+    await givenBack(w, document);
+    await w.pass(2 * 60_000);
+    assert.equal((await standing(w, of))[0]?.[2], "stopped");
+    assert.deepEqual(await codesTold(w, "bo"), ["response_withdrawn"]);
+    const { seen } = await w.done("bo", readFiling, { filing });
+    await w.done("bo", declineFiling, { filing, seen, because: "not_listed", reason: "They took it back." });
+    assert.deepEqual(await codesTold(w, "bo"), []);
   },
 });

@@ -83,11 +83,12 @@ export const ANSWERED = table(
 // ---- what owners said, with why ----
 
 /** That an owner lets in again what an entry deleted: `said` until the public docket has it, then `let_in`
- *  (`SAID_MOVES`). */
+ *  (`SAID_MOVES`). `asked` is a digest under the package's secret of what was asked to be let in, by which the same
+ *  asked again after a stop is known. */
 export const LET_IN = table(
   "let_in",
   (t) => [
-    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, project TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (case_id, entry))`,
+    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, project TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (case_id, entry))`,
   ],
   { key: ["case_id", "entry"], exportClass: "exported" },
 );
@@ -147,8 +148,7 @@ export const CONFLICTS = table(
   { key: ["n"], exportClass: "never" },
 );
 /** That the owners were told of a passage an edition quotes and a newer copy of its document, or, where `newer` is empty,
- *  that nobody can tell which there are: `passage` is a digest of the document's id and the passage's published
- *  address, and `edition` the one that quoted it then. How it stands there is worked out at each reading and kept nowhere. */
+ *  that nobody can tell which there are: `passage` is a digest of the document's id and the passage's place in it, and `edition` the one that quoted it then. How it stands there is worked out at each reading and kept nowhere. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:vvqztt — Whether a cited passage survives into a newer capture is computed, never stored
 export const TOLD_CITED = table(
@@ -157,14 +157,6 @@ export const TOLD_CITED = table(
     sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
   ],
   { mode: "append-only", key: ["case_id", "edition", "passage", "newer"], exportClass: "exported" },
-);
-/** A passage and a newer copy that wasn't read yet as they were looked at: since when, and when it is tried again. */
-export const TO_TELL = table(
-  "to_tell",
-  (t) => [
-    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, since TEXT NOT NULL, try_at TEXT NOT NULL, PRIMARY KEY (case_id, passage, newer))`,
-  ],
-  { key: ["case_id", "passage", "newer"], exportClass: "never" },
 );
 /** The document whose copy each public entry carries, which the entry's own text says by no id. */
 export const BROUGHT = table(
@@ -221,7 +213,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   UNDER_HOLD,
   CONFLICTS,
   TOLD_CITED,
-  TO_TELL,
   BROUGHT,
   TOLD_PUBLISHED,
   TOLD_HELD,

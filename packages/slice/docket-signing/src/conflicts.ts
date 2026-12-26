@@ -163,11 +163,7 @@ function around(moment: CaseMoment): readonly [Instant, Instant] {
 }
 
 type Conflict = { readonly candidate: CandidateId; readonly held: ToDisclose["held"]; readonly other: string | null };
-const conflictOf = (one: ToDisclose): Conflict => ({
-  candidate: one.candidate,
-  held: one.held,
-  other: "other" in one ? one.other.words : null,
-});
+type Pinned = Parameters<typeof conflictsToDisclose>[2];
 type Stated = PublishedEdition["document"]["document"]["contradictions"][number];
 const saysOf = (stated: Stated): readonly string[] =>
   stated.sides.flatMap((side) => ("notCarried" in side ? [] : [side.says]));
@@ -177,6 +173,49 @@ const statesBoth = (stated: Stated, a: string | null, b: string | null): boolean
   if (a === null || b === null || second === undefined || more.length > 0) return false;
   return (first === a && second === b) || (first === b && second === a);
 };
+
+/** The conflicts read, each with its other side's words as the record holds them: those the call may not see are asked of
+ *  the context that sees everything, where the edition may state them, since what is public is so for whoever asks.
+ *  They are used here to tell what the edition discloses, and leave this file in nothing. Where they can't be had the
+ *  other side is unknown, and the conflict is then owed. */
+async function conflictsRead(
+  state: State,
+  pinned: Pinned,
+  items: readonly ToDisclose[],
+  stated: readonly Stated[],
+): Promise<readonly Conflict[]> {
+  const both = stated.map(saysOf).filter((says) => says.length === 2);
+  const isAsked = items.some(
+    ({ standing, held }) => standing === "unseen" && both.some((says) => says.some((one) => one === held.side.words)),
+  );
+  const words = new Map<string, string | null>();
+  for (let after: string | null = null, isMore = isAsked; isMore; ) {
+    const page: Awaited<ReturnType<typeof conflictsToDisclose>> = await conflictsToDisclose(
+      state.given.contradictions,
+      state.given.whole(),
+      pinned,
+      after,
+    );
+    if (!page.ok) break;
+    for (const one of page.value.items) if ("other" in one) words.set(one.candidate, one.other.words);
+    after = page.value.next;
+    isMore = after !== null;
+  }
+  return items.map((one) => ({
+    candidate: one.candidate,
+    held: one.held,
+    other: "other" in one ? one.other.words : (words.get(one.candidate) ?? null),
+  }));
+}
+/** Both sides of a conflict in their words, read in the call given or, where that may not see them, in the context that
+ *  sees everything; `null` where neither can. */
+async function sidesOf(state: State, ctx: CallContext, candidate: string) {
+  for (const asking of [ctx, state.given.whole()]) {
+    const read = await call(state.given.ops, asking, readCandidate, { candidate });
+    if (read.ok) return { a: read.value.a.words, b: read.value.b.words };
+  }
+  return null;
+}
 
 /** Which of a finding's conflicts its edition discloses. A disclosure that states both sides is of the conflict of these
  *  words. One that states the finding's own side alone may be of any conflict of that side that stood, or may have, as
@@ -188,11 +227,10 @@ async function disclosedByEdition(
   state: State,
   ctx: CallContext,
   edition: PublishedEdition,
-  key: string,
+  stated: readonly Stated[],
   conflicts: readonly Conflict[],
   isAll: boolean,
 ): Promise<ReadonlySet<string>> {
-  const stated = edition.document.document.contradictions.filter((one) => one.findings.includes(key));
   const isStated = (a: string | null, b: string | null) => stated.some((one) => statesBoth(one, a, b));
   const disclosed = new Set<string>(
     conflicts.filter((one) => isStated(one.held.side.words, one.other)).map((one) => one.candidate),
@@ -211,8 +249,8 @@ async function disclosedByEdition(
       if (stood === false) continue;
       if (isOwed !== true) {
         // One that ended since: what it said is asked of it.
-        const read = await call(state.given.ops, ctx, readCandidate, { candidate });
-        if (read.ok && isStated(read.value.a.words, read.value.b.words)) continue;
+        const sides = await sidesOf(state, ctx, candidate);
+        if (sides !== null && isStated(sides.a, sides.b)) continue;
       }
       possible.push({ candidate, stood });
     }
@@ -272,7 +310,9 @@ export async function undisclosedPage(
   }
   const { items, next, whole } = page.value;
   const isAll = after === null && next === null && whole;
-  const disclosed = await disclosedByEdition(state, ctx, edition, key, items.map(conflictOf), isAll);
+  const stated = edition.document.document.contradictions.filter((one) => one.findings.includes(key));
+  const read = await conflictsRead(state, pinned, items, stated);
+  const disclosed = await disclosedByEdition(state, ctx, edition, stated, read, isAll);
   const standings = new Standings(state);
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;
@@ -285,7 +325,7 @@ export async function undisclosedPage(
 }
 
 /** A finding as its edition pins it. */
-function pinnedOf({ project, document }: PublishedEdition, finding: Id<"INQ">) {
+function pinnedOf({ project, document }: PublishedEdition, finding: Id<"INQ">): Pinned {
   const pinned = document.document.chain.find((one) => one.inquiry === finding);
   if (pinned === undefined) throw new TypeError("docket-signing: a finding is in its edition's chain");
   const { version } = pinned;

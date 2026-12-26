@@ -172,6 +172,25 @@ export const Cases = casesObject({
     assert.deepEqual((await standing(w, of))[0], [3, "withdrawal", "placed"]);
   },
 
+  // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+  "what another owner put in public in the very same words is never taken for a placing's own entry": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    w.here.owners.set(TIPS, ["bo", "cy"]);
+    const [mine, theirs] = [
+      await preparedAndSigned(w, withdrawing(of, 1)),
+      await preparedAndSigned(w, withdrawing(of, 1), "cy"),
+    ];
+    assert.equal(mine.text, theirs.text);
+    await stoppedAt(w, 2, withdrawEditions, mine);
+    await placedAside(w, theirs, "cy");
+    await w.pass(2 * MINUTE);
+    assert.deepEqual(await standing(w, of), [[1, "withdrawal", "stopped", "already_withdrawn"]]);
+  },
+
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
   "a placing left to go on stops where its signer may place nothing there any more": async (state, env) => {
     const w = await world(state, env);

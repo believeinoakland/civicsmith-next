@@ -12,17 +12,22 @@ From [`w10-docket-contracts.md`](w10-docket-contracts.md) and [`w10-docket-piece
 - `slice/docket-signing`, every refusal tells what it concerns by its facts (rule: what a refusal tells).
 - `slice/docket-signing`, a placing is kept, with who signed it and by which session, before the first part of its file is put and before the public docket has its entry; `docket-placing` finishes what a stopped call left; and its file goes by `dropCarried`, after its upload is abandoned, once no other placing here carries it.
 - `slice/docket-signing`, the same signed entry sent again after its placing stopped is a new signing.
-- `slice/docket-signing`, `docketOwes` and `undisclosedOf` by one function, and `registerLateDisclosures`. Whether an edition discloses a conflict goes by the words of its sides, and a disclosure that states the finding's own side alone counts only where there are as many as conflicts of that side that may have stood at the signing.
+- `slice/docket-signing`, `docketOwes`, and `registerLateDisclosures`. Of `undisclosedOf` only the code is here, one function with `docketOwes`: it answers nothing yet ("Not met yet"). Whether an edition discloses a conflict goes by the words of its sides, and a disclosure that states the finding's own side alone counts only where there are as many as conflicts of that side that may have stood at the signing.
 - `slice/docket-signing`, `DeletionTold` by document (item 606): which editions it leaves unfit to be checked whole, the findings that rest on it, directly or through another finding, its other forms, and whether the edition's own words still quote it; and the deletion is refused as `deletion_moved` where any of it has changed since.
 - `slice/docket-signing`, an owner lets a deleted document in again (`letMaterialIn`, `n9w9wk5np`), and settles the numbers of a case and of a finding in a copy put back; each with who and why kept first, where members read it.
 - `slice/docket-signing`, a reason is expunged in a member's name on the four grounds, and refused, as `text_malformed`, where why it goes begins with a web address (`pv4be6`).
 - `slice/docket-signing`, the To-dos on what was removed and still stands, in public and in the record (item 606).
 
+## Not met yet
+
+Both wait for one mend in `slice/contradiction`, `njjmwtr9r`: `conflictsToDisclose` refuses the context that sees everything. Nothing need change here once it takes that; the package's own case shows both in the context of a member who sees all of the conflicts.
+
+- `undisclosedOf` answers `whole: false` and no conflict, for every finding. `slice/reevaluation` (wave 11) rests on it.
+- `docketOwes`, for an owner who may not see a conflict's other side: where the edition states both sides, they are told that it is owed all the same, since only that context says what the other side is.
+
 ## Owed by others
 
-For `slice/contradiction`, `njjmwtr9r`: `conflictsToDisclose` refuses the context that sees everything, so `undisclosedOf` answers `whole: false` and no conflict until it takes that. `slice/reevaluation` (wave 11) rests on it; `docketOwes` doesn't.
-
-For `slice/case-checks` (wave 13): a side that a case states of a conflict (`CarriedSide.says`) holds the words of that side exactly as `slice/contradiction` gives them (`SideShown.words`). By them alone it is known afterwards which conflict the edition disclosed; otherwise the docket says that one disclosed is owed.
+For `slice/case-checks` (wave 13): a side that a case states of a conflict (`CarriedSide.says`) holds the words of that side exactly as `slice/contradiction` gives them (`SideShown.words`). By them alone it is known afterwards which conflict the edition disclosed; otherwise the docket says that one disclosed is owed. The notice that asks this of the comment on `CarriedSide` (`slice/case-document`) is `nv96jkexf`.
 
 For `claude/w10-docket-family`, `app/plane`: the start registers `docket-placing`, `docket-cited` and `docket-late`, and one producer of items, `docket_signing`; `publishedLane(signing)` goes to `registerTimelineSource` as `published`; `items` is the hold bound with `DOCKET_SIGNING_ITEMS`. `edge/words`: the codes of `DocketOwesCode`, `PlacingStoppedCode`, `PublishedCitationCode`, `StillPublishedCode`, `StillHeldCode`, `CitedUntold`, and the looks `docket_owes` and `citations_moved`; proposed:
 
@@ -34,8 +39,8 @@ For `claude/w10-docket-family`, `app/plane`: the start registers `docket-placing
 - `late_disclosure`: "Edition {edition} would have to disclose something it doesn't", with the words of the code `late`.
 - `listing_chosen`: "A member chose this for the public docket. List it or decline it."
 - `not_looked_for`: "Not all that this case may have to disclose could be looked for."
-- `sign_again`: "Entry {entry} was signed and could not be made public. Prepare and sign it again.", with the words of `why`.
-- `changed`, `not_found`, `undetermined`; `newer_copy`, `newer_copies_unknown`; `by_comparison`: "A passage this case quotes reads otherwise / no longer stands / may no longer stand"; "in a newer copy of its document" / "and nobody can tell which newer copies there are"; "Worked out by comparing the two texts."
+- `sign_again`: "Entry {entry} was signed and could not be made public. Prepare and sign it again.", with the words of `why`. It offers `place_entry`, `withdraw_editions` or `delete_for_cause`, by what was signed; the last begins with `before_deletion`.
+- `changed`, `not_found`, `undetermined`; `newer_copy`, `newer_copies_unknown`; `by_comparison`: "A passage this case quotes reads otherwise / no longer stands / may no longer stand"; "in a newer copy of its document" / "and nobody can tell which newer copies there are"; "Worked out by comparing the two texts." Where nothing was compared, why it isn't shown is `undetermined`, with the reason in `why`.
 - `unlawful_still_published`, `ordered_still_published`, `demanded_still_published`: "Something removed on {on} as unlawful to hold / by a court's order / on a lawful demand is still public in this case."
 - `unlawful_still_held`: "A file of this document was deleted from what the team published on {on}, as unlawful to hold."
 - `history_unread`, `not_held`, `not_in_use`, `words_not_kept`: "The history of its address can't be read." / "The document isn't held here, or you may not see it." / "The document is out of use." / "The record doesn't have the passage's words."
@@ -51,6 +56,11 @@ For `claude/w10-docket-family`, `edge/words`: every code of `PrepareRefused` can
 ## Owes
 
 - What `EntryTold.persons` covers is what the owner wrote, as its comment says. The words of a filing that a member of the team wrote, such as the summary of a reaction or what an outcome says, may name a person too, and nobody is told of that as its entry is prepared. Recommended: the comment says "the team's own words", and they are looked through as well (`q7x94s`).
+- `citationsMoved` of a case whose newest edition a team's copy put back lacks: the rule of the newest standing edition would have it answer nothing, which would read as nothing moved, and `untold` there names only documents, with a code that says something else. So it goes by the newest edition held, which each answer names. Recommended: the rule says this of cited passages (`kmjrr7`, `8ghvb1`).
+
+## Changed in the contract
+
+- `EntryTold`, `pointsToOriginal`: of a file cut from an archive the owner may not see it is always `true`. `Arrived` of `intake/capture` shows nobody that such an archive was a covered one, and the contract didn't say what the owner is told; silence could let an entry lead to somebody's home.
 
 ## Must act
 

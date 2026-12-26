@@ -1,6 +1,7 @@
 // The world of this package's tests: what stands beneath the docket, by the starter its pieces share, and the docket and
 // this package over it.
 import { registerPublishedReader, registerRestingReader } from "@civicsmith/intake-withholding";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { DOCKET_PACKAGE, type Docket, restingReader, startDocket } from "@civicsmith/slice-docket";
 import { publishedPlaces } from "@civicsmith/slice-publication";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -16,7 +17,12 @@ const ABOVE = aboveOf([DOCKET_PACKAGE, DOCKET_SIGNING_PACKAGE]);
 
 export type World = Beneath & { readonly docket: Docket; readonly signing: DocketSigning };
 
-export async function world(state: DurableObjectState, env: CasesEnv): Promise<World> {
+/** `whole` is the context that sees everything as this package is given it, where a case has one of its own. */
+export async function world(
+  state: DurableObjectState,
+  env: CasesEnv,
+  whole: (() => CallContext | null) | null = null,
+): Promise<World> {
   const w = await startBeneathDocket(state, env, { above: ABOVE, resting: [DOCKET_PACKAGE.name] });
   const docket = value(
     startDocket({
@@ -34,6 +40,7 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
       ...w.holds(DOCKET_SIGNING_PACKAGE),
       record: w.recordOf(DOCKET_SIGNING_PACKAGE),
       items: w.itemsOf(DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_ITEMS),
+      whole: () => whole?.() ?? w.gives.whole(),
       docket,
     }),
   );

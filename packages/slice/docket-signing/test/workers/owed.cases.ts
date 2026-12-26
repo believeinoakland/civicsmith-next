@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
-import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value } from "@civicsmith/world-docket";
 import { type About, publish, published } from "@civicsmith/world-docket/cases";
-import { docketOwes, placeEntry, prepareEntry, registerLateDisclosures, withdrawEditions } from "../../contract.ts";
+import {
+  docketOwes,
+  placeEntry,
+  prepareEntry,
+  registerLateDisclosures,
+  settleCaseNumbers,
+  undisclosedOf,
+  withdrawEditions,
+} from "../../contract.ts";
 import { codesTold, inConflict, placed, prepared, preparedAndSigned, standing, stoppedAt, told } from "./support.ts";
 import { type World, world } from "./world.ts";
 
@@ -179,6 +189,82 @@ export const Cases = casesObject({
       w.clock.advance(HOUR);
       const since = await inConflict(w, finding.question, "The lease went to another board", MINE);
       assert.deepEqual(await open(whole), [since.candidate], "one found after the signing was not disclosed by it");
+    },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  "a conflict an edition states with both its sides is owed to nobody, an owner who may not see the other among them":
+    async (state, env) => {
+      // Until `slice/contradiction` answers the context that sees everything, that of a member who sees all of this does.
+      let whole: CallContext | null = null;
+      const w = await world(state, env, () => whole);
+      w.here.owners.set(TIPS, ["bo", "ann"]);
+      const claim = "The lease was approved without a vote";
+      const finding = await w.claimed("lease", claim, "The Board approved the lease of pier one.\n");
+      const other = "The lease was never approved";
+      await inConflict(w, finding.question, other, MINE);
+      const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+      const own = { to: "finding", finding: "lease" } as const;
+      const stated = {
+        findings: ["lease"],
+        acknowledged: { by: { level: "team" }, at },
+        publisherSays: null,
+        standing: "in_tension",
+        sides: [
+          { at: own, says: claim },
+          { at: own, says: other },
+        ],
+      };
+      w.clock.advance(HOUR);
+      const over = () => ({ contradictions: [stated] }) as never;
+      const { case: of } = await publish(w, { project: TIPS, findings: [finding], over });
+      whole = await w.as("ann");
+      for (const by of ["ann", "bo"] as const) assert.deepEqual((await owes(w, of, by)).items, [], by);
+      const since = await inConflict(w, finding.question, "The lease went to another board", MINE);
+      assert.equal((await owes(w, of)).items.length, 1);
+      const { conflicts, whole: isWhole } = await undisclosedOf(
+        w.signing,
+        { case: of, edition: 1 },
+        finding.question as never,
+        null,
+      );
+      assert.deepEqual([conflicts.map((one) => one.candidate), isWhole], [[since.candidate], true]);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "of a case whose newest edition a copy put back lacks, what it would have to disclose is said not to be looked for":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of, finding } = await published(w);
+      await inConflict(w, finding.question, "The lease was put to a vote");
+      publicDocketRebuild(w.publicDocket).rebuild(null);
+      await w.done("bo", settleCaseNumbers, {
+        case: of,
+        project: TIPS,
+        edition: { number: 2, sha256: sha256("the second edition") },
+        entry: null,
+        why: "The old address shows it.",
+      });
+      assert.deepEqual(await owes(w, of), { items: [], next: null, untold: ["contradictions", "other_disclosures"] });
+      assert.deepEqual(await codesTold(w, "bo"), ["not_looked_for"]);
+    },
+
+  // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+  "a withdrawal of every edition that a newer one stopped leads to its own act, and is the same once signed over all":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of, finding } = await published(w);
+      const withdrawing = (through: number) =>
+        ({ place: "withdrawal", case: of, editions: { through }, reason: "The minutes were misread." }) as const;
+      await stoppedAt(w, 2, withdrawEditions, await preparedAndSigned(w, withdrawing(1)));
+      await publish(w, { project: TIPS, findings: [finding] }, of);
+      await w.pass(HOUR);
+      const again = (await told(w, "bo")).filter((one) => one.summary.code === "sign_again");
+      assert.deepEqual(
+        again.map((one) => one.options.map(({ op }) => op.name)),
+        [["withdraw_editions"]],
+      );
+      await w.done("bo", withdrawEditions, await preparedAndSigned(w, withdrawing(2)));
+      assert.deepEqual(await codesTold(w, "bo"), ["edition_owed"]);
     },
 
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with

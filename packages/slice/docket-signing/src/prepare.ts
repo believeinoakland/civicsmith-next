@@ -216,11 +216,13 @@ function published(
   return refuseWith(code, facts, [("filing" in what ? what.filing : what.document) as Id<string>]);
 }
 
-/** Text the owner gives: kept as it is, and refused where it is blank or too long. */
+/** A character that no text is kept with, but for a tab and the ends of a line. */
+const CONTROL = /[^\P{Cc}\t\n\r]/u;
+/** Text the owner gives: kept as it is, and refused where it is blank, too long or holds what can't be kept. */
 export function given(field: string, value: string, most: number, isLine = false): Result<string> {
   const size = lengthOf(value);
   if (size > most) return refuseWith("text_malformed", [fact("field", field), fact("size", size), fact("bound", most)]);
-  if (!shows(value) || (isLine && /[\n\r\u2028\u2029]/u.test(value)))
+  if (!shows(value) || CONTROL.test(value) || (isLine && /[\n\r\u2028\u2029]/u.test(value)))
     return refuseWith("text_malformed", [fact("field", field)]);
   return accept(value);
 }
@@ -580,6 +582,7 @@ async function personsIn(state: State, ctx: CallContext, asked: C.EntryAsked) {
     ...("says" in asked ? [asked.says] : []),
     ...("holder" in asked ? [asked.holder] : []),
     ...("reason" in asked ? [asked.reason] : []),
+    ...("document" in asked && asked.document?.origin != null ? [asked.document.origin] : []),
   ];
   if (words.length === 0) return { persons: [], truncated: false };
   return personsNamedIn(state.given.inquiries, ctx, words.join("\n"), []);

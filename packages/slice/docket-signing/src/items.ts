@@ -16,16 +16,23 @@ import {
   type ItemRef,
   type ItemWords,
 } from "@civicsmith/kernel-notice";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import { declineFiling, type FilingDue, filingFor } from "@civicsmith/slice-docket";
+import { declineFiling, type FilingDue, readFiling } from "@civicsmith/slice-docket";
 import { CASE_KIND, type PublishedCase } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { citationNow, passageKey, passagesOf } from "./citations.ts";
-import { beforeDeletion, PACKAGE_NAME, placeEntry, settleCaseNumbers } from "./declare.ts";
+import {
+  beforeDeletion,
+  deleteForCause,
+  PACKAGE_NAME,
+  placeEntry,
+  settleCaseNumbers,
+  withdrawEditions,
+} from "./declare.ts";
 import { casesOf } from "./entries.ts";
-import { byName, casesOwned, filingOwed, filingsDue, nameOf, newestStanding, owedBeside } from "./owed.ts";
+import { byName, casesOwned, filingOwed, filingsDue, nameOf, newestHeld, owedBeside } from "./owed.ts";
 import { type Carrying, holderOf, isCarrying } from "./removed.ts";
 import { isSession, owns, type State, sees } from "./state.ts";
 import { TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
@@ -209,6 +216,9 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
 
 // ---- a placing that stopped ----
 
+/** The act that places what a placing was of. */
+const placedBy = (place: C.EntryAsked["place"]): AnyOp =>
+  place === "withdrawal" ? withdrawEditions : place === "deletion" ? deleteForCause : placeEntry;
 /** The To-dos to sign again on one case, for whoever signed and the owners. */
 async function stoppedItems(state: State, ctx: CallContext, of: PublishedCase): Promise<readonly Item[]> {
   const isOwner = owns(state, ctx.caller, of.project);
@@ -217,18 +227,20 @@ async function stoppedItems(state: State, ctx: CallContext, of: PublishedCase): 
   );
   const mine = rows.filter((row) => isOwner || row.by_actor === ctx.caller);
   if (mine.length === 0) return [];
-  // Of a response its sender withdrew another entry is owed.
-  const withdrawn = new Set<string>();
-  for (const one of await filingsDue(state, ctx, of.case)) if (one.withdrawn !== null) withdrawn.add(one.filing);
   const isSeen = sees(ctx, of.project);
-  return mine.flatMap((row): readonly Item[] => {
+  const items: Item[] = [];
+  for (const row of mine) {
     const filing = row.filing === null ? null : String(row.filing);
-    if (filing !== null && !filingFor(state.given.docket, ctx, filing).ok) return [];
-    if (filing !== null && withdrawn.has(filing) && row.place !== "response_withdrawn") return [];
+    if (filing !== null) {
+      const read = await call(state.given.ops, ctx, readFiling, { filing });
+      if (!read.ok) continue;
+      // A response its sender withdrew is never listed, whatever became of its filing since.
+      if (read.value.withdrawn !== null && row.place !== "response_withdrawn") continue;
+    }
     const by = { to: "member", member: String(row.by_actor) as Actor } as const;
     const values = { entry: Number(row.entry), place: String(row.place), why: String(row.why) };
     const on = filing === null ? { kind: "case", id: of.case } : { kind: "filing", id: filing };
-    return [
+    items.push(
       ofCase(of, {
         kind: STOPPED,
         key: String(row.placing),
@@ -236,10 +248,11 @@ async function stoppedItems(state: State, ctx: CallContext, of: PublishedCase): 
         at: String(row.ended_at) as Instant,
         case: isSeen ? { kind: "project", id: of.project } : null,
         addressed: isSeen ? [by, { to: "owners", project: of.project }] : [by],
-        options: [act(placeEntry, on)],
+        options: [act(placedBy(row.place as C.EntryAsked["place"]), on)],
       }),
-    ];
-  });
+    );
+  }
+  return items;
 }
 
 // ---- a cited passage ----
@@ -247,7 +260,7 @@ async function stoppedItems(state: State, ctx: CallContext, of: PublishedCase): 
 /** The items on the passages a case quotes that its owners were told of, each as it stands now for this reader. */
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Promise<readonly Item[]> {
-  const ref = newestStanding(state, of.case);
+  const ref = newestHeld(state, of.case);
   if (ref === null) return [];
   const passages = new Map(passagesOf(state, ref).map((one) => [passageKey(one), one]));
   const items: Item[] = [];
@@ -267,7 +280,14 @@ async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Pr
       quoted: quoted.length > QUOTED_MOST ? `${quoted.slice(0, QUOTED_MOST).join("")}…` : now.quoted,
       why: "why" in now.survives ? now.survives.why : null,
     };
-    const documents = [now.document, ...(newer === null ? [] : [newer])].map((id) => ({ kind: "document", id }));
+    const documents = [now.document, ...(newer === null ? [] : [newer])]
+      .filter((id) => heldAndVisible(state.given.record, ctx, id).ok)
+      .map((id) => ({ kind: "document", id }));
+    const derivation = (): Item<C.PublishedCitationCode>["basis"]["derivation"] => {
+      if (newer === null) return { shown: false, why: "newer_copies_unknown" };
+      if (!isCompared(now.survives)) return { shown: false, why: "undetermined" };
+      return { shown: true, how: { code: "by_comparison", values } };
+    };
     items.push(
       ofCase(of, {
         kind: CITED,
@@ -276,10 +296,7 @@ async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Pr
         detail: { code: newer === null ? "newer_copies_unknown" : "newer_copy", values },
         basis: {
           rests: [{ kind: "case", id: of.case }, ...documents],
-          derivation:
-            newer === null
-              ? { shown: false, why: "newer_copies_unknown" }
-              : { shown: true, how: { code: "by_comparison", values } },
+          derivation: derivation(),
         },
         at: String(row.at) as Instant,
         addressed: toOwners(of.project),
@@ -290,6 +307,12 @@ async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Pr
 }
 /** The most of a passage's words an item quotes. */
 const QUOTED_MOST = 200;
+/** Whether how a passage stands was told by comparing two texts: where it can't be told, only for these reasons were
+ *  there two to compare. */
+// canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
+const isCompared = (survives: C.CitationMoved["survives"]): boolean =>
+  survives.grade !== "undetermined" || COMPARED.includes(survives.why);
+const COMPARED: readonly string[] = ["there_read_in_part", "typed", "words_wider"];
 
 // ---- what was removed and still stands ----
 

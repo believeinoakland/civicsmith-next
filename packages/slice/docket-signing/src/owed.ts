@@ -56,10 +56,23 @@ export const undisclosedOf: typeof C.undisclosedOf = async (signing, edition, fi
 
 // ---- of an edition ----
 
-/** A case's newest standing edition, or `null` where its newest is withdrawn (rule: newest standing edition). */
-export function newestStanding(state: State, of: Id<"CASE">): EditionRef | null {
+/** The newest edition held of a case, or `null` where that is withdrawn. */
+export function newestHeld(state: State, of: Id<"CASE">): EditionRef | null {
   const newest = editionsOf(state.given.publication, of).at(-1);
   return newest === undefined || newest.standing.withdrawn ? null : { case: of, edition: newest.edition };
+}
+
+/** Whether a later edition was published than the newest held, which a team's copy put back lacks. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isLaterLost(state: State, { case: of, edition }: EditionRef): boolean {
+  const stand = numbersOf(state.given.publicDocket, of);
+  return stand.numbers === "later_lost" && stand.edition > edition;
+}
+/** A case's newest standing edition, or `null` where its newest is withdrawn, or isn't held here (rule: newest standing
+ *  edition). */
+function newestStanding(state: State, of: Id<"CASE">): EditionRef | null {
+  const held = newestHeld(state, of);
+  return held === null || isLaterLost(state, held) ? null : held;
 }
 
 /** The conflicts of a finding that nothing public discloses, as a call may be told of each; `isWhole` is `false` where any
@@ -211,9 +224,12 @@ export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">)
     owed.push({ owes: "numbers", case: of, edition, entry, since: stand.since });
   }
   owed.push(...editionsUnquoted(state, of));
-  const ref = newestStanding(state, of);
-  const late = ref === null ? null : await lateOf(state, ctx, ref);
-  return { owed: [...owed, ...(late?.owed ?? [])], untold: late?.untold ?? new Set<Untold>() };
+  const ref = newestHeld(state, of);
+  if (ref === null) return { owed, untold: new Set<Untold>() };
+  // What an edition that isn't here would have to disclose, or discloses, nobody can look for.
+  if (isLaterLost(state, ref)) return { owed, untold: new Set<Untold>(["contradictions", "other_disclosures"]) };
+  const late = await lateOf(state, ctx, ref);
+  return { owed: [...owed, ...late.owed], untold: late.untold };
 }
 /** A filing as the docket owes it. */
 export const filingOwed = (of: Id<"CASE">, { filing, kind, bars, withdrawn, since }: FilingDue): OwedOf<"filing"> => ({

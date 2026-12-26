@@ -89,6 +89,7 @@ export const Cases = casesObject({
     const refusals = [
       [{ ...asked, reason: "https://court.example.org/orders?of=smith" }, [["field", "reason"]]],
       [{ ...asked, reason: " \n" }, [["field", "reason"]]],
+      [{ ...asked, reason: "It was\u0007 wrong." }, [["field", "reason"]]],
       [
         { ...asked, reason: "x".repeat(2001) },
         [

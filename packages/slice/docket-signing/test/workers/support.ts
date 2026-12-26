@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
 import { archiveEntries, beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { recordGiver, recordWithdrawal, sourcesOf } from "@civicsmith/intake-sources";
 import { approveRedaction, redactDocument } from "@civicsmith/intake-withholding";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
@@ -21,7 +22,7 @@ import {
   verifyDocketEntry,
 } from "@civicsmith/slice-public-docket";
 import { readQuestion } from "@civicsmith/slice-question-reading";
-import { actor, bytesOf, type CallerName, value } from "@civicsmith/world-docket";
+import { actor, at, bytesOf, type CallerName, value } from "@civicsmith/world-docket";
 import { nextEntry, type Publishing, placeEntry as placeOn, sign } from "@civicsmith/world-published/publishers";
 import {
   beforeDeletion,
@@ -61,7 +62,10 @@ export const LETTER = "We answer the case in full.\n";
 export async function letterFiled(
   w: World,
   of: Id<"CASE">,
-  over: { readonly namesPrivatePerson?: boolean } = {},
+  over: {
+    readonly namesPrivatePerson?: boolean;
+    readonly from?: { readonly who: "other"; readonly name: string };
+  } = {},
   text = LETTER,
 ) {
   const document = await w.read(text);
@@ -224,8 +228,8 @@ export async function placedBeside(
   return placeOn(publishing, signer, nextEntry(publishing, of, body, over), { brings });
 }
 
-/** A ZIP file that holds these texts, each stored as it is. */
-export function zipOf(files: Readonly<Record<string, string>>): Uint8Array {
+/** A ZIP file that holds these files, each stored as it is. */
+export function zipOf(files: Readonly<Record<string, string | Uint8Array>>): Uint8Array {
   const parts: Uint8Array[] = [];
   const listed: Uint8Array[] = [];
   const numbers = (...of: readonly (readonly [number, 2 | 4])[]): Uint8Array => {
@@ -240,7 +244,7 @@ export function zipOf(files: Readonly<Record<string, string>>): Uint8Array {
   };
   const size = (of: readonly Uint8Array[]) => of.reduce((sum, { length }) => sum + length, 0);
   for (const [named, text] of Object.entries(files)) {
-    const [name, body] = [bytesOf(named), bytesOf(text)];
+    const [name, body] = [bytesOf(named), typeof text === "string" ? bytesOf(text) : text];
     // The time of day, the day, the checksum, both sizes, and how long the name and what goes with it are.
     const facts = [
       [0, 2],
@@ -316,6 +320,20 @@ export async function redacted(w: World, document: Id<string>, copy: Uint8Array)
   const { approved } = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "It is clean." });
   await w.settle();
   return approved?.document ?? assert.fail("the copy was not approved");
+}
+
+/** Records that whoever gave a document takes it back, and that a person gave it. */
+export async function givenBack(w: World, document: Id<string>): Promise<void> {
+  const [arrival] = (await w.done("ann", sourcesOf, { document })).arrivals;
+  const arrived = arrival?.arrived ?? assert.fail("it came by nothing");
+  const giver = { document, arrived, giver: "someone_new", reason: "They handed it to me." } as const;
+  const { source } = await w.done("ann", recordGiver, giver);
+  await w.done("ann", recordWithdrawal, {
+    source: source ?? assert.fail("nobody gave it"),
+    of: "everything",
+    given: at(w.clock.now()),
+    evidence: { words: "They wrote that they take it back.", cites: null },
+  });
 }
 
 /** The documents that an archive's files are held as, by their names in it. */

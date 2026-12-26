@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS } from "@civicsmith/world-docket";
-import { publish } from "@civicsmith/world-docket/cases";
+import { bytesOf, DUES, TIPS } from "@civicsmith/world-docket";
+import { asCoveredCopy, publish } from "@civicsmith/world-docket/cases";
 import { citationsMoved, publishedLane } from "../../contract.ts";
 import { codesTold, placed, told } from "./support.ts";
 import { world } from "./world.ts";
@@ -52,7 +53,40 @@ export const Cases = casesObject({
     assert.deepEqual(await codesTold(w, "bo"), ["edition_owed"]);
     const [again] = (await moved()).items;
     assert.equal(again?.edition, 2, "and whoever asks is told still");
+    // Nor does one that states the document by a sealed fingerprint, under which the passage has another address.
+    await publish(w, { project: TIPS, findings: [finding], over: asCoveredCopy }, of);
+    await w.pass(DAY / 24);
+    assert.deepEqual(await codesTold(w, "bo"), ["edition_owed", "edition_owed"]);
   },
+
+  // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+  // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
+  "a newer copy nobody can read is told of at once, never as compared, and no item names a document its reader may not see":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("minutes", FIRST);
+      // Nothing in the record cites it, so that it may be limited.
+      const papers = [await w.paper(document, FIRST)];
+      const finding = { key: "lease", question: "INQ-2026-aaaaaaaaaaaaaaaa", claim: "It was leased", papers };
+      await publish(w, { project: TIPS, findings: [finding] });
+      await w.settle();
+      w.clock.advance(DAY);
+      const held = "Nothing was approved.\n";
+      w.verdicts.set(sha256(bytesOf(held)), ["Eicar-Signature"]);
+      const newer = await w.fetched("minutes", held);
+      const onPassages = async () => (await told(w, "bo")).filter((one) => one.kind.class === "noticed");
+      const [item, ...more] = await onPassages();
+      assert.equal(more.length, 0);
+      assert.deepEqual([item?.summary.code, item?.summary.values.why], ["undetermined", "there_held"]);
+      assert.deepEqual(item?.basis.derivation, { shown: false, why: "undetermined" });
+      const named = async () => {
+        const items = await onPassages();
+        return items.map((one) => one.basis.rests.filter(({ kind }) => kind === "document").map(({ id }) => id));
+      };
+      assert.deepEqual(await named(), [[document, newer]]);
+      await w.limit(document, [DUES]);
+      assert.deepEqual(await named(), [[newer]]);
+    },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record

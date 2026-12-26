@@ -1,7 +1,13 @@
 // What was removed as nothing the team may hold, or on a court's order or a lawful demand, and where it stands yet: in
 // public, once the record gave it up or it was deleted from another published place; and in the record, once it was
 // deleted from what is published. The same finds what an owner is told before a deletion.
-import { type CaptureFeedPosition, documentFacts, filesArrived, holdersOf } from "@civicsmith/intake-capture";
+import {
+  type CaptureFeedPosition,
+  documentFacts,
+  factsChanged,
+  filesArrived,
+  holdersOf,
+} from "@civicsmith/intake-capture";
 import { heldDocuments } from "@civicsmith/intake-review";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -70,6 +76,11 @@ export function holdersNow(state: State, { documents, files }: Sought, sees = AL
   for (const one of seen) if (!found.has(one)) for (const held of holderOf(state, one)) found.set(one, held);
   return [...found.values()];
 }
+/** The documents whose own bytes are one of these files, and none that only holds one inside it. */
+export const documentsOf = (state: State, files: readonly Sha256Hex[]): readonly Id<string>[] =>
+  holdersNow(state, { documents: [], files })
+    .map((one) => one.document)
+    .filter((one) => captureOf(state, one).some((own) => files.includes(own)));
 const placeOf = (at: FilePlace): readonly Carrying[] => {
   if ("deletedBy" in at) return [];
   if ("path" in at) return [{ case: at.at.case, isEntry: false, number: at.at.edition, path: at.path }];
@@ -210,6 +221,7 @@ const FILES = 200;
 const GONE_TO = "late_gone";
 const MOVED_TO = "late_moves";
 const FILES_TO = "late_files";
+const FACTS_TO = "late_facts";
 const DELETIONS = "late_deletions";
 const feedAt = (state: State, name: string): CaptureFeedPosition | null => {
   const held = state.kept(name);
@@ -219,6 +231,7 @@ const placeAt = (state: State): PublishedPosition | null => state.kept(MOVED_TO)
 /** Every deletion here that was told of, by whose entries it is known which files the record may learn of later. */
 const deletionsKnown = (state: State): readonly EntryRef[] => JSON.parse(state.kept(DELETIONS) ?? "[]");
 
+const nameOfGone = (position: CaptureFeedPosition): string => `gone-${position}`;
 /** The next documents the record gave up, on a ground other than confidence, and where each stands in public. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function goneSince(state: State): boolean {
@@ -238,7 +251,7 @@ function goneSince(state: State): boolean {
         places.set(keyOf(place), place);
       }
       for (const one of carryingNow(state, { documents: stillHeld ?? [], files: [] })) places.set(keyOf(one), one);
-      tellPublished(state, tx, { name: `gone-${position}`, ground: ground.ground, at }, [...places.values()]);
+      tellPublished(state, tx, { name: nameOfGone(position), ground: ground.ground, at }, [...places.values()]);
     }
     return accept(keep(tx, GONE_TO, last));
   });
@@ -261,19 +274,49 @@ function deletedSince(state: State): boolean {
   });
   return true;
 }
-/** The next files taken in: the record may learn by one that an archive, or a document, holds what was deleted here. */
+/** The removals told of already whose bytes documents of the record hold yet, where one of these files is such a
+ *  document's own; each with every document that is known to hold them by now, an archive that one was cut from among
+ *  them. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+function removalsMet(state: State, came: ReadonlySet<string>) {
+  const upTo = Number(feedAt(state, GONE_TO) ?? 0);
+  const met: { readonly removal: Removal; readonly documents: readonly Id<string>[] }[] = [];
+  let after: CaptureFeedPosition | null = null;
+  do {
+    const page: ReturnType<typeof documentsGone> = documentsGone(state.given.withholding, after, GONE);
+    for (const { position, ground, at, stillHeld } of page.gone) {
+      if (Number(position) > upTo || ground.ground === "confidential") continue;
+      const files = (stillHeld ?? []).flatMap((one) => captureOf(state, one));
+      if (!files.some((one) => came.has(one))) continue;
+      const documents = holdersNow(state, { documents: stillHeld ?? [], files }).map((one) => one.document);
+      met.push({ removal: { name: nameOfGone(position), ground: ground.ground, at }, documents });
+    }
+    after = page.gone.length === 0 ? null : page.next;
+  } while (after !== null && Number(after) < upTo);
+  return met;
+}
+/** The next files taken in, and the next documents seen once more: the record may learn by one that an archive, or a
+ *  document, holds what was deleted here, or what it gave up. */
 function learnedSince(state: State): boolean {
   const { files, next } = filesArrived(state.given.capturing, feedAt(state, FILES_TO), FILES);
-  const last = next ?? files.at(-1)?.position;
-  if (last === undefined || files.length === 0) return false;
-  const came = new Set<string>(files.map((one) => one.capture));
+  const { changed, next: seen } = factsChanged(state.given.capturing, feedAt(state, FACTS_TO), FILES);
+  if (files.length === 0 && changed.length === 0) return false;
+  const [lastFile, lastSeen] = [next ?? files.at(-1)?.position, seen ?? changed.at(-1)?.position];
+  // A file of an archive whose bytes a document held already is no file taken in, but that document seen again.
+  const again = changed.flatMap((one) => captureOf(state, one.document));
+  const came = new Set<string>([...files.map((one) => one.capture), ...again]);
   const met = deletionsKnown(state).filter((by) => {
     const { documents, files: taken } = takenBy(state, by);
     return [...taken, ...documents.flatMap((one) => captureOf(state, one))].some((one) => came.has(one));
   });
+  const removals = removalsMet(state, came);
   state.transact(null, (tx) => {
     for (const by of met) tellDeletion(state, tx, by);
-    return accept(keep(tx, FILES_TO, last));
+    for (const { removal, documents } of removals)
+      tellPublished(state, tx, removal, carryingNow(state, { documents, files: [] }));
+    if (lastFile !== undefined) keep(tx, FILES_TO, lastFile);
+    if (lastSeen !== undefined) keep(tx, FACTS_TO, lastSeen);
+    return accept(true);
   });
   return true;
 }
@@ -289,7 +332,8 @@ const isBehind = (state: State): boolean =>
   conflictsToKeep(state) !== null ||
   documentsGone(state.given.withholding, feedAt(state, GONE_TO), 1).gone.length > 0 ||
   movesAfter(state.given.publication, placeAt(state), 1).items.length > 0 ||
-  filesArrived(state.given.capturing, feedAt(state, FILES_TO), 1).files.length > 0;
+  filesArrived(state.given.capturing, feedAt(state, FILES_TO), 1).files.length > 0 ||
+  factsChanged(state.given.capturing, feedAt(state, FACTS_TO), 1).changed.length > 0;
 
 /** `docket-late`: keeps what changed of each conflict in the record, and sees that whoever may act on it is told where
  *  what was removed still stands. */

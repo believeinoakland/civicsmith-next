@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { recordGiver, recordWithdrawal, sourcesOf } from "@civicsmith/intake-sources";
 import { expungeFromDocket, readFiling } from "@civicsmith/slice-docket";
 import { docketEntryAt } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES } from "@civicsmith/world-docket";
+import { DUES } from "@civicsmith/world-docket";
 import { published } from "@civicsmith/world-docket/cases";
 import { placeEntry, prepareEntry } from "../../contract.ts";
-import { letterFiled, placed, placedAside, preparedAndSigned, standing, stoppedAt } from "./support.ts";
+import { givenBack, letterFiled, placed, placedAside, preparedAndSigned, standing, stoppedAt } from "./support.ts";
 import { type World, world } from "./world.ts";
 
 const MINUTE = 60_000;
@@ -48,16 +47,7 @@ export const Cases = casesObject({
 
     const second = await published(w);
     const { filing, document } = await letterFiled(w, second.case, {}, "We answer in part.\n");
-    const [arrival] = (await w.done("ann", sourcesOf, { document })).arrivals;
-    const arrived = arrival?.arrived ?? assert.fail("the letter came by nothing");
-    const giver = { document, arrived, giver: "someone_new", reason: "They handed it to me." } as const;
-    const { source } = await w.done("ann", recordGiver, giver);
-    await w.done("ann", recordWithdrawal, {
-      source: source ?? assert.fail("nobody gave it"),
-      of: "everything",
-      given: at(w.clock.now()),
-      evidence: { words: "They wrote that they take it back.", cites: null },
-    });
+    await givenBack(w, document);
     await placed(w, { place: "response_withdrawn", filing });
     assert.deepEqual(await stands(w, filing), {
       is: "withdrawal_listed",

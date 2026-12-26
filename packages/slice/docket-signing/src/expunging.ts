@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { reasonOf } from "./letting.ts";
 import { isTold } from "./numbers.ts";
 import { reasonGiven } from "./prepare.ts";
-import { takenBy } from "./removed.ts";
+import { documentsOf, type Sought, takenBy } from "./removed.ts";
 import { isSession, type ReasonAt, runIn, State } from "./state.ts";
 import { EXPUNGED, LET_IN, NUMBERS, REASONS, UNDER_HOLD } from "./tables.ts";
 import { accept, fact, must, refuse, refuseWith } from "./values.ts";
@@ -26,11 +26,17 @@ function heldAt(state: State, ctx: CallContext, place: C.ReasonPlace): ReasonAt 
   const by = { case: of.value, entry: place.entry };
   const [row] = state.rows(sql`SELECT 1 FROM ${LET_IN} WHERE case_id = ${by.case} AND entry = ${by.entry}`);
   if (row === undefined) return null;
-  // Of a document that the record gave up nothing is left to see or not to see.
-  const isHidden = takenBy(state, by).documents.some(
-    (one) => documentFacts(state.given.capturing, [one])[0] != null && !heldAndVisible(state.given.record, ctx, one).ok,
-  );
-  return isHidden ? null : reasonAt(state, { kind: "let_in", which: reasonOf(by) });
+  return isHidden(state, ctx, takenBy(state, by)) ? null : reasonAt(state, { kind: "let_in", which: reasonOf(by) });
+}
+/** Whether what a deletion took is held and the call may not see it. Of an archive taken by its digest that is whoever
+ *  sees none of the documents that have those bytes. Of what the record gave up nothing is left to see or not to see. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+function isHidden(state: State, ctx: CallContext, { documents, files }: Sought): boolean {
+  const isSeen = (one: Id<string>): boolean => heldAndVisible(state.given.record, ctx, one).ok;
+  if (documents.length > 0)
+    return documents.some((one) => documentFacts(state.given.capturing, [one])[0] != null && !isSeen(one));
+  const own = documentsOf(state, files);
+  return own.length > 0 && !own.some(isSeen);
 }
 function reasonAt(state: State, { kind, which }: Omit<ReasonAt, "project">): ReasonAt | null {
   const [row] = state.rows(sql`SELECT project FROM ${REASONS} WHERE kind = ${kind} AND which = ${which}`);

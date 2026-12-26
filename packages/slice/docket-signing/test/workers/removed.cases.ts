@@ -3,7 +3,8 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, publish, published } from "@civicsmith/world-docket/cases";
-import { codesTold, placedAlone, prepared, told } from "./support.ts";
+import { held } from "@civicsmith/world-published/publishers";
+import { codesTold, filesOf, placedAlone, prepared, told, zipOf } from "./support.ts";
 import { type World, world } from "./world.ts";
 
 const reason = "Nobody may hold it.";
@@ -78,5 +79,32 @@ export const Cases = casesObject({
       ["unlawful_still_published", "unlawful_still_published"],
     );
     assert.deepEqual(await codesTold(w, "ann"), []);
+  },
+
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  "an archive that the record learns only later to hold what it gave up is told of where it is published": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const inner = zipOf({ "roll.txt": "Pat lives at 12 Elm Street.\n" });
+    const outer = zipOf({ "roll.zip": inner, "same.txt": "Ten votes.\n" });
+    const archive = await w.brought(inner, { name: "roll.zip" });
+    await w.settle();
+    const roll = (await filesOf(w, archive))["roll.txt"] ?? assert.fail("no roll");
+    const finding = await w.claimed("lease", "The lease was approved without a vote", MINUTES);
+    await publish(w, {
+      project: TIPS,
+      findings: [finding],
+      over: ({ materials }) => ({
+        materials: materials.map((one) => ({ ...one, travels: { as: "whole", container: held(outer) } })) as never,
+      }),
+    });
+    await w.done("ann", expungeDocument, { document: roll, ground: { ground: "unlawful_to_hold" }, reason });
+    await w.settle();
+    assert.deepEqual(await codesTold(w, "bo"), []);
+    await w.brought(outer, { name: "all.zip" });
+    await w.settle();
+    assert.deepEqual(await codesTold(w, "bo"), ["unlawful_still_published"]);
   },
 });
