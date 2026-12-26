@@ -41,10 +41,7 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 ## Owed by others
 
 - `slice/determinations`: the flaw `nscep1k0p` on `determinationsOnFindings`: nothing there tells that a live determination reads otherwise than it did, as after its act was placed at another day. **Until it is mended `movedAfter` breaks its promise there (`4v8k5m`),** so it is mended before `registerDeterminations` is filled: no held case asks this before then. The mark it recommends has to cover all that a case states of a determination: the act's kind, day, office and actors, by their labels; each norm's citation, and whether and why it was in force and binds; and the words of the open questions. `src/moved.ts` then takes it in one line.
-- `slice/case-judging`: the flaw `
-
-
-nry9681wc` on `DocumentCheck`: `benchmark_called_violation` judges a determination's words with their quotations in, as a member's cause that quotes "violated". Nothing here waits for it.
+- `slice/case-judging`: the flaw `nry9681wc` on `DocumentCheck`: `benchmark_called_violation` judges a determination's words with their quotations in, as a member's cause that quotes "violated". Nothing here waits for it.
 
 ## Owes
 
