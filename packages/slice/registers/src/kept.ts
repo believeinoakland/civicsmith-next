@@ -9,14 +9,16 @@ import type { State } from "./state.ts";
 import type { KeptRow, TextRow } from "./texts.ts";
 
 type RowsKept = {
-  /** Whether a row of a kept file is kept: by its place there, or wherever anything is of the document its file came
-   *  as, since a row is known there by its line and not by a place. */
+  /** Whether a row of a kept file is kept, by its place there. What was declared from the document its file came as is
+   *  known of the kept file too (`keptFrom`), and all of it is kept then; so that one is asked only where the rows stand
+   *  in no document. Asked besides, it would keep every row for one of them, since it is kept by its part. */
   readonly row: (kept: KeptRow, text: TextRow) => boolean;
   /** Whether some row of one may be, whether or not it is asked for. */
   readonly any: (kept: KeptRow) => boolean;
 };
 /** Tells which rows a call is not given. It is made once for each call. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export function rowsKept(state: State, ctx: CallContext): RowsKept {
   const keptIn = keptFrom(state.given.text, ctx);
   const sources = new Map<number, boolean>();
@@ -30,9 +32,8 @@ export function rowsKept(state: State, ctx: CallContext): RowsKept {
   };
   return {
     row: ({ document, columns }, { file, line }) =>
-      isSourceKept(file) || (document !== null && keptIn(document)?.(placeAt(line, columns.length)) === true),
-    any: ({ document, file }) =>
-      (document !== null && keptIn(document) !== null) || (file !== null && isSourceKept(file)),
+      document === null ? isSourceKept(file) : keptIn(document)?.(placeAt(line, columns.length)) === true,
+    any: ({ document, file }) => (document === null ? file !== null && isSourceKept(file) : keptIn(document) !== null),
   };
 }
 

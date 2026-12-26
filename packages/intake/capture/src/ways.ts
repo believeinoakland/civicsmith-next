@@ -1,8 +1,8 @@
 // How a document came, for whoever asks: each arrival as the packages above are told it, what was observed of its
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { namingOf } from "@civicsmith/intake-captured-files";
-import { canonicalJson, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { partsNamed } from "@civicsmith/intake-captured-files";
+import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
@@ -69,15 +69,7 @@ export const tiesOf: typeof C.tiesOf = (capturing, documents) => {
       UNION SELECT document, above, came FROM ${ABOVE} WHERE came IS NOT NULL AND document IN (SELECT value FROM json_each(${asked}))
       UNION SELECT document, above, came FROM ${ABOVE} WHERE came IS NOT NULL AND above IN (SELECT value FROM json_each(${asked}))`,
   );
-  const parts = state
-    .rows(
-      sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL AND document IN (SELECT value FROM json_each(${asked}))`,
-    )
-    .flatMap(({ document, capture }) =>
-      namingOf(state.given.fileHold, String(capture) as Sha256Hex)
-        .filter((one) => (one.as === "part" || one.as === "entry") && one.document !== document)
-        .map((one) => ({ document, source: one.document, way: "part" })),
-    );
+  const parts = partsNamed(state.given.fileHold, documents).map((one) => ({ ...one, way: "part" }));
   return [...ties, ...parts] as unknown as ReturnType<typeof C.tiesOf>;
 };
 

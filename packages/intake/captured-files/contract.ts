@@ -36,6 +36,7 @@ import {
   letFilesGo as letFilesGoImpl,
   nameFile as nameFileImpl,
   namingOf as namingOfImpl,
+  partsNamed as partsNamedImpl,
   waitsOutside as waitsOutsideImpl,
   whyOutOfUse as whyOutOfUseImpl,
 } from "./src/naming.ts";
@@ -397,6 +398,14 @@ export const namingOf: (
   capture: Sha256Hex,
 ) => readonly { readonly document: Id<string>; readonly as: Exclude<FileNaming["as"], "work" | "outside"> }[] =
   namingOfImpl;
+/** Takes the hold and documents, and returns each `document` whose own file another, a page or an archive, names as its
+ *  part or its entry, with that one, its `source`, once for the two, wherever either is among those asked. By the
+ *  keeping rule. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const partsNamed: (
+  hold: FileHold,
+  documents: readonly Id<string>[],
+) => readonly { readonly document: Id<string>; readonly source: Id<string> }[] = partsNamedImpl;
 /** Takes the hold and a digest, and answers whether a file of those bytes waits outside the record (`waitingFiles` of
  *  `intake/capture`). By the keeping rule. */
 export const waitsOutside: (hold: FileHold, capture: Sha256Hex) => boolean = waitsOutsideImpl;

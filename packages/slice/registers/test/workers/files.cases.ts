@@ -129,6 +129,28 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  "a text declared from one row keeps that row alone, and one from the file it came in keeps them all": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const keptTexts = keptTextsOf(w);
+    const read = await named(w);
+    const source = await brought(w, csv(ADA, BEN));
+    const { reading } = await reads(w, read, csv(ADA, BEN), { document: source });
+    const [kept] = keptOf(registersOf(w), reading).files.map((one) => String(one.document));
+    const search = { registers: [read.register], filter: EVERY, standing: false, order: "as_filed" } as const;
+    const ask = { ...search, after: null, limit: 9 };
+    const isLast = (place: Extent) => place.kind === "sheet-range" && place.range.endsWith("3");
+    keptTexts.texts = () => (one) => (one === kept ? isLast : null);
+    const given = await w.done({ unsigned: "bo" }, searchRegisters, ask);
+    assert.deepEqual([given.items.length, given.membersOnly], [1, true]);
+    keptTexts.texts = () => (one) => (one === source ? isLast : null);
+    assert.equal(await w.refused({ unsigned: "bo" }, searchRegisters, ask), "not_a_session");
+  },
+
   // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
   "an earlier file takes its place in the middle, and moves nothing that is shown": async (state, env) => {
     const w = world(state, env);

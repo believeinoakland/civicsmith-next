@@ -20,8 +20,6 @@ import { sql } from "@civicsmith/kernel-store";
 import type { State, Writing } from "./state.ts";
 import { GONE_LINE } from "./tables.ts";
 
-/** One document's having the bytes of another, its `source`, or having come out of it. */
-type Tie = ReturnType<typeof tiesOf>[number];
 /** What stands next to a document: those of its bytes; those that hold its text otherwise, or whose text it holds; the
  *  pages and archives it came out of; and what came out of it, as a page or an archive. */
 type Side = "same" | "alike" | "around" | "within";
@@ -74,7 +72,8 @@ export class Line {
       const [gone, other] = [String(row.gone), String(row.other)];
       const beside = this.known.get(gone);
       if (beside !== undefined) beside.left = true;
-      if (gone !== other) put(gone, other, String(row.way));
+      if (row.way === "holds") put(other, gone, "part");
+      else if (gone !== other) put(gone, other, String(row.way));
     }
   }
   private at(document: string): Beside {
@@ -154,14 +153,18 @@ export class Line {
   }
 }
 
-/** Writes down, before a document goes, what of its line only its own arrivals and bytes tell: what it was made from, and
- *  who has its bytes, `had` the documents among them that were expunged before their line was written; and itself always. */
+/** Writes down, before a document goes, what of its line only its own arrivals and bytes tell: what it was made from;
+ *  which documents were its parts, as `holds`; who has its bytes, `had` those of them that were expunged before their
+ *  line was written; and itself always. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function leaveLine(w: Writing, had: readonly string[]): void {
   const { document, state } = w;
-  const own = tiesOf(state.given.capturing, [document]).filter((tie) => tie.document === document);
-  const same = [document, ...had].map((source) => ({ source, way: "same_bytes" as Tie["way"] }));
+  // Of what was made of it, only the parts that no arrival tells of are lost with it.
+  const own = tiesOf(state.given.capturing, [document]).flatMap((tie) =>
+    tie.document === document ? [tie] : tie.way === "part" ? [{ source: tie.document, way: "holds" }] : [],
+  );
+  const same = [document, ...had].map((source) => ({ source, way: "same_bytes" }));
   for (const { source, way } of [...own, ...same])
     w.run(sql`INSERT OR IGNORE INTO ${GONE_LINE} (gone, other, way) VALUES (${document}, ${source}, ${way})`);
 }

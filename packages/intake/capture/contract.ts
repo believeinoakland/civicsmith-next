@@ -1462,9 +1462,8 @@ export const madeFrom: (
 
 /** Takes the handle and documents, expunged since or not, and returns each `document` held that has the same bytes as
  *  another, its `source`, or whose bytes came out of it by any arrival or by none that says so (`arrivalsUntold`), once
- *  for each way, wherever one of the two is asked of. `part`: a page or an archive names the file as its own, which is
- *  found from the `document` alone. It may have come in by itself, so this is no ground to remove or limit it. Internal:
- *  it applies no sight. */
+ *  for each way, wherever one of the two is asked of. `part`: a page or an archive names the file as its own. It may have
+ *  come in by itself, so this is no ground to remove or limit it. Internal: it applies no sight. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const tiesOf: (
   capturing: Capturing,

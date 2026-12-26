@@ -445,6 +445,13 @@ export const Cases = casesObject({
       assert.deepEqual(await extents(part, covered), ["whole", "whole"]);
       await w.expunged(part);
       assert.deepEqual(await extents(covered), ["whole"]);
+      declare(covered);
+      assert.deepEqual(await extents(served), ["whole"]);
+      declare(served);
+      const beside = await w.brought("another part");
+      w.namedAsPart(served, "another part");
+      await w.expunged(served);
+      assert.deepEqual(await extents(beside, covered), ["whole", "whole"]);
 
       // As many files as an archive holds, each marked for a team's copy put back, and none closed for their number.
       const many = Object.fromEntries(Array.from({ length: 510 }, (_, n) => [`${n}.txt`, `file ${n}`]));

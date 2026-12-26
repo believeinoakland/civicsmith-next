@@ -982,9 +982,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be
  *    the same file covered. So it is of a page. Two pages or archives that have one file in common don't go by each
  *    other.
- *  - A document whose file a page names as its part, though no arrival of it says so, goes by that page while the page
- *    is held.
- *  All else of this holds once any of them is expunged, the original that gave way to its copy or one between two others.
+ *  All this holds once any of them is expunged, the original that gave way to its copy or one between two others.
  *
  *  What can't be known: that another file has the same text, which came from no document held, as a second download
  *  with a watermark of its own. It is read like any other until the text is declared from it too.
@@ -1180,7 +1178,8 @@ export const readingsAfter: (
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
  *  present. Where a text kept inside the team was declared from it, or it was itself such a copy, the ids of the other
  *  held copies of its file, read or not, are written down first, with its own beside each, so that `keptFrom` keeps the
- *  text in them; and what it was made from, and who has its bytes, by ids alone, so that the line it stood in holds. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
+ *  text in them; and what it was made from, which files it named, and who has its bytes, by ids alone, so that the line
+ *  it stood in holds. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
  *  same transaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

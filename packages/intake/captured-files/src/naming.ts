@@ -68,6 +68,17 @@ export const namingOf: typeof C.namingOf = (hold, capture) =>
     .rows(sql`SELECT DISTINCT document, named_as FROM ${NAMED} WHERE capture = ${capture} ORDER BY document, named_as`)
     .map((row) => ({ document: String(row.document) as Id<string>, as: String(row.named_as) as "document" }));
 
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const partsNamed: typeof C.partsNamed = (hold, documents) => {
+  const asked = JSON.stringify(documents);
+  return Hold.of(hold)
+    .rows(
+      sql`SELECT d.document, p.document AS source FROM ${NAMED} d JOIN ${NAMED} p ON p.capture = d.capture AND p.named_as IN ('part', 'entry') AND p.document <> d.document WHERE d.named_as = 'document' AND d.document IN (SELECT value FROM json_each(${asked}))
+        UNION SELECT d.document, p.document FROM ${NAMED} p JOIN ${NAMED} d ON d.capture = p.capture AND d.named_as = 'document' AND d.document <> p.document WHERE p.named_as IN ('part', 'entry') AND p.document IN (SELECT value FROM json_each(${asked}))`,
+    )
+    .map((row) => ({ document: String(row.document) as Id<string>, source: String(row.source) as Id<string> }));
+};
+
 export const waitsOutside: typeof C.waitsOutside = (hold, capture) =>
   Hold.of(hold).rows(sql`SELECT 1 FROM ${OUTSIDE} WHERE capture = ${capture}`).length > 0;
 
