@@ -1,6 +1,6 @@
 # `fl22-c`: whose a document, a register and a contract is, for a litigation hold
 
-Three flaw notices: `nqry8tjqm` (`startCapture`), `nh3fz228s` (`startRegisterList`) and `nmk948zbq` (`startContracts`). Each start registers a focus reader now, so `focusOf` of `kernel/record` answers of each bundle:
+Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegisterList`), and the first half of a third, `nmk948zbq` (`startContracts`). Each start registers a focus reader now, so `focusOf` of `kernel/record` answers of each bundle:
 
 - a document, every project it was ever limited to, opened since or not; and, where it was cut, copied or served from another document, every project that this other one answered as it was filed. So a file cut from an archive after that was opened, and a redacted copy approved for the team, answer the projects of what they came from. It answers none where there is neither;
 - a contract, every project it was ever limited to, and none where it never was;
@@ -12,11 +12,14 @@ Three flaw notices: `nqry8tjqm` (`startCapture`), `nh3fz228s` (`startRegisterLis
 
 - `intake/capture`, `slice/register-list`, `substrate/contracts`: "none registers a focus reader for its bundles", of `w14-litigation-holds.md` on `claude/w14-litigation-holds`.
 
+## Left on a package of this unit
+
+- `substrate/contracts`: `nmk948zbq` took in a second report on 26 December, after this unit began, and stays open for it: once a document is expunged, the passages read from it, of a `subcontract` and in a contract's bundle, are to be removed or taken out. It needs a consumer such as `when-expunged` of `substrate/time`, so it is a unit of its own.
+
 ## Owed by others
 
 - `slice/litigation-holds`, for whoever joins `claude/w14-litigation-holds` with `main`: in `test/workers/world.ts`, at the head of `started`, the stand-in goes: its comment, `capturingOf(w)` and `value(registerFocusReader(...))`. Left in, the second reader is refused (`focus_reader_registered`) and every case fails. Two imports go with it: `CAPTURE_PACKAGE, INFORMATION` of `@civicsmith/intake-capture`, and `registerFocusReader` of `@civicsmith/kernel-record`; and `capturingOf` of `@civicsmith/world/intake-capture`, which nothing else there uses. If a case then finds capture not started, the bare `capturingOf(w)` and its import stay. In `w14-litigation-holds.md` the first row of "Owed by others" goes.
 - `slice/watches`: the comment of `expungeSecondLookNotes` says that any hold covers an item of no project, where a document is told apart by its id (`5qbxm3`): a flaw notice stands on it (`n5fpf425m`). Words alone.
-
 - `slice/network`: `WorkCounted`, a flaw notice (`nzga4vztz`). A document limited after a week ended and before its focus was asked gives that week of the project a line it should not have, since `writtenSince` sees new versions alone. It can be reached only once this unit is in, so it is mended before this lands or together with it.
 
 ## Decided
