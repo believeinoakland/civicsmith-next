@@ -97,12 +97,15 @@ export function seenBy(
   return { held: held as (Id<string> | null)[], facts: performance.moneyFacts };
 }
 
+/** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */
+export const areGone = (fields: object): boolean => !("modality" in fields);
+
 /** The obligation held under the id, where the call may see every version of it; `null` otherwise. */
 export function seenHeld(state: ObligationsState, ctx: CallContext, id: unknown): Held | null {
   const row = obligationRow(state, id);
   if (row === null) return null;
   const versions = versionsOf(state, text(row.id));
-  return versions.every((one) => restsOnSeen(state, ctx, one.fields)) ? { row, versions } : null;
+  return versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields)) ? { row, versions } : null;
 }
 
 /** Every obligation id held, in id order, after the one given. */
@@ -217,6 +220,16 @@ function whySeen(state: ObligationsState, ctx: CallContext, row: Row): boolean {
   return held !== undefined && state.sees(ctx, json<ObligationsProposal>(held.proposal).from.document);
 }
 
+/** A version as the call reads it: the project named as focus only to who may see it, and a passage whose place was untold
+ *  only where it may see the document. That of the proposal is one the version doesn't cite, so it may be hidden though
+ *  the version isn't. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+const versionSeen = (state: ObligationsState, ctx: CallContext, version: ObligationVersion): ObligationVersion => ({
+  ...version,
+  fields: focusSeen(ctx, version.fields),
+  passagesUndetermined: version.passagesUndetermined.filter(({ passage }) => state.sees(ctx, passage.document)),
+});
+
 /** An obligation as read on a date, with its period as given for a clause's obligation and, for a person named
  *  obligor under a law or an order, whether it binds them on the date. */
 export function obligationView(
@@ -240,7 +253,7 @@ export function obligationView(
     id: text(row.id) as ObligationId,
     version: Number(row.version),
     fields: focusSeen(ctx, fields),
-    versions: held.versions.map((one) => ({ ...one, fields: focusSeen(ctx, one.fields) })),
+    versions: held.versions.map((one) => versionSeen(state, ctx, one)),
     adoption: { by: text(row.adopted_by) as Actor, at: text(row.adopted_at) as Instant, clause: text(row.clause) },
     proposedBy: proposed,
     withdrawn: withdrawalOf(row),

@@ -26,6 +26,7 @@ import { type NormId, type NormKind, normOf, type ProposalId } from "@civicsmith
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
+import { behindOf } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
 import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
@@ -135,6 +136,8 @@ const UNSEEN: readonly string[] = ["passage_unknown", "norm_unknown", "clause_un
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: ObligationsState, ctx: CallContext, held: ObligationsProposal): Promise<boolean> {
+  // What a decided one proposed goes with a document it cites that is expunged.
+  if (!("fields" in held)) return false;
   const read = await judged(state, ctx, held);
   return typeof read !== "string" || !UNSEEN.includes(read);
 }
@@ -184,11 +187,12 @@ export async function proposeRun(
   if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
   const cited = await judgeCitations(state, ctx, [...namedIn(fields).passages, proposal.from], matterDocument(fields));
   if (!cited.ok) return cited;
+  const behind = behindOf(state, ctx, fields, 1).filter(({ by }) => by === "clause");
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at, behind) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()}, ${canonicalJson(behind as unknown as JsonValue)})`,
     );
     return accept({ proposal: id });
   });

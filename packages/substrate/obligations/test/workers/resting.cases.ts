@@ -1,8 +1,15 @@
 // Limiting a document afterward: which obligations rest on it outside the projects it is to be limited to, and how one
-// would then stand.
+// would then stand; and what is left of one, and told of it, once a document it rests on is expunged.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type EventId, holdEvent, recordDatedFacts } from "@civicsmith/substrate-time";
+import {
+  attest,
+  chooseGoverning,
+  type EventId,
+  eventOf,
+  holdEvent,
+  recordDatedFacts,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,
@@ -13,9 +20,13 @@ import {
   type ObligationId,
   type Occurrences,
   obligationRests,
+  obligationsChangedAfter,
+  obligationsExpungedUnderHold,
+  obligationsOf,
   occurrencesOf,
   proposeToObligations,
   reviseObligation,
+  transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -23,9 +34,11 @@ import {
   at,
   captured,
   contractClause,
+  day,
   declared,
   entity,
   event,
+  expunged,
   fields,
   firePass,
   looked,
@@ -52,17 +65,22 @@ function resting(w: World, doc: string): readonly string[] | null {
   return told === null ? null : [...new Set<string>(told)].sort();
 }
 
-/** An event held from a date the document states. */
-async function eventIn(w: World, doc: string, kind: string, concerns: readonly string[] = []): Promise<EventId> {
+/** A date the document states. */
+async function datedIn(w: World, doc: string) {
   const [dated] = await wrote(w, recordDatedFacts, {
     document: doc,
     requestedBy: captured(w, true, [doc]),
     facts: [{ passage: page(doc), kind: "meeting", value: "2026-02-03", method: "a member's reading", grade: "B" }],
   });
+  return dated?.id;
+}
+
+/** An event held from a date the document states. */
+async function eventIn(w: World, doc: string, kind: string, concerns: readonly string[] = []): Promise<EventId> {
   const held = await wrote(w, holdEvent, {
     kind,
     status: "scheduled",
-    attestation: { datedFact: dated?.id, passage: null },
+    attestation: { datedFact: await datedIn(w, doc), passage: null },
     where: null,
     concerns,
     within: null,
@@ -257,5 +275,103 @@ export const Cases = casesObject({
       const absent = obligationRests(w.obligations, w.ctx.bo, "DUT-none");
       assert.equal(absent.ok ? null : absent.code, "obligation_unknown");
       assert.deepEqual(obligationRests(w.obligations, w.ctx.bo, hidden), absent);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what obligations read from an expunged document goes once no hold keeps it, each that rests on it told once as withdrawn, and an occurrence it dated is recorded anew":
+    async (s) => {
+      const w = await world(s);
+      const office = await entity(w);
+      const n = await norm(w);
+      const [doc, minutes] = [captured(w), captured(w)];
+      const performing = (act: string, moneyFacts: readonly string[] = []) => ({ act, moneyFacts, reaches: [] });
+      const proposal = {
+        fields: fields(office, n, {
+          performance: performing("post the winter notice"),
+          trigger: { kind: "date", date: day("2026-02-05") },
+          exceptions: [{ words: "but in a frost", cites: page(doc, 6) }],
+        }),
+        clause: "Clause 77",
+        from: page(doc, 7),
+        why: "Page eight tells it.",
+      };
+      const proposed = async () =>
+        value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
+      await proposed();
+      const { obligation: cited } = await wrote(w, acceptObligationsProposal, {
+        proposal: await proposed(),
+        taken: { uptake: "as_proposed" },
+      });
+      const { document: terms, contract, clause } = await contractClause(w);
+      const source = { kind: "clause", clause, contract };
+      const under = await declared(w, fields(office, n, { source, performance: performing("keep the berth") }));
+      const paying = await declared(
+        w,
+        fields(office, n, { performance: performing("pay the grant", [await paidIn(w, office, doc)]) }),
+      );
+      const held = (await event(w, "meeting", day("2026-02-10"), [office])).id;
+      const datedFact = await datedIn(w, minutes);
+      await wrote(w, attest, { event: held, attestation: { datedFact, passage: null } });
+      const read = value(eventOf(w.time, w.ctx.ann, held));
+      const attestation = read.attestations.find(({ by }) => "datedFact" in by)?.id;
+      await wrote(w, chooseGoverning, { event: held, attestation, reason: "The minutes tell the day." });
+      const trigger = { kind: "event", eventKind: "meeting", entity: office };
+      const dated = await declared(w, fields(office, n, { trigger, due: { basis: "window", date: null } }));
+      at(w, "2026-06-01T12:00:00Z");
+      await firePass(w);
+      const ask = { obligation: cited, asOf: "2026-06-01T12:00:00Z", from: "2026-01-01", to: "2026-12-31" };
+      const key = (await looked(w, occurrencesOf, ask)).occurrences[0]?.key;
+      assert.ok(key !== undefined);
+      await wrote(w, matchOccurrence, {
+        ...{ obligation: cited, occurrence: key, event: null, exception: 0, payment: null },
+        reason: "It froze that day.",
+      });
+      await firePass(w);
+
+      const kept = (words: string) =>
+        [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+          .map(({ name }) => String(name))
+          .filter((name) => name.includes("substrate_obligations"))
+          .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
+      const words = ["page 7", "page 8", "Page eight", "in a frost", "Clause 77", "winter notice", "keep the berth"];
+      words.push("2026-02-05", "2026-02-03", key);
+      for (const text of words) assert.notDeepEqual(kept(text), [], text);
+      const days = async () =>
+        (
+          await looked(w, transitionsOf, { obligation: dated, occurrence: null, knownOn: null, after: null, limit: 10 })
+        ).items.map(({ derivation }) => derivation.triggerDate?.value);
+      assert.deepEqual(await days(), ["2026-02-03"]);
+
+      const { next } = obligationsChangedAfter(w.obligations, null, 500);
+      const told = () => obligationsChangedAfter(w.obligations, next, 500).changes;
+      const withdrawn = () => told().flatMap((one) => (one.did === "withdrawn" ? [one.obligation] : []));
+      for (const one of [doc, terms, minutes]) await expunged(w, one, { ground: "confidential" });
+      w.litigation.stands = true;
+      await firePass(w);
+      const gone = [cited, under, paying].sort();
+      assert.deepEqual(withdrawn(), gone, "told at once, whatever a hold keeps");
+      assert.deepEqual(
+        told().map((one) => one.obligation),
+        [...gone, dated],
+        "and of the occurrence that lost its day",
+      );
+      for (const text of words) assert.notDeepEqual(kept(text), [], text);
+      w.litigation.stands = false;
+      w.clock.set(w.clock.now() + 86_400_000);
+      await firePass(w);
+      for (const text of words) assert.deepEqual(kept(text), [], text);
+      assert.deepEqual(withdrawn(), gone, "each is told once");
+      assert.notDeepEqual(kept("It froze that day."), [], "a member's own reason stays");
+      assert.deepEqual(await days(), ["2026-02-10"], "recorded anew from what is left");
+      const asked = { entity: office, as: "obligor", modalities: null, at: "2026-06-01", withdrawn: true };
+      const left = await looked(w, obligationsOf, { ...asked, after: null, limit: 10 });
+      assert.deepEqual(
+        left.items.map(({ id }) => id),
+        [dated],
+      );
+      assert.deepEqual(resting(w, captured(w)), []);
+      assert.deepEqual(obligationsExpungedUnderHold(w.obligations, null, 10).expunged, []);
     },
 });

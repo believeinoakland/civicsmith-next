@@ -57,6 +57,9 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  deleteBundle,
+  expungeHistory,
+  readBundle,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -67,9 +70,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -351,6 +356,8 @@ export type World = {
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
+  /** Whether a litigation hold stands, whatever is asked of. */
+  readonly litigation: { stands: boolean };
   /** The policies layer's hold, which writes an override. */
   readonly policies: LayerHold;
 };
@@ -384,7 +391,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const litigation = { stands: false };
+  value(registerHoldCheck(store, async () => litigation.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
@@ -663,6 +671,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     fakes,
+    litigation,
     policies,
   };
 }
@@ -788,6 +797,22 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expunged(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
+  const base = value(readBundle(docs, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
 }
 
 /** A passage of one page of the document, counted from zero. */

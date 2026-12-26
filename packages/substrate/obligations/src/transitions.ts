@@ -18,6 +18,7 @@ import type {
   Transition,
   TransitionCause,
 } from "../contract.ts";
+import { daysFrom } from "./behind.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
@@ -193,6 +194,7 @@ async function recordPart(
           trigger: JSON.stringify(occurrence.trigger),
           derivation: JSON.stringify(occurrence.derivation),
           rests: JSON.stringify(rests),
+          documents: canonical(daysFrom(state, ctx, fields, occurrence, rests)),
           author: ctx.caller,
         }),
         "a transition",

@@ -18,7 +18,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { seenBy } from "./held.ts";
+import { areGone, seenBy } from "./held.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -54,6 +54,7 @@ class Outside {
   }
 
   #named(fields: ObligationFields): readonly (StandsOutside | null)[] {
+    if (areGone(fields)) return ["hidden"];
     const { held, facts } = seenBy(this.#state, this.#whole, fields);
     return [
       ...held.map((id) => (id === null ? "hidden" : this.#document(id))),

@@ -15,13 +15,14 @@ import type {
   RuleProposal,
   Withdrawal,
 } from "../contract.ts";
+import { type Behind, behindOf } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
 import { addressGiven, type FieldCode, hypothesisFence, judgeFields, type Reasoned, ruleHeld } from "./fields.ts";
 import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { canonical, idText, isObject, isWords, memberReason, memberText, text } from "./shapes.ts";
+import { canonical, idText, isObject, isWords, json, memberReason, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { OBLIGATION, RUN, VERSION } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -128,7 +129,7 @@ export function holdObligation(
   const at = state.now();
   runIn(
     tx,
-    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null})`,
+    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why, behind) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null}, ${canonical(behindOf(state, ctx, fields, 1))})`,
   );
   must(
     append(tx, VERSION, {
@@ -205,6 +206,7 @@ export async function reviseRun(
   const id = text(held.row.id) as ObligationId;
   const next = Number(held.row.version) + 1;
   const at = state.now();
+  const behind = behindOf(state, ctx, fields, next);
   const written = inTransaction(state, ctx, (tx) => {
     tell(state, tx, { obligation: id, occurrence: null, did: "revised", at });
     must(
@@ -221,7 +223,7 @@ export async function reviseRun(
     );
     runIn(
       tx,
-      sql`UPDATE ${OBLIGATION} SET version = ${next}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo} WHERE id = ${id}`,
+      sql`UPDATE ${OBLIGATION} SET version = ${next}, modality = ${fields.modality}, obligor = ${fields.obligor}, obligee = ${fields.obligee}, enforcer = ${fields.enforcer}, matter = ${matterKey(fields.matter)}, commits_to = ${fields.commitsTo}, behind = ${canonical([...json<readonly Behind[]>(now.behind ?? "[]"), ...behind])} WHERE id = ${id}`,
     );
     markDue(tx);
     return accept(true);

@@ -1,0 +1,95 @@
+// The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
+// so that nothing in its own row names them: that of a clause, those of money facts, and those a day was read from. They
+// are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type ClauseRef, clauseAt } from "@civicsmith/substrate-contracts";
+import { factOf } from "@civicsmith/substrate-money";
+import { normOf } from "@civicsmith/substrate-norms";
+import { type AttestationId, datedFactOf, eventOf } from "@civicsmith/substrate-time";
+import type { ObligationFields, ObligationsProposal, Occurrence } from "../contract.ts";
+import type { Rests } from "./rests.ts";
+import { isObject } from "./shapes.ts";
+import type { ObligationsState } from "./state.ts";
+
+/** A document behind a version: what it states is what the obligation says where it is the clause's, and a figure that
+ *  the obligation names where it is a money fact's. */
+export type Behind = { readonly version: number; readonly document: string; readonly by: "clause" | "fact" };
+
+const clauseIn = (state: ObligationsState, ctx: CallContext, ref: ClauseRef): readonly string[] => {
+  const found = clauseAt(state.contracts, ctx, ref);
+  return found.ok ? [found.value.clause.passage.document] : [];
+};
+
+/** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
+ *  `substrate/datasets` knows. */
+function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
+  const read = factOf(state.money, ctx, id);
+  if (!read.ok) return [];
+  const { source } = read.value;
+  if ("passage" in source) return [source.passage.document];
+  return "fact" in source ? factIn(state, ctx, source.fact) : [];
+}
+
+/** The documents behind a version's clause and money facts, each once for each. */
+export function behindOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  { source, performance }: Pick<ObligationFields | ObligationsProposal["fields"], "source" | "performance">,
+  version: number,
+): readonly Behind[] {
+  const clauses = source.kind === "clause" ? clauseIn(state, ctx, source.clause) : [];
+  const facts = new Set(performance.moneyFacts.flatMap((fact) => factIn(state, ctx, fact)));
+  return [
+    ...clauses.map((document) => ({ version, document, by: "clause" as const })),
+    ...[...facts].map((document) => ({ version, document, by: "fact" as const })),
+  ];
+}
+
+/** The documents of the passages that a value names, wherever in it they stand. */
+function documentsIn(value: unknown): readonly string[] {
+  if (Array.isArray(value)) return value.flatMap(documentsIn);
+  if (!isObject(value)) return [];
+  const own = typeof value.document === "string" ? [value.document] : [];
+  return [...own, ...Object.values(value).flatMap(documentsIn)];
+}
+
+/** The documents that attest what an attestation of the event states: its dated fact's, and that of the passage. */
+function attestedIn(
+  state: ObligationsState,
+  ctx: CallContext,
+  event: string,
+  attestation: AttestationId,
+): readonly string[] {
+  const read = eventOf(state.time, ctx, event);
+  const by = read.ok ? read.value.attestations.find(({ id }) => id === attestation)?.by : undefined;
+  if (by === undefined || !("datedFact" in by)) return [];
+  const fact = datedFactOf(state.time, ctx, by.datedFact);
+  return [fact, by].flatMap((one) => (one?.passage == null ? [] : [one.passage.document]));
+}
+
+/** The documents that the days told in an occurrence's derivation were read from, beside those that the obligation itself
+ *  names: that of its event's day; and, of whether its source is in force, those of the norm's bounds, of the day it is
+ *  known through, and of the clauses that state the contract's period. */
+export function daysFrom(
+  state: ObligationsState,
+  ctx: CallContext,
+  { source }: ObligationFields,
+  { trigger, derivation }: Pick<Occurrence, "trigger" | "derivation">,
+  { governing }: Pick<Rests, "governing">,
+): readonly Id<string>[] {
+  const from: string[] = [];
+  if (trigger.kind === "event" && governing != null) from.push(...attestedIn(state, ctx, trigger.ref, governing));
+  const { sourceInForce } = derivation;
+  if ("answer" in sourceInForce) {
+    from.push(...documentsIn(sourceInForce.answer.reason));
+    if ("pastCurrentThrough" in sourceInForce.answer.reason && "norm" in source) {
+      const norm = normOf(state.norms, ctx, source.norm);
+      if (norm.ok) from.push(...documentsIn(norm.value.copy.currentThrough));
+    }
+  }
+  if (sourceInForce.source === "clause" && sourceInForce.period !== null)
+    for (const bound of [sourceInForce.period.start, sourceInForce.period.end, sourceInForce.period.longestExtension])
+      if (bound.stated === true) from.push(...clauseIn(state, ctx, bound.cites));
+  return [...new Set(from)].sort() as Id<string>[];
+}
