@@ -11,6 +11,7 @@
 - `intake/withholding`, the comment of `PublishedReader`.
 - `slice/case-checks`, whose contract named an order that refuses a case: it names the docket entry that deleted the document, as `slice/public-docket` does.
 - `slice/publication`, `n1cpcbc4n`: once a later drop of a file is answered, one that the store failed before keeps the file back for a minute more, and no longer for a quarter of an hour.
+- `slice/case-judging`, `nry9681wc`: words that a determination quotes, of the act, of what was asked or done, or of the cause, call nothing a violation, as in a sentence or an outcome. The specification of `tool/case-checker` says so.
 - `slice/case-document`, `nv96jkexf`: a side that a case carries is in the record's own words.
 - `edge/words`: the words of the docket in three files, one for each package, with every act, item, code and fact; the five kinds of item of `slice/docket-signing` under the names it gives them; and what is told before something is deleted for cause (`screen.deletion.*`). `covered` no longer reads as if a file cut from a redacted archive were one with parts covered.
 - `edge/words`, `ui/published`, `ui/entry`, `ui/subjects`, from [`court-orders.md`](court-orders.md) and "A home left visible (756)" of [`bob-25-dec-late.md`](bob-25-dec-late.md): what an order over something published did, an edition deleted whole, and a home left visible. A case's facts are read as the format has them, with no form for something withheld. What was destroyed as unlawful to hold is told as before.
