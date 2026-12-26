@@ -1,6 +1,7 @@
 // The tables. What a member writes is no row here but a file of a bundle of the record's (`documents.ts`). Each table
 // holds a position, what was told, or what is worked out again from the bundles, and none of these leaves the team;
-// but for REPLAYED, which nothing could work out again. The scope's tables may be shared by every project, so each row names its project and every statement asks for it.
+// but for REPLAYED, which nothing could work out again. The scope's tables may be shared by every project, so each row
+// names its project and every statement asks for it.
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -54,14 +55,16 @@ export const NEEDS_LOOK = table(
   ],
   { bundleColumn: "bundle" },
 );
-/** A project's own small things by name: the last `n` given, and how far each consumer read. */
+/** A project's own small things by name: the last `n` given, how far each consumer read, and when
+ *  its flags were last read. */
 export const KEPT = table("kept", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, name))`,
 ]);
 
 /** When each cascade that was replayed into a project had been set off (`set_off`), by the bundle it flagged, the instant
- *  that bundle's flag has the event under (`gained`) and the event. The record replays none twice and its flags travel,
- *  so this travels with them: in a copy without it nobody could be told what stands under a flag. */
+ *  that bundle's flag has the event under (`gained`) and the event. A row outlives the flag, since a member's look at it
+ *  names what it settled. The record replays none twice and its flags travel, so this travels with them: in a copy
+ *  without it nobody could be told what stands under a flag, or who may be told of a look at one. */
 export const REPLAYED = table(
   "replayed",
   (t) => [

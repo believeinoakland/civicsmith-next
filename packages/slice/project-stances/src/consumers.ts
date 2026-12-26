@@ -1,7 +1,7 @@
 // The three consumers. Each asks what is owed afresh, project by project, from what is held: where it is to go on in a
 // feed is kept for each project (KEPT), and moved in the transaction that wrote what was found there, or after it. So
 // each may be stopped at any instant and run twice. They see everything, and what they keep reaches nobody as it is.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CascadePosition, cascadesSetOff, replayCascade } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -10,7 +10,8 @@ import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import type * as C from "../contract.ts";
 import { type StanceHeld, stanceRead, stancesHeld } from "./documents.ts";
 import { drawingNow, isUntold, keepTold, untoldOf } from "./drawings.ts";
-import { keepReplayed } from "./flag-events.ts";
+import { flagHeld, keepReplayed } from "./flag-events.ts";
+import { clearUnseen } from "./flags.ts";
 import { eyesOf } from "./gate.ts";
 import { mayStandForAnybody } from "./look-again.ts";
 import { type Asked, ask, askedOf, found } from "./needs-look.ts";
@@ -263,12 +264,31 @@ async function standsOn(state: State, ctx: CallContext, one: Asked): Promise<boo
   return mayStandForAnybody(reader, stance, told);
 }
 
+const DAY = 24 * CADENCE;
+const FLAGS_READ = "flags read";
+const flaggedIn = (state: State, project: Id<string>): readonly StanceHeld[] =>
+  stancesHeld(state, project).filter(({ bundle }) => flagHeld(state, project, bundle) !== null);
+/** The projects with a flag on a stance, each with when its flags are next read: once a day while one stands, since no
+ *  feed tells that nobody can be told any more of what is under one. A purge tells only of what a question still rests
+ *  on. */
+const flagsToRead = (state: State): readonly { readonly project: Id<string>; readonly at: Instant }[] =>
+  projectsOf(state)
+    .filter((project) => flaggedIn(state, project).length > 0)
+    .map((project) => {
+      const read = state.kept(project, FLAGS_READ);
+      return { project, at: instantAt(read === null ? 0 : Date.parse(read) + DAY, "millisecond") };
+    });
+const flagsReadNext = (state: State): Instant | null =>
+  flagsToRead(state)
+    .map(({ at }) => at)
+    .toSorted()[0] ?? null;
+
 const stancesMoved = (state: State): ConsumerSpec => ({
   name: "project-stances-moved" satisfies Name,
   // After `slice/reevaluation`'s own, whose feed it reads.
   phase: phase(9),
-  wake: (now) => (owesLooks(state) ? now : null),
-  due: () => (owesLooks(state) ? "every_firing" : null),
+  wake: (now) => (owesLooks(state) ? now : flagsReadNext(state)),
+  due: () => (owesLooks(state) ? "every_firing" : flagsReadNext(state)),
   holdsItself: false,
   async run(ctx) {
     let pages = PAGES;
@@ -300,7 +320,15 @@ const stancesMoved = (state: State): ConsumerSpec => ({
         return accept(true);
       });
     }
-    return { endedRows: isRead || batch.length > 0 };
+    const now = state.instant();
+    const toRead = flagsToRead(state).filter(({ at }) => at <= now);
+    for (const { project } of toRead)
+      state.transact(ctx, project, (tx) => {
+        for (const held of flaggedIn(state, project)) clearUnseen(state, tx, ctx, project, held);
+        keep(tx, project, FLAGS_READ, now);
+        return accept(true);
+      });
+    return { endedRows: isRead || batch.length > 0 || toRead.length > 0 };
   },
 });
 
