@@ -43,11 +43,11 @@ Written from its contract, which is the paper of [`w11-understanding-contracts.m
 
 ## Questions
 
-- *Technical, on `zj8j2j`* (`Cause`, `rests_on_weaker`): "They count whether or not the call may see them, so that this is told to all alike" can't be kept, for a question two steps down that the call may not see, together with "whether a cause stands is ... never taken from here" of `startReevaluation`: this package is given no context that sees everything. Built by the first, as above. Recommended: say in `startReevaluation` "but for how many falls there were, and for what stands on a question that the call may not see".
+- *Settled, on `zj8j2j`* (`Cause`, `rests_on_weaker`): that falls count "whether or not the call may see them" could not be kept together with "whether a cause stands is ... never taken from here" of `startReevaluation`, since this package is given no context that sees everything. Built by the first, and `startReevaluation` now says so: "and for what stands on a question that the call may not see".
 - `tools/world` could have served these tests: it rests on nothing that rests on this package, so Turborepo has no circle to refuse. The unit's task said not to use it, so the tests' world is this package's own (`test/workers/beneath.ts`), made from `startBeneathDocket` of `tools/world-docket`, which keeps to itself the handles that read questions, norms, obligations and calculations. Once that starter gives them, `beneath.ts`, `using.ts` and `callers.ts` can go.
 - **Not shown by a test:** `calculation_stale`, `underived`, `source_moved`, `annotated`, `date_moved` and `participant_corrected`. The first two would need a calculation and a connection made in the tests' world; the others come by the feed and the paths that `set_aside` and `record_flagged` show.
 - **Asked of Bob:** nothing.
 
 ## Must act
 
-- `slice/reevaluation` * -> none: every item stands as its contract had it, now with its code; `FindingMovedCode` says besides which values come with each code, and nobody uses it. The comment of `reevaluations` says how many findings it has sooner than the consumer; nobody uses that op.
+- `slice/reevaluation` * -> none: every item stands as its contract had it, now with its code; `FindingMovedCode` says besides which values come with each code, and nobody uses it. The comment of `reevaluations` says how many findings it has sooner than the consumer; nobody uses that op. The comment of `startReevaluation` says what is taken from the consumer's last look; `app/plane`, which calls it, has nothing to change.

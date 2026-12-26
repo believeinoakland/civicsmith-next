@@ -174,8 +174,8 @@ export type RegistrationRefused = "registration_refused";
  *  reaches. What no feed tells of it comes round to: it looks whole at each finding once a day, the one looked at
  *  longest ago first. From each look it keeps when it first met a cause, each fall of a strength, and when it looked,
  *  for the items and for `reevaluations`; whether a cause stands is worked out at each reading and never taken from
- *  here, but for how many falls there were. Where something under a published finding moved, it reads that finding's
- *  strength again.
+ *  here, but for how many falls there were, and for what stands on a question that the call may not see. Where
+ *  something under a published finding moved, it reads that finding's strength again.
  *
  *  It takes a bounded batch a firing, keeps its own position in each feed, writes what it found before it moves that
  *  position, and wants no wake with nothing to do. What has waited longer than a whole cadence goes first, then by what
