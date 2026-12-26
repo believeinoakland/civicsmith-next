@@ -208,7 +208,7 @@ export function actRefused(state: State, ctx: CallContext): "not_a_session" | "c
 export const isSeen = (state: State, ctx: CallContext, document: string): boolean =>
   factsOf(state, [document])[0] !== null && heldAndVisible(state.given.record, ctx, document as Id<string>).ok;
 
-type Facts = ReturnType<typeof documentFacts>[number];
+export type Facts = ReturnType<typeof documentFacts>[number];
 const FACTS_MAX = 200;
 /** What capture tells of any number of documents, with no sight applied. */
 export function factsOf(state: State, documents: readonly string[]): readonly Facts[] {
