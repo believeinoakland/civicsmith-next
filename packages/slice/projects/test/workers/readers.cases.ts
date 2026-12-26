@@ -173,15 +173,16 @@ export const Cases = casesObject({
         const asked = { aspiration: "ASP-x" as never, projects: [TIPS], before: null, limit: 10 };
         return (await C.measurements(p)(await w.as("ann"), asked))?.map((one) => one.at);
       };
+      const serves = () => C.openGapReader(p)(pier as never, TIPS);
       const first = at(w.clock.now());
-      assert.deepEqual([C.openGapReader(p)(pier, TIPS), await measured()], [true, [first]]);
+      assert.deepEqual([serves(), await measured()], [true, [first]]);
       await w.pass(MINUTE);
       const excuse = { document: await paper(w, "No invoice is owed."), reason: "It says so." };
       await w.done("ann", dischargeStage, {
         ...{ progression: "purchase", entity: pier, stage: "invoice", ...excuse },
       });
       await w.settle();
-      assert.deepEqual([C.openGapReader(p)(pier, TIPS), await measured()], [false, [at(w.clock.now()), first]]);
+      assert.deepEqual([serves(), await measured()], [false, [at(w.clock.now()), first]]);
     },
 
   // canon:m3nb22 — A count is a disclosure

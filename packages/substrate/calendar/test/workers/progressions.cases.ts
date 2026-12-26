@@ -808,7 +808,7 @@ export const Cases = casesObject({
       assert.deepEqual(await step(() => w.clock.advance(10 * DAY)), [true, []]);
       // Read from the start, a page at a time, the same is told, at positions that only increase.
       const paged: ReturnType<typeof stagesChangedAfter>["changes"][number][] = [];
-      for (let from: typeof after = null; ; ) {
+      for (let from: Parameters<typeof stagesChangedAfter>[1] = null; ; ) {
         const { changes, next } = stagesChangedAfter(w.calendar, from, 2);
         if (changes.length === 0) break;
         paged.push(...changes);
