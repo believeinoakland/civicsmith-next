@@ -5,7 +5,18 @@ By [`court-orders.md`](court-orders.md) (items 727, 731, 734) and by "A home lef
 ## Met
 
 - `court-orders.md`, "What goes", its points on `slice/public-docket`, `slice/case-document` and `slice/case-facts`: every item it names. With them went what served orders alone though the page doesn't name it: `OrderPartAsked`, `EditionReached`, `EditionsReached` and `reached` of `EditionsAsked`; `withholdArchives`; `EditionDeleted`; the words of the entries, their table and their digest; `isLost`, which let an order name what a copy lacks.
-- `bob-25-dec-late.md`, "A home left visible (756)": its points on `slice/case-facts`, `slice/case-document` and `slice/case-judging`.
+- `court-orders.md`, the same list, its point on `slice/publication`. `src/reach.ts` keeps, as `src/stated.ts`, what a destroyed document needs. With it went `src/words.ts` and its table (no word is looked for any more), `src/paths.ts`, `in_part` and `withheld` of what is shown, the consumer `late-archives`, and that a text here could be destroyed at all.
+- `bob-25-dec-late.md`, "A home left visible (756)": its points on `slice/case-facts`, `slice/case-document`, `slice/case-judging` and `slice/publication`.
+
+What must stay was walked at the end, and stands:
+
+- `placesCarrying`, and `publishedPlaces`, which `intake/withholding` asks: `src/files.ts` of `slice/publication`.
+- `sameDocuments`, `keepBytes`, `barsOver`, `unlawfulOver`, `letInAgain`: `src/documents.ts` of `slice/public-docket`; `keepBytes` is called in `publishEdition` (`src/publish.ts` of `slice/publication`).
+- `dropCarried`: `src/dropping.ts` of `slice/publication`.
+- The numbers in a copy put back: `NumbersStand`, `settleNumbers`, `startNumbers`, `putBackAt` in `src/numbers.ts` of `slice/public-docket`; `settleFinding`, `findingEdition` in `src/findings.ts` of `slice/publication`; `later_lost` as built.
+- `withdrawal`, `response_withdrawn`, `document_deletion`, `copy_deletion`: `src/entry-format.ts`, `src/judge.ts` and `src/placing.ts` of `slice/public-docket`. What a document's deletion takes, destroys and tells: `src/taken.ts`, `src/deletion.ts` and `removedFrom` of `slice/publication`.
+- `court_order` of `ExpungeGround`, and `ordered_still_published`: no package that has either was changed.
+- Covering, that nobody looked (`home_details_unchecked`), and that something found is no person's (`not_personal`): `slice/case-facts` and `slice/case-judging`.
 
 ## Owed by others
 
@@ -18,7 +29,7 @@ By [`court-orders.md`](court-orders.md) (items 727, 731, 734) and by "A home lef
 
 ## Must act
 
-- `slice/case-facts` `LeftVisible`, `Material` -> `ui/published`, `edge/words`, `tool/case-checker`: the field `leftVisible` is gone from both kinds of document: `src/evidence.ts` and `test/published.test.ts:202` of the first; `screen.published.left-visible` of the second; of the third `src/specification.ts:156`, `158`, `161`, `345` and `360`, and `test/support.ts:370`, `469`.
+- `slice/case-facts` `LeftVisible`, `Material` -> `ui/published`, `edge/words`, `tool/case-checker`, `slice/public-read`: the field `leftVisible` is gone from both kinds of document: `src/evidence.ts` and `test/published.test.ts:202` of the first; `screen.published.left-visible` of the second; of the third `src/specification.ts:156`, `158`, `161`, `345` and `360`, and `test/support.ts:370`, `469`; of the fourth `test/workers/support.ts:220`.
 - `slice/case-facts` `OrderRef` -> none: `slice/public-docket` alone took it from there.
 - `slice/case-facts` * -> none: `CitedEdition` and `HomeDetail` say less or more plainly what they say, and change no use.
 - `slice/case-document` `PreviousEdition` -> `slice/import`, `tool/case-checker`, `edge/words`: it has one form, with its title, claims, roles and strengths as words: no `deletedBy`, no `withheldBy`. The second: `src/specification.ts:99`, the comment and citation at `contract.ts:661`, `test/check.test.ts:575` to `590`, `test/specification.test.ts:186` and `test/seals.test.ts:126` to `138`; the third: `src/words/codes/slice-case-document.ts:11`.
@@ -37,3 +48,18 @@ By [`court-orders.md`](court-orders.md) (items 727, 731, 734) and by "A home lef
 - `slice/public-docket` `RefusalDetail` -> `edge/words`: the entry that deleted a document as unlawful to hold is named by `by`, and `order`, `part` and `at` are gone.
 - `slice/public-docket` `OtherForm`, `EntryForeseen`, `foreseeEntry` -> none: `slice/docket-signing` is written against this form, and today's `slice/docket` goes.
 - `slice/public-docket` * -> none: what else changed is used by `slice/publication`, brought into step here, or is a comment.
+- `slice/publication` `ShownDocument`, `PublishedEdition` -> `slice/public-read`, `slice/case-drafts`, `slice/review-copies`, `app/plane`, `ui/published`, `edge/words`: `document` is always the text, its facts and the signature, with no `shown`, and a link is always a `PublishedLink`. `slice/case-drafts`: `src/carrying.ts:28` to `35`; `slice/review-copies`: `isBeforeShown`, `src/cover.ts:79` to `85`; `app/plane`: `src/above.ts:106`; `edge/words`: `At<Publication.ShownDocument, "shown">` with `whole`, `in_part`, `withheld`, `deleted` of `src/words/codes/slice-publication.ts`.
+- `slice/publication` `WithheldLink`, `LinkToDeleted` -> `slice/public-read`, `ui/published`: gone, with the forms of a link they gave rise to (`src/pulled.ts:353`).
+- `slice/publication` `editionsNaming`, `Naming` -> `slice/network`, `slice/public-read`: no `withheld`: every naming given is one anybody can read. `names` in `src/open.ts:55` of the first; `src/seals.ts:99` of the second.
+- `slice/publication` `whereIs`, `FilePlace` -> `slice/public-read`, `ui/published`, `edge/words`: it refuses `file_unknown` alone, and what is `deletedBy` in an edition is a document of it, never the edition. `src/pages.ts:191`, `561` and `568` of the first.
+- `slice/publication` `readPublishedFile`, `publishedFileSize`, `FileWithheld`, `FileDeleted` -> `slice/public-read`, `app/plane`, `edge/words`: no `file_withheld`, and the detail of `file_deleted` is `by`, not `order`. `src/files.ts:132` to `158` of the first; `file_withheld: 451` in `src/door.ts:104` of the second, unless another package's refusal of that code comes through that door.
+- `slice/publication` `caseFileOf`, `signaturesOf`, `editionAsSigned` -> `slice/public-read`, `slice/question-keeping`: no `edition_deleted`, and no detail. The second: `src/consumer.ts:85` to `110`, with `became` of `HeldFlagEvent`.
+- `slice/publication` `PublishedCase` -> `slice/public-read`, `ui/published`, `ui/entry`: a title is always given. `ui/entry`, which court-orders.md doesn't name: `listedAs` and `standingOf` in `src/front.ts:143` and `148` with `screen.front.case-deleted`, and `test/entry.test.ts:102`.
+- `slice/publication` `removedFrom`, `RemovedFrom`, `RemovingStamp` -> `slice/public-read`, `slice/case-drafts`: a stamp there is always `document_deleted`. The first: `src/pulled.ts:507` to `511`; the second: `test/workers/states.cases.ts:253`.
+- `slice/publication` `FindingPublished` -> `slice/public-read`: a claim is always given. `slice/question-reading` reads it as it is.
+- `slice/publication` `EditionRefusal` -> `edge/words`: no `edition_deleted`, `material_under_order` or `words_under_order`; the sentence on `edition_stale` speaks of an order.
+- `slice/publication` `Move`, `movesAfter` -> `slice/question-keeping`, `slice/network`: no `deleted`, no `ordered`: `src/consumer.ts:93` to `95` of the first; the comment of `openingsAfter` of the second.
+- `slice/publication` `NextEdition`, `linkPublished`, `publishedRemovedUnderHold` -> none: nobody above reads what went of them; the papers of the docket and of signing name none of it.
+- `slice/publication` * -> none: the other items' comments no longer speak of an order or of an edition deleted, and promise the same.
+
+`tools/world-published` has no `sealing` any more. Its users: `test/workers/editions.ts` of `slice/case-drafts` (`:16`, `:55` to `:63`), of `slice/review-copies` (`:16`, `:55` to `:63`) and of `slice/network` (`:14`, `:45`); `test/workers/reads.cases.ts:140` to `157` of `slice/question-keeping`. `slice/import`'s tests place their own.
