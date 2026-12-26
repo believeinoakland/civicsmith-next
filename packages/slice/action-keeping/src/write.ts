@@ -261,7 +261,8 @@ function entry(found: Found, { entry: given }: Write<"entry">): Outcome<Written,
   if (same !== undefined && document !== null)
     return refuse("entry_held", { items: ids(same.entry, document), facts: [stateFact(found)] });
   if (given.answers !== null) {
-    const answered = entryIn(found, given.answers, ["sent"]);
+    // What the team sends answers a reply; a reply or a silence answers what the team sent.
+    const answered = entryIn(found, given.answers, [given.is === "sent" ? "received" : "sent"]);
     if (!answered.ok) return answered;
   }
   if (given.is === "no_response") {
@@ -304,10 +305,11 @@ function ofEntry(
     const stale = moved(found, write.seen);
     if (stale !== null) return stale;
   }
-  const kinds: readonly C.EntryIs[] =
-    write.write === "take_back"
-      ? ["sent", "received", "no_response"]
-      : [write.write === "receipt" ? "sent" : "received"];
+  // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+  const ofAny = write.write === "take_back" || write.write === "arisen";
+  const kinds: readonly C.EntryIs[] = ofAny
+    ? ["sent", "received", "no_response"]
+    : [write.write === "receipt" ? "sent" : "received"];
   const one = entryIn(found, write.entry, kinds);
   if (!one.ok) return one;
   const act = found.act();
