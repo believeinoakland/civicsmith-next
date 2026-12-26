@@ -68,7 +68,8 @@ export const WORDS = table(
   ],
   { bundleColumn: "document" },
 );
-/** What was done on a filing, counted from 1 without a gap: `did` as `FilingAct` has it; the entry it was placed under
+/** What was done on a filing, counted from 1 without a gap: `did` as `FilingAct` has it; by whom, an empty text for an
+ *  entry of which a copy put back lacks who signed it; the entry it was placed under
  *  and, of a withdrawal listed, the day that gives; why it was declined; the kind of the mark of pressure put on or
  *  taken off, `null` where none stood; what was expunged, `filing` or `pressure`; and the edition that the filing
  *  contested no longer from then on, or contested. */

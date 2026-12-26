@@ -16,6 +16,7 @@ import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type DocketEntry,
   docketEntryAt,
+  documentBroughtBy,
   type EntryRef,
   type PublishedEntry,
   type PublishedPosition,
@@ -31,7 +32,7 @@ import {
 } from "@civicsmith/slice-publication";
 import { CONFLICTS_READ, conflictsToKeep } from "./conflicts.ts";
 import { forget, keep, runIn, type State } from "./state.ts";
-import { BROUGHT, TOLD_HELD, TOLD_PUBLISHED } from "./tables.ts";
+import { TOLD_HELD, TOLD_PUBLISHED } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // ---- where it stands ----
@@ -142,8 +143,8 @@ export function copyOf({ says }: PublishedEntry): readonly Sha256Hex[] {
 export function takenFrom(state: State, { case: of, edition, body }: DocketEntry): Sought {
   if (body.kind === "copy_deletion") {
     const files = copyOf(must(docketEntryAt(state.given.publicDocket, of, body.entry), "an entry"));
-    const [row] = state.rows(sql`SELECT document FROM ${BROUGHT} WHERE case_id = ${of} AND entry = ${body.entry}`);
-    return { documents: row === undefined ? [] : [String(row.document) as Id<string>], files };
+    const document = documentBroughtBy(state.given.publicDocket, { case: of, entry: body.entry });
+    return { documents: document === null ? [] : [document], files };
   }
   if (body.kind !== "document_deletion") return { documents: [], files: [] };
   const { material } = body;
