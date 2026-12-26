@@ -113,6 +113,7 @@ import {
   contestedReader as contestedReaderImpl,
 } from "./src/disclosing.ts";
 import { contradictionsExpungedUnderHold as contradictionsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { conflictsGone as conflictsGoneImpl } from "./src/gone.ts";
 import {
   contradictionsChangedAfter as contradictionsChangedAfterImpl,
   restingReader as restingReaderImpl,
@@ -1396,7 +1397,7 @@ export type ContradictionPosition = Branded<number, "ContradictionPosition">;
 /** Something that changed between two sides: the candidate; both sides, and whether each is held still; the documents an
  *  amount was read from (`readFrom`), by which whoever cites a passage rests on it, several where its table was declared
  *  from several, and none for any other side; its weight and where it stands now, as the whole record has it; the side
- *  found wrong, or `null`; and when. */
+ *  found wrong, or `null`; when the candidate was raised; and when this changed. */
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type ContradictionChanged = {
@@ -1409,6 +1410,7 @@ export type ContradictionChanged = {
   readonly weight: Weight;
   readonly state: CandidateState;
   readonly stale: SideName | null;
+  readonly raised: Instant;
   readonly at: Instant;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the changes since, in
@@ -1427,6 +1429,35 @@ export const contradictionsChangedAfter: (
   limit: number,
 ) => { readonly changes: readonly ContradictionChanged[]; readonly next: ContradictionPosition | null } =
   contradictionsChangedAfterImpl;
+
+/** What a side is known by to whoever cites it: itself, a conclusion by its project, question and version; or what it is
+ *  in: the document of a passage; a document that an amount was read from; or the norm of a rule, or the document that
+ *  states it. */
+export type SideNamed =
+  | Exclude<Side, { readonly conclusion: unknown }>
+  | { readonly conclusion: Omit<Extract<Side, { readonly conclusion: unknown }>["conclusion"], "digest"> }
+  | { readonly in: Id<string>; readonly what: "passage" | "amount" | "rule" };
+/** A conflict that is answered to nobody any more: the names given that each of its sides is known by; every change that
+ *  was put in the feed of it, in order; whether a case had to disclose it from the last of these until it went, `null`
+ *  where that can't be told; when it was raised; and when this package knew it gone, `null` where it doesn't yet. */
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export type ConflictGone = {
+  readonly a: readonly SideNamed[];
+  readonly b: readonly SideNamed[];
+  readonly changes: readonly { readonly position: ContradictionPosition; readonly at: Instant }[];
+  readonly wasOwed: boolean | null;
+  readonly raised: Instant;
+  readonly went: Instant | null;
+};
+/** Takes the handle and names that a case has, and returns each conflict of which a side is known by one of them and that
+ *  went since what a side is of was purged or expunged. No other is told of, nor which it was, nor anything of a side
+ *  that isn't among the names; its removal leaves digests of these alone. One that no case ever had to disclose is left
+ *  out, as is one that `contradictionsChangedAfter` never tells. In a copy put back it says nothing of what went before.
+ *  Internal: that something was purged is told to nobody. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export const conflictsGone: (contradictions: Contradictions, named: readonly SideNamed[]) => readonly ConflictGone[] =
+  conflictsGoneImpl;
 
 /** Takes the handle, and returns the reader `intake/review` asks whether a document is contested
  *  (`registerContested`): whether a passage of it, or an amount read from one, is a side of a conflict that a member

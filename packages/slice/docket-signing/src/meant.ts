@@ -2,7 +2,7 @@
 // since can be read for nobody, so a disclosure is held against all that the edition pins and all that is known of each
 // conflict; and where it may be of more than one, nothing is taken to be disclosed for it.
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import type { Side } from "@civicsmith/slice-contradiction";
+import type { Side, SideNamed } from "@civicsmith/slice-contradiction";
 import type { PublishedEdition } from "@civicsmith/slice-publication";
 
 type Edition = PublishedEdition["document"]["document"];
@@ -45,6 +45,38 @@ export const placesOf = (side: Side, documents: readonly string[]): readonly str
   if (!("rule" in side)) return [];
   const its = documents.map((one) => within("rule_document", one));
   return [within("rule", side.rule.norm), ...(its.length === 0 ? [RULE_ANYWHERE] : its)];
+};
+
+/** Everything a side may be known by that a finding of an edition holds or that the edition cites. */
+export const namesIn = ({ chain, materials, project }: Edition): readonly SideNamed[] => {
+  const within = (of: string, whats: readonly ("passage" | "amount" | "rule")[]) =>
+    whats.map((what) => ({ in: of as Id<string>, what }));
+  const names = [
+    ...materials.flatMap((one) => within(one.document, ["passage", "amount", "rule"])),
+    ...chain.flatMap(({ inquiry: question, version, legs }): readonly object[] => [
+      { claim: { question, version } },
+      { conclusion: { question, project, version } },
+      ...legs.flatMap(({ target }): readonly object[] => {
+        if (target.kind === "content") {
+          const { document, address } = target;
+          return [{ passage: { document, address } }, ...within(document, ["passage", "amount"])];
+        }
+        if (target.kind !== "standard") return [];
+        const { norm, portion } = target;
+        return portion === null ? within(norm, ["rule"]) : [{ rule: { norm, portion } }];
+      }),
+    ]),
+  ];
+  return names as unknown as readonly SideNamed[];
+};
+/** A side as it is known by some of these names, which are all that is told of it. */
+export const knownBy = (names: readonly SideNamed[]): Known => {
+  const itself = names.find((one) => !("in" in one));
+  const its = names.flatMap((one) => {
+    if (!("in" in one)) return [];
+    return one.what === "rule" ? [within("rule", one.in), within("rule_document", one.in)] : [within(one.what, one.in)];
+  });
+  return { key: itself === undefined ? "" : digestOf(itself), in: its, words: null };
 };
 
 /** What a side may be known by: its name, or what it is in where that isn't told. */
