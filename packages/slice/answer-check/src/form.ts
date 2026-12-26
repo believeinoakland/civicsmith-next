@@ -87,45 +87,9 @@ export function blanked(
   return pieces.join("");
 }
 
-const WORD = /[\p{L}\p{N}]/u;
-const DIGIT = /\p{Nd}/u;
-
-/** Whether a stretch begins and ends where words and figures do: it cuts no word, takes no part of a figure for the
- *  whole ("12" of "12,500", or of "-12"), and so says what the text says there. */
-function whole(text: string, from: number, to: number): boolean {
-  const first = text[from] ?? "";
-  const last = text[to - 1] ?? "";
-  const before = text[from - 1] ?? "";
-  const after = text[to] ?? "";
-  if (WORD.test(first) && WORD.test(before)) return false;
-  if (WORD.test(last) && WORD.test(after)) return false;
-  if (DIGIT.test(first)) {
-    if (/[.,]/.test(before) && DIGIT.test(text[from - 2] ?? "")) return false;
-    if (before === "-" && !WORD.test(text[from - 2] ?? "")) return false;
-    if (/\p{Sc}/u.test(before)) return false;
-  }
-  if (DIGIT.test(last)) {
-    if (/[.,]/.test(after) && DIGIT.test(text[to + 1] ?? "")) return false;
-    if (after === "%") return false;
-  }
-  return true;
-}
-
-/** Takes a text in the one form and a text it is looked for in, and returns the first place where it stands whole, as
- *  that text has it, or `null`. */
-export function standsIn(sought: string, held: Formed): string | null {
-  const at = placeIn(sought, held);
-  return at === null ? null : asWritten(held, at, at + sought.length);
-}
-
-/** Where in its form a text is first found whole, from a place on, or `null`. */
-export function placeIn(sought: string, held: Formed, after = 0): number | null {
-  if (!WORD.test(sought)) return null;
-  for (let at = held.text.indexOf(sought, after); at !== -1; at = held.text.indexOf(sought, at + 1)) {
-    if (whole(held.text, at, at + sought.length)) return at;
-  }
-  return null;
-}
+/** A text with one stretch of it, as long as before, written over. */
+export const blank = (text: string, from: number, to: number, by = QUOTED): string =>
+  text.slice(0, from) + by.repeat(to - from) + text.slice(to);
 
 /** Letters that a reader takes for another and that no form of Unicode makes the same. */
 const ALIKE: ReadonlyMap<string, string> = new Map(

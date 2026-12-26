@@ -142,6 +142,9 @@ export const EVENT = id("EVT-2026-0001");
 /** An event seen by those whose sight holds `TIPS`. */
 export const TIPS_EVENT = id("EVT-2026-0002");
 
+/** The ids of the registry of entities, whose entries the record answers to every call. */
+const ENT = value(declareIdKind("ENT", "sequential", null, false));
+
 /** The project Ann and Cy have joined and Bo has not. */
 export const TIPS = id("PRJ-2026-0001");
 /** A project Cy alone has joined. */
@@ -151,7 +154,7 @@ const INTAKE: PackageDeclaration<"corpus"> = {
   name: pkg("slice-intake"),
   scope: "corpus",
   tables: [],
-  idKinds: [DOC, EVT],
+  idKinds: [DOC, EVT, ENT],
   dependsOn: [PROVENANCE_PACKAGE.name, LOOKS_PACKAGE.name],
 };
 
@@ -298,6 +301,7 @@ export async function world(
         (event === TIPS_EVENT && (ctx.sight.projects === "all" || ctx.sight.projects.includes(TIPS))),
     ),
   );
+  value(registerRowKind(intake, ENT, () => true));
   if (options.purgedBefore !== undefined) {
     value(await purge(store, value(parseStoreName("oakland-team")), { form: "whole" }));
     clock.advance(options.purgedBefore);

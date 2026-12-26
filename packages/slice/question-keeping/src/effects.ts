@@ -12,6 +12,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type BundleView,
   cascade,
+  citedOutside,
   dependentsOf,
   type GivenFile,
   INLINE_MAX,
@@ -166,6 +167,20 @@ export function restingOn(state: State, question: C.QuestionId, ctx: CallContext
   for (const { from, edge } of must(dependentsOf(state.given.record, ctx, question), "what rests on a question"))
     live.set(from, live.get(from) === true || edge.status !== "severed");
   return live;
+}
+/** Every bundle the caller may see that cites a question by an edge that still supports, each once: what the record's gate
+ *  refuses a retirement for. A hold of this scope reads no project's edges by `dependentsOf`, so those of the projects the
+ *  caller sees are asked for by `citedOutside`, which applies no sight; what is held team-wide is then judged by it. */
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function citersOf(state: State, question: C.QuestionId, ctx: CallContext): readonly Id<string>[] {
+  const { everyProject, record, whole } = state.given;
+  const projects = ctx.sight.projects === "all" ? everyProject() : ctx.sight.projects;
+  const teamWide = restingOn(state, question, whole());
+  const seen = restingOn(state, question, ctx);
+  return citedOutside(record, [question], { bundles: [question], restrictedTo: [], projects }).filter(
+    (from) => !teamWide.has(from) || seen.has(from),
+  );
 }
 /** Sets the record's flag on each question that rests on this one, by an edge severed since too, and tells of each. A
  *  retirement is an event of the record's own already, by which it flagged whatever still cites the question unseen by
