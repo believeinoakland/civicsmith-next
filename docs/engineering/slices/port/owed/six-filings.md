@@ -61,6 +61,7 @@
 - `slice/filings`: a sentence is not checked for a reader (`faults` is `null`) also where they may see what it cites and not all that lies under that, since what they can't see may bear it out. In a member's own words, whose answer has no such form, the faults are those found in what they see.
 - `slice/filings`: an occurrence of a duty is read as it stands when the text is, and not as when the case was checked. *Tradeoff:* a day that the duty's owner moved since is the one a sentence is held to.
 - `slice/filings`: that a duty is overdue, or was met late, is told by its days alone, as a published case tells it; the state is a code, and no word of it is held against a sentence.
+- `slice/filings`: what `slice/action`, `slice/action-dates` and `slice/determinations` say of an action is asked once in a moment (`State.once`), since each part of a page asks it and it is slow to answer. *Tradeoff:* code here that reads after another package wrote in the same moment has to say so (`State.moved`).
 - `slice/filings`: a determination that doesn't stand bears out nothing, and a sentence that says that its act complied, or did not, is contradicted by it, since the record then holds neither.
 - `slice/filings`: of own words `supported` asks for a cite: an opinion or a question that cites nothing has no fault and reads `not_supported`.
 - `slice/filings`: a published finding that a sentence cites is seen by everybody, whoever may see the question behind it.
