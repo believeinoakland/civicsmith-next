@@ -18,6 +18,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
@@ -37,8 +38,10 @@ import {
 } from "@civicsmith/kernel-ops";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   promote,
@@ -46,6 +49,7 @@ import {
   type RecordHold,
   readBundle,
   registerTeamReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -234,6 +238,8 @@ export type Following = {
   document(): DocumentId;
   /** Deletes a document and expunges its history, as the act that expunges a document does. */
   expunge(document: DocumentId, ground: ExpungeGround): Promise<void>;
+  /** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+  givesWay(document: DocumentId, follows: DocumentId): Promise<void>;
   /** The documents a litigation hold stands over. */
   readonly holds: Set<string>;
   /** Fires the scheduler once. */
@@ -322,6 +328,9 @@ export async function world(
     value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
     const captures = value(bindPackage(store, CAPTURES));
     const held = value(bindRecordPackage(record, scopes.corpus, CAPTURES, [KEPT_TYPE]));
+    const operation = value(declareMechanicalOperation(held, "replace_file", ["last_updated"]));
+    let files = 0;
+    const file = () => ({ held: "large", path: "file", sha256: sha256(`file ${++files}`), bytes: 900 }) as const;
     const scheduler = value(
       createScheduler(
         value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
@@ -344,7 +353,8 @@ export async function world(
               promote(held, tx, ctx, {
                 target: { create: "capture" as ObjectTypeName, year: 2026, slug: null },
                 writer: { writer: "authored" },
-                files: [{ held: "inline", path: "bundle.md", text: documentText, sha256: null }],
+                files: [{ held: "inline", path: "bundle.md", text: documentText, sha256: null }, file()],
+                capture: "file",
                 resolves: [],
               }),
             ),
@@ -352,6 +362,17 @@ export async function world(
           if (landed.landed !== "promoted") throw new Error("a creation diverged");
           documents.add(landed.bundle);
           return landed.bundle;
+        },
+        async givesWay(document, follows) {
+          await askHold(captures, { form: "bundle", bundle: document }, (hold) =>
+            value(
+              transact(captures, by, (tx) => {
+                const asked = { bundle: document, follows, file: file(), operation, hold };
+                value(replaceOriginal(held, tx, ctx, asked));
+                return cascade(held, tx, ctx, { cause: "source_status", source: document });
+              }),
+            ),
+          );
         },
         async expunge(document, ground) {
           const base = value(readBundle(held, ctx, document)).version;

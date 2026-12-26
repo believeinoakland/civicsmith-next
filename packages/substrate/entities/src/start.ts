@@ -208,5 +208,8 @@ export const registerEntitiesExpunged = (
   entities: Entities,
   scheduler: SchedulerHold,
   record: RecordHold,
-): ReturnType<typeof registerConsumer> =>
-  registerConsumer(scheduler, entitiesExpunged(EntitiesState.of(entities), record));
+): ReturnType<typeof registerConsumer> => {
+  const state = EntitiesState.of(entities);
+  state.record = record;
+  return registerConsumer(scheduler, entitiesExpunged(state, record));
+};

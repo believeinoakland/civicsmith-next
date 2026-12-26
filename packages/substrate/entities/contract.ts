@@ -30,6 +30,7 @@ import type { NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
 import type {
   ConsumerName,
@@ -76,6 +77,7 @@ import {
   withdrawIdentifier as withdrawIdentifierImpl,
   withdrawRelation as withdrawRelationImpl,
 } from "./src/declare.ts";
+import { entitiesExpungedUnderHold as entitiesExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   entitiesListed as entitiesListedImpl,
   entitiesNamed as entitiesNamedImpl,
@@ -300,15 +302,41 @@ export const registerEntityRows: (
  *  (`resolutionsChangedAfter`) of each entity that the document named or gave an identifier of, and removes what was read
  *  out of it: its references with their resolutions, marks and reports, and each identifier read from it, value and all,
  *  while one that something else states stands. The entity stays, and each relation that cited the document reads as one
- *  that cites none. From when the consumer finds that the record holds the document no more, no read answers such an
- *  identifier, though a hold may keep it here a while. Called once, at startup, before the scheduler starts. */
+ *  that cites none. The same goes, of a document that stays while its file gives way to a copy (`replaceOriginal` of
+ *  `kernel/record`), for what was read up to then; what is read in the copy is held anew, and stands. From the moment
+ *  the document is deleted, or its file gives way, no read here answers or counts any of it, an identifier's value
+ *  neither, whoever asks, though a hold may keep it here a while. Until this is called, nothing is known to have gone.
+ *  Called once, at startup, before the scheduler starts. */
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:tnxf4b — The removal of cited material is never silent
 export const registerEntitiesExpunged: (
   entities: Entities,
   scheduler: SchedulerHold,
   record: RecordHold,
 ) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerEntitiesExpungedImpl;
+
+/** A position in the feed of what entities expunged under a litigation hold, of a type of its own, so that one of
+ *  another package's feed is never taken for it. Positions only increase, and are no count. */
+export type EntitiesUnderHoldPosition = Branded<number, "EntitiesUnderHoldPosition">;
+
+/** What was read here out of one file that gave way, expunged while a hold stood, or could not be asked (`DespiteHold`
+ *  of `kernel/passages`). `over` is the document, which stays. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type EntitiesExpungedDespiteHold = DespiteHold<EntitiesUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
+ *  went on under a hold, in order, for the package that keeps the holds, which alone can tell the hold's placer and the
+ *  administrators. What went with a document expunged whole goes by the hold on it, and is told of with it. `next` is
+ *  the position to read after, the one given where none is returned. In a copy put back each made before reads
+ *  `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const entitiesExpungedUnderHold: (
+  entities: Entities,
+  after: EntitiesUnderHoldPosition | null,
+  limit: number,
+) => { readonly expunged: readonly EntitiesExpungedDespiteHold[]; readonly next: EntitiesUnderHoldPosition | null } =
+  entitiesExpungedUnderHoldImpl;
 
 // ---- the registry ----
 
@@ -926,8 +954,8 @@ export const referencesIn: (
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions
- *  were added, raised or withdrawn after it, or that a document expunged since named or gave an identifier of, each
- *  once, oldest change first, with the position to read after. Read by a package that derives from resolutions on its
+ *  were added, raised or withdrawn after it, or that a document expunged since, or a file that gave way since, named
+ *  or gave an identifier of, each once, oldest change first, with the position to read after. Read by a package that derives from resolutions on its
  *  own schedule, never inside the resolving act. */
 export const resolutionsChangedAfter: (
   entities: Entities,

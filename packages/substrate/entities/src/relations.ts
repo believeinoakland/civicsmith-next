@@ -30,16 +30,16 @@ import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, 
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed } from "./registry.ts";
 import { citedIfSeen, memberReason, passageOrNone } from "./shapes.ts";
-import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
+import { type EntitiesState, heldBound, runIn, type Standing, text, uncheckedOf } from "./state.ts";
 import { RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** One relation row as the contract's `DeclaredRelation`, its citation left out where the call may not see its
- *  document. */
+ *  document or the passage no longer stands. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function relationOf(row: Row, sees: (document: DocumentId) => boolean): DeclaredRelation {
-  const cites = citedIfSeen(row.cites, sees);
+export function relationOf(row: Row, sees: (document: DocumentId) => boolean, stands: Standing): DeclaredRelation {
+  const cites = citedIfSeen(row.cites, (document) => stands(document, text(row.made_at) as Instant) && sees(document));
   return {
     id: text(row.id) as RelationId,
     from: text(row.from_entity) as EntityId,
@@ -79,7 +79,8 @@ export async function declareRelationRun(
   if (cites !== null && !state.sees(ctx, cites.document as DocumentId)) return refuse("document_unknown");
   const judged = await judgeCited(state, ctx, [cites]);
   if (!judged.ok) return judged;
-  const unchecked = heldBound(judged.value[0]);
+  if (!judged.value.isOfNow()) return declareRelationRun(state, ctx, given);
+  const unchecked = heldBound(judged.value.bounds[0]);
   type Code = EntityUnknown | RelationKindUnknown | RelationSelf | TextMalformed;
   return transact(
     state.store,
@@ -101,7 +102,7 @@ export async function declareRelationRun(
       const cited = cites === null ? null : canonicalJson(cites as unknown as JsonValue);
       runIn(
         tx,
-        sql`INSERT INTO ${RELATION} (id, from_entity, to_entity, kind, justification, cites, unchecked, author, made_at) VALUES (${id}, ${from}, ${to}, ${args.value.kind}, ${justification}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${RELATION} (id, from_entity, to_entity, kind, justification, cites, unchecked, author, made_at) VALUES (${id}, ${from}, ${to}, ${args.value.kind}, ${justification}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.readAt(cites?.document ?? null)})`,
       );
       if (cites !== null) holdNamed(tx, [from, to]);
       return accept({ relation: id });
@@ -139,11 +140,12 @@ export function standingRelations(
   ctx: CallContext,
   entity: EntityId,
 ): readonly DeclaredRelation[] {
+  const stands = state.standing();
   return state
     .rows(
       sql`SELECT * FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND withdrawn_at IS NULL ORDER BY id`,
     )
-    .map((row) => relationOf(row, (document) => state.sees(ctx, document)));
+    .map((row) => relationOf(row, (document) => state.sees(ctx, document), stands));
 }
 
 /** The entities a statement about the entity reaches: those its standing declared relations join to it, one step,

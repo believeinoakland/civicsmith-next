@@ -3,7 +3,7 @@
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { allocateId, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type {
   AliasAbsent,
   AliasHeld,
@@ -21,8 +21,8 @@ import type {
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { ALIASES_MAX, citedIfSeen, fold, memberReason, memberText, NAME_MAX, plainForm } from "./shapes.ts";
-import { type EntitiesState, runIn, text, uncheckedOf } from "./state.ts";
-import { ALIAS, ENTITY, GONE, IDENTIFIER, NAMED } from "./tables.ts";
+import { type EntitiesState, runIn, text, textOrNull, uncheckedOf } from "./state.ts";
+import { ALIAS, ENTITY, IDENTIFIER, NAMED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -71,9 +71,15 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
     aliases.set(text(row.entity), held);
   }
   const identifiers = new Map<string, SchemeIdentifier[]>();
-  for (const row of state.rows(
-    sql`SELECT entity, space, normal, valid, basis, unchecked, min(seq) AS first_seq FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) AND entity IN (SELECT value FROM json_each(${list})) GROUP BY entity, space, normal, form ORDER BY first_seq`,
-  )) {
+  const given = state.rows(
+    sql`SELECT * FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
+  );
+  const once = new Set<string>();
+  for (const row of stated(state, given)) {
+    // Each is answered by the first that states it.
+    const key = canonicalJson([row.entity, row.space, row.normal, row.form].map(text));
+    if (once.has(key)) continue;
+    once.add(key);
     const held = identifiers.get(text(row.entity)) ?? [];
     held.push(identifierOf(row, (document) => state.sees(ctx, document)));
     identifiers.set(text(row.entity), held);
@@ -96,6 +102,12 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
     const entity = byId.get(id);
     return entity === undefined ? [] : [entity];
   });
+}
+
+/** Of rows of identifiers, those whose value a member's word or what is read of a document now states (`standing` of
+ *  `EntitiesState`): what another stated may be kept here a while by a hold, and is answered to nobody. */
+export function stated(state: EntitiesState, rows: readonly Row[], stands = state.standing()): readonly Row[] {
+  return rows.filter((row) => stands(textOrNull(row.document), text(row.made_at) as Instant));
 }
 
 /** One identifier row as the contract's `SchemeIdentifier`, its basis left out where the call may not see its
