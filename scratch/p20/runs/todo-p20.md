@@ -70,7 +70,7 @@
 - 847 (bn-1) MERGED. 848 (registers' family) auto-merges, 29 notices; after it Arch folds 0vxfpt away and 1a76ee; OWED.md: the CourtListener row, row 250.
 
 ## Refresh, 26 December 2026, 06:25 UTC (Port #20 to Port #21)
-Bob typed to Port #20: "You're at 50% context. I want to spawn your refresh while you continue your work here. Can we do that. If so, generate a prompt." (06:20 UTC). Port #21 (depth 15) is started by him. From now on Port #20 starts nothing new and finishes ONLY what runs on its machine. Port #21 leaves these branches alone (no worktree, push or pull request) until each has merged or has its line "FINISHED <branch> <commit>" at the end of this file on claude/p20-scratch:
+Bob typed to Port #20: "I want to spawn your refresh while you continue your work here. Can we do that. If so, generate a prompt." (06:20 UTC). Port #21 (depth 15) is started by him. From now on Port #20 starts nothing new and finishes ONLY what runs on its machine. Port #21 leaves these branches alone (no worktree, push or pull request) until each has merged or has its line "FINISHED <branch> <commit>" at the end of this file on claude/p20-scratch:
 - claude/w9-registers-family (848): merges.
 - claude/w10-docket-family (wave10-6): merges, with the two WAITS folds, which Port #20 asks of the discussion session.
 - claude/bn-2 (small-p20-7, second unit: n10tfk990, nsq30m5nw, np4h1wrxp, n69amy59s): merges.
