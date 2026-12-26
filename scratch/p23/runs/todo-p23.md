@@ -92,3 +92,6 @@
 - 940 (unit M) MERGED, 21 closed. nkx9tt3h6 is on main: slice/plans calls it (its left.md, point 2).
 - BOB answered qgf7cw0kv 'As recommended' (item 936): as built.
 - 21:35 UTC sm-23-e at 4fb2aee06 (archives mended); its lander reads it first: land-fl23-e3. New flaw notice on composeCase: e-mail attachments, files within a PDF.
+- Arch: substrate/norms' contract: sm-23-e and 941 together pass 100,000: whichever lands second shortens first, by scratch/port-b4/runs/p2-norms-shorter.md (branch claude/port-b4-scratch), and sends Arch the lines.
+- 21:45 UTC 952 = sm-23-e (61be91461), all read; merged.sh runs. 941 is second and shortens norms' contract. 949 (escalation) and 948 (b2) landed by Port #24.
+- 952 (sm-23-e) MERGED: case-signing's way is free (Port #24 asks Arch on the finding against an office and on e-mail attachments first). THE END OF PORT #23: nothing runs; every branch is merged or handed over.
