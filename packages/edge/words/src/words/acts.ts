@@ -946,6 +946,29 @@ export const ACTS = {
     "Your words stand beside what you checked, under your name. They change nothing in it.",
   ],
   ...OUTSIDE_ACTS,
+  declare_aspiration: [
+    "Say what you want to achieve",
+    "It sets which work goes first, and never what is recorded, kept or shown. Every member can read your team's and your own. A project's is read only by whoever can see the project's own work.",
+  ],
+  revise_aspiration: ["Reword", "The earlier words stay in the record of what pursuing it left."],
+  depart_from_aspiration: [
+    "Say whether your project shares this",
+    "Your reason is shown to whoever can see the project's own work, and to nobody else.",
+  ],
+  judge_contact: [
+    "Say whether these two contradict each other",
+    "Your judgment stands beside the others'. It changes neither of the two.",
+  ],
+  declare_goal: [
+    "Set a goal",
+    "Every member can see it. It says what is to be reached, and how you will know it is over.",
+  ],
+  revise_goal: ["Reword", "The earlier words stay in the record."],
+  link_objective: [
+    "Say whether your project works toward this goal",
+    "It is kept as your claim, with the date. A hidden project is named only to those who may know of it.",
+  ],
+  record_dead_end: ["Record a dead end", "What was tried, and why it led nowhere, stays for whoever comes after you."],
   hold_hypothesis: [
     "Keep this as a hypothesis",
     "It is yours, needs no evidence, and nothing rests on it. Whoever sees the question and everything it names can see it, unless it is held in a hidden project.",
@@ -1250,6 +1273,15 @@ export const WARNED_ACTS = {
   release_policy: [
     "Open this policy to the whole team",
     "Every member can read it from now on. This can never be undone.",
+  ],
+  retire_aspiration: [
+    "Retire this for good",
+    "It and all that pursuing it left stay readable, and its goals stay as they are. No goal can be set under it any more. This can never be undone.",
+  ],
+  close_goal: ["Close this goal for good", "It stays readable, with what was done for it. This can never be undone."],
+  expunge_from_aspirations: [
+    "Remove these words for good",
+    "They are destroyed wherever they show. What was done, by whom and when, stays. This can never be undone.",
   ],
   take_up_hypothesis_for_team: [
     "Take this up and open it to your team",
