@@ -136,3 +136,21 @@ export const matterKey = (about: AboutHeld): string =>
       ? [about.question]
       : [about.determination, about.norm, ...(about.portion === null ? [] : [about.portion])],
   );
+
+// ---- the pages of another package ----
+
+type Page<T> = { readonly items: readonly T[]; readonly next: string | null };
+/** Every item of a list that another package answers page by page, in its order, or `null` where it can't be read. */
+export async function everyItem<T>(
+  read: (after: string | null) => Promise<Outcome<Page<T>, string>>,
+): Promise<readonly T[] | null> {
+  const items: T[] = [];
+  let after: string | null = null;
+  do {
+    const page: Outcome<Page<T>, string> = await read(after);
+    if (!page.ok) return null;
+    items.push(...page.value.items);
+    after = page.value.next;
+  } while (after !== null);
+  return items;
+}

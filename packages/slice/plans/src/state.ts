@@ -19,9 +19,9 @@
 // |---|---|
 // | F1 may this call read this plan, and act on it | `doorOf` of `sight.ts` |
 // | F2 may this call see what a plan names | `Eyes` of `sight.ts` |
-// | F3 which matter it is; is it one to plan for | `matterKey` of `values.ts`; `LiveOf` of `answers.ts` |
-// | F4 how well it is borne out, and may it be an infraction | `GroundOf` of `answers.ts` |
-// | F5 what was done about it, and when | `DoneFor` of `answers.ts` |
+// | F3 which matter it is; is it one to plan for | `matterKey` of `values.ts`, held by `MATTER_KEY`; `liveOf` of `matters.ts` |
+// | F4 how well it is borne out, and may it be an infraction | `groundOf` of `matters.ts` |
+// | F5 what was done about it, and when | `doneFor`, `standsOf` and `firstReached` of `done.ts` |
 // | F6 has a phase started, since when, and is its checkpoint's day come | `PhasesOf` of `answers.ts` |
 // | F7 which day of the plan's own is due, and who is told | the part that tells of them |
 // | F8 when an option's date is due, and is it one on the action's clock | the part of options |
@@ -150,7 +150,8 @@ export class State {
   today(at: Instant = this.instant()): string | null {
     const zone = this.given.zone();
     if (zone === null) return null;
-    const day = localDay(at, zone);
+    // `localDay` reads an instant written to the second alone.
+    const day = localDay(`${at.slice(0, 19)}Z`, zone);
     return typeof day === "string" ? day : null;
   }
   /** Rows a read answers; a statement the store refuses is a defect here. */

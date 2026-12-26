@@ -188,13 +188,13 @@ export const BASELINE = table(
   ],
   STAYS,
 );
-/** Since when every promise a matter rests on has been met, as last asked; `null` where one is not, or it can't be
- *  told. */
+/** What was last asked of the promises a matter rests on: whether any was `adopted`, and since when every one has been
+ *  met, `null` where one is not, or it can't be told. A matter with no row was not asked about yet, which says neither. */
 export const PROMISES_MET = table(
   "promises_met",
   ["matter"],
   (t) => [
-    sql`CREATE TABLE ${t} (matter TEXT NOT NULL PRIMARY KEY, plan TEXT NOT NULL, since TEXT, asked_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (matter TEXT NOT NULL PRIMARY KEY, plan TEXT NOT NULL, adopted INTEGER NOT NULL, since TEXT, asked_at TEXT NOT NULL)`,
   ],
   STAYS,
 );

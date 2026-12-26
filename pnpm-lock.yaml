@@ -9486,12 +9486,18 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
       '@civicsmith/fleet-ocr-worker':
         specifier: workspace:*
         version: link:../../fleet/ocr-worker
       '@civicsmith/fleet-pdf-worker':
         specifier: workspace:*
         version: link:../../fleet/pdf-worker
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -9546,15 +9552,30 @@ importers:
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../action-keeping
+      '@civicsmith/slice-aspirations':
+        specifier: workspace:*
+        version: link:../aspirations
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias
+      '@civicsmith/slice-case-checks':
+        specifier: workspace:*
+        version: link:../case-checks
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
+      '@civicsmith/slice-case-drafts':
+        specifier: workspace:*
+        version: link:../case-drafts
+      '@civicsmith/slice-case-judging':
+        specifier: workspace:*
+        version: link:../case-judging
+      '@civicsmith/slice-case-preparation':
+        specifier: workspace:*
+        version: link:../case-preparation
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
@@ -9576,15 +9597,27 @@ importers:
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import
+      '@civicsmith/slice-import-arrivals':
+        specifier: workspace:*
+        version: link:../import-arrivals
       '@civicsmith/slice-import-keeping':
         specifier: workspace:*
         version: link:../import-keeping
+      '@civicsmith/slice-import-lens':
+        specifier: workspace:*
+        version: link:../import-lens
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../projects
       '@civicsmith/slice-public-docket':
         specifier: workspace:*
         version: link:../public-docket
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../public-read
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../publication
@@ -9600,6 +9633,12 @@ importers:
       '@civicsmith/slice-renditions':
         specifier: workspace:*
         version: link:../renditions
+      '@civicsmith/slice-review-copies':
+        specifier: workspace:*
+        version: link:../review-copies
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../standing-acts
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
@@ -9663,6 +9702,12 @@ importers:
       '@civicsmith/world-contradiction':
         specifier: workspace:*
         version: link:../../../tools/world-contradiction
+      '@civicsmith/world-drafts':
+        specifier: workspace:*
+        version: link:../../../tools/world-drafts
+      '@civicsmith/world-imported':
+        specifier: workspace:*
+        version: link:../../../tools/world-imported
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms

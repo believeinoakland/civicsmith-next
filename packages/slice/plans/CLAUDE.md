@@ -29,20 +29,26 @@ Export classes: plans with their matters, options, scenarios, preparation, notes
 
 What goes through states, and which one place answers each fact, stand at the head of `src/state.ts`, with the tables of states as data. Read it before adding a row, a state or a second way to work something out.
 
-| Where            | What                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/tables.ts`  | The tables of every part, and what each column holds                                                                                        |
-| `src/rows.ts`    | What is held of one plan, typed, with no sight applied: `rowsOf`, `PlanRows`                                                                |
-| `src/sight.ts`   | Who comes to a plan (`doorOf`), what a call sees of what it names (`Eyes`), what is withheld (`Withheld`), which marks and acts it is given |
-| `src/words.ts`   | Members' words: read (`writtenAt`), and an act as it is written (`Writing`)                                                                 |
-| `src/seen.ts`    | What a member was shown, as `PlanSeen`                                                                                                      |
-| `src/acting.ts`  | The wrap of every act on a plan, `actOn`: judged, waited for, judged again in the transaction, written, told to the record                  |
-| `src/surface.ts` | The plan as `kernel/record` holds it: its type, its opening (`beginPlan`) and moves (`move`), and the document a search reads               |
-| `src/expunge.ts` | Removing for good, and the feed of what went on under a hold                                                                                |
-| `src/answers.ts` | The types of what the parts of matters and of scenarios answer for all the others                                                           |
+| Where             | What                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tables.ts`   | The tables of every part, and what each column holds                                                                                        |
+| `src/rows.ts`     | What is held of one plan, typed, with no sight applied: `rowsOf`, `PlanRows`                                                                |
+| `src/sight.ts`    | Who comes to a plan (`doorOf`), what a call sees of what it names (`Eyes`), what is withheld (`Withheld`), which marks and acts it is given |
+| `src/words.ts`    | Members' words: read (`writtenAt`), and an act as it is written (`Writing`)                                                                 |
+| `src/seen.ts`     | What a member was shown, as `PlanSeen`                                                                                                      |
+| `src/acting.ts`   | The wrap of every act on a plan, `actOn`: judged, waited for, judged again in the transaction, written, told to the record                  |
+| `src/surface.ts`  | The plan as `kernel/record` holds it: its type, its opening (`beginPlan`) and moves (`move`), and the document a search reads               |
+| `src/expunge.ts`  | Removing for good, and the feed of what went on under a hold                                                                                |
+| `src/matters.ts`  | A matter: judged as a member names it, live, borne out, what is offered for it, and as it is read                                           |
+| `src/done.ts`     | What was done about a matter and where it stands by that, now and at first                                                                  |
+| `src/changing.ts` | Opening a plan and changing one thing about it, and the key by which a project plans a matter once                                          |
+| `src/shown.ts`    | A plan as its page and a list read it                                                                                                       |
+| `src/slots.ts`    | The readers for the slots of others                                                                                                         |
+| `src/answers.ts`  | The types of what the parts of matters and of scenarios answer for all the others                                                           |
 
 - Whoever waited, or wrote, takes the rows and the eyes anew: each is a view of one moment.
 - A table names words by the act and slot they stand under, never the words; a text sent back unchanged keeps the act that wrote it (`Writing.replace`), so expunging that act empties every place.
+- What a call works out about a matter is worked out once for its door (`Eyes.once`), so whoever asks again after a write takes a new door.
 - `Eyes` of a call and those of the whole record (`wholeDoor`) never mix: the first for what is shown, the second for what is compared.
 - The title, the options and the scenarios' names stand once more in the plan's document in the record, since a search is given a bundle and no handle. `tellRecord` makes it anew in every commit, and an expunging removes the versions that held the words. It holds what the record takes in one document: past some 900 KB of words the oldest options' details aren't found by a search.
 

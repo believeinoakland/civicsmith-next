@@ -16,7 +16,20 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { ground, listOf, must, parser, shaped, text } from "./values.ts";
+import {
+  type Check,
+  either,
+  flag,
+  ground,
+  listOf,
+  must,
+  oneOf,
+  orNull,
+  parser,
+  shaped,
+  text,
+  wording,
+} from "./values.ts";
 
 const nameOf = (words: string): PackageName => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-plans");
@@ -112,8 +125,40 @@ export const look = <A, T extends JsonValue, K extends string>(
     `the op ${name}`,
   );
 
+const matterAsked: Check = shaped({
+  about: either(
+    shaped({ question: text, infraction: flag }),
+    shaped({ determination: text, norm: text, portion: orNull(text) }),
+  ),
+  arose: orNull(text),
+});
+/** What each change states, beside its name. */
+const CHANGES: Readonly<Record<C.PlanChange["set"], Readonly<Record<string, Check>>>> = {
+  title: { title: wording },
+  matter_added: { matter: matterAsked },
+  matter_determined: { matter: text, determination: text, norm: text, portion: orNull(text) },
+  matter_suspected: { matter: text },
+  matter_removed: { matter: text },
+  infraction: { matter: text, infraction: flag },
+  wants: { matter: text, wants: orNull(wording) },
+  rhythm: { rhythm: orNull(shaped({ rule: text, from: text })) },
+  paused: { lookAgain: orNull(text) },
+  resumed: {},
+};
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
+  openPlan: parser<ArgsOf<typeof C.openPlan>>({
+    project: orNull(text),
+    title: wording,
+    matters: listOf(matterAsked),
+  }),
+  changePlan: parser<ArgsOf<typeof C.changePlan>>({
+    plan: text,
+    seen: text,
+    change: either(...Object.entries(CHANGES).map(([set, fields]) => shaped({ set: oneOf(set), ...fields }))),
+    reason: orNull(wording),
+  }),
   expungeFromPlan: parser<ArgsOf<typeof C.expungeFromPlan>>({
     what: listOf(shaped({ act: text }), 1),
     ground,
@@ -121,6 +166,8 @@ export const PARSE = {
   }),
 };
 
+export const openPlan: typeof C.openPlan = act("open_plan", PARSE.openPlan, "reversible");
+export const changePlan: typeof C.changePlan = act("change_plan", PARSE.changePlan, "reasoned");
 export const expungeFromPlan: typeof C.expungeFromPlan = act("expunge_from_plan", PARSE.expungeFromPlan, "terminal", {
   asksPassword: true,
 });

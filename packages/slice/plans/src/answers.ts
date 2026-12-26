@@ -3,7 +3,7 @@
 // what is shown and what is compared never mix. Whatever can't be told, or turns on what is withheld from the door,
 // reads `undetermined`, and never as not so.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { EscalationListed } from "@civicsmith/slice-escalation";
+import type { EscalationId, EscalationListed, EscalationState, Stage } from "@civicsmith/slice-escalation";
 import type * as C from "../contract.ts";
 import type { JudgmentHeld, MatterHeld, Named, PhaseHeld, ScenarioHeld } from "./rows.ts";
 import type { Door } from "./sight.ts";
@@ -19,26 +19,35 @@ export type GroundOf = (
   matter: MatterHeld,
 ) => Promise<{ readonly support: C.MatterSupport; readonly infraction: boolean }>;
 
-/** Something done about a matter, with when it was recorded and what it turned on: the door sees all of it. */
+/** Something done about a matter, with when it was recorded, `null` for a draft, of which nobody says when; and what it
+ *  turned on: the door sees all of it. */
 export type Done = {
   readonly did: "drafted" | "approved" | "chance_to_fix" | "sent_else" | "cured";
-  readonly at: Instant;
+  readonly at: Instant | null;
   readonly by: Named;
 };
-/** What was done about a matter (the contract's rule), in the order recorded; its escalation, by the rule's choice, with
- *  the first day it was at each stage and in each state; and whether something that could turn a word on it is withheld
- *  or can't be read. A cure that is withheld is as none, and doesn't count for that. */
+/** A stage that an escalation came to, or a state. */
+export type EscalationMove = {
+  readonly escalation: EscalationId;
+  readonly is: Stage | EscalationState;
+  readonly at: Instant;
+};
+/** What was done about a matter (the contract's rule), as far as the door sees: each thing done; its escalation, by the
+ *  rule's choice, and whether that one pursued this matter alone; every move of each that pursued it, in the order
+ *  made, `null` where they can't be read; and whether an action, or an escalation, that could turn a word on it is
+ *  withheld. A cure that is withheld is as none, and is told by neither. */
 export type DoneAbout = {
   readonly done: readonly Done[];
   readonly escalation: EscalationListed | null;
-  readonly reached: readonly { readonly is: EscalationListed["stage"] | "stopped" | "ended"; readonly at: Instant }[];
-  readonly untold: boolean;
+  readonly alone: boolean;
+  readonly moves: readonly EscalationMove[] | null;
+  readonly untold: { readonly action: boolean; readonly escalation: boolean };
 };
 export type DoneFor = (door: Door, matter: MatterHeld) => Promise<DoneAbout>;
-/** Where a matter stands, and since when it stood so at first: `at` is `null` for `nothing_yet` and `undetermined`. */
+/** Where a matter stands. */
 export type StandsOf = (about: DoneAbout) => C.MatterStands;
-/** The first instant at which a matter stood so or its escalation was at that stage, with what that turned on; `null`
- *  where it never did, and `undetermined` where that can't be told. */
+/** The first instant at which a matter stood so or its escalation was at that stage, with what that turned on beside the
+ *  matter; `null` where it never did, and `undetermined` where that can't be told. */
 export type FirstReached = (
   about: DoneAbout,
   reaches: Extract<C.PhaseStart, { readonly on: "matter" }>["reaches"],

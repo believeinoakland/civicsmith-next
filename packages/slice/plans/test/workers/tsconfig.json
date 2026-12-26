@@ -289,6 +289,135 @@
     },
     {
       "path": "../../../../substrate/ties"
+    },
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../found/calc"
+    },
+    {
+      "path": "../../../../slice/basis"
+    },
+    {
+      "path": "../../../../slice/bias"
+    },
+    {
+      "path": "../../../../slice/case-document"
+    },
+    {
+      "path": "../../../../slice/case-preparation"
+    },
+    {
+      "path": "../../../../slice/citing"
+    },
+    {
+      "path": "../../../../slice/content"
+    },
+    {
+      "path": "../../../../slice/contradiction"
+    },
+    {
+      "path": "../../../../slice/contradiction-acts"
+    },
+    {
+      "path": "../../../../slice/find"
+    },
+    {
+      "path": "../../../../slice/import"
+    },
+    {
+      "path": "../../../../slice/import-lens"
+    },
+    {
+      "path": "../../../../slice/inquiry"
+    },
+    {
+      "path": "../../../../slice/looks"
+    },
+    {
+      "path": "../../../../slice/project-stances"
+    },
+    {
+      "path": "../../../../slice/public-docket"
+    },
+    {
+      "path": "../../../../slice/publication"
+    },
+    {
+      "path": "../../../../slice/question-reading"
+    },
+    {
+      "path": "../../../../slice/reevaluation"
+    },
+    {
+      "path": "../../../../slice/determinations"
+    },
+    {
+      "path": "../../../../slice/case-checks"
+    },
+    {
+      "path": "../../../../slice/case-judging"
+    },
+    {
+      "path": "../../../../slice/aspirations"
+    },
+    {
+      "path": "../../../../slice/case-facts"
+    },
+    {
+      "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/guides"
+    },
+    {
+      "path": "../../../../slice/projects"
+    },
+    {
+      "path": "../../../../slice/steps"
+    },
+    {
+      "path": "../../../../slice/success-records"
+    },
+    {
+      "path": "../../../../slice/action"
+    },
+    {
+      "path": "../../../../slice/action-dates"
+    },
+    {
+      "path": "../../../../slice/litigation-holds"
+    },
+    {
+      "path": "../../../../slice/project-journal"
+    },
+    {
+      "path": "../../../../slice/public-read"
+    },
+    {
+      "path": "../../../../slice/review-copies"
+    },
+    {
+      "path": "../../../../slice/action-keeping"
+    },
+    {
+      "path": "../../../../slice/import-arrivals"
+    },
+    {
+      "path": "../../../../../tools/world-imported"
+    },
+    {
+      "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../slice/case-drafts"
+    },
+    {
+      "path": "../../../../slice/filings"
+    },
+    {
+      "path": "../../../../slice/escalation"
     }
   ]
 }

@@ -5,7 +5,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, type EntryShown, entryOf } from "@civicsmith/slice-action";
-import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, determinationOf, type NormShown } from "@civicsmith/slice-determinations";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
@@ -75,12 +75,13 @@ export class Eyes {
     this.ctx = ctx;
     this.#opened = opened;
   }
-  #once<T>(what: string, ask: () => T): T {
+  /** Answers what was asked before by the same name, so that one call works a thing out once. */
+  once<T>(what: string, ask: () => T): T {
     if (!this.#asked.has(what)) this.#asked.set(what, ask());
     return this.#asked.get(what) as T;
   }
   #seen<T>(kind: Named["kind"], id: string, ask: () => Outcome<T, string>): T | null {
-    return this.#once(`${kind} ${id}`, () => {
+    return this.once(`${kind} ${id}`, () => {
       if (this.tellsOfSource(id)) return null;
       const held = ask();
       return held.ok ? held.value : null;
@@ -92,7 +93,7 @@ export class Eyes {
   tellsOfSource(what: string): boolean {
     const project = this.#opened;
     return (
-      project !== null && this.#once(`source ${what}`, () => tellsOfSource(this.state.given.stances, project, what, []))
+      project !== null && this.once(`source ${what}`, () => tellsOfSource(this.state.given.stances, project, what, []))
     );
   }
   question(id: string): Question | null {
@@ -130,9 +131,13 @@ export class Eyes {
     return this.seesAbout(about);
   }
   seesAbout(about: AboutHeld): boolean {
-    return "question" in about
-      ? this.question(about.question) !== null
-      : this.determination(about.determination) !== null;
+    return "question" in about ? this.question(about.question) !== null : this.outcome(about) !== null;
+  }
+  /** What a determination says of the norm a matter is about, or `null` where the call may not see either: a norm
+   *  withheld is left out of its determination, and so is the matter. */
+  outcome({ determination, norm, portion }: Extract<AboutHeld, { readonly norm: string }>): NormShown | null {
+    const { norms = [] } = this.determination(determination) ?? {};
+    return norms.find((one) => one.norm === norm && one.portion === portion) ?? null;
   }
 }
 

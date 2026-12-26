@@ -22,6 +22,7 @@ import {
   OPTION_VERSION,
   PLAN,
   PREPARATION,
+  PROMISES_MET,
   SCENARIO,
   TAKEN,
   WORDS,
@@ -312,6 +313,12 @@ export class PlanRows {
     this.#acts.set(id, act);
     return act;
   }
+  /** The act that opened the plan. */
+  get opening(): ActHeld {
+    const [first] = this.actsAfter(0, 1);
+    if (first === undefined) throw new TypeError("plans: a plan that no act opened");
+    return first;
+  }
   /** An act of a kind the caller knows it to be. */
   actThat<D extends Did>(id: string, did: D): ActHeld<D> {
     const act = this.act(id);
@@ -482,6 +489,21 @@ export class PlanRows {
       }));
   }
 
+  /** Since when the promises each matter rests on have been met, as last noted (`PROMISES_MET`). */
+  get promisesMet(): ReadonlyMap<string, { readonly adopted: boolean; readonly since: Instant | null }> {
+    return this.#once(
+      "promises met",
+      () =>
+        new Map(
+          this.state
+            .rows(sql`SELECT * FROM ${PROMISES_MET} WHERE plan = ${this.plan}`)
+            .map((row) => [
+              String(row.matter),
+              { adopted: Number(row.adopted) === 1, since: orNothing(row.since) as Instant | null },
+            ]),
+        ),
+    );
+  }
   /** Every mark, settled ones too. Which stand for a call is `marksStanding`'s to say. */
   get marks(): readonly MarkHeld[] {
     return this.#once("marks", () =>

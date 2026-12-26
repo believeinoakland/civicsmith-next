@@ -3,6 +3,7 @@ import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
+import { changeRun, openRun } from "./changing.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
 import { rowsOf, rowsOfMatter } from "./rows.ts";
@@ -58,7 +59,11 @@ export const startPlans: typeof C.startPlans = (start) => {
       null,
       null,
     );
-  const provided = [provide(D.expungeFromPlan, D.PARSE.expungeFromPlan, expungeRun)];
+  const provided = [
+    provide(D.openPlan, D.PARSE.openPlan, openRun),
+    provide(D.changePlan, D.PARSE.changePlan, changeRun),
+    provide(D.expungeFromPlan, D.PARSE.expungeFromPlan, expungeRun),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(state.handle);
 };

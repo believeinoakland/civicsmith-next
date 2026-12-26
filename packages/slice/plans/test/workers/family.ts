@@ -1,21 +1,51 @@
-// What a plan reads of the packages of actions and of those above them, started once for a world over what
+// What a plan reads of the packages of actions, and of those above them, started once for a world over what
 // `tools/world-actions` starts beneath them.
+import type { CustodyReader } from "@civicsmith/kernel-authority";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
+import {
+  ACTION_DATES_ITEMS,
+  ACTION_DATES_PACKAGE,
+  ACTION_WORK,
+  startActionDates,
+} from "@civicsmith/slice-action-dates";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TYPES,
   ownActsReader,
+  requestsSent,
   startActionKeeping,
 } from "@civicsmith/slice-action-keeping";
+import { CASE_DRAFTS_PACKAGE, DRAFTING_WORK, registerCopyKeeper, startCaseDrafts } from "@civicsmith/slice-case-drafts";
+import {
+  CASE_PREPARATION_ITEMS,
+  CASE_PREPARATION_PACKAGE,
+  startCasePreparation,
+} from "@civicsmith/slice-case-preparation";
+import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
+import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
+import {
+  LITIGATION_HOLDS_ITEMS,
+  LITIGATION_HOLDS_PACKAGE,
+  startLitigationHolds,
+} from "@civicsmith/slice-litigation-holds";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
-import { starter, value, type World } from "@civicsmith/world";
-import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
+import { registerTriggerSource } from "@civicsmith/substrate-obligations";
+import { actor, starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
+import { captureFamilyOf } from "@civicsmith/world/intake-capture";
+import { biasOf } from "@civicsmith/world/slice-bias";
+import { contentsOf } from "@civicsmith/world/slice-content";
+import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
-import { determinationsOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import { timeOf } from "@civicsmith/world/substrate-time";
+import { determinationsOf, docketOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import { publicReadOf } from "@civicsmith/world-drafts";
 
 /** A handle of a package this world doesn't start yet: whoever asks anything of it is told so. */
 export const absent = <T>(what: string): T =>
@@ -24,54 +54,219 @@ const assertAbsent = (what: string): never => {
   throw new Error(`this world starts no ${what}`);
 };
 
-/** The team's actions. */
-export const actionsOf = starter("slice-action", (w: World) => {
-  const keeping = w.holds(ACTION_KEEPING_PACKAGE);
-  const own = w.holds(ACTION_PACKAGE);
+/** The held actions, by whose writing a test states what an act of `slice/action` would. */
+export const keepingOf = starter("slice-action-keeping", (w) => {
+  const own = w.holds(ACTION_KEEPING_PACKAGE);
   const { authority } = w;
-  const beneath = {
-    determinations: determinationsOf(w),
-    successes: successesOf(w),
-    steps: stepsOf(w),
-    entities: entitiesOf(w),
-    organisations: organisationsOf(w),
-    stances: stancesOf(w),
-    activeMember: authority.activeMember,
-    profiles: () => w.jurisdiction(),
-    whole: w.whole,
-    clock: w.clock,
-    randomness: w.randomness,
-  };
-  const holds = value(
+  const successes = successesOf(w);
+  const made = value(
     startActionKeeping({
-      ...beneath,
-      store: keeping.store,
-      ops: keeping.ops,
-      record: keeping.record(ACTION_TYPES),
+      store: own.store,
+      ops: own.ops,
+      record: own.record(ACTION_TYPES),
+      determinations: determinationsOf(w),
+      successes,
+      steps: stepsOf(w),
       obligations: obligationsOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      stances: stancesOf(w),
+      joined: authority.joined,
+      owners: authority.owners,
+      activeMember: authority.activeMember,
+      counselMatter: authority.counselMatter,
+      profiles: () => w.jurisdiction(),
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  value(registerOwnActs(successes, ownActsReader(made.held)));
+  value(registerTriggerSource(obligationsOf(w), "requests_sent", requestsSent(made.held)));
+  return made;
+});
+/** The actions. */
+export const actionsOf = starter("slice-action", (w) => {
+  const own = w.holds(ACTION_PACKAGE);
+  return value(
+    startActions({
+      ...keepingOf(w),
+      ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
+      ...{ items: own.items(ACTION_ITEMS), opener: openerOf(w, ACTION_PACKAGE.name), citing: citingOf(w) },
+      ...{ determinations: determinationsOf(w), successes: successesOf(w), inquiries: inquiriesOf(w) },
+      ...{ steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w), entities: entitiesOf(w) },
+      ...{ organisations: organisationsOf(w), stances: stancesOf(w) },
+      ...{ contribute: w.authority.contribute, activeMember: w.authority.activeMember, lastDeparture: () => null },
+      ...{ profiles: () => w.jurisdiction(), jurisdiction: () => w.jurisdiction() },
+      ...{ whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
+/** The drafts, with a keeper of copies that holds none. */
+const draftsOf = starter("slice-case-drafts", (w) => {
+  const own = w.holds(CASE_DRAFTS_PACKAGE);
+  const { authority } = w;
+  const drafts = value(
+    startCaseDrafts({
+      store: own.store as never,
+      ops: own.ops,
+      scheduler: own.scheduler,
+      work: own.work([DRAFTING_WORK]),
+      inquiries: inquiriesOf(w),
+      bias: biasOf(w),
+      publication: publicationOf(w),
+      contribute: authority.contribute,
+      position: authority.position,
+      projects: authority.everyProject,
+      jurisdiction: () => w.jurisdiction(),
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  value(
+    registerCopyKeeper(drafts, {
+      takeAway: () => undefined,
+      evidence: async () => false,
+      links: () => ({ live: 0, named: null }),
+      endLinks: () => 0,
+      comments: (_of, asked) => asked.map(() => false),
+      sees: (_ctx, _project, cites) => cites.map(() => true),
+    }),
+  );
+  return drafts;
+});
+
+const administered: CustodyReader = () => ({ administrators: [actor("ann")], founder: actor("ann") });
+/** The prepared cases, of which none is prepared here, so that what a case is composed and checked by is never asked. */
+const preparingOf = starter("slice-case-preparation", (w) => {
+  const own = w.holds(CASE_PREPARATION_PACKAGE);
+  const { authority } = w;
+  return value(
+    startCasePreparation({
+      ...{ store: own.store as never, ops: own.ops, scheduler: own.scheduler },
+      ...{ items: own.items(CASE_PREPARATION_ITEMS), evidencing: {} as never, checking: {} as never },
+      ...{ caseDrafts: draftsOf(w), copies: {} as never, publication: publicationOf(w) },
+      ...{ contribute: authority.contribute, position: authority.position, activeMember: authority.activeMember },
+      ...{ everyProject: authority.everyProject, demandKinds: w.demandKinds },
+      ...{ clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+/** The holds, over no published case. */
+export const holdsOf = starter("slice-litigation-holds", (w) => {
+  const own = w.holds(LITIGATION_HOLDS_PACKAGE);
+  const { authority } = w;
+  return value(
+    startLitigationHolds({
+      ...{ store: own.store, ops: own.ops, record: own.record(), scheduler: own.scheduler },
+      ...{ items: own.items(LITIGATION_HOLDS_ITEMS), opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name) },
+      ...{ actions: actionsOf(w), docket: docketOf(w), caseDrafts: draftsOf(w) },
+      preparing: preparingOf(w),
+      cases: () => null,
+      ...{ contribute: authority.contribute, stances: stancesOf(w), owners: authority.owners },
+      ...{ custody: administered, activeMember: authority.activeMember, demandKinds: w.demandKinds },
+      ...{ jurisdiction: () => w.jurisdiction(), whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
+/** The dates of actions, above all of them. */
+export const datesOf = starter("slice-action-dates", (w) => {
+  const own = w.holds(ACTION_DATES_PACKAGE);
+  const { authority } = w;
+  return value(
+    startActionDates({
+      ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
+      ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
+      ...{ actions: actionsOf(w), holds: holdsOf(w) },
+      ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
+      ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
+      ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
+      ...{
+        custody: administered,
+        counselMatter: authority.counselMatter,
+        activeMember: authority.activeMember,
+        demandKinds: w.demandKinds,
+      },
+      profiles: () => w.jurisdiction(),
+      jurisdiction: () => w.jurisdiction(),
+      ...{ whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
+/** The words the team sends. */
+export const filingsOf = starter("slice-filings", (w) => {
+  const own = w.holds(FILINGS_PACKAGE);
+  const { authority } = w;
+  return value(
+    startFilings({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(FILINGS_TYPES),
+      work: own.work([FILINGS_WORK]),
+      items: own.items(FILINGS_ITEMS),
+      actions: actionsOf(w),
+      dates: datesOf(w),
+      holds: holdsOf(w),
+      determinations: determinationsOf(w),
+      stances: stancesOf(w),
+      inquiries: inquiriesOf(w),
+      reading: questionReadingOf(w),
+      publication: publicationOf(w),
+      importing: importingOf(w),
+      publicRead: publicReadOf(w),
+      capturing: captureFamilyOf(w).capturing,
+      texts: textKeepingOf(w),
+      contents: contentsOf(w),
+      norms: normsOf(w),
+      time: timeOf(w),
+      analysis: analysisOf(w),
+      obligations: obligationsOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      profiles: () => w.jurisdiction(),
+      contribute: authority.contribute,
+      ownMatter: authority.ownMatter,
+      stake: () => ({ stake: null, since: null }),
+      cover: authority.cover as never,
+      demandKinds: w.demandKinds,
+      jurisdiction: () => w.jurisdiction() as never,
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
+/** The pressing of a breach. */
+export const escalationsOf = starter("slice-escalation", (w) => {
+  const own = w.holds(ESCALATION_PACKAGE);
+  const { authority } = w;
+  return value(
+    startEscalation({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(ESCALATION_TYPES),
+      items: own.items(ESCALATION_ITEMS),
+      stances: stancesOf(w),
+      actions: actionsOf(w),
+      dates: datesOf(w),
+      determinations: determinationsOf(w),
+      organisations: organisationsOf(w),
+      entities: entitiesOf(w),
+      time: timeOf(w),
+      profiles: () => w.jurisdiction(),
+      contribute: authority.contribute,
       joined: authority.joined,
       owners: authority.owners,
       counselMatter: authority.counselMatter,
-    }),
-  );
-  value(registerOwnActs(successesOf(w), ownActsReader(holds.held)));
-  return value(
-    startActions({
-      ...beneath,
-      ...holds,
-      store: own.store,
-      ops: own.ops,
-      record: own.record(),
-      scheduler: own.scheduler,
-      items: own.items(ACTION_ITEMS),
-      opener: openerOf(w, ACTION_PACKAGE.name),
-      citing: citingOf(w),
-      inquiries: inquiriesOf(w),
-      norms: normsOf(w),
-      calendar: calendarOf(w),
-      contribute: authority.contribute,
-      lastDeparture: () => null,
+      demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction(),
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
     }),
   );
 });

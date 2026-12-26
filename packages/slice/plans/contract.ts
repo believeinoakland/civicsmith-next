@@ -196,9 +196,11 @@ import type {
 } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 import {
+  changePlan as changePlanImpl,
   expungeFromPlan as expungeFromPlanImpl,
   MATTER_ID as MATTER_IDImpl,
   OPTION_ID as OPTION_IDImpl,
+  openPlan as openPlanImpl,
   PLAN_ID as PLAN_IDImpl,
   PLANS_PACKAGE as PLANS_PACKAGEImpl,
   SCENARIO_ID as SCENARIO_IDImpl,
@@ -206,6 +208,11 @@ import {
 import { plansExpungedUnderHold as plansExpungedUnderHoldImpl } from "./src/expunge.ts";
 import { PLANS_READINGS as PLANS_READINGSImpl } from "./src/readings.ts";
 import { planAt as planAtImpl } from "./src/sight.ts";
+import {
+  mattersOutside as mattersOutsideImpl,
+  planMarkable as planMarkableImpl,
+  planReader as planReaderImpl,
+} from "./src/slots.ts";
 import { startPlans as startPlansImpl } from "./src/start.ts";
 import { PLAN_TEAM_TEXTS as PLAN_TEAM_TEXTSImpl, PLAN_TYPES as PLAN_TYPESImpl } from "./src/surface.ts";
 import { PLAN_MAX as PLAN_MAXImpl, PLANS_PAGE_MAX as PLANS_PAGE_MAXImpl } from "./src/values.ts";
@@ -516,12 +523,12 @@ export type MatterShown = {
 // canon:rk59kw — A plan may open as soon as an inquiry does, and may also rest on a compliant or unclear determination
 // canon:ep10xh — A plan is the team's, never a person's, and may name a project as its focus
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
-export declare const openPlan: Op<
+export const openPlan: Op<
   { readonly project: string | null; readonly title: Wording; readonly matters: readonly MatterAsked[] },
   { readonly plan: PlanShown },
   OpenRefused | MatterRefused,
   "authored"
->;
+> = openPlanImpl;
 /** One thing changed about a plan: its title; a matter added; one taken off, which keeps the options that serve it;
  *  that one is from now on an outcome of a determination, as a member says: a suspected one, of one that judged the
  *  same act; a superseded one, of the one that took its place (rule: one matter); that one is suspected again, the
@@ -563,7 +570,7 @@ export type NotItsDetermination = "not_its_determination";
  *  resuming need, else `null`; and makes it, what stood before staying in the history. Rung: reasoned. */
 // canon:wv4anf — An action plan's states
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
-export declare const changePlan: Op<
+export const changePlan: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -582,7 +589,7 @@ export declare const changePlan: Op<
   | PauseNotSo
   | DayMalformed,
   "authored"
->;
+> = changePlanImpl;
 /** Takes a plan, how it read, why it is closed, and what the team would do differently or `null`, and closes it for
  *  good, keeping where it stands (`WhereItStands`) as it was at that moment, just as it was read. A plan never
  *  closes itself. Its actions, escalations and watches go on; whoever linked a watch is asked about it by
@@ -1427,7 +1434,7 @@ export declare const plansResting: (plans: Plans) => RestingReader;
 /** Takes the handle, and returns how a matter stands with whoever sees none of some projects, for `standsOutside` of
  *  `kernel/passages`, under the prefix `MATTER`: as its plan and what it is about stand. Internal: it applies no
  *  sight. */
-export declare const mattersOutside: (plans: Plans) => OutsideReader;
+export const mattersOutside: (plans: Plans) => OutsideReader = mattersOutsideImpl;
 
 // ---- removing what may not be held ----
 
@@ -1503,11 +1510,11 @@ export declare const PLAN_ITEMS: readonly [
  *  latest of them, as last noted, `null` where one is not, none was adopted, or it can't be told. */
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 // canon:j806g1 — A body's promise in a response, or a report's required responses, may be adopted by a member as duties
-export declare const planReader: (plans: Plans) => PlanReader;
+export const planReader: (plans: Plans) => PlanReader = planReaderImpl;
 /** Takes the handle, and returns the reader by which a member's watch mark follows a plan (`registerMarkable` of
  *  `slice/watches`, for the kind `plan`). */
 // canon:yjtmcf — Watch mark
-export declare const planMarkable: (plans: Plans) => MarkableReader;
+export const planMarkable: (plans: Plans) => MarkableReader = planMarkableImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, `over` being the plan, for `slice/litigation-holds`
  *  (`registerRemovedUnderHold`). Internal: it applies no sight. */
