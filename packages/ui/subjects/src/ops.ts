@@ -252,7 +252,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
   holdEvent: opRef("hold_event"),
-  identifierSubject: opRef("register_identifier_subject"),
+  identifierSubject: opRef("register_number_subject"),
   identityOf: opRef("identity_of"),
   incorporate: opRef("incorporate_standard"),
   inForceAt: opRef("norm_in_force_at"),
