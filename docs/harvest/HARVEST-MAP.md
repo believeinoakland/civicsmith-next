@@ -1756,6 +1756,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **889** [The build cache's connections get five seconds before another address is tried](rulings/889.md). 26 December, a session, under Bob's delegation
 - **890** [A case is judged by composing it again, by one table of checks](rulings/890.md). 26 December, a session, under Bob's delegation
 - **891** [A rule that changed is marked beside a judgment that still stands](rulings/891.md). 26 December, Bob
+- **892** [The duties adopted from a law's text stay once the team's copy of it is expunged](rulings/892.md). 26 December, Bob
+- **893** [What a caller is told of a determination on a standard whose text is kept inside the team](rulings/893.md). 26 December, a session, under Bob's delegation
+- **894** [What a copy put back can't tell of a docket is told as not known, by one table](rulings/894.md). 26 December, a session, under Bob's delegation
+- **895** [What is done to a flow's stages is told by a feed](rulings/895.md). 26 December, a session, under Bob's delegation
+- **896** [Digits beside an abbreviation that means a telephone are a number, however round they are](rulings/896.md). 26 December, a session, under Bob's delegation
+- **897** [The public page of a case and its review copy say how far contradictions were looked for, as the signed page does](rulings/897.md). 26 December, a session, under Bob's delegation
+- **898** [A void of a prepared case is written by whoever first tells it](rulings/898.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
