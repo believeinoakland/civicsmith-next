@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeDocument } from "@civicsmith/kernel-grammar";
+import { type Instant, writeDocument } from "@civicsmith/kernel-grammar";
 import { promote, readBundle, readOwnFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -192,6 +192,9 @@ export const Cases = casesObject({
       const read = w.read(ann, question.id);
       assert.equal(read.seen, seen);
       w.clock.advance(1);
+      // The instant a flag in another scope has, which a replay set: no act's.
+      const replayed = [new Date(w.clock.now()).toISOString() as Instant];
+      assert.deepEqual(movesSeen(w.held, ann, question.id, replayed), ["withheld"]);
       wrote(w, ann, read, "reworded", { words: "Was there a vote?" });
       assert.equal(toldOf(w, ann, question, above).flag.at(-1), "seen");
       const lines = ["leg_cited", "leg_cited", "legs_grouped", "statement_applied", "subjects_tied", "reworded"];

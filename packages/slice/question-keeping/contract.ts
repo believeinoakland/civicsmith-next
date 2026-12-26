@@ -360,7 +360,9 @@ export const textJudged: (
 
 /** A question as it stood when a member read it, opaque: given back with an act that judges the question as a whole, so
  *  that nobody groups, divides, clears or concludes over something they have not seen. It is of what the call that read
- *  it may see: an act on a leg or a document withheld from them leaves it as it was. */
+ *  it may see: what an act does in the live basis to a leg withheld from them, or to a document withheld that the
+ *  question is about, leaves it as it was, but that whether any leg is withheld is part of it, as a page says it. A
+ *  version is the question's own: one written or moved changes it, whatever its legs name. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export type Seen = Branded<string, "Seen">;
@@ -701,7 +703,9 @@ export type HeldWait = {
  *    as it is to a call that may not learn of it;
  *  - `askedBy`: its asker, `null` while nobody has asked it. Whoever first asks it becomes that; but one surfaced in
  *    a member's own private matter has that member for its asker, whoever asks it;
- *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has;
+ *  - `live`: its live basis; `structure`: who last said how its legs belong together, `null` while nobody has, with no
+ *    sight applied: a call is told in its place, where it is not `null`, who did so by the newest line of a grouping
+ *    that `linesSeen` lets it be told of, and otherwise that nobody has;
  *  - `withdrawn`: each leg withdrawn and not put back since, as it stood, with who withdrew it and when. One
  *    withdrawn as a hunch keeps that mark until what it names is cleared (`hunchOwed`);
  *  - `cleared`: each hunch cleared, as it stood, with how, by whom, when and why, `null` once that was expunged. One
@@ -939,8 +943,8 @@ export type HeldActDone = ActSaid & {
   readonly ground: ExpungeGround | null;
 };
 /** Takes the reading handle, a question, a place to read after (`null` for the newest) and a limit, and returns its
- *  history, newest first, with no sight applied: `linesSeen` says which lines a call is told. What was done to a document captured for it isn't here:
- *  `asideActsOf` of `intake/review` tells that, oldest first. */
+ *  history, newest first, with no sight applied: `linesSeen` says which lines a call is told. What was done to a
+ *  document captured for it isn't here: `asideActsOf` of `intake/review` tells that, oldest first. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const actsHeld: (
   held: HeldQuestions,
@@ -948,15 +952,17 @@ export const actsHeld: (
   after: number | null,
   limit: number,
 ) => readonly HeldActDone[] = actsHeldImpl;
-/** Takes the reading handle, the call's context, a question and places in its history, and answers of each line, in the
- *  order given, whether the call may be told of it: neither what was done nor when of one `withheld`. A line that names
- *  a leg is seen by whoever sees what that leg names. One of an act that names none and was on some of the legs or
- *  subjects alone, as a grouping that moves one leg to another set, is seen by whoever sees one of the things it was on.
- *  Any other is on the question itself, and is seen by whoever sees that. It is judged as things stand now, so that what
- *  was done on a document released since is told then. Who sees a suggestion that a line keeps is `SuggestionActed`'s to
- *  say, and is not judged here. */
+/** Takes the reading handle, the call's context, a question and places in its history, and answers of each line, in
+ *  the order given, whether the call may be told of it: neither what was done nor when of one `withheld`. A line that
+ *  names a leg is seen by whoever sees what that leg names. One of an act that names none and was on some of the legs
+ *  or subjects alone, as a grouping that moves one leg to another set, is seen by whoever sees one of the things it
+ *  was on. Any other is on the question itself, and is seen by whoever sees that; so is an expunging of anything the
+ *  question itself holds, a leg's note too: every earlier state and the reasons of past acts, which all could read, go
+ *  with it, and it names no leg. It is judged as things stand now, so that what was done on a document released since
+ *  is told then. Who sees a suggestion that a line keeps is `SuggestionActed`'s to say, and is not judged here. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const linesSeen: (
   held: HeldQuestions,
   ctx: CallContext,
@@ -1234,14 +1240,19 @@ export type HeldFlagEvent = CascadeEvent & {
   } | null;
 };
 /** Takes the reading handle and a question, and returns every event under the flag on it, oldest first; none where
- *  it carries no flag. It applies no sight: of an event whose source is a question, `movesSeen` says who is told. */
+ *  it carries no flag. It applies no sight: of an event of cause `source_status` whose source is a question,
+ *  `movesSeen` says who is told. */
 export const heldFlag: (held: HeldQuestions, question: QuestionId) => readonly HeldFlagEvent[] = heldFlagImpl;
-/** Takes the reading handle, the call's context, a question, and the instants of events that a flag has with that
- *  question for their source, wherever what is flagged is held, and answers of each, in the order given, whether the
- *  call may be told of it: neither that the question moved nor when of one `withheld`, which still stands under the flag
- *  for whoever sees it. An event is seen by whoever sees one of the legs or subjects that the act was on, or, where that
- *  was on the question itself, by whoever sees the question; of several acts at one instant, by whoever sees one. It is
- *  judged as things stand now, so that a move of a document released since is told then. */
+/** Takes the reading handle, the call's context, a question, and the instants at which cascades of cause
+ *  `source_status` over it were set off, and answers of each, in the order given, whether the call may be told of it:
+ *  neither that the question moved nor when of one `withheld`, which still stands under the flag for whoever sees it.
+ *  Only an act on a question sets off such a cascade; an event of another cause comes of none and is not asked here.
+ *  Under a flag on what is held beside the questions (`heldFlag`), an event has that instant. One that a replay
+ *  brought to another scope has the replay's own, so whoever replays keeps `at` of the `CascadeSetOff` with it and
+ *  asks by that; an instant at which no act on the question set one off is `withheld` from everybody. An event is seen
+ *  by whoever sees one of the legs or subjects that the act was on, or, where that was on the question itself, by
+ *  whoever sees the question; of several acts at one instant, by whoever sees one. It is judged as things stand now,
+ *  so that a move of a document released since is told then. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
 export const movesSeen: (

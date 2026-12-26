@@ -122,6 +122,7 @@ export const movesSeen: typeof C.movesSeen = (held, ctx, question, instants) => 
   return instants.map((at) => {
     if (!isHeld) return "withheld";
     const on = state.rows(sql`SELECT * FROM ${ACT_ON} WHERE question = ${question} AND set_off = ${at}`);
-    return said(on.length === 0 || isAnySeen(state, ctx, on));
+    // Every act that set one off has a row. An instant with none is no act's, such as that of a replay.
+    return said(isAnySeen(state, ctx, on));
   });
 };

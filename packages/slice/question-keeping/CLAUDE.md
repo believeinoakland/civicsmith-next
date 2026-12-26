@@ -53,7 +53,7 @@ An event under a flag names a case and no edition. The record gives the event it
 
 A retirement flags what rests on a question by an event of the record's own, which reaches no edge severed since. Where there is one, this package sets off a second, which reaches all. So `heldFlag` reads two events of one question at one instant as one.
 
-An act on what only some may see flags what rests on the question all the same, and nobody else is to learn of it. So `act_on` keeps the things each such act was on, with the instant the record gave its cascade, read from the feed; `linesSeen` and `movesSeen` judge by them at each reading. The flag and the feeds carry neither.
+An act on what only some may see flags what rests on the question all the same, and nobody else is to learn of it. So `act_on` keeps the things each such act was on, with the instant the record gave its cascade, read from the feed; `linesSeen` and `movesSeen` judge by them at each reading. The flag and the feeds carry neither. A flag that a replay set in another scope has the replay's instant, not the cascade's, so an instant with no row is withheld and never taken for the question's own.
 
 What travels with a copy says what was done already: `edition_moved` of a move set off for, and `change.set_off` of a question told of for another package's cascade. `question.asked_apart` says that a project was asked in which a copy no longer names, and the reader of the focus then refuses.
 
