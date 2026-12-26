@@ -39,4 +39,6 @@
 
 ## Must act
 
-- `slice/registers` * -> none: PLACEHOLDER
+- `slice/register-imports` * -> none: `slice/projects`, a contract without code, takes `ProjectFactsReader` and `registerProjectFacts` as they were; every other user is brought into step here.
+- `slice/registers` * -> none: its users, `slice/register-imports`, `edge/words`, `app/plane`, `ui/find` and `ui/subjects`, are brought into step here.
+- `slice/register-list` * -> none: it is new, and its users are the same.
