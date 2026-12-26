@@ -8,6 +8,8 @@
 - `app/plane`, of `w14-action-contracts.md`, "from `slice/action`": `actionKindReader` to `slice/guides`, in place of `profiles.actionKinds`, which is gone; `startActions` with `stances` and an opener of its own; `ACTION_ITEMS`; its package, readings and rebuild.
 - `edge/words`: its acts, refusals, item and codes, and the words of what its refusals and those of `slice/action-keeping` tell ([`w14-action-keeping.md`](w14-action-keeping.md), "Owed by others": `state`, `why`). The types that page lists as between packages are met, but for those of the history, which `slice/action-dates` answers. A fact named `ground` is called "Reasons" now, since it names an override's ground too.
 - `slice/action`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". `actionKinds` and `judgeStated` offer a kind for whom it speaks to (`KindOffered`), a petition by the request it follows: the level of the body it is judged by, the venue and the records laws that are for it, and where that can't be told, why, with neither offered as the office's. A request to a federal agency has its law's stages, and may name what it seeks, by `kindNow`.
+- `slice/action-keeping`, code: `n7sxsedpa`, on `kindForOffice`: an office that was corrected is judged by the one it reads as alone, and no longer by what it was made from or named too (`p8gvwb`). Closed by this pull request.
+- `slice/action`: `n2sknbf4z`, on `Profile` of `found/jurisdictions`: met by the line on `flb2-foia.md` above. Closed by this pull request.
 
 ## Owed by others
 
