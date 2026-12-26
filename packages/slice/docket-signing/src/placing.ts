@@ -15,7 +15,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import { type EntryDid, entryMoved, type FilingId, type StopsPlacing } from "@civicsmith/slice-docket";
+import { type EntryDid, entryMoved, type FilingId, filingFor, type StopsPlacing } from "@civicsmith/slice-docket";
 import {
   appendDocketEntry,
   type ClearedEntry,
@@ -34,7 +34,8 @@ import { armCaseFiles } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Budget, carryingEnds, carryOn, giveUpFile, PARTS_A_RUN, willCarry } from "./carrying.ts";
 import { CREDENTIALS, PLACING_ID } from "./declare.ts";
-import type { Answered } from "./owed.ts";
+import { casesOf } from "./entries.ts";
+import { type Answered, byName } from "./owed.ts";
 import {
   type Composed,
   compose,
@@ -43,6 +44,7 @@ import {
   gather,
   HELD_TO,
   isToGatherAgain,
+  isToPlace,
   ownCase,
   type Refusal,
   type Result,
@@ -60,7 +62,8 @@ import {
   runIn,
   type State,
 } from "./state.ts";
-import { ANSWERED, BROUGHT, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
+import { ANSWERED, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
+import { listedBy, unnamedOn } from "./unnamed.ts";
 import { accept, fact, must, refuse, refuseWith, type Told } from "./values.ts";
 
 /** Why a signed entry isn't placed, a deletion of which what its owner was told has changed since among them. */
@@ -254,10 +257,10 @@ function saidPlaced(state: State, tx: Transaction, filing: FilingId, entry: Publ
   if (!told.ok && !(told.code === "filing_unknown" && putBackAt(state.given.publicDocket) !== null))
     must(told, "a filing's entry");
 }
-/** Which placing it was, who signed it, and the session that delivered it, `null` where a copy put back lost that. */
+/** Which placing it was, who signed it, and the session that delivered it, each `null` where a copy put back lost that. */
 type Signer = {
-  readonly placing: C.PlacingId;
-  readonly by: Actor;
+  readonly placing: C.PlacingId | null;
+  readonly by: Actor | null;
   readonly session: NonNullable<CallContext["session"]> | null;
 };
 
@@ -285,12 +288,6 @@ function follow(state: State, held: Held, entry: PublishedEntry): Instant {
       must(append(tx, PLACED, { ...by, ...own, placed_at: entry.publishedAt } as Row), "who signed an entry");
     if (!isKeptOf(tx, SESSIONS, placing))
       must(append(tx, SESSIONS, { placing, session: String(row.session) }), "the session of an entry");
-    const [brought] = runIn(
-      tx,
-      sql`SELECT document FROM ${BROUGHT} WHERE case_id = ${held.case} AND entry = ${held.entry}`,
-    );
-    if (row.brings !== null && brought === undefined)
-      must(append(tx, BROUGHT, { case_id: held.case, entry: held.entry, document: String(row.brings) }), "a document");
     if (!isKeptOf(tx, ANSWERED, placing))
       for (const one of JSON.parse(String(row.answers)) as ReturnType<typeof answeredBy>)
         must(append(tx, ANSWERED, { ...by, ...one }), "what an entry answers");
@@ -330,11 +327,13 @@ function fromCopy(state: State): readonly Row[] {
     .rows(sql`SELECT * FROM ${UNDER_WAY} ORDER BY n`)
     .filter((row) => compareInstants(String(row.signed_at) as Instant, at) <= 0);
 }
-/** Whether every entry that a copy put back says was placed has been looked at (`filingsFollowed`). */
+/** What is done once over all that a copy put back brought: every entry that it says was placed is looked at
+ *  (`filingsFollowed`), and then every entry that it says nothing of (`unnamedFollowed`). */
 const COPY_FOLLOWED = "copy_followed";
-const isCopyFollowed = (state: State): boolean => {
+const COPY_MATCHED = "copy_matched";
+const isDone = (state: State, what: typeof COPY_FOLLOWED | typeof COPY_MATCHED): boolean => {
   const at = putBackAt(state.given.publicDocket);
-  return at === null || state.kept(COPY_FOLLOWED) === String(at);
+  return at === null || state.kept(what) === String(at);
 };
 const FOLLOWED_TO = "copy_followed_to";
 /** How many of these a firing looks at. */
@@ -344,7 +343,7 @@ const PLACED_AT_ONCE = 50;
  *  is listed. Said twice it changes nothing, and an entry that the copy's public docket lacks is left. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 function filingsFollowed(state: State): boolean {
-  if (isCopyFollowed(state)) return false;
+  if (isDone(state, COPY_FOLLOWED)) return false;
   const rows = state.rows(
     sql`SELECT p.placing, p.n, p.case_id, p.entry, p.filing, p.by_actor, s.session FROM ${PLACED} p LEFT JOIN ${SESSIONS} s ON s.placing = p.placing WHERE p.n > ${Number(state.kept(FOLLOWED_TO) ?? 0)} ORDER BY p.n LIMIT ${PLACED_AT_ONCE}`,
   );
@@ -360,6 +359,35 @@ function filingsFollowed(state: State): boolean {
     if (last !== undefined && rows.length === PLACED_AT_ONCE) return accept(keep(tx, FOLLOWED_TO, Number(last.n)));
     drop(tx, FOLLOWED_TO);
     return accept(keep(tx, COPY_FOLLOWED, String(putBackAt(state.given.publicDocket))));
+  });
+  return true;
+}
+
+const MATCHED_TO = "copy_matched_to";
+/** How many cases a firing looks at for these. */
+const CASES_AT_ONCE = 10;
+/** Has the filing of each entry say so that is public in a copy put back though nothing here tells of its placing, where
+ *  the entry fits one filing alone. Nobody is said to have signed it: the entry has the key and the signature, and
+ *  nothing here says whose they are. What isn't told apart so is told as it is owed. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+function unnamedFollowed(state: State): boolean {
+  if (isDone(state, COPY_MATCHED)) return false;
+  const after = state.kept(MATCHED_TO) ?? "";
+  const cases = [...casesOf(state, null)].map((one) => one.case).sort(byName((one) => one));
+  const next = cases.filter((one) => one > after).slice(0, CASES_AT_ONCE);
+  const found = next.flatMap((of) => listedBy(unnamedOn(state, of)));
+  state.transact(null, (tx) => {
+    for (const { entry, filing } of found) {
+      const its = must(filingFor(state.given.docket, state.given.whole(), filing), "a filing that an entry fits");
+      if (!isToPlace(its, null)) continue;
+      saidPlaced(state, tx, filing, entry, { placing: null, by: null, session: null });
+    }
+    const last = next.at(-1);
+    if (last !== undefined && next.length === CASES_AT_ONCE) return accept(keep(tx, MATCHED_TO, last));
+    drop(tx, MATCHED_TO);
+    return accept(keep(tx, COPY_MATCHED, String(putBackAt(state.given.publicDocket))));
   });
   return true;
 }
@@ -734,7 +762,8 @@ export const withdrawRun = async (state: State, ctx: CallContext, signed: C.Sign
 /** The first instant at which a placing, or a file to give up, is to be taken up; `null` while there is none. What a copy
  *  put back brought is taken up at once. */
 function nextTry(state: State): Instant | null {
-  if (fromCopy(state).length > 0 || !isCopyFollowed(state)) return putBackAt(state.given.publicDocket);
+  if (fromCopy(state).length > 0 || !isDone(state, COPY_FOLLOWED) || !isDone(state, COPY_MATCHED))
+    return putBackAt(state.given.publicDocket);
   const [row] = state.rows(
     sql`SELECT min(at) AS at FROM (SELECT min(try_at) AS at FROM ${UNDER_WAY} WHERE state = 'going_on' UNION ALL SELECT min(try_at) AS at FROM ${CARRIED} WHERE state = 'to_drop')`,
   );
@@ -754,7 +783,7 @@ export const placingConsumer = (state: State): ConsumerSpec => ({
   async run(ctx, began) {
     const budget = { parts: PARTS_A_RUN };
     await settleCopy(state);
-    let endedRows = filingsFollowed(state);
+    let endedRows = filingsFollowed(state) || unnamedFollowed(state);
     const due = state.rows(
       sql`SELECT placing FROM ${UNDER_WAY} WHERE state = 'going_on' AND try_at <= ${began} ORDER BY place IN ('withdrawal', 'deletion') DESC, n LIMIT ${BATCH}`,
     );

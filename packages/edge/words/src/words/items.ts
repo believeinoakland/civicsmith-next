@@ -552,9 +552,13 @@ export const ITEMS = {
       contradiction_found:
         "The record holds something that contradicts a finding of edition {edition}, and neither the case nor its docket says so.",
       contradiction_unsure:
-        "The record holds something that contradicts a finding of edition {edition}. The case states a contradiction of that finding, and it can't be told whether it is this one.",
+        "The record holds something that contradicts a finding of edition {edition}. The case or its docket may say so already, and it can't be told whether what they disclose is this.",
       late_disclosure: "Edition {edition} would have to disclose something it doesn't. The docket has to say so.",
+      late_unsure:
+        "Edition {edition} would have to disclose something it doesn't. The docket may say so already, and it can't be told whether what it discloses is this.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+      listing_unsure:
+        "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",
       not_looked_for:
         "Not everything that edition {edition} may have to disclose could be looked for, so there may be more.",
     },
