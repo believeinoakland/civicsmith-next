@@ -110,7 +110,7 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
-import { wholeExpungingIn } from "./tombstones.ts";
+import { followedIn } from "./tombstones.ts";
 import { utf8Length } from "./words.ts";
 
 /** The most bytes of UTF-8 one file may carry inline. The platform refuses one stored value past 2,098,176 bytes; half
@@ -1023,10 +1023,11 @@ function prepare(
   );
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  const follows = "follows" in target ? target.follows : undefined;
+  const revising = "follows" in target ? target : null;
+  const follows = revising?.follows;
   const following =
     follows !== undefined &&
-    wholeExpungingIn(readReaches(hold), follows) !== null &&
+    followedIn(readReaches(hold), follows, revising?.until) !== null &&
     namesBundle(reach, id, baseFiles, follows);
   const lessened = following
     ? lessenedIn(newFiles, textReader(reach, id, newFiles, texts), textReader(reach, id, baseFiles, new Map()))

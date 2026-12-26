@@ -114,6 +114,10 @@ export function declareExpungedTables(): ExpungedTables {
     gaveWay: table("gave_way", "never", "exempt", "document", ["document", "until"], (t) => [
       sql`CREATE TABLE ${t} (document TEXT NOT NULL, until TEXT NOT NULL, again_at TEXT NOT NULL, ground TEXT NOT NULL, expunged_by TEXT NOT NULL, PRIMARY KEY (document, until))`,
     ]),
+    // The act stands nowhere in it, so it travels, and what is told here is told in a copy put back.
+    notes: table("removed_note", "exported", "clear", "of", ["of", "field", "seen_by", "until"], (t) => [
+      sql`CREATE TABLE ${t} (of TEXT NOT NULL, field TEXT NOT NULL, seen_by TEXT NOT NULL, until TEXT NOT NULL, PRIMARY KEY (of, field, seen_by, until))`,
+    ]),
   });
 }
 

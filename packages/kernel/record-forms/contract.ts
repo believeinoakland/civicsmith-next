@@ -165,7 +165,10 @@ export type Replaying = {
  *  mechanical write over a version one of whose texts names that document may then take something out of files, beside
  *  the fields its operation declares, and never add or change anything there: of a file that holds JSON, members and
  *  items, or a value with `null` left in its place; of any other, words. Over any other version it may change no file.
- *  Anything else is `fields_undeclared`. */
+ *  Anything else is `fields_undeclared`. `until`, beside `follows`, names instead a document that stays while a file of
+ *  it gave way, by the instant at which it did as `originalsOf` tells it: such a write may take out the same, and which
+ *  passages were read before that instant its package knows alone. An instant at which no file of it gave way allows
+ *  nothing. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:n69qqm — Documents already written under a wrong team are not rewritten
@@ -174,6 +177,7 @@ export type Revising = {
   readonly bundle: Id<string>;
   readonly base: VersionKey;
   readonly follows?: Id<string>;
+  readonly until?: Instant;
 };
 
 /** A write that only adds to the bundle's append-only surfaces, and so names no base. */
@@ -323,7 +327,15 @@ export type EveryVersion = "every";
  *  the document whose own expunging this one follows, for what the bundle read out of it. The versions are then those,
  *  the live one apart, of which a text names that document, as the record finds them; the ground and the member are
  *  those of the act that expunged the whole of its history, as the record tells them; and the call may be the
- *  scheduler's. */
+ *  scheduler's.
+ *
+ *  With `until`, the document stays, and what is followed is a file of it that gave way at that instant, as
+ *  `originalsOf` tells it: the ground and the member are those told with it. The versions are then, of those that name the
+ *  document, each written up to that instant and at it, and each written later that says anything in a file beside
+ *  `bundle.md` that the live version doesn't: so a bundle that grew before it was written anew keeps none of the old
+ *  words, and a version that holds only what the live one holds, read in the copy, stays. The bundle is therefore
+ *  written anew first (`Revising`). A later version that differs from the live one for another reason goes too, and of a
+ *  deleted bundle each that names the document. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type HistoryExpunging = {
@@ -331,7 +343,7 @@ export type HistoryExpunging = {
   readonly hold: HoldAnswer;
 } & (
   | { readonly versions: readonly VersionKey[] | EveryVersion; readonly ground: ExpungeGround }
-  | { readonly follows: Id<string> }
+  | { readonly follows: Id<string>; readonly until?: Instant }
 );
 
 /** What an expunging of a bundle's history answers: the bundle, and the digests of the large files the versions removed
@@ -344,11 +356,12 @@ export type HistoryExpunged = {
 };
 
 /** The expunging is not a member's own act: the context's class is not the interface's; or, of one that follows a
- *  document's, neither that nor the scheduler's, or no act expunged the whole of that document's history. */
+ *  document's, neither that nor the scheduler's, or no act expunged the whole of that document's history, or no file of it gave
+ *  way at the instant named. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
 /** The versions named are none, or one of them is not held of this bundle, which the detail names; or no version before
- *  the live one names the document that the expunging follows; or every version was asked for, and neither a version nor an annotation of the bundle is left; or the one version to be read is not held
+ *  the live one goes with the document or the file that the expunging follows; or every version was asked for, and neither a version nor an annotation of the bundle is left; or the one version to be read is not held
  *  of this bundle, or its document is not. */
 export type VersionUnknown = "version_unknown";
 /** The live version, or every version of a live bundle, was asked for. A live version is first replaced by a revision,

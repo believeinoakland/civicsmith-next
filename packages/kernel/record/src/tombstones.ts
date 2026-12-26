@@ -43,6 +43,16 @@ export function originalsGoneIn(reaches: readonly Reach[], bundle: Id<string>): 
   return Object.freeze([]);
 }
 
+/** The act that something follows of a bundle: the one that expunged the whole of its history; or, given an instant, the
+ *  one that a file of it gave way by then, instants being compared as times. `null` where there is none. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function followedIn(reaches: readonly Reach[], bundle: Id<string>, until: Instant | undefined) {
+  if (until === undefined) return wholeExpungingIn(reaches, bundle);
+  if (typeof bundle !== "string") return null;
+  return originalsGoneIn(reaches, bundle).find(({ at }) => Date.parse(at) === Date.parse(until)) ?? null;
+}
+
 /** What expunged the whole of a bundle's history, looked for in each place given in turn; `null` where nothing did. No
  *  purge takes the tombstone that tells it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
