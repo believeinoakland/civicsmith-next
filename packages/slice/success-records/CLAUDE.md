@@ -42,6 +42,10 @@ What goes through states, and which one place answers each fact, stand in two ta
 - **A row goes with the bundle whose act wrote it,** in a purge and before a hold: what is said of a success with the success, an outcome carried with its project.
 - **Places in the feeds are made of the clock** (`placeAfter`), so they go on past the last one given in a copy put back, where the feeds are not.
 
+- **What a case is given** is answered at once (`Answering`, `src/for-cases.ts`): it says what it lacks, which is then waited for, and is answered anew. Left out of the case is what reads undetermined or holds no more, by its id; what waits for a held case; and what the call may not see whole, as `unseen` alone. What can't be told makes the whole answer `null`.
+- **The case's own words for a code** stand in `src/said.ts`. A document's words are quoted only where the case carries it; of any other, and of a calculation, it is said that it shows what is stated, and no more. A cause is stated only where the case carries something that shows it.
+- **What moved** (`src/moved.ts`) is told by a mark of how everything stands now and by four feeds: the one here, and those of determinations, questions and the project's stances. Its head has the table. Nothing there may ask what could ask how a prepared case stands.
+
 ## Dependencies
 
-`slice/determinations`; `slice/case-checks`, `find`, `public-docket` (types); `slice/content`, `inquiry`, `project-stances`, `publication`, `question-reading`; `substrate/entities`, `norm-binding`, `norms`, `time`; `found/civil-time`, `intake/file-safety`, `kernel/work` (types); `kernel/authority`, `grammar`, `ops`, `provenance` (what begins with a web address), `record`, `store`. No third-party dependency.
+`slice/determinations`; `slice/case-checks`, `case-document`, `find`, `public-docket` (types); `slice/content`, `import`, `inquiry`, `project-stances`, `publication`, `question-reading`; `substrate/entities`, `norm-binding`, `norms`, `time`; `found/civil-time`, `intake/file-safety`, `kernel/work` (types); `kernel/authority`, `grammar`, `ops`, `provenance` (what begins with a web address), `record`, `store`. No third-party dependency.

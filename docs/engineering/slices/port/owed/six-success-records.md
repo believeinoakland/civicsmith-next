@@ -18,11 +18,36 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *What shows a cure* is what shows the later act that is one, since a cure has no evidence of its own.
   - *A published case whose project the call can't read has nothing waiting,* where a case unknown is refused: the case is public, and that something waits for it isn't.
   - *Which field a refusal is about is told as a code:* `says`, `sequence`, `cause`, `why`, `label`, `on`, `shown_by`, `figures`, `reason`.
+- `slice/success-records`: `nvw7c5mk3`: what rests on a held finding, and an outcome of it, waits and is told only once its case is known to be published; `outcomesPublished` is told after the commit, again without harm, and of one withdrawn meanwhile too. `njqy49t7d`: the class of each table, and `SUCCESS_RECORDS_READINGS`. `nep6pe2ba`: a success's focus is its project.
+- *What a case is given, where nothing says it:*
+  - *A determination is of the case* where it rests on a finding at the version the case states, or on an earlier edition of the case. One on another version of the question, which another case published, is left to that case: `determination_unsupported` of `slice/case-judging` would refuse it here. `movedAfter` can't tell the two apart, so a move of such a one is told too. *Tradeoff:* a held case may be checked again for nothing.
+  - *The act is named by the kind of its event,* as "A vote", since the record gives an event no name; the office, the day, those who acted and what was done stand beside it.
+  - *What a norm asked and what was done* are the words of the passages compared, in quotes, where the case carries their document; of any other passage it is said that this case doesn't carry it (`vby91z`). A row's note, a member's thinking, is never stated. *Tradeoff:* the publisher who wants a reader to see the words cites the passage in a finding; a passage of a document carried, but quoted by no leg, is refused by the case's own check until one does.
+  - *A calculation's result is read where the case states the calculation,* and isn't said again. *Tradeoff:* the sentence names no figure.
+  - *A cause that nothing the case carries shows* reads "not established", as an expunged one does (`nh6ewp`).
+  - *A determination or an outcome of which something is withheld from the preparer* isn't stated in part: it is left out, and `unseen` says that something is.
+  - *An outcome that no case could state* is told as ended, or not at all to whom it is out of sight, and never as `unseen`, so that nobody has to be found to see it.
+  - *When another team's edition was published* reads as not known (`publishedOn`): nothing that comes with one says it.
+  - *Whoever can't read the project* is answered as where it can't be told (`null`).
+- `app/plane` starts it after `slice/determinations`, with its package, readings, rebuild and team texts; `edge/words` has its words.
+
+## Contract changed
+
+- `SuccessRecordsStart`: `importing`, for the claim, publisher and stake of another team's finding that a determination rests on; and `editionAddress`, for where an edition of the team's is read. `DeterminedOn` of `slice/case-document` asks for both, and nothing given at startup told either.
+- `OutcomeCarried`: `withheld`, as the head's rule "what is withheld" promises of every record (`98qhc1`): what shows an outcome was left out in silence.
 
 ## Owed by others
 
-- `slice/success-records` (its contract): `OutcomeCarried` has no `withheld`, though the rule "what is withheld" has it that whoever sees a record is told that something it names is kept from them; what shows an outcome is left out in silence. *Recommended:* `withheld: boolean`, as `SuccessShown` has it (`98qhc1`; technical). Nobody uses the type yet but `edge/words`.
+- `slice/determinations`: a flaw raised on `determinationsOnFindings`: nothing there tells that a live determination reads otherwise than it did, as after its act was placed at another day, so `movedAfter` can't tell a case of it (`4v8k5m`). With a mark beside each standing, `src/moved.ts` takes it in one line.
+
+## Owes
+
+- `app/plane`: `determinationsForCases` to `registerDeterminations` once `slice/case-checks` has its code, and `registerOwnActs` once `slice/action-keeping` has: whichever lands second fills the slot. Until the second, no success states a cause or is carried into a case.
+- `app/plane`: a source of `registerRemovedUnderHold` from `successesExpungedUnderHold`, with `over`, once `slice/litigation-holds` has its code.
+- `slice/restore`'s test starts nothing for this package, which rebuilds no table, as with `slice/determinations`.
+- No test here states a determination on another team's finding: the world of tests it rests on brings none in, as with `slice/determinations`.
 
 ## Must act
 
+- `slice/success-records` `SuccessRecordsStart`, `OutcomeCarried` -> none: `app/plane` alone starts it, in this pull request, and nobody else reads what waits.
 - `slice/success-records` * -> none: its items are bound to their code, and promise the same.
