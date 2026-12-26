@@ -9,20 +9,18 @@ import type {
   beforePreparing,
   checkOwnWords,
   Exhibit,
-  exportPacket,
+  FaultShown,
   holdNotice,
-  PacketShown,
+  OutgoingShown,
   prepareText,
   proposeForFilings,
+  readOutgoing,
   recordTextSent,
   retireTemplate,
   reviewTemplate,
   StatedAs,
-  setFilingsProposalAside,
   TemplateUse,
   TemplateVersion,
-  TextListed,
-  TextShown,
   useTemplate,
   writeTemplate,
 } from "../contract.ts";
@@ -52,6 +50,12 @@ export const through: Exclude<keyof Takes<typeof approveText>, "text" | "seen" |
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // @ts-expect-error it is pointed out, and approved all the same
 export const unsupported: Refuses<typeof approveText> = "sentence_unsupported";
+/** One that this check doesn't read is said to be unread, and never passes as borne out. */
+// canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+export const unread: FaultShown["code"] = "language_unread";
+/** Who may not see something the text rests on does not approve it. */
+// canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
+export const unseen: Refuses<typeof approveText> = "text_withheld";
 /** What the team itself is doing is stated as that, and needs no evidence. */
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export const ownDoing: StatedAs = "own_doing";
@@ -72,13 +76,6 @@ export const proposing: Does<typeof proposeForFilings> = "propose";
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // @ts-expect-error `stamp` is required
 export const unstamped: Approval = {} as Omit<Approval, "stamp">;
-/** A packet leaves only through a caller who was told that it can't be called back. */
-// canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
-// @ts-expect-error `told` is required
-export const untold: Takes<typeof exportPacket> = {} as Omit<Takes<typeof exportPacket>, "told">;
-/** What a reader may not see of a packet is withheld whole. */
-// canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
-export const withheld: PacketShown["holds"] = null;
 
 /** A sending names the version that went, and the document that holds what was sent, never an account of it. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
@@ -91,7 +88,7 @@ export const versionless: Pick<Takes<typeof recordTextSent>, "text" | "version" 
 export const accounted: "held" extends keyof Takes<typeof recordTextSent>["sent"] ? false : true = true;
 /** Whether what went is what was approved is told, and never told as "no" from bytes that can't be read. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
-export const scanned: NonNullable<TextListed["sent"]>["asApproved"] = "undetermined";
+export const scanned: Answers<typeof readOutgoing>["text"]["asApproved"] = "undetermined";
 
 /** A notice that began as a machine's draft carries the mark in, and out with the file. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -102,9 +99,6 @@ type Answers<O> = O extends Op<infer _Input, infer Answer, infer _Refusal, infer
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const labeled: "drafted" extends keyof NonNullable<Answers<typeof holdNotice>["file"]> ? true : false = true;
 
-/** A pointing is resolved on its text, whoever sent it, and is not set aside instead. */
-// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
-export const pointing: Refuses<typeof setFilingsProposalAside> = "pointing_stands";
 /** A member's own words are checked in their own hidden project, and nothing in them is pointed out for its wording. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export const elsewhere: Refuses<typeof checkOwnWords> = "not_own_hidden";
@@ -112,14 +106,6 @@ export const elsewhere: Refuses<typeof checkOwnWords> = "not_own_hidden";
 export const keptWhole: OwnSentence = {} as Answers<typeof checkOwnWords>["sentences"][number];
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export const wording: "pointed" extends keyof Answers<typeof checkOwnWords>["sentences"][number] ? false : true = true;
-
-/** Every packet carries its three marks, a head without the rest among them. */
-// canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
-// canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
-export const marks: Omit<PacketShown, "holds">["marked"] = ["for_counsels_review", "no_legal_advice", "not_for_filing"];
-// canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
-// @ts-expect-error none may be left off
-export const fileable: PacketShown["marked"] = ["for_counsels_review", "no_legal_advice"];
 
 /** A starter template is refused by a code of its own, since the library lists it. */
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
@@ -140,7 +126,7 @@ export const offered: Answers<typeof beforePreparing>["templates"][number]["vers
 ];
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // @ts-expect-error a text prepared from a template says whether that version still needs a lawyer's review
-export const untoldLabel: NonNullable<TextShown["template"]> = { template: "", version: 1, since: "current" };
+export const untoldLabel: NonNullable<OutgoingShown["template"]> = { template: "", version: 1, since: "current" };
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // @ts-expect-error whoever records a review says whether it was made as a lawyer
 export const unsaidLawyer: Takes<typeof reviewTemplate> = {} as Omit<Takes<typeof reviewTemplate>, "asLawyer">;
