@@ -1,0 +1,56 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-docket"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/public-docket"
+    }
+  ]
+}

@@ -3,10 +3,9 @@ import { focusOf } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { transact } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { caseFileOf, publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
-import { sealing } from "@civicsmith/world-published/publishers";
+import { held as fileHeld } from "@civicsmith/world-published/publishers";
 import {
   actsHeld,
   type HeldLeg,
@@ -126,41 +125,36 @@ export const Cases = casesObject({
   // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
   // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-  "an edition superseded, withdrawn or withheld whole flags what rests on its case, and says which; one that stands does not":
-    async (state, env) => {
-      const w = await world(state, env);
-      const ann = await w.as("ann");
-      const finding = asked(w, ann);
-      const of = await w.publish(finding.id);
-      const cites = asked(w, ann, { words: "Was it lawful?", legs: [onCase(of, finding)] });
-      const became = () => heldFlag(w.held, cites.id).map(({ source, edition }) => [source, edition]);
-      await w.fire();
-      assert.deepEqual(became(), []);
-      const [{ body, facts }, whole] = [
-        sealing([{ part: "field", edition: 1, at: "title" }]),
-        sealing([{ part: "edition" }]),
-      ];
-      await w.publish(finding.id, of);
-      await w.place(of, body, facts);
-      await w.fire();
-      const one = (edition: number, how: string) => [of, { at: { case: of, edition }, became: how }];
-      assert.deepEqual(became(), [one(1, "superseded")]);
-      await w.place(of, { kind: "withdrawal", shelf: "listed", reason: "It rests on a mistake." }, { brings: null }, 2);
-      await w.place(of, whole.body, whole.facts);
-      await w.fire();
-      assert.deepEqual(became(), [one(1, "superseded"), one(2, "withdrawn"), one(1, "withheld")]);
-      // An order on the file that is the edition's text withholds the edition.
-      const second = { case: of, edition: 2 };
-      const { sha256 } = value(publishedEdition(w.start.publication, second));
-      const { files } = value(caseFileOf(w.start.publication, second)).manifest;
-      const path = files.find((file) => file.sha256 === sha256)?.path ?? assert.fail("no file is the text");
-      const text = sealing([{ part: "file", edition: 2, path }]);
-      await w.place(of, text.body, text.facts, 2);
-      await w.fire();
-      assert.deepEqual(became().at(-1), one(2, "withheld"));
-      const flagged = told(w, null).filter(([question, what]) => question === cites.id && what === "flagged");
-      assert.equal(flagged.length, 4);
-    },
+  "an edition superseded or withdrawn flags what rests on its case, and says which; one that stands does not": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const ann = await w.as("ann");
+    const finding = asked(w, ann);
+    const of = await w.publish(finding.id);
+    const cites = asked(w, ann, { words: "Was it lawful?", legs: [onCase(of, finding)] });
+    const became = () => heldFlag(w.held, cites.id).map(({ source, edition }) => [source, edition]);
+    await w.fire();
+    assert.deepEqual(became(), []);
+    await w.publish(finding.id, of);
+    const paper = fileHeld("the file of INFO-2026-pppppppppppppppp");
+    const gone = {
+      kind: "document_deletion",
+      shelf: "listed",
+      material: paper,
+      reason: "Nobody may hold it.",
+    } as const;
+    await w.place(of, { ...gone, ground: { is: "unlawful_to_hold" } }, { brings: null });
+    await w.fire();
+    const one = (edition: number, how: string) => [of, { at: { case: of, edition }, became: how }];
+    assert.deepEqual(became(), [one(1, "superseded")]);
+    await w.place(of, { kind: "withdrawal", shelf: "listed", reason: "It rests on a mistake." }, { brings: null }, 2);
+    await w.fire();
+    assert.deepEqual(became(), [one(1, "superseded"), one(2, "withdrawn")]);
+    const flagged = told(w, null).filter(([question, what]) => question === cites.id && what === "flagged");
+    assert.equal(flagged.length, 2);
+  },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

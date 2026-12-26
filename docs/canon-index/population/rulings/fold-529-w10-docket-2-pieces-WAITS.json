@@ -1,6 +1,6 @@
 {
  "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 661 (a session, under Bob's delegation). The docket's family, by its three contracts (pull request #626; bound by claude/w10-docket-pieces), second of two, folded right before the code of the three pieces lands: slice/docket-signing has an entry again, slice/docket says what it keeps, the entries that the one package implements are divided as the contracts hold them, and what was marked as not built and is built by this code is retired, or no longer said so. Where an entry named a contract's paper as its source, it names the contract. It takes the place of ck2gak7bn, which was backed out (c04h7h6m9) since it ran ahead of main. Technical (items 208 and 243).",
- "source": "docs/engineering/slices/port/owed/w10-docket-contracts.md",
+ "source": "docs/engineering/slices/port/owed/w10-docket-family.md",
  "ops": [
   {
    "op": "add",
@@ -34,7 +34,7 @@
   {
    "op": "source",
    "key": "@signing",
-   "document": "docs/engineering/slices/port/owed/w10-docket-contracts.md",
+   "document": "docs/engineering/slices/port/owed/w10-docket-family.md",
    "locator": "For the canon"
   },
   {
@@ -131,7 +131,7 @@
    "key": "txae3x",
    "document": "docs/engineering/slices/splits/contracts/slice-docket-inbox.ts",
    "locator": "",
-   "note": "The paper is the package's own contract now, and has left splits/contracts (docs/engineering/slices/port/owed/w10-docket-pieces.md, For the canon): the row below takes its place."
+   "note": "The paper is the package's own contract now, and has left splits/contracts (docs/engineering/slices/port/owed/w10-docket-family.md, For the canon): the row below takes its place."
   },
   {
    "op": "source",
