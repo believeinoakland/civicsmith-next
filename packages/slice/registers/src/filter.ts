@@ -1,63 +1,47 @@
-// Which rows are wanted: a filter judged as it is given, and asked of a row. One reading of a row serves the arrival, the
-// index and the search, so that they never disagree. Pure.
-import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
-import type { ColumnRole, FilterMalformed, FilterUnanswerable, RowFilter } from "../contract.ts";
-import { amountIn, compareAmounts, dayIn, placeKey, wordsOf } from "./cells.ts";
-import { type AreaBases, addressIn, placesOf } from "./keeping.ts";
-import { FILTER_LIMITS } from "./values.ts";
+// Which rows are wanted: a filter's one form, why one can't be answered, and whether a row meets it. Pure.
 
-export const NO_FILTER: RowFilter = Object.freeze({
-  names: null,
-  organizations: null,
-  identifiers: null,
-  amount: null,
-  days: null,
-  places: null,
-  entryKinds: null,
-});
-export const isEverything = (filter: RowFilter): boolean => Object.values(filter).every((field) => field === null);
+import { isCalendarDate } from "@civicsmith/found-civil-time";
+import type { CellRead } from "@civicsmith/found-register-files";
+import { FILTER_LIMITS } from "@civicsmith/found-register-files";
+import type { ColumnRole } from "@civicsmith/slice-register-list";
+import type * as C from "../contract.ts";
+import { accept, byText, coded, folded, refuse, said, sizeOf } from "./values.ts";
 
-type Judged = { readonly code: FilterMalformed | FilterUnanswerable; readonly field: keyof RowFilter };
+type Filter = C.RowFilter;
+const FIELDS = ["names", "organizations", "identifiers", "amount", "days", "places", "entryKinds"] as const;
+/** The name a field is told by. */
+const NAMED = { entryKinds: "entry_kinds" } as Readonly<Record<string, string>>;
+const namedAs = (field: string): string => NAMED[field] ?? field;
 
-/** A filter's fault, or `null`. `alone` says that one register is asked, so that a number may name no space. */
-// canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
-export function filterFault(filter: RowFilter, alone: boolean): Judged | null {
-  const { entries, entryChars } = FILTER_LIMITS;
-  const bad = (field: keyof RowFilter): Judged => ({ code: "filter_malformed", field });
-  const isEntry = (text: string) => text.trim() !== "" && text.length <= entryChars;
-  const isList = (list: readonly unknown[]) => list.length > 0 && list.length <= entries;
-  for (const field of ["names", "organizations", "places", "entryKinds"] as const) {
-    const list = filter[field];
-    if (list === null) continue;
-    if (!isList(list) || !list.every(isEntry)) return bad(field);
-    if ((field === "names" || field === "organizations") && !list.every((one) => wordsOf(one).length > 0))
-      return bad(field);
-  }
-  const { identifiers, amount, days } = filter;
-  if (
-    identifiers !== null &&
-    (!isList(identifiers) ||
-      !identifiers.every(({ value, space }) => isEntry(value) && /\d/.test(value) && (alone || space !== null)))
-  )
-    return bad("identifiers");
-  if (amount !== null) {
-    const [from, to] = [amount.from, amount.to].map((one) => (one === null ? null : exactAmount(one)));
-    if (from === undefined || to === undefined || (from === null && to === null)) return bad("amount");
-    if (from !== null && to !== null && compareAmounts(from, to) > 0) return bad("amount");
-  }
-  if (days !== null) {
-    const isDay = (day: string | null) => day === null || dayIn(day, "year_month_day") === day;
-    if (!isDay(days.from) || !isDay(days.to) || (days.from === null && days.to === null)) return bad("days");
-    if (days.from !== null && days.to !== null && days.from > days.to) return bad("days");
-  }
-  return null;
+// ---- amounts ----
+
+/** An amount's one form, as decimal text with no needless zeros, or `null` for what is none. */
+export function decimalOf(written: string): string | null {
+  const parts = /^(-)?0*(\d*)(?:\.(\d*?)0*)?$/.exec(written.trim());
+  if (parts === null || !/\d/.test(written)) return null;
+  const [, minus = "", whole = "", part = ""] = parts;
+  const size = `${whole === "" ? "0" : whole}${part === "" ? "" : `.${part}`}`;
+  return size === "0" ? "0" : `${minus}${size}`;
+}
+/** Which of two amounts is the larger, by their digits, so that none is rounded. */
+export function byAmount(a: string, b: string): number {
+  const digits = (amount: string): number => amount.split(".")[1]?.length ?? 0;
+  const places = Math.max(digits(a), digits(b));
+  const units = (amount: string): bigint => {
+    const [whole = "0", part = ""] = amount.split(".");
+    return BigInt(`${whole}${part.padEnd(places, "0")}`);
+  };
+  const [one, other] = [units(a), units(b)];
+  return one < other ? -1 : one > other ? 1 : 0;
 }
 
-/** A bound as decimal text, `undefined` where it is none. */
-const exactAmount = (text: string): string | undefined =>
-  /^-?\d+(?:\.\d+)?$/.test(text) && text.length <= FILTER_LIMITS.entryChars ? (amountIn(text) ?? undefined) : undefined;
+// ---- a filter's one form ----
 
-const HOLDS: Readonly<Record<keyof RowFilter, (role: ColumnRole) => boolean>> = {
+const faulty = (field: string, ...facts: readonly ReturnType<typeof said>[]) =>
+  refuse("filter_malformed", { facts: [coded("field", namedAs(field)), ...facts] });
+
+/** Whether a register's column can answer a field. */
+const ANSWERS: Readonly<Record<(typeof FIELDS)[number], (role: ColumnRole) => boolean>> = {
   names: ({ holds }) => holds === "name" || holds === "organization",
   organizations: ({ holds }) => holds === "organization",
   identifiers: ({ holds }) => holds === "identifier",
@@ -66,173 +50,135 @@ const HOLDS: Readonly<Record<keyof RowFilter, (role: ColumnRole) => boolean>> = 
   places: ({ holds }) => holds === "place" || holds === "address",
   entryKinds: ({ holds }) => holds === "entry_kind",
 };
+type Identifier = NonNullable<Filter["identifiers"]>[number];
+const isOf = (role: ColumnRole, { is, space }: Pick<Identifier, "is" | "space">): boolean =>
+  role.holds === "identifier" && role.is === is && (space === null || role.space === space);
 
-/** The first field a register's kept columns cannot answer, or `null`. A number asked in a kind or a space no column
- *  has cannot be answered either. */
-// canon:wwwc20 — A "no" always says which kind it is
-export function unanswerable(filter: RowFilter, roles: readonly ColumnRole[]): keyof RowFilter | null {
-  for (const [field, holds] of Object.entries(HOLDS) as [keyof RowFilter, (role: ColumnRole) => boolean][])
-    if (filter[field] !== null && !roles.some(holds)) return field;
-  const isHeld = ({ is, space }: { readonly is: IdentifierIs; readonly space: string | null }) =>
-    roles.some((role) => role.holds === "identifier" && role.is === is && (space === null || role.space === space));
-  return filter.identifiers === null || filter.identifiers.some(isHeld) ? null : "identifiers";
+/** The filter in its one form, by which two are one; or why it can't be answered, by `roles`, those of the columns kept
+ *  of the one register asked, `null` where several are. */
+export function normalFilter(roles: readonly ColumnRole[] | null, filter: Filter) {
+  const { entries, entryChars } = FILTER_LIMITS;
+  const normal: Record<string, unknown> = {};
+  for (const field of FIELDS) {
+    const asked = filter[field];
+    normal[field] = null;
+    if (asked === null) continue;
+    if (field === "amount" || field === "days") {
+      const read = field === "amount" ? decimalOf : (day: string) => (isCalendarDate(day) ? day : null);
+      const { from, to } = asked as NonNullable<Filter["amount"]>;
+      if (from === null && to === null) continue;
+      const bounds = [from, to].map((bound) => (bound === null ? null : read(bound)));
+      const [first = null, last = null] = bounds;
+      if ((from !== null && first === null) || (to !== null && last === null)) return faulty(field);
+      const compared =
+        first === null || last === null ? 0 : field === "amount" ? byAmount(first, last) : byText(first, last);
+      if (compared > 0) return faulty(field);
+      normal[field] = { from: first, to: last };
+    } else {
+      const list = asked as readonly (string | Identifier)[];
+      if (list.length === 0) return faulty(field);
+      if (list.length > entries) return faulty(field, said("size", list.length), said("bound", entries));
+      const long = Math.max(...list.map((entry) => sizeOf(typeof entry === "string" ? entry : entry.value)));
+      if (long > entryChars) return faulty(field, said("size", long), said("bound", entryChars));
+      const texts = list.map((entry) =>
+        typeof entry === "string"
+          ? folded(entry)
+          : JSON.stringify({ is: entry.is, space: entry.space, value: entry.value.trim() }),
+      );
+      const isFaulty = list.some((entry, at) =>
+        typeof entry === "string"
+          ? texts[at] === ""
+          : !/\d/.test(entry.value) || (roles === null && entry.space === null),
+      );
+      if (isFaulty) return faulty(field);
+      const once = [...new Set(texts)].sort(byText);
+      normal[field] = field === "identifiers" ? once.map((entry) => JSON.parse(entry)) : once;
+    }
+    const isAnswered =
+      roles === null ||
+      (field === "identifiers"
+        ? (normal[field] as readonly Identifier[]).every((one) => roles.some((role) => isOf(role, one)))
+        : roles.some(ANSWERS[field]));
+    if (!isAnswered) return refuse("filter_unanswerable", { facts: [coded("field", namedAs(field))] });
+  }
+  return accept(normal as unknown as Filter);
 }
+export const asksNothing = (filter: Filter): boolean => FIELDS.every((field) => filter[field] === null);
 
-/** What a row says, by the roles of its columns. Each name is one, though it stands in several columns. */
-export type RowRead = {
-  readonly names: readonly (readonly string[])[];
-  readonly organizations: readonly (readonly string[])[];
-  readonly numbers: readonly { readonly is: IdentifierIs; readonly space: string | null; readonly value: string }[];
-  readonly amounts: readonly (string | null)[];
-  readonly days: readonly (string | null)[];
-  readonly places: readonly string[];
-  readonly kinds: readonly string[];
-};
+// ---- a row against a filter ----
 
-/** Which columns are parts of one name, each name's columns in the order they stand. */
-export function namesIn(roles: readonly ColumnRole[]): readonly (readonly number[])[] {
-  const whole: number[][] = [];
-  const parted = new Map<string, number[]>();
-  for (const [n, role] of roles.entries()) {
-    if (role.holds !== "name") continue;
-    if (role.part === null) whole.push([n]);
-    else {
-      const of = parted.get(role.part.of) ?? [];
-      parted.set(role.part.of, [...of, n]);
+/** A cell as a filter reads it. */
+export type CellOf = { readonly role: ColumnRole; readonly written: string; readonly read: CellRead };
+
+/** The names in a row, each with its words: the columns that are parts of one name together. */
+export function namesIn(cells: readonly CellOf[], organizationsAlone: boolean): readonly string[] {
+  const parts = new Map<string, string>();
+  const whole: string[] = [];
+  for (const { role, written } of cells) {
+    if (role.holds === "organization") whole.push(written);
+    else if (role.holds === "name" && !organizationsAlone) {
+      if (role.part === null) whole.push(written);
+      else parts.set(role.part.of, `${parts.get(role.part.of) ?? ""} ${written}`);
     }
   }
-  return [...whole, ...parted.values()];
+  return [...whole, ...parts.values()].map((name) => name.trim()).filter((name) => name !== "");
 }
 
-export class RowReader {
-  readonly #roles: readonly ColumnRole[];
-  readonly #names: readonly (readonly number[])[];
-  readonly #bases: AreaBases;
-
-  constructor(roles: readonly ColumnRole[], bases: AreaBases = {}) {
-    this.#roles = roles;
-    this.#names = namesIn(roles);
-    this.#bases = bases;
-  }
-
-  read(cells: readonly string[]): RowRead {
-    const places: string[] = [];
-    const kinds: string[] = [];
-    const numbers: { is: IdentifierIs; space: string | null; value: string }[] = [];
-    const amounts: (string | null)[] = [];
-    const days: (string | null)[] = [];
-    const organizations: (readonly string[])[] = [];
-    for (const [n, role] of this.#roles.entries()) {
-      const cell = cells[n] ?? "";
-      const text = cell.trim();
-      if (text === "") continue;
-      switch (role.holds) {
-        case "organization":
-          organizations.push(wordsOf(text));
-          break;
-        case "identifier":
-          numbers.push({ is: role.is, space: role.space, value: text });
-          break;
-        case "amount":
-          amounts.push(amountIn(text));
-          break;
-        case "day":
-          days.push(dayIn(text, role.order));
-          break;
-        case "entry_kind":
-          kinds.push(placeKey(text));
-          break;
-        case "place":
-          places.push(placeKey(text));
-          break;
-      }
-      // An address may have stood in a column of anything but figures.
-      const kept = text.startsWith("[") ? addressIn(cell, this.#bases) : null;
-      if (kept !== null) places.push(...placesOf(kept).map(placeKey));
-    }
-    const names = this.#names
-      .map((columns) => wordsOf(columns.map((n) => cells[n] ?? "").join(" ")))
-      .filter((words) => words.length > 0);
-    return { names: [...names, ...organizations], organizations, numbers, amounts, days, places, kinds };
-  }
-}
-
-/** Whether a row is wanted: `unread` where it meets everything but a bound on an amount or a day that cannot be
- *  read. */
-export type Met = "yes" | "no" | "unread";
-
-/** A filter ready to be asked of many rows. */
-export class Wanted {
-  readonly #filter: RowFilter;
-  readonly #names: readonly (readonly string[])[] | null;
-  readonly #organizations: readonly (readonly string[])[] | null;
-  readonly #places: readonly string[] | null;
-  readonly #kinds: ReadonlySet<string> | null;
-
-  constructor(filter: RowFilter) {
-    this.#filter = filter;
-    this.#names = filter.names?.map(wordsOf) ?? null;
-    this.#organizations = filter.organizations?.map(wordsOf) ?? null;
-    this.#places = filter.places?.map(placeKey) ?? null;
-    this.#kinds = filter.entryKinds === null ? null : new Set(filter.entryKinds.map(placeKey));
-  }
-
-  meets(row: RowRead): Met {
-    const { identifiers, amount, days } = this.#filter;
-    const stand = (asked: readonly (readonly string[])[], held: readonly (readonly string[])[]) =>
-      asked.some((words) => held.some((name) => words.every((word) => name.includes(word))));
-    if (this.#names !== null && !stand(this.#names, row.names)) return "no";
-    if (this.#organizations !== null && !stand(this.#organizations, row.organizations)) return "no";
-    if (
-      identifiers !== null &&
-      !identifiers.some(({ is, space, value }) =>
-        row.numbers.some(
-          (held) => held.is === is && (space === null || held.space === space) && held.value === value.trim(),
-        ),
-      )
-    )
-      return "no";
-    if (this.#places !== null && !this.#places.some((asked) => row.places.some((held) => held.startsWith(asked))))
-      return "no";
-    const kinds = this.#kinds;
-    if (kinds !== null && !row.kinds.some((kind) => kinds.has(kind))) return "no";
-    let isUnread = false;
-    if (amount !== null) {
-      const { from, to } = amount;
-      const met = within(row.amounts, (held) => {
-        const over = from === null || compareAmounts(held, from) >= 0;
-        return over && (to === null || compareAmounts(held, to) <= 0);
-      });
-      if (met === "no") return "no";
-      isUnread ||= met === "unread";
-    }
-    if (days !== null) {
-      const { from, to } = days;
-      const met = within(row.days, (held) => (from === null || held >= from) && (to === null || held <= to));
-      if (met === "no") return "no";
-      isUnread ||= met === "unread";
-    }
-    return isUnread ? "unread" : "yes";
-  }
-}
-
-/** Whether any of a row's figures is within the bounds; one that cannot be read may be, and so may a blank. */
+/** Whether a row meets a filter in its one form; `undetermined` where only an amount or a day in it that can't be read
+ *  keeps that from being told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function within(held: readonly (string | null)[], isIn: (value: string) => boolean): Met {
-  if (held.some((one) => one !== null && isIn(one))) return "yes";
-  return held.length === 0 || held.includes(null) ? "unread" : "no";
-}
-
-/** A filter's words as they are compared, so that two filters that ask the same are one. */
-export function filterKey(filter: RowFilter): string {
-  const list = (values: readonly string[] | null) => (values === null ? null : [...new Set(values)].sort());
-  return JSON.stringify([
-    list(filter.names?.map((name) => [...wordsOf(name)].sort().join(" ")) ?? null),
-    list(filter.organizations?.map((name) => [...wordsOf(name)].sort().join(" ")) ?? null),
-    list(filter.identifiers?.map(({ is, space, value }) => JSON.stringify([is, space, value.trim()])) ?? null),
-    filter.amount === null ? null : [filter.amount.from, filter.amount.to],
-    filter.days === null ? null : [filter.days.from, filter.days.to],
-    list(filter.places?.map(placeKey) ?? null),
-    list(filter.entryKinds?.map(placeKey) ?? null),
-  ]);
+export function meets(filter: Filter, cells: readonly CellOf[]): boolean | "undetermined" {
+  const hasName = (names: readonly string[], organizationsAlone: boolean): boolean => {
+    const held = namesIn(cells, organizationsAlone).map((name) => new Set(folded(name).split(" ")));
+    return names.some((name) => held.some((words) => name.split(" ").every((word) => words.has(word))));
+  };
+  const { names, organizations, identifiers, places, entryKinds } = filter;
+  if (names !== null && !hasName(names, false)) return false;
+  if (organizations !== null && !hasName(organizations, true)) return false;
+  if (
+    identifiers !== null &&
+    !identifiers.some((one) => cells.some(({ role, written }) => isOf(role, one) && written.trim() === one.value))
+  )
+    return false;
+  if (entryKinds !== null) {
+    const kinds = cells.filter(({ role }) => role.holds === "entry_kind").map(({ written }) => folded(written));
+    if (!entryKinds.some((kind) => kinds.includes(kind))) return false;
+  }
+  if (places !== null) {
+    const held = cells
+      .flatMap(({ role, written, read }) => {
+        if (read !== null && "address" in read) {
+          const { town, postalCode, neighborhood, district } = read.address;
+          const areas = [neighborhood, district].map((area) => ("name" in area ? area.name : null));
+          return [town, postalCode, ...areas];
+        }
+        return role.holds === "place" ? [written] : [];
+      })
+      .map((place) => folded(place ?? ""));
+    if (!places.some((place) => held.some((one) => one.startsWith(place)))) return false;
+  }
+  let isTold = true;
+  const within = (
+    bounds: { readonly from: string | null; readonly to: string | null } | null,
+    holds: "amount" | "day",
+    order: (a: string, b: string) => number,
+  ): boolean => {
+    if (bounds === null) return true;
+    const read = cells
+      .filter(({ role }) => role.holds === holds)
+      .map((cell) => cell.read as Record<string, string> | null);
+    const isMet = read.some((one) => {
+      const value = one?.[holds];
+      if (value === undefined) return false;
+      return (
+        (bounds.from === null || order(value, bounds.from) >= 0) && (bounds.to === null || order(value, bounds.to) <= 0)
+      );
+    });
+    if (isMet) return true;
+    if (!read.some((one) => one !== null && "undetermined" in one)) return false;
+    isTold = false;
+    return true;
+  };
+  if (!within(filter.amount, "amount", byAmount) || !within(filter.days, "day", byText)) return false;
+  return isTold ? true : "undetermined";
 }

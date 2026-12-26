@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { keepActOn, legsTouched, type Touched, tiedOrUntied } from "./acts.ts";
 import { SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { type EdgeOwed, edgesOf } from "./document.ts";
-import { doneBy, filesOf, flagOthers, land, line, restingOn, tell, tooLong } from "./effects.ts";
+import { citersOf, doneBy, filesOf, flagOthers, land, line, tell, tooLong } from "./effects.ts";
 import { placeBefore, setOffAfter, tellOwed } from "./flag.ts";
 import {
   basisSound,
@@ -294,8 +294,8 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   // canon:gse9ge — Retirement is refused while a live edge cites the item
   const retired = to !== was.state && STATES[to].retired;
   if (retired) {
-    const resting = [...restingOn(state, id, ctx)].flatMap(([from, supports]) => (supports ? [from] : []));
-    if (resting.length > 0) return refuse("rested_on", { items: resting });
+    const items = citersOf(state, id, ctx);
+    if (items.length > 0) return refuse("rested_on", { items });
   }
   // Every version the act writes or moves is judged, the one it concludes on among them.
   if (opens || next.live !== undefined || changed.length > 0) {

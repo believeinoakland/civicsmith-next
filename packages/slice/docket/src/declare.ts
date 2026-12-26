@@ -16,10 +16,24 @@ import type * as C from "../contract.ts";
 import { DOCKET_PAGE_MAX } from "./bounds.ts";
 import { STANDS_AS } from "./stands.ts";
 import { TABLES } from "./tables.ts";
-import { anyOf, type Check, listOf, must, number, oneOf, orNull, parser, record, text, truth } from "./values.ts";
+import {
+  anyOf,
+  type Check,
+  listOf,
+  must,
+  number,
+  oneOf,
+  orNull,
+  PACKAGE_NAME,
+  parser,
+  record,
+  text,
+  truth,
+} from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
-export const PACKAGE_NAME = nameOf("slice-docket");
+
+export { PACKAGE_NAME };
 /** What every write names as its producer. */
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 export const FILING_ID: IdKind<"DFIL"> = must(declareIdKind("DFIL", "opaque", null, false), "the id kind of a filing");

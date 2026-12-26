@@ -94,6 +94,14 @@ export type Stance = {
  *  it stands: the words that are gone tell of the first, and the second is the flag's. */
 export const isEntry = ({ did }: ActKept): boolean => did !== "expunged" && did !== "flag_looked_at" && did !== "bar";
 
+/** The names of the causes that acts on a stance settled. */
+export const settledIn = ({ acts }: Pick<Stance, "acts">): ReadonlySet<string> =>
+  new Set(
+    acts.flatMap((act) =>
+      act.did === "concluded" || act.did === "looked_again" || act.did === "flag_looked_at" ? act.settled : [],
+    ),
+  );
+
 /** Whether two acts named one version: by name and digest together, or by the digest where a name was expunged. */
 export const isSameVersion = (one: VersionNamed | null, other: VersionNamed | null): boolean =>
   one !== null &&

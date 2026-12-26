@@ -1,6 +1,7 @@
-// The tables. A placing under way or stopped, with the signed entry it is of, stands in `under_way`, which never leaves
-// the team; once the public docket has the entry the placing stands in `placed` and there alone, so that whether one is
-// placed is told by where it stands. What an owner wrote and may have to be expunged stands in `reasons` alone.
+// The tables. A placing under way or stopped, with the signed entry it is of, stands in `under_way`, which travels
+// for administrators only, and of which a copy put back keeps nothing that isn't public there (`placing.ts`); once the
+// public docket has the entry the placing stands in `placed` and there alone, so that whether one is placed is told by
+// where it stands. What an owner wrote and may have to be expunged stands in `reasons` alone.
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
@@ -30,9 +31,9 @@ const table = (
  *  they were signed, which `placed` goes on with. `asked`, `text` and `signature` hold words, and are `null` once it
  *  stopped; `same` is a digest under the package's own secret of what was to be placed, by which a later placing of the
  *  same is known, and `signed_again` is that one once it is public. `try_at` is when `docket-placing` takes one up that
- *  goes on, `null` once it stopped. `brings` is the document whose copy it
- *  carries, and `reach`, of a deletion, the editions and the forms it was judged to reach, as JSON. `answers` is, as JSON, what the entry answers of what was owed, one
- *  object for each row of `answered` it will have. */
+ *  goes on, `null` once it stopped. `brings` is the document whose copy it carries, and `reach`, of a deletion, the
+ *  editions and the forms it was judged to reach, as JSON. `answers` is, as JSON, what the entry answers of what was
+ *  owed, one object for each row of `answered` it will have. */
 export const UNDER_WAY = table(
   "under_way",
   (t) => [
@@ -40,7 +41,7 @@ export const UNDER_WAY = table(
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, state)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
-  { key: ["placing"], exportClass: "never" },
+  { key: ["placing"], exportClass: "administrators_only" },
 );
 /** The file each placing carries, or carried, while something is still to be done about it (`FILE_MOVES`): its digest and
  *  size, and the upload as it stood after its last part, `null` before the first and once it is held or given up. A
@@ -134,13 +135,13 @@ export const UNDER_HOLD = table(
 // ---- what changed since, and what owners were told ----
 
 /** Each change of a conflict in the record, by its place in the feed it was read from: the digests of both its sides'
- *  names; how it stood when the change was read, `stands` where it was to be disclosed, `resolved`, or `not`; when it
- *  changed, and when that was read. It names a conflict that a reader may not see, so it leaves with nobody; in a copy
- *  put back whether one stood earlier may not be told, and it is then owed. */
+ *  names; those of the documents and norms each is in; how it stood when the change was read, `stands` where it was to be disclosed, `resolved`, or `not`; when the
+ *  conflict was raised, when it changed, and when that was read. It names a conflict that a reader may not see, so it leaves
+ *  with nobody; in a copy put back whether one stood earlier may not be told, and it is then owed. */
 export const CONFLICTS = table(
   "conflicts",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, stood TEXT NOT NULL, at TEXT NOT NULL, read_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, in_a TEXT NOT NULL, in_b TEXT NOT NULL, stood TEXT NOT NULL, raised TEXT NOT NULL, at TEXT NOT NULL, read_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate, n)`,
     sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
     sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,

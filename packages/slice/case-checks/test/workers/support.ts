@@ -1,7 +1,12 @@
 // What the cases do again and again: a finding a project concluded on; a draft whose case rests on it, with what a
 // member does before a case has a text; and that case composed.
+import assert from "node:assert/strict";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { writeDraft } from "@civicsmith/slice-case-drafts";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
+import { importRegister, planImport } from "@civicsmith/slice-register-imports";
+import { nameRegister } from "@civicsmith/slice-register-list";
+import { citeRow, searchRegisters } from "@civicsmith/slice-registers";
 import type { ToCover } from "@civicsmith/slice-renditions";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import { createCalculation } from "@civicsmith/substrate-analysis";
@@ -103,6 +108,18 @@ export async function composed(
     }),
   );
 }
+/** Has an owner write these parts of a draft, as its screen sends them. */
+export async function written(w: World, draft: string, words: Readonly<Record<string, unknown>>): Promise<void> {
+  const { draft: whole } = value(draftFor(reviewCopiesOf(w), await w.as("ann"), TIPS, draft));
+  const parts = Object.entries(words).map(([part, its]) => ({
+    part,
+    words: its,
+    over: (whole.parts as Readonly<Record<string, { readonly stamp: string }>>)[part]?.stamp,
+    began: null,
+  }));
+  await w.done("ann", writeDraft, { project: TIPS, draft, parts } as never);
+  await w.settle();
+}
 /** What a case still wants, by name; of a part that couldn't be read, which. */
 export const wants = (one: C.CaseComposed): readonly string[] =>
   one.wants.map((want) => (want.want === "readable" ? `readable ${want.part}` : want.want)).sort();
@@ -125,8 +142,8 @@ export function worded(question: string): Readonly<Record<string, unknown>> {
 export const judged = async (w: World, of: C.CaseComposed | C.CaseKept, who: Who = "ann"): Promise<C.CaseJudged> =>
   value(await C.judgeCase(checksOf(w), await w.as(who), of));
 /** A case composed as the package that prepares it keeps it, under an id where it has none yet. */
-export function kept({ asked, document, text, pins, evidencePins }: C.CaseComposed): C.CaseKept {
-  if (document === null || text === null) throw new Error("the case has no text");
+export function kept({ asked, document, text, pins, evidencePins, wants: wants_ }: C.CaseComposed): C.CaseKept {
+  if (document === null || text === null) throw new Error(`the case has no text: ${JSON.stringify(wants_)}`);
   const { project, draft, stands } = asked.draft;
   const as = { case: document.case, edition: document.edition };
   return { draft: { project, draft, stands }, text, as, opens: asked.opens, pins, evidencePins, at: asked.at };
@@ -206,4 +223,64 @@ export async function normOf(w: World, given: object, text = CODE) {
     ...given,
   } as never);
   return { document, norm: id };
+}
+
+// ---- a register ----
+
+/** Where a site serves its register of licenses. */
+export const LICENSES_AT = "https://board.example.gov/licenses.txt";
+export const LICENSES = {
+  kind: "licenses",
+  name: "Dock licenses",
+  source: "The harbor board",
+  address: "https://board.example.gov/licenses",
+  access: "open",
+  useLimit: { law: "The board's terms", words: "For the board's own records only." },
+  read: {
+    files: [{ name: "all", address: LICENSES_AT, inside: null }],
+    form: {
+      as: "delimited",
+      encoding: null,
+      delimiter: "pipe",
+      headings: { stand: "given", headings: ["NO", "WHO", "FEE"] },
+    },
+    columns: [
+      { heading: "NO", role: { holds: "identifier", is: "license", space: null } },
+      { heading: "WHO", role: { holds: "organization" } },
+      { heading: "FEE", role: { holds: "amount", currency: "USD" } },
+    ],
+    key: ["NO"],
+  },
+};
+const NO_FILTER = {
+  names: null,
+  organizations: null,
+  identifiers: null,
+  amount: null,
+  days: null,
+  places: null,
+  entryKinds: null,
+};
+/** A register brought in from a document the team holds, and its first row, cited. */
+export async function rowFrom(w: World, document: string) {
+  const { register } = await w.done("ann", nameRegister, LICENSES as never);
+  const from = { at: "document", document };
+  const covers = { covers: "as_it_stands" };
+  const stated = [{ part: "all", covers, date: null, standing: null }];
+  const asked = { register, parts: null, filter: NO_FILTER, from, for: "team", stated, by: "count" };
+  const { plan } = await w.done("ann", planImport, asked as never);
+  await w.settle();
+  await w.done("ann", importRegister, { plan, confirmed: [{ part: "all", covers }], reason: null } as never);
+  await w.settle();
+  const { items } = await w.done("ann", searchRegisters, {
+    registers: null,
+    filter: NO_FILTER,
+    standing: false,
+    order: "as_filed",
+    after: null,
+    limit: 10,
+  } as never);
+  const [row] = items as unknown as readonly { readonly row: string }[];
+  const its = row?.row ?? assert.fail("no row came in");
+  return { ...(await w.done("ann", citeRow, { row: its, document: null })), row: its };
 }

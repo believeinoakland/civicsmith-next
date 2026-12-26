@@ -59,6 +59,12 @@ import {
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import {
+  CASE_CHECKS_PACKAGE,
+  CASE_CHECKS_READINGS,
+  type Checking,
+  caseChecksRebuild,
+} from "@civicsmith/slice-case-checks";
+import {
   CASE_EVIDENCE_PACKAGE,
   CASE_EVIDENCE_READINGS,
   caseEvidenceRebuild,
@@ -74,6 +80,7 @@ import {
 } from "@civicsmith/slice-contradiction-acts";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
+import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
@@ -97,6 +104,12 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import {
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_READINGS,
+  type ProjectJournal,
+  projectJournalRebuild,
+} from "@civicsmith/slice-project-journal";
 import {
   PROJECT_STANCES_PACKAGE,
   PROJECT_STANCES_READINGS,
@@ -139,6 +152,18 @@ import {
   type Reevaluating,
   reevaluationRebuild,
 } from "@civicsmith/slice-reevaluation";
+import {
+  REGISTER_IMPORTS_PACKAGE,
+  REGISTER_IMPORTS_READINGS,
+  type RegisterImports,
+  registerImportsRebuild,
+} from "@civicsmith/slice-register-imports";
+import {
+  REGISTER_LIST_PACKAGE,
+  REGISTER_LIST_READINGS,
+  type RegisterList,
+  registerListRebuild,
+} from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
@@ -148,6 +173,7 @@ import {
   type ReviewCopies,
   reviewCopiesRebuild,
 } from "@civicsmith/slice-review-copies";
+import { RUN_WEB_PACKAGE, RUN_WEB_READINGS } from "@civicsmith/slice-run-web";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import {
   STANDING_ACTS_PACKAGE,
@@ -265,7 +291,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FOLLOW_READINGS_PACKAGE,
   FOLLOWING_PACKAGE,
   WATCHES_PACKAGE,
+  REGISTER_LIST_PACKAGE,
   REGISTERS_PACKAGE,
+  REGISTER_IMPORTS_PACKAGE,
   FIND_PACKAGE,
   STANDING_PACKAGE,
   IMPORT_KEEPING_PACKAGE,
@@ -274,12 +302,16 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   IMPORT_ARRIVALS_PACKAGE,
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
+  DOCKET_SIGNING_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   CASE_EVIDENCE_PACKAGE,
+  CASE_CHECKS_PACKAGE,
   GUIDES_PACKAGE,
+  RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -355,19 +387,25 @@ export const READINGS: readonly OwnerReadings[] = [
   FOLLOW_READINGS_READINGS,
   FOLLOWING_READINGS,
   WATCHES_READINGS,
+  REGISTER_LIST_READINGS,
   REGISTERS_READINGS,
+  REGISTER_IMPORTS_READINGS,
   IMPORT_KEEPING_READINGS,
   IMPORT_READINGS,
   IMPORT_LENS_READINGS,
   IMPORT_ARRIVALS_READINGS,
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
+  DOCKET_SIGNING_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  PROJECT_JOURNAL_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   CASE_EVIDENCE_READINGS,
+  CASE_CHECKS_READINGS,
   GUIDES_READINGS,
+  RUN_WEB_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,
@@ -394,6 +432,7 @@ export const RESTING: readonly Declared[] = [
   OPERATIONS_PACKAGE,
   FOLLOW_READINGS_PACKAGE,
   REGISTERS_PACKAGE,
+  REGISTER_IMPORTS_PACKAGE,
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
   UNDERSTANDING_PACKAGE,
@@ -464,11 +503,15 @@ export const rebuildsOf = (made: {
   readonly readings: FollowReadings;
   readonly following: Following;
   readonly watches: Watches;
+  readonly list: RegisterList;
   readonly registers: Registers;
+  readonly bringingIn: RegisterImports;
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly evidencing: Evidencing;
+  readonly checking: Checking;
+  readonly journal: ProjectJournal;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -500,11 +543,15 @@ export const rebuildsOf = (made: {
   followingRebuild(made.following),
   followReadingsRebuild(made.readings),
   watchesRebuild(made.watches),
+  registerListRebuild(made.list),
   registersRebuild(made.registers),
+  registerImportsRebuild(made.bringingIn),
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   caseEvidenceRebuild(made.evidencing),
+  caseChecksRebuild(made.checking),
+  projectJournalRebuild(made.journal),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

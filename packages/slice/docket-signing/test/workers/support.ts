@@ -9,7 +9,7 @@ import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import type { Op, RefusalFact } from "@civicsmith/kernel-ops";
 import { citeLeg, moveVersion, writeVersion } from "@civicsmith/slice-citing";
-import { flagCandidate } from "@civicsmith/slice-contradiction";
+import { flagCandidate } from "@civicsmith/slice-contradiction-acts";
 import { fileToDocket } from "@civicsmith/slice-docket";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import {

@@ -45,16 +45,17 @@ export const toldTo = (check: Check): MissingToldTo =>
   TO_OWNERS.has(check) ? "owners" : TO_MEMBERS.has(check) ? "members" : "readers";
 export const faultOf = (
   check: Check,
-  { name = null, why, entry, ...at }: Omit<Found, "name"> & { name?: string | null },
+  { name = null, why, by, isUnmade = false, ...at }: Omit<Found, "name"> & { name?: string | null },
 ) =>
   ({
     ...NOWHERE,
     ...at,
     check,
     told: toldTo(check),
+    unmade: isUnmade,
     name,
     hour: null,
-    ...(check === "not_publishable" ? { why, entry: entry ?? null } : {}),
+    ...(check === "not_publishable" ? { why, by: by ?? null } : {}),
   }) as C.CaseFault;
 
 // ---- the checks of the document ----
@@ -136,7 +137,7 @@ function documentFaults(document: CaseDocument, undrawn: ReadonlySet<EvidencePar
       const material = "material" in one ? one.material : id;
       return as === check && as !== "metadata_missing" && (material === null || digestOf(material) === at.material);
     });
-    return isWanted ? [] : [{ ...at, check, told: toldTo(check), name: null } as C.CaseFault];
+    return isWanted ? [] : [{ ...at, check, told: toldTo(check), unmade: false, name: null } as C.CaseFault];
   });
 }
 
@@ -275,7 +276,7 @@ export function recordFaults(check: keyof typeof JUDGED, judging: Judging): read
   try {
     found = JUDGED[check](judging);
   } catch {
-    found = [{}];
+    found = [{ isUnmade: true }];
   }
   const faults = found.map((one) => faultOf(check, one));
   return [...new Map(faults.map((fault) => [JSON.stringify(fault), fault])).values()];

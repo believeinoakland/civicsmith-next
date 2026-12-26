@@ -67,6 +67,7 @@ const ROW_KINDS: Readonly<Record<string, string>> = {
   CASE: "published_case",
   CTD: "contradiction",
   DUT: "obligation",
+  ENT: "entity",
   EVT: "event",
   IDC: "identity_claim",
   IMPE: "imported_edition",
@@ -98,15 +99,12 @@ async function amongPages<T, F>(
 }
 type Paged<T> = { readonly items: readonly T[]; readonly next: string | null };
 
-/** A published case's title, by its newest edition as anyone is shown it. */
+/** A published case's title, by its newest edition. */
 function titleOfCase(publication: Publication, id: Id<"CASE">): string | null {
   const newest = editionsOf(publication, id).at(-1);
   const edition = newest && publishedEdition(publication, { case: id, edition: newest.edition });
   if (!edition?.ok) return null;
-  const { document } = edition.value;
-  const facts = document.shown === "whole" ? document.document : document.shown === "in_part" ? document.facts : null;
-  const title = (facts as { readonly title?: unknown } | null)?.title;
-  return typeof title === "string" ? title : null;
+  return edition.value.document.document.title;
 }
 
 /** An imported edition's title. Its own id names it to no read of `slice/import`, so it is looked for by its case. */
@@ -173,6 +171,8 @@ export const instanceNamer =
     if (kind === "published_case") return { kind, title: titleOfCase(publication, id as Id<"CASE">) };
     if (kind === "imported_edition") return { kind, title: await titleOfImported(ops, ctx, id) };
     if (kind === "follow") return { kind, title: await titleOfFollowed(reads, ctx, id) };
+    const entity = entityOf(reads.entities, ctx, id);
+    if (entity.ok) return { kind, title: entity.value.label };
     const act = actSeen(acts, ctx, id);
     if (act !== null) return { kind, title: act.called };
     const norm = normOf(norms, ctx, id as never);

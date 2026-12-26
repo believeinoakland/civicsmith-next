@@ -5,6 +5,7 @@ import type {
   DocumentKind,
   GuideBody,
   GuideFault,
+  GuideLanguageUnlisted,
   GuidePlace,
   GuideTextCode,
   RulesCheck,
@@ -65,14 +66,21 @@ function* formFaults(body: GuideBody, judges: Judges): Generator<GuideFault> {
   }
 }
 
-/** The places the registered check finds, none while none is registered. One that throws, or answers no list, is a
- *  defect and throws here. */
+/** What the registered check answers of a guide. One that throws, or answers neither a list of places nor that it can't
+ *  read the guide, is a defect and throws here. */
+function answered(body: GuideBody, rules: RulesCheck): readonly GuidePlace[] | GuideLanguageUnlisted {
+  const found: unknown = rules(body);
+  if (found === "language_unlisted") return found;
+  if (!Array.isArray(found)) throw new TypeError("guides: the rules check answered no list of places");
+  return found;
+}
+
+/** The places the registered check finds, none while none is registered, and none of a guide it can't read, which is no
+ *  fault in it. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 function loosened(body: GuideBody, rules: RulesCheck | null): readonly GuidePlace[] {
-  if (rules === null) return [];
-  const places: unknown = rules(body);
-  if (!Array.isArray(places)) throw new TypeError("guides: the rules check answered no list of places");
-  return places;
+  const found = rules === null ? [] : answered(body, rules);
+  return found === "language_unlisted" ? [] : found;
 }
 
 /** The codes a guide's text is refused with, each once, in the order an act meets them: its form's, then the rules'.
@@ -118,12 +126,15 @@ export function faultsIn(body: GuideBody, judges: Judges): readonly GuideFault[]
   );
 }
 
-/** Why the assistant is not given a guide of this text now, or `null` when it is. A check that fails withholds it. */
+/** Why the assistant is not given a guide of this text now, or `null` when it is. A check that fails withholds it, and so
+ *  does one that can't read it. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export function withheld(body: GuideBody, rules: RulesCheck | null): WithheldFromAssistant | null {
   if (rules === null) return "rules_unread";
   try {
-    return loosened(body, rules).length > 0 ? "loosens_rules" : null;
+    const found = answered(body, rules);
+    if (found === "language_unlisted") return found;
+    return found.length > 0 ? "loosens_rules" : null;
   } catch {
     return "rules_unread";
   }

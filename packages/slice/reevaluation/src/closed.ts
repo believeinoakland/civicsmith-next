@@ -9,22 +9,47 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { materialHeld } from "@civicsmith/slice-content";
 import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
+import { restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
+import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import type { Closings, EventKey } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { type HeldCause, idsOf, isTold, type LegHeld, shown } from "./found.ts";
+import { isOwnSession, takesPart } from "./sight.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, CLOSED, CLOSED_THING, NOTE, REEVALUATION } from "./tables.ts";
 import { latestOf, readBack, written } from "./values.ts";
 
 const CLOSED_SHOWN = 200;
 
-/** Every id by which a cause would be found once what it was reached through is purged or expunged. */
-const idsIn = ({ legs, code, says, thing }: HeldCause): readonly string[] => {
-  const own = code === "found_wrong" || code === "found_wrong_unseen" || code === "contested" ? [thing] : [];
-  const event = code === "record_flagged" ? [(says.event as { source: string }).source] : [];
-  return [...new Set([...own, ...event, ...legs.flatMap(({ target }) => idsOf(target))])];
+/** The causes that tell of an event by itself, whose thing a leg may rest on without naming it, as an occurrence does on
+ *  the event that began it. */
+const OF_AN_EVENT: ReadonlySet<C.CauseCode> = new Set([
+  "source_moved",
+  "annotated",
+  "date_moved",
+  "participant_corrected",
+]);
+/** What an event happened to, for a cause that tells of one. */
+const sourceOf = ({ code, says, thing }: HeldCause): string | null =>
+  code === "record_flagged" ? (says.event as { source: string }).source : OF_AN_EVENT.has(code) ? thing : null;
+/** Every id by which a cause would be found once what it was reached through is purged or expunged: of a conflict that was
+ *  told whole, both its sides, either of which withholds it once it is gone. */
+const idsIn = (one: HeldCause, sides: Between | undefined): readonly string[] => {
+  const { legs, code, thing } = one;
+  const isThing = code === "found_wrong" || code === "found_wrong_unseen" || code === "contested";
+  const isOfConflict = code === "conflict_found" || code === "conflict_found_unseen";
+  const own = [...(isThing ? [thing] : []), ...(isOfConflict ? [candidateIn(thing)] : [])];
+  return [
+    ...new Set([
+      ...own,
+      ...(sides?.ids ?? []),
+      ...(sides?.documents ?? []),
+      ...[sourceOf(one)].filter((id) => id !== null),
+      ...legs.flatMap(({ target }) => idsOf(target)),
+    ]),
+  ];
 };
 /** Whether the record holds a thing that can be purged or expunged by itself: a bundle, or a member's account. */
 const stillHeld = (state: State, id: string): boolean =>
@@ -74,7 +99,8 @@ export function keepClosed(
   act: string,
   question: string,
   causes: readonly HeldCause[],
-  events: readonly EventKey[],
+  events: readonly { readonly key: EventKey; readonly by: C.CauseId }[],
+  between: ReadonlyMap<C.CauseId, Between>,
 ): void {
   for (const one of causes) {
     const held = { ...one, says: one.code === "found_wrong" ? { ...one.says, reason: null } : one.says };
@@ -82,10 +108,13 @@ export function keepClosed(
       tx,
       sql`INSERT INTO ${CLOSED} (question, cause, act, code, thing, since, held) VALUES (${question}, ${one.cause}, ${act}, ${one.code}, ${one.thing}, ${one.since}, ${written(held)})`,
     );
-    const documents = new Set<string>(
-      one.legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : [])),
-    );
-    for (const id of idsIn(one)) {
+    const sides = between.get(one.cause);
+    const documents = new Set<string | null>([
+      ...(sides?.documents ?? []),
+      ...one.legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : [])),
+      sourceOf(one),
+    ]);
+    for (const id of idsIn(one, sides)) {
       const stood = !stillHeld(state, id) ? 0 : documents.has(id) ? 2 : 1;
       runIn(
         tx,
@@ -93,10 +122,10 @@ export function keepClosed(
       );
     }
   }
-  for (const event of events)
+  for (const { key, by } of events)
     runIn(
       tx,
-      sql`INSERT INTO ${ANSWERED} (question, event, act) VALUES (${question}, ${event}, ${act}) ON CONFLICT DO NOTHING`,
+      sql`INSERT INTO ${ANSWERED} (question, event, act, cause) VALUES (${question}, ${key}, ${act}, ${by}) ON CONFLICT DO NOTHING`,
     );
 }
 
@@ -113,7 +142,7 @@ export function closingsOf(state: State, question: string): AllClosings {
     sql`SELECT c.cause, c.code, c.thing, r.at FROM ${CLOSED} c JOIN ${REEVALUATION} r ON r.act = c.act WHERE c.question = ${question}`,
   ) as unknown as readonly Row[];
   const ids = new Set(rows.map(({ cause }) => cause));
-  const answered = state.rows(sql`SELECT event FROM ${ANSWERED} WHERE question = ${question}`);
+  const answered = state.rows(sql`SELECT event, cause FROM ${ANSWERED} WHERE question = ${question}`);
   const of = (code: C.CauseCode, thing: string) => {
     const its = rows.filter((one) => one.code === code && one.thing === thing);
     return { times: its.length, last: latestOf(its.map(({ at }) => at)) };
@@ -121,30 +150,56 @@ export function closingsOf(state: State, question: string): AllClosings {
   return {
     has: (cause) => ids.has(cause),
     answered: new Set(answered.map(({ event }) => String(event))),
+    answering: new Set(answered.map(({ cause }) => cause as C.CauseId)),
     flaggedBefore: (thing) => of("record_flagged", thing).times,
     of,
     lastAct: latestOf(rows.map(({ at }) => at)),
   };
 }
 
-/** Whether the call may see what a leg named, where no account of the question holds that leg any longer. */
-const seesAll = (state: State, ctx: CallContext, target: LegTarget): boolean =>
-  (target.kind === "derived_connection" ? [target.from, target.to] : idsOf(target)).every((id) => sees(state, ctx, id));
 const sees = (state: State, ctx: CallContext, id: string): boolean =>
   heldAndVisible(state.given.record, ctx, id as Id<string>).ok;
+/** Whether the call may see that a question rests or rested on a thing, by a leg withdrawn since too: as
+ *  `slice/question-reading` tells of its legs, of a thing held no more as well. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+async function seesResting(state: State, ctx: CallContext, question: string, on: string): Promise<boolean> {
+  let after: string | null = null;
+  do {
+    const page: Awaited<ReturnType<typeof ask>> = await ask(after);
+    if (page.items.some((one) => one.question === question)) return true;
+    after = page.next;
+  } while (after !== null);
+  return false;
+  async function ask(from: string | null) {
+    const page = await call(state.given.ops, ctx, restingOn, { on, after: from, limit: CLOSED_SHOWN });
+    if (!page.ok) throw new TypeError(`reevaluation: what rests on something was refused (${page.code})`);
+    return page.value;
+  }
+}
+/** Whether the call may see a thing that a closed cause was reached through, where no account of the question that is
+ *  read now holds a leg on it. */
+const seesStill = async (state: State, ctx: CallContext, question: string, id: string): Promise<boolean> =>
+  sees(state, ctx, id) || (await seesResting(state, ctx, question, id));
+/** The one id that a leg's target is asked for by. */
+const nameOf = (target: LegTarget): string => idsOf(target)[0] as string;
 
 /** A closed cause as the call may be told of it now, or `null`: by the same rules as if it stood. */
 // canon:m3nb22 — A count is a disclosure
 async function toldNow(
   state: State,
   ctx: CallContext,
+  question: string,
   one: HeldCause,
   now: ReadonlyMap<string, boolean>,
 ): Promise<C.Cause | null> {
-  const legs = one.legs.map((leg): LegHeld => {
-    const seen = now.get(written(leg.target)) ?? seesAll(state, ctx, leg.target);
-    return { ...leg, seen };
-  });
+  const legs: LegHeld[] = [];
+  for (const leg of one.legs) {
+    const { target } = leg;
+    legs.push({
+      ...leg,
+      seen: now.get(written(target)) ?? (await seesStill(state, ctx, question, nameOf(target))),
+    });
+  }
   const again = { ...one, legs, told: true };
   if (!isTold(again)) return null;
   const { says } = one;
@@ -153,22 +208,21 @@ async function toldNow(
     case "annotated":
     case "date_moved":
     case "participant_corrected":
-      return legs.some(({ seen, target }) => seen && idsOf(target).includes(one.thing)) || sees(state, ctx, one.thing)
+      return legs.some(({ seen, target }) => seen && idsOf(target).includes(one.thing)) ||
+        (await seesStill(state, ctx, question, one.thing))
         ? shown(again)
         : null;
     case "record_flagged":
-      return sees(state, ctx, (says.event as { source: string }).source) ? shown(again) : null;
+      return (await seesStill(state, ctx, question, sourceOf(one) as string)) ? shown(again) : null;
     case "found_wrong": {
       const words = await wordsOfWrong(state, ctx, says.candidate as CandidateId, one.since);
       return words === null ? null : shown({ ...again, says: { ...says, reason: words.reason } });
     }
     case "found_wrong_unseen":
     case "conflict_found_unseen":
-      return ctx.class === "interface" && ctx.session !== null && takesPart(state, ctx, String(says.project))
-        ? shown(again)
-        : null;
+      return isOwnSession(ctx) && takesPart(state, ctx, String(says.project)) ? shown(again) : null;
     case "conflict_found":
-      return sees(state, ctx, String(says.candidate)) ? shown(again) : null;
+      return (await seesBoth(state, ctx, String(says.candidate))) ? shown(again) : null;
     case "contested": {
       const filing = await call(state.given.ops, ctx, readFiling, { filing: String(says.filing) });
       return filing.ok ? shown(again) : null;
@@ -185,10 +239,6 @@ async function toldNow(
       return shown(again);
   }
 }
-const takesPart = (state: State, ctx: CallContext, project: string): boolean => {
-  const position = state.given.position(ctx, project as Id<string>);
-  return position === "joined" || position === "owner";
-};
 const FOUND_WRONG: readonly CandidateAct["did"][] = ["one_said_wrong", "resolved_by_question"];
 /** Why a side was found wrong, read where it is kept; `null` where the call may not see the conflict. */
 async function wordsOfWrong(state: State, ctx: CallContext, candidate: CandidateId, at: Instant | null) {
@@ -220,12 +270,12 @@ export async function actRead(
   now: ReadonlyMap<string, boolean>,
 ): Promise<ActHeld | null> {
   const [row] = state.rows(
-    sql`SELECT r.by_actor, r.at, r.drafted, n.words FROM ${REEVALUATION} r LEFT JOIN ${NOTE} n ON n.act = r.act WHERE r.act = ${act}`,
+    sql`SELECT r.question, r.by_actor, r.at, r.drafted, n.words FROM ${REEVALUATION} r LEFT JOIN ${NOTE} n ON n.act = r.act WHERE r.act = ${act}`,
   );
   if (row === undefined) return null;
   const causes: C.Cause[] = [];
   for (const { held } of state.rows(sql`SELECT held FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)) {
-    const told = await toldNow(state, ctx, readBack<HeldCause>(held), now);
+    const told = await toldNow(state, ctx, String(row.question), readBack<HeldCause>(held), now);
     if (told === null) return null;
     causes.push(told);
   }

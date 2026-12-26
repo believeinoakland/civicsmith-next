@@ -1154,7 +1154,7 @@ export const filingsOwed: (
 /** What became of a filing's entry, by the placing's id: an owner signed it, over the filing as `seen` says it stood,
  *  and it goes on; it stopped, so that the filing stands as it did before; or the public docket took it, whole, as a
  *  receipt or as a response withdrawn on a day, under a number, by the owner who signed it, with the session that
- *  delivered it, whoever finished it. */
+ *  delivered it, `null` where a team's copy put back lacks that, whoever finished it. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export type EntryDid = { readonly placing: Id<"DPLC"> } & (
   | { readonly did: "going_on"; readonly seen: FilingSeen }
@@ -1163,14 +1163,14 @@ export type EntryDid = { readonly placing: Id<"DPLC"> } & (
       readonly did: "placed" | "received";
       readonly entry: number;
       readonly by: Actor;
-      readonly session: SessionId;
+      readonly session: SessionId | null;
     }
   | {
       readonly did: "withdrawal_listed";
       readonly entry: number;
       readonly day: EntryDay;
       readonly by: Actor;
-      readonly session: SessionId;
+      readonly session: SessionId | null;
     }
 );
 

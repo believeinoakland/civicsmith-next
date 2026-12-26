@@ -64,7 +64,14 @@ export type Pins = {
   readonly norms: readonly string[];
   /** The bias sets it states, in force or not. */
   readonly sets: readonly string[];
-  readonly rows: readonly string[];
+  /** Each row of a register it states, by the document and the place that keep it, with the ids by which its register's
+   *  feed names it: neither is ever stated in a case or told. */
+  readonly rows: readonly {
+    readonly material: string;
+    readonly address: string;
+    readonly row: string;
+    readonly register: string;
+  }[];
   readonly imported: readonly {
     readonly imported: string;
     readonly edition: number;
@@ -77,6 +84,9 @@ export type Pins = {
   readonly stakes: Sha256Hex | null;
   /** Each person named, the draft's own basis and cites digested. */
   readonly people: readonly { readonly key: string; readonly stood: Sha256Hex }[];
+  /** The readers' comments it carries, and the grants by which it names a reader, of a comment or an acknowledgment. */
+  readonly comments: readonly string[];
+  readonly grants: readonly string[];
   readonly determinations: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the

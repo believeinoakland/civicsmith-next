@@ -27,6 +27,7 @@ export const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope> = Object.free
       "slice-citing",
       "slice-content",
       "slice-question-reading",
+      "substrate-analysis",
       "substrate-organisations",
       "substrate-standards",
     ].map(nameOf),

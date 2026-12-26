@@ -102,6 +102,10 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   table_unexpected: "The copy holds a part this release does not recognize.",
   table_unsettled:
     "One part of the record kept changing while it was copied. Something in it may be missing or there twice.",
+  table_apart:
+    "One part of the record was changed, or may have been, after it was copied and before the copy was finished. Something done then may be in the copy only in part.",
+  moment_unstated:
+    "The copy was made before copies said whether anything was changed while they were taken, so it can't be told whether something is in it only in part.",
   page_missing: "A page is missing.",
   withheld_carried: "The copy holds something that has to stay out of it.",
   table_unstated: "The copy does not say what became of one part of the record.",

@@ -25,13 +25,17 @@ export const REMEDIES = {
     hunch_uncleared: "Write another version from this one, in which that stays a hunch, and conclude on that.",
     question_aside: "Reopen the question, then conclude it.",
   },
+  connect_register_alerts: { source_unread: "Try again in a few minutes." },
   declare_obligation: {
     amount_held:
       "Say what has to be done without the amount. The figure itself is entered from its document, on Money trail.",
     obligor_refused:
       "Check who has to do it. For somebody outside government, choose the public body they act for, once their own page says that they act for it.",
   },
-  decline_filing: { must_be_listed: "List it in public. Only one that came with parts taken out can be declined." },
+  decline_filing: {
+    must_be_listed:
+      "List it in public. It can be declined only if it came with parts taken out, or if what was said of it was removed for good. If its sender took it back, the docket says so.",
+  },
   disclose_tie: { line_withdrawn: "Declare the tie again first, if you still have it." },
   dismiss_lead: { candidate_closed: "There is nothing more to do." },
   divide_question: { question_aside: "Reopen the question, then divide it." },
@@ -40,6 +44,10 @@ export const REMEDIES = {
     hold_in_place: "Limit the document to fewer projects meanwhile, or wait until the hold is released.",
   },
   choose_credit: { draft_published: "How you are named in it can't be changed. The next edition asks you again." },
+  expunge_from_docket_inbox: {
+    text_malformed:
+      "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+  },
   expunge_guide_words: { guide_is_civicsmiths: "There is nothing here for your team to remove." },
   finish_upload: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   forget_saved_password: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },
@@ -73,6 +81,14 @@ export const REMEDIES = {
     draft_published: "There is nothing more to do.",
   },
   set_aside_norms_proposal: { proposal_set_aside: "There is nothing more to do." },
+  settle_case_numbers: {
+    numbers_unsure:
+      "What you give doesn't fit what your team holds: the last one published can't come before one held here, or have a number that another text has here. Look again at the numbers and the fingerprints.",
+  },
+  settle_finding_numbers: {
+    numbers_unsure:
+      "What you give doesn't fit what your team holds: a later one can't have a number that another text has here. Look again at the numbers and the fingerprints.",
+  },
   sign_in: { sign_in_paused: "Wait a while, then try again." },
   state_reading: { grade_offered: "State it again without a grade." },
   take_up_question: { opens_to_team: "Take it up for the whole team, if that is what you want, or leave it." },

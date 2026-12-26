@@ -195,6 +195,9 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
+  "slice/case-checks": {
+    "review-copies": ["CaseFault"],
+  },
   "slice/case-drafts": {
     "review-copies.expunged-place.at": ["WordsPlace"],
     refusal: ["ChangedFirst", "NothingThere"],
@@ -227,9 +230,6 @@ export const READ_AS: Readonly<
   "slice/find": {
     find: ["MarksReader"],
   },
-  "slice/docket": {
-    "public-docket": ["DeletionGround"],
-  },
   // What the packages above refuse with, of a version.
   "slice/inquiry": {
     refusal: ["VersionUnknown"],
@@ -245,7 +245,7 @@ export const READ_AS: Readonly<
   },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
-    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "TooMany"],
+    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "ThingUnknown", "TooMany"],
   },
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
@@ -303,8 +303,19 @@ export const READ_AS: Readonly<
       "TargetUnknown",
     ],
   },
+  "slice/register-list": {
+    // Declared there for the two packages above, whose acts refuse by them.
+    refusal: ["AssistedWaits", "ColumnsUnsaid", "FileMisstated", "NotThatRegister", "OfficersWait", "PartUnknown"],
+  },
+  "slice/registers": {
+    // An act of `slice/register-imports` refuses by it.
+    refusal: ["FilterUnanswerable"],
+  },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+  },
+  "slice/web-search": {
+    refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
   },
   "slice/understanding": {
     understanding: ["Hypothesis"],
@@ -384,7 +395,7 @@ export const READ_AS: Readonly<
  *  says (`src/words/refusals.ts`). A package not named here means something else by it, and has words of its own there. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
-  act_required: ["slice/follow-readings", "slice/registers"],
+  act_required: ["slice/follow-readings", "slice/register-list"],
   act_standing: ["slice/standing-acts", "substrate/money", "substrate/obligations"],
   arguments_malformed: [
     "kernel/credentials",
@@ -411,7 +422,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   check_unknown: ["slice/ai-catalog"],
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
-  counsel_matter: ["slice/docket", "slice/review-copies"],
+  counsel_matter: ["slice/docket-signing", "slice/review-copies"],
   cover_absent: ["slice/case-evidence", "slice/review-copies", "substrate/organisations"],
   date_malformed: ["substrate/datasets", "substrate/norms", "substrate/organisations", "substrate/time"],
   day_malformed: ["slice/inquiry", "slice/review-copies", "slice/steps"],
@@ -502,6 +513,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
   matter_unknown: ["slice/watches"],
+  moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
   not_a_contributor: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
@@ -529,6 +541,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
   not_the_author: ["slice/content", "slice/looks"],
+  note_unknown: ["slice/project-journal", "slice/understanding"],
   nothing_there: ["slice/case-evidence", "slice/contradiction", "slice/docket", "slice/steps"],
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/standing-acts"],
   other_project: ["slice/following", "slice/sweeps"],
@@ -596,7 +609,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/bias",
     "slice/following",
     "slice/guides",
-    "slice/registers",
+    "slice/register-imports",
     "slice/steps",
     "slice/sweeps",
     "slice/understanding",
@@ -622,7 +635,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
-  suggestion_unknown: ["intake/review", "slice/citing", "slice/docket"],
+  suggestion_unknown: ["intake/review", "slice/citing", "slice/docket-inbox"],
   task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [
@@ -636,6 +649,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   version_unknown: ["slice/operations", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
+  withdrawn_already: ["slice/content", "slice/project-journal"],
   words_malformed: [],
   words_missing: ["slice/ai-catalog"],
 };

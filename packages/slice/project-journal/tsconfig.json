@@ -25,6 +25,9 @@
       "path": "../../kernel/record"
     },
     {
+      "path": "../../kernel/scheduler"
+    },
+    {
       "path": "../../kernel/store"
     },
     {
@@ -53,6 +56,12 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../intake/capture"
     }
   ]
 }

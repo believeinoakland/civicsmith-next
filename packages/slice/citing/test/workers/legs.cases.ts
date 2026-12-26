@@ -300,9 +300,13 @@ export const Cases = casesObject({
     const hidden = await cited(w, question, rests, { limited: true });
     const alone = await cited(w, question, { document: secret, place: null }, { limited: true });
     const set = (label: string, legs: readonly string[]) => ({ label, legs, statement: null, drafted: DRAFT });
-    const group = async (grounds: ReturnType<typeof set>[], reason: string | null = null) => ({
+    const group = async (
+      grounds: ReturnType<typeof set>[],
+      reason: string | null = null,
+      by: "ann" | "bo" = "ann",
+    ) => ({
       question,
-      seen: (await w.read(question)).seen,
+      seen: (await w.read(question, by)).seen,
       grounds,
       reason,
     });
@@ -311,10 +315,10 @@ export const Cases = casesObject({
     const held = async () => (await w.read(question)).live;
     assert.equal(await w.refused("bo", withdrawLeg, { question, leg: hidden, reason: REASON }), "leg_unknown");
     assert.equal(
-      await w.refused("bo", groupLegs, await group([set("a", [hidden])], REASON)),
+      await w.refused("bo", groupLegs, await group([set("a", [hidden])], REASON, "bo")),
       `leg_unknown, leg ${hidden}`,
     );
-    await w.done("bo", groupLegs, await group([set("a", [one])], REASON));
+    await w.done("bo", groupLegs, await group([set("a", [one])], REASON, "bo"));
     assert.deepEqual(
       (await held()).legs.map(({ ground }) => ground),
       ["a", "a", null],
@@ -326,7 +330,7 @@ export const Cases = casesObject({
 
     // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
     const two = await cited(w, question, { document, place: paragraph(2) });
-    await w.done("bo", groupLegs, await group([set("a", [two]), set("b", [one])], REASON));
+    await w.done("bo", groupLegs, await group([set("a", [two]), set("b", [one])], REASON, "bo"));
     assert.deepEqual(
       (await held()).legs.map(({ ground }) => ground),
       ["b", null, null, "a"],

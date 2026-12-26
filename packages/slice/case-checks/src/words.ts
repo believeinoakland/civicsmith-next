@@ -64,7 +64,11 @@ export function readersStated(making: Making): Pick<CaseDocument, "statementWrit
     named: as === null ? null : { draft: draft.draft, as },
     publisher: making.ctx.caller,
   });
-  const by = (who: (typeof facts.read)[number]["by"]) => ("member" in who ? making.creditOf(who.member) : who);
+  const by = (who: (typeof facts.read)[number]["by"]) => {
+    if ("member" in who) return making.creditOf(who.member);
+    making.rests.grants.push(who.grant);
+    return { recipient: who.recipient };
+  };
   return {
     statementWriter:
       "undetermined" in facts.writer ? facts.writer : { by: making.creditOf(facts.writer.by), from: facts.writer.from },
@@ -79,9 +83,11 @@ export function readersStated(making: Making): Pick<CaseDocument, "statementWrit
 /** The reviewers' comments the publisher chose to include, but one whose words, or whose
  *  reader's name, were expunged: it is nobody's any more. */
 export function commentsStated(making: Making): CaseDocument["comments"] {
-  return making.asked.draft.comments.flatMap(({ text, by, at }) => {
+  return making.asked.draft.comments.flatMap(({ comment, text, by, at }) => {
     const who = "member" in by ? making.creditOf(by.member) : { recipient: by.recipient };
     if (text === null || ("recipient" in who && who.recipient === null)) return [];
+    making.rests.comments.push(comment);
+    if ("grant" in by) making.rests.grants.push(by.grant);
     return [{ by: who as CaseDocument["comments"][number]["by"], at: making.moment(at), text }];
   });
 }

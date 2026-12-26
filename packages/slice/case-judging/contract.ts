@@ -242,9 +242,9 @@ export type DocumentCheck =
    *  a cure the breach it is of, a success what shows it, and the edition before another published edition. What a
    *  determination says of a norm rests on that norm, and its act and its cause on all of them; an outcome's own words
    *  rest on what a sentence that cites it does. A sentence that cites none of these, and no finding or leg, rests on
-   *  what the title does. Words a sentence quotes are another's and are not judged; nor is what rests on another
-   *  published edition, or on something the case does not carry, since whether what stands beneath that binds is not in
-   *  the document. */
+   *  what the title does. Words that a sentence, a determination or an outcome quotes are another's and are not judged;
+   *  nor is what rests on another published edition, or on something the case does not carry, since whether what stands
+   *  beneath that binds is not in the document. */
   // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"

@@ -287,7 +287,8 @@ export type LookSubject =
  *  `[a-z0-9]` joined by underscores. The look that has it says when the search was made and how it came out: `partial`
  *  where it gave results, which the look does not name; `looked_absent` where it gave none; `looked_indeterminate`,
  *  and only then with a condition, which says why, where it was refused or, though the run tried it, could not be made,
- *  as where its engine was not set up.
+ *  as where its engine was not set up; or where it was answered and whether it gave any isn't known, as of an AI's own
+ *  search whose provider keeps its results from us.
  *
  *  It holds no words of the search. The log takes no result, change, bound or detail with it. That the engine and the
  *  condition are codes from closed lists, and never words of the search put as one, is the promise of whoever gives
@@ -515,9 +516,9 @@ export type EntityReaderRegistered = "entity_reader_registered";
 /** Takes the handle and who may see an entity, by the documents behind it, as `entitySeen` of `substrate/entities` answers
  *  it, and registers it; there is one.
  *  Called by the composition root, at startup, once that registry has started, which is after the log has. It is asked
- *  of an entity a look names as its subject, and of what a look found by an id that names nothing else the call may
- *  see; never of a document. While none is registered, and wherever it answers anything but `true` or throws, a look
- *  that names an entity is withheld. */
+ *  of an entity a look names as its subject or found by its id, for which the record isn't asked, since it answers an
+ *  entity to every call; never of a document. While none is registered, and wherever it answers anything but `true` or
+ *  throws, a look that names an entity is withheld. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const registerEntityReader: (looks: Looks, reader: EntityReader) => Outcome<true, EntityReaderRegistered> =
   registerEntityReaderImpl;

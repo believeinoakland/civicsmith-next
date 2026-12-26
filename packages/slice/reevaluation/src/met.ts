@@ -1,11 +1,12 @@
 // What the consumer keeps of its looks: when it first met a cause, and when it looked at a question. Neither says that a
-// cause stands.
+// cause stands. Where a question lies in the lists is kept too, so that a page of one looks at little more than it shows.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type QuestionId, servesNow } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { HeldCause } from "./found.ts";
 import { runIn, type State } from "./state.ts";
-import { LOOKED, MET } from "./tables.ts";
+import { LISTED, LOOKED, MET, NOBODYS } from "./tables.ts";
 
 type Met = Pick<HeldCause, "cause" | "code" | "thing" | "since">;
 /** Keeps when each of these causes was first met, and returns those that were not met before. */
@@ -42,53 +43,154 @@ export function metSince(state: State, question: string, code: C.CauseCode, thin
   return (row?.latest ?? null) as Instant | null;
 }
 
+// ---- what waits to be looked at, and in which order ----
+
+const SERVES = { objective_gap: 0, aspiration: 1 } as const;
+/** What work on a question serves now, as a rank: the lower goes first. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+function rankOf(state: State, question: string): number {
+  const serves = servesNow(state.given.inquiries, question as QuestionId);
+  return serves === null ? 2 : SERVES[serves];
+}
 /** Has questions looked at again. One that waits already goes on waiting since when it did. */
-export function owe(tx: Transaction, questions: Iterable<string>, at: Instant): void {
+export function owe(state: State, tx: Transaction, questions: Iterable<string>, at: Instant): void {
   for (const question of questions)
     runIn(
       tx,
-      sql`INSERT INTO ${LOOKED} (question, owed, asked) VALUES (${question}, ${at}, 1) ON CONFLICT (question) DO UPDATE SET owed = coalesce(owed, excluded.owed), asked = asked + 1`,
+      sql`INSERT INTO ${LOOKED} (question, owed, asked, serves) VALUES (${question}, ${at}, 1, ${rankOf(state, question)}) ON CONFLICT (question) DO UPDATE SET owed = coalesce(owed, excluded.owed), asked = asked + 1, serves = excluded.serves`,
     );
+}
+/** Keeps when a member last changed a question's basis or its conclusion. */
+export const acted = (tx: Transaction, question: string, at: Instant): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${LOOKED} (question, owed, acted) VALUES (${question}, ${at}, ${at}) ON CONFLICT (question) DO UPDATE SET acted = excluded.acted`,
+  );
+export function actedAt(state: State, question: string): Instant | null {
+  const [row] = state.rows(sql`SELECT acted FROM ${LOOKED} WHERE question = ${question}`);
+  return (row?.acted ?? null) as Instant | null;
 }
 /** How often a question was asked to be looked at again, for `lookedAt` to see whether it was meanwhile. */
 export function timesAsked(state: State, question: string): number {
   const [row] = state.rows(sql`SELECT asked FROM ${LOOKED} WHERE question = ${question}`);
   return Number(row?.asked ?? 0);
 }
-/** Keeps that a question was looked at whole; whether anything stood on it; and whether what moved beneath it is its own
- *  to look at first. It still waits where something moved while it was looked at. */
-export const lookedAt = (
+/** Keeps that a question was looked at whole; where it lies in the lists by what the look met; and whether what moved
+ *  beneath it is its own to look at first. It still waits where something moved while it was looked at. */
+export function lookedAt(
+  state: State,
   tx: Transaction,
   question: string,
-  look: { readonly at: Instant; readonly asked: number; readonly stands: boolean; readonly heldBack: boolean },
-): void =>
-  void runIn(
+  look: {
+    readonly at: Instant;
+    readonly asked: number;
+    readonly newest: readonly (Instant | null)[];
+    readonly heldBack: boolean;
+    /** Whether the record's flag stands on it. */
+    readonly isFlagged: boolean;
+    /** The events under its flag that nobody may be told of any more. */
+    readonly nobodys: readonly string[];
+  },
+): void {
+  const { at, asked, newest, heldBack, isFlagged, nobodys } = look;
+  const [held, flagged] = [heldBack ? 1 : 0, isFlagged ? 1 : 0];
+  const serves = rankOf(state, question);
+  runIn(
     tx,
-    sql`INSERT INTO ${LOOKED} (question, at, owed, asked, stands, held_back) VALUES (${question}, ${look.at}, NULL, ${look.asked}, ${look.stands ? 1 : 0}, ${look.heldBack ? 1 : 0}) ON CONFLICT (question) DO UPDATE SET at = excluded.at, owed = CASE WHEN asked = excluded.asked THEN NULL ELSE owed END, stands = excluded.stands, held_back = excluded.held_back`,
+    sql`INSERT INTO ${LOOKED} (question, at, owed, asked, held_back, flagged, serves) VALUES (${question}, ${at}, NULL, ${asked}, ${held}, ${flagged}, ${serves}) ON CONFLICT (question) DO UPDATE SET at = excluded.at, owed = CASE WHEN asked = excluded.asked THEN NULL ELSE owed END, held_back = excluded.held_back, flagged = excluded.flagged, serves = excluded.serves`,
   );
+  runIn(tx, sql`DELETE FROM ${LISTED} WHERE question = ${question}`);
+  for (const place of new Set(newest.map(placeOf)))
+    runIn(tx, sql`INSERT INTO ${LISTED} (question, newest) VALUES (${question}, ${place})`);
+  runIn(tx, sql`DELETE FROM ${NOBODYS} WHERE question = ${question}`);
+  for (const event of nobodys)
+    runIn(tx, sql`INSERT INTO ${NOBODYS} (question, event) VALUES (${question}, ${event}) ON CONFLICT DO NOTHING`);
+}
 /** Leaves out a question that is none any more, as one divided or purged. */
-export const forgetLooked = (tx: Transaction, question: string): void =>
-  void runIn(tx, sql`DELETE FROM ${LOOKED} WHERE question = ${question}`);
+export function forgetLooked(tx: Transaction, question: string): void {
+  runIn(tx, sql`DELETE FROM ${LOOKED} WHERE question = ${question}`);
+  runIn(tx, sql`DELETE FROM ${LISTED} WHERE question = ${question}`);
+  runIn(tx, sql`DELETE FROM ${NOBODYS} WHERE question = ${question}`);
+}
 
-export type Waiting = { readonly question: string; readonly since: Instant };
-/** The questions to be looked at whole: those something moved under, and those last looked at before an instant, each
- *  with since when it waits, the longest first. */
-export const waiting = (state: State, before: Instant, whole: number, limit: number): readonly Waiting[] =>
+/** The events under a question's flag that the consumer, which sees everything, was told of no more as it last looked:
+ *  everything they happened to was purged. No call can tell that by itself from what is only withheld from it. */
+export const seenByNobody = (state: State, question: string): readonly string[] =>
+  state.rows(sql`SELECT event FROM ${NOBODYS} WHERE question = ${question}`).map(({ event }) => String(event));
+
+/** The questions on which the record's flag stood as they were last looked at. */
+export const flaggedAtLastLook = (state: State): readonly string[] =>
+  state.rows(sql`SELECT question FROM ${LOOKED} WHERE flagged = 1`).map(({ question }) => String(question));
+
+/** Weighs anew, a part of them at a time, what work on each question that waits serves, since a goal may have been set
+ *  since it began to wait. Answers the question it came to, or `null` at the end. */
+export function weigh(state: State, tx: Transaction, due: Instant, after: string, limit: number): string | null {
+  const some = state.rows(
+    sql`SELECT question, serves FROM ${LOOKED} WHERE question > ${after} AND (owed IS NOT NULL OR at <= ${due}) ORDER BY question LIMIT ${limit}`,
+  );
+  for (const row of some) {
+    const question = String(row.question);
+    const rank = rankOf(state, question);
+    if (rank !== Number(row.serves)) runIn(tx, sql`UPDATE ${LOOKED} SET serves = ${rank} WHERE question = ${question}`);
+  }
+  return some.length < limit ? null : String(some.at(-1)?.question);
+}
+/** The questions to be looked at whole next: of those something moved under, and those last looked at a whole cadence ago,
+ *  first what has waited longer than another, the longest first, and then by what work on them serves. */
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export function nextUp(state: State, now: Instant, whole: number, limit: number): readonly string[] {
+  const before = (times: number) => instantAt(Date.parse(now) - times * whole, "millisecond");
+  type Next = { readonly question: string; readonly rank: number; readonly since: number };
+  const read = (statement: Statement): readonly Next[] =>
+    state
+      .rows(statement)
+      .map((row) => ({ question: String(row.question), rank: Number(row.rank), since: Date.parse(String(row.since)) }));
+  const moved = read(
+    sql`SELECT question, CASE WHEN owed < ${before(1)} THEN -1 ELSE serves END AS rank, owed AS since FROM ${LOOKED} WHERE owed IS NOT NULL ORDER BY rank, since, question LIMIT ${limit}`,
+  );
+  const inTurn = read(
+    sql`SELECT question, CASE WHEN at < ${before(2)} THEN -1 ELSE serves END AS rank, at AS since FROM ${LOOKED} WHERE owed IS NULL AND at <= ${before(1)} ORDER BY rank, since, question LIMIT ${limit}`,
+  );
+  return [...moved, ...inTurn.map((one) => ({ ...one, since: one.since + whole }))]
+    .sort((one, other) => one.rank - other.rank || one.since - other.since)
+    .slice(0, limit)
+    .map(({ question }) => question);
+}
+// ---- where a question lies in the lists ----
+
+/** Where a move lies in a list told newest first: by its instant, and one with no date before all that have one. */
+export const placeOf = (since: Instant | null): number => (since === null ? 8_640_000_000_000_000 : Date.parse(since));
+export type Place = { readonly question: string; readonly newest: number };
+/** The places of the questions on which anything may stand, after one of them, in the order of the list. */
+export const placesAfter = (state: State, { newest, question }: Place, limit: number): readonly Place[] =>
   state
     .rows(
-      sql`SELECT question, at, owed FROM ${LOOKED} WHERE owed IS NOT NULL OR at IS NULL OR at <= ${before} ORDER BY coalesce(owed, at) LIMIT ${limit}`,
+      sql`SELECT question, newest FROM ${LISTED} WHERE newest <= ${newest} AND (newest < ${newest} OR question > ${question}) ORDER BY newest DESC, question LIMIT ${limit}`,
     )
-    .map(({ question, at, owed }) => ({
-      question: String(question),
-      since: (owed ?? instantAt(Date.parse(String(at)) + whole, "millisecond")) as Instant,
-    }))
-    .sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
-/** The questions on which anything may stand, for the lists of what is to be looked at again, in the order of their ids:
- *  one on which nothing stood as it was last looked at, and under which nothing moved since, is left out. */
-export const mayStand = (state: State): readonly string[] =>
+    .map((row) => ({ question: String(row.question), newest: Number(row.newest) }));
+/** Of a question's places the one at which it is told to a call for which its newest move lies here. A call that may not
+ *  be told of the newest finds it further down, and each question is found at one place alone. */
+export function placeFor(state: State, question: string, newest: number): number | null {
+  const [row] = state.rows(
+    sql`SELECT max(CASE WHEN newest <= ${newest} THEN newest END) AS its, min(newest) AS last FROM ${LISTED} WHERE question = ${question}`,
+  );
+  const place = row?.its ?? row?.last ?? null;
+  return place === null ? null : Number(place);
+}
+/** The questions under which something moved that no look has met yet, the latest first. */
+export const movedSince = (state: State): readonly string[] =>
   state
-    .rows(sql`SELECT question FROM ${LOOKED} WHERE stands = 1 OR owed IS NOT NULL OR at IS NULL ORDER BY question`)
+    .rows(sql`SELECT question FROM ${LOOKED} WHERE owed IS NOT NULL ORDER BY owed DESC, question`)
     .map(({ question }) => String(question));
+/** The questions on which anything may stand, from one on, itself but for `past`, in the order of their ids. */
+export const listedFrom = (state: State, from: string, past: string | null, limit: number): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT question FROM ${LISTED} WHERE question >= ${from} AND question <> ${past ?? ""} ORDER BY question LIMIT ${limit}`,
+    )
+    .map(({ question }) => String(question));
+
 /** Every question the consumer knows, with when it was last looked at whole, the longest ago first. */
 export const looks = (state: State): readonly { readonly question: string; readonly at: Instant | null }[] =>
   state

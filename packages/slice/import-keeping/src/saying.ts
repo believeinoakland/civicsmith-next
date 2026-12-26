@@ -79,7 +79,6 @@ function keepListed(
       sql`INSERT OR REPLACE INTO ${LISTED} (imported, edition, document) VALUES (${imported}, ${edition}, ${document})`,
     );
     for (const stamp of standing.stamps) {
-      if (typeof stamp.reason !== "string") continue;
       const [material, ground] = stamp.is === "document_deleted" ? [stamp.material, stamp.ground] : [WITHDRAWAL, null];
       runIn(
         tx,

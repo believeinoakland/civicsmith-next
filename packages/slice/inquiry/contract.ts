@@ -48,6 +48,7 @@ import type {
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
+  PackageName,
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
@@ -553,9 +554,9 @@ export type DrawingsUntold = "drawings_untold";
 
 /** Takes a question, how the member saw it, whether to defer or dismiss it, and why, and sets it aside for the team
  *  as a question no project draws on. It deletes nothing, and any member may reopen it. A dismissed question is
- *  cited by nothing new. Setting it aside for one project is that project's own act. One that another question rests
- *  on is deferred, which each reading of that question then says (`LegCondition` of `slice/question-reading`), and
- *  not dismissed. Rung: reasoned. */
+ *  cited by nothing new. Setting it aside for one project is that project's own act. One that another question
+ *  rests on, or that something in a project the member sees cites, such as its selection, is deferred and not
+ *  dismissed; each reading of a question that rests on it then says so (`LegCondition` of `slice/question-reading`). Rung: reasoned. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
 // canon:z7fmf4 — A published finding cannot be set down
@@ -791,8 +792,10 @@ export const INQUIRY_ITEMS: readonly [ItemKind<SurfacedCode>, ItemKind<WaitDueCo
 
 // ---- for the packages above ----
 
-/** A question as another package is given it: its id, words, state and origin; its own conclusion as it was made; what
- *  it is about; and the projects it is limited to that the call sees, or `null`. */
+/** A question as another package is given it: its id, words, state and origin; its own conclusion as it was made; the
+ *  package that alone concludes it, as a contradiction's is concluded, or `null` for any other and once that package
+ *  handed it back; what it is about; and the projects it is limited to that the call sees, or `null`. */
+// canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 export type Question = {
   readonly id: QuestionId;
   readonly words: string;
@@ -800,6 +803,7 @@ export type Question = {
   readonly origin: QuestionOrigin;
   readonly about: readonly Subject[];
   readonly conclusion: ConclusionMade | null;
+  readonly concludedBy: PackageName | null;
   readonly limitedTo: readonly Id<string>[] | null;
 };
 /** Takes the handle, the call's context and an id from outside, and returns the question, or refuses. */

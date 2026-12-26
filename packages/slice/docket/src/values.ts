@@ -2,6 +2,7 @@
 import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { DOCKET_PAGE_MAX, DOCKET_TEXT_MAX } from "./bounds.ts";
 
@@ -19,6 +20,9 @@ export function must<T>(
   if (!outcome.ok) throw new TypeError(`docket: ${what} was refused (${outcome.code})`);
   return outcome.value;
 }
+
+/** The package's own name. */
+export const PACKAGE_NAME: PackageName = must(parsePackageName("@civicsmith/slice-docket"), "the package's name");
 
 // ---- what a refusal tells ----
 
@@ -40,7 +44,8 @@ export type Field =
   | "summary"
   | "where"
   | "why";
-export const fieldFact = (code: Field): RefusalFact => ({ name: "field", code });
+/** It names its owner, since what a refusal here tells is passed on whole by the packages above. */
+export const fieldFact = (code: Field): RefusalFact => ({ name: "field", code, owner: PACKAGE_NAME });
 export const editionFact = (edition: number): RefusalFact => ({ name: "edition", value: edition });
 
 // ---- texts ----

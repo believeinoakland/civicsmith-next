@@ -70,6 +70,7 @@ import type { Axis, FrozenStrength, LegRole, LegTarget } from "@civicsmith/slice
 import type { Contents } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
+import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, LegKey, QuestionDivided, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
@@ -146,6 +147,7 @@ export type ReevaluationStart = {
   readonly publication: Publication;
   readonly published: PublicDocket;
   readonly docket: Docket;
+  readonly signing: DocketSigning;
   readonly importing: Importing;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
@@ -174,8 +176,8 @@ export type RegistrationRefused = "registration_refused";
  *  reaches. What no feed tells of it comes round to: it looks whole at each finding once a day, the one looked at
  *  longest ago first. From each look it keeps when it first met a cause, each fall of a strength, and when it looked,
  *  for the items and for `reevaluations`; whether a cause stands is worked out at each reading and never taken from
- *  here, but for how many falls there were. Where something under a published finding moved, it reads that finding's
- *  strength again.
+ *  here, but for how many falls there were, and for what stands on a question that the call may not see. Where
+ *  something under a published finding moved, it reads that finding's strength again.
  *
  *  It takes a bounded batch a firing, keeps its own position in each feed, writes what it found before it moves that
  *  position, and wants no wake with nothing to do. What has waited longer than a whole cadence goes first, then by what
@@ -435,7 +437,8 @@ export const reevaluationOf: Op<
  *
  *  `asOf` is as of when the answer is whole: the earliest time at which any finding the call may see was last looked at
  *  whole, now where it may see none, and `null` while one was not looked at yet. What a feed tells of (the table of
- *  causes) is here sooner. So an empty answer says that nothing had moved then, and no more. */
+ *  causes) is here sooner, for the 200 findings that something moved under latest and as each of the others is looked
+ *  at. So an empty answer says that nothing had moved then, and no more. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
@@ -468,8 +471,10 @@ export type CauseUnknown = "cause_unknown";
  *  is pointed elsewhere, no strength changes and no conclusion is withdrawn; where one should, the member does that by
  *  its own act. The record's own flag on the question is cleared with it once every event under the flag is a cause
  *  that was closed, those the member may not see among them; while one is not, theirs are closed and the flag stands
- *  for whoever sees that one, as it does where another event came meanwhile. Any contributing member who sees the
- *  question may. Rung: reasoned. */
+ *  for whoever sees that one, as it does where another event came meanwhile. An event withheld from everybody, since
+ *  everything it happened to was purged, holds no flag back, and is told to nobody; one that is an act on another
+ *  question, of which only what that act was on was purged, from the next look of `reevaluation-moves`, for which a
+ *  purge wakes it. Any contributing member who sees the question may. Rung: reasoned. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference

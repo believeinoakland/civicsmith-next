@@ -15,18 +15,19 @@ import {
 } from "@civicsmith/slice-basis";
 import type { Chain } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import type { Reader } from "./reader.ts";
+import { type Reader, thingsNamed } from "./reader.ts";
 import { type Stance, versionTold } from "./stance-table.ts";
 import { accept, must, refuse } from "./values.ts";
 
 type AppliedAct = Stance["applied"][number];
-/** A statement applied, as it is told, but for one that would tell the reader of a source. */
+/** The statements applied, as they are told, but for those kept from the reader. */
 export const appliedShown = (reader: Reader, acts: readonly AppliedAct[]): readonly C.AppliedInProject[] =>
-  acts.flatMap(({ act, statement, effect, leg, fingerprint, by, at }) =>
-    effect === null || fingerprint === null || reader.eyes.tells(act)
+  acts.flatMap((act) => {
+    const { statement, effect, leg, fingerprint, by, at } = act;
+    return effect === null || fingerprint === null || reader.keeps(act) !== null
       ? []
-      : [{ statement, effect, leg, fingerprint, by, at }],
-  );
+      : [{ statement, effect, leg, fingerprint, by, at }];
+  });
 
 /** The facts of a chain with every statement that the project applied to a leg, on each question of it that the project
  *  draws on and not on the one asked for alone. The team's own, which the facts have already, stay beside them. */
@@ -106,22 +107,25 @@ export async function readingUnder(
 }
 
 const LETTERS = "ABCD";
-/** Whether an effect would raise the letter that a leg, or the claim (`null`), has on its axis with none of the
- *  statements on it counted; or that there is no such leg which the caller may see, in the basis the project reads. */
+/** What the leg names that an effect is to fall on, nothing for the claim (`null`); or refuses one that would raise the
+ *  letter which that leg, or the claim, has on its axis with none of the statements on it counted, and a leg that isn't
+ *  in the basis the project reads, or that the caller may not see. */
 export async function judgeEffect(
   reader: Reader,
   stance: Stance,
   leg: string | null,
   effect: AppliedStatement["effect"],
-): Promise<Outcome<true, "leg_unknown" | "effect_malformed">> {
+): Promise<Outcome<readonly Id<string>[], "leg_unknown" | "effect_malformed">> {
   const { question, stands } = stance;
   const read = await reader.chain(question, stands === null ? null : versionTold(stands).version);
-  if (!read.ok) return leg === null ? accept(true) : refuse("leg_unknown");
+  if (!read.ok) return leg === null ? accept([]) : refuse("leg_unknown");
   const chain = read.value;
   const legs = chain.findings.get(question)?.legs ?? [];
   const place = legs.findIndex((one) => one.leg === leg && one.seen);
   if (leg !== null && place < 0) return refuse("leg_unknown");
-  if (effect.did !== "lowered") return accept(true);
+  const target = leg === null ? undefined : legs[place]?.target;
+  const names = target === undefined ? [] : thingsNamed(target);
+  if (effect.did !== "lowered") return accept(names);
   const facts = new Map(factsUnder(reader.stances(), chain));
   if (leg !== null)
     facts.set(
@@ -131,7 +135,7 @@ export async function judgeEffect(
   const letter = letterAt(graded(facts, question), effect.axis, leg === null ? null : place);
   return letter !== null && LETTERS.indexOf(effect.to) < LETTERS.indexOf(letter)
     ? refuse("effect_malformed")
-    : accept(true);
+    : accept(names);
 }
 function letterAt(strength: Strength, axis: Axis, place: number | null): string | null {
   const read = strength.axes[axis];

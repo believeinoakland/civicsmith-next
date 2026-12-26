@@ -1,0 +1,136 @@
+// The words of `slice/case-checks`'s codes.
+
+import type * as CaseChecks from "@civicsmith/slice-case-checks";
+import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
+
+/** The codes a person meets in this package's answers, but for the three lists that have vocabularies of their own. */
+type Met = Codes<
+  | CaseChecks.LateDisclosureCode
+  | At<CaseChecks.CaseJudged, "foreseen">
+  | At<CaseChecks.CaseWant, "for">
+  | At<CaseChecks.CaseWant, "stated">
+  | At<CaseChecks.CaseNotice, "stated">
+  | At<CaseChecks.CaseNotice, "stands">
+  | At<CaseChecks.CaseNotice, "why">
+  | CaseChecks.OnlyAReader["in"]
+>;
+
+/** Codes of other packages among them, by the vocabulary that has their words. */
+const ELSEWHERE = {
+  "case-evidence": ["publishing"],
+} as const satisfies Elsewhere<Met>;
+
+export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
+  {
+    calculation_differs: "The calculation {calculation} comes to something else now than the edition says.",
+    issue_flagged: "A problem was flagged in another team's work that the edition rests on.",
+    gap_found: "Something was found missing from another team's work that the edition rests on.",
+    in_tension: "The case says that the two are in tension and that nobody has settled it.",
+    explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
+    held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
+    record_not_shown: "The case says that the finding is contradicted by a record it doesn't show.",
+    open: "Nobody has looked at the finding again since the declared bias changed.",
+    not_compared: "It hasn't been compared with the declared bias yet.",
+    undetermined: "It can't be told whether it was concluded under the declared bias.",
+    copy_unmade: "because no copy of it can be made",
+    copy_waiting: "because its copy is still being made",
+    not_whole: "because it can't be shown whole",
+    signed_account: "A signed account",
+    observation: "What a member saw or heard",
+    document_words: "The words of the document",
+    document_title: "The title of the document",
+    how_they_know: "How the source came to learn it",
+    shown_genuine: "What shows the document to be genuine",
+    timeline: "The timeline",
+    determination: "A determination",
+    claim: "What a finding claims",
+    case_title: "The title of the case",
+    searches: "What the case says was searched",
+  },
+  ELSEWHERE,
+);
+
+/** Why a case that was prepared doesn't stand as it did. */
+export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
+  preparer_changed: "Whoever prepared it is no owner of the project any more, or can't see all that it rests on.",
+  counsel_matter: "The project, or a finding, has become a counsel matter.",
+  finding_moved: "A finding has changed, or the project doesn't conclude it any more.",
+  source_lapsed: "What may be told of a source has changed.",
+  acceptance_lapsed: "Another team's work is no longer accepted as it was, or its open problems have changed.",
+  copy_lapsed: "What is covered or left out of a document has changed, or its copy has.",
+  material_removed: "A document, a question or a comment was removed, or a document is being held back.",
+  credit_changed: "A member chose to be named otherwise.",
+  bar_changed: "The project declared another bar.",
+  lens_changed: "The declared bias has changed.",
+  stake_changed: "What the team or the project has at stake has changed.",
+  conflict_moved: "A contradiction in the record has come up, or one that the case states has changed.",
+  calculation_changed: "A calculation has changed, or a note or a check of it has.",
+  standard_changed: "A standard is held otherwise now.",
+  register_changed: "A row of a register has changed, gone or come back.",
+  actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
+  determination_changed: "A determination or an outcome has changed.",
+  edition_overtaken: "Another edition was published that this one doesn't take account of.",
+  material_deleted: "A document was deleted for cause from the public record.",
+  check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
+});
+
+/** What a case needs before it can be prepared. */
+export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>()({
+  credit: "Somebody hasn't chosen yet how the case names them.",
+  credit_asked: "Somebody has to be asked again how the case names them.",
+  photo_check: "A member has to look at this photo and mark what is to be covered.",
+  home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
+  cover: "What is to be covered in this document can't be.",
+  copy: "The copy of this document is still being made.",
+  other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",
+  conflict_acknowledged: "A contradiction in the record bears on this finding, and no owner has said that they know of it.",
+  self_attested_acknowledged:
+    "Nothing outside the team confirms all of how this document was captured, and no owner has said why the case relies on it.",
+  how_they_know: "The case leaves out who the source is, and nobody has said how they came to learn it.",
+  knows_source: "Somebody who gave their word for this document hasn't said whether they know its source.",
+  genuine_stated: "What shows this document to be genuine has to be stated again.",
+  own_matter_stated: "The owner hasn't said that nothing in the case is about a private person in their own matter.",
+  acceptance_words: "Something is missing from another team's finding, and nobody has said what in words.",
+  in_your_sight:
+    "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
+  readable: "This part can't be read just now.",
+  factual_only:
+    "The draft holds a sentence that no published case may carry: a comment, a story, or one framed by a bias.",
+  team_address: "The team has no public address yet, which every case gives.",
+});
+
+/** What an owner is shown before they prepare a case, and before they sign it. */
+export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "notice">>>()({
+  republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
+  covered: "Something about a person is covered in this document.",
+  source_shown: "The case tells this of a source, for good.",
+  shown_genuine_by:
+    "A member said that this shows the document to be genuine. Whether it is independent of the source and of the team is yours to judge.",
+  taken_from_the_last: "A document was destroyed in the edition before.",
+  fetched_signed_in: "This document was fetched while a member was signed in, and may hold a key to their account.",
+  came_in_today:
+    "An unnamed source's material came in today. Published today, the case shows that it was in by then. You can publish it tomorrow.",
+  told_before: "An earlier edition named this source, or told the hour, and nothing here takes that back.",
+  no_timestamp_to_show: "The case has no timestamp it can show for this document, and says so.",
+  judge_by_reading: "Read this yourself: whether it tells who the source is, or when, no check can say.",
+  names_in_a_row: "A row of a register holds what may be a person's name.",
+  left_out: "This is left out, since it would tell the hour.",
+  released_from_hold: "The safety check once held this file, and it was released.",
+  not_included: "This is not included in the case, which gives its fingerprint alone.",
+  conflict_stated: "The case states this contradiction in the record.",
+  own_side_found_wrong: "In a contradiction that bore on this finding, its own side was found wrong.",
+  look_again: "Something this finding rests on has changed since the project concluded it.",
+  bias_debt: "This finding was not concluded under the declared bias now in force, and the case says so.",
+  rests_on_another_team: "This finding rests on another team's work.",
+  determination_left_out: "This determination reads undetermined, so the case leaves it out.",
+  outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",
+  waits_for_publication: "This rests on a finding that isn't published yet, so the case leaves it out.",
+  method_note: "The method note of this calculation is published word for word.",
+  calculation_inputs_moved:
+    "Something this calculation was given reads otherwise now. The case states what it came to then.",
+  bar_not_set: "The project set no bar here, and the case says so.",
+  timeline_left_out: "Some events of the timeline are left out, since no finding rests on what tells of them.",
+  machine_drafted: "These parts began as the assistant's draft, and the case says so.",
+  credited_to_the_team: "Some members chose nothing, so what they did is credited to the team.",
+  opens_weeks: "Publishing the case opens these weeks of work to the public.",
+});

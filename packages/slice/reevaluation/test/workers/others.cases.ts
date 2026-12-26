@@ -16,6 +16,7 @@ import {
 import { bringings, importFromAddress, readDocketNow } from "@civicsmith/slice-import-arrivals";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { caseOf, LEASED, Publisher, pack } from "@civicsmith/world-imported";
+import { reevaluations } from "../../contract.ts";
 import { asked, concluded, fed, items, looksAgain, one, onQuestion, rest, told } from "./support.ts";
 import { MINE, TIPS, type World, world } from "./world.ts";
 
@@ -128,5 +129,21 @@ export const Cases = casesObject({
     assert.equal(unseen.project, TIPS);
     assert.ok(!JSON.stringify(unseen).includes(candidate));
     assert.deepEqual((await told(w, above, "helper")).causes, []);
+
+    // Ann, who sees both sides, closes hers. What bo is told stands, in his queue and in the list too, until he looks.
+    await concluded(w, above, "It was on time");
+    await w.draw(TIPS, above);
+    await w.settle();
+    await looksAgain(w, above, "The date doesn't matter here.");
+    await w.settle();
+    const toldBo = async () => [
+      (await told(w, above, "bo")).codes,
+      (await items(w, "bo")).filter(({ question }) => question === above).map(({ says }) => says),
+      (await w.done("bo", reevaluations, { project: null, ...PAGE })).items.some(({ question }) => question === above),
+    ];
+    assert.deepEqual(await toldBo(), [["found_wrong_unseen"], ["found_wrong_unseen"], true]);
+    await looksAgain(w, above, "I can't tell from here.", "bo");
+    await w.settle();
+    assert.deepEqual(await toldBo(), [[], [], false]);
   },
 });

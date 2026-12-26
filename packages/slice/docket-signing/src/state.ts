@@ -34,6 +34,7 @@
 // | whether an edition discloses a conflict, and what the docket owes | nowhere: it is worked out at each reading |
 // | of which document the copy is that an entry carries | `brought` |
 // | how a cited passage stands in a newer copy, and whether a place still carries what was removed | nowhere: it is worked out at each reading |
+import { localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -126,6 +127,18 @@ export class State {
 
   instant(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+  /** The zone the team's days are counted in. */
+  // canon:sqnf2v — No jurisdiction in the product's code
+  zone(): string {
+    const zone: unknown = this.given.jurisdiction().view.time_zone;
+    const value = typeof zone === "object" && zone !== null && "value" in zone ? zone.value : null;
+    return typeof value === "string" ? value : "UTC";
+  }
+  /** The local day of an instant where the team is. */
+  dayOf(at: Instant): string {
+    const day = localDay(instantAt(Date.parse(at), "second"), this.zone());
+    return typeof day === "string" ? day : at.slice(0, 10);
   }
   /** Rows a read answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {

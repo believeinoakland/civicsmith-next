@@ -130,7 +130,12 @@ export const HISTORY = table({
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (project TEXT NOT NULL, entry TEXT NOT NULL, kind TEXT NOT NULL, member TEXT, by TEXT,
       deciders TEXT, reason TEXT, sight TEXT, at TEXT NOT NULL)`,
-  ]).concat(placed),
+  ])
+    .concat(placed)
+    // Of an entry by which a member left or was removed, since when they had been joined, for their participant's row is
+    // gone; `NULL` for one who had only been invited, and in every other entry.
+    // canon:h6t7f0 — Every change to a package's tables ships with its migration
+    .concat({ step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN joined_at TEXT`] }),
 });
 
 /** Open votes on a project's ownership; a carried change deletes them, its deciders kept in the history. */

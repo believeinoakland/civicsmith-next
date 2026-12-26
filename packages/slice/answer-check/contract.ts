@@ -250,7 +250,8 @@ export const addressesIn: (words: string) => readonly PublicAddress[] = addresse
 // ---- the words of a guide ----
 
 /** Takes the text of a guide, and returns each place that addresses the assistant, speaks of what it may do or tells it
- *  to pass over a rule, a check or a limit: for `slice/guides`. Words that public documents use of people and offices
- *  are none by themselves. Pure, and never throws. */
+ *  to pass over a rule, a check or a limit: for `slice/guides`; or, where it finds none, that it can't read the guide,
+ *  since some of it is in a language it has no lists of words for, or in one that can't be told. Words that public
+ *  documents use of people and offices are none by themselves. Pure, and never throws. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export const guideRules: RulesCheck = guideRulesImpl;

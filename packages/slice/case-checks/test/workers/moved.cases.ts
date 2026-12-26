@@ -8,6 +8,8 @@ import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-c
 import { tieSubjects } from "@civicsmith/slice-inquiry";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { removeRow } from "@civicsmith/slice-registers";
+import { commentOnDraft, expungeFromDraft } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -26,10 +28,13 @@ import {
   finding,
   judged,
   kept,
+  LICENSES_AT,
   normOf,
+  rowFrom,
   sheet,
   wants,
   worded,
+  written,
 } from "./support.ts";
 import { checksOf, slotsOf, world } from "./world.ts";
 
@@ -62,8 +67,8 @@ type Step = (w: World, on: Prepared) => Promise<unknown> | unknown;
 const reason = "It has to be.";
 const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project");
 
-/** What brings each cause about. Those that packages beneath would have to bring, another team's work taken back, a row
- *  of a register that changed and an input of a calculation that reads otherwise, are not here. */
+/** What brings each cause about. Another team's work taken back, which a package beneath would have to bring, and an input
+ *  of a calculation that reads otherwise are not here; a row of a register has a case of its own. */
 const BRINGS: Readonly<
   Record<Exclude<C.MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
 > = {
@@ -218,7 +223,56 @@ export const Cases = casesObject({
     assert.deepEqual([settled.faults, settled.wants], [(await judged(w, made)).faults, []]);
     const after = moved(w, of, look.mark);
     assert.deepEqual([after.causes, after.untold], [[], false]);
+    // A check that can't be made is told as one, and not as one that found something.
+    Object.defineProperty(place(w), "counsel", {
+      get: () => {
+        throw new Error("it can't be read");
+      },
+    });
+    const { faults } = await judged(w, of);
+    assert.deepEqual(
+      faults.filter(({ unmade }) => unmade).map(({ check }) => check),
+      ["counsel_matter"],
+    );
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  "a reader's comment and a register's row removed for good are told as gone, and end a case made from its draft's words":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document: file } = await capture(w, LICENSES_AT, "7|Harbor Tugs|10.00\n8|Quay Cranes|20.00\n");
+      const row = await rowFrom(w, file);
+      const target = { kind: "content", document: row.document, address: row.address };
+      const question = await finding(w, [{ document, place: paragraph(0) }, { target } as never]);
+      const draft = await drafted(w, [question], [document]);
+      const on = { project: TIPS, draft };
+      const { comment } = await w.done("bo", commentOnDraft, { ...on, on: null, text: "Ask Vera Holt." });
+      await written(w, draft, { ...worded(question), comments: [comment] });
+      await w.pass(SECOND);
+      const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+      const made = await composed(w, draft, { as });
+      const of = kept(made);
+      // What a sentence cites is known by whatever order its fields come back in.
+      assert.equal(made.document?.account[0]?.cites.length, 1);
+      assert.match(of.text, /Vera Holt/);
+      await w.pass(SECOND);
+      const first = moved(w, of);
+      assert.deepEqual([first.causes, first.untold, first.expunged], [[], false, false]);
+
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", removeRow, { row: row.row, ground, reason });
+      await w.settle();
+      const second = moved(w, of, first.mark);
+      assert.deepEqual([second.causes, second.untold, second.expunged], [["register_changed"], false, true]);
+      await w.done("ann", expungeFromDraft, { ...on, places: [{ at: "comment", comment }], ground, reason });
+      const third = moved(w, of, second.mark);
+      assert.deepEqual([third.causes, third.expunged], [["material_removed"], true]);
+      const { faults } = await judged(w, of);
+      assert.ok(faults.some(({ check, unmade }) => check === "material_not_in_use" && !unmade));
+    },
 
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
   // canon:8ghvb1 — Undetermined is a first-class answer

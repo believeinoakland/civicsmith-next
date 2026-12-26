@@ -16,7 +16,7 @@ import type {
   Role,
   Where,
 } from "../contract.ts";
-import { type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { idsOfEvent, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { days, plain, readDate, within } from "./dates.ts";
 import { parseImport } from "./declare.ts";
 import { giveWay, holdParticipant, inTransaction, logChange, newEventId, replaceParticipant } from "./event-acts.ts";
@@ -38,6 +38,7 @@ import {
   withinLoops,
 } from "./events.ts";
 import { type Brought, type Done, doneUnder, keepUnder, saidBy } from "./marks.ts";
+import { type DateHeld, dateHeld, inZone, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, markFits, memberText, NAME_MAX, text } from "./shapes.ts";
@@ -329,6 +330,8 @@ export async function importSourceRowsRun(
     const changed: Moved[] = [];
     const open = new OpenToTeam(state);
     const eventOf = new Map<string, Brought>();
+    // What each event's date rested on before the first of the rows that attest it was brought in: several may.
+    const gave = new Map<EventId, DateHeld>();
     for (const row of rows) {
       const [held] = runIn(
         tx,
@@ -351,24 +354,32 @@ export async function importSourceRowsRun(
           held.value === row.date?.value &&
           held.precision === row.date?.precision &&
           was !== now;
+        settleFirst(state, tx, ctx, event);
         const given = datedInOrder(state, tx, event);
+        let rested = dateHeld(tx, event);
+        if (!gave.has(event)) gave.set(event, rested);
         readPlainly(tx, text(held.id), row);
         if (was !== now) {
           runIn(
             tx,
             sql`UPDATE ${ATTESTATION} SET value = ${row.date?.value ?? null}, precision = ${row.date?.precision ?? null}, zone = ${row.date?.zone ?? null} WHERE id = ${text(held.id)}`,
           );
-          if (sameSaid && row.date !== null) bringZone(tx, event, text(held.id), text(held.zone), row.date.zone);
-          else logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
+          if (sameSaid && row.date !== null) {
+            bringZone(tx, event, text(held.id), text(held.zone), row.date.zone);
+            // What the row says is the same day in the zone it is now read in, and so is what an event is put off from
+            // and what it gave.
+            const { zone: into } = row.date;
+            const inNew = (one: DateHeld): DateHeld => inZone(one, text(held.id), text(held.zone), into);
+            rested = inNew(rested);
+            gave.set(event, inNew(gave.get(event) ?? rested));
+          } else logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
         }
-        // What the row says is the same day in the zone it is now read in, and so is what an event is put off from.
         const dated = sameSaid ? datedInOrder(state, tx, event) : given;
         bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, dated);
         bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
-        if (rebuildWhen(state, tx, event).moved && !sameSaid) {
-          moved.push(event);
+        rebuildWhen(state, tx, event);
+        if (movedSince(state, tx, ctx, rested, dateHeld(tx, event)).told.when)
           eventOf.set(`${row.system}\u0000${row.key}`, { ...brought, now: { ...NOTHING_DONE, moved: true } });
-        }
         continue;
       }
       const id = newEventId(state, tx);
@@ -404,6 +415,15 @@ export async function importSourceRowsRun(
         before: null,
         now: { ...NOTHING_DONE, written: true },
       });
+    }
+    for (const [event, was] of gave) {
+      const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event));
+      changed.push(...movedEvent(idsOfEvent(tx, event), movement));
+      if (movement.told.when) moved.push(event);
+      // A row that moved it and another that moved it back moved nothing together.
+      else
+        for (const [key, one] of eventOf)
+          if (one.event === event) eventOf.set(key, { ...one, now: { ...one.now, moved: false } });
     }
     for (const row of rows) {
       const own = eventOf.get(`${row.system}\u0000${row.key}`);
@@ -454,9 +474,9 @@ export async function importSourceRowsRun(
         keep({ keptOut: true });
       } else holdWithin(tx, own.event, up, own.attestation);
     }
-    const facts: Moved[] = [...moved.map((event): Moved => ({ fact: event, event, cause: "date_moved" })), ...changed];
-    const cascade = facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts);
-    const done = { written, moved, corrected: [...new Set(changed.map(({ event }) => event))] };
+    const cascade = changed.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, changed);
+    const corrected = changed.filter(({ cause }) => cause === "participant_corrected").map(({ event }) => event);
+    const done = { written, moved, corrected: [...new Set(corrected)] };
     return accept({ ...(mark === null ? done : keepUnder(tx, mark, [...eventOf.values()])), cascade });
   });
 }
