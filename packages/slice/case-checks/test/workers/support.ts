@@ -203,7 +203,7 @@ export const calculated = async (w: World, given: object): Promise<Id<"CALC">> =
     } as never)
   ).id;
 
-const CODE = "Pier Code 7, edition of 2020.\n\nEvery pier is inspected each year.\n\nEvery lamp is lit at dusk.";
+export const CODE = "Pier Code 7, edition of 2020.\n\nEvery pier is inspected each year.\n\nEvery lamp is lit at dusk.";
 /** A norm whose text is a document the team captured. */
 export async function normOf(w: World, given: object, text = CODE) {
   const { document } = await capture(w, "https://port.example.gov/code", text);

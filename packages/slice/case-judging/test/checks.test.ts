@@ -923,6 +923,35 @@ test("nothing that rests on a standard that does not bind is called a violation,
     recommendation: null,
   } as const;
   has(check, { chain: [finding({ againstOffice: office, legs: [answers("benchmark")] })] }, { finding: "lease" });
+  // What a side quotes of the legs it is taken from is another's; the rest of it is the case's.
+  const notice = "The board was in breach.\n\nThe average was not met.";
+  assert.ok("passages" in minutesLeg);
+  const passage = minutesLeg.passages[0];
+  const benchmark = onStandard({
+    citedAs: "Code of Violations",
+    text: "A breach is a late vote.",
+    binding: { answer: "benchmark", body: "The Port", because: "so found" },
+  });
+  assert.ok(passage);
+  const sided = (criteria: string, condition: string, at = 0) => ({
+    chain: [
+      finding({
+        legs: [{ ...minutesLeg, passages: [{ ...passage, quoted: notice }] }, benchmark],
+        againstOffice: {
+          ...office,
+          criteria: { says: criteria, legs: [1] },
+          condition: { says: condition, legs: [at] },
+          effect: null,
+        },
+      }),
+    ],
+  });
+  const asked = "Code of Violations: A breach is a late vote.";
+  clean(check, sided(asked, notice));
+  clean(check, sided(asked, 'The document "Notice of Violation", as a whole.'));
+  has(check, sided(asked, `${notice}\n\nThe clerk violated it.`), { finding: "lease" });
+  has(check, sided(asked, `It is so: ${notice}`), { finding: "lease" });
+  has(check, sided(asked, notice, 1), { finding: "lease" });
 
   // The title rests on what the case relies on, and a sentence on what it cites.
   const loose = legs(minutesLeg, answers("benchmark"));
@@ -1030,6 +1059,15 @@ test("each part of a finding against an office is in words and taken from legs o
   clean(check, none(binding("benchmark", "The clerk"), binding("binds", "The Port"), owedBy("The Port")));
   for (const leg of [binding("binds", "The clerk"), binding("undetermined", "The clerk"), owedBy("The clerk")])
     has(check, none(leg), { finding: "lease" });
+
+  // What it had to do is taken from a rule that binds it, or may, and never from a benchmark.
+  const asked = (leg: CaseLeg) => ({
+    chain: [
+      finding({ againstOffice: { ...sound, criteria: { says: "It is asked", legs: [1] } }, legs: [minutesLeg, leg] }),
+    ],
+  });
+  for (const answer of ["binds", "undetermined"] as const) clean(check, asked(binding(answer, "The clerk")));
+  has(check, asked(binding("benchmark", "The clerk")), { finding: "lease" });
 });
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who

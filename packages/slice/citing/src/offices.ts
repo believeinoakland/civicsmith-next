@@ -104,6 +104,12 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
     restsOn.push(leg.value.target);
   }
   if (!isOffice(state, ctx, office)) return refuse("not_an_office");
+  // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+  const benchmark = legs.find(
+    ({ leg, target }) =>
+      duty.includes(leg) && target.kind === "standard" && state.offices?.mayBind(ctx, target, office) === false,
+  );
+  if (benchmark !== undefined) return refuseLeg(state, ctx, "office_duty_benchmark", benchmark);
   // canon:nh6ewp — The published form of an obligation-against-act finding
   const unnamed =
     duty.length > 0
