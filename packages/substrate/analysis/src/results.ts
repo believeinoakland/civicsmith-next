@@ -2,7 +2,7 @@
 // takes further.
 import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import type { WorkbookForCase } from "../contract.ts";
-import { type FormulaReads, readsOf } from "./formula-reads.ts";
+import { type Reads, readsOf, usersOf } from "./formula-reads.ts";
 import {
   type Cell,
   cellAt,
@@ -21,10 +21,13 @@ const NOTHING_LEFT = 1e-6;
 
 type Formula = Envelope["formulas"][number];
 
-/** Whether a formula comes to a figure: a number other than zero, or a day. One that comes to a text, a yes-or-no, an
- *  error or zero checks or words what it reads, and takes no figure further. */
-const isFigure = ({ kind, cached }: Formula): boolean =>
-  kind === "number" && cached !== null && !(Math.abs(Number(cached)) < NOTHING_LEFT);
+/** Whether a formula gives a number other than zero, or a day. */
+const isFigure = ({ kind, cached }: Formula): boolean => kind === "number" && cached !== null && Number(cached) !== 0;
+
+/** Whether a formula takes the figures it reads further. One that comes to a text, a yes-or-no, an error or zero, or to
+ *  what adding in binary leaves of zero, checks or words them; and of one whose value the file doesn't hold, the figures
+ *  it reads are the furthest held. */
+const takesFurther = (one: Formula): boolean => isFigure(one) && !(Math.abs(Number(one.cached)) < NOTHING_LEFT);
 
 /** Answers, asked of one cell after another, by their place which of the rectangles lie over it that lay over none asked
  *  of before, so that however many cells are asked of, each rectangle is come upon once. Those that lie over the same
@@ -83,26 +86,129 @@ function covering(rects: readonly On[]): (sheet: string, cell: Cell) => readonly
   };
 }
 
-/** Of each formula, whether it rests on a cell bound, through any run of formulas, or may, since one of them reads cells
- *  that aren't all known. */
-function restingOn(
-  formulas: Envelope["formulas"],
-  reads: readonly FormulaReads[],
-  rects: readonly (On & { readonly by: number })[],
-  bound: readonly On[],
-): readonly boolean[] {
+/** Of each formula, and each name they use, whether it rests on a cell bound, through any run of formulas, or may, since
+ *  one of them reads cells that aren't all known. */
+function restingOn(formulas: Envelope["formulas"], reads: readonly Reads[], bound: readonly On[]): readonly boolean[] {
   const out = reads.map(({ isAll }) => !isAll);
+  const rects = reads.flatMap(({ cells }, by) => cells.map((one) => ({ ...one, by })));
   for (const { by, sheet, rect } of rects)
     if (bound.some((one) => one.sheet === sheet && overlaps(one.rect, rect))) out[by] = true;
   const waiting = [...out.keys()].filter((i) => out[i]);
-  const readers = covering(rects);
+  const [readers, users] = [covering(rects), usersOf(reads)];
   for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
-    const { sheet, cell } = formulas[next] as Formula;
-    const at = cellAt(cell);
-    for (const index of at === null ? [] : readers(sheet, at)) {
-      const { by } = rects[index] as { readonly by: number };
+    const formula = formulas[next];
+    const at = formula === undefined ? null : cellAt(formula.cell);
+    const over = at === null ? [] : readers((formula as Formula).sheet, at);
+    for (const by of [...(users[next] ?? []), ...over.map((index) => (rects[index] as { readonly by: number }).by)]) {
       if (!out[by]) waiting.push(by);
       out[by] = true;
+    }
+  }
+  return out;
+}
+
+/** Of each formula cell, whether another formula reads it, of those that count: its own reading of itself is none. */
+function areRead(formulas: Envelope["formulas"], reads: readonly Reads[], counts: (i: number) => boolean) {
+  /** Of each that reads, the one formula by which it does: itself, or the only one that uses the name; `null` where
+   *  several use it, and `undefined` where none that counts does. */
+  const by: (number | null | undefined)[] = reads.map((_, i) => (i < formulas.length && counts(i) ? i : undefined));
+  const waiting = [...by.keys()].filter((i) => by[i] !== undefined);
+  for (let next = waiting.pop(); next !== undefined; next = waiting.pop())
+    for (const name of reads[next]?.names ?? []) {
+      const [before, user] = [by[name], by[next]];
+      const now = before === undefined || before === user ? user : null;
+      if (now !== before) waiting.push(name);
+      by[name] = now;
+    }
+  const rects = reads.flatMap(({ cells }, i) =>
+    by[i] === undefined ? [] : cells.map((one) => ({ ...one, by: by[i] })),
+  );
+  const times = [...timesCovered(formulas, rects)];
+  for (const { by, sheet, rect } of rects) {
+    const own = typeof by === "number" ? formulas[by] : undefined;
+    const at = own?.sheet === sheet ? cellAt(own.cell) : null;
+    if (at !== null && within(rect, at)) (times[by as number] as number)--;
+  }
+  return times.map((left) => left > 0);
+}
+
+/** Answers, asked of one rectangle after another, by their place which formulas stand in it that stood in none asked of
+ *  before. Those of a column stand by their rows, each with the next that isn't answered yet. */
+function takingFrom(formulas: Envelope["formulas"]): (range: On) => readonly number[] {
+  type Column = { readonly column: number; readonly rows: { row: number; index: number }[]; readonly next: number[] };
+  const sheets = new Map<string, Map<number, Column>>();
+  for (const [index, { sheet, cell }] of formulas.entries()) {
+    const at = cellAt(cell);
+    if (at === null) continue;
+    const columns = sheets.get(sheet) ?? new Map<number, Column>();
+    sheets.set(sheet, columns);
+    const held = columns.get(at.column) ?? { column: at.column, rows: [], next: [] };
+    columns.set(at.column, held);
+    held.rows.push({ row: at.row, index });
+  }
+  const sorted = new Map([...sheets].map(([sheet, columns]) => [sheet, [...columns.values()]]));
+  for (const columns of sorted.values()) {
+    columns.sort((a, b) => a.column - b.column);
+    for (const { rows, next } of columns) {
+      rows.sort((a, b) => a.row - b.row);
+      for (let i = 0; i <= rows.length; i++) next.push(i);
+    }
+  }
+  /** The first of a list, sorted, of which something holds that holds of all after it. */
+  const firstOf = <T>(list: readonly T[], holds: (one: T) => boolean): number => {
+    let [low, high] = [0, list.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (holds(list[middle] as T)) high = middle;
+      else low = middle + 1;
+    }
+    return low;
+  };
+  const left = (next: number[], from: number): number => {
+    let at = from;
+    while (next[at] !== at) {
+      next[at] = next[next[at] as number] as number;
+      at = next[at] as number;
+    }
+    return at;
+  };
+  return ({ sheet, rect }) => {
+    const out: number[] = [];
+    const columns = sorted.get(sheet) ?? [];
+    for (let c = firstOf(columns, ({ column }) => column >= rect.left); c < columns.length; c++) {
+      const { column, rows, next } = columns[c] as Column;
+      if (column > rect.right) break;
+      let at = left(
+        next,
+        firstOf(rows, ({ row }) => row >= rect.top),
+      );
+      for (let one = rows[at]; one !== undefined && one.row <= rect.bottom; one = rows[at]) {
+        out.push(one.index);
+        next[at] = at + 1;
+        at = left(next, at);
+      }
+    }
+    return out;
+  };
+}
+
+/** Of each formula, whether its figure is taken further, through any run of those that count, to one of the `last`, or
+ *  it is one. */
+function leadingTo(
+  last: ReadonlySet<number>,
+  formulas: Envelope["formulas"],
+  reads: readonly Reads[],
+  counts: (i: number) => boolean,
+): readonly boolean[] {
+  const out = reads.map((_, i) => last.has(i));
+  const take = takingFrom(formulas);
+  const waiting = [...last];
+  for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
+    if (next < formulas.length && !counts(next)) continue;
+    const { cells, names } = reads[next] as Reads;
+    for (const one of [...names, ...cells.flatMap(take)]) {
+      if (!out[one]) waiting.push(one);
+      out[one] = true;
     }
   }
   return out;
@@ -117,38 +223,25 @@ export function resultsOf(envelope: Envelope, bound: readonly On[]): WorkbookFor
   const { formulas } = envelope;
   const reads = readsOf(envelope);
   const isHidden = timesCovered(formulas, envelope.hidden.map(hiddenPart)).map((times) => times > 0);
-  const rects = reads.flatMap(({ direct, named }, by) => [...direct, ...named].map((one) => ({ ...one, by })));
-  /** Of each formula cell, whether another formula reads it, of those looked at: its own reading of itself is none. */
-  const isRead = (looked: readonly (typeof rects)[number][]): readonly boolean[] => {
-    const times = [...timesCovered(formulas, looked)];
-    for (const { by, sheet, rect } of looked) {
-      const { sheet: own, cell } = formulas[by] as Formula;
-      const at = own === sheet ? cellAt(cell) : null;
-      if (at !== null && within(rect, at)) (times[by] as number)--;
-    }
-    return times.map((left) => left > 0);
-  };
-  const byAny = isRead(rects);
-  // Of a formula whose value the file doesn't hold nothing says that it comes to no figure.
-  const takesFurther = formulas.map((one, i) => !isHidden[i] && (one.cached === null || isFigure(one)));
-  const byFigures = isRead(rects.filter(({ by }) => takesFurther[by]));
-  const isResult = (one: Formula, i: number) =>
-    one.cached?.trim() !== "" && (!byAny[i] || (isFigure(one) && !byFigures[i]));
-  let found = [...formulas.entries()].filter(([i, one]) => isResult(one, i));
-  /** Keeps those of the cells found of which something holds, where it holds of any. */
-  const keep = (holds: (i: number) => boolean | undefined) => {
-    const some = found.filter(([i]) => holds(i));
-    if (some.length > 0) found = some;
-  };
+  const byAny = areRead(formulas, reads, () => true);
+  const counts = (i: number) => !isHidden[i] && takesFurther(formulas[i] as Formula);
+  const byFigures = areRead(formulas, reads, counts);
+  const canTell = ({ cached, kind }: Formula) => cached !== null && !(kind === "text" && hasLeftOut(cached));
+  const held = [...formulas.entries()];
+  let found = held.filter(([i, one]) => one.cached?.trim() !== "" && (!byAny[i] || (isFigure(one) && !byFigures[i])));
+  // Every other figure is taken further to one of these, unless its formulas go round in a circle.
+  const last = new Set(found.map(([i]) => i));
+  const led = leadingTo(last, formulas, reads, counts);
+  found = held.filter(([i, one]) => last.has(i) || (isFigure(one) && !led[i]));
   if (bound.length > 0) {
-    const rests = restingOn(formulas, reads, rects, bound);
-    keep((i) => rests[i]);
+    const rests = restingOn(formulas, reads, bound);
+    if (found.some(([i]) => rests[i])) found = found.filter(([i]) => rests[i]);
   }
-  keep((i) => !isHidden[i]);
-  const told = found.flatMap(([i, { sheet, cell, cached, kind }]) =>
-    cached === null || (kind === "text" && hasLeftOut(cached))
-      ? []
-      : [{ i, kind, told: { sheet, cell, value: cached } }],
+  if (found.some(([i, one]) => !isHidden[i] && canTell(one))) found = found.filter(([i]) => !isHidden[i]);
+  const told = found.flatMap(([i, one]) =>
+    canTell(one)
+      ? [{ i, kind: one.kind, told: { sheet: one.sheet, cell: one.cell, value: one.cached as string } }]
+      : [],
   );
   const listed = [...told.filter(({ kind }) => kind === "number"), ...told.filter(({ kind }) => kind !== "number")]
     .slice(0, RESULTS_LISTED)

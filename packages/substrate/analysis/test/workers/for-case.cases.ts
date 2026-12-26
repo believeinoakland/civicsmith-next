@@ -2,6 +2,7 @@
 // workbook's cells are tied to, enough to make it again whatever became of its inputs.
 import assert from "node:assert/strict";
 import { type Bindings, evaluate, type Recipe } from "@civicsmith/found-calc";
+import type { WriteTable } from "@civicsmith/found-formats";
 import { freezeSet, recordDraw, recordVisit } from "@civicsmith/substrate-datasets";
 import { withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -400,6 +401,66 @@ export const Cases = casesObject({
         { sheet: "Model", cell: "A999", value: "over" },
         { sheet: "Model", cell: "A1002", value: "8" },
       ]);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what a formula reads through a name or of a sheet that is gone is told, a hidden result where no shown one can be, a sum that reads past its cells is said, and a circle's figures are told":
+    async (s) => {
+      const w = await world(s);
+      const results = async (rows: WriteTable["rows"], names: Readonly<Record<string, string>> = {}) => {
+        const spare = Array.from({ length: 24 }, (_, i) => ({ name: `Spare sheet ${i}`, rows: [] }));
+        // The writer writes no names, which take the place of the spare sheets, nor a hidden row, for
+        // which the zeros of a value make room.
+        const defined = Object.entries(names).map(([name, to]) => `<definedName name="${name}">${to}</definedName>`);
+        const written = remade(spreadsheet([{ name: "M", rows }, ...spare]), "xl/workbook.xml", "workbook", (book) =>
+          book.replace(/<sheet name="Spare.*<\/sheets>/, (whole) =>
+            `</sheets><definedNames>${defined.join("")}</definedNames>`.padEnd(whole.length),
+          ),
+        );
+        const hidden = remade(written, "xl/worksheets/sheet1.xml", "worksheet", (sheet) =>
+          sheet.includes("150.0000000000")
+            ? sheet.replace('<row r="2">', '<row r="2" hidden="1">').replace("150.0000000000", "150")
+            : sheet,
+        );
+        const book = capture(w, hidden);
+        const { calculation } = await wrote(w, addWorkbook, {
+          capture: book,
+          question: "q",
+          period: YEAR,
+          focus: null,
+        });
+        const told = value(carried(w, calculation)).workbook?.results;
+        return { ...told, cells: told?.cells.map(({ cell }) => cell) };
+      };
+      const gives = (formula: string, number: string) => ({ formula, cached: { number } });
+      // Each name calls the one before it twice, and the first is written as a cell past a sheet's last.
+      const doubled = Array.from({ length: 20 }, (_, i) => [`n_${i}`, i === 0 ? "YTD2024" : `n_${i - 1}+n_${i - 1}`]);
+      const names = {
+        YTD2024: "M!$A$1",
+        Share: "_xlfn.LAMBDA(_xlpm.x,_xlpm.x/M!$A$2)",
+        ...Object.fromEntries(doubled),
+      };
+      const rows = [
+        [gives("SUM(D1:D5)", "10"), gives("n_19*2", "20")],
+        [gives("SUM(E1:E5)", "5"), gives("Share(D1)", "2")],
+        [gives("SUM(F1:F5)", "3"), gives("IFERROR(#REF!A3,5)", "5")],
+      ];
+      assert.deepEqual(await results(rows, names), {
+        cells: ["B1", "B2", "A3", "B3"],
+        more: 0,
+        untold: 0,
+        allRead: true,
+      });
+      const past = [[gives('SUMIF(D1:D9,"x"&TEXT(1,"0"),E1)', "4")]];
+      assert.deepEqual(await results(past), { cells: ["A1"], more: 0, untold: 0, allRead: false });
+      const left = [[{ formula: 'C1&""', cached: { text: "Call 510-555-0123" } }], [gives("C1/2", "150.0000000000")]];
+      assert.deepEqual(await results(left), { cells: ["A2"], more: 0, untold: 1, allRead: true });
+      // A total read only by a formula with no value is the furthest one held.
+      const unheld = [[gives("SUM(D1:D5)", "10"), { formula: 'IF(A1=10,"ok","")', cached: null }]];
+      assert.deepEqual(await results(unheld), { cells: ["A1"], more: 0, untold: 1, allRead: true });
+      // A total and the fee on it that it holds, beside a figure of its own.
+      const circle = [[gives("B1+100", "110"), gives("A1/11", "10"), gives("D1*2", "8")]];
+      assert.deepEqual(await results(circle), { cells: ["A1", "B1", "C1"], more: 0, untold: 0, allRead: true });
     },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one

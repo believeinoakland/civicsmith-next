@@ -51,7 +51,7 @@ import {
   parseSecondCheck,
   parseUnbindInput,
 } from "./declare.ts";
-import { type FormulaReads, readsOf } from "./formula-reads.ts";
+import { type Reads, readsOf } from "./formula-reads.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -117,9 +117,8 @@ function cellsOf(rect: Rect): readonly Cell[] {
 
 // ---- lint ----
 
-/** Every rectangle that formulas read. */
-const rectsOf = (reads: readonly FormulaReads[]): readonly On[] =>
-  reads.flatMap(({ direct, named }) => [...direct, ...named]);
+/** Every rectangle that formulas read, by themselves or through a name. */
+const rectsOf = (reads: readonly Reads[]): readonly On[] => reads.flatMap(({ cells }) => cells);
 
 /** The rectangle a formula sums, where it is one `SUM` of one range on its own sheet; else `null`. */
 function summed(formula: string): Rect | null {
@@ -222,9 +221,9 @@ function lintOf(
   for (const { sheet, cell } of errors) out.push({ kind: "error_value", sheet, cell });
   const reads = readsOf(envelope);
   for (const [i, one] of envelope.formulas.entries()) {
-    const { direct, holdsNumber } = reads[i] as FormulaReads;
+    const { cells, holdsNumber } = reads[i] as Reads;
     if (holdsNumber) out.push({ kind: "constant_in_formula", sheet: one.sheet, cell: one.cell });
-    if (direct.some(short)) out.push({ kind: "range_short", sheet: one.sheet, cell: one.cell });
+    if (cells.some(short)) out.push({ kind: "range_short", sheet: one.sheet, cell: one.cell });
   }
   // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
   const read = constantsIn(envelope, envelope.hidden.length === 0 ? [] : rectsOf(reads));
@@ -381,8 +380,8 @@ const boundCells = (bindings: readonly WorkbookBinding[]): readonly On[] =>
 
 /** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
  *  declaration of it the call sees), capped as every reading is; any input (a constant a formula reads) no binding
- *  covers as testimony, the author's; what a formula that could not be read may read, undetermined; and the formula
- *  results undetermined, a third-party engine's value, whatever a recompute found. */
+ *  covers as testimony, the author's; what a formula may read of which it can't be told which cells it reads, undetermined;
+ *  and the formula results undetermined, a third-party engine's value, whatever a recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
@@ -1044,8 +1043,8 @@ export async function readWorkbookRun(
 }
 
 /** What a case carries of a workbook the call may see: its capture; each standing binding with what it is tied to and
- *  how many of its cells agree and differ; the latest recompute; and, as its inputs, each table bound, by its key, and
- *  each figure, by its binding's id. */
+ *  how many of its cells agree and differ; the cells its results stand in; the latest recompute; and, as its inputs, each
+ *  table bound, by its key, and each figure, by its binding's id. */
 // canon:fp4kz9 — What the case file holds
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 export function workbookForCase(

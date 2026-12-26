@@ -634,9 +634,9 @@ export type TargetReading = {
 
 /** Why an input has its grade, a closed list the interface words: its capture's grade, or a calculation's own; capped
  *  by how it was derived; bound to no source, so testimony at D; a third-party engine's value, undetermined until the
- *  engine's agreement is measured; what a workbook's formula reads, undetermined where the file's formula could not
- *  be read; or `no_capture`, a set's, or a draw's with no question or no visit, undetermined since nothing captured and
- *  no visit stands behind it. */
+ *  engine's agreement is measured; what a workbook's formula reads, undetermined where it could not be read or it can't
+ *  be told which cells it reads; or `no_capture`, a set's, or a draw's with no question or no visit, undetermined since
+ *  nothing captured and no visit stands behind it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type InputGradeWhy =
   "capture" | "derivation_cap" | "testimony" | "engine_unmeasured" | "formula_unread" | "no_capture";
@@ -1088,10 +1088,12 @@ export type EvaluationSettings = {
  *
  *  `results` are the cells its results stand in, in the file's order, each with the value the file holds, as text, by no
  *  statement of a member: every formula cell that no other formula reads, a chart being none; and one that gives a number
- *  other than zero, where whatever reads it gives none (a text, true or false, an error or zero, as a check of a total
- *  does) or is hidden. While a binding stands, only those are told that rest on a cell bound, through any run of formulas,
- *  or may; and one in a hidden sheet, row or column is told only where no other is. Where no result rests on a cell bound,
- *  the bindings leave none out. An empty text is none.
+ *  other than zero, where whatever reads it gives none (a text, true or false, an error, zero or within a millionth of
+ *  it, as a check of a total does), has no value in the file or is hidden. Where formulas read one another in a circle
+ *  and none so told rests on them, every number they give but zero is told, and every one read by them alone. While a
+ *  binding stands, only those are told that rest on a cell bound, through any run of formulas, or may; and one in a
+ *  hidden sheet, row or column is told only where no other can be. Where no result rests on a cell bound, the bindings
+ *  leave none out. An empty text is none.
  *  At most 1,000 `cells` are told, numbers before others, and `more` is how many there are besides. `untold` counts those
  *  of which the file holds no value, or a telephone number or a street address was left out. `allRead` is `false` where a
  *  formula could not be read, or it can't be told which cells one reads (`INDIRECT`, a table's column): a cell told may
@@ -1321,9 +1323,9 @@ export type SecondCheck = {
  *  last; the place among them, counted from 0, of the one kept with its acceptance (`null` until it is accepted); its
  *  lint findings; its method notes; its second checks; and its grade facts (each bound input its capture grade capped
  *  by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's value,
- *  whatever the recompute found; and, where a formula could not be read, the inputs it may read, undetermined as
- *  `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a second check found refuses, delays and
- *  warns of nothing, its acceptance (`acceptCalculation`) included. */
+ *  whatever the recompute found; and, where a formula could not be read or it can't be told which cells one reads, the
+ *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
+ *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
