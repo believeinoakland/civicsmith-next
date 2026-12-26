@@ -1,6 +1,6 @@
 # `w9-import-contracts`: the contracts of `slice/import-keeping`, `slice/import`, `slice/import-arrivals` and `slice/import-lens`, on paper
 
-The papers are `slice-import-keeping.ts` (in the package since [`w9-import-keeping`](w9-import-keeping.md)), [`slice-import.ts`](../../splits/contracts/slice-import.ts) (what is still to come of it), [`slice-import-arrivals.ts`](../../splits/contracts/slice-import-arrivals.ts) and `slice-import-lens.ts` (in the package since [`w9-import-lens`](w9-import-lens.md)), made from the contract of `slice/import` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are `slice-import-keeping.ts` (in the package since [`w9-import-keeping`](w9-import-keeping.md)), `slice-import.ts` and `slice-import-arrivals.ts` (in the packages since [`w9-import-arrivals`](w9-import-arrivals.md)) and `slice-import-lens.ts` (in the package since [`w9-import-lens`](w9-import-lens.md)), made from the contract of `slice/import` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|
@@ -102,7 +102,7 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
   - `fileMaterials` and `expungeImported` call `armImportsHeld` where they armed.
 - `slice/import-arrivals`, from `bringing`, `bringings`, `acting`, `asking`, `mandates`, `addresses`, `docket`, `watching`, `items` and the other half of `keys`:
   - `ENTRY_KINDS` gets `document_deletion` and `response_withdrawn`, `FINAL` the first; `moveOf` reads it as `document_deleted`.
-  - A bringing in that was handed to a check keeps the turn, and its `done` is read by `checkOutcome`; `keepCheck` no longer writes it. Items say when from `ended.at`.
+  - A bringing in that was handed to a check keeps the turn, and is `done`, with `ended.at` of `checkOutcome`, in the commit in which that check ends, as `slice/import` tells it (`registerArrivals`).
   - Each archive fetched is kept with the files its part has by the manifest; what a member sent with `carries` `null`, and again, with what it carries, by the first step that opens it. One that is then not kept is left out as an archive that never came: of a case fetched its files are asked for by themselves.
   - Its own scheduler hold arms `import-bring` and `import-dockets` alone, so `completeWith`, `stopBringing` and `checkAgain` call `armImportsHeld` too.
   - `expungeDocketEntry` answers `nothing_there` where neither it nor `forgetMove` finds anything.
@@ -118,7 +118,7 @@ For whoever moves the code, by piece. The code stands in `packages/slice/import/
 
 1. *`slice/import-keeping` with `slice/import`:* those two, `app/plane`, `edge/words` and `tools/world-imported`: five. Import takes the handles, passes on what went beneath, and still declares and holds the items of the two above, whose code then writes by `ImportsHeldWriter`; those keep passing them on. No slot but `registerImportsHeldTold` is needed yet. Three checkers: two for the first package, one for the second.
 2. *`slice/import-lens`,* with `slice/import`, `app/plane` and `edge/words`: four. Its items leave import, which gets `ImportHold` and `registerWrittenOn`.
-3. *`slice/import-arrivals`,* with the same three: four. Its items leave import, which gets `registerCaseWatched`, `noteAct` and `acceptancesRaised`. It may go before the second; then it brings `ImportHold`.
+3. *`slice/import-arrivals`,* with the same three: four. Its items leave import, which gets `registerArrivals` (on its paper `registerCaseWatched`; why, in [`w9-import-arrivals.md`](w9-import-arrivals.md)), `noteAct` and `acceptancesRaised`. It may go before the second; then it brings `ImportHold`.
 
 - **Settled:** members whose work rests on an edition aren't told of a document deleted from it ([727](../../../../harvest/rulings/727.md), [734](../../../../harvest/rulings/734.md)).
 

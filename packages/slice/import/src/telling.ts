@@ -1,11 +1,19 @@
 // What is written of everything that happens to an edition, in the commit it happens in: the case's history; the feed
 // the packages above read; and the count by which an act tells that the edition moved since it was read.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { type Actor, type ExpungeGround, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { EditionInHand } from "@civicsmith/slice-import-keeping";
+import {
+  type Actor,
+  type ExpungeGround,
+  type HoldAnswer,
+  joinTransaction,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import { type EditionInHand, editionInHand } from "@civicsmith/slice-import-keeping";
+import type * as C from "../contract.ts";
 import type { ImportAct, ImportChange } from "../contract.ts";
-import { type ImportState, runIn, setReached } from "./state.ts";
-import { CHANGE, DONE, ENTRY_UNDER_HOLD, REV, UNDER_HOLD } from "./tables.ts";
+import { type ImportState, runIn, setReached, withinOf } from "./state.ts";
+import { CHANGE, DONE, REV, UNDER_HOLD } from "./tables.ts";
 import { written } from "./values.ts";
 
 type Of = { readonly imported: string; readonly edition: string | null; readonly number: number | null };
@@ -34,10 +42,19 @@ export function keepDone(tx: Transaction, { imported, edition, number }: Of, kep
   );
 }
 
+export const noteAct: typeof C.noteAct = (hold, its, imported, act) => {
+  const state = withinOf(hold);
+  const { edition: number, did, by } = act;
+  const held = number === null ? null : editionInHand(state.given.held, { imported, edition: number });
+  if (held !== null && !held.ok) throw new TypeError("import: an act was noted of an edition that is not held");
+  const said = act.did === "expunged" ? { said: { what: act.what, ground: act.ground } } : {};
+  const of = held === null ? { imported, edition: null, number } : ofEdition(held.value);
+  keepDone(joinTransaction(its, state.given.store), of, { did, by, at: state.instant(), ...said });
+};
+
 const FEEDS = {
   changed: CHANGE,
   under_hold: UNDER_HOLD,
-  entry_under_hold: ENTRY_UNDER_HOLD,
 } as const;
 /** The next position of one of this package's feeds. It follows the clock and passes the last given, so that no two
  *  positions tell how much lies between them, and none is given again after a purge or in a copy put back. */
@@ -57,26 +74,16 @@ export function keepUnderHold(
   tx: Transaction,
   { stands }: HoldAnswer,
   { ground, by }: { readonly ground: ExpungeGround["ground"]; readonly by: Actor },
-  of:
-    | { readonly imported: string; readonly number: number | null }
-    | { readonly imported: string; readonly entry: number },
+  of: { readonly imported: string; readonly number: number | null },
 ): void {
   if (stands === false) return;
   const hold = stands === null ? "unknown" : "in_place";
   const at = state.instant();
-  if ("entry" in of) {
-    const position = nextPosition(state, tx, "entry_under_hold");
-    runIn(
-      tx,
-      sql`INSERT INTO ${ENTRY_UNDER_HOLD} (position, imported, entry, ground, by_actor, at, hold) VALUES (${position}, ${of.imported}, ${of.entry}, ${ground}, ${by}, ${at}, ${hold})`,
-    );
-  } else {
-    const position = nextPosition(state, tx, "under_hold");
-    runIn(
-      tx,
-      sql`INSERT INTO ${UNDER_HOLD} (position, imported, number, ground, by_actor, at, hold) VALUES (${position}, ${of.imported}, ${of.number}, ${ground}, ${by}, ${at}, ${hold})`,
-    );
-  }
+  const position = nextPosition(state, tx, "under_hold");
+  runIn(
+    tx,
+    sql`INSERT INTO ${UNDER_HOLD} (position, imported, number, ground, by_actor, at, hold) VALUES (${position}, ${of.imported}, ${of.number}, ${ground}, ${by}, ${at}, ${hold})`,
+  );
 }
 
 /** Tells the packages above that something happened to an edition. */

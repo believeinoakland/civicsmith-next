@@ -2,7 +2,7 @@
 // type-check, and so does one that must compile and stops to.
 
 import type { Op } from "@civicsmith/kernel-ops";
-import type { registerOutwardActSource } from "@civicsmith/slice-action";
+import type { registerOutwardActSource } from "@civicsmith/slice-action-dates";
 import type {
   Attached,
   answerStage,
@@ -59,7 +59,7 @@ export const unrecorded: ExitShown["consequences"] = "none_recorded";
 export const unreasoned: Takes<typeof openEscalation> = { determination: "" };
 
 declare const source: ReturnType<typeof escalationActs>;
-/** What this package gives of its public acts is what `slice/action` takes. */
+/** What this package gives of its public acts is what `slice/action-dates` takes. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 export const given: Parameters<typeof registerOutwardActSource>[2] = source;
 

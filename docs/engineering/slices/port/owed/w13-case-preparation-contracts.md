@@ -1,6 +1,6 @@
 # `w13-case-preparation-contracts`: the contracts of `slice/case-evidence`, `slice/case-checks` and `slice/case-preparation`, on paper
 
-The papers are [`slice-case-evidence.ts`](../../splits/contracts/slice-case-evidence.ts), [`slice-case-checks.ts`](../../splits/contracts/slice-case-checks.ts) and [`slice-case-preparation.ts`](../../splits/contracts/slice-case-preparation.ts), made from the contract of `slice/case-preparation` as `main` had it at `b63c016a9`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers have left `splits/contracts/` and are the contracts of [`slice/case-evidence`](../../../../../packages/slice/case-evidence/contract.ts), [`slice/case-checks`](../../../../../packages/slice/case-checks/contract.ts) and [`slice/case-preparation`](../../../../../packages/slice/case-preparation/contract.ts); what was worded anew then is in [`w13-names.md`](w13-names.md). They were made from the contract of `slice/case-preparation` as `main` had it at `b63c016a9`. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

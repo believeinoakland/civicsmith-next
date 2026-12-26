@@ -282,7 +282,12 @@ import {
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, registerRulesCheck, startGuides } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
-import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
+import {
+  IMPORT_ARRIVALS_PACKAGE,
+  IMPORT_ITEMS,
+  importsStandingBehind,
+  startImportArrivals,
+} from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import { IMPORT_LENS_PACKAGE, startImportLens } from "@civicsmith/slice-import-lens";
 import {
@@ -334,6 +339,7 @@ import {
   purposeWordsReader,
   QUESTION_READING_PACKAGE,
   questionCheck,
+  questionMarkable,
   startQuestionReading,
 } from "@civicsmith/slice-question-reading";
 import {
@@ -390,6 +396,7 @@ import {
 import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import {
   marksReader,
+  registerMarkable,
   registerStandingQuestions,
   startWatches,
   WATCHES_ITEMS,
@@ -1602,10 +1609,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       ...intake,
       ...importKeeping,
-      reviewing,
       record: recordOf(IMPORT_PACKAGE),
-      items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
-      acts,
       reading,
     }),
   );
@@ -1620,6 +1624,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const named = entityOf(entities, ctx, subject);
         return named.ok ? named.value.label : null;
       },
+    }),
+  );
+  const arrivals = kept(
+    startImportArrivals({
+      ...holds(IMPORT_ARRIVALS_PACKAGE),
+      ...common,
+      ...intake,
+      ...importKeeping,
+      within,
+      reviewing,
+      items: itemsOf(IMPORT_ARRIVALS_PACKAGE, IMPORT_ITEMS),
+      acts,
     }),
   );
   const docket = kept(
@@ -1742,7 +1758,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         actsBehind(acts, "watch"),
         followingBehind(following),
         registersBehind(registers),
-        importsStandingBehind(importing),
+        importsStandingBehind(arrivals),
       ];
       const said = await Promise.all(behind.map((read) => read(member)));
       return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
@@ -1868,6 +1884,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ),
   );
   kept(registerStandingQuestions(watches, standingWatches(standing)));
+  kept(registerMarkable(watches, "question", questionMarkable(reading)));
   for (const text of [
     observationText(contents),
     biasSetText(bias),
