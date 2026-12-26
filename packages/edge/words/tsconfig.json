@@ -289,10 +289,10 @@
       "path": "../../slice/question-reading"
     },
     {
-      "path": "../../slice/register-imports"
+      "path": "../../slice/reevaluation"
     },
     {
-      "path": "../../slice/reevaluation"
+      "path": "../../slice/register-imports"
     },
     {
       "path": "../../slice/register-list"

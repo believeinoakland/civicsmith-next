@@ -1440,15 +1440,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     // `FlagMoved` is told to nobody: a member's closing stands (`slice/reevaluation`), and the flag with it.
     between_packages: ["FlagMoved", "LegToJudge"],
   },
-<<<<<<< HEAD
   "slice/reevaluation": {
     starting: ["RegistrationRefused"],
     between_packages: ["ReevaluationChanged"],
   },
-  "slice/registers": {
-=======
   "slice/register-imports": {
->>>>>>> origin/main
     starting: ["RegistrationRefused"],
     names: ["RegistersConsumer"],
   },

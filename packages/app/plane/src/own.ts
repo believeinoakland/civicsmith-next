@@ -140,13 +140,12 @@ import {
   questionReadingRebuild,
 } from "@civicsmith/slice-question-reading";
 import {
-<<<<<<< HEAD
   REEVALUATION_PACKAGE,
   REEVALUATION_READINGS,
   type Reevaluating,
   reevaluationRebuild,
 } from "@civicsmith/slice-reevaluation";
-=======
+import {
   REGISTER_IMPORTS_PACKAGE,
   REGISTER_IMPORTS_READINGS,
   type RegisterImports,
@@ -158,7 +157,6 @@ import {
   type RegisterList,
   registerListRebuild,
 } from "@civicsmith/slice-register-list";
->>>>>>> origin/main
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
