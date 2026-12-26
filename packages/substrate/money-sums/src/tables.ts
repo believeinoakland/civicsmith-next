@@ -109,7 +109,7 @@ export const DETECTORS_RUN = table(
   ]),
 );
 
-/** How this package follows the documents that are expunged. */
+/** How this package follows the documents that are expunged, and the files that gave way. */
 export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -121,4 +121,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETECTORS_RUN,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
 ]);

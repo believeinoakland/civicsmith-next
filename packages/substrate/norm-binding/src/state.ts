@@ -80,8 +80,8 @@ export class BindingState {
   }
 
   /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
-   *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document that
-   *  was only purged is hidden by sight alone. */
+   *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document
+   *  that was only purged is hidden by sight alone. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:2fvj3r — Expunging
   stands(passage: Pick<CitedPassage, "document"> & Partial<Pick<CitedPassage, "extent">>, at: Instant): boolean {

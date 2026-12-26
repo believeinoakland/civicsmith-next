@@ -27,8 +27,8 @@ export type Taking = { readonly id: ProposalId; readonly uptake: JsonValue };
 
 const decision = (id: ProposalId) => sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`;
 
-/** Why the proposal being taken up can be no longer, or `null` while it is open. One read in a file that gave way in the
- *  wait names places that may hold other words since, and one undecided goes with its document. */
+/** Why the proposal being taken up can be no longer, or `null` while it is open. One read in a file that gave way in
+ *  the wait names places that may hold other words since, and one undecided goes with its document. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function decidedNow(state: BindingState, taking: Taking): ProposalClosed | null {
   const [row] = state.rows(decision(taking.id));

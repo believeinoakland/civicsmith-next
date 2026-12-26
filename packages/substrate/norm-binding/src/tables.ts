@@ -1,8 +1,8 @@
 // This package's tables, in the meaning scope under no project: adoptions, impositions and benchmark declarations, each a
 // row keyed by its `NBF` id, a withdrawal being a row beside it and never an edit; proposals, held apart in a table of
 // their own; and one feed, which tells what was done to each and finds a fact by its id. The passage of a fact read from
-// a document since expunged, or in a file of it that gave way since, is that
-// document's id with no extent, by which nobody sees the fact (`src/expunged.ts`).
+// a document since expunged, or in a file of it that gave way since, is that document's id with no extent, by which
+// nobody sees the fact (`src/expunged.ts`).
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import type { BindingChanged } from "../contract.ts";

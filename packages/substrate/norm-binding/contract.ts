@@ -195,9 +195,9 @@ export const startNormBinding: (
 > = startNormBindingImpl;
 
 /** Takes the handle and this package's hold on the scheduler, and registers what takes out of it, once a document is
- *  expunged, or a file of it gave way, what was read from it, which nobody is shown by then: the passage of each adoption and imposition, the day
- *  and the detail an adoption states there, and what a proposal that cites it says. `bindingsChangedAfter` tells once of
- *  each that stood as withdrawn. Called once, at startup. */
+ *  expunged, or a file of it gave way, what was read from it, which nobody is shown by then: the passage of each
+ *  adoption and imposition, the day and the detail an adoption states there, and what a proposal that cites it says.
+ *  `bindingsChangedAfter` tells once of each that stood as withdrawn. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const bindingsFollowExpunged: (
   bindings: NormBindings,

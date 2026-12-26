@@ -1,9 +1,8 @@
 // What this package does once a document is expunged, or stays while its file gives way, by the consumer that
-// `kernel/passages` makes (`whenExpunged`). An
-// adoption or an imposition that cites it stays for what names it by its id, with the document's id where its passage
-// stood, by which nobody sees it: whether the norm binds is answered as if it weren't held, as since the document was
-// deleted or the file gave way (`stands` in `src/state.ts`), and the feed tells it once as withdrawn. What was read in
-// the copy that took a file's place stays.
+// `kernel/passages` makes (`whenExpunged`). An adoption or an imposition that cites it stays for what names it by its id,
+// with the document's id where its passage stood, by which nobody sees it: whether the norm binds is answered as if it
+// weren't held, as since the document was deleted or the file gave way (`stands` in `src/state.ts`), and the feed tells
+// it once as withdrawn. What was read in the copy that took a file's place stays.
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type DocumentWent,
@@ -60,15 +59,15 @@ const readFrom = (rows: Rows, kind: (typeof CITING)[number], went: Went): readon
     sql`SELECT * FROM ${TABLE_OF[kind]} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') = ${went.document} ORDER BY write_order`,
   ).filter(({ at }) => goesWith(went, at));
 
-/** What holds a passage of what went whose place in it was untold: each goes by when the fact or the proposal that it is
- *  held beside was made, and one of a proposal that is gone goes whenever that was. */
+/** What holds a passage of what went whose place in it was untold: each goes by when the fact or the proposal that it
+ *  is held beside was made, and one of a proposal that is gone goes whenever that was. */
 const untoldIn = (rows: Rows, went: Went): readonly Row[] =>
   rows(
     sql`SELECT u.subject, u.passages, coalesce((SELECT at FROM ${TABLE_OF.adoption} WHERE id = u.subject), (SELECT at FROM ${TABLE_OF.imposition} WHERE id = u.subject), (SELECT made_at FROM ${PROPOSAL} WHERE id = u.subject)) AS at FROM ${PLACE_UNDETERMINED} u WHERE EXISTS (SELECT 1 FROM json_each(u.passages) p WHERE json_extract(p.value, '$.document') = ${went.document})`,
   ).filter(({ at }) => at === null || goesWith(went, at));
 
-/** Tells the feed, once, that each standing fact read from what went is one no more. One that a hold kept is told of with
- *  the first of what goes, and not again with a later file or the document. */
+/** Tells the feed, once, that each standing fact read from what went is one no more. One that a hold kept is told of
+ *  with the first of what goes, and not again with a later file or the document. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: BindingState, tx: Transaction, went: Went): void {
   for (const kind of CITING)
@@ -108,8 +107,8 @@ function takeFacts(tx: Transaction, went: ExpungedDocument): void {
   }
 }
 
-/** Of a proposal, takes what was proposed and what a member took up in its place, each where it was read from what went:
- *  one not decided goes whole, and one decided keeps who decided it, when, and as what. */
+/** Of a proposal, takes what was proposed and what a member took up in its place, each where it was read from what
+ *  went: one not decided goes whole, and one decided keeps who decided it, when, and as what. */
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeProposals(tx: Transaction, went: Went): void {

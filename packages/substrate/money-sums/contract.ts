@@ -167,9 +167,9 @@ export type MoneySumsStart = {
 
 /** Takes what this package is given; registers the consumer `money-detectors` with `kernel/scheduler`, which runs the
  *  switched-on detectors within its budget and holds their results, idempotently, once a detector was defined or what
- *  money holds has moved since the last run (`moneyMoved`), and `money-sums-expunged`, which takes out of each parameter
- *  what was read of a document once that is expunged, its value and the passage; provides every op below; and returns the handle, or
- *  refuses. Called once, at startup, after `startMoney`. */
+ *  money holds has moved since the last run (`moneyMoved`), and `money-sums-expunged`, which takes out of each
+ *  parameter what was read of a document once that is expunged, or in a file of it that gave way, its value and the
+ *  passage; provides every op below; and returns the handle, or refuses. Called once, at startup, after `startMoney`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startMoneySums: (
   start: MoneySumsStart,
@@ -508,9 +508,12 @@ export type Noticed = {
 };
 
 /** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word; or
- *  `null` where the call may not see the document cited. Once that document is expunged the value is `null`, and the cites
- *  `sourceGone` to a call that could see it: it states nothing then, nor does an earlier one in its place, and what reads
- *  it is undetermined, `no_threshold_stated`, until a member states it again from another source. */
+ *  `null` where the call may not see the document cited. Once that document is deleted the value is `null`, and the
+ *  cites `sourceGone` to a call that could see it: it states nothing then, nor does an earlier one in its place, and
+ *  what reads it is undetermined, `no_threshold_stated`, until a member states it again from another source; and what a
+ *  detector had noticed by it is shown no more. Of a passage read in a file of the document that has given way since to
+ *  a copy without a passage (`readBefore` of `kernel/passages`), both are `null` from then on, to everybody, with the
+ *  same effect, until a member states it again, from the copy too. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export type CheckParameter = {
   readonly check: string;

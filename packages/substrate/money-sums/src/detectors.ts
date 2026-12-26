@@ -10,7 +10,7 @@ import { type AsJson, entityOf } from "@civicsmith/substrate-entities";
 import { type CitationRefused, hypothesisNamed } from "@civicsmith/substrate-money";
 import type { CheckParameter, Detector, DetectorId, Population } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citesSeen, documentsInUse, type HeldCites, isSourceGone, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, isStated, readCites } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -65,6 +65,12 @@ export function switchedOn(state: SumsState, detector: string, project: string):
 /** A parameter as a version's row holds it. */
 export type HeldParameter = Omit<CheckParameter, "cites"> & { readonly cites: HeldCites };
 
+/** Whether each parameter of a version still states what it did. One that doesn't leaves the version no threshold, and
+ *  what was noticed by it nothing to rest on. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+export const isStatedWhole = (state: SumsState, version: Row): boolean =>
+  json<readonly HeldParameter[]>(version.parameters).every((one) => isStated(state, one));
+
 /** A detector's version as the call sees it: whoever may not see the document that a parameter cites isn't told of it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector => ({
@@ -75,8 +81,8 @@ const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector =>
   condition: json<AsJson<Recipe>>(row.condition),
   parameters: json<HeldParameter[]>(row.parameters).map((one) => ({
     ...one,
-    value: isSourceGone(state, one.cites) ? null : one.value,
-    cites: citesSeen(state, ctx, one.cites),
+    value: isStated(state, one) ? one.value : null,
+    cites: citesSeen(state, ctx, one),
   })),
   denominator: text(row.denominator),
   derivation: text(row.derivation),
@@ -193,8 +199,8 @@ export async function defineDetectorRun(
   if (named !== null && versionRow(state, named) === null) return refuse("detector_unknown");
   const population = readPopulation(args.value.population);
   if (population === null) return refuse("population_refused");
-  const at = state.now();
-  const parameters: HeldParameter[] = [];
+  const parameters: Omit<HeldParameter, "check" | "at">[] = [];
+  const judged: (() => boolean)[] = [];
   for (const one of args.value.parameters) {
     if (!isObject(one) || !keysAre(one, ["name", "value", "cites"])) return refuse("arguments_malformed");
     if (typeof one.name !== "string" || !/^[a-z][a-z0-9_]{0,63}$/.test(one.name) || TABLE_INPUTS.has(one.name))
@@ -204,16 +210,15 @@ export async function defineDetectorRun(
     const parsed = parseFigure(one.value);
     if (!parsed.ok) return refuse("arguments_malformed");
     const { ok: _ok, ...figure } = parsed;
-    const cited = await readCites(state.record, ctx, one.cites);
+    const cited = await readCites(state, ctx, one.cites);
     if (!cited.ok) return cited;
+    judged.push(cited.value.isOfNow);
     parameters.push({
-      check: "",
       name: one.name,
       value: figure as AsJson<Figure>,
-      cites: cited.value,
+      cites: cited.value.cites,
       contract: null,
       by: ctx.caller as CheckParameter["by"],
-      at,
     });
   }
   const checked = checkRecipe(args.value.condition);
@@ -227,11 +232,13 @@ export async function defineDetectorRun(
     return entity.ok && entity.value.kind === "person";
   });
   if (person !== undefined) return refuse("population_refused", { items: [person as Id<string>] });
+  if (!judged.every((isOfNow) => isOfNow())) return defineDetectorRun(state, ctx, given);
+  const at = state.now();
   // Read only now, after the last wait: another version may have been defined while the citations were judged.
   const held = named === null ? null : versionRow(state, named);
   const detector = held === null ? idFor(state, label) : (text(held.detector) as DetectorId);
   const version = held === null ? 1 : Number(held.version) + 1;
-  const stated = parameters.map((p) => ({ ...p, check: detector }));
+  const stated = parameters.map((p) => ({ ...p, check: detector, at }));
   const cites = parameters.flatMap((p) => ("passage" in p.cites ? [p.cites.passage.document] : []));
   const done = inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, cites);

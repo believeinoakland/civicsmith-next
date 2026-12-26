@@ -420,8 +420,8 @@ export function namedBy(kind: FactKind, row: Row): Named {
 const passagesStand = (state: BindingState, { passages, at }: Named): boolean =>
   passages.every((one) => state.stands(one, at));
 
-/** Every standing fact, as what its row names, but one read where it stands no more, which nobody is shown. Internal: it
- *  applies no sight. */
+/** Every standing fact, as what its row names, but one read where it stands no more, which nobody is shown. Internal:
+ *  it applies no sight. */
 export function* standingFacts(state: BindingState): Iterable<Named> {
   for (const kind of ["adoption", "imposition", "benchmark"] as const)
     for (const row of state.rows(
