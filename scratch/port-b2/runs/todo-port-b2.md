@@ -6,5 +6,6 @@
 - Unit X (small-x.json): waits for S and V finished; no pull request; tell Arch when it stands.
 - n3nxbtj6b (Arch 16:59): unit F = small-f, claude/sm-b2-f, started 17:05. Next free item: 885.
 - Arch 17:03: ntwvbw1v6 (ui/published) after P and F: small-n.json ready (check none), claude/sm-b2-n. 893 (W) merged.
-- 17:06 Arch: build cache = PR 894 (on its way); n9451g4j7 is in small-x; last kept texts: small-kept.json, claude/sm-b2-kept, starts once V (claude/sm-22-v) is on main.
+- 17:06 Arch: build cache = PR 894 (on its way); n9451g4j7 is mended on sm-22-j, nothing to do; last kept texts: small-kept.json, claude/sm-b2-kept, starts once V (claude/sm-22-v) is on main.
 - nn1h913mj: design page sent to Arch 17:15 (p19/nn1h913mj-design.md), option B. Waits for its answer and success-records with dt-1.
+- Arch 17:11: B yes; question on e2accy raised in the viewer; same unit: a look settles only what was shown (as slice/project-journal), both leaks of section 7, slice/success-records src/successes.ts; page goes to docs/engineering/slices/port/owed/ with the unit; name each reading in the PR. Build after success-records with dt-1; if Bob hasn't answered, option 1. If he answers otherwise on 'complied but not binding', e2accy needs a fold by Arch. Script: small-y.json, claude/sm-b2-y; question q6xzbczsy.
