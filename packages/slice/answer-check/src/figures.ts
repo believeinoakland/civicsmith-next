@@ -15,6 +15,7 @@ export type Numbered = {
 };
 
 const MONTHS = "january february march april may june july august september october november december".split(" ");
+const DAYS = "sunday monday tuesday wednesday thursday friday saturday".split(" ");
 const MONTH =
   "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
 const YEAR = "(1[5-9]\\d\\d|20\\d\\d|21\\d\\d)";
@@ -74,6 +75,13 @@ const NUMBER_WORD = [...ONES, ...TENS, ...SCALES.keys()].join("|");
 const SHARE =
   /\b(half|halves|twice|thrice|doubl(?:e|ed|es|ing)|tripl(?:e|ed|es|ing)|quadrupl(?:e|ed|es|ing)|dozens?|(?:hundreds|thousands|millions|billions)(?= of\b)|(?:thirds?|quarters?|fifths?|tenths?)(?= of\b)|tenfold|twofold|threefold)\b/giu;
 
+/** Those that say which one of several, or how many without saying it whole. "Second," goes before what comes next. */
+const ORDINALS = "third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split(" ");
+const WHICH = new RegExp(
+  `\\b(?:(?:a )?(couple|pair)|(?<=\\b(?:a|the|its|their|this|that|his|her|every) )(second|${ORDINALS.join("|")}))\\b(?! (?:party|parties)\\b)`,
+  "giu",
+);
+
 const LABEL =
   "section|sections|sec\\.|§+|resolution|ordinance|measure|proposition|prop\\.|item|page|pages|p\\.|pp\\.|exhibit|article|chapter|title|part|rule|form|case|contract|agreement|amendment|district|room|suite|unit|paragraph|row|rows|line|lines|table|appendix|attachment|version|phase|step|bill|ab|sb|permit|invoice|order|fund|account|project|docket|file|policy|regulation|code|block|lot|ward|route|zone|division|department|no\\.|nos\\.|number|#";
 
@@ -81,6 +89,12 @@ function plain(decimal: string): string {
   const [, minus, whole = "", part = ""] = /^([+-]?)(\d*)\.?(\d*)$/u.exec(decimal) ?? [];
   const digits = `${whole.replace(/^0+(?=\d)/u, "") || "0"}${/[1-9]/u.test(part) ? `.${part.replace(/0+$/u, "")}` : ""}`;
   return minus === "-" && digits !== "0" ? `-${digits}` : digits;
+}
+
+/** A decimal a hundred times over, by moving its point, so that it stays exact however long it is. */
+function hundredfold(decimal: string): string {
+  const [whole = "", part = ""] = decimal.split(".");
+  return `${whole}${part.slice(0, 2).padEnd(2, "0")}.${part.slice(2)}`;
 }
 
 const figureKey = (decimal: string, unit: string): string => `${plain(decimal)}|${unit}`;
@@ -126,7 +140,12 @@ function dateKeys(year: string | null, month: string | null, day: string | null)
   if (year !== null && month !== null && day !== null) keys.push(`d:${year}-${month}-${two(day)}`);
   if (month !== null && day !== null) keys.push(`d:--${month}-${two(day)}`);
   if (year !== null && month !== null) keys.push(`d:${year}-${month}`);
+  if (month !== null) keys.push(`d:--${month}`);
   if (year !== null) keys.push(`d:${year}`);
+  if (year !== null && month !== null && day !== null) {
+    const at = new Date(`${year}-${month}-${two(day)}T00:00:00Z`).getUTCDay();
+    if (!Number.isNaN(at)) keys.push(`d:${DAYS[at]}`);
+  }
   return keys;
 }
 
@@ -188,6 +207,17 @@ const READERS: readonly Reader[] = [
     keys: (m) => ({ keys: dateKeys(m[1] ?? null, null, null) }),
   },
   {
+    is: "date",
+    // A month alone; two of them are words as well, and are months where one is spoken of.
+    like: /\b(?:(January|February|April|June|July|August|September|October|November|December)|(?<=\b(?:[Ii]n|[Ss]ince|[Bb]y|[Uu]ntil|[Oo]f|[Dd]uring|[Ll]ast|[Nn]ext|[Tt]his|[Ee]arly|[Ll]ate|[Mm]id|[Bb]efore|[Aa]fter|[Ff]rom|[Tt]o|[Aa]nd|[Tt]hat)[ -])(March|May))\b/gu,
+    keys: (m) => ({ keys: [`d:--${monthOf(m[1] ?? m[2] ?? "")}`] }),
+  },
+  {
+    is: "date",
+    like: new RegExp(`\\b(${DAYS.join("|")})s?\\b`, "giu"),
+    keys: (m) => ({ keys: [`d:${(m[1] ?? "").toLowerCase()}`] }),
+  },
+  {
     is: "name",
     like: new RegExp(
       `(?<![\\p{L}\\p{N}])(?:${LABEL}) ?(?:no\\.? ?|number |#)?(\\p{L}{0,3}-?\\d[\\p{L}\\p{N}]*(?:[-./]\\p{N}[\\p{L}\\p{N}]*)*)(?![\\p{L}\\p{N}%]|,\\d)`,
@@ -233,7 +263,7 @@ const READERS: readonly Reader[] = [
           `${sign ?? ""}${digits}${scale === undefined || scale === "hundred" ? "" : ` ${scale}`}`,
         );
         if (!read.ok || !("value" in read)) return null;
-        const value = scale === "hundred" ? (Number(read.value) * 100).toString() : read.value;
+        const value = scale === "hundred" ? hundredfold(read.value) : read.value;
         const of = share !== undefined ? "percent" : (read.currency ?? money ?? unit?.unit ?? "");
         return figureKey(`${minus ? "-" : ""}${value}`, of);
       };
@@ -272,6 +302,11 @@ const READERS: readonly Reader[] = [
     },
   },
   { is: "figure", like: SHARE, keys: (m) => ({ keys: [`w:${m[0].toLowerCase()}`] }) },
+  {
+    is: "figure",
+    like: WHICH,
+    keys: (m) => ({ keys: [`w:${(m[1] ?? m[2] ?? "").toLowerCase()}`] }),
+  },
 ];
 
 /** Takes a text in the one form, and returns every figure, date and number in it, in order and apart. Of a figure all

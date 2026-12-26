@@ -114,11 +114,37 @@ function whole(text: string, from: number, to: number): boolean {
 /** Takes a text in the one form and a text it is looked for in, and returns the first place where it stands whole, as
  *  that text has it, or `null`. */
 export function standsIn(sought: string, held: Formed): string | null {
+  const at = placeIn(sought, held);
+  return at === null ? null : asWritten(held, at, at + sought.length);
+}
+
+/** Where in its form a text is first found whole, from a place on, or `null`. */
+export function placeIn(sought: string, held: Formed, after = 0): number | null {
   if (!WORD.test(sought)) return null;
-  for (let at = held.text.indexOf(sought); at !== -1; at = held.text.indexOf(sought, at + 1)) {
-    if (whole(held.text, at, at + sought.length)) return asWritten(held, at, at + sought.length);
+  for (let at = held.text.indexOf(sought, after); at !== -1; at = held.text.indexOf(sought, at + 1)) {
+    if (whole(held.text, at, at + sought.length)) return at;
   }
   return null;
+}
+
+/** Letters that a reader takes for another and that no form of Unicode makes the same. */
+const ALIKE: ReadonlyMap<string, string> = new Map(
+  "ıi łl øo đd ħh ŧt ɑa ɡg аa еe оo рp сc уy хx іi јj ѕs кk мm тt нh вb ԁd ɩi οo αa εe ιi ρp υu νv κk τt"
+    .split(" ")
+    .map((pair) => [pair.slice(0, 1), pair.slice(1)] as const),
+);
+
+/** A text in small letters, each letter without its marks and as the plain one that a reader takes it for. It is as
+ *  long as before, so that a place in it is the same place in the text. */
+export function plainly(text: string): string {
+  return text
+    .replace(/İ/gu, "i")
+    .toLowerCase()
+    .replace(/[^\0-~]/gu, (c) => {
+      const [base = c] = c.normalize("NFD");
+      const plain = ALIKE.get(base) ?? base;
+      return plain.length === c.length ? plain : c;
+    });
 }
 
 /** Each word of a text in the one form, in small letters, with its place; what belongs to it (`'s`) taken off. A
@@ -144,12 +170,27 @@ export function wordSet(texts: Iterable<string>): Set<string> {
   return set;
 }
 
-/** Where each sentence of a text begins and ends. A point after a short title or a single letter ends none. */
-export function sentencesOf(text: string): { readonly from: number; readonly to: number }[] {
+/** What begins a new line that no sentence runs on into: an item's mark, a heading's or a table's. */
+const ITEM = /^(?:[-*+•▪◦#>|]|\(?\p{N}{1,3}[.)] )/u;
+
+/** Where each sentence of a text begins and ends. A point after a short title or a single letter ends none. A line that
+ *  ends does, but where the next one goes on with a small letter; `wrapped` says that a text's lines are broken
+ *  wherever its page ended them, as a document's are, so that an empty line does or the mark of an item. */
+export function sentencesOf(of: Formed, text = of.text, wrapped = false): { from: number; to: number }[] {
   const found: { from: number; to: number }[] = [];
   let from = 0;
-  for (const m of text.matchAll(new RegExp(`[.?!;]["')\\]${QUOTED}]*\\s+(?=\\S)`, "gu"))) {
-    const upTo = text.slice(from, m.index + 1);
+  const ends = new RegExp(`[.?!;]["')\\]${QUOTED}]*(?:\\s+(?=\\S)|(?<=\\p{Ll}{2}[.?!;]+)(?=\\p{Lu}\\p{L}* ))| `, "gu");
+  for (const m of text.matchAll(ends)) {
+    if (m[0] === " ") {
+      const between = of.source.slice(of.from[m.index], of.to[m.index]);
+      const next = text.slice(m.index + 1, m.index + 8);
+      const goesOn = wrapped ? !/\n[^\S\n]*\n/u.test(between.replace(/\r\n?/gu, "\n")) : /^\p{Ll}/u.test(next);
+      if (!/[\n\r\u2028\u2029]/u.test(between) || (goesOn && !ITEM.test(next))) continue;
+      if (m.index + 1 > from) found.push({ from, to: m.index + 1 });
+      from = m.index + 1;
+      continue;
+    }
+    const upTo = text.slice(Math.max(from, m.index - 8), m.index + 1);
     if (/(?:^|[\s(])(?:\p{L}|Mr|Mrs|Ms|Dr|St|No|Nos|Sec|Inc|Co|Jr|Sr|vs|v|p|pp|e\.g|i\.e|U\.S|Art|Ch)\.$/u.test(upTo)) {
       continue;
     }

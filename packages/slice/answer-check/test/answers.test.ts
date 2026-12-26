@@ -160,7 +160,7 @@ test("an interview's next question stands without its words where they fail, and
       ],
       suggests: [],
     },
-    { asked: ["They closed the library, because of a leak, says the city."] },
+    { asked: ["The city closed the library, because of a leak, a year ago."] },
   );
   assert.ok(result.is === "interview");
   assert.deepEqual(result.next, { to: "since_when", words: null });

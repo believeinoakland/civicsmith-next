@@ -16,6 +16,10 @@ const NORM = answered({
   citation: "Government Code Section 54954.2",
   text: "At least 72 hours before a regular meeting, the legislative body shall post an agenda. No action shall be taken on any item not appearing on the posted agenda.",
 });
+const NEAR = document(
+  "DOC-near",
+  "The Council did more than approve the contract. The contract is due to end later. The notice of violation came after the approval.",
+);
 const FACT = answered({
   fact: {
     id: "FACT-1",
@@ -33,6 +37,7 @@ const CALC = answered({
     share: { value: "12.5", unit: "percent" },
   },
   counted: 12,
+  from: "notice to proceed",
 });
 const CONCLUDED = answered({
   id: "Q-1",
@@ -43,6 +48,7 @@ const OPEN = answered({ id: "Q-2", state: "open", hypothesis: "The mayor caused 
 const DRAW = answered({ id: "CALC-2", draw: { method: "bio-draw/1", seed: "s" }, share: "40", of: "households" });
 const READ = [
   REPORT,
+  NEAR,
   NORM,
   FACT,
   CALC,
@@ -61,6 +67,7 @@ const table = (rows: readonly Row[]): void => {
     rows.map(([expected, sentence]) => [expected, sentence.words]),
   );
 };
+const near = words("DOC-near", NEAR.own?.parts[0]?.words ?? "");
 const price = words("DOC-report", "The contract price is $4,200,000");
 const approved = words("DOC-report", "The Council approved the paving contract on March 3, 2019.");
 const rain = words("DOC-report", "Completion slipped because heavy rain flooded the site.", 2);
@@ -160,7 +167,7 @@ test("that something is absent rests on a look that found nothing", () => {
     ["absence_not_looked", says("not_held", "The contract does not exist.", looked("documents", false))],
     ["absence_not_looked", says("joins", "There is no contract.")],
     ["absence_not_looked", says("quote", "The report does not mention a change order.", approved)],
-    [null, says("quote", "The Council did more than approve the contract.", approved)],
+    [null, says("quote", "The Council did more than approve the contract.", near)],
   ]);
 });
 
@@ -178,7 +185,7 @@ test("a cause is stated only as a source or a concluded finding states it", () =
     ["cause_not_sourced", says("joins", "The delay is explained by the approval.")],
     [null, says("figure", "Heavy rain caused the delay.", held("Q-1"))],
     ["cause_not_sourced", says("figure", "The mayor caused the delay.", held("Q-2"))],
-    [null, says("quote", "The contract is due to end later.", approved)],
+    [null, says("quote", "The contract is due to end later.", near)],
   ]);
 });
 
@@ -199,7 +206,7 @@ test("no verdict, likelihood or rating is given, but in the words of a document 
         words("DOC-report", "The auditor found “the award improper”", 2),
       ),
     ],
-    [null, says("quote", "The notice of violation came after the approval.", approved)],
+    [null, says("quote", "The notice of violation came after the approval.", near)],
   ]);
 });
 
@@ -268,8 +275,15 @@ test("in a language with no lists a sentence passes only as a quote", () => {
 test("whoever is named was read, or was named by the member", () => {
   table([
     ["rests_on_nothing", says("quote", "The Council approved the contract with Bechtel.", approved)],
-    [null, says("quote", "The Council approved the contract with Bechtel.", approved), "What of Bechtel?"],
-    [null, says("quote", "The Council approved the contract with Acme Paving.", approved)],
+    // That somebody was read of elsewhere, or named by the member, bears out nothing that is said of them.
+    [
+      "rests_on_nothing",
+      says("quote", "The Council approved the contract with Bechtel.", approved),
+      "What of Bechtel?",
+    ],
+    ["rests_on_nothing", says("quote", "The Council approved the contract with Acme Paving.", approved)],
+    [null, says("joins", "Turning to Acme Paving."), "What of Bechtel?"],
+    [null, says("joins", "Turning to Bechtel."), "What of Bechtel?"],
     ["rests_on_nothing", says("joins", "Turning to Resolution 88124.")],
     // It has no word of the quote it is said to rest on.
     ["rests_on_nothing", says("quote", "The mayor signed it in secret.", approved)],

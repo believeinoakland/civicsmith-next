@@ -21,7 +21,7 @@ import type { ItemRef } from "@civicsmith/kernel-notice";
 import type { OpName } from "@civicsmith/kernel-ops";
 import type { DraftId } from "@civicsmith/kernel-work";
 import type { RulesCheck } from "@civicsmith/slice-guides";
-import type { InterviewQuestion } from "@civicsmith/slice-projects";
+import type { InterviewQuestion } from "@civicsmith/slice-project-journal";
 import { addressesIn as addressesInImpl } from "./src/addresses.ts";
 import {
   answerForm as answerFormImpl,

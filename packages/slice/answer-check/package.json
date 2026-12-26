@@ -19,7 +19,7 @@
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
-    "@civicsmith/slice-projects": "workspace:*"
+    "@civicsmith/slice-project-journal": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

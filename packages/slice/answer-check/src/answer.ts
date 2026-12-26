@@ -2,7 +2,7 @@
 
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemRef } from "@civicsmith/kernel-notice";
-import type { InterviewQuestion } from "@civicsmith/slice-projects";
+import type { InterviewQuestion } from "@civicsmith/slice-project-journal";
 import type {
   AnswerSentence,
   AnswerUnreadable,
@@ -171,7 +171,7 @@ export function checkAnswer(
   /** Words for a member to keep: whole, or not at all, since a text with a sentence out of it is another text. */
   const text = (words: string, rests: readonly SentenceRests[]): Omit<ReturnType<typeof judge>, "failed"> | null => {
     const judged = judge(words, "text", rests, readings);
-    failed.push(...judged.failed);
+    for (const one of judged.failed) failed.push(one);
     return judged.failed.length === 0 ? judged : null;
   };
   const joining = (words: string | null): string | null => {

@@ -15,6 +15,6 @@
     { "path": "../../kernel/ops" },
     { "path": "../../kernel/work" },
     { "path": "../guides" },
-    { "path": "../projects" }
+    { "path": "../project-journal" }
   ]
 }

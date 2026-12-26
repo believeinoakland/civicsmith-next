@@ -35,23 +35,26 @@ A change keeps these:
 
 - A sentence is left out, never reworded. Only a quote is written anew, as its document has it.
 - One function judges, `judge` (`src/judge.ts`), whoever asks. What differs between a sentence of an answer, a member's text and a proposal is its `JudgedAs`.
-- Where it can't be told whether a sentence may stand, it may not.
+- Where it can't be told whether a sentence may stand, it may not. That its words stand in what it rests on is not enough: one sentence there says all of it (`borne`).
 - `resultWithout` never tells how much it left out.
 
 ## How it is built
 
-| File in `src/`                        | Holds                                                                                                                 |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `form.ts`                             | The one form of a text by which everything is compared, with the way back to the text as written; words and sentences |
-| `figures.ts`                          | Every figure, date and number of a thing in words or in JSON, each under a key: two are the same where their keys are |
-| `addresses.ts`                        | The one reader of addresses                                                                                           |
-| `readings.ts`                         | What was read, worked out once for a check; what one sentence rests on                                                |
-| `judge.ts`                            | Why a sentence may not stand                                                                                          |
-| `answer.ts`, `without.ts`, `guide.ts` | The contract's functions over these                                                                                   |
-| `lists/`                              | The words, one file for each language (`english.ts`), and those of guides (`guide-english.ts`)                        |
+| File in `src/`                        | Holds                                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `form.ts`                             | The one form of a text by which everything is compared, with the way back to the text as written; words and sentences                                     |
+| `figures.ts`                          | Every figure, date and number of a thing in words or in JSON, each under a key: two are the same where their keys are                                     |
+| `addresses.ts`                        | The one reader of addresses                                                                                                                               |
+| `readings.ts`                         | What was read, worked out once for a check; what one sentence rests on                                                                                    |
+| `sources.ts`                          | The sentences of it, found by the words in them                                                                                                           |
+| `parsed.ts`                           | A sentence taken apart: who did what to whom, what it denies, allows or leaves open                                                                       |
+| `borne.ts`                            | Whether one sentence says what another says                                                                                                               |
+| `judge.ts`                            | Why a sentence may not stand                                                                                                                              |
+| `answer.ts`, `without.ts`, `guide.ts` | The contract's functions over these                                                                                                                       |
+| `lists/`                              | The words, one file for each language (`english.ts`), how its sentences are put together (`english-grammar.ts`), and those of guides (`guide-english.ts`) |
 
-A language is opened by writing its lists and naming them in `lists/index.ts`. A new pattern is tried on what must pass as well: `test/sentences.test.ts` has a row of each kind for each code.
+A language is opened by writing its lists and naming them in `lists/index.ts`. A new pattern is tried on what must pass as well: `test/sentences.test.ts` has a row of each kind for each code, and `test/borne.test.ts` one for each way in which the same words say something else.
 
 ## Dependencies
 
-`found/calc` (figures), `intake/addresses` (addresses), and types alone of `found/jurisdictions`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/work`, `slice/guides` and `slice/projects`. No third-party dependency.
+`found/calc` (figures), `intake/addresses` (addresses), and types alone of `found/jurisdictions`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/work`, `slice/guides` and `slice/project-journal`. No third-party dependency.

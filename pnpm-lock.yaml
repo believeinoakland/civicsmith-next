@@ -178,6 +178,9 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use
+      '@civicsmith/slice-answer-check':
+        specifier: workspace:*
+        version: link:../../slice/answer-check
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
@@ -362,9 +365,6 @@ importers:
         specifier: workspace:*
         version: link:../../ui/feed
     devDependencies:
-      '@civicsmith/slice-answer-check':
-        specifier: workspace:*
-        version: link:../../slice/answer-check
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis
@@ -3909,9 +3909,9 @@ importers:
       '@civicsmith/slice-guides':
         specifier: workspace:*
         version: link:../guides
-      '@civicsmith/slice-projects':
+      '@civicsmith/slice-project-journal':
         specifier: workspace:*
-        version: link:../projects
+        version: link:../project-journal
     devDependencies:
       '@types/node':
         specifier: ^22

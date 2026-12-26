@@ -3,10 +3,24 @@
 
 import type { AnswerSentence, SentenceRests, SentenceWithheld } from "../contract.ts";
 import { spelledIn } from "./addresses.ts";
+import { borne, type How, mayLeaveOut, turnsIt } from "./borne.ts";
 import { type Numbered, numbersIn } from "./figures.ts";
-import { asWritten, blanked, type Formed, formed, NAMED, QUOTED, sentencesOf, standsIn, wordsOf } from "./form.ts";
+import {
+  asWritten,
+  blanked,
+  type Formed,
+  formed,
+  NAMED,
+  placeIn,
+  plainly,
+  QUOTED,
+  sentencesOf,
+  standsIn,
+  wordsOf,
+} from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
 import { type Ground, joined, NO_GROUND, type Readings, type Rested } from "./readings.ts";
+import type { Sources } from "./sources.ts";
 
 /** As what words are judged. `says` is what the sentence is said to do; `text`, words for a member to keep as theirs,
  *  each of whose sentences is judged by what all of them rest on; `proposed`, words kept or proposed, whose rests
@@ -22,7 +36,15 @@ export type Judged = {
   readonly failed: readonly Failed[];
 };
 
-const NOTHING: Rested = { ground: NO_GROUND, quotes: [], held: [], sourced: [], drawn: false, looks: [], about: [] };
+const NOTHING: Rested = {
+  ground: NO_GROUND,
+  context: NO_GROUND,
+  quotes: [],
+  held: [],
+  sources: [],
+  drawn: false,
+  looks: [],
+};
 
 /** Which code a rest that nothing read bears out is told by. */
 function missing(as: JudgedAs, rest: SentenceRests): SentenceWithheld {
@@ -98,14 +120,44 @@ function unquoted(of: Formed, from: readonly Formed[]): Quoting {
       })
       .filter((part) => part.words !== "");
     if (parts.length === 0) continue;
-    if (parts.every((part): part is { from: number; to: number; words: string } => part.words !== null)) {
-      written.push(...parts);
+    const whole = parts.length === 1 ? parts : inOrder(parts, inside, begins, from);
+    if (whole.every((part): part is { from: number; to: number; words: string } => part.words !== null)) {
+      written.push(...whole);
       text = blank(text, m.index, m.index + m[0].length);
     } else if (m[1] !== undefined || /\S\s+\S/u.test(inside)) {
       stray.push({ from: m.index, to: m.index + m[0].length, words: inside.replace(/^\s+|[\s.,;:?!]+$/gu, "") });
     }
   }
+  // A mark that nothing closes, or that opens nothing, still tells a reader that words are quoted. That of inches
+  // follows its figure.
+  for (const m of text.matchAll(/(?<!\d)"|(?<![\p{L}\p{N}\uE000])'(?=\p{L}{2,}\s+\p{L})(?!(?:tis|twas|em|til)\b)/gu)) {
+    if (stray.some((one) => one.from <= m.index && one.to > m.index)) continue;
+    stray.push({ from: m.index, to: m.index + 1, words: text.slice(m.index + 1).trim() });
+  }
   return { text, written, stray };
+}
+
+type Part = { readonly from: number; readonly to: number; readonly words: string | null };
+/** The parts of a quote that leaves words out, where one sentence of a source has them in this order and nothing is left
+ *  out that turns the rest, else none of them. */
+function inOrder(parts: readonly Part[], inside: string, begins: number, from: readonly Formed[]): readonly Part[] {
+  const sought = parts.map((part) => inside.slice(part.from - begins, part.to - begins));
+  const stands = from.some((source) => {
+    const lists = listsFor(wordsOf(source.text).map(({ word }) => word));
+    if (lists === null) return false;
+    for (let at = placeIn(sought[0] ?? "", source); at !== null; at = placeIn(sought[0] ?? "", source, at + 1)) {
+      let end = at + (sought[0] ?? "").length;
+      const follows = sought.slice(1).every((words) => {
+        const next = placeIn(words, source, end);
+        if (next === null || !mayLeaveOut(source.text.slice(end, next), lists)) return false;
+        end = next + words.length;
+        return true;
+      });
+      if (follows) return true;
+    }
+    return false;
+  });
+  return stands ? parts : parts.map((part) => ({ ...part, words: null }));
 }
 
 /** The words with each quote in them as its document has it. */
@@ -125,31 +177,16 @@ type Asking = {
   readonly as: JudgedAs;
   readonly rested: Rested;
   readonly readings: Readings;
+  /** The sentences that may say what it says. */
+  readonly sources: readonly Sources[];
   /** What the figures, the dates and the numbers of things may be borne out by. */
   readonly figures: Ground;
   readonly numbers: Ground;
 };
+/** One sentence: with its quotes taken out, and as it was. */
+type Sentence = { readonly text: string; readonly whole: string };
 
-/** The endings by which two forms of a word differ. */
-const STEM = /(?:'s|ies|ied|ing|ed|es|s|e|y)$/u;
-const stem = (word: string): string => (word.length > 4 ? word.replace(STEM, "") : word);
-/** What share of these words stand in a text, each in any of its forms: from 0 to 1. */
-function borneOut(said: readonly string[], text: string): number {
-  if (said.length === 0) return 0;
-  const words = new Set(wordsOf(text).flatMap(({ word }) => [word, ...word.split(/[-./]/u)].map(stem)));
-  return said.filter((word) => words.has(stem(word))).length / said.length;
-}
-
-/** The words of a sentence that say something of what was read: none that joins, no figure and no word of a list. */
-function saying(lists: WordLists, text: string, ...but: RegExp[]): string[] {
-  let left = text;
-  for (const like of but) left = left.replace(like, (found) => " ".repeat(found.length));
-  return wordsOf(left)
-    .map(({ word }) => word)
-    .filter((word) => /\p{L}/u.test(word) && !lists.joining.has(word));
-}
-
-function numberFails(found: Numbered, asking: Asking, aside: boolean): SentenceWithheld | null {
+function numberFails(found: Numbered, asking: Asking, back: boolean): SentenceWithheld | null {
   const { as, readings, figures, numbers } = asking;
   const borne = (ground: Ground, keys: readonly string[]): boolean => {
     if (found.is === "figure") return keys.every((key) => ground.keys.has(key));
@@ -160,7 +197,8 @@ function numberFails(found: Numbered, asking: Asking, aside: boolean): SentenceW
   const ground = found.is === "figure" ? figures : numbers;
   if (borne(ground, found.keys)) return null;
   // What the member said is theirs, and none of the machine's own knowledge, where it is said back to them.
-  if ((aside || found.is !== "figure") && borne(readings.asked, found.keys)) return null;
+  if (back && borne(readings.asked, found.keys)) return null;
+  if (as === "joins" && found.is !== "figure" && borne(readings.asked, found.keys)) return null;
   if (as === "rule" && found.is !== "figure") return "rule_not_read";
   // It was read, and the sentence doesn't say that it rests on it; or it names a thing that nothing read names.
   if (found.is === "contact" || (found.is === "name" && as !== "figure") || borne(readings.ground, found.keys))
@@ -168,9 +206,10 @@ function numberFails(found: Numbered, asking: Asking, aside: boolean): SentenceW
   return "figure_not_read";
 }
 
-/** Takes one sentence with its quotes taken out, and returns why it may not be shown, `null` where it may. */
-function judgeOne(written: string, asking: Asking): SentenceWithheld | null {
-  const { as, rested, readings } = asking;
+/** Takes one sentence, and returns why it may not be shown, `null` where it may. */
+function judgeOne(sentence: Sentence, asking: Asking, quoting = false): SentenceWithheld | null {
+  const { as, rested, readings, sources } = asking;
+  const written = sentence.text;
   if (spelledIn(written).length > 0) return "address_apart";
 
   const numbers = numbersIn(written);
@@ -198,147 +237,291 @@ function judgeOne(written: string, asking: Asking): SentenceWithheld | null {
       })
       .map(({ word }) => word),
   );
-  if (lists === null) return "language_unlisted";
+  // Letters set apart are read as a word by whoever reads them, and by no list.
+  if (lists === null || /(?<![\p{L}\p{N}])(?:\p{L}[ .*_-]){3,}\p{L}(?![\p{L}\p{N}])/u.test(written)) {
+    return "language_unlisted";
+  }
 
-  const low = text
-    .toLowerCase()
+  const low = plainly(text)
     .replace(lists.set, (found) => NAMED.repeat(found.length))
     .trim();
-  const asks = has(lists.asks, low);
-  const aside = as === "text" || asks || has(lists.wonders, low) || has(lists.speaksToAsker, low);
-  // A question that puts the member's own words back to them states none of what they say.
+  const free = as === "joins" || as === "proposed";
+  /** Where a question begins, or whether it is said back to whoever asked: what of it states nothing. */
+  const question = low.search(lists.asks);
+  const asks = question !== -1;
+  const back = asks || has(lists.speaksToAsker, low);
+  const wonders = has(lists.wonders, low);
+  const stands = (from: readonly Sources[], more: Partial<How> = {}): boolean =>
+    borne(
+      sentence.whole.replace(framesOf(lists), (frame) => " ".repeat(frame.length)),
+      from,
+      lists,
+      {
+        beside: as === "text" ? lists.grammar.persons : NO_WORDS,
+        cause: null,
+        rule: false,
+        names: false,
+        asAsked: false,
+        ...more,
+      },
+    );
+  /** Words of what the member asked, put back to them, state none of what they say. */
   const putBack = (cues: readonly string[]): boolean =>
-    asks && cues.every((cue) => readings.asked.texts.some((of) => of.includes(cue)));
-  const joins = as === "joins" || as === "proposed";
-  const rests = rested.ground;
+    back &&
+    cues.every((cue) => readings.asked.texts.some((of) => of.includes(cue))) &&
+    stands([readings.said], { beside: lists.tying, asAsked: true });
 
   if (has(lists.act, low)) return "act_claimed";
   if (as !== "text" && has(lists.actOfSpeaker, low)) return "act_claimed";
-  if (joins && !asks && has(lists.actBare, low)) return "act_claimed";
+  if (free && !asks && has(lists.actBare, low)) return "act_claimed";
 
   // A rule may forbid what is unlawful, or speak of everybody: its own words say so, and nobody judges by them.
   const ofRule = (cues: readonly string[]): boolean =>
     cues.length === 0 ||
-    (as === "rule" && cues.every((cue) => wordsOf(cue).every(({ word }) => rests.words.has(word))));
+    (as === "rule" && cues.every((cue) => wordsOf(cue).every(({ word }) => rested.ground.words.has(word))));
+  // A word parted by a dash is the word.
+  const unparted = low.replace(/(?<=\p{L})-(?=\p{L})/gu, "");
   const likelihoods = [...allOf(lists.likelihood, low), ...(as === "proposed" ? [] : allOf(lists.maybe, low))];
-  if (!ofRule([...allOf(lists.verdict, low), ...likelihoods])) return "verdict_given";
+  if (
+    !ofRule([...allOf(lists.verdict, low), ...likelihoods]) ||
+    (unparted !== low && !ofRule(allOf(lists.verdict, unparted)))
+  )
+    return "verdict_given";
   if (has(lists.significance, low)) return "significance_stated";
   if (!rested.drawn && !ofRule(allOf(lists.population, low))) return "significance_stated";
 
   const open = low.replace(lists.causeOpen, (found) => NAMED.repeat(found.length));
-  const causes = [
-    ...allOf(lists.cause, open),
-    ...(asks || has(lists.wonders, open) ? [] : allOf(lists.causeNamed, open)),
-  ];
-  if (causes.length > 0 && !putBack(causes) && !causeBorne(lists, open, asking)) return "cause_not_sourced";
-
-  const absent = allOf(lists.absence, open);
-  if (has(lists.nowhere, open)) return "absence_not_looked";
-  if (as === "not_held" || (absent.length > 0 && as !== "rule" && !putBack(absent))) {
-    const web = has(lists.web, open);
-    const looked = rested.looks.some(({ level, found }) => !found && (!web || level === "internet"));
-    if (!looked) return "absence_not_looked";
-    // A look bears out that something wasn't found, and nothing else.
-    if (as === "not_held" && absent.length === 0) return "rests_on_nothing";
+  const causes = [...allOf(lists.cause, open), ...(asks || (wonders && free) ? [] : allOf(lists.causeNamed, open))];
+  if (causes.length > 0 && !putBack(causes)) {
+    const sourced = as === "proposed" ? putAsSupposed(lists, open) : !free && stands(sources, { cause: causes });
+    if (!sourced) return "cause_not_sourced";
   }
 
-  const rules = allOf(lists.rule, open);
-  if ((as === "rule" || rules.length > 0) && !putBack(rules) && !ruleBorne(lists, open, numbers, asking)) {
-    return "rule_not_read";
+  const absent = allOf(lists.absence, open);
+  if (as === "not_held") {
+    const why = absenceFails(open, lists, asking, sources);
+    if (why !== null) return why;
+  } else if ((absent.length > 0 || has(lists.nowhere, open)) && !putBack(absent)) {
+    // That a source tells of something absent is that source's to say; that a source doesn't tell of it is a look's.
+    const looked =
+      absenceFails(open, lists, asking, sources) === null ||
+      (as !== "joins" && stands(sources, { rule: as === "rule" }));
+    if (!looked) return as === "rule" ? "rule_not_read" : "absence_not_looked";
   }
 
   for (const number of numbers) {
-    // "Which of the two do you mean?" points at things that were named, and counts nothing.
-    if (
-      joins &&
-      asks &&
-      /^\p{L}+$/u.test(text.slice(number.from, number.to)) &&
-      /^[2-9]\|$/u.test(number.keys[0] ?? "")
-    ) {
-      continue;
-    }
-    const why = numberFails(number, asking, aside);
+    if (free && countsWhatWasRead(number, text, lists, asking)) continue;
+    const why = numberFails(number, asking, back);
     if (why !== null) return why;
   }
 
-  // Whoever or whatever is named was read, or was named by the member.
-  for (const [n, { word, from }] of said.entries()) {
-    const first = numberless[from] ?? "";
-    if (first === first.toLowerCase() || lists.common.has(word)) continue;
-    const next = said[n + 1];
-    const begins = /(?:^|[.?!;:]\s*["'(]*)$/u.test(written.slice(0, from).trimStart()) || n === 0;
-    const second = next === undefined ? "" : (numberless[next.from] ?? "");
-    if (begins && (next === undefined || second === second.toLowerCase() || lists.common.has(next.word))) continue;
-    const parts = word.split(/[-./:&]/u);
-    if (
-      !parts.every(
-        (part) => readings.ground.words.has(part) || readings.asked.words.has(part) || lists.common.has(part),
-      )
-    ) {
-      return "rests_on_nothing";
+  const rules = allOf(lists.rule, open);
+  if ((as === "rule" || rules.length > 0) && !putBack(rules)) {
+    if (as === "joins" || !stands(sources, { rule: rules.length > 0 || as !== "rule" })) return "rule_not_read";
+  }
+
+  if (as === "not_held") return null;
+  // A question said to rest on something puts its answer in a reader's mind and says it nowhere.
+  if (!free && as !== "text" && /\?["')\]\s]*$/u.test(low)) return "rests_on_nothing";
+  if (free) {
+    // A question may ask for what nobody said yet; what it takes for so, and what stands before it, was read or said.
+    if (asks || (as === "proposed" && (has(lists.maybe, low) || has(lists.supposed, low)))) {
+      const known = (word: string): boolean => lists.tying.has(word) || namedBy(readings, word);
+      const may = (word: string): boolean => known(word) || (!has(lists.presumes, low) && lists.known(word));
+      const before = asks ? wordsOf(numberless.slice(0, question)) : [];
+      return wordsOf(numberless).every(({ word }) => each(word, may)) && before.every(({ word }) => each(word, known))
+        ? null
+        : "rests_on_nothing";
     }
+    // "The cause of the delay is not established" names what has no cause yet, and says nothing else of it.
+    let rest = sentence.whole;
+    for (const m of low.length === text.length ? low.matchAll(lists.causeOpen) : []) {
+      if (!wordsOf(m[0]).every(({ word }) => each(word, (part) => lists.known(part) || lists.tying.has(part))))
+        continue;
+      rest = blank(rest, m.index, m.index + m[0].length, " ");
+    }
+    return tiesOnly(rest, lists, asking, back) ? null : "rests_on_nothing";
   }
-  // Words that quote nothing, name nobody and have no word of what they are said to rest on don't rest on it.
-  const quotesAlone = rested.quotes.length > 0 && rested.held.length === 0 && rested.looks.length === 0;
-  if (quotesAlone && numbers.length === 0 && !low.includes(QUOTED) && !low.includes(NAMED)) {
-    const own = saying(lists, low).filter((word) => !lists.tying.has(word));
-    if (own.length > 0 && borneOut(own, rests.texts.join("\n")) === 0) return "rests_on_nothing";
-  }
-  // What only ties others together says nothing of its own: any word that isn't of that kind was read, or was asked.
-  if (as === "joins" && !aside) {
-    const all = wordsOf(text.toLowerCase()).filter(
-      ({ from }) => !numbers.some((one) => one.from <= from && one.to > from),
+  // One with a quote in it is judged with the quote's own words (`quotingFails`).
+  return quoting || stands(sources) ? null : "rests_on_nothing";
+}
+const NO_WORDS: ReadonlySet<string> = new Set();
+/** A frame may be written with a capital, or with letters that are taken for others. */
+const framesOf = (lists: WordLists): RegExp => new RegExp(lists.frame.source, "giu");
+const each = (word: string, is: (part: string) => boolean): boolean => is(word) || word.split(/[-./:&]/u).every(is);
+const namedBy = (readings: Readings, word: string): boolean =>
+  readings.ground.words.has(word) || readings.asked.words.has(word);
+
+/** A count of the documents themselves, "the two reports", no higher than how many were read; or, in a question, "which
+ *  of the two". */
+function countsWhatWasRead(number: Numbered, text: string, lists: WordLists, { readings }: Asking): boolean {
+  if (!/^\p{L}+$/u.test(text.slice(number.from, number.to))) return false;
+  const next = wordsOf(text.slice(number.to))[0]?.word;
+  // "The second", of things just named, puts them in order.
+  if (/^w:/u.test(number.keys[0] ?? "") && next === undefined) return true;
+  const [, count] = /^([2-9])\|$/u.exec(number.keys[0] ?? "") ?? [];
+  if (count === undefined || Number(count) > Math.max(2, readings.all.length)) return false;
+  return has(lists.asks, text.toLowerCase()) || next === undefined || lists.tying.has(next);
+}
+
+/** What ties others together says nothing of its own. Its words are those that do so, and of what was read or asked it
+ *  names a thing as one sentence there has it. */
+function tiesOnly(sentence: string, lists: WordLists, { as, readings }: Asking, back: boolean): boolean {
+  const from = [...readings.all.map((one) => one.sources), readings.said];
+  const how: How = {
+    beside: BESIDE.get(lists) ?? besideOf(lists),
+    cause: null,
+    rule: false,
+    names: as === "joins",
+    asAsked: back,
+  };
+  // Each thing named is judged by itself; what is told of one is told by the words that stand with it.
+  const phrases = sentence.split(/[,:;](?= |$)| (?=(?:and|or|but) )/u).filter((phrase) => wordsOf(phrase).length > 0);
+  const named = (phrase: string): boolean => {
+    const numbers = numbersIn(phrase);
+    const own = wordsOf(plainly(phrase)).filter(
+      ({ word, from: at }) => !how.beside.has(word) && !numbers.some((one) => one.from <= at && one.to > at),
     );
-    const stands = (word: string): boolean =>
-      lists.tying.has(word) || readings.ground.words.has(word) || readings.asked.words.has(word);
-    if (!all.every(({ word }) => stands(word) || word.split(/[-./:&]/u).every(stands))) return "rests_on_nothing";
+    // "The mayor said this" tells of the mayor, where "the report says this" tells of nobody.
+    const tells = wordsOf(plainly(phrase))
+      .filter(({ word }) => !lists.joining.has(word))
+      .some(({ word }, n, all) => lists.acting.has(word) && n > 0 && !how.beside.has(all[n - 1]?.word ?? ""));
+    if (tells && !back) {
+      return borne(phrase, from, lists, {
+        ...how,
+        beside: new Set([...how.beside].filter((word) => !lists.acting.has(word))),
+      });
+    }
+    // One thing alone is named and nothing is told of it.
+    if (as === "joins" && own.length === 1)
+      return each(own[0]?.word ?? "", (word) => how.beside.has(word) || namedBy(readings, word));
+    return own.length === 0 || borne(phrase, from, lists, how);
+  };
+  return phrases.every(named);
+}
+const BESIDE = new Map<WordLists, ReadonlySet<string>>();
+/** Words that tie others together, but for those that would put one before another or deny it. */
+function besideOf(lists: WordLists): ReadonlySet<string> {
+  const { telling, denies, persons } = lists.grammar;
+  const plain = [...lists.tying].filter((word) => !(lists.ranking.has(word) && telling.has(word)) && !denies.has(word));
+  const beside = new Set([...plain, ...persons]);
+  BESIDE.set(lists, beside);
+  return beside;
+}
+
+/** Why it can't be said that something is absent, `null` where it can: each part of the sentence says that a thing
+ *  wasn't found, or that a look was made, where a look at that place came back empty; or it is borne out as any is. */
+function absenceFails(
+  text: string,
+  lists: WordLists,
+  asking: Asking,
+  sources: readonly Sources[],
+): SentenceWithheld | null {
+  const { rested, readings } = asking;
+  const covered = (where: string, whole: string): boolean => {
+    if (has(lists.elsewhere, where) || has(lists.elsewhere, whole)) return false;
+    const at = (levels: readonly string[]): boolean =>
+      rested.looks.some(({ level, found }) => !found && levels.includes(level));
+    if (has(lists.web, where) && !at(["internet"])) return false;
+    if (has(lists.content, where) && !at(["content", "meaning"])) return false;
+    if (has(lists.meaning, where) && !at(["meaning"])) return false;
+    if ([lists.web, lists.content, lists.meaning].some((like) => has(like, where))) return true;
+    return at(["meaning", "content", "documents", ...(has(lists.ours, whole) ? [] : ["internet"])]);
+  };
+  let absent = false;
+  let told: SentenceWithheld | null = null;
+  // A list of places is one with what was sought there, so a part is what stands between two statements.
+  for (const part of text.split(/(?<=[,:;]) (?=(?:and|but|no|nothing) )/u)) {
+    const found = lists.notFound.map((like) => like.exec(part)).find((one) => one !== null) ?? null;
+    const made = found === null ? lists.lookMade.exec(part) : null;
+    const { of = "", where = "" } = (found ?? made)?.groups ?? {};
+    if (made !== null || (found !== null && !has(lists.nowhere, part))) {
+      if (!covered(where, part)) return "absence_not_looked";
+      const known = (word: string): boolean =>
+        !/\p{L}/u.test(word) || lists.known(word) || lists.tying.has(word) || namedBy(readings, word);
+      if (!wordsOf(of).every(({ word }) => each(word, known))) return "rests_on_nothing";
+      if (found !== null) absent = true;
+      continue;
+    }
+    const how: How = { beside: NO_WORDS, cause: null, rule: false, names: false, asAsked: false };
+    if (sources.length > 0 && borne(part, sources, lists, how)) continue;
+    told ??= has(lists.absence, part) || has(lists.nowhere, part) ? "absence_not_looked" : "rests_on_nothing";
   }
-  return null;
+  return told ?? (absent ? null : "rests_on_nothing");
 }
 
-/** A cause stands where a source, or a finding that is concluded, states one, and the sentence says nothing beside what
- *  stands there; or, in what is proposed, where it is put as supposed before it is named. */
-function causeBorne(lists: WordLists, text: string, { as, rested }: Asking): boolean {
-  if (as === "joins") return false;
-  if (as === "proposed") {
-    const at = Math.min(...[lists.cause, lists.causeNamed].map((like) => text.search(like)).filter((n) => n !== -1));
-    const supposing = [lists.maybe, lists.supposed].map((like) => text.search(like)).filter((n) => n !== -1);
-    return supposing.some((n) => n < at);
-  }
-  // What only speaks of the source is no part of what it says; a word that denies is.
-  const saidOf = saying(lists, text, lists.cause, lists.causeNamed).filter(
-    (word) => !lists.tying.has(word) || has(lists.denies, word),
-  );
-  return rested.sourced.some(
-    (of) => (has(lists.cause, of) || has(lists.causeNamed, of)) && (saidOf.length === 0 || borneOut(saidOf, of) === 1),
+/** Whether what is proposed puts its cause as supposed: right before it, in the same clause; or before a clause joined
+ *  by a word such as "because", over all of it. */
+function putAsSupposed(lists: WordLists, text: string): boolean {
+  const over = [...text.matchAll(lists.supposing)].map((m) => m.index + m[0].length);
+  const near = [lists.maybe, lists.supposed].flatMap((like) => [...text.matchAll(like)].map((m) => m.index));
+  const reaches = (from: number, to: number): boolean =>
+    from <= to && !/[,;:]/u.test(text.slice(from, to).replace(/^[\s,:]+/u, ""));
+  const named = [...text.matchAll(lists.causeNamed)].map((m) => m.index);
+  const joined = [...text.matchAll(lists.cause)].map((m) => m.index);
+  return (
+    named.every((at) => [...over, ...near].some((from) => reaches(from, at))) &&
+    joined.every((at) => over.some((from) => reaches(from, at)))
   );
 }
 
-/** A rule stands where what the record or a profile gave of it says, for the most part, what the sentence says: half
- *  its words or more, since a rule is rarely told in its own; denying where it denies, and forbidding where it does. */
-function ruleBorne(lists: WordLists, text: string, numbers: readonly Numbered[], asking: Asking): boolean {
-  const { as, rested, readings } = asking;
-  if (as === "joins") return false;
-  let left = text;
-  for (const like of [lists.rule, lists.denies]) left = left.replace(like, (found) => " ".repeat(found.length));
-  const saidOf = saying(lists, left);
-  const texts = as === "proposed" ? readings.ground.texts : rested.ground.texts;
-  if (texts.length === 0) return false;
-  // The words of a sentence that quotes a rule may all be the rule's.
-  if (saidOf.length === 0) return as !== "proposed" && (numbers.length > 0 || text.includes(QUOTED));
-  const denies = has(lists.denies, text);
-  const quoted = new Set(rested.quotes.map((quote) => quote.text.toLowerCase()));
-  const saysSo = (of: string): boolean =>
-    (!denies || has(lists.denies, of)) && (denies || !quoted.has(of) || !has(lists.forbids, of));
-  if (as === "proposed") return texts.some((of) => saysSo(of) && borneOut(saidOf, of) >= 0.5);
-  return texts.some(saysSo) && borneOut(saidOf, texts.join("\n")) >= 0.5;
+/** Whether the member said this themself, in one sentence of theirs or in one for each part of it. */
+function saidByAsker(sentence: string, { readings }: Asking): boolean {
+  const lists = listsFor(wordsOf(sentence).map(({ word }) => word));
+  if (lists === null) return readings.asked.texts.some((of) => standsIn(bareOf(sentence), formed(of)) !== null);
+  const how: How = { beside: lists.grammar.persons, cause: null, rule: false, names: false, asAsked: false };
+  return borne(sentence, [readings.said], lists, how);
 }
+const bareOf = (sentence: string): string => sentence.toLowerCase().replace(/^[\s"']+|[\s"'.,;:?!]+$/gu, "");
 
-/** Whether each word of a text stands in what the member said, or only joins: then it is their own. */
-export function saidByAsker(words: string, readings: Readings): boolean {
-  const text = formed(words).text;
+/** Why a sentence with words of a document in it says something else than the document does: `null` where one sentence
+ *  there says all of it, the quoted words with the sentence's own. A sentence that only gives the quote says nothing of
+ *  its own, but may not take it from what turns it round. */
+function quotingFails({ text, whole }: Sentence, asking: Asking): SentenceWithheld | null {
   const lists = listsFor(wordsOf(text).map(({ word }) => word));
-  return wordsOf(text).every(({ word }) => readings.asked.words.has(word) || lists?.joining.has(word) === true);
+  if (lists === null) return null;
+  const { as, sources } = asking;
+  const unframed = text.replace(framesOf(lists), (frame) => " ".repeat(frame.length));
+  const own = wordsOf(plainly(unframed)).filter(
+    ({ word }) => !lists.joining.has(word) || lists.grammar.telling.has(word),
+  );
+  if (own.length === 0) {
+    const all = sources.flatMap((one) => one.all);
+    for (const m of text.matchAll(new RegExp(`${QUOTED}+`, "gu"))) {
+      const quote = whole.slice(m.index, m.index + m[0].length);
+      const bare = quote.replace(/^["']|[.,;:?!]?["']$/gu, "").trim();
+      const words = bare.split(/\[?\.{3}\]?/u)[0]?.trim() ?? "";
+      const holding = words === "" ? [] : all.filter((source) => source.text.includes(words));
+      if (holding.length === 0) continue;
+      const outright = holding.filter((source) => {
+        const before = source.text.slice(0, source.text.indexOf(words));
+        const near = before.slice(Math.max(before.lastIndexOf(";"), before.lastIndexOf(":")) + 1);
+        return !source.supposed && !turnsIt(near, lists);
+      });
+      if (outright.length === 0) return "rests_on_nothing";
+      // Without marks nobody is told whose words they are, so a cause in them is stated by whoever concluded it.
+      const low = plainly(bare);
+      const marked = /^["']/u.test(quote);
+      if (!marked && (has(lists.cause, low) || has(lists.causeNamed, low)) && !outright.some(({ states }) => states))
+        return "cause_not_sourced";
+    }
+    return null;
+  }
+  if (as === "joins") return null;
+  const sentence = whole.replace(framesOf(lists), (frame) => " ".repeat(frame.length));
+  const how: How = {
+    beside: as === "text" ? lists.grammar.persons : as === "proposed" ? besideOf(lists) : NO_WORDS,
+    cause: null,
+    rule: false,
+    names: false,
+    asAsked: false,
+  };
+  // A quote of several sentences is no part of one, so what stands beside it is judged by itself.
+  const several = sentencesOf(formed(whole)).length > 1;
+  if (borne(several ? unframed : sentence, sources, lists, how)) return null;
+  const low = plainly(sentence);
+  if (has(lists.cause, low) || has(lists.causeNamed, low)) return "cause_not_sourced";
+  return has(lists.verdict, low) ? "verdict_given" : "rests_on_nothing";
 }
 
 /** Takes words, as what they are judged, what they are said to rest on and what was read, and judges each sentence of
@@ -354,48 +537,54 @@ export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests
   if (as === "rule" && found.rested.quotes.length === 0 && found.rested.held.length === 0)
     return fails("rule_not_read");
 
-  const rested = as === "joins" ? { ...NOTHING, about: found.rested.about } : found.rested;
+  const rested = as === "joins" ? NOTHING : found.rested;
   const own = readings.all.flatMap((one) => one.parts.map((part) => part.words));
-  const sources = as === "proposed" ? own : as === "quote" ? rested.quotes : [...rested.quotes, ...rested.held];
-  const { text, written, stray } = unquoted(of, sources);
+  const from = as === "proposed" ? own : as === "quote" ? rested.quotes : [...rested.quotes, ...rested.held];
+  const { text, written, stray } = unquoted(of, from);
   const shown = rewritten(of, written);
+  const all = as === "proposed" || as === "joins";
   const asking: Asking = {
     as,
     rested,
     readings,
+    sources: all
+      ? readings.all.map((one) => one.sources)
+      : as === "text"
+        ? [...rested.sources, readings.said]
+        : rested.sources,
     figures: as === "proposed" ? readings.ground : rested.ground,
-    numbers:
-      as === "proposed" || rests.length === 0
-        ? readings.ground
-        : joined([rested.ground, ...rested.about.map((one) => one.ground)]),
+    numbers: all ? readings.ground : joined([rested.ground, rested.context]),
   };
 
   const failed: Failed[] = [];
-  for (const { from, to } of sentencesOf(text)) {
-    const sentence = text.slice(from, to);
-    if (wordsOf(sentence).length === 0) continue;
-    const written = asWritten(of, from, to).trim();
+  for (const { from, to } of sentencesOf(of, text)) {
+    const sentence: Sentence = { text: text.slice(from, to), whole: of.text.slice(from, to) };
+    const quoting = sentence.text.includes(QUOTED);
+    if (!quoting && wordsOf(sentence.text).length === 0) continue;
     const loose = stray.find((quote) => quote.from < to && quote.to > from);
-    if (as === "text" && loose === undefined && saidByAsker(sentence, readings) && spelledIn(sentence).length === 0) {
-      continue;
-    }
-    const why = loose === undefined ? judgeOne(sentence, asking) : strayFails(loose.words, sentence, asking);
-    if (why !== null) failed.push({ words: written, why });
+    // What the member told stands as they told it, words that they quoted with it.
+    if (as === "text" && spelledIn(sentence.whole).length === 0 && saidByAsker(sentence.whole, asking)) continue;
+    const why =
+      loose === undefined
+        ? (judgeOne(sentence, asking, quoting) ?? (quoting ? quotingFails(sentence, asking) : null))
+        : strayFails(loose.words, sentence, asking);
+    if (why !== null) failed.push({ words: asWritten(of, from, to).trim(), why });
   }
   return { words: shown, rests: found.rests, failed };
 }
 
 /** Why words in quotation marks that a sentence doesn't rest on are withheld: `null` where they are the member's own,
  *  put back to them, and the sentence stands otherwise. */
-function strayFails(quote: string, sentence: string, asking: Asking): SentenceWithheld | null {
+function strayFails(quote: string, { text, whole }: Sentence, asking: Asking): SentenceWithheld | null {
   const { as, readings } = asking;
   const sought = quote.toLowerCase();
   if (readings.asked.texts.some((of) => standsIn(sought, formed(of)) !== null)) {
-    const low = sentence.toLowerCase();
+    const low = text.toLowerCase();
     const lists = listsFor(wordsOf(low).map(({ word }) => word));
-    if (as === "text" || (lists !== null && (has(lists.asks, low) || has(lists.speaksToAsker, low)))) {
-      const at = sentence.toLowerCase().indexOf(sought);
-      return judgeOne(at === -1 ? sentence : blank(sentence, at, at + sought.length), asking);
+    const back = lists !== null && (has(lists.asks, low) || has(lists.speaksToAsker, low));
+    const at = low.indexOf(sought);
+    if (as !== "text" && back) {
+      return judgeOne({ text: at === -1 ? text : blank(text, at, at + sought.length), whole }, asking);
     }
   }
   const read = readings.all.some((one) => one.parts.some((part) => standsIn(quote, part.words) !== null));
