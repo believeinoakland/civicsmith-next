@@ -77,3 +77,6 @@
 - K+Q done (8a1d6b39a); a worker reads its last mends and opens its PR, ahead of 888; then merged.sh with nk29qkpb8,n6x6sw42v,nmk948zbq,ng4zddcz1,nqfe2g4ne,nfmzvtbd3,n6nye132s.
 - Arch: substrate/norms contract would be 100,346 bytes with all in: K brings it down some 1,850 (told its worker). TELL Port #23 if success-records passes to it.
 - 903 (case-preparation) auto-merges; merged.sh runs.
+- 903 (case-preparation) MERGED. WAVE 13 COMPLETE.
+- HANDED OVER: claude/sm-22-l (0831b301d; checked, 11 mended), for M. nm0cjpkhb is met only once M calls bindingsFollowExpunged in app/plane. QUESTION TO BOB OPEN: qk8kzhwp1 (duties adopted from a law whose copy is expunged; meanwhile they go); M waits for his answer if it differs.
+- six-success-records and sm-22-b meet a conflict with main in slice/determinations and tools/world-stances: resolved already in 6a1b24385 of claude/sm-22-l: take it from there.
