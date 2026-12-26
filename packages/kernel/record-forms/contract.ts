@@ -162,11 +162,14 @@ export type Replaying = {
 /** A revision: the bundle, and the version the writer started from. The revision keeps the producing team its creation
  *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. `follows` names
  *  a document the whole of whose history was expunged, where the revision takes out what the bundle read from it: a
- *  mechanical write over a version one of whose texts names that document may then change files, beside the fields its
- *  operation declares; over any other it may not. */
+ *  mechanical write over a version one of whose texts names that document may then take something out of files, beside
+ *  the fields its operation declares, and never add or change anything there: of a file that holds JSON, members and
+ *  items, or a value with `null` left in its place; of any other, words. Over any other version it may change no file.
+ *  Anything else is `fields_undeclared`. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:n69qqm — Documents already written under a wrong team are not rewritten
+// canon:ja743p — A mechanical write changes only its operation's declared fields
 export type Revising = {
   readonly bundle: Id<string>;
   readonly base: VersionKey;

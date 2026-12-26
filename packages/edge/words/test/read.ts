@@ -195,6 +195,9 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
+  "slice/case-checks": {
+    "review-copies": ["CaseFault"],
+  },
   "slice/case-drafts": {
     "review-copies.expunged-place.at": ["WordsPlace"],
     refusal: ["ChangedFirst", "NothingThere"],

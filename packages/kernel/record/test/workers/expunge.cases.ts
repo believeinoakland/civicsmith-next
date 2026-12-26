@@ -412,11 +412,11 @@ export const Cases = casesObject({
       const { bundle } = first;
       const words = `its secret words, from ${source.bundle} and ${other.bundle}`;
       const term = authored({ bundle, base: first.version }, words);
-      const without = (follows: Id<string>, { bundle, version: base }: Promoted = term) =>
+      const without = (follows: Id<string>, { bundle, version: base }: Promoted = term, left = "from") =>
         written(
           w.ctx.scheduler,
           { writer: { writer: "mechanical", operation: taking }, target: { bundle, base, follows } },
-          "its other words",
+          left,
         );
       const past = (follows: Id<string>, ctx: CallContext) =>
         askHold(terms.store, { form: "bundle", bundle }, (hold) =>
@@ -436,6 +436,7 @@ export const Cases = casesObject({
       refusedWith(await past(other.bundle, w.ctx.scheduler), "expunging_unauthored");
       refusedWith(without(source.bundle, unrelated), "fields_undeclared", "a bundle that never named the document");
       refusedWith(await past(source.bundle, w.ctx.scheduler), "version_unknown", "none but the live one names it");
+      refusedWith(without(source.bundle, term, "from other words"), "fields_undeclared", "it only takes out");
       const clean = value(without(source.bundle)) as Promoted;
       refusedWith(await past(source.bundle, w.ctx.assistant), "expunging_unauthored");
       value(await past(source.bundle, w.ctx.scheduler));

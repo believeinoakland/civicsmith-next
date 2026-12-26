@@ -20,7 +20,6 @@ import {
   RECORD_PATH,
   termsPath,
   versionCount,
-  withHolders,
 } from "./bundle.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -106,8 +105,7 @@ function withoutDates(held: HeldRecord, versions: readonly HeldVersion[], docume
 }
 
 /** Writes the contract's bundle anew without what it says of the document, by contracts' own operation and in nobody's
- *  name, and takes each earlier version that names it out of the history. Who held each clause is written with it first,
- *  where only the history told that. */
+ *  name, and takes each earlier version that names it out of the history. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function takeFromBundle(
   state: ContractsState,
@@ -122,9 +120,6 @@ function takeFromBundle(
   const held = heldRecord(state, ctx, bundle);
   const versions = versionsOf(state, ctx, bundle, held.contract);
   if (!wordedIn(versions).includes(document)) return;
-  const terms = versions.map((one) =>
-    bared(asJson({ ...one, clauses: withHolders(state, ctx, bundle, one) }), document),
-  );
   const written = must(
     promote(record, tx, ctx, {
       target: { bundle, base: must(readBundle(record, ctx, bundle), "a contract's bundle").version, follows: document },
@@ -132,7 +127,7 @@ function takeFromBundle(
       files: [
         { held: "inline", path: "bundle.md", text: documentText(state, ctx, bundle), sha256: null },
         inline(RECORD_PATH, withoutDates(held, versions, document)),
-        ...versions.map((one, at) => inline(termsPath(one.version), terms[at])),
+        ...versions.map((one) => inline(termsPath(one.version), bared(asJson(one), document))),
       ],
       resolves: [],
     }),

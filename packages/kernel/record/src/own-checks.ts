@@ -44,9 +44,9 @@ export type OwnCheck = { readonly id: CheckId; readonly invariant: Invariant; re
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
  *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged (a
  *  replayed creation, or the audit), whether the write creates the bundle, whether it names another file as the
- *  captured original than the version it starts from, whether it follows the expunging of a document that a text of that version names (`Revising`),
- *  whether an edge's target resolves to a bundle, whether it names a
- *  row of a registered row kind its owner answers held and seen, the other bundles whose live edges cite the subject,
+ *  captured original than the version it starts from, the files it only takes something out of, where it follows the
+ *  expunging of a document that a text of that version names (`Revising`), whether an edge's target resolves to a
+ *  bundle, whether it names a row of a registered row kind its owner answers held and seen, the other bundles whose live edges cite the subject,
  *  and how many citations the project's other bundles hold (`null` for a bundle recorded under no project). */
 export type OwnContext = {
   readonly kernel: Kernel;
@@ -54,7 +54,7 @@ export type OwnContext = {
   readonly legacyReadable: boolean;
   readonly creating: boolean;
   readonly captureMoved: boolean;
-  readonly following: boolean;
+  readonly lessened: ReadonlySet<string>;
   readonly resolves: (target: string) => boolean;
   readonly row: (target: string) => boolean;
   readonly citers: () => readonly string[];
@@ -385,17 +385,15 @@ export function changedParts(subject: CheckSubject): readonly string[] {
 }
 
 /** What a mechanical write changed outside its operation's declared fields, which file is the captured original
- *  (`capture`) included: no operation declares that. A file is no field, so an operation changes one only where the write
- *  follows an expunging. */
+ *  (`capture`) included: no operation declares that. A file is no field, so an operation changes one only to take
+ *  something out of it, where the write follows an expunging. */
 export function undeclaredChanges(
   subject: CheckSubject,
-  { captureMoved, following }: Pick<OwnContext, "captureMoved" | "following">,
+  { captureMoved, lessened }: Pick<OwnContext, "captureMoved" | "lessened">,
 ): readonly string[] {
   if (subject.writer.writer !== "mechanical") return [];
   const declared: readonly string[] = subject.writer.operation.fields;
-  const files = new Set([...subject.files, ...(subject.replaces?.files ?? [])].map(({ path }) => path));
-  const admitted = (part: string): boolean => declared.includes(part) || (following && files.has(part));
-  const undeclared = changedParts(subject).filter((part) => !admitted(part));
+  const undeclared = changedParts(subject).filter((part) => !declared.includes(part) && !lessened.has(part));
   return captureMoved ? [...undeclared, "capture"] : undeclared;
 }
 

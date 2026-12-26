@@ -239,23 +239,11 @@ export function clausesHeld(
   bundle: Id<string>,
   version: number,
 ): readonly { readonly clause: HeldClause; readonly by: Actor }[] {
-  return withHolders(state, ctx, bundle, heldVersion(state, ctx, bundle, version)).flatMap((clause) =>
-    clause.by === undefined ? [] : [{ clause, by: clause.by }],
-  );
-}
-
-/** Each clause of a version, naming who held it where that can be told. */
-export function withHolders(
-  state: ContractsState,
-  ctx: CallContext,
-  bundle: Id<string>,
-  { version, clauses }: HeldVersion,
-): readonly HeldClause[] {
-  if (clauses.every((one) => one.by !== undefined)) return clauses;
-  const authors = writersOf(state, ctx, bundle, termsPath(version));
-  return clauses.map((clause, at) => {
+  const { clauses } = heldVersion(state, ctx, bundle, version);
+  const authors = clauses.every((one) => one.by !== undefined) ? [] : writersOf(state, ctx, bundle, termsPath(version));
+  return clauses.flatMap((clause, at) => {
     const by = clause.by ?? authors[at + 1];
-    return by === undefined ? clause : { ...clause, by };
+    return by === undefined ? [] : [{ clause, by }];
   });
 }
 

@@ -201,6 +201,7 @@ export const Cases = casesObject({
       await lookThrough(w, draft, fetched);
       const { own, confirmed } = await told(w, draft, fetched);
       assert.ok(confirmed.lacking.includes("archive_save"));
+      assert.equal(confirmed.archiveUnasked, false);
       const before = await archiveAsked(w, own);
       await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
       assert.equal(await archiveAsked(w, own), before);

@@ -648,7 +648,9 @@ export const registerCheck: <C extends string>(
 /** The write is a member's or another caller's authored act. */
 export type AuthoredWriter = { readonly writer: "authored" };
 /** The write is mechanical, a scheduled or system operation that is no member's act: it names an operation its package
- *  declared, changes only that operation's fields, and a creation it makes lands at its type's lowest state. */
+ *  declared, changes only that operation's fields, and a creation it makes lands at its type's lowest state. A revision
+ *  that follows a document's expunging may take something out of the bundle's files too (`Revising` of
+ *  `kernel/record-forms`). */
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
 // canon:4pjs1g — Mechanical writer
 // canon:ja743p — A mechanical write changes only its operation's declared fields
@@ -713,8 +715,9 @@ export type CaptureMoved = "capture_moved";
 /** The accretive write changes or removes something already held, or names another file as the captured original. */
 // canon:m3y9mz — Accretive adds need no base check
 export type NotAccretive = "not_accretive";
-/** The mechanical write changes a field its operation does not declare, or which file is the captured original
- *  (`capture`); the detail names the fields. */
+/** The mechanical write changes a field its operation does not declare, a file otherwise than by taking something out of
+ *  it after an expunging (`Revising` of `kernel/record-forms`), or which file is the captured original (`capture`); the
+ *  detail names the fields, and a file by its path. */
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
 export type FieldsUndeclared = "fields_undeclared";
 /** A revision changes the bundle's schema stamp, or a migration names a version that is not newer than the bundle's

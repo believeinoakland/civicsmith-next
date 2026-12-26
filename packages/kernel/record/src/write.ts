@@ -89,6 +89,7 @@ import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, OWN_WRITE, type OwnContext, undeclaredChanges } from "./own-checks.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
+import { onlyRemoves } from "./removal.ts";
 import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
@@ -257,7 +258,7 @@ export function ownContext(
   creating: boolean,
   captureMoved: boolean,
   ctx: CallContext,
-  following = false,
+  lessened: ReadonlySet<string> = NONE,
 ): OwnContext {
   const sight = ctx.sight;
   const read: CheckReader = readerFor(kernel, reach, sight)("all");
@@ -267,7 +268,7 @@ export function ownContext(
     legacyReadable,
     creating,
     captureMoved,
-    following,
+    lessened,
     // A bundle removed by a gated deletion is preserved in its history, so an edge to it still resolves.
     // canon:aj9ta0 — Every edge's target resolves
     // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -404,6 +405,21 @@ function checkFiles(
 
 /** The files of a new version: those of the version it starts from, each given file written over its path. */
 // canon:qntnsa — Written files are complete documents, never diffs
+const NONE: ReadonlySet<string> = new Set();
+
+/** The paths of the files, but the document, whose text is the one they had with something taken out. */
+function lessenedIn(
+  files: readonly HeldFile[],
+  now: (path: string) => string | null,
+  before: (path: string) => string | null,
+): ReadonlySet<string> {
+  const isLess = (path: string): boolean => {
+    const [text, held] = [now(path), before(path)];
+    return text !== null && held !== null && onlyRemoves(text, held);
+  };
+  return new Set(files.map(({ path }) => path).filter((path) => path !== DOCUMENT && isLess(path)));
+}
+
 function mergeFiles(base: readonly HeldFile[], given: readonly HeldFile[]): readonly HeldFile[] {
   const byPath = new Map<string, HeldFile>();
   for (const file of base) byPath.set(file.path, file);
@@ -1011,13 +1027,16 @@ function prepare(
     follows !== undefined &&
     wholeExpungingIn(readReaches(hold), follows) !== null &&
     namesBundle(reach, id, baseFiles, follows);
+  const lessened = following
+    ? lessenedIn(newFiles, textReader(reach, id, newFiles, texts), textReader(reach, id, baseFiles, new Map()))
+    : NONE;
   if (kind === "accrete" && replaces !== null && !judging) {
     const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
     if (captureMoved && replaces.capture !== null) changed.push(replaces.capture);
     if (changed.length > 0) return refuse("not_accretive", { paths: changed });
   }
   if (!creating && !judging) {
-    const undeclared = undeclaredChanges(subject, { captureMoved, following });
+    const undeclared = undeclaredChanges(subject, { captureMoved, lessened });
     if (undeclared.length > 0) return refuse("fields_undeclared", { fields: undeclared });
   }
 
@@ -1039,7 +1058,7 @@ function prepare(
     creating,
     captureMoved,
     ctx,
-    following,
+    lessened,
   );
   const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   const landingKind = diverged
