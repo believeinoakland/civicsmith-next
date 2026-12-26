@@ -1462,10 +1462,15 @@ export const breachEnded: (
 export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;
 /** Something that happened to a determination: what, which, its project and when. `superseded` names the earlier one,
  *  and `made` the new. `unsettled` is that it came to read undetermined; `settled`, that it was looked at again, or
- *  came back by itself; `republished`, that a held case it rests on was published; `cured`, `cure_ended` and
- *  `cure_moved`, each told of the breach, that a cure was linked, was ended, or came to stand or no longer to;
- *  `consequence`, that a part was recorded, revised or said to be addressed. `expunged` is that words of it, or of its
- *  harm, were removed for good, and `cause_expunged` the same where those of its cause were among them. */
+ *  came back by itself; `republished`, that a held case it rests on was published, told of a superseded one too;
+ *  `cured`, `cure_ended` and `cure_moved`, each told of the breach, that a cure was linked, was ended, or came to stand
+ *  or no longer to; `consequence`, that a part was recorded, revised or said to be addressed. `expunged` is that words
+ *  of it, or of its harm, were removed for good, and `cause_expunged` the same where those of its cause were among them.
+ *
+ *  `restsOnUnpublished` is whether, from then on, it rests on a held finding not yet published, as its `rests` reads;
+ *  `null`, of a change told before this was kept, for not known. It is for packages: whoever answers a member by it
+ *  judges first whether they may see the determination. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export type DeterminationsChanged = {
   readonly position: DeterminationsPosition;
   readonly determination: DeterminationId;
@@ -1483,6 +1488,7 @@ export type DeterminationsChanged = {
     | "expunged"
     | "cause_expunged";
   readonly at: Instant;
+  readonly restsOnUnpublished: boolean | null;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
  *  order. What rests on a determination is marked by this alone: neither its falling nor its being superseded sets the
