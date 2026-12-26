@@ -1,10 +1,11 @@
 // What is told of a prepared case to those whose records rest on it, to the one that limits documents, to the one that
 // keeps litigation holds and to whoever counts weeks; and what members are told by items, of whose words it carries too.
 import assert from "node:assert/strict";
+import { parseActor, projectStore, transact } from "@civicsmith/kernel-store";
 import { chooseCredit } from "@civicsmith/slice-case-evidence";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, DUES, SECOND, TIPS, type World } from "@civicsmith/world";
+import { DAY, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -58,6 +59,15 @@ export const Cases = casesObject({
     const resting = (within: string, of: string) =>
       C.preparationsResting(preparing)([of as Id<string>], [within as Id<string>], projects);
     assert.deepEqual([resting(DUES, document), resting(TIPS, document)], [[preparation], []]);
+    // Each reads the same within another package's transaction, where a determination asks it.
+    const by = { producedBy: { component: PACKAGE.name, version: "0" }, actor: value(parseActor("ann")) } as const;
+    const within = value(
+      transact(projectStore(w.holds(PACKAGE).store, project), by as never, () => ({
+        ok: true,
+        value: [C.heldStateOf(preparing, project, preparation), resting(DUES, document)],
+      })),
+    );
+    assert.deepEqual(within, [{ is: "held" }, [preparation]]);
     assert.deepEqual(resting(DUES, "INFO-2026-other"), []);
     const seen = async (who: string) => C.preparedCaseSeen(preparing, await w.as(who), TIPS, as.case);
     assert.deepEqual([await seen("bo"), await seen("cy")], [{ case: as.case, project: TIPS }, null]);
@@ -65,9 +75,11 @@ export const Cases = casesObject({
     assert.deepEqual(C.heldMovedAfter(preparing, project, null, 10), { moved: [], next: null });
     await chooses(w, draft, "project");
     const voided = { is: "void", why: ["credit_changed"], findings: [] };
-    assert.deepEqual(C.heldStateOf(preparing, project, preparation), voided);
     assert.equal(C.heldStateOf(preparing, project, "PREP-none" as Id<string>), null);
+    // The level as it stands could be chosen back, so it reads void once a look has written that.
+    assert.deepEqual(C.heldStateOf(preparing, project, preparation), { is: "undetermined" });
     assert.deepEqual(await found("bo"), none);
+    assert.deepEqual(C.heldStateOf(preparing, project, preparation), voided);
     assert.deepEqual(resting(DUES, document), []);
     await w.pass(DAY);
     const { moved, next } = C.heldMovedAfter(preparing, project, null, 10);

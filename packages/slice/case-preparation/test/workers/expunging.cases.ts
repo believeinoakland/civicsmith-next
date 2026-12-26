@@ -106,6 +106,11 @@ export const Cases = casesObject({
     const { preparation } = await prepare(w, other);
 
     const rebuild = C.casePreparationRebuild(preparationOf(w));
+    // What never leaves the team isn't in a copy, the project's secret among it.
+    for (const { name } of state.storage.sql.exec(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%case%preparation%kept'",
+    ))
+      state.storage.sql.exec(`DELETE FROM "${name}"`);
     const whole = () => {
       for (let after: string | null = null; ; ) {
         after = rebuild.rebuild(after);
@@ -117,6 +122,7 @@ export const Cases = casesObject({
     const voided = { is: "void", why: ["put_back"], findings: [] };
     assert.deepEqual(await stands(preparation), voided);
     assert.deepEqual(await stands(out.preparation), { is: "published", as: out.as });
+    for (const one of [preparation, out.preparation]) assert.equal((await readBack(w, one)).draftMoved, false);
     const { moved } = C.heldMovedAfter(preparationOf(w), project, null, 10);
     whole();
     assert.deepEqual(C.heldMovedAfter(preparationOf(w), project, null, 10).moved, moved);

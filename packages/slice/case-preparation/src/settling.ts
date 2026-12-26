@@ -18,12 +18,12 @@ import {
 } from "@civicsmith/slice-case-checks";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { writeVoid } from "./ending.ts";
-import { type Held, isOpen, keptOf, stateOf } from "./held.ts";
+import { type Held, isOpen, keptOf } from "./held.ts";
 import { type Named, reached, shownAgain, shownOf } from "./shown.ts";
 import { runIn, type State } from "./state.ts";
 import { DEALT } from "./tables.ts";
 import { accept, json } from "./values.ts";
+import { toldOf, writeVoid } from "./voiding.ts";
 
 /** What stands against a case judged again: why it is void and which findings it is of; and whether something could not
  *  be read or told, which alone voids nothing. */
@@ -117,7 +117,7 @@ export type Weighed = {
   readonly wants: readonly CaseWant[];
 };
 /** Judges a prepared case again, whole, in the session of whoever prepared it; `door` lets them in again once that has
- *  waited. It writes nothing. */
+ *  waited. It writes nothing but a void it finds. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function weigh<R extends { readonly ok: false }>(
   state: State,
@@ -133,7 +133,7 @@ export async function weigh<R extends { readonly ok: false }>(
   const again = door();
   if (!again.ok) return again;
   const held = again.value;
-  const { stands } = stateOf(state, held);
+  const { stands } = toldOf(state, held);
   if (kept === null || before === null || judged === null || !judged.ok || !isOpen(stands))
     return accept<Weighed>({ held, stands, against: null, faults: [], wants: [] });
   // What judging waited for may have moved meanwhile, and what may be told of a source is asked last.
@@ -157,7 +157,7 @@ export async function settleRun(state: State, ctx: CallContext, named: Named) {
   const door = () => reached(state, ctx, named, "preparer");
   const first = door();
   if (!first.ok) return first;
-  if (stateOf(state, first.value).stands.is !== "undetermined") return accept(shownOf(state, ctx, first.value));
+  if (toldOf(state, first.value).stands.is !== "undetermined") return accept(shownOf(state, ctx, first.value));
   const weighed = await weigh(state, ctx, first.value, door);
   if (!weighed.ok) return weighed;
   const { held, stands, against } = weighed.value;

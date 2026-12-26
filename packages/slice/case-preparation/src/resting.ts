@@ -5,10 +5,11 @@ import { sql } from "@civicsmith/kernel-store";
 import { caseStates, seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
-import { heldBy, isOpen, stateOf, unended } from "./held.ts";
+import { heldBy, isOpen, lastingOf, unended } from "./held.ts";
 import { positionIn, State } from "./state.ts";
 import { ENDED, EXPUNGED, PREPARED } from "./tables.ts";
 import { fromJson, limitOf, text } from "./values.ts";
+import { toldOf } from "./voiding.ts";
 
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -23,7 +24,7 @@ export const heldFindings: typeof C.heldFindings = (preparing, ctx, project, que
     const pinned = one.findings.find(({ finding }) => finding === question);
     if (pinned === undefined || !seenOfCase(state.given.checking, ctx, one.pins).findings.includes(pinned.finding))
       continue;
-    const { is } = stateOf(state, one).stands;
+    const { is } = toldOf(state, one).stands;
     const { finding, version, role } = pinned;
     if (is === "held")
       held.push({ preparation: one.preparation, as: one.as, finding, version, role, checkedAt: one.at });
@@ -35,7 +36,7 @@ export const heldFindings: typeof C.heldFindings = (preparing, ctx, project, que
 export const heldStateOf: typeof C.heldStateOf = (preparing, project, preparation) => {
   const state = State.of(preparing);
   const held = heldBy(state, project, preparation);
-  return held === null ? null : stateOf(state, held).stands;
+  return held === null ? null : lastingOf(state, held);
 };
 
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -62,8 +63,8 @@ export const heldMovedAfter: typeof C.heldMovedAfter = (preparing, project, afte
   return { moved, next: moved.at(-1)?.position ?? after };
 };
 
-/** Asked within the transaction that limits documents, in which the published record can't be asked what it would
- *  refuse: a case that states one then reads undetermined at worst, and counts as resting on it. */
+/** Asked within the transaction that limits documents, so nothing is written: a void found by how things stand at this
+ *  instant alone reads undetermined, and the case counts as resting on what it states until a look has written it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const preparationsResting: typeof C.preparationsResting = (preparing) => (documents, within, projects) => {
   const state = State.of(preparing);
@@ -72,7 +73,7 @@ export const preparationsResting: typeof C.preparationsResting = (preparing) => 
     if (within.includes(project)) continue;
     for (const held of unended(state, project)) {
       const states = caseStates(state.given.checking, held.pins, documents);
-      if (states === false || !isOpen(stateOf(state, held).stands)) continue;
+      if (states === false || !isOpen(lastingOf(state, held))) continue;
       if (states === null) return null;
       rests.push(held.preparation);
     }

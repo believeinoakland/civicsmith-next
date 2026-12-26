@@ -225,12 +225,7 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import {
-  CASE_CHECKS_PACKAGE,
-  registerDeterminations,
-  registerOutwardActs,
-  startCaseChecks,
-} from "@civicsmith/slice-case-checks";
+import { CASE_CHECKS_PACKAGE, registerOutwardActs, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -2048,25 +2043,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the packages that give a case the team's outward acts and its determinations are here, it has none of either.
-  const unmoved = () => ({ moved: false, next: "0" });
-  const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
+  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent. Determinations are
+  // recorded, and nobody gives them to a case until `slice/success-records` does: that slot stays empty, and by that no
+  // case can be prepared which would leave one out unsaid.
+  // canon:8ghvb1 — Undetermined is a first-class answer
   kept(
     registerOutwardActs(checking, {
       read: () => ({ acts: [], risk: "undetermined" }),
-      sees: unseen,
-      movedAfter: unmoved,
-    }),
-  );
-  kept(
-    registerDeterminations(checking, {
-      read: async () => ({
-        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
-        unseen: false,
-      }),
-      sees: unseen,
-      published: () => undefined,
-      movedAfter: unmoved,
+      sees: (_ctx, _project, named) => named.map(() => false),
+      movedAfter: () => ({ moved: false, next: "0" }),
     }),
   );
   const preparing = kept(

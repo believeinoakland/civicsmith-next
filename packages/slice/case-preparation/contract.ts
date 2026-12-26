@@ -349,7 +349,9 @@ export type VoidCause =
  *  it (`settlePrepared`) or while they sign it (`recheck`). So nothing is told as held that signing would refuse. Void
  *  is for good: putting back what changed gives no check back. A change made and undone between two looks voids it too
  *  where the package that owns the thing tells of every change; of one that doesn't, a change is seen only if it stands
- *  at a look. It is a state, and no fault. */
+ *  at a look. So whoever is told that a case is void is told of one that stays so: each read here that finds one void
+ *  writes that first, but `checkCase`, which only leaves it out, and `heldStateOf`, which says what it does instead. It
+ *  is a state, and no fault. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -441,7 +443,7 @@ export const preparedCases: Op<
  *  as the record stands at this read, by the same function as `checkCase` (`judgeCase` of `slice/case-checks`), and not
  *  as it stood when the case was prepared: the weeks it would open, what is to be looked at again, a timestamp that is
  *  due and what turns on the day are today's. The text says what a stranger would read, so a source it withholds is
- *  withheld here too. It changes nothing, where the case stands included. Admitted to a session of a member who has
+ *  withheld here too. It settles nothing, and writes nothing but that the case is void, where it finds that. Admitted to a session of a member who has
  *  joined the project. */
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
@@ -559,7 +561,7 @@ export const preparationsExpungedUnderHold: (
 // Each of these is given to the owner who prepared the case and to no other, in their own session, but for
 // `preparedWithheld`, which any owner's session is given. Nothing here is promised for a case set to publish at a later
 // time, when nobody is signed in: what is told of a source, of a conflict or of an archive is told to a member's own
-// session alone.
+// session alone. None is asked within a transaction, since each writes that the case is void, where it finds that.
 
 /** A prepared case, whole, for the package that signs and publishes it: what is listed of it, with its project; its
  *  text, and the case document that text is. Every text a further signature is over is made from the document. How far
@@ -626,7 +628,7 @@ export type RecheckDetail = {
  *  judges as in `checkCase` (`judgeCase` of `slice/case-checks`). What is a statement of the moment the case was
  *  prepared, or of the words it was prepared from, is judged as of then: when it was prepared, and what `CHECK_VOIDS`
  *  gives no cause for. That whoever prepared it is an owner still is judged as of now. It writes nothing but the note
- *  `settlePrepared` makes, that what had moved has no bearing on the case. */
+ *  `settlePrepared` makes, that what had moved has no bearing on the case, and that it is void, where it finds that. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:36t8tj — The checks before signing
 // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
@@ -727,7 +729,8 @@ export type HeldFinding = {
 /** Takes the handle, the call's context, a project and a question from outside, and returns each prepared case of that
  *  project that is held and has the finding, newest first; and in `untold` whether there are others with it whose state
  *  cannot be told, which are never given as held and never passed over in silence. For a project the caller has not
- *  joined, or a finding they may not see, it answers none and `false`, as for one that does not exist. */
+ *  joined, or a finding they may not see, it answers none and `false`, as for one that does not exist. It is asked
+ *  outside any transaction, since it writes that a case is void, where it finds that. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -737,8 +740,11 @@ export const heldFindings: (
   project: unknown,
   question: unknown,
 ) => { readonly held: readonly HeldFinding[]; readonly untold: boolean } = heldFindingsImpl;
-/** Takes the handle, a project and a prepared case, and returns where it stands, `null` for none such. Internal: it
- *  applies no sight, for the package whose record rests on it. */
+/** Takes the handle, a project and a prepared case, and returns where it stands, `null` for none such. It can be asked
+ *  within any transaction, and so writes nothing: a void nobody wrote yet, which only how things stand at this instant
+ *  shows, reads `undetermined` here until a look has written it (`heldMovedAfter` then tells of it), and never `held`;
+ *  any other reads `void`, by what lasts of its causes. Internal: it applies no sight, for the package whose record
+ *  rests on it. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldStateOf: (preparing: Preparing, project: Id<string>, preparation: Id<string>) => HeldState | null =
