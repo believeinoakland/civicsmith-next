@@ -9,10 +9,6 @@
 - `edge/words`: its acts, refusals, item and codes, and the words of what its refusals and those of `slice/action-keeping` tell ([`w14-action-keeping.md`](w14-action-keeping.md), "Owed by others": `state`, `why`). The types that page lists as between packages are met, but for those of the history, which `slice/action-dates` answers. A fact named `ground` is called "Reasons" now, since it names an override's ground too.
 - `slice/action`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". `actionKinds` and `judgeStated` offer a kind for whom it speaks to (`KindOffered`), a petition by the request it follows: the level of the body it is judged by, the venue and the records laws that are for it, and where that can't be told, why, with neither offered as the office's. A request to a federal agency has its law's stages, and may name what it seeks, by `kindNow`.
 
-## Owed by others
-
-- `found/jurisdictions`: a profile ties a kind of action to an office by the name of the kind's venue alone, so `actionKinds` puts a kind first for an office of that name. *Recommended:* the role in the kind's entry. Until then only the order suffers.
-
 ## Contract changed
 
 - `KindOffered`, new, in place of `KindShown` in what `actionKinds` and `judgeStated` answer: a venue was given by its name alone, the City's portal for a request to the County, and no law was given. `kindForOffice` and `ruleForOffice` of `slice/action-keeping` are passed on.
@@ -52,9 +48,5 @@
 
 ## Must act
 
-- `slice/action` `actionKinds`, `judgeStated` -> `slice/action-dates`: `beforeStarting` answers its kind as `KindOffered`.
-- `slice/action` `armActions` -> `slice/action-dates`: `recordReceived` calls it once its transaction has committed, before the follower is asked (`src/letters.ts`).
-- `slice/action` `ActionStart` -> `slice/action-dates`, `slice/litigation-holds`: where their tests' world starts `slice/action`, it gives `citing` (`citingOf`) and `lastDeparture`. `app/plane` is met here.
-- `slice/action` `ReasonedChange` -> `slice/action-dates`: a proposal of `laws` can name a law by its key (`LawKept`), without which one that leaves out a law whose words are gone is refused at its acceptance where a date cites it.
 - `slice/action` `ContactUnknown`, `SentAsked`, `receivedIn`, `ACTION_MAX` -> none: nothing else follows from their words.
 - `slice/action` * -> none: what else is bound stands as its contract had it.
