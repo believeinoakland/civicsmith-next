@@ -3495,10 +3495,13 @@ importers:
       '@civicsmith/kernel-record-declared':
         specifier: workspace:*
         version: link:../record-declared
-    devDependencies:
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../store
+    devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

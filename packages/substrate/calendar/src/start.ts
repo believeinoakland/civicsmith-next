@@ -1,5 +1,5 @@
 // Starting calendar: its kind, its read and what it answers to a search registered with `kernel/dimension`, the overdue
-// scan with `kernel/scheduler`, every op provided, and its handle made.
+// scan and what follows an expunging with `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -15,6 +15,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Calendar, CalendarStart, RegistrationRefused } from "../contract.ts";
 import * as D from "./declare.ts";
 import { factsDueRun, proposeDeadlineRun, rulesDueRun } from "./due.ts";
+import { calendarExpunged } from "./expunged.ts";
 import { actOnLocalFactRun, localFactRun } from "./local-facts.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -61,8 +62,10 @@ export function startCalendar(
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
   state.placed = registered.value[0] ?? null;
-  const consumer = registerConsumer(state.scheduler, overdueScan(state));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  for (const spec of [calendarExpunged(state), overdueScan(state)]) {
+    const consumer = registerConsumer(state.scheduler, spec);
+    if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,
