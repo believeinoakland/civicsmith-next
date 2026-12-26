@@ -113,6 +113,22 @@ import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import type { EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { OwedFile, Publication } from "@civicsmith/slice-publication";
 import type { DemandKindReader, ReviewCopies } from "@civicsmith/slice-review-copies";
+import {
+  CASE_PREPARATION_PACKAGE as CASE_PREPARATION_PACKAGE_IMPL,
+  checkCase as checkCaseImpl,
+  endHold as endHoldImpl,
+  PREPARATION_ID as PREPARATION_ID_IMPL,
+  prepareCase as prepareCaseImpl,
+  preparedCases as preparedCasesImpl,
+  readPrepared as readPreparedImpl,
+  settlePrepared as settlePreparedImpl,
+} from "./src/declare.ts";
+import {
+  preparationHoldReleased as preparationHoldReleasedImpl,
+  preparedWasPublished as preparedWasPublishedImpl,
+  registerPreparationHolds as registerPreparationHoldsImpl,
+} from "./src/ending.ts";
+import { startCasePreparation as startCasePreparationImpl } from "./src/start.ts";
 
 // ---- starting ----
 
@@ -123,7 +139,7 @@ import type { DemandKindReader, ReviewCopies } from "@civicsmith/slice-review-co
  *  (`CasePins` of `slice/case-checks`), and a digest withheld says nothing of who gave it. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope>;
+export const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope> = CASE_PREPARATION_PACKAGE_IMPL;
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export declare const CASE_PREPARATION_READINGS: OwnerReadings;
@@ -131,7 +147,7 @@ export declare const CASE_PREPARATION_READINGS: OwnerReadings;
 /** A prepared case's id kind: prefix `PREP`, opaque and with no slug. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:a7ncz0 — The id grammar
-export declare const PREPARATION_ID: IdKind<"PREP">;
+export const PREPARATION_ID: IdKind<"PREP"> = PREPARATION_ID_IMPL;
 /** A prepared case's id, which is also its check's: the two are recorded by one act and there is never one without the
  *  other. Preparing again gives another. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
@@ -185,13 +201,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:aqe6nw — What a consumer costs a team
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare const startCasePreparation: (
+export const startCasePreparation: (
   start: CasePreparationStart,
 ) => Outcome<
   Preparing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startCasePreparationImpl;
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: every case that was
  *  held is void (`put_back`), unless its edition is published, since its text never left and what moved meanwhile can't
@@ -211,16 +227,16 @@ export type PreparationHoldsRegistered = "preparation_holds_registered";
  *  prompted a hold, and the notices about it, are not kept here. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const registerPreparationHolds: (
+export const registerPreparationHolds: (
   preparing: Preparing,
   holds: DraftHolds,
-) => Outcome<true, PreparationHoldsRegistered>;
+) => Outcome<true, PreparationHoldsRegistered> = registerPreparationHoldsImpl;
 
 /** Takes the handle and a project, once a litigation hold on it or on a case of it was released, in any call and again
  *  if that was stopped, and clears for good every text kept there that no hold covers any more. Nothing is to be told
  *  when a hold is placed. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare const preparationHoldReleased: (preparing: Preparing, project: Id<string>) => void;
+export const preparationHoldReleased: (preparing: Preparing, project: Id<string>) => void = preparationHoldReleasedImpl;
 
 // ---- checking a draft ----
 
@@ -251,22 +267,22 @@ export type CaseChecked = CaseJudged & {
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:cg6zej — Publication ceremony
-export declare const checkCase: Op<
+export const checkCase: Op<
   DraftNamed & { readonly opens: OpenedTo },
   CaseChecked,
   OwnerRefused | DraftPublished | DraftAside | CaseTooLarge,
   "look"
->;
+> = checkCaseImpl;
 
 // ---- a case prepared, checked and held ----
 
 // Preparing, in order: the case is composed and judged; nothing is wanted and `over` is as it was shown; its ids are
 // drawn and kept with the draft in a commit of their own; the owner's word on their ties is recorded under the prepared
 // case's id (`attestTies` of `substrate/organisations`), so that it is of this edition and of no other; the case is
-// composed once more, now with both; and in one transaction it is judged again without waiting (`judgeCaseNow` of
-// `slice/case-checks`), the draft is named for the edition (`nameDraft` of `slice/case-drafts`), the case prepared
-// before for it is replaced, and this one is recorded. Whatever moves before that transaction refuses it
-// (`check_moved`); whatever moves after voids the case. One stopped before it leaves the ids and the attestation, which
+// composed once more, now with both; and in one turn, with nothing between, it is judged again without waiting
+// (`judgeCaseNow` of `slice/case-checks`), and in one transaction the draft is named for the edition (`nameDraft` of
+// `slice/case-drafts`), the case prepared before for it is replaced, and this one is recorded. Whatever moves before
+// that turn refuses it (`check_moved`); whatever moves after voids the case. One stopped before it leaves the ids and the attestation, which
 // the same owner's next preparation of that draft takes up, and nothing else.
 //
 // Of two owners who prepare over one `over`, or one act sent twice, the second is refused and the first case stays
@@ -374,12 +390,12 @@ export type PreparedShown = {
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 // canon:enk06k — Only a concluded finding may be a member of a case
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
-export declare const prepareCase: Op<
+export const prepareCase: Op<
   DraftNamed & { readonly opens: OpenedTo; readonly over: string; readonly noUndeclaredTie: boolean },
   PreparedShown,
   OwnerRefused | DraftPublished | DraftAside | CheckMoved | CaseNotReady | TiesUnattested | CaseTooLarge,
   "authored"
->;
+> = prepareCaseImpl;
 
 /** No prepared case of that id is in that project, or no such project, or the caller has not joined it; all answer
  *  alike. */
@@ -390,12 +406,12 @@ export type PreparationUnknown = "preparation_unknown";
 /** Takes a project, a position (or `null`) and a limit, and answers its prepared cases, newest first, those void and
  *  published included. Admitted to a session of a member who has joined it. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
-export declare const preparedCases: Op<
+export const preparedCases: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   PreparationPage<PreparedShown>,
   ArgumentsMalformed | NotASession | ProjectUnknown | PositionMalformed,
   "look"
->;
+> = preparedCasesImpl;
 
 /** Takes a prepared case, and answers it with its text exactly as it would be signed, `null` once the check is void or
  *  the edition is published, and `null` to a member who may not see all that it rests on (`unseen`); and what an owner
@@ -411,7 +427,7 @@ export declare const preparedCases: Op<
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const readPrepared: Op<
+export const readPrepared: Op<
   { readonly project: string; readonly preparation: string },
   PreparedShown & {
     readonly text: string | null;
@@ -420,7 +436,7 @@ export declare const readPrepared: Op<
   },
   ArgumentsMalformed | NotASession | PreparationUnknown,
   "look"
->;
+> = readPreparedImpl;
 
 /** Takes a prepared case that reads `undetermined`, and works out whether what moved bears on it: judges it whole, over
  *  its own text, as `recheck` does, which only a session of whoever prepared it can; and answers it as it then stands.
@@ -432,12 +448,12 @@ export declare const readPrepared: Op<
  *  who prepared it. Rung: reversible. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const settlePrepared: Op<
+export const settlePrepared: Op<
   { readonly project: string; readonly preparation: string },
   PreparedShown,
   ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | PreparedByAnother,
   "authored"
->;
+> = settlePreparedImpl;
 
 /** The check does not stand: it is void, or the edition is published. To the package that signs it is also the answer
  *  where that can't be told, and the detail says which; `endHold` takes one that can't be told. */
@@ -447,12 +463,12 @@ export type NotHeld = "not_held";
  *  prepared again. Admitted to a session of an owner. Rung: reasoned. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const endHold: Op<
+export const endHold: Op<
   { readonly project: string; readonly preparation: string; readonly reason: string },
   PreparedShown,
   ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | NotHeld | TextMalformed,
   "authored"
->;
+> = endHoldImpl;
 
 // ---- removing what may not be held ----
 
@@ -664,12 +680,12 @@ export declare const readOwedFile: (
  *  changes nothing. A prepared case whose very text is published stands as published whether or not this has run. */
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const preparedWasPublished: (
+export const preparedWasPublished: (
   preparing: Preparing,
   project: Id<string>,
   preparation: PreparationId,
   as: EditionRef,
-) => Outcome<true, PreparationUnknown | EditionUnknown>;
+) => Outcome<true, PreparationUnknown | EditionUnknown> = preparedWasPublishedImpl;
 
 // ---- for the packages that rest on a held case ----
 

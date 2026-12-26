@@ -1,6 +1,6 @@
 # `slice/case-preparation`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice of the contract was made is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md`, what its code decided in `w13-case-preparation.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
 
 ## Keys this package implements
 
@@ -38,6 +38,23 @@ Seven rules a change must keep.
 
 Export classes: the checks that were made, with what each pinned, when and why each ended, and the ids drawn for a draft are exported; which materials' sources each withholds, for administrators only; the text of a case not signed, and how far what moved was dealt with, never.
 
+## How it is built
+
+`src/state.ts` has the table of what goes through states and the one function that answers each, `src/tables.ts` which one place answers each fact. `src/held.ts` reads a prepared case and says where it stands: `STANDS` is the rule of the contract's head as data, the first row that fits, and `stateOf` the one way to ask. `src/checking.ts` composes and judges a draft's case and says how all of it stood (`CheckedOver`), `src/preparing.ts` records one in the order the contract gives, `src/shown.ts` has the door to a prepared case and what a member is shown of one, `src/ending.ts` every end of one with what becomes of its text, `src/settling.ts` what stands against a case that reads undetermined, by its causes, and `src/consumer.ts` the consumer.
+
+- `stateOf` and `judgeCaseNow` are never asked within an open transaction: the published record can't say there what it would refuse, and a case then reads undetermined. They are asked in the same turn, right before it is opened, with no wait between.
+- What `composeCase` answers is judged as that very object: a copy of it has lost what it was made of.
+- A text, and the pins, stand in pieces, since a case may be longer than one value of the platform's.
+- The consumer looks at a case at most every ten minutes in firings that others bring, and asks for one of its own once a day. Its mark moves only where the case reads held.
+
+## Left to write
+
+Every item the contract still declares: `expungeFromPreparation`, `preparationsExpungedUnderHold`, `preparedFor`, `preparedWithheld`, `recheck`, `lastLook`, `readOwedFile`, `heldFindings`, `heldStateOf`, `heldMovedAfter`, `preparationsResting`, `preparationsWorkedAfter`, `preparedCaseSeen`, `CASE_PREPARATION_READINGS`, `casePreparationRebuild` and `CASE_PREPARATION_ITEMS`, whose producer `src/start.ts` doesn't register yet.
+
+## Its tests
+
+`test/workers/world.ts` starts all it rests on for real, `slice/case-evidence` and `slice/case-checks` included; the two slots of the latter answer what a test puts in `slotsOf`, and a litigation hold is the world's own (`w.here.hold`). `test/workers/support.ts` makes a draft that is ready through the ops alone (`ready`), prepares it (`prepare`), and publishes a prepared case's very document (`publish`). `preparing` checks and prepares, `holding` has what voids a case, what settles one, who ends it, when its text goes, and its edition published. The clock stands still unless a test passes time, and a thing changed at the very instant a case is composed reads as moved: pass a second first.
+
 ## Dependencies
 
-`slice/case-evidence` and `slice/case-checks`; `slice/case-document` (types), `case-drafts`, `inquiry` and `project-stances` (types), `public-docket` (types), `publication`, `review-copies`; `intake/file-safety` and `withholding` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `scheduler`, `store`. No third-party dependency.
+`slice/case-evidence` and `slice/case-checks`; `slice/case-document` (types), `case-drafts`, `inquiry` and `project-stances` (types), `public-docket` (types), `publication`, `review-copies`; `intake/file-safety` and `withholding` (types); `substrate/organisations` (the owner's word on their ties); `kernel/authority`, `grammar`, `notice`, `ops`, `scheduler`, `store`. No third-party dependency.
