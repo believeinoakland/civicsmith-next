@@ -33,7 +33,7 @@ As of 26 December 2026, 19:30 UTC, `main` with every pull request up to 926; 927
 ## To do first
 
 1. `npm ci` in `tools/canon`, and see that the canon answers.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 19:19:12 UTC on 26 December are recorded, and folded where the canon had to change. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10`, `qxpa8yp9k` and `qp61ywgwg` (436, 491, 874, 875, 911, 920) are only not marked applied; for 874, 875 and 911 nothing had to be folded, and for 920 nothing has been. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 19:19:12 UTC on 26 December are recorded, and folded where the canon had to change. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` (436, 491, 874, 875, 911) are only not marked applied; `qp61ywgwg` (920) is folded as `9nx9n3`; for 874, 875 and 911 nothing had to be folded, and for 920 nothing has been. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
 3. **Next free item: 922.** You give the numbers out. Every pull request merged up to 926 is numbered, or holds no decision of its own; 913, 919 and 923 to 926 are items [916](rulings/916.md) to [921](rulings/921.md). Next is pull request 927, once it has merged, with its decision in its description. Item and pull request numbers run close together, and some are equal: say which you mean.
 4. Fold for the port when it asks.
 
