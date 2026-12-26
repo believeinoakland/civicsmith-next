@@ -471,18 +471,24 @@ test("what is found is recorded by the act of its own kind, and nothing is until
 });
 
 /** What a view's act of this name sends, by what is typed and chosen. */
-function sentBy(view: unknown, op: string, given: object): unknown {
+type Offered = {
+  args: (given: object) => unknown;
+  every?: (args: unknown) => readonly { readonly args: { readonly rests: { readonly document: string } } }[];
+};
+function offeredBy(view: unknown, op: string): Offered | undefined {
   if (typeof view !== "object" || view === null) return undefined;
-  const at = view as {
-    readonly is?: string;
-    readonly op?: string;
-    readonly options?: { args: (given: object) => unknown };
-  };
-  if (at.is === "act" && at.op === op) return at.options?.args(given);
+  const at = view as { readonly is?: string; readonly op?: string; readonly options?: Offered };
+  if (at.is === "act" && at.op === op) return at.options;
   return Object.values(view)
-    .map((one) => sentBy(one, op, given))
+    .map((one) => offeredBy(one, op))
     .find((one) => one !== undefined);
 }
+const sentBy = (view: unknown, op: string, given: object): unknown => offeredBy(view, op)?.args(given);
+/** What an act that is sent once for each of several things sends. */
+const everyBy = (view: unknown, op: string, given: object) => {
+  const offered = offeredBy(view, op);
+  return offered?.every?.(offered.args(given)) ?? [];
+};
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 test("a figure found is recorded as settled as its document calls it, in its words and with their passage, and never as final unasked", () => {
   const paid = match("e", "money", { as: "money", figure: null, fault: "not_a_figure" });
@@ -679,6 +685,51 @@ const held = (over: object, memory: object = {}, readings: Readonly<Record<strin
     readings: { all: yes({ items: [register(over)], next: null }), ...readings },
   });
 
+const YEAR = { covers: "period", period: { unit: "year", start: "2024-01-01", end: "2024-12-31" } };
+const NONE = { standing: "undetermined", words: null, passage: null, by: null };
+const DATED = { dated: "served", on: AT };
+const ORIGIN = { came: "served", address: null, at: AT, changed: null };
+/** A file of a register, as the record holds it, and a version of a row that it has. */
+const heldFile = (id: string, over: object = {}) => ({
+  file: id,
+  data: { part: "a", covers: YEAR },
+  confirmed: { by: "ana", at: AT },
+  dated: DATED,
+  standing: NONE,
+  order: "last",
+  why: "none_needed",
+  origin: ORIGIN,
+  document: null,
+  inside: null,
+  ...over,
+});
+const version = (id: string, over: object = {}) => ({
+  then: { name: "Donations", source: "", address: "" },
+  document: `INFO-${id}`,
+  place: { kind: "sheet-range", ref: "A2" },
+  source: { origin: { came: "given", at: AT, published: null }, sha256: "a" },
+  line: 2,
+  from: { file: id, dated: DATED, origin: ORIGIN },
+  order: "last",
+  at: AT,
+  cells: [],
+  heldFrom: null,
+  ...over,
+});
+const heldRow = (over: object = {}) => ({
+  row: "ROW-1",
+  register: "fec",
+  of: { part: "a", covers: YEAR },
+  latest: version("FILE-1"),
+  versions: 1,
+  beside: 0,
+  standing: { standing: "stands" },
+  amendment: { of: null, by: [] },
+  matches: [],
+  useLimit: null,
+  ...over,
+});
+
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 test("a register of company officers is listed, and can't be brought in", () => {
   assert.ok(held({}).acts.includes("plan_register_import"));
@@ -691,21 +742,12 @@ test("a register of company officers is listed, and can't be brought in", () => 
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 test("a register comes in once a member confirmed what its files cover, and a reason beside a better file is asked and never needed", () => {
-  const YEAR = { covers: "period", period: { unit: "year", start: "2024-01-01", end: "2024-12-31" } };
-  const NONE = { standing: "undetermined", words: null, passage: null, by: null };
   const says = {
     covers: { covers: YEAR, from: "name", words: "2024" },
     dated: { dated: "undetermined" },
     standing: NONE,
   };
-  const better = {
-    file: "FILE-1",
-    data: { part: "a", covers: YEAR },
-    dated: { dated: "served", on: AT },
-    standing: NONE,
-    origin: { came: "served", address: null, at: AT, changed: null },
-    document: null,
-  };
+  const better = heldFile("FILE-1");
   const plan = {
     plan: "PLAN-1",
     register: "fec",
@@ -797,24 +839,7 @@ test("a register comes in once a member confirmed what its files cover, and a re
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 test("a row shows the limit on its use, and that nothing was found is said of the rows held alone", () => {
-  const row = {
-    row: "ROW-1",
-    register: "fec",
-    latest: {
-      then: { name: "Donations", source: "", address: "" },
-      document: "INFO-1",
-      place: { kind: "sheet-range", ref: "A2" },
-      source: { origin: { came: "given", at: AT, published: null }, sha256: "a" },
-      line: 2,
-      at: AT,
-      cells: [],
-      heldFrom: null,
-    },
-    versions: 1,
-    standing: { standing: "stands" },
-    matches: [],
-    useLimit: { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." },
-  };
+  const row = heldRow({ useLimit: { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." } });
   const found = (items: readonly object[]) =>
     held(
       {},
@@ -824,6 +849,96 @@ test("a row shows the limit on its use, and that nothing was found is said of th
   assert.ok(found([row]).says("screen.registers.use-limit"));
   assert.ok(found([row]).acts.includes("cite_row"));
   assert.ok(found([]).says("screen.registers.none") && found([]).says("screen.registers.none-says"));
+});
+
+// canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+test("the files of a register stand by period and in order, what nobody said of one is asked there, and a row shows every version of it", () => {
+  const files = [
+    heldFile("FILE-2"),
+    heldFile("FILE-1", { order: "earlier", confirmed: null, why: "none_given" }),
+    heldFile("FILE-3", { order: "out_of_order", dated: { dated: "undetermined" } }),
+  ];
+  const shown = (memory: object = {}) =>
+    held({}, { filesOf: "fec", ...memory }, { files: yes({ items: files, next: null }) });
+  const all = shown();
+  for (const key of [
+    codeWord("registers", "last"),
+    codeWord("registers", "earlier"),
+    codeWord("registers", "none_given"),
+    "screen.registers.unconfirmed",
+    "screen.registers.files-apart",
+  ])
+    assert.ok(all.says(key), key);
+  // A reason alone doesn't confirm a period that nobody had confirmed: that is chosen too.
+  const settled = (covering: object, typed: Readonly<Record<string, string>>, id = "FILE-1") =>
+    sentBy(shown({ settling: id, covering }).view, "settle_file", {
+      typed: (name: string) => typed[name] ?? "",
+      ticked: () => [],
+    });
+  const why = { "held-FILE-1-why": "To show how it changed" };
+  assert.deepEqual(settled({}, why), { missing: "screen.registers.what-covers-needed" });
+  assert.deepEqual(settled({ "held-FILE-1": "so" }, why), {
+    file: "FILE-1",
+    said: { covers: YEAR, date: null, standing: null },
+    reason: "To show how it changed",
+  });
+  assert.deepEqual(settled({}, {}, "FILE-2"), { missing: "screen.registers.settle-needed" });
+
+  const row = heldRow({ versions: 3, beside: 1, amendment: { of: "ROW-0", by: [] } });
+  const versions = [
+    version("FILE-2"),
+    version("FILE-1", { order: "earlier" }),
+    version("FILE-3", { order: "out_of_order" }),
+  ];
+  const found = held(
+    {},
+    { sought: { registers: null, filter: {}, order: "latest" }, opened: "ROW-1" },
+    {
+      found: yes({ given: { items: [row], next: null, searched: [], cannot: [], undetermined: false }, each: [] }),
+      opened: yes({
+        given: { row, items: versions, next: null },
+        each: [yes({ row: heldRow({ row: "ROW-0" }), items: [], next: null })],
+      }),
+    },
+  );
+  for (const key of ["versions-apart", "one-entry", "is-amended"])
+    assert.ok(found.says(`screen.registers.${key}`), key);
+});
+
+// canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
+test("a row that differs between two files is cited with both, and one that can't be cited yet says so in place of the act", () => {
+  const cell = (written: string) => [{ heading: "Name", role: { holds: "name", part: null }, written, read: null }];
+  const [before, after] = [version("FILE-1", { cells: cell("Ana") }), version("FILE-2", { cells: cell("Anna") })];
+  const pair = { first: "FILE-1", second: "FILE-2" };
+  const shown = (citable: boolean, memory: object = {}) =>
+    held(
+      {},
+      { pair, did: "changed", ...memory },
+      {
+        between: yes({
+          first: heldFile("FILE-1", { order: "earlier" }),
+          second: heldFile("FILE-2"),
+          stands: "earlier",
+          items: [{ row: heldRow(), did: "changed", before, after, citable }],
+          next: null,
+          others: "not_told",
+        }),
+        questions: yes({ items: [{ question: "QUES-1", words: "Who gave?" }], next: null }),
+      },
+    );
+  assert.deepEqual(sentBy(shown(true).view, "cite_difference", {}), { ...pair, row: "ROW-1" });
+  const untold = shown(false);
+  assert.ok(!untold.acts.includes("cite_difference"));
+  assert.ok(untold.says("screen.registers.difference-untold") && untold.says("screen.registers.read-for-all"));
+  const legs = everyBy(shown(true, { differs: ["FILE-1-FILE-2-ROW-1"] }).view, "cite_leg", {
+    chosen: (name: string) => (name.endsWith("-role") ? "supports" : "QUES-1"),
+  });
+  assert.deepEqual(
+    legs.map(({ args }) => args.rests.document),
+    ["INFO-FILE-1", "INFO-FILE-2"],
+  );
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

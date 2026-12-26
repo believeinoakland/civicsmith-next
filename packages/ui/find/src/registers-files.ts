@@ -103,7 +103,7 @@ export function standingSaid({ standing, words, passage, by: member }: FileStand
 
 /** Where a file came from, and when. An address that the record tells no more is said to be that. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const cameSaid = ({ origin }: SourceFile): View =>
+export const cameSaid = ({ origin }: Pick<SourceFile, "origin">): View =>
   origin.came === "served"
     ? together(addressSaid(origin.address), called(", "), moment(asText(origin.at)))
     : together(said(codeWord("register-list", origin.came)), called(", "), moment(asText(origin.at)));
@@ -139,7 +139,8 @@ export type FileAsked = {
 /** What a member chooses a file to cover: what stands above, a period they name, or how things stood on its date. */
 export type Covering = "so" | "period" | "as_it_stands";
 
-const alike = (one: FileCovers, other: FileCovers): boolean =>
+/** Whether two files, or what is said of them, cover the same. */
+export const alike = (one: FileCovers, other: FileCovers): boolean =>
   one.covers === "period" && other.covers === "period"
     ? one.period.start === other.period.start && one.period.end === other.period.end
     : one.covers === other.covers;
@@ -169,16 +170,18 @@ export const askedOf = (id: string, cut: Cut | null, unsaid: readonly string[]):
   ];
 };
 
-/** What is known of a file, and the fields by which a member confirms or corrects what it covers and dates it. Nothing
- *  is chosen beforehand. A date is asked for in the open only where none is known. */
+/** The fields by which a member confirms or corrects what a file covers and dates it. Nothing is chosen beforehand. A
+ *  date is asked for in the open only where none is known (`undated`). */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function fileAsked({ memory, remember }: RegistersView, file: FileAsked, register: Register | null): View {
-  const { name, part, said: told, covers, before } = file;
+export function fieldsAsked(
+  { memory, remember }: RegistersView,
+  { name, covers }: Pick<FileAsked, "name" | "covers">,
+  undated: boolean,
+): View {
   const chosen = memory.covering[name] ?? null;
   const choice = (value: Covering, words: Phrase, means: Phrase) => ({ value, words: said(words), means });
-  const undated = told !== null && told.dated.dated === "undetermined" && before?.date == null;
   const dating = layout(
     "stack",
     field({
@@ -189,6 +192,38 @@ export function fileAsked({ memory, remember }: RegistersView, file: FileAsked, 
     }),
     field({ name: `${name}-date-why`, label: "screen.registers.date-why", takes: "line", ownWords: true }),
   );
+  return together(
+    field({
+      name: `${name}-covers`,
+      label: "screen.registers.what-covers",
+      takes: {
+        one: [
+          ...(covers === null ? [] : [choice("so", "screen.registers.covers-so", "screen.registers.covers-so-means")]),
+          choice("period", "screen.registers.covers-period", "screen.registers.covers-period-means"),
+          choice("as_it_stands", codeWord("register-list.covers", "as_it_stands"), "screen.registers.covers-as-means"),
+        ],
+      },
+      choices: "plain",
+      atOnce: {
+        stands: chosen ?? "",
+        choose: (value) => remember({ covering: { ...memory.covering, [name]: value as Covering } }),
+      },
+    }),
+    chosen !== "period"
+      ? null
+      : together(
+          field({ name: `${name}-first`, label: "screen.registers.first-day", takes: "day" }),
+          field({ name: `${name}-last`, label: "screen.registers.its-last-day", takes: "day" }),
+        ),
+    undated ? dating : fold(`${name}-dating`, "screen.registers.date-otherwise", dating),
+  );
+}
+
+/** What is known of a file of which nothing has come in yet, and the fields by which a member confirms or corrects
+ *  it. */
+export function fileAsked(view: RegistersView, file: FileAsked, register: Register | null): View {
+  const { name, part, said: told, before } = file;
+  const undated = told !== null && told.dated.dated === "undetermined" && before?.date == null;
   return row({
     key: name,
     mark: withIcon("document"),
@@ -223,35 +258,7 @@ export function fileAsked({ memory, remember }: RegistersView, file: FileAsked, 
       told !== null && told.covers !== null && !undated
         ? null
         : layout("small", said("screen.registers.said-elsewhere")),
-      field({
-        name: `${name}-covers`,
-        label: "screen.registers.what-covers",
-        takes: {
-          one: [
-            ...(covers === null
-              ? []
-              : [choice("so", "screen.registers.covers-so", "screen.registers.covers-so-means")]),
-            choice("period", "screen.registers.covers-period", "screen.registers.covers-period-means"),
-            choice(
-              "as_it_stands",
-              codeWord("register-list.covers", "as_it_stands"),
-              "screen.registers.covers-as-means",
-            ),
-          ],
-        },
-        choices: "plain",
-        atOnce: {
-          stands: chosen ?? "",
-          choose: (value) => remember({ covering: { ...memory.covering, [name]: value as Covering } }),
-        },
-      }),
-      chosen !== "period"
-        ? null
-        : together(
-            field({ name: `${name}-first`, label: "screen.registers.first-day", takes: "day" }),
-            field({ name: `${name}-last`, label: "screen.registers.its-last-day", takes: "day" }),
-          ),
-      undated ? dating : fold(`${name}-dating`, "screen.registers.date-otherwise", dating),
+      fieldsAsked(view, file, undated),
     ),
   });
 }

@@ -5,14 +5,12 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
-  day,
   field,
   figure,
   fold,
   form,
   identifier,
   layout,
-  list,
   moment,
   paragraph,
   press,
@@ -23,10 +21,8 @@ import {
   strong,
   thing,
   together,
-  undetermined,
   type View,
   withIcon,
-  written,
 } from "@civicsmith/ui-shell";
 import { choosing } from "./choosing.ts";
 import { OPS } from "./ops.ts";
@@ -46,7 +42,8 @@ import {
   waysFrom,
   withWords,
 } from "./parts.ts";
-import { addressSaid } from "./registers-files.ts";
+import { cellsListed, namesIn, rowNamed } from "./registers-cells.ts";
+import { addressSaid, coversSaid, datedSaid } from "./registers-files.ts";
 import { limitOf } from "./registers-listed.ts";
 import {
   askedSaid,
@@ -61,74 +58,17 @@ import {
   type Row,
   registerIn,
 } from "./registers-seen.ts";
+import { amendmentSaid, versionsAt, versionsOf } from "./registers-versions.ts";
 
 const EVERY = "every";
 const ORDERS = ["latest", "largest", "as_filed"] as const;
-const PARTS = ["title", "given", "middle", "family", "suffix"];
-
-type Cell = Row["latest"]["cells"][number];
-type Kept = Extract<NonNullable<Cell["read"]>, { readonly address: unknown }>["address"];
-/** The names a row holds: whole ones, and those written in parts, each put together. */
-function namesIn(cells: readonly Cell[]): readonly string[] {
-  const whole = cells.flatMap(({ role, written: text }) =>
-    text !== null && (role.holds === "organization" || (role.holds === "name" && role.part === null)) ? [text] : [],
-  );
-  const parted = new Map<string, readonly { readonly is: string; readonly text: string }[]>();
-  for (const { role, written: text } of cells)
-    if (text !== null && role.holds === "name" && role.part !== null)
-      parted.set(role.part.of, [...(parted.get(role.part.of) ?? []), { is: role.part.is, text }]);
-  return [
-    ...whole,
-    ...[...parted.values()].map((parts) =>
-      [...parts]
-        .sort((one, other) => PARTS.indexOf(one.is) - PARTS.indexOf(other.is))
-        .map(({ text }) => text)
-        .join(" "),
-    ),
-  ].filter((name) => name.trim() !== "");
-}
-/** What a cell reads as, beside what its source wrote. */
-const readAs = ({ read, written: text }: Cell): View =>
-  read === null
-    ? text === null
-      ? said("screen.registers.left-empty")
-      : written(text)
-    : "undetermined" in read
-      ? together(
-          text === null ? null : together(written(text), space),
-          undetermined(said("screen.registers.cell-untold")),
-        )
-      : "amount" in read
-        ? called(`${read.amount} ${read.currency}`)
-        : "day" in read
-          ? day(read.day)
-          : together(written(text ?? ""), read.since === null ? null : placeSince(read.address, read.since));
-
-/** What was kept of an address, where a later reading told more of it than the source's file held here says: the town, the
- *  postal code, and the neighborhood and the district by whose map, with when that was told. */
-// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-const placeSince = ({ town, postalCode, neighborhood, district }: Kept, since: string): View =>
-  together(
-    space,
-    joined([
-      ...[town, postalCode].map((one) => (one === null ? null : called(one))),
-      ...[neighborhood, district].map((one) =>
-        "name" in one ? together(called(one.name), called(" ("), called(one.map.publisher), called(")")) : null,
-      ),
-    ]),
-    space,
-    said("screen.registers.place-told-on"),
-    space,
-    moment(asText(since)),
-  );
 
 /** One row as the register has it, and what can be done with it. It is what a register says, and no fact of the team's. */
 function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
   const { memory, readings, remember } = view;
-  const { latest, standing, matches, useLimit } = one;
+  const { of, latest, standing, matches, useLimit } = one;
   const id = asText(one.row);
   const names = namesIn(latest.cells);
-  const shown = latest.cells.filter(({ read }) => read !== null && ("amount" in read || "day" in read));
   const piece = memory.cited[id];
   const numbers = latest.cells.filter(
     ({ heading, role, written: text }) =>
@@ -142,12 +82,11 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
   return row({
     key: id,
     mark: withIcon("capture"),
-    words: joined(
-      [strong(names.length === 0 ? said("screen.registers.a-row") : called(names.join(", "))), ...shown.map(readAs)],
-      " · ",
-    ),
+    words: rowNamed(latest.cells),
     beneath: line(
       called(latest.then.name),
+      coversSaid(of.covers),
+      datedSaid(latest.from.dated),
       together(said("screen.registers.line"), space, figure(latest.line)),
       together(said("screen.registers.brought-in"), space, moment(asText(latest.at))),
       standing.standing === "stands"
@@ -160,6 +99,7 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
             moment(asText(standing.since)),
           ),
       one.versions > 1 ? said({ key: "screen.registers.versions", values: { count: one.versions } }) : null,
+      one.beside > 0 ? said({ key: "screen.registers.versions-beside", values: { count: one.beside } }) : null,
     ),
     end: fold(
       `from-${id}`,
@@ -174,6 +114,7 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
     says: layout(
       "stack",
       latest.heldFrom === null ? null : paragraph(strong(said("screen.registers.row-held"))),
+      amendmentSaid(one),
       matches.length === 0
         ? null
         : paragraph(
@@ -188,11 +129,7 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
             ),
           ),
       limitOf(useLimit),
-      fold(
-        `row-${id}`,
-        "screen.registers.whole-row",
-        list(latest.cells.map((cell) => together(strong(called(cell.heading)), called(": "), readAs(cell)))),
-      ),
+      fold(`row-${id}`, "screen.registers.whole-row", cellsListed(latest.cells)),
       layout(
         "acts",
         piece !== undefined || latest.heldFrom !== null
@@ -209,6 +146,7 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
                   },
                 }),
             }),
+        versionsAt(view, one),
         ...numbers.map(({ heading }) =>
           press({
             key: `${id}-${heading}`,
@@ -224,6 +162,7 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
           }),
         ),
       ),
+      versionsOf(view, one),
       matching?.row !== id
         ? null
         : layout(
@@ -445,6 +384,7 @@ export function searching(view: RegistersView): View {
                 const filter = filterOf(name, given, among);
                 remember({
                   on: [],
+                  opened: null,
                   matching: null,
                   sought: {
                     registers: one === undefined ? null : [asText(one.register)],

@@ -72,7 +72,17 @@ type Owned = Pick<
     | "stopReading"
   > &
   Pick<typeof registerList, "correctRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"> &
-  Pick<typeof registering, "citeRow" | "matchRow" | "searchRegisters"> &
+  Pick<
+    typeof registering,
+    | "citeDifference"
+    | "citeRow"
+    | "filesOfRegister"
+    | "matchRow"
+    | "readRow"
+    | "rowsBetween"
+    | "searchRegisters"
+    | "settleFile"
+  > &
   Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
   Pick<typeof money, "recordFact"> &
@@ -92,6 +102,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   browse: opRef("browse"),
   cellsIn: opRef("cells_in"),
   changeStanding: opRef("change_standing"),
+  citeDifference: opRef("cite_difference"),
   citeLeg: opRef("cite_leg"),
   citeRow: opRef("cite_row"),
   clearSecondLook: opRef("clear_second_look"),
@@ -104,6 +115,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareTable: opRef("declare_table"),
   disconnectAlerts: opRef("disconnect_register_alerts"),
   explore: opRef("explore"),
+  filesOfRegister: opRef("files_of_register"),
   findInThis: opRef("find_in_this"),
   flagSecondLook: opRef("flag_second_look"),
   follows: opRef("follows"),
@@ -130,6 +142,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readFrontier: opRef("read_frontier"),
   readImportAgain: opRef("read_register_import_again"),
   readPlan: opRef("read_register_plan"),
+  readRow: opRef("read_row"),
   readSelection: opRef("read_selection"),
   readTheme: opRef("read_theme"),
   recordDatedFacts: opRef("record_dated_facts"),
@@ -137,8 +150,10 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   recordPersonFact: opRef("record_person_fact"),
   registers: opRef("registers"),
   releaseSelection: opRef("release_selection"),
+  rowsBetween: opRef("rows_between"),
   search: opRef("search"),
   searchRegisters: opRef("search_registers"),
+  settleFile: opRef("settle_file"),
   setWatched: opRef("set_register_import_watched"),
   standingNews: opRef("standing_news"),
   standingQuestions: opRef("standing_questions"),
