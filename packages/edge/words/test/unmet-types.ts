@@ -1593,6 +1593,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NormChanged",
       "OverrideHeld",
       "RegistrationMalformed",
+      "TextIn",
     ],
   },
   "substrate/obligations": {

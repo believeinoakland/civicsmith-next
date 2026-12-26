@@ -127,6 +127,7 @@ import type {
   OutwardAct,
   RiskTier,
   ShownGenuine,
+  StandardAccess,
 } from "@civicsmith/slice-case-facts";
 import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
@@ -193,6 +194,7 @@ import {
   registerDeterminations as registerDeterminationsImpl,
   registerOutwardActs as registerOutwardActsImpl,
 } from "./src/state.ts";
+import { heldToPassages as heldToPassagesImpl } from "./src/unfree.ts";
 
 // ---- starting ----
 
@@ -278,9 +280,10 @@ export type CaseChecksStart = {
 
 /** Takes what this package is given; gives `slice/review-copies` its composer (`registerDraftComposer`), by which a
  *  review copy shows the evidence of a draft and what is missing from it, and `slice/docket-signing` what a case signed
- *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`); provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup, after
- *  `startCaseEvidence` of `slice/case-evidence`. It has no consumer.
+ *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`), and `substrate/norms`
+ *  what tells of documents' texts (`registerTextsRead`); provides every op below; and returns the handle, or refuses.
+ *  Called once by the composition root, at startup, after `startCaseEvidence` of `slice/case-evidence`. It has no
+ *  consumer.
  *
  *  The composer composes by `composeCase` and judges by `judgeCase`, all of it. It gives each thing wanted as the check
  *  it would fail (`WANTED_AS`, `UNREAD_AS`), and each fault and want with who may be told it (`told`). A member who has
@@ -602,7 +605,9 @@ export type MovedCause =
   | "conflict_moved"
   /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
-  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body. */
+  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
+   *  doesn't name was declared whose text a document it brings holds, or may; or what came in or was read since tells
+   *  that one of them does, or no more; or it isn't said any more that one does, the standard's own document being gone. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"
@@ -725,7 +730,7 @@ export const CHECKED: EachOnce<{
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
   readonly edition_misstated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly tie_undisclosed: CheckedLine<[], ["check_fails"], ["pinned"]>;
-  readonly standard_misstated: CheckedLine<[], ["standard_changed"], ["norms"]>;
+  readonly standard_misstated: CheckedLine<[], ["standard_changed"], ["norms", "pinned"]>;
   readonly stake_misstated: CheckedLine<[], ["stake_changed"], ["now"]>;
   readonly extract_misstated: CheckedLine<[], ["register_changed"], ["rows"]>;
   readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;
@@ -909,6 +914,16 @@ export type CaseNotice =
       readonly document: Id<string>;
       readonly why: "copy_unmade" | "copy_waiting" | "not_whole";
     }
+  /** Of this document only the passages relied on go along, since it holds a text not known to be free to publish, whether
+   *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. One that only
+   *  may, or an archive for a file in it, is cited as itself, and how it may be had is undetermined. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  | {
+      readonly notice: "passages_only";
+      readonly document: Id<string>;
+      readonly citedAs: string;
+      readonly access: Exclude<StandardAccess, "free">;
+    }
   /** A conflict in the record that an owner acknowledged and the case states: what it says of it, `record_not_shown`
    *  being highlighted there; whether the other side is one the owner may not see; whether more stands, or may, in a side they
    *  may see than was read; and who acknowledged it. Beside a
@@ -1076,7 +1091,7 @@ export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
  *  It reads every feed's position first, then what the case reaches (`reachOf` of `slice/case-evidence`), its material
  *  (`materialOf`) and its credits (`creditOf`), and the rest from its owners, and states each part from what it was
  *  answered. It writes nothing, draws no id and asks no outside service; but that the first time a project is asked of,
- *  the secrets are drawn by which what is shown is known again (`AsShown`), which say nothing of a case or a check.
+ *  its secret is drawn, by which what is shown is known again (`AsShown`), and which says nothing of a case or a check.
  *
  *  It is judged in that member's sight: of a finding they may not see in full it states nothing and wants
  *  `in_your_sight`. It waits for the project's stances, the chains, the copies, other teams' work, conflicts, a
@@ -1231,6 +1246,16 @@ export const seenOfCase: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const caseStates: (checking: Checking, pins: CasePins, documents: readonly Id<string>[]) => boolean | null =
   caseStatesImpl;
+
+/** Takes the handle, the call's context and a document, and returns whether it may not be published whole: `true` where
+ *  it holds the text of a standard not known to be free to publish, or may, in whatever copy; where a file in it does,
+ *  if it is an archive, however deep; and where any of that can't be told, as of one the call may not see. Whoever asks,
+ *  it goes by all that stands behind it, and gives no reason. For whoever else publishes a document: a case is held to
+ *  the same by `composeCase`. */
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const heldToPassages: (checking: Checking, ctx: CallContext, document: Id<string>) => Promise<boolean> =
+  heldToPassagesImpl;
 
 // ---- once it is published ----
 
