@@ -1,6 +1,7 @@
 // Each change of an occurrence's state, recorded append-only in obligations' own scope by the consumer
-// `obligation-transitions` alone, and the reads of what was recorded: by date (`transitionsOf`, `stateKnownOn`), the feed
-// of overdue occurrences that reaches members once as "Noticed" (`overdueNoticed`), and the live deadlines time reads.
+// `obligation-transitions` alone, and the reads of what was recorded: by date (`transitionsOf`,
+// `transitionsFor`, `stateKnownOn`), the feed of overdue occurrences that reaches members once as "Noticed"
+// (`overdueNoticed`), and the live deadlines time reads.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";

@@ -16,15 +16,6 @@ The flaw notice `n41ymbjzx` (`slice/content`), and its like in every read of a d
 
 - `slice/contradiction` tells a side whose words are kept as `held`, and with `readInPart`, since its contract says that of a side where more stands than is given: so no caller that was refused the words takes the side's silence for agreement.
 
-## Owed by others
-
-Each is in a flaw notice of its own; none waits for this unit but for `keptFrom`.
-
-- `intake/interpretation`: `cellsIn`, `contentOf`, `statedReadings` (with `openReadingProposals`), `compareCaptures`.
-- `slice/citing`: `narrowerParts`.
-- `substrate/entities`: `resolutionsFor`, with `concerns`.
-- `substrate/datasets`: `readTable` (with `readDraw`, `spotCheck`).
-
 ## Must act
 
 - `substrate/norms` `keptTexts` -> none: it is new, and `app/plane` takes it up here.

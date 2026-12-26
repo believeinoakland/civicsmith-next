@@ -28,6 +28,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {

@@ -649,10 +649,16 @@ export type StepLookId = Branded<string, "StepLookId">;
  *
  *  Once the log has the look the step keeps no copy of it: it is answered as the log answers it to the call, and is left
  *  out where the log withholds it. Its words, or an address, read `null` there once they are gone for good, and, with
- *  `withheld`, only while the document they were taken from is out of use: such a one is never said to be expunged. */
+ *  `withheld`, only while the document they were taken from is out of use: such a one is never said to be expunged.
+ *
+ *  A reference whose document has a text kept inside the team reads `null`, with `membersOnly`, to every caller but a
+ *  member, signed in or away, and the scheduler's own call, and its `later` is `null` to them whether or not there is
+ *  one, here and in all that counts later finds (`StepListed.foundLater`, `OutcomeShown`, the history). Until the log
+ *  has the look nothing tells whether a document has such a text, so each reference reads so to them till then. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:e67qcz — Absence is recorded
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type StepLook = {
   readonly found: "look";
   readonly look: StepLookId;

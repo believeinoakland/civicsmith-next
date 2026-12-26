@@ -172,6 +172,7 @@ import {
   evidenceExpungedUnderHold as evidenceExpungedUnderHoldImpl,
   evidenceMovedAfter as evidenceMovedAfterImpl,
   evidenceStill as evidenceStillImpl,
+  materialBehind as materialBehindImpl,
   materialOf as materialOfImpl,
   momentOf as momentOfImpl,
   reachOf as reachOfImpl,
@@ -397,6 +398,12 @@ export type CaseReach = {
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
 export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsked) => Promise<CaseReach> = reachOfImpl;
+
+/** Takes the handle and a document or an observation, and answers what stands behind it, as `reachOf` does of one that a
+ *  case reaches (`MaterialReached.behind`), one expunged since included. Internal: it applies no sight, and what it
+ *  tells is shown to nobody. For `heldToPassages` of `slice/case-checks`, which is asked of a document in no case. */
+export const materialBehind: (evidencing: Evidencing, material: Id<string>) => readonly Id<string>[] =
+  materialBehindImpl;
 
 /** What stands behind a connection the record derives, by what it is: that two documents name one thing (`named_alike`),
  *  with the thing and the version of the rule that pairs them; or that an event met a duty or used a power, with both,

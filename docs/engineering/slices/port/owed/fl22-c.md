@@ -18,11 +18,6 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 
 - `substrate/contracts`: `nmk948zbq` took in a second report on 26 December, after this unit began, and stays open for it: once a document is expunged, the passages read from it, of a `subcontract` and in a contract's bundle, are to be removed or taken out. It needs a consumer such as `when-expunged` of `substrate/time`, so it is a unit of its own.
 
-## Owed by others
-
-- `slice/litigation-holds`, for whoever joins `claude/w14-litigation-holds` with `main`: in `test/workers/world.ts`, at the head of `started`, the stand-in goes: its comment, `capturingOf(w)` and `value(registerFocusReader(...))`. Left in, the second reader is refused (`focus_reader_registered`) and every case fails. Two imports go with it: `CAPTURE_PACKAGE, INFORMATION` of `@civicsmith/intake-capture`, and `registerFocusReader` of `@civicsmith/kernel-record`; and `capturingOf` of `@civicsmith/world/intake-capture`, which nothing else there uses. If a case then finds capture not started, the bare `capturingOf(w)` and its import stay. In `w14-litigation-holds.md` the first row of "Owed by others" goes.
-- `slice/watches`: the comment of `expungeSecondLookNotes` says that any hold covers an item of no project, where a document is told apart by its id (`5qbxm3`): a flaw notice stands on it (`n5fpf425m`). Words alone.
-
 ## Decided
 
 - `intake/capture`: what a document has of the one it came from is fixed as it is filed. That one limited for the first time later, or the same bytes coming once more from a limited one, adds nothing: a sighting of bytes held is an observation and no new capture (`047g5p`), and what the archive holds is still kept with the archive. A focus that grew without a version of the document would put work of an earlier week into a project's seal (`t3ek38`).
