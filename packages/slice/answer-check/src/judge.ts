@@ -178,8 +178,11 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
 
   const open = low.replace(lists.causeOpen, (found) => NAMED.repeat(found.length));
   const causes = [...allOf(lists.cause, open), ...(asks || (wonders && free) ? [] : allOf(lists.causeNamed, open))];
+  let isDenialBorne = false;
   if (causes.length > 0 && !putBack(causes)) {
-    const sourced = as === "proposed" ? putAsSupposed(lists, open) : !free && stands(sources, { cause: causes });
+    isDenialBorne = as === "proposed" && deniesAsSourced(sentence.whole, open, lists, sources);
+    const sourced =
+      as === "proposed" ? isDenialBorne || putAsSupposed(lists, open) : !free && stands(sources, { cause: causes });
     if (!sourced) return "cause_not_sourced";
   }
 
@@ -226,8 +229,8 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
         ? null
         : "rests_on_nothing";
     }
-    // What is quoted is judged with the words it is quoted by (`quotingFails`).
-    if (quoting && as === "proposed") return null;
+    // What is quoted is judged with the words it is quoted by (`quotingFails`), and a denied cause was judged whole.
+    if (isDenialBorne || (quoting && as === "proposed")) return null;
     return tiesOnly(rest, lists, asking, back) ? null : "rests_on_nothing";
   }
   if (quoting || wordsOf(rest).length === 0) return null;
@@ -410,6 +413,18 @@ function putAsSupposed(lists: WordLists, text: string): boolean {
   );
 }
 
+/** Whether all that is proposed of a cause is that something was not it, and a source denies the same. That something was
+ *  the cause is not proposed so, whoever says it, but in a quote. */
+function deniesAsSourced(whole: string, low: string, lists: WordLists, sources: readonly Sources[]): boolean {
+  const denied = allOf(lists.causeDenied, low);
+  const rest = low.replace(lists.causeDenied, (found) => NAMED.repeat(found.length));
+  if (denied.length === 0 || has(lists.cause, rest) || has(lists.causeNamed, rest)) return false;
+  // "Not caused by the vendor but by rain" says what the cause was.
+  if (lists.apart(whole).length > 0) return false;
+  const cause = denied.flatMap((words) => [...allOf(lists.cause, words), ...allOf(lists.causeNamed, words)]);
+  return borne(whole, sources, lists, { beside: NO_WORDS, cause, rule: false, names: false, asAsked: false });
+}
+
 /** Whether the member said this themself, in one sentence of theirs or in one for each part of it. */
 function saidByAsker(sentence: string, { readings }: Asking): boolean {
   const lists = listsFor(wordsOf(sentence).map(({ word }) => word));
@@ -494,15 +509,39 @@ export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests
     const quoting = sentence.text.includes(QUOTED);
     if (!quoting && wordsOf(sentence.text).length === 0) continue;
     const loose = stray.find((quote) => quote.from < to && quote.to > from);
+    const isCut = breaksOff(sentence, asking, of.text.slice(to));
     // What the member told stands as they told it, words that they quoted with it.
-    if (as === "text" && spelledIn(sentence.whole).length === 0 && saidByAsker(sentence.whole, asking)) continue;
+    if (as === "text" && !isCut && spelledIn(sentence.whole).length === 0 && saidByAsker(sentence.whole, asking))
+      continue;
     const why =
-      loose === undefined
+      (loose === undefined
         ? (judgeOne(sentence, asking, quoting) ?? (quoting ? quotingFails(sentence, asking) : null))
-        : strayFails(loose.words, sentence, asking);
+        : strayFails(loose.words, sentence, asking)) ?? (isCut ? "rests_on_nothing" : null);
     if (why !== null) failed.push({ words: asWritten(of, from, to).trim(), why });
   }
   return { words: shown, rests: found.rests, failed };
+}
+
+/** Whether a sentence, or the quote that it ends with, breaks off at a word that leads to another, so that what stood
+ *  there may have been left out. One that a source has whole ends as the source does. */
+function breaksOff({ text, whole }: Sentence, { sources, readings }: Asking, below: string): boolean {
+  const marked = new RegExp(`${QUOTED}+(?=\\W*$)`, "u").exec(text);
+  const isUnmarked = marked !== null && !/^["']/u.test(whole.slice(marked.index));
+  const quote = marked === null || isUnmarked ? whole : whole.slice(marked.index, marked.index + marked[0].length);
+  const { from = 0, to = 0 } = sentencesOf(formed(quote)).at(-1) ?? {};
+  const tail = formed(quote).text.slice(from, to);
+  // Points within the marks show that the quote goes on.
+  if (marked !== null && /\.{3}\]?["'\s]*$/u.test(tail)) return false;
+  const lists = listsFor(wordsOf(tail).map(({ word }) => word));
+  const low = plainly(whole);
+  const isAsked = lists !== null && marked === null && (has(lists.asks, low) || has(lists.speaksToAsker, low));
+  if (lists === null || !lists.breaksOff(tail, { isAsked, isFollowed: below.trim() !== "" })) return false;
+  const same = (one: string): string =>
+    wordsOf(plainly(one))
+      .map(({ word }) => word)
+      .join(" ");
+  const said = same(tail);
+  return ![...sources, readings.said].some((one) => one.all.some((source) => same(source.text) === said));
 }
 
 /** Why words in quotation marks that a sentence doesn't rest on are withheld: `null` where they are the member's own,

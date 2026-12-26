@@ -4,8 +4,9 @@
 
 import { type Numbered, numbersIn } from "../figures.ts";
 import { blank, wordsOf } from "../form.ts";
+import { apartAlike, causesApart } from "./english-causes.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
-import type { Less } from "./lists.ts";
+import type { Less, WordLists } from "./lists.ts";
 
 const words = (text: string): string[] => text.split(/\s+/u).filter((word) => word !== "");
 const set = (text: string): ReadonlySet<string> => new Set(words(text));
@@ -54,7 +55,7 @@ const CLAUSES = new RegExp(CLAUSE.source, "giu");
 const GOES_ON = set(`
   met heard took read opened rejected adjourned left approved adopted signed sent mailed paid published posted voted hired
   bought built received discussed asked moved filed returned spent closed kept leased sold became named elected appointed
-  began held gave wrote recorded repaired fired reviewed praised criticized`);
+  began held gave wrote recorded repaired fired reviewed praised criticized resigned retired died arrived spoke`);
 /** What may take back what was said before it. */
 const UNDOES =
   /(?<![\p{L}\p{N}])(?:it|its|this|that|these|those|them|then|later|since|again|void\p{L}*|waive\p{L}*|revers\p{L}*|overturn\p{L}*|annul\p{L}*|undo\p{L}*|undid|struck|reopen\p{L}*|restor\p{L}*|refund\p{L}*|reconsider\p{L}*|vacat\p{L}*|nullif\p{L}*|terminat\p{L}*|end\p{L}*|expir\p{L}*|lost|lapsed|correct\p{L}*|chang\p{L}*|amend\p{L}*)(?![\p{L}\p{N}])/iu;
@@ -86,7 +87,7 @@ function unframed(text: string): string {
   const without = (like: RegExp): void => {
     left = left.replace(like, (found) => " ".repeat(found.length));
   };
-  without(new RegExp(`^\\W*(?:the )?(?:${HEADINGS} ?)+\\d*:(?= )`, "iu"));
+  without(HEADING);
   without(
     new RegExp(
       `,(?: and)? not (?:(?:by|on|in|at|from|to|with|for) |(?:the|an?) |(?=\\p{Lu}))[^,;:()]*(?=[.,]|$)`,
@@ -99,12 +100,15 @@ function unframed(text: string): string {
     const at = left.indexOf(joint, cleft[0].length);
     left = blank(blank(left, 0, cleft[0].length, " "), at, at + joint.length, " ");
   }
-  // "The audit found that ...": what a paper or an audit shows is told by it. No other word may stand before it: of "no
-  // audit", "a fake audit" and "the retracted study" that is not so.
-  const shown = SHOWN.exec(left);
-  if (shown !== null && ENGLISH_GRAMMAR.shows.has(shown[1] ?? "")) left = blank(left, 0, shown[0].length, " ");
-  return left;
+  return withoutShown(left);
 }
+/** "The audit found that ...": what a paper or an audit shows is told by it. No other word may stand before it: of "no
+ *  audit", "a fake audit" and "the retracted study" that is not so. */
+function withoutShown(text: string): string {
+  const shown = SHOWN.exec(text);
+  return shown !== null && ENGLISH_GRAMMAR.shows.has(shown[1] ?? "") ? blank(text, 0, shown[0].length, " ") : text;
+}
+const HEADING = new RegExp(`^\\W*(?:the )?(?:${HEADINGS} ?)+\\d*:(?= )`, "iu");
 
 /** What stands between two commas, or in brackets, and only says who somebody is: "Smith (Jones's lawyer)", "Smith, the
  *  clerk,", "the mayor, Jane Brown,". Any other may turn the rest or make another of it: "the lease (forged)", "the mayor
@@ -285,6 +289,38 @@ const isOver = (text: string): boolean => {
   return verbs.length > 0 && verbs.every(({ word }) => isPast(word) || /^(?:was|were|had|did)$/u.test(word));
 };
 
+/** "After the mayor left, the clerk signed the lease": that the mayor left. It is told only where all it tells is of what
+ *  was, and what follows is one statement of what was done then, by a verb that leaves it done; so that neither "after
+ *  the lease was signed, the court voided it" nor "after the mayor left, supposedly, ..." gives it. "Before" tells of
+ *  what may never have come. */
+function opening(text: string): string[] {
+  const start = /^\W*after (?=\p{L})/iu.exec(text)?.[0].length;
+  if (start === undefined) return [];
+  const numbers = numbersIn(text);
+  // The comma of "June 3, 2019" parts nothing.
+  const cuts = [...text.matchAll(/[,;:()]/gu)].filter(
+    ({ index }) => !numbers.some((n) => n.from < index && n.to > index),
+  );
+  const [cut, ...others] = cuts;
+  // What a further comma sets apart may turn it: "..., Smith joked".
+  if (cut?.[0] !== "," || others.length > 0) return [];
+  const [told, rest] = [text.slice(start, cut.index), text.slice(cut.index + 1)];
+  const isBegun = begins.has(wordsOf(rest)[0]?.word ?? "") || /^\s*\p{Lu}/u.test(rest);
+  const isLeft = wordsOf(rest)
+    .slice(1)
+    .filter(({ word }) => isFinite(word))
+    .every(({ word }) => GOES_ON.has(word) || /^(?:was|were|had)$/u.test(word));
+  const isDone = wordsOf(rest)
+    .slice(1)
+    .some(({ word }) => GOES_ON.has(word));
+  if (!isBegun || !isLeft || !isDone || UNDOES.test(rest) || CLAUSE.test(rest)) return [];
+  const { joints, clauses } = ENGLISH_GRAMMAR;
+  const isJoined = wordsOf(told).some(({ word }) => word !== "and" && (joints.has(word) || clauses.has(word)));
+  return isJoined || BOUND.test(told) || !isOver(told)
+    ? []
+    : [blank(blank(text, 0, start, " "), cut.index, text.length, " ")];
+}
+
 /** Takes out one date, or both of "from ... to ...", with the word that leads to it. "On Mondays" is of no one day: of
  *  "Mondays and Tuesdays" each is told of by itself, and neither is left out alone otherwise. */
 function when(text: string, numbers: readonly Numbered[], n: number, drop: (from: number, to: number) => void): void {
@@ -336,7 +372,8 @@ function doneBy(text: string, said: Said): string {
 export const less: Less = (text, said) => {
   if (text.length > LONGEST || /\?\W*$/u.test(text)) return [];
   const whole = said.isTurned ? text : withoutAside(unframed(text), said);
-  const parts = new Set(said.isTurned ? [] : [whole, ...statements(whole)]);
+  const stated = said.isTurned ? [] : [whole, ...statements(whole)];
+  const parts = new Set([...stated, ...stated.flatMap(opening).flatMap((told) => [told, ...statements(told)])]);
   // Of several things that one did, what turns one of them turns that alone.
   for (const part of said.isTurned ? [whole] : [...parts])
     for (const act of [...acts(part), ...(said.isTurned ? [] : related(part))]) parts.add(act);
@@ -354,8 +391,26 @@ export const less: Less = (text, said) => {
   return [...found].filter((one) => lead(one) !== "" || one.trim() !== "");
 };
 
+/** Words after which what is said of a cause may be bounded by another clause: all but those that add a statement. */
+const BOUNDS = new Set(
+  [...ENGLISH_GRAMMAR.clauses, ...ENGLISH_GRAMMAR.joints].filter((word) => !ENGLISH_GRAMMAR.adds.has(word)),
+);
+
+export const apart: WordLists["apart"] = (text) => {
+  if (text.length > LONGEST || /\?\W*$/u.test(text)) return [];
+  const whole = withoutShown(text.replace(HEADING, (found) => " ".repeat(found.length)));
+  // "Due" and "because" are how a cause is told, and turn nothing here.
+  const isBound = wordsOf(
+    whole.replace(/ (?:due(?= (?:not )?to )|because(?= (?:not )?of ))/gu, (found) => " ".repeat(found.length)),
+  ).some(({ word }) => BOUNDS.has(word) || ENGLISH_GRAMMAR.turns.has(word));
+  return [whole, ...(isBound ? [] : statements(whole))].flatMap((part) => {
+    const from = part.search(/\S/u);
+    return causesApart(part).map((one) => ({ text: one, from, to: part.trimEnd().length }));
+  });
+};
+
 /** Who says a thing, or what they are, put the other way round: "according to Smith, ..." for "Smith said that ...", and
- *  "the clerk is Jane Brown" for "Jane Brown is the clerk". */
+ *  "the clerk is Jane Brown" for "Jane Brown is the clerk"; and of two causes set apart the one or the other first. */
 export function alike(text: string): readonly string[] {
   const who = `(${NAME}|[Tt]he [\\p{L}'-]+)`;
   const [, by = "", told = ""] = new RegExp(`^\\W*[Aa]ccording to ${who}, (.+)$`, "u").exec(text) ?? [];
@@ -364,5 +419,5 @@ export function alike(text: string): readonly string[] {
   if (last !== "") return [`${last} said that ${said}`];
   const [, what = "", be = "", name = ""] =
     new RegExp(`^\\W*([Tt]he [\\p{L}' -]+?) (is|was) (${NAME})[.\\s]*$`, "u").exec(text) ?? [];
-  return name === "" ? [] : [`${name} ${be} ${what}`];
+  return name === "" ? apartAlike(text) : [`${name} ${be} ${what}`];
 }

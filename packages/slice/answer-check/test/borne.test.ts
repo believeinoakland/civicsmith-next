@@ -376,7 +376,12 @@ test("words that rest on nothing named state nothing by speaking to the member o
   // Who did a thing is asked only where it was done.
   for (const text of ["Which clerk took the money?", "Who else took money?", "Who has paid the mayor?"])
     assert.equal(of(text), "rests_on_nothing", text);
-  for (const text of ["Who approved the lease with Acme?", "Who paid the vendor?", "Which office approved it?"])
+  for (const text of [
+    "Who approved the lease with Acme?",
+    "Who paid the vendor?",
+    "Which office approved it?",
+    "Which office did you speak to?",
+  ])
     assert.equal(of(text), null, text);
   assert.equal(of("Here is what the documents say of the lease."), null);
   assert.equal(of("Do you want to see the lease?"), null);
@@ -480,6 +485,11 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["Jane Brown is the city clerk.", "The city clerk is Jane Brown."],
     ["The library is open on Mondays and Tuesdays.", "The library is open on Mondays."],
     ["The delay was caused by heavy rain, not by the vendor.", "The delay was caused by heavy rain."],
+    ["The delay was caused by heavy rain, not by the vendor.", "The delay was not caused by the vendor."],
+    ["Heavy rain, not the vendor, caused the delay.", "The vendor did not cause the delay."],
+    ["After the mayor left, the clerk signed the lease.", "The mayor left."],
+    ["The clerk read the lease he asked for.", "The clerk read the lease he asked for."],
+    ["The clerk signed the lease with the", "The clerk signed the lease with the"],
     ["Smith said that the city sold the park.", "According to Smith, the city sold the park."],
     ["The audit found that the city sold the park.", "The city sold the park."],
     ["Smith replaced Jones.", "Smith replaced Jones."],
@@ -639,6 +649,19 @@ test("words are taken out of a sentence only where what is left out turns nothin
       "The city signs the lease.",
     ]),
     ["On rainy days, the city closes the park.", "The city closes the park."],
+    // A cause is denied only by a source that denies it, and of all that it denies it of.
+    ["The delay was caused by heavy rain.", "The delay was not caused by the vendor."],
+    ["The delay was caused by heavy rain, not by the vendor alone.", "The delay was not caused by the vendor."],
+    ["The auditor doubted that the delay was caused by the vendor.", "The delay was not caused by the vendor."],
+    ["Heavy rain caused the delay, not the closure.", "The closure did not cause the delay."],
+    // What opens a sentence is told by itself only where it was so.
+    ["Once the mayor left, the clerk signed the lease.", "The mayor left."],
+    ["After the mayor was asked to leave, the clerk signed the lease.", "The mayor left."],
+    ["After the mayor left, supposedly, the clerk signed the lease.", "The mayor left."],
+    ["After the mayor signed the lease, the court voided it.", "The mayor signed the lease."],
+    // A sentence or a quote that breaks off may stand for what was left out.
+    ["The clerk signed the lease.", "The clerk signed the lease with the."],
+    ["The clerk signed the lease with the city.", '"The clerk signed the lease with the"'],
     ["The library is being closed.", "The library is closed."],
     ["The library is being closed.", "The library was closed."],
     ["The bid was $5,000 lower than the estimate.", "The bid was $5,000."],

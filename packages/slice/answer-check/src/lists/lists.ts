@@ -139,6 +139,13 @@ export type WordLists = {
   readonly less: Less;
   /** The same as a sentence says, put otherwise, none where nothing of it can be. */
   readonly alike: (text: string) => readonly string[];
+  /** What a sentence says of each cause where it sets one apart from another ("caused by rain, not by the vendor"), each
+   *  as a sentence of its own, with the stretch of the given one that tells it; none where it does nothing of the kind. */
+  readonly apart: (text: string) => readonly { readonly text: string; readonly from: number; readonly to: number }[];
+  /** Whether a sentence breaks off: its last word is an article, or leads to another. A word that leads may come last
+   *  where the sentence asks, or says back what was asked (`isAsked`: "who was it paid to?"), and before a colon with
+   *  something below it (`isFollowed`). */
+  readonly breaksOff: (text: string, how: { readonly isAsked: boolean; readonly isFollowed: boolean }) => boolean;
   readonly language: string;
   /** Whether words are written in this language: enough of them are among its common words, and no run of them is in
    *  another. */
@@ -188,6 +195,8 @@ export type WordLists = {
   readonly cause: RegExp;
   /** The word itself, by which a question may ask for a cause and states none. */
   readonly causeNamed: RegExp;
+  /** That something was not the cause, by the word for it: what is denied there is a cause that is told of. */
+  readonly causeDenied: RegExp;
   /** That a cause isn't established, which states none. */
   readonly causeOpen: RegExp;
   readonly absence: RegExp;

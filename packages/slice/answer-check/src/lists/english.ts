@@ -1,7 +1,8 @@
 // The lists of words for English.
 
+import { wordsOf } from "../form.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
-import { alike, less } from "./english-less.ts";
+import { alike, apart, less } from "./english-less.ts";
 import { isEnglish } from "./guide-words.ts";
 import type { WordLists } from "./lists.ts";
 
@@ -211,6 +212,31 @@ const TELLS = new Set(
   below against without yet like whole full brief ours yours mine theirs not no well back out up off down into onto`),
 );
 
+/** Words that no English sentence ends on. */
+const NEVER_LAST = new Set(
+  words("the a an and or nor but its their our your my every than because unless although whether during"),
+);
+/** Words that lead to another, and end only a sentence that has that one before: "who was it paid to?". Of "for", "on" and
+ *  "in" nothing is told, since many a sentence ends on them ("the lease he asked for"). */
+const LEADS_ON = new Set(words("with by to of from into"));
+/** Verbs that have such a word for their own, so that one tells the whole of what was done: "it was dealt with". */
+const WITH_ITS_OWN =
+  /(?<!\p{L})(?:is|are|was|were|be|been|being) (?:dealt with|agreed to|objected to|referred to|spoken to|disposed of|looked into|broken into)[\s"'.,;:!?)]*$/iu;
+
+function breaksOff(text: string, { isAsked, isFollowed }: Parameters<WordLists["breaksOff"]>[1]): boolean {
+  const last = wordsOf(text).at(-1);
+  if (last === undefined) return false;
+  const after = text.slice(last.to);
+  const written = text.slice(last.from, last.to);
+  // "Exhibit A", "section 5(a)" and "Portland, OR" end on a name, but where all is written in capitals.
+  if ((/^(?:A|OR)$/u.test(written) && /\p{Ll}/u.test(text)) || /\(a$/iu.test(text.slice(0, last.to))) return false;
+  if (NEVER_LAST.has(last.word)) return true;
+  if (!LEADS_ON.has(last.word) || WITH_ITS_OWN.test(text)) return false;
+  // "The lease was signed by:" leads to the lines below it.
+  if (isFollowed && /^\s*:/u.test(after)) return false;
+  return !(isAsked && /(?<!\p{L})(?:who|whom|whose|what|which|where)(?!\p{L})/iu.test(text));
+}
+
 /** Whoever or whatever stands in the place of one that was named. */
 const STANDS =
   "(?:he|she|it|they|we|you|i|that|this|these|those|all|both|others?|one|everyone|everybody|someone|somebody)";
@@ -220,6 +246,8 @@ export const ENGLISH: WordLists = {
   grammar: ENGLISH_GRAMMAR,
   less,
   alike,
+  apart,
+  breaksOff,
   reads,
   common: COMMON_SET,
   known,
@@ -647,6 +675,7 @@ export const ENGLISH: WordLists = {
     "gave way to",
   ),
   causeNamed: any("caus(?:e|es|ed|ing|al|ally|ation)"),
+  causeDenied: any("(?:was|were|is|are)(?: not|n't) (?:caused by|due to|because of)", "did(?: not|n't) cause"),
   causeOpen: any(
     "(?:the |a |its |any )?causes?(?: of (?:\\p{L}+ ){1,6}?)? ?(?:(?:is|was|are|were|has|have) )?(?:been )?(?:not|never)(?: yet)?(?: been)? (?:established|known|stated|determined|given|found)",
     "(?:the |a )?causes?(?: of (?:\\p{L}+ ){1,6}?)? ?(?:is |was |are |remains? )?un(?:known|determined|established|stated)",
