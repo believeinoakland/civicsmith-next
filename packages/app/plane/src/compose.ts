@@ -493,6 +493,7 @@ import {
   stepTimeline,
 } from "@civicsmith/slice-steps";
 import {
+  determinationsForCases,
   registerOwnActs,
   SUCCESS_RECORDS_PACKAGE,
   SUCCESS_RECORDS_TEAM_TEXTS,
@@ -2174,16 +2175,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the package that gives a case the team's determinations is here, it has none.
   kept(
     registerDeterminations(checking, {
-      read: async () => ({
-        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
-        unseen: false,
-      }),
-      sees: (_ctx, _project, named) => named.map(() => false),
-      published: () => undefined,
-      movedAfter: () => ({ moved: false, next: "0" }),
+      ...determinationsForCases(successes),
+      // `determinationsOnFindings` doesn't tell that what a live determination says has changed (notice nscep1k0p), so
+      // whether it did can't be told, and no case is told as held; once it does, this line goes.
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      movedAfter: () => null,
     }),
   );
   const preparing = kept(

@@ -13,12 +13,12 @@ import { attestTies } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type Checked, checked, editionOf, ownerOn, replacedBy } from "./checking.ts";
 import { PREPARATION_ID } from "./declare.ts";
-import { writeVoid } from "./ending.ts";
 import { type Ended, type FindingHeld, lastOf, type Pinned, stateOf, wordsOf } from "./held.ts";
 import { shownAgain } from "./shown.ts";
 import { nextAct, putPieces, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, DRAWN_CASE, DRAWN_PREPARATION, PINNED, PREPARED, WITHHELD } from "./tables.ts";
 import { accept, json, must, refuse } from "./values.ts";
+import { writeVoid } from "./voiding.ts";
 
 export type PrepareArgs = DraftNamed &
   Pick<C.PreparedShown, "opens"> & { readonly over: string; readonly noUndeclaredTie: boolean };
@@ -121,7 +121,7 @@ function record(
   const now = judgeCaseNow(given.checking, ctx, composed, before.moved.mark);
   if (now.faults.length > 0 || now.moved.causes.length > 0 || now.moved.untold) return refuse("check_moved");
   const replaced = replacing(state, project, as);
-  const words = wordsOf(state, door.value);
+  const words = wordsOf(door.value);
   const versions = new Map(document.chain.map((one) => [one.key, one]));
   const findings = document.findings.flatMap(({ key, role }): FindingHeld[] => {
     const one = versions.get(key);

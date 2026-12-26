@@ -93,6 +93,28 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.endHold, act), "not_held");
     },
 
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a case told as void stays so though what no feed tells of was put back before anyone but a reader had looked":
+    async (state, env) => {
+      const w = world(state, env);
+      const { draft } = await ready(w);
+      const { preparation } = await prepare(w, draft);
+      const { owners } = w.here.projects.get(TIPS) ?? assert.fail("it has no such project");
+      const within = () => C.heldStateOf(preparationOf(w), TIPS as Id<string>, preparation);
+      await w.pass(SECOND);
+      owners.add("bo");
+      owners.delete("ann");
+      // Whoever may write nothing isn't told what can still be undone unseen.
+      assert.deepEqual(within(), { is: "undetermined" });
+      const voided = { is: "void", why: ["preparer_changed"], findings: [] };
+      assert.deepEqual((await readBack(w, preparation, "bo")).state, voided);
+      owners.add("ann");
+      assert.deepEqual([(await readBack(w, preparation)).state, within()], [voided, voided]);
+      assert.equal(keeps(w), true);
+      await w.pass(DAY);
+      assert.equal(keeps(w), false);
+    },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a case whose ground can't be read, or moved nobody knows how, is never held until its preparer settles it": async (

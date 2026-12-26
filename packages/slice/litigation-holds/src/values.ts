@@ -18,6 +18,22 @@ export function must<T>(
   return outcome.value;
 }
 
+/** Gives each its turn, so that one that fails stops no other, and answers whether any did something. A failure is
+ *  thrown only where none did: then it is told, and nothing that can be done waits for it. */
+export function eachInTurn<T>(all: Iterable<T>, turn: (one: T) => boolean): boolean {
+  let some = false;
+  const failed: unknown[] = [];
+  for (const one of all) {
+    try {
+      some = turn(one) || some;
+    } catch (failure) {
+      failed.push(failure);
+    }
+  }
+  if (!some && failed.length > 0) throw failed[0];
+  return some;
+}
+
 export type Check = (value: unknown) => boolean;
 /** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
 export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);

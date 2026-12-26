@@ -2,11 +2,11 @@
 import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
-import { writeVoid } from "./ending.ts";
 import { isPublished, unended } from "./held.ts";
 import { keep, nextAct, runIn, State } from "./state.ts";
 import { DEALT, ENDED, KEPT, TABLES } from "./tables.ts";
 import { accept } from "./values.ts";
+import { writeVoid } from "./voiding.ts";
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CASE_PREPARATION_READINGS: OwnerReadings = Object.freeze({

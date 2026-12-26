@@ -86,6 +86,15 @@ export const Cases = casesObject({
       });
       aboveOf(w).opened.delete(TIPS);
       const onCase = await placed(w, { case: of, project: TIPS }, null, "dee");
+      // Whoever sees the case and nothing of its project is kept from a source's trace like one let in.
+      const shown = async (who: Who) => {
+        const { why, withheld } = (await listed(w, who, { case: of, project: TIPS })).items[0] ?? assert.fail();
+        return { act: why.act, words: why.words, withheld };
+      };
+      const open = await shown("dee");
+      aboveOf(w).tells.add(open.act);
+      assert.deepEqual([open.withheld, await shown("dee")], [false, { ...open, words: null, withheld: true }]);
+      assert.deepEqual(await shown("ann"), open);
       assert.equal(await refusedToPlace(w, "dee", { case: of, project: DUES }), "case_unknown");
       await release(w, onCase, "dee");
     },
