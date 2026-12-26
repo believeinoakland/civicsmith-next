@@ -77,10 +77,11 @@ const askedOfFile =
   (reading, file) => {
     const run = runOf(state, "reading", reading);
     if (run === null) throw new TypeError(`register imports: no reading ${reading}`);
-    const [row] = state.rows(sql`SELECT number FROM ${ASKED} WHERE reading = ${reading} AND sha256 = ${file}`);
-    const number = row === undefined ? null : orNothing<NonNullable<typeof run.filter.identifiers>[number]>(row.number);
+    const numbers = state
+      .rows(sql`SELECT number FROM ${ASKED} WHERE reading = ${reading} AND sha256 = ${file} ORDER BY number`)
+      .flatMap(({ number }) => orNothing<NonNullable<typeof run.filter.identifiers>[number]>(number) ?? []);
     return {
-      filter: number === null ? run.filter : { ...run.filter, identifiers: [number] },
+      filter: numbers.length === 0 ? run.filter : { ...run.filter, identifiers: numbers },
       // Nothing given here tells which projects every member may see, so only the team's own import counts as such: what
       // a project's reading found as it was is told to nobody else, hidden or not.
       open: run.project === null,

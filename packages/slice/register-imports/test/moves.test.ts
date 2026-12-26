@@ -6,6 +6,7 @@ import { ALERT_MOVES, DOING, MOVES, moveOf, type RunEvent, type RunState } from 
 const EVENTS: readonly RunEvent[] = [
   "given",
   "unchanged",
+  "unsaid",
   "stretch",
   "last_stretch",
   "held_off",

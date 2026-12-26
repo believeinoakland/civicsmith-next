@@ -315,7 +315,8 @@ export type RegistersConsumer =
   | "register-imports"
   /** Asks the alert services about the dockets asked for. The pause stops it. */
   | "register-alerts"
-  /** Ends what has reached its last day, once, and forgets plans over a week old. */
+  /** Ends what has reached its last day, once, and forgets plans over a week old, a count that still goes on with
+   *  them. */
   | "register-upkeep";
 
 /** Takes what is given; registers with fetch what an import, a plan's count and an alert cover, and with provenance and
@@ -613,8 +614,10 @@ export type ReadingCut =
  *  one shown, gone from the register, not found (`RowStanding` of `slice/registers`), held as they stood,
  *  `undetermined`, those that did not fit the headings, lacked the key or were too long, or of which the filter can't
  *  be told (`RowArrived.wanted`) and nothing is held, and `passedOver`, those a member removed (`RowRemovedAlready`);
- *  the columns left out, and how many cells of each kept column held a telephone number or a street address, which was
- *  left out of them (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
+ *  the columns left out; the parts `unsaid`, which a reading nobody asked for opened and passed over, since no member
+ *  confirmed what they cover and nothing in them says it, so that the screen asks for that (`readImportAgain`); and how
+ *  many cells of each kept column held a telephone number or a street address, which was left out of them
+ *  (`PHONE_LEFT_OUT`, `ADDRESS_LEFT_OUT`).
  *
  *  A row held that the import covers is looked for by its key whatever it now says, so one amended until the filter no
  *  longer meets it is read otherwise, kept so and not called gone.
@@ -628,15 +631,16 @@ export type ReadingCut =
  *  | | | the source says the file is unchanged | the next file to do; after the last, done, noted, with nothing compared (`noteRead`) |
  *  | arriving | `reading` | the file is opened: what it was met by is noted (`noteFileMet` of `slice/register-list`), also where it can't be read; what it covers is settled, as below, and the rows it covers are listed (`rowsMeeting`) | arriving |
  *  | | | it says it covers something else than the member who asked was shown | cut at once (`period_unconfirmed`) |
+ *  | | | nobody asked for the reading, and neither the file nor a member says what it covers (`unsaid`) | the next file to do; after the last, the verdict or done |
  *  | | | a stretch set aside, with the place in the file | arriving; after the last, aside |
  *  | | | the source holds us off, or our own pace does | arriving, asked again at a set time; no failure |
  *  | | | the source fails | arriving; at the fifth failure in a row, cut |
  *  | | | what came can't be read (`FileUnread`), or is served only whole and too large (`source_whole`) | cut at once: a second try would end so |
  *  | | | the source serves another file than it did (its validators differ) | cut |
- *  | aside | `waiting` | no other reading or count compares or keeps rows of the part, and `partStands` answers | comparing |
+ *  | aside | `waiting` | no other reading or count that isn't paused compares or keeps rows of the part, and `partStands` answers | comparing |
  *  | | | it answers that a member settled this very file to cover something else (`PartHeld`) | to do, anew, by that |
  *  | comparing | `reading` | a stretch compared and marked | comparing; after the last, keeping; of a count, done |
- *  | | | a stretch, or in keeping a file, is stale (`ComparedStale`) | aside, and on from where it was by what `partStands` answers |
+ *  | | | a stretch, or in keeping a file, is stale (`ComparedStale`), or another took the part while this one was paused | aside, and on from where it was by what `partStands` answers |
  *  | keeping | `reading` | a file kept (`keepRows`) | keeping; after the last, the next file to do, or the verdict |
  *  | the verdict | `awaiting_verdict` | file safety released each that wasn't expunged | taking rows |
  *  | | | it holds one from use | cut |
@@ -655,20 +659,21 @@ export type ReadingCut =
  *  says only what the member had been shown when they confirmed it, by the plan, by a reading cut for it or by the file
  *  settled: so a member's correction isn't undone by the same words. A file that says another is not read on in a
  *  reading a member asked for, which is cut and says so. In one nobody started it is taken to cover what it says,
- *  stands beside the others, and is marked as confirmed by nobody.
+ *  stands beside the others, and is marked as confirmed by nobody; and one that says nothing is passed over.
  *
  *  **Readings that cross, and older files.** No file is refused or cut for its age, nor begun anew for another's. Each
  *  takes its place as `FileOrder` has it, whichever was asked for first; an older one moves no row that is shown and
  *  flags nothing.
  *
- *  Failures in a row are counted anew with any byte that comes. Bytes, rows, `undetermined`, `emptied` and `passedOver`
+ *  Failures in a row are counted anew with any byte that comes past those that had come. Bytes, rows, `undetermined`, `emptied` and `passedOver`
  *  are kept for each file and counted anew when it begins anew. `added`, `changed` and `behind` are what `keptOf`
  *  answers.
  *
  *  **When the source may say "unchanged".** It is asked so only of a file this import last read whole, by the same
  *  stamp, where nothing of the part came in or moved since: else what others brought in would never be judged.
  *
- *  **Which file is asked.** Where every number a filter asks for has an address of its own (`rowsFor`), each number's
+ *  **Which file is asked.** Where every number a filter asks for has an address of its own (`rowsFor`), and the register
+ *  is of one part, since an answer doesn't say which part its rows are of, each number's
  *  answer is a file, and speaks for the rows of that number alone. A number whose space nobody said is asked at each
  *  space's address. Otherwise the whole of a part is read.
  *
@@ -726,6 +731,7 @@ export type ImportReading = {
     readonly passedOver: number;
   };
   readonly leftOut: readonly { readonly heading: string; readonly why: ColumnLeftOut }[];
+  readonly unsaid: readonly string[];
   readonly emptied: readonly { readonly heading: string; readonly cells: number }[];
 };
 
@@ -784,7 +790,9 @@ export type PeriodUnconfirmed = "period_unconfirmed";
  *  can be given later (`settleFile`), and which is refused where it begins with a web address, as there; and begins
  *  what the plan says, answering the import, which goes on by itself. An import of the same register, parts and filter
  *  for the same project or for the team is one: where it stands already, it is answered with `stood`, and read again,
- *  unless a reading of it is under way, which goes on as its last with no second begun. One whose watching a member
+ *  unless a reading of it is under way, which goes on as its last with no second begun: what is confirmed, said and
+ *  given as a reason here then holds for each file of it none of whose rows is being kept yet, where it reads from the
+ *  same place, and what is confirmed for every reading after it. One whose watching a member
  *  ended, or whose last day has passed, is not watched again by this, as the plan said: `setWatched` does that.
  *
  *  What a project brings in anew is its stated interest, so it is watched wherever it can be (`NotWatched`), which the
@@ -915,7 +923,8 @@ export const setStandingEnd: Op<
 /** Takes something standing, or a reading under way, that paused because the member behind it left the team or their
  *  browser was never read, and puts the caller behind it: it goes on, and presents as them. Who stands behind a watched
  *  import and who began its reading may be two members: whichever of the two is paused is taken over, and both where
- *  both are. It never passes to anyone by itself. Admitted to a session of a member who holds contribute and, where it
+ *  both are. A file of the source's in hand as the member before is asked for again as the caller, unless all of it is
+ *  kept. It never passes to anyone by itself. Admitted to a session of a member who holds contribute and, where it
  *  is a project's, has joined it. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const takeOverStanding: Op<

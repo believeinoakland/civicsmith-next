@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/slice-registers";
 import { type AsideEntry, type Block, blockOf, FilesAway, type Piece } from "./aside.ts";
 import { type Turn, toPlace, type Went } from "./reading.ts";
-import { type EndedWhy, fileInHand, movedIn, Outdated, type Run, runOf, type Working } from "./runs.ts";
+import { type EndedWhy, fileInHand, isPartHeld, movedIn, Outdated, type Run, runOf, type Working } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { PIECE } from "./tables.ts";
 import { parsed } from "./values.ts";
@@ -77,6 +77,7 @@ export async function keeps(turn: Turn, run: Run, work: Working): Promise<Went> 
   const reading = run.run as ReadingId;
   // One whose keeping had begun when a turn was stopped goes on at once: while it is being kept its part stands for none.
   const isBegun = keptOf(registers, reading).files.some((kept) => kept.file === run.kept + 1);
+  if (!isBegun && isPartHeld(state, run, file.part)) return turn.moves(run, "stale");
   if (!isBegun && partStands(registers, work.read, file.part, source.from) === null) return turn.waits(run);
   budget.bytes -= batch.bytes;
   let isOutdated = false;
@@ -93,10 +94,10 @@ export async function keeps(turn: Turn, run: Run, work: Working): Promise<Went> 
       by: run.by,
       rows: rowsOf(state, batch),
     },
-    (tx, { passedOver }) => {
+    (tx, { added, changed, behind, passedOver }) => {
       try {
         movedIn(state, state.joined(tx), run, mark, batch.isLast ? "all_kept" : "kept", {
-          keeps: true,
+          keeps: added + changed + behind,
           file: { add: { passedOver } },
           also: (joined) => taken(joined, batch),
         });

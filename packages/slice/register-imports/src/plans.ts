@@ -7,7 +7,7 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { openRegisterFile, registerOf, registerRead } from "@civicsmith/slice-register-list";
 import {
   FILTER_LIMITS,
@@ -24,8 +24,18 @@ import {
 import { entityOf, identifiersHeld } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { alikeKey, filesFor } from "./asking.ts";
-import { cameFrom, documentRefused, headingsOf, saidOf, takeRows } from "./reading.ts";
-import { beginRun, endedIn, type FileToRead, isUnderWay, lastRunOf, lookedIn, type Run, summed } from "./runs.ts";
+import { cameFrom, documentRefused, headingsOf, lookAtLeaving, saidOf, takeRows } from "./reading.ts";
+import {
+  beginRun,
+  endedIn,
+  type FileToRead,
+  hasCome,
+  isUnderWay,
+  lastRunOf,
+  type Run,
+  summed,
+  workOf,
+} from "./runs.ts";
 import {
   betterOf,
   coversOf,
@@ -261,7 +271,7 @@ export async function planRun(
   if (!still.ok) return still;
   const again = askedFor(state, ctx, { ...asked, project });
   if (!again.ok) return again;
-  if (again.value.read.stamp !== read.stamp) return refuse("columns_unsaid");
+  // Of a register that is described otherwise by now, the plan says so as it is begun (`plan_stale`).
   const plan = `RPLAN-${state.drawn(32)}`;
   const { planned, worked } = sampled.value;
   state.transact(ctx, (tx) => {
@@ -314,10 +324,12 @@ export type PlanArgs = {
 /** What the source not being read is told as: its code, and whose it is. */
 function unreadBy(why: Stopped) {
   const code = why.cut.why === "source" ? why.cut.code : why.cut.why;
-  if (why.owner === SAFETY) return refuse(code === "document_unknown" ? "document_unknown" : "document_not_in_use");
+  if (why.owner === SAFETY && String(code) !== "files_unavailable")
+    return refuse(code === "document_unknown" ? "document_unknown" : "document_not_in_use");
   const facts: RefusalFact[] = [
     { name: "reason", code: String(code), ...(why.cut.why === "source" ? { owner: why.owner } : {}) },
   ];
+  if (why.headings !== null) facts.push({ name: "field", code: "headings_address" });
   if (why.status !== null) facts.push({ name: "status", value: why.status });
   return refuseWith("source_unread", facts);
 }
@@ -658,30 +670,30 @@ export async function stopCountingRun(
   const { count } = plan;
   if (count === null || !isUnderWay(count)) return refuse("nothing_under_way");
   state.transact(ctx, (tx) => {
-    endedIn(state, tx, count, { why: "stopped", by: ctx.caller }, (joined) =>
-      lookAtStopping(state, joined, ctx, count),
-    );
+    countEndedIn(state, tx, ctx, count);
     return accept(true);
   });
   return accept(await planAs(state, ctx, planHeld(state, ctx, asked.plan) ?? plan));
 }
-/** The file a run was reading as a member stopped it is a look too, in part. */
-export function lookAtStopping(state: State, tx: Parameters<typeof lookedIn>[1], ctx: CallContext, run: Run): void {
-  const file = run.files[run.file];
-  if (run.state === "arriving" && file !== undefined && file.address !== null)
-    lookedIn(state, tx, ctx, run, file.address, { got: "part" });
+/** Stops a count; the file it was reading is a look too, in part. */
+function countEndedIn(state: State, tx: Transaction, ctx: CallContext, count: Run): void {
+  const came = hasCome(count, workOf(state, count.run));
+  endedIn(state, tx, count, { why: "stopped", by: ctx.caller }, (joined) =>
+    lookAtLeaving(state, joined, ctx, count, came),
+  );
 }
-/** Forgets the plans over a week old whose count is over; whose act each was stays. */
-export function forgetPlans(state: State, most: number): number {
+/** Forgets the plans over a week old, a count still under way with them, since its maker can read and stop it no more;
+ *  whose act each was stays. */
+export function forgetPlans(state: State, ctx: CallContext, most: number): number {
   const old = state.rows(
     sql`SELECT plan FROM ${PLAN} WHERE made <= ${state.instant(-WEEK_MS)} ORDER BY made LIMIT ${most}`,
   );
   let forgotten = 0;
   for (const { plan } of old) {
     const count = lastRunOf(state, "count", String(plan));
-    if (count !== null && isUnderWay(count)) continue;
-    state.transact(null, (tx) => {
+    state.transact(ctx, (tx) => {
       if (count !== null) {
+        if (isUnderWay(count)) countEndedIn(state, tx, ctx, count);
         runIn(tx, sql`DELETE FROM ${COUNT_FILE} WHERE run = ${count.run}`);
         runIn(tx, sql`DELETE FROM ${COUNT} WHERE run = ${count.run}`);
       }

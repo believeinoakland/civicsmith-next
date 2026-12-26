@@ -9,6 +9,8 @@ export type RunEvent =
   | "given"
   /** The source said that it is unchanged. */
   | "unchanged"
+  /** Nobody asked for the reading, and neither the file nor a member says what it covers: no row of it comes in. */
+  | "unsaid"
   /** The rows it covers were listed, or a stretch was set aside, with more to come. */
   | "stretch"
   | "last_stretch"
@@ -46,6 +48,7 @@ export const MOVES: Readonly<Record<RunState, Partial<Readonly<Record<RunEvent, 
   to_do: {
     given: "arriving",
     unchanged: "next_file",
+    unsaid: "next_file",
     held_off: "to_do",
     failed: "to_do",
     failed_out: "cut",

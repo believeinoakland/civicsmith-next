@@ -6,7 +6,17 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type FileDate, type FileSaid, type FileStanding, keptFileOf } from "@civicsmith/slice-registers";
 import type { PlanHeld } from "./plans.ts";
 import { lookAtLeaving } from "./reading.ts";
-import { begunAnewIn, type EndedWhy, endedIn, fileInHand, KINDS, type RunKind, underWay, workOf } from "./runs.ts";
+import {
+  begunAnewIn,
+  type EndedWhy,
+  endedIn,
+  fileInHand,
+  hasCome,
+  KINDS,
+  type RunKind,
+  underWay,
+  workOf,
+} from "./runs.ts";
 import type { Stated } from "./settled.ts";
 import { runIn, type State } from "./state.ts";
 import { COUNT, COUNT_FILE, PLAN, READING, READING_FILE } from "./tables.ts";
@@ -86,7 +96,7 @@ export const forgetter =
 export function partBegunAnew(state: State, tx: Transaction, register: string, part: string): void {
   for (const run of underWay(state, (row) => row.register === register)) {
     if (fileInHand(run).part !== part) continue;
-    const given = workOf(state, run.run)?.given ?? null;
-    begunAnewIn(state, tx, run, (joined) => lookAtLeaving(state, joined, null, run, given));
+    const came = hasCome(run, workOf(state, run.run));
+    begunAnewIn(state, tx, run, (joined) => lookAtLeaving(state, joined, null, run, came));
   }
 }

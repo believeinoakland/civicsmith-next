@@ -6,7 +6,7 @@ import { registerRead } from "@civicsmith/slice-register-list";
 import { forgetNamedWords } from "@civicsmith/slice-registers";
 import type * as C from "../contract.ts";
 import { lookAtLeaving } from "./reading.ts";
-import { endedIn, underWay, workOf } from "./runs.ts";
+import { endedIn, hasCome, underWay, workOf } from "./runs.ts";
 import { reasonRefused } from "./settled.ts";
 import { mayAct, runIn, State } from "./state.ts";
 import { UNDER_HOLD, WORDS_EXPUNGED, WORK } from "./tables.ts";
@@ -59,9 +59,9 @@ export async function expungeWordsRun(
       if (now.ok) runIn(tx, sql`UPDATE ${WORK} SET read = ${JSON.stringify(now.value)} WHERE register = ${register}`);
       else {
         for (const run of underWay(state, (row) => row.register === register)) {
-          const given = workOf(state, run.run)?.given ?? null;
+          const came = hasCome(run, workOf(state, run.run));
           endedIn(state, tx, run, { why: "register_changed" }, (joined) =>
-            lookAtLeaving(state, joined, ctx, run, given),
+            lookAtLeaving(state, joined, ctx, run, came),
           );
         }
       }

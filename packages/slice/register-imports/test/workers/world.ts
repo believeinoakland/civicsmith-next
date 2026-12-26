@@ -402,8 +402,19 @@ const viewOf = (w: World) => {
   const { view } = w.jurisdiction();
   return lists(w).profiles.isPlaceless ? { ...view, localities: undefined } : view;
 };
-/** What each address serves, or that it fails: its bytes, and the entity tag by which it is asked for the rest. */
-type Source = { body: string; etag?: string; name?: string; fails?: boolean; size?: number };
+/** What each address, or each of a host, serves, or that it fails: its bytes, and the entity tag by which it is asked for the rest; when it
+ *  was last changed, which a source tells with the whole alone; that its size isn't told; and `breaks`, after how many
+ *  bytes each next answer breaks off, an error of the source's own where that is none. */
+type Source = {
+  body: string;
+  etag?: string;
+  fails?: boolean;
+  size?: number;
+  modified?: string;
+  type?: string;
+  unsized?: boolean;
+  breaks?: number[];
+};
 /** What an outside service answers a request by its address and the key it came with. */
 type Service = (address: string, key: string) => { readonly status: number; readonly body: unknown } | null;
 export type Sources = {
@@ -418,7 +429,7 @@ type Asked = {
 const sending =
   (w: World, sources: Sources) =>
   async ({ address, headers = [] }: Asked) => {
-    const source = sources.at.get(address);
+    const source = sources.at.get(address) ?? sources.at.get(new URL(address).host);
     const range = headers.find(({ name }) => name.toLowerCase() === "range")?.value;
     const from = range === undefined ? 0 : Number(/bytes=(\d+)-/.exec(range)?.[1] ?? 0);
     sources.asked.push({ address, from });
@@ -429,7 +440,9 @@ const sending =
       const body = new Response(JSON.stringify(answer.body)).body;
       return { ok: true, status: answer.status, headers: [], body, at: at(w.clock.now()) };
     }
+    const breaksAt = source?.breaks?.shift();
     if (source === undefined || source.fails === true) return { ok: false, code: "unreachable" };
+    if (breaksAt === 0) return { ok: true, status: 500, headers: [], body: null, at: at(w.clock.now()) };
     const unless = headers.find(({ name }) => name.toLowerCase() === "if-none-match")?.value;
     if (unless !== undefined && unless === source.etag) {
       const headers = [{ name: "etag", value: unless }];
@@ -437,17 +450,25 @@ const sending =
     }
     const body = bytesOf(source.body);
     const told = [
-      { name: "content-type", value: "text/csv" },
+      { name: "content-type", value: source.type ?? "text/csv" },
       { name: "accept-ranges", value: "bytes" },
-      { name: "content-length", value: String((source.size ?? body.length) - from) },
+      ...(source.unsized === true
+        ? []
+        : [{ name: "content-length", value: String((source.size ?? body.length) - from) }]),
+      ...(source.modified === undefined || from > 0 ? [] : [{ name: "last-modified", value: source.modified }]),
       ...(source.etag === undefined ? [] : [{ name: "etag", value: source.etag }]),
       ...(from === 0 ? [] : [{ name: "content-range", value: `bytes ${from}-${body.length - 1}/${body.length}` }]),
     ];
-    // In pieces, as a network gives them.
+    // In pieces, as a network gives them, each once the one before was taken.
+    const end = Math.min(body.length, from + (breaksAt ?? body.length));
+    let next = from;
     const pieces = new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (let at = from; at < body.length; at += 65_536) controller.enqueue(body.subarray(at, at + 65_536));
-        controller.close();
+      pull(controller) {
+        if (next < end) {
+          controller.enqueue(body.subarray(next, Math.min(end, next + 65_536)));
+          next += 65_536;
+        } else if (breaksAt === undefined) controller.close();
+        else controller.error(new Error("broken off"));
       },
     });
     return { ok: true, status: from === 0 ? 200 : 206, headers: told, body: pieces, at: at(w.clock.now()) };

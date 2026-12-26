@@ -13,12 +13,16 @@ import { alertSeen } from "./alerts.ts";
 import { alikeKey, filesFor } from "./asking.ts";
 import { begunIn, changedIn } from "./bundles.ts";
 import { IMPORT_BUNDLE } from "./declare.ts";
-import { askedFor, filesOf, lookAtStopping, type PlanHeld, planHeld } from "./plans.ts";
-import { saidOf, toPlace } from "./reading.ts";
+import { CAN_BEGIN_ANEW } from "./moves.ts";
+import { askedFor, filesOf, type PlanHeld, planHeld } from "./plans.ts";
+import { lookAtLeaving, reasonHere, toPlace } from "./reading.ts";
 import {
   beginRun,
+  begunAnewIn,
+  begunAnewWhole,
   endedIn,
   type FileToRead,
+  hasCome,
   isUnderWay,
   lastRunOf,
   type ReasonGiven,
@@ -39,7 +43,7 @@ import {
 import { importHeld, importSeen, inSession, mayAct, runIn, type Standing, type State, standingFrom } from "./state.ts";
 import { ALERT, IMPORT, IMPORT_COVERS, READING, READING_FILE, WORK } from "./tables.ts";
 import { importAs } from "./told.ts";
-import { accept, orNothing, parsed, refuse, refuseWith, written } from "./values.ts";
+import { accept, orNothing, parsed, refuse, refuseWith, spelled, written } from "./values.ts";
 import { forbidden, forbids, isOver, today, unwatchedIn, watchedNow } from "./watching.ts";
 
 type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
@@ -93,10 +97,9 @@ function lastShown(state: State, id: string, part: string): FileCovers | null {
 
 // ---- a reading begun ----
 
-/** Begins a reading of an import in the caller's transaction, `counted` the turn it is, `null` for a member's own. One
- *  that no member asked for reads no part whose period nobody confirmed and neither its name nor its address tells, since
- *  nothing would say what its rows are of; and where no part is left, or the register no longer keeps a column that the
- *  filter asks, it is cut as it begins, and so says why. */
+/** Begins a reading of an import in the caller's transaction, `counted` the turn it is, `null` for a member's own. Where
+ *  no part of the register is left that it asks for, or the register no longer keeps a column that the filter asks, it is
+ *  cut as it begins, and so says why. */
 export function readingIn(
   state: State,
   tx: Transaction,
@@ -114,17 +117,15 @@ export function readingIn(
   },
 ): string {
   const { read, from } = begun;
-  const every = filesFor(read, held.parts, held.filter, from);
-  const known = every.flatMap((file): readonly FileToRead[] => {
-    const confirmed = begun.confirmed.get(file.part) ?? null;
-    if (confirmed === null && begun.because === "watched") {
-      if (saidOf(state, ctx, { from }, read, file, null, null).covers === null) return [];
-    }
-    const stated = begun.stated.get(file.part) ?? null;
-    return [{ ...file, confirmed, stated, reason: begun.reasons.get(file.part) ?? null }];
-  });
-  const isLost = known.length === 0 || !filterFor(state.given.registers, read, held.filter).ok;
-  const files = isLost ? every.map((file) => ({ ...file, confirmed: null, stated: null, reason: null })) : known;
+  const files = filesFor(read, held.parts, held.filter, from).map(
+    (file): FileToRead => ({
+      ...file,
+      confirmed: begun.confirmed.get(file.part) ?? null,
+      stated: begun.stated.get(file.part) ?? null,
+      reason: begun.reasons.get(file.part) ?? null,
+    }),
+  );
+  const isLost = files.length === 0 || !filterFor(state.given.registers, read, held.filter).ok;
   const run = `RREAD-${state.drawn(32)}`;
   // Two readings of an import are told in the order they began, so no two begin at one instant.
   const last = lastRunOf(state, "reading", held.import)?.began ?? null;
@@ -254,16 +255,16 @@ export async function importRun(
     const stood = row !== undefined;
     const held = row === undefined ? madeIn(state, tx, ctx, plan, read, alike) : standingFrom(row);
     const last = stood ? lastRunOf(state, "reading", held.import) : null;
-    if (last === null || !isUnderWay(last)) {
-      for (const [part, one] of confirmed) confirmIn(tx, held.import, part, one);
+    for (const [part, one] of confirmed) confirmIn(tx, held.import, part, one);
+    const says = { confirmed, stated: statedBy(state, ctx, stated), reasons };
+    if (last !== null && isUnderWay(last)) saidMeanwhile(state, tx, ctx, last, plan.from, says);
+    else {
       readingIn(state, tx, ctx, held, {
         read,
         from: plan.from,
         by: ctx.caller,
         because: "member_asked",
-        confirmed,
-        stated: statedBy(state, ctx, stated),
-        reasons,
+        ...says,
       });
     }
     return accept({ id: held.import, stood });
@@ -271,6 +272,70 @@ export async function importRun(
   if (!begun.ok) return begun;
   await arm(state.given.scheduler);
   return accept({ import: importAs(state, ctx, heldNow(state, begun.value.id)), stood: begun.value.stood });
+}
+type Says = {
+  readonly confirmed: ReadonlyMap<string, Confirmed>;
+  readonly stated: ReadonlyMap<string, Stated>;
+  readonly reasons: ReadonlyMap<string, ReasonGiven>;
+};
+/** Has a reading under way go by what a member confirms, says and gives a reason for meanwhile, for each file none of
+ *  whose rows is being kept: one in hand begins anew by it. The same said again changes nothing. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+function saidMeanwhile(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  run: Run,
+  from: C.ImportFrom,
+  says: Says,
+): void {
+  if (spelled(run.from) !== spelled(from)) return;
+  for (const file of run.files.slice(run.file)) {
+    const inHand = file.n === run.file;
+    if (inHand && !CAN_BEGIN_ANEW.includes(run.state)) continue;
+    const confirmed = says.confirmed.get(file.part) ?? null;
+    const stated = says.stated.get(file.part) ?? null;
+    const given = says.reasons.get(file.part) ?? null;
+    // Of a file that was opened it is known whether it is the lesser beside another, for which alone a reason is one.
+    const reason =
+      given === null || file.data === null || file.dated === null || file.standing === null
+        ? given
+        : reasonHere(
+            { part: file.part, reason: given },
+            {
+              covers: file.data.covers,
+              dated: file.dated,
+              standing: file.standing,
+              servedAt: run.from.at === "source" ? (file.got?.at ?? null) : null,
+            },
+          );
+    const isNew = {
+      confirmed:
+        confirmed !== null && (file.confirmed === null || !sameCovers(confirmed.covers, file.confirmed.covers)),
+      stated:
+        stated !== null &&
+        (stated.date !== null || stated.standing !== null) &&
+        spelled([stated.date, stated.standing] as never) !==
+          spelled([file.stated?.date ?? null, file.stated?.standing ?? null] as never),
+      reason: reason !== null && reason.reason !== file.reason?.reason,
+    };
+    if (!isNew.confirmed && !isNew.stated && !isNew.reason) continue;
+    const now = {
+      confirmed: isNew.confirmed ? confirmed : file.confirmed,
+      stated: isNew.stated ? stated : file.stated,
+      reason: given !== null && (isNew.confirmed || isNew.stated) ? given : isNew.reason ? reason : file.reason,
+    };
+    runIn(
+      tx,
+      sql`UPDATE ${READING_FILE} SET confirmed = ${written(now.confirmed)}, stated = ${written(now.stated)}, reason = ${written(now.reason)} WHERE run = ${run.run} AND n = ${file.n}`,
+    );
+    if (!inHand) continue;
+    // A turn that has it in hand goes by what was said before, so nothing of that turn is written any more.
+    runIn(tx, sql`UPDATE ${WORK} SET claim = NULL, claimed_until = NULL WHERE run = ${run.run}`);
+    if (!isNew.confirmed && !isNew.stated) continue;
+    const came = hasCome(run, workOf(state, run.run));
+    begunAnewIn(state, tx, run, (joined) => lookAtLeaving(state, joined, ctx, run, came));
+  }
 }
 /** An import that didn't stand yet: watched from the start where it can be, as its project's stated interest. */
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
@@ -398,8 +463,10 @@ export async function stopRun(
   });
   return accept(importAs(state, ctx, held));
 }
-const stoppedIn = (state: State, tx: Transaction, ctx: CallContext, run: Run): void =>
-  endedIn(state, tx, run, { why: "stopped", by: ctx.caller }, (joined) => lookAtStopping(state, joined, ctx, run));
+const stoppedIn = (state: State, tx: Transaction, ctx: CallContext, run: Run): void => {
+  const came = hasCome(run, workOf(state, run.run));
+  endedIn(state, tx, run, { why: "stopped", by: ctx.caller }, (joined) => lookAtLeaving(state, joined, ctx, run, came));
+};
 
 // ---- watched or not ----
 
@@ -545,7 +612,16 @@ export async function takeOverRun(
     }
     if (theReading !== null) {
       runIn(tx, sql`UPDATE ${READING} SET by_actor = ${ctx.caller} WHERE run = ${theReading.run}`);
-      runIn(tx, sql`UPDATE ${WORK} SET due = ${since}, waits = NULL WHERE run = ${theReading.run}`);
+      runIn(
+        tx,
+        sql`UPDATE ${WORK} SET due = ${since}, waits = NULL, claim = NULL, claimed_until = NULL WHERE run = ${theReading.run}`,
+      );
+      // What came was asked for as the member before, and is kept as nobody else's: it is asked for again as this one.
+      const isKeeping = theReading.state !== "verdict" && theReading.state !== "taking";
+      if (theReading.by !== ctx.caller && theReading.from.at === "source" && isKeeping) {
+        const came = hasCome(theReading, workOf(state, theReading.run));
+        begunAnewWhole(state, tx, theReading, (joined) => lookAtLeaving(state, joined, ctx, theReading, came));
+      }
     }
     return accept(id);
   });

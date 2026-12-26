@@ -12,6 +12,7 @@ import {
   type FileReadFrom,
   type FileSaid,
   type FileStanding,
+  keptOf,
   noteRead,
   type ReadingId,
   type RegisterId,
@@ -35,7 +36,7 @@ import {
 } from "./moves.ts";
 import type { Confirmed, FileBeside, Stated } from "./settled.ts";
 import type { Given } from "./source.ts";
-import { runIn, type State } from "./state.ts";
+import { runIn, running, type State } from "./state.ts";
 import { COUNT, COUNT_FILE, READING, READING_FILE, WORK } from "./tables.ts";
 import { must, orNothing, parsed, textOrNull, written } from "./values.ts";
 
@@ -119,13 +120,17 @@ export type Run = {
 /** What a run under way works with. */
 export type Working = {
   readonly read: RegisterRead;
+  readonly headings: HeadingsHad | null;
   readonly given: Given | null;
   readonly place: string | null;
   readonly failures: number;
+  readonly reached: number;
   readonly due: Instant;
   readonly waits: Awaited | null;
   readonly claimedUntil: Instant | null;
 };
+/** The headings a register has at an address of their own, and every address they came by. */
+export type HeadingsHad = { readonly names: readonly string[] | null; readonly addresses: readonly string[] };
 /** What would have a run that waits taken up before it is due. */
 export type Awaited = "runs" | "browser" | "verdict";
 
@@ -168,7 +173,8 @@ const fileFrom = (row: Row): RunFile => {
       behind: n("behind"),
       gone: n("gone"),
       notFound: n("not_found"),
-      held: n("held"),
+      // Of the rows found as they stood, those this very reading had marked or kept before are told as what it made them.
+      held: Math.max(0, n("held") - n("again")),
       passedOver: n("passed_over"),
     },
   };
@@ -219,9 +225,11 @@ export function workOf(state: State, run: string): Working | null {
   if (row === undefined) return null;
   return {
     read: parsed(row.read),
+    headings: orNothing(row.headings),
     given: orNothing(row.given),
     place: textOrNull(row.place),
     failures: Number(row.failures),
+    reached: Number(row.reached),
     due: String(row.due) as Instant,
     waits: textOrNull(row.waits) as Awaited | null,
     claimedUntil: textOrNull(row.claimed_until) as Instant | null,
@@ -306,8 +314,10 @@ export type Change = {
   /** From when it is to be taken up again; now, where left out. */
   readonly due?: Instant;
   readonly waits?: Awaited;
-  /** A file of rows was kept. */
-  readonly keeps?: true;
+  /** A file of so many rows was kept. */
+  readonly keeps?: number;
+  /** The byte that follows the last that came of the file as its source stopped, `null` where none did. */
+  readonly reached?: number | null;
   readonly given?: Given | null;
   readonly place?: string | null;
   readonly file?: Partial<Omit<RunFile, "n" | "part" | "figures">> & { readonly add?: Partial<Figures> };
@@ -330,23 +340,28 @@ export function movedIn(
   const { kind } = run;
   const [held] = runIn(
     tx,
-    sql`SELECT r.state, r.file, r.kept, w.claim, w.failures FROM ${RUNS[kind]} r JOIN ${WORK} w ON w.run = r.run WHERE r.run = ${run.run}`,
+    sql`SELECT r.state, r.file, r.kept, w.claim, w.failures, w.reached FROM ${RUNS[kind]} r JOIN ${WORK} w ON w.run = r.run WHERE r.run = ${run.run}`,
   );
   if (held === undefined || held.state !== run.state || Number(held.file) !== run.file) throw new Outdated();
   if (mark !== null && held.claim !== mark) throw new Outdated();
-  const kept = Number(held.kept) + (change.keeps === true ? 1 : 0);
+  const kept = Number(held.kept) + (change.keeps === undefined ? 0 : 1);
   const move = moveOf({ kind, state: run.state, isLast: run.file === run.files.length - 1, hasKept: kept > 0 }, event);
   if (move === null) throw new TypeError(`register imports: ${event} doesn't fit a ${kind} that is ${run.state}`);
   const now = state.instant();
   writeFile(tx, run, change.file ?? {});
+  if (change.keeps !== undefined)
+    runIn(
+      tx,
+      sql`UPDATE ${RUN_FILES[kind]} SET kept_rows = kept_rows + ${change.keeps} WHERE run = ${run.run} AND n = ${run.file}`,
+    );
+  // What it marked stays marked, and is told as before: of a count nothing was, and what a member settled a file to
+  // hold otherwise is judged as another's.
+  if (move.anew || event === "stale")
+    marksStay(tx, run, move.anew, kind === "reading" && event !== "settled_otherwise");
   if (move.anew) beginFileAnew(tx, run);
   else if (event === "stale" && run.state === "keeping") {
     // Rows of it were compared to the end, and are all compared again: what was made of them is counted from nothing.
     letGo(tx, run.run, "keep");
-    runIn(
-      tx,
-      sql`UPDATE ${RUN_FILES[kind]} SET added = 0, changed = 0, behind = 0, gone = 0, not_found = 0, held = 0, passed_over = 0, compared_to = NULL WHERE run = ${run.run} AND n = ${run.file}`,
-    );
   }
   const file = move.nextFile ? run.file + 1 : run.file;
   runIn(
@@ -361,12 +376,13 @@ export function movedIn(
     // A file done with leaves nothing for the next, and neither does one that begins anew.
     const isFresh = move.anew || move.nextFile;
     if (isFresh) letGo(tx, run.run);
-    const failures =
-      move.failures === "add" ? Number(held.failures) + 1 : move.failures === "clear" ? 0 : Number(held.failures);
+    const before = isFurther(change.reached, Number(held.reached)) ? 0 : Number(held.failures);
+    const failures = move.failures === "add" ? before + 1 : move.failures === "clear" ? 0 : before;
+    const reached = isFresh ? 0 : Math.max(Number(held.reached), change.reached ?? 0);
     const isOver = move.to !== "arriving" && move.to !== "to_do";
     runIn(
       tx,
-      sql`UPDATE ${WORK} SET failures = ${failures}, due = ${change.due ?? now}, waits = ${change.waits ?? null} WHERE run = ${run.run}`,
+      sql`UPDATE ${WORK} SET failures = ${failures}, reached = ${reached}, due = ${change.due ?? now}, waits = ${change.waits ?? null} WHERE run = ${run.run}`,
     );
     if (isFresh || isOver) runIn(tx, sql`UPDATE ${WORK} SET given = NULL, place = NULL WHERE run = ${run.run}`);
     else {
@@ -405,7 +421,9 @@ export function moved(
 function notesRead(state: State, tx: Transaction, reading: string, at: Instant): void {
   const run = runOf(state, "reading", reading);
   if (run === null) throw new TypeError(`register imports: ${reading} ended and isn't held`);
-  const whole = run.files.filter(({ unchanged, number }) => unchanged === null && number === null);
+  const whole = run.files.filter(
+    ({ unchanged, number, data }) => unchanged === null && number === null && data !== null,
+  );
   noteRead(state.given.registers, tx, {
     reading: reading as ReadingId,
     register: run.register as RegisterId,
@@ -476,11 +494,28 @@ export const NONE: Figures = {
   held: 0,
   passedOver: 0,
 };
+/** What was made of the rows of the file in hand is counted from nothing, as they are all compared again; but where the
+ *  marks written by it stay, so do their counts, and how many it had marked and kept is noted, since each is found held. */
+const marksStay = (tx: Transaction, run: Run, isAnew: boolean, stay: boolean): void => {
+  // A stretch found stale is compared again from where it was, and nothing before it.
+  if (!isAnew && run.state !== "keeping") return;
+  runIn(
+    tx,
+    sql`UPDATE ${RUN_FILES[run.kind]} SET again = ${stay ? 1 : 0} * (gone + not_found + kept_rows), kept_rows = ${stay ? 1 : 0} * kept_rows, gone = ${stay ? 1 : 0} * gone, not_found = ${stay ? 1 : 0} * not_found, added = 0, changed = 0, behind = 0, held = 0, passed_over = 0, compared_to = NULL WHERE run = ${run.run} AND n = ${run.file}`,
+  );
+};
+/** Whether more of a file came than had come before, by which failures in a row are counted anew: the same bytes given
+ *  again bring it no nearer its end. */
+export const isFurther = (reached: number | null | undefined, before: number): boolean =>
+  reached !== null && reached !== undefined && reached > before;
+/** Whether some of the file in hand has come, so that leaving it is a look in part. */
+export const hasCome = (run: Run, work: Pick<Working, "given" | "reached"> | null): boolean =>
+  work !== null && ((run.state === "arriving" && work.given !== null) || (run.state === "to_do" && work.reached > 0));
 /** The file in hand is as it was before anything of it came: what a member confirmed of it stays. */
 const beginFileAnew = (tx: Transaction, run: Run): void =>
   void runIn(
     tx,
-    sql`UPDATE ${RUN_FILES[run.kind]} SET said = NULL, covers = NULL, dated = NULL, standing = NULL, got = NULL, served = NULL, unchanged = NULL, listed = NULL, bytes = 0, rows = 0, wanted = 0, wanted_bytes = 0, undetermined = 0, unread = 0, was_cut = 0, emptied = '{}', left_out = '[]', added = 0, changed = 0, behind = 0, gone = 0, not_found = 0, held = 0, passed_over = 0, compared_to = NULL WHERE run = ${run.run} AND n = ${run.file}`,
+    sql`UPDATE ${RUN_FILES[run.kind]} SET said = NULL, covers = NULL, dated = NULL, standing = NULL, got = NULL, served = NULL, unchanged = NULL, listed = NULL, bytes = 0, rows = 0, wanted = 0, wanted_bytes = 0, undetermined = 0, unread = 0, was_cut = 0, emptied = '{}', left_out = '[]' WHERE run = ${run.run} AND n = ${run.file}`,
   );
 export const summed = (run: Run): Figures =>
   run.files.reduce<Figures>(
@@ -510,11 +545,28 @@ export function begunAnewIn(
 ): void {
   if (CAN_BEGIN_ANEW.includes(run.state)) movedIn(state, tx, run, null, "begun_anew", { also });
 }
-/** Whether another run compares or keeps rows of the part now. Nobody is told for what one waits. */
+/** Has the file in hand begin anew also where rows of it were being kept: they are compared again, and those held by then
+ *  are found so. A file whose keeping had begun is ended by `slice/registers`, so the next is none of that number. */
+export function begunAnewWhole(state: State, tx: Transaction, run: Run, also: (tx: Transaction) => void): void {
+  let now: Run | null = run;
+  if (run.state === "keeping") {
+    movedIn(state, tx, run, null, "stale");
+    const last = Math.max(0, ...keptOf(state.given.registers, run.run as ReadingId).files.map(({ file }) => file));
+    runIn(tx, sql`UPDATE ${RUNS[run.kind]} SET kept = MAX(kept, ${last}) WHERE run = ${run.run}`);
+    now = runOf(state, run.kind, run.run);
+  }
+  if (now !== null) begunAnewIn(state, tx, now, also);
+}
+/** Whether another run compares or keeps rows of the part now. One that is paused, or whose member left, holds nobody up,
+ *  and gives way itself where it goes on and finds another at it. Nobody is told for what one waits. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 // canon:m3nb22 — A count is a disclosure
 export const isPartHeld = (state: State, run: Run, part: string): boolean =>
   underWay(state, (row) => HOLDS_PART.includes(String(row.state) as RunState) && row.register === run.register).some(
-    (other) => other.run !== run.run && fileInHand(other).part === part,
+    (other) =>
+      other.run !== run.run &&
+      fileInHand(other).part === part &&
+      running(state, { by: other.by, project: other.project, unattended: other.because === "watched" }).length === 0,
   );
 /** From when a run is taken up again after a failure, by how many there were in a row before it; `null` where this was
  *  the last. */

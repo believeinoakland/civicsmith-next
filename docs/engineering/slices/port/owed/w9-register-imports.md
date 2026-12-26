@@ -21,6 +21,10 @@ The third of the three pieces of the registers; it lands with the others in the 
 - `slice/register-imports`, `nsf1swrdj`: the acts on alerts, on one number and on proposals. The assisted part is written whole and held back by `REGISTERS_WAIT` in one place (`State.assistedWaits`), with its cases run as though it had come.
 - `slice/register-imports`, `7m4571`: a service is asked by the team's own key alone; what it tells is in no log of looks, receipt or document.
 
+- `slice/register-imports`, `sygewt`: each asking that a source answers with nothing is a look, also once some of the file had come; and the headings of a register that has them at an address of their own are a file asked for, once for each reading, with their own look.
+- `slice/register-imports`, `kq53rp`: a watched reading opens a part that nobody confirmed; where the file says its period it comes in, confirmed by nobody, and where nothing says it, it is passed over and named in `ImportReading.unsaid`, and the other parts are read all the same.
+- `slice/register-imports`, `p5p0rd`: a file whose source tells neither its size nor a tag goes on after a break. What came of it before is known again by a mark of each 64 KB, so rows of two files are never mixed.
+
 ## Owed by others
 
 - `slice/registers`, `KeptOf.heldFrom`: its comment says `null` while file safety still judges, and it answers `scanner_unreachable` then. This package cuts a reading only by the causes that last (`file_altered`, `scan_hold`, `encrypted`, `unscannable`, `too_large`), and waits otherwise. Only the comment needs to say so.
@@ -28,6 +32,7 @@ The third of the three pieces of the registers; it lands with the others in the 
 - `slice/register-imports`, a gap of its contract: `AskedOfFile` of `slice/registers` asks whether every member may see an import now, and nothing in `RegisterImportsStart` tells which projects are hidden. Until it does, only an import for the team counts as open, so what a project's reading found as it was is told to nobody else though its project is in plain sight. Recommended: the start takes `hidden: HiddenReader` of `kernel/authority`.
 - `slice/registers`, a gap between two projects: where two projects watch one register, the turn of the first brings in what is new, and the second finds it held, so its members are told of no change (`FOLLOW_CHANGED`; `3gq50j`, "the member is told once when it changes"). Nothing here tells which rows came in or moved since this import's own last reading. *One item:* that it answers, of a register's part, a filter and an instant, how many rows were added, changed, gone or not found since; `interestSource` then gives those figures. Technical.
 - `slice/follow-readings`, words only: `InterestSource` says that an interest is read under an order of the kind `follow` that names it. This package asks under `register`, with the import as the act, since its own mandate says whom the reading presents as, who may be another member than the one behind the watch, and lets a reading end that goes on past the import's last day.
+- `slice/register-list`, `openRegisterFile`: an answer for one number that holds the headings and no row is refused `not_that_register`, as other headings are, so a reading that asks for a number without rows is cut `headings_changed`, which is not why. *One item:* that the two are told apart; this package then takes such an answer as one that holds none of the number's rows. Technical.
 - `slice/register-list`, nothing now: once `REGISTERS_WAIT.assisted` is `null`, the assistant may read rows too, on which its proposal of a match rests.
 - `app/plane`, in the landing: the root gives `startRegisterImports` `work` with `REGISTER_WORK`, `items` with `REGISTERS_ITEMS`, and `secrets` with `ALERT_KEY`; then `registerInterestSource(readings, interestSource(importing))`, `registerInterestTurns(importing, interestTurns(readings))`, `registerRestingReader` under `REGISTER_IMPORTS_PACKAGE.name` with `registerImportsResting(importing)`, that name in `RESTING`, and `standingBehind(importing)` joined into the reader of the kind `watch`. `registerImportsRebuild` runs after `registersRebuild`. The test's world does each but the last two.
 - `app/plane`, in the landing: `test/workers/world.ts` starts the package with all that `RegisterImportsStart` names. `REGISTER_IMPORTS_PACKAGE` stands before `REGISTERS_PACKAGE` among withholding's forgetters.
@@ -42,6 +47,14 @@ The third of the three pieces of the registers; it lands with the others in the 
 - `slice/register-imports`: CourtListener's real answers aren't tried with a key: `docket-entries` by docket, `order_by=-id`, twenty to a page with `next`, and the bounds of a free key (125 a day, 5 a minute). Without one it answers 401, as is built. It stands in `OWED.md`.
 - `slice/register-imports`, `RegistersConsumer`: "one request a day for each alert" holds but where over twenty entries came since the last time: each further twenty take one more, since else the number told would be wrong.
 
+## Changed in the contract after the blind check
+
+- `ImportReading`: the field `unsaid`. A reading nobody asked for is "never cut" for want of a period, and by `kq53rp` no row may come in without one; what was left out was told nowhere.
+- `ImportReading`, words: failures are counted anew by bytes *past those that had come*, since the same bytes given again and again bring a reading no nearer its end; one that is paused holds up no other of its part; and numbers are asked at their own addresses only where the register is of one part, since an answer doesn't say of which part its rows are.
+- `importRegister`, words: what a member confirms while a reading is under way holds for the files of it that aren't being kept yet, and for every later reading.
+- `takeOverStanding`, words: what the source had given as the member before is asked for again as the caller, since a capture is filed only as the act of the member it was fetched for.
+- `RegistersConsumer`, words: a count still going on ends as its plan is forgotten.
+
 ## Must act
 
-- `slice/register-imports` * -> none: no item changed but in what it is bound to.
+- `slice/register-imports` * -> none: the changed items are used by no package yet. In the landing `ui/find` shows `unsaid` as parts of which a member is still to say what they cover.

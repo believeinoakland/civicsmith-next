@@ -99,7 +99,7 @@ export const upkeepConsumer = (state: State): ConsumerSpec => ({
   due: () => (isPieceOwed(state) ? "every_firing" : nextUpkeep(state)),
   holdsItself: false,
   async run(ctx: CallContext) {
-    const done = (await clearPieces(state, 100)) + forgetPlans(state, 50) + endWatching(state, ctx);
+    const done = (await clearPieces(state, 100)) + forgetPlans(state, ctx, 50) + endWatching(state, ctx);
     return { endedRows: done > 0 };
   },
 });

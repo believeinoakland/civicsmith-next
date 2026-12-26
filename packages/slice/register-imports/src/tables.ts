@@ -12,6 +12,7 @@
 // | what a member confirmed that a part's files cover, and what they had been shown then | `import_covers`; of a reading, `run_file`, taken from it as it began |
 // | what a part's files are taken to cover now, a member's later word on a file with it | `confirmedFor` (`imports.ts`) |
 // | by what filter a file was asked | `asked`, written with the first rows marked of it |
+// | how many rows found as they were a reading had itself marked or kept before | `run_file`, its `again` |
 // | whose act a plan was | `plan_maker`, which outlives the plan |
 // | which reading a turn of a watched import is | `reading`, its `counted` (`interests.ts`) |
 // | whether an alert stands | `alert`, its `state` and last day (`stateNow`, `alerts.ts`), moved by `ALERT_MOVES` (`moves.ts`) |
@@ -83,12 +84,13 @@ const runTable = (name: string, more: Partial<Spec>) =>
  *  what it is taken to be; `served` how its source gave it and the validators it gave it with; `unchanged` the file held
  *  that its source said it still is, whose words, date and data it then has; `reason` why a member
  *  brings it in beside a better one, with the files they saw then until it is known which is the better. The figures are
- *  counted anew where it begins anew. */
+ *  counted anew where it begins anew, but for the rows it marked as gone or not found, whose marks stay; `kept_rows` is
+ *  how many it kept, and `again` how many it had marked or kept as it was last compared anew, which are then found held. */
 const fileTable = (name: string, more: Partial<Spec>) =>
   table(
     name,
     (t) => [
-      sql`CREATE TABLE ${t} (run TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, number TEXT, covers TEXT, shown TEXT, confirmed TEXT, stated TEXT, reason TEXT, said TEXT, dated TEXT, standing TEXT, got TEXT, served TEXT, unchanged TEXT, listed TEXT, bytes INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0, wanted INTEGER NOT NULL DEFAULT 0, wanted_bytes INTEGER NOT NULL DEFAULT 0, undetermined INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, was_cut INTEGER NOT NULL DEFAULT 0, emptied TEXT NOT NULL DEFAULT '{}', left_out TEXT NOT NULL DEFAULT '[]', added INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0, behind INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0, not_found INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, passed_over INTEGER NOT NULL DEFAULT 0, compared_to TEXT, PRIMARY KEY (run, n))`,
+      sql`CREATE TABLE ${t} (run TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, number TEXT, covers TEXT, shown TEXT, confirmed TEXT, stated TEXT, reason TEXT, said TEXT, dated TEXT, standing TEXT, got TEXT, served TEXT, unchanged TEXT, listed TEXT, bytes INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0, wanted INTEGER NOT NULL DEFAULT 0, wanted_bytes INTEGER NOT NULL DEFAULT 0, undetermined INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, was_cut INTEGER NOT NULL DEFAULT 0, emptied TEXT NOT NULL DEFAULT '{}', left_out TEXT NOT NULL DEFAULT '[]', added INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0, behind INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0, not_found INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, passed_over INTEGER NOT NULL DEFAULT 0, kept_rows INTEGER NOT NULL DEFAULT 0, again INTEGER NOT NULL DEFAULT 0, compared_to TEXT, PRIMARY KEY (run, n))`,
     ],
     { key: ["run", "n"], ...more },
   );
@@ -97,18 +99,21 @@ export const READING_FILE = fileTable("reading_file", {});
 export const COUNT = runTable("count", NEVER);
 export const COUNT_FILE = fileTable("count_file", NEVER);
 
-/** By what number each file whose first rows were marked was asked, `null` for the whole filter: asked for as long as the
- *  file is held, so it stays where the reading began that file anew. */
+/** By what number each file whose first rows were marked was asked, `null` as JSON for the whole filter: asked for as long
+ *  as the file is held, so it stays where the reading began that file anew. Two numbers whose answers are the same bytes
+ *  are answered by one file, which has a row for each. */
 export const ASKED = table(
   "asked",
   (t) => [
-    sql`CREATE TABLE ${t} (reading TEXT NOT NULL, sha256 TEXT NOT NULL, number TEXT, PRIMARY KEY (reading, sha256))`,
+    sql`CREATE TABLE ${t} (reading TEXT NOT NULL, sha256 TEXT NOT NULL, number TEXT NOT NULL, PRIMARY KEY (reading, sha256, number))`,
   ],
-  { key: ["reading", "sha256"] },
+  { key: ["reading", "sha256", "number"] },
 );
 
-/** What a run under way works with: the register as it was when it began; what the source told it of the file in hand;
- *  where to read on from, which may hold up to 32 KB of the file's text as its source wrote it; failures in a row; when
+/** What a run under way works with: the register as it was when it began; its headings, where they stand at an address of
+ *  their own, once they were asked for; what the source told it of the file in hand; where to read on from, which may
+ *  hold up to 32 KB of the file's text as its source wrote it; failures in a row, and up to which byte the file had come
+ *  at the furthest as one was met; when
  *  it is to be taken up again at the latest, and `waits`, what would have it taken up before: that it `runs` again, that
  *  its member's `browser` was read, or that a `verdict` came; and the claim on it. Nothing lists, searches or exports it, and its row goes as the run
  *  ends, however it does. */
@@ -117,7 +122,7 @@ export const ASKED = table(
 export const WORK = table(
   "work",
   (t) => [
-    sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, register TEXT NOT NULL, read TEXT NOT NULL, given TEXT, place TEXT, failures INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, waits TEXT, claim TEXT, claimed_until TEXT)`,
+    sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, register TEXT NOT NULL, read TEXT NOT NULL, headings TEXT, given TEXT, place TEXT, failures INTEGER NOT NULL DEFAULT 0, reached INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, waits TEXT, claim TEXT, claimed_until TEXT)`,
   ],
   { key: ["run"], ...NEVER },
 );

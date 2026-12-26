@@ -45,13 +45,14 @@ import {
   type EndedWhy,
   fileInHand,
   filterOf,
+  hasCome,
+  isFurther,
   isPartHeld,
   lookedIn,
   moved,
   type Run,
   type RunFile,
   runOf,
-  type ServedBy,
   unclaim,
   type Working,
   workOf,
@@ -68,7 +69,7 @@ import {
 } from "./source.ts";
 import { runIn, running, type State } from "./state.ts";
 import { ASKED, LOOK_OWED, PIECE, READING, READING_FILE, WORK } from "./tables.ts";
-import { spelled, written } from "./values.ts";
+import { spelled } from "./values.ts";
 
 /** About how much of a file is read and set aside at a time, and in one turn of the scheduler's. */
 const STRETCH_BYTES = 4 * 1024 * 1024;
@@ -120,7 +121,6 @@ export class Turn {
   readonly mark: string;
   readonly budget: Budget;
   private open: Open | null = null;
-  private headings: Awaited<ReturnType<typeof headingsOf>> | null = null;
   constructor(state: State, ctx: CallContext, mark: string, budget: Budget) {
     this.state = state;
     this.ctx = ctx;
@@ -200,37 +200,52 @@ export class Turn {
   private ends(run: Run, work: Working, cut: EndedWhy): Went {
     return this.moves(run, "ended_early", {
       cut,
-      also: (tx) => lookAtLeaving(this.state, tx, this.ctx, run, work.given),
+      also: (tx) => lookAtLeaving(this.state, tx, this.ctx, run, hasCome(run, work)),
     });
   }
   /** What stopped the bytes of the file in hand, as the run goes on from it. */
   private async stopped(run: Run, work: Working, why: Stopped): Promise<Went> {
     await this.end();
-    const address = fileInHand(run).address;
+    const { address } = fileInHand(run);
+    const { headings, reached } = why;
     const looks = (tx: Transaction): void => {
-      if (address === null || !why.wasAsked) return;
-      if (work.given !== null && fileInHand(run).figures.bytes > 0) return;
-      lookedIn(this.state, tx, this.ctx, run, address, { got: "nothing", code: codeOf(why.cut) });
+      const asked = headings ?? address;
+      if (asked === null || !why.wasAsked) return;
+      // Each asking for the headings is a look of its own; a file some of which came is one, written as it is left.
+      if (reached !== null) {
+        if (headings !== null) lookedIn(this.state, tx, this.ctx, run, asked, { got: "part" });
+        return;
+      }
+      // A source that gives another file than before, or the whole and not the rest, gave something.
+      if (why.cut.why !== "source" && hasCome(run, work)) return;
+      lookedIn(this.state, tx, this.ctx, run, asked, { got: "nothing", code: codeOf(why.cut) });
     };
+    const further = headings === null ? { reached } : {};
     if (why.event === "held_off") {
       const isUnread = codeOf(why.cut) === ("browser_unread" as unknown as ForeignCode);
       const due = why.until ?? this.state.instant(isUnread ? WAITS_LONG_MS : 5 * WAITS_MS);
-      const went = this.moves(run, "held_off", { due, also: looks, ...(isUnread ? { waits: "browser" } : {}) });
+      const went = this.moves(run, "held_off", {
+        due,
+        also: looks,
+        ...further,
+        ...(isUnread ? { waits: "browser" } : {}),
+      });
       return went === null ? null : { ...went, waits: true };
     }
     if (why.event === "failed") {
-      const due = dueAfterFailure(this.state, work.failures);
+      const failures = isFurther(further.reached, work.reached) ? 0 : work.failures;
+      const due = dueAfterFailure(this.state, failures);
       if (due !== null) {
-        const went = this.moves(run, "failed", { due, also: looks });
+        const went = this.moves(run, "failed", { due, also: looks, ...further });
         return went === null ? null : { ...went, waits: true };
       }
-      if (work.failures + 1 < FAILURES_MOST) throw new TypeError("register imports: a failure had no next try");
+      if (failures + 1 < FAILURES_MOST) throw new TypeError("register imports: a failure had no next try");
     }
     return this.moves(run, why.event === "failed" ? "failed_out" : why.event, {
       cut: why.cut,
       also: (tx) => {
         looks(tx);
-        if (fileInHand(run).figures.bytes > 0) lookAtLeaving(this.state, tx, this.ctx, run, work.given);
+        lookAtLeaving(this.state, tx, this.ctx, run, hasCome(run, work) || (headings === null && reached !== null));
       },
     });
   }
@@ -262,6 +277,8 @@ export class Turn {
   private isAsBefore(run: Run, told: Unchanged): Went {
     const file = fileInHand(run);
     const last = before(this.state, this.ctx, run, file);
+    // An asking of the source, so a turn that asks once ends with it.
+    this.budget.bytes -= 1;
     // Something came in between the asking and the answer: it is asked for the whole.
     if (last === null || last.got === null) return this.waits(run);
     const { said, data, dated, standing, got, served, listed, unchanged } = last;
@@ -276,9 +293,8 @@ export class Turn {
     const file = fileInHand(run);
     if (run.state === "to_do" && partStands(this.state.given.registers, read, file.part, null) === null)
       return this.waits(run);
-    // Asked of its source once a turn, however many stretches the turn reads.
-    this.headings ??= await headingsOf(this.state, this.ctx, run, read);
-    const { headings } = this;
+    if (work.headings === null && hasHeadingsApart(read)) return this.asksHeadings(run, read);
+    const headings = work.headings ?? { names: null, addresses: [] };
     const open = await this.bytesOf(run, file, work.given);
     if (open.opened === null) {
       const opened = await openRegisterFile(
@@ -308,6 +324,22 @@ export class Turn {
     if (run.state === "to_do") return this.given(run, read, file, opened, bytes, headings.addresses);
     if (file.listed === null) return this.lists(run, read, file);
     return this.stretch(run, work, file, opened, bytes);
+  }
+  /** Asks for the headings once for the whole run: a file asked of the source, and so a look. */
+  // canon:sygewt — Every look is recorded, including one that found nothing
+  private async asksHeadings(run: Run, read: RegisterRead): Promise<Went> {
+    const got = await headingsOf(this.state, this.ctx, run, read);
+    this.budget.bytes -= 1;
+    const kept = this.state.transact(this.ctx, (tx) => {
+      const [work] = runIn(
+        tx,
+        sql`UPDATE ${WORK} SET headings = ${JSON.stringify(got)}, failures = 0 WHERE run = ${run.run} AND claim = ${this.mark} RETURNING run`,
+      );
+      if (work !== undefined && got.address !== null)
+        lookedIn(this.state, tx, this.ctx, run, got.address, { got: "whole" });
+      return { ok: true as const, value: work !== undefined };
+    });
+    return kept.value ? { run, waits: false } : null;
   }
   private looksPart(tx: Transaction, run: Run, given: Given | null): void {
     const { address } = fileInHand(run);
@@ -352,10 +384,21 @@ export class Turn {
           : [{ heading, why: column.why }];
     });
     const noted = (tx: Transaction): void => this.notesMet(tx, run, read, file, bytes.given, headingAddresses, told);
-    // No row comes in at a member's asking of a part whose period no member confirmed, nor any of one that nobody says.
-    const isUnconfirmed =
-      run.kind === "reading" && (covers.covers === null || (file.confirmed === null && run.because === "member_asked"));
-    if (isUnconfirmed || (covers.another && run.because === "member_asked")) {
+    // No row comes in at a member's asking of a part whose period no member confirmed.
+    const isMembers = run.because === "member_asked";
+    const isUnconfirmed = run.kind === "reading" && (covers.covers === null || file.confirmed === null);
+    // Nor any of one whose period nobody says: where nobody asked, the other files are read all the same.
+    if (covers.covers === null && !isMembers) {
+      this.budget.bytes -= 1;
+      return this.moves(run, "unsaid", {
+        file: { said },
+        also: (tx) => {
+          noted(tx);
+          this.looksPart(tx, run, bytes.given);
+        },
+      });
+    }
+    if (isMembers && (isUnconfirmed || covers.another)) {
       return this.moves(run, "file_refused", {
         cut: { why: "period_unconfirmed", part: file.part, said },
         file: { said },
@@ -508,6 +551,8 @@ export class Turn {
   private async compares(run: Run, work: Working): Promise<Went> {
     const file = fileInHand(run);
     const placed = toPlace(file);
+    // Another took the part while this one was paused.
+    if (isPartHeld(this.state, run, file.part)) return this.moves(run, "stale");
     // Nobody says what it covers, so nothing held is set against it: a count alone comes so far, and each is new.
     if (placed === null) return this.moves(run, "all_compared", { file: { add: { added: file.figures.wanted } } });
     const aside = new Aside(this.state, run.run, ["came", "covered"]);
@@ -549,7 +594,7 @@ export class Turn {
           // Noted before its first rows are marked, since that is when it is asked.
           runIn(
             tx,
-            sql`INSERT INTO ${ASKED} (reading, sha256, number) VALUES (${run.run}, ${file.got?.sha256 ?? ""}, ${written(file.number)}) ON CONFLICT (reading, sha256) DO NOTHING`,
+            sql`INSERT INTO ${ASKED} (reading, sha256, number) VALUES (${run.run}, ${file.got?.sha256 ?? ""}, ${JSON.stringify(file.number)}) ON CONFLICT (reading, sha256, number) DO NOTHING`,
           );
           notePiece(tx, run.run, "keep", made);
           const marked = markRows(this.state.given.registers, tx, this.ctx, run.run as ReadingId, compared);
@@ -564,7 +609,7 @@ export class Turn {
 }
 /** The reason a member gave stays with a file that proves the lesser beside one they saw then, and with no other. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-function reasonHere(
+export function reasonHere(
   file: Pick<RunFile, "part" | "reason">,
   coming: Pick<FileToPlace, "dated" | "standing"> & {
     readonly covers: FileCovers | null;
@@ -588,7 +633,7 @@ export function before(
 ): (RunFile & { readonly unchanged: SourceFileId }) | null {
   const { form } = workOf(state, run.run)?.read ?? {};
   if (run.kind !== "reading" || file.address === null || file.stated !== null || file.reason !== null) return null;
-  if (form?.as === "delimited" && form.headings.stand === "at_address") return null;
+  if (form !== undefined && hasHeadingsApart({ form })) return null;
   const [row] = state.rows(
     sql`SELECT r.run, f.n FROM ${READING} r JOIN ${READING_FILE} f ON f.run = r.run WHERE r.owner = ${run.owner} AND r.state = 'done' AND r.stamp = ${run.stamp} AND f.part = ${file.part} AND f.address = ${file.address} ORDER BY r.began DESC, r.run DESC LIMIT 1`,
   );
@@ -612,6 +657,9 @@ export function before(
     spelled([now.data, now.standing] as never) !== spelled([place.data, place.standing] as never) ||
     (now.dated.dated === "member") !== (place.dated.dated === "member");
   if (isSaidAnew) return null;
+  // Nor may another file speak after it now, as one that a member dated later: what that says of its rows is shown, and
+  // this one given again would move them.
+  if (now.order !== "last") return null;
   return { ...last, unchanged: now.file };
 }
 /** What was compared is no longer what is held: all that was written with it is undone. */
@@ -779,10 +827,14 @@ export const saidOf = (
     served: isSource ? (from?.at ?? state.instant()) : null,
   });
 };
+/** Whether a register has its headings at an address of their own. */
+const hasHeadingsApart = ({ form }: Pick<RegisterRead, "form">): boolean =>
+  form.as === "delimited" && form.headings.stand === "at_address";
 /** The headings of a register that has them at an address of their own, and every address they came by. */
 export async function headingsOf(state: State, ctx: CallContext, run: Pick<Run, "owner"> | null, read: RegisterRead) {
   const { form } = read;
-  if (form.as !== "delimited" || form.headings.stand !== "at_address") return { names: null, addresses: [] };
+  if (form.as !== "delimited" || form.headings.stand !== "at_address")
+    return { names: null, address: null, addresses: [] };
   const directedBy =
     run === null
       ? ({ directed: "none" } as const)
@@ -796,8 +848,19 @@ export async function headingsOf(state: State, ctx: CallContext, run: Pick<Run, 
       STRETCH_BYTES,
     );
     if (!got.ok)
-      throw new Stopped("file_refused", { why: "source", code: got.code as ForeignCode }, { wasAsked: true });
-    return { names: got.value.told.headings, addresses: bytes.given?.addresses ?? [] };
+      throw new Stopped(
+        "file_refused",
+        { why: "source", code: got.code as ForeignCode },
+        { wasAsked: true, reached: bytes.reached },
+      );
+    return {
+      names: got.value.told.headings,
+      address: form.headings.address,
+      addresses: bytes.given?.addresses ?? [],
+    };
+  } catch (thrown) {
+    if (thrown instanceof Stopped) thrown.headings = form.headings.address;
+    throw thrown;
   } finally {
     await bytes.end();
   }
@@ -825,17 +888,12 @@ const pieces = (state: State, run: string, what: string): number =>
 const codeOf = (cut: Stopped["cut"]): ForeignCode =>
   cut.why === "source" ? cut.code : (cut.why as unknown as ForeignCode);
 
-/** The look at a file that a run leaves before its end: in part, where some of it had come. With no call to record it
+/** The look at a file that a run leaves before its end: in part, where some of it had `come` (`hasCome`, asked before the
+ *  run is moved). With no call to record it
  *  under, as when a document is removed, it is owed, and `register-imports` writes it. */
 // canon:sygewt — Every look is recorded, including one that found nothing
-export function lookAtLeaving(
-  state: State,
-  tx: Transaction,
-  ctx: CallContext | null,
-  run: Run,
-  given: Given | ServedBy | null,
-): void {
-  if (run.state !== "arriving" || given === null) return;
+export function lookAtLeaving(state: State, tx: Transaction, ctx: CallContext | null, run: Run, came: boolean): void {
+  if (!came) return;
   const { address } = fileInHand(run);
   if (address === null) return;
   if (ctx !== null) lookedIn(state, tx, ctx, run, address, { got: "part" });

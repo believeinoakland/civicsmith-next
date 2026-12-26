@@ -4,7 +4,7 @@ import { registerRead } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { lookAtLeaving } from "./reading.ts";
-import { endedIn, fileInHand, movedIn, type Run, runOf, underWay, workOf } from "./runs.ts";
+import { begunAnewWhole, endedIn, fileInHand, type Run, underWay, workOf } from "./runs.ts";
 import { runIn, State } from "./state.ts";
 import { TABLES, UNDER_HOLD, WORDS_EXPUNGED, WORK } from "./tables.ts";
 import { accept } from "./values.ts";
@@ -34,16 +34,14 @@ function goesOn(state: State, run: Run): void {
       sql`INSERT INTO ${WORK} (run, register, read, due) VALUES (${run.run}, ${run.register}, ${JSON.stringify(read.ok ? read.value : null)}, ${state.instant()})`,
     );
     // The file it had asked for was looked at in part, and is asked for again.
-    const looked = (): void => lookAtLeaving(state, tx, null, run, fileInHand(run).served);
+    const looked = (): void =>
+      lookAtLeaving(state, tx, null, run, run.state === "arriving" && fileInHand(run).served !== null);
     if (read.ok && (run.state === "verdict" || run.state === "taking")) return accept(true);
     if (!isAsBefore) {
       endedIn(state, tx, run, { why: "register_changed" }, looked);
       return accept(true);
     }
-    // What was being kept is as stale as any that is no longer what is held.
-    if (run.state === "keeping") movedIn(state, tx, run, null, "stale");
-    const now = run.state === "keeping" ? runOf(state, "reading", run.run) : run;
-    if (now !== null) movedIn(state, tx, now, null, "begun_anew", { also: looked });
+    begunAnewWhole(state, tx, run, looked);
     return accept(true);
   });
 }

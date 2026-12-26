@@ -67,6 +67,14 @@ export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportRea
       passedOver: sum.passedOver,
     },
     leftOut: [...leftOut.values()],
+    // A file that was opened and passed over is taken to hold nothing: one that cut its reading is told by the cut.
+    unsaid: [
+      ...new Set(
+        run.files.flatMap(({ part, said, data }) =>
+          run.because === "watched" && said !== null && data === null ? [part] : [],
+        ),
+      ),
+    ],
     emptied: [...emptied].map(([heading, cells]) => ({ heading, cells })),
   };
 }

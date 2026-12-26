@@ -10,7 +10,7 @@ import {
   type Validators,
 } from "@civicsmith/intake-fetch";
 import { readForUse } from "@civicsmith/intake-file-safety";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { PackageName } from "@civicsmith/kernel-store";
 import type { RunEvent } from "./moves.ts";
@@ -33,10 +33,20 @@ export class Stopped extends Error {
   readonly until: Instant | null;
   readonly wasAsked: boolean;
   readonly status: number | null;
+  /** The byte that follows the last that came of the file in this asking, `null` where none did. */
+  readonly reached: number | null;
+  /** The address of the register's headings, where it was they that were asked for, and not the file. */
+  headings: string | null = null;
   constructor(
     event: Stopped["event"],
     cut: Stopped["cut"],
-    more: { owner?: PackageName; until?: Instant | null; wasAsked?: boolean; status?: number | null } = {},
+    more: {
+      owner?: PackageName;
+      until?: Instant | null;
+      wasAsked?: boolean;
+      status?: number | null;
+      reached?: number | null;
+    } = {},
   ) {
     super(cut.why);
     this.event = event;
@@ -45,6 +55,7 @@ export class Stopped extends Error {
     this.until = more.until ?? null;
     this.wasAsked = more.wasAsked ?? false;
     this.status = more.status ?? null;
+    this.reached = more.reached ?? null;
   }
 }
 
@@ -62,6 +73,9 @@ export type Given = {
   /** Every address its bytes came by. */
   readonly addresses: readonly string[];
   readonly at: Instant;
+  /** What each `MARK_BYTES` of a file served only whole was, in order, by which one asked for whole again is known to be
+   *  that file still: its source may tell nothing by which it could be. */
+  readonly marks: readonly string[];
 };
 const givenBy = (served: Served): Given => {
   const { observed, validators } = served;
@@ -80,6 +94,7 @@ const givenBy = (served: Served): Given => {
     fetch: served.made,
     addresses: [observed.requested, ...observed.redirects.map((one) => one.to), observed.servedFrom],
     at: observed.at,
+    marks: [],
   };
 };
 
@@ -88,7 +103,8 @@ const givenBy = (served: Served): Given => {
 export const FILE_BYTES_MOST = 64 * 1024 ** 3;
 export const WHOLE_BYTES_MOST = 32 * 1024 ** 2;
 /** Whether a file is too large to come in one go, as far as its source says how large it is. */
-const isLarge = ({ size }: Pick<Given, "size">): boolean => size === null || size > WHOLE_BYTES_MOST;
+const isLarge = ({ size }: Pick<Given, "size">): boolean => size !== null && size > WHOLE_BYTES_MOST;
+const MARK_BYTES = 64 * 1024;
 /** How much of what was given last is held, so that a stretch goes on where a row began. */
 const HELD_BYTES = 1024 * 1024;
 const DOCUMENT_PIECE = 4 * 1024 * 1024;
@@ -117,6 +133,9 @@ export class SourceBytes implements FileBytes {
   /** The last pieces given, and the byte that follows them. */
   private held: { readonly at: number; readonly bytes: Uint8Array }[] = [];
   private next = 0;
+  /** Where the body in hand began, and so much of it as came since the last mark. */
+  private began = 0;
+  private marking = { n: 0, bytes: new Uint8Array(MARK_BYTES), held: 0 };
   private readonly state: State;
   private readonly ctx: CallContext;
   private readonly address: PublicAddress;
@@ -160,24 +179,55 @@ export class SourceBytes implements FileBytes {
     if (served.answer !== "served") throw new Unchanged(served.observed.at);
     this.body = served.body;
     const now = givenBy(served);
+    // The rest is given on the strong tag alone, and a source then leaves out what else it said with the whole.
+    const isRest = served.body.begins > 0;
+    const differs = (then: string | null, told: string | null): boolean => then !== told && !(isRest && told === null);
     const isOther =
       before !== null &&
-      (before.etag !== now.etag ||
-        before.lastModified !== now.lastModified ||
-        (served.body.begins === 0 && before.size !== now.size));
+      (differs(before.etag, now.etag) ||
+        differs(before.lastModified, now.lastModified) ||
+        (!isRest && before.size !== now.size));
     if (isOther) {
       await this.end();
       throw new Stopped("file_refused", { why: "file_changed" }, { wasAsked: true });
     }
     // A source that was asked for the rest and gives the whole again serves no stretch.
-    const isWhole = offset > 0 && served.body.begins === 0;
+    const isWhole = offset > 0 && !isRest;
     this.given = before === null ? now : isWhole ? { ...before, inStretches: false } : before;
     if (isWhole && isLarge(now)) {
       await this.end();
       throw new Stopped("file_refused", { why: "source_whole" }, { wasAsked: true });
     }
     this.next = served.body.begins;
+    this.began = this.next;
+    this.marking = { ...this.marking, n: 0, held: 0 };
     this.held = [];
+  }
+  /** Marks what came of a file served only whole, or finds that it isn't what came before in the same place. */
+  private marks(came: Uint8Array): void {
+    const { given, marking } = this;
+    if (given?.inStretches !== false || this.began > 0) return;
+    const marks = [...given.marks];
+    for (let at = 0; at < came.length; ) {
+      const part = came.subarray(at, at + MARK_BYTES - marking.held);
+      marking.bytes.set(part, marking.held);
+      marking.held += part.length;
+      at += part.length;
+      if (marking.held < MARK_BYTES) continue;
+      const mark = sha256(marking.bytes).slice(0, 16);
+      if ((marks[marking.n] ??= mark) !== mark) throw this.stops("file_refused", { why: "file_changed" });
+      marking.n += 1;
+      marking.held = 0;
+    }
+    if (marks.length > given.marks.length) this.given = { ...given, marks };
+  }
+  /** The byte that follows the last that came of the body in hand, `null` where none did. */
+  get reached(): number | null {
+    return this.next > this.began ? this.next : null;
+  }
+  /** Why its body goes no further, with how far it came. */
+  private stops(event: Stopped["event"], cut: Stopped["cut"]): Stopped {
+    return new Stopped(event, cut, { wasAsked: true, reached: this.reached });
   }
   async *from(offset: number): AsyncGenerator<Uint8Array> {
     const begins = this.held[0]?.at ?? this.next;
@@ -193,7 +243,7 @@ export class SourceBytes implements FileBytes {
         const event =
           got.code === "body_interrupted" ? "failed" : got.code === "body_too_large" ? "file_refused" : "held_off";
         this.body = null;
-        throw new Stopped(event, { why: "source", code: got.code as ForeignCode }, { wasAsked: true });
+        throw this.stops(event, { why: "source", code: got.code as ForeignCode });
       }
       if (got.value === null) return;
       const at = this.next;
@@ -201,8 +251,9 @@ export class SourceBytes implements FileBytes {
       this.held.push({ at, bytes: got.value });
       while (this.held.length > 1 && this.next - (this.held[1]?.at ?? 0) >= HELD_BYTES) this.held.shift();
       if (this.given?.inStretches === false && this.next > WHOLE_BYTES_MOST) {
-        throw new Stopped("file_refused", { why: "source_whole" }, { wasAsked: true });
+        throw this.stops("file_refused", { why: "source_whole" });
       }
+      this.marks(got.value);
       if (this.next > offset) yield at >= offset ? got.value : got.value.subarray(offset - at);
     }
   }
@@ -215,25 +266,31 @@ export class SourceBytes implements FileBytes {
 }
 
 /** What a refusal of fetch's does to a run. Whatever only says that our own pace, the team's browser or the pause held it
- *  back is no failure of the source's. */
+ *  back is no failure of the source's; any other is one, so that none is met again without end. */
 function stoppedBy(refusal: FetchRefusal, wasAsked: boolean): Stopped {
   const until = "until" in refusal ? (refusal.until as Instant | null) : null;
   const status = "status" in refusal ? (refusal.status as number | null) : null;
   const cut = { why: "source", code: refusal.code as ForeignCode } as const;
   const more = { until, wasAsked, status };
   switch (refusal.code) {
-    case "source_failed":
-    case "redirect_refused":
-      return new Stopped("failed", cut, more);
+    case "host_held":
+    case "browser_down":
+    case "browser_full":
+    case "browser_unread":
+    case "member_gone":
+    case "unattended_paused":
+      return new Stopped("held_off", cut, more);
     case "source_refused":
       return new Stopped(until === null ? "failed" : "held_off", cut, more);
     case "own_host":
     case "private_address":
     case "act_not_in_force":
     case "address_not_covered":
+    case "drive_not_a_document":
+    case "body_too_large":
       return new Stopped("file_refused", cut, more);
     default:
-      return new Stopped("held_off", cut, more);
+      return new Stopped("failed", cut, more);
   }
 }
 
