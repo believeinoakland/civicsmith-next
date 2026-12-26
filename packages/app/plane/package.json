@@ -90,6 +90,7 @@
     "@civicsmith/slice-publication": "workspace:*",
     "@civicsmith/slice-question-keeping": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
+    "@civicsmith/slice-reevaluation": "workspace:*",
     "@civicsmith/slice-register-imports": "workspace:*",
     "@civicsmith/slice-register-list": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",

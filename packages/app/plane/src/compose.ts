@@ -353,6 +353,7 @@ import {
   questionMarkable,
   startQuestionReading,
 } from "@civicsmith/slice-question-reading";
+import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@civicsmith/slice-reevaluation";
 import {
   ALERT_KEY,
   interestSource,
@@ -1816,6 +1817,28 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       today,
     }),
   );
+  const reevaluating = kept(
+    startReevaluation({
+      ...holds(REEVALUATION_PACKAGE),
+      ...common,
+      record: recordOf(REEVALUATION_PACKAGE),
+      items: itemsOf(REEVALUATION_PACKAGE, REEVALUATION_ITEMS),
+      inquiries,
+      reading,
+      contradictions,
+      steps,
+      publication,
+      published: publicDocket,
+      docket,
+      signing,
+      importing,
+      contents,
+      withholding,
+      norms,
+      obligations,
+      analysis,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2120,6 +2143,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     registers,
     bringingIn,
     finding,
+    reevaluating,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

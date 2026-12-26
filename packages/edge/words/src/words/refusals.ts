@@ -58,6 +58,7 @@ import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
+import type * as Reevaluation from "@civicsmith/slice-reevaluation";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as RegisterList from "@civicsmith/slice-register-list";
 import type * as Registers from "@civicsmith/slice-registers";
@@ -154,6 +155,7 @@ type OfOps =
   | RefusedBy<typeof Operations>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
+  | RefusedBy<typeof Reevaluation>
   | RefusedBy<typeof RegisterImports>
   | RefusedBy<typeof RegisterList>
   | RefusedBy<typeof Registers>
@@ -1310,6 +1312,10 @@ export const REFUSALS = {
     "There is nothing to show. A case that carries the document itself gives its own fingerprint.",
   ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
+  cause_unknown: [
+    "One of these reasons to look again no longer stands, or you can't see it.",
+    "Reload the page to see what stands now, then say what you found.",
+  ],
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",
     "Reload the page to see what is there.",

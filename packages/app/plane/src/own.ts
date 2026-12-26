@@ -123,6 +123,12 @@ import {
   questionReadingRebuild,
 } from "@civicsmith/slice-question-reading";
 import {
+  REEVALUATION_PACKAGE,
+  REEVALUATION_READINGS,
+  type Reevaluating,
+  reevaluationRebuild,
+} from "@civicsmith/slice-reevaluation";
+import {
   REGISTER_IMPORTS_PACKAGE,
   REGISTER_IMPORTS_READINGS,
   type RegisterImports,
@@ -272,6 +278,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   DOCKET_SIGNING_PACKAGE,
+  REEVALUATION_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -360,6 +367,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
   DOCKET_SIGNING_READINGS,
+  REEVALUATION_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -464,6 +472,7 @@ export const rebuildsOf = (made: {
   readonly registers: Registers;
   readonly bringingIn: RegisterImports;
   readonly finding: Finding;
+  readonly reevaluating: Reevaluating;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -499,6 +508,7 @@ export const rebuildsOf = (made: {
   registersRebuild(made.registers),
   registerImportsRebuild(made.bringingIn),
   findRebuild(made.finding),
+  reevaluationRebuild(made.reevaluating),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

@@ -70,6 +70,7 @@ import type { Axis, FrozenStrength, LegRole, LegTarget } from "@civicsmith/slice
 import type { Contents } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
+import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, LegKey, QuestionDivided, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
@@ -89,13 +90,33 @@ import type {
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
+import {
+  expungeFromReevaluations as expungeFromReevaluationsImpl,
+  REEVALUATION_PACKAGE as REEVALUATION_PACKAGEImpl,
+  reachedFrom as reachedFromImpl,
+  recordReevaluation as recordReevaluationImpl,
+  reevaluationOf as reevaluationOfImpl,
+  reevaluations as reevaluationsImpl,
+  reevaluationWords as reevaluationWordsImpl,
+} from "./src/declare.ts";
+import { REEVALUATION_ITEMS as REEVALUATION_ITEMSImpl, UNJUDGED_DAYS as UNJUDGED_DAYSImpl } from "./src/items.ts";
+import {
+  REEVALUATION_READINGS as REEVALUATION_READINGSImpl,
+  reevaluationRebuild as reevaluationRebuildImpl,
+} from "./src/readings.ts";
+import { causesOn as causesOnImpl } from "./src/reads.ts";
+import { startReevaluation as startReevaluationImpl } from "./src/start.ts";
+import {
+  reevaluationChangedAfter as reevaluationChangedAfterImpl,
+  reevaluationExpungedUnderHold as reevaluationExpungedUnderHoldImpl,
+} from "./src/telling.ts";
 
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
  *  Everything here is rows and no bundle. The re-evaluations are only ever added to; what the consumer keeps, to find
  *  its way and to say since when, is written over. A purge of a question clears what is kept on it. */
-export declare const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope>;
+export const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope> = REEVALUATION_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Re-evaluations, the causes they closed, and when each cause was first
  *  met and each fall of a strength counted go with a copy of either kind, so that what was closed stays closed in it.
@@ -103,7 +124,7 @@ export declare const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope>;
  *  None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
-export declare const REEVALUATION_READINGS: OwnerReadings;
+export const REEVALUATION_READINGS: OwnerReadings = REEVALUATION_READINGSImpl;
 
 /** The handle, given by the composition root to the packages that depend on this one. */
 export type Reevaluating = Branded<object, "Reevaluating">;
@@ -126,6 +147,7 @@ export type ReevaluationStart = {
   readonly publication: Publication;
   readonly published: PublicDocket;
   readonly docket: Docket;
+  readonly signing: DocketSigning;
   readonly importing: Importing;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
@@ -154,8 +176,8 @@ export type RegistrationRefused = "registration_refused";
  *  reaches. What no feed tells of it comes round to: it looks whole at each finding once a day, the one looked at
  *  longest ago first. From each look it keeps when it first met a cause, each fall of a strength, and when it looked,
  *  for the items and for `reevaluations`; whether a cause stands is worked out at each reading and never taken from
- *  here, but for how many falls there were. Where something under a published finding moved, it reads that finding's
- *  strength again.
+ *  here, but for how many falls there were, and for what stands on a question that the call may not see. Where
+ *  something under a published finding moved, it reads that finding's strength again.
  *
  *  It takes a bounded batch a firing, keeps its own position in each feed, writes what it found before it moves that
  *  position, and wants no wake with nothing to do. What has waited longer than a whole cadence goes first, then by what
@@ -181,13 +203,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
-export declare const startReevaluation: (
+export const startReevaluation: (
   start: ReevaluationStart,
 ) => Outcome<
   Reevaluating,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startReevaluationImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: every
  *  finding is to be looked at whole, and until each was, `reevaluations` says so (`asOf`); both feeds below go on past
@@ -195,7 +217,7 @@ export declare const startReevaluation: (
  *  is closed in it. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const reevaluationRebuild: (reevaluating: Reevaluating) => OwnerRebuild;
+export const reevaluationRebuild: (reevaluating: Reevaluating) => OwnerRebuild = reevaluationRebuildImpl;
 
 /** What a refusal of a member's own act begins with. */
 type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
@@ -402,12 +424,12 @@ export type Reevaluation = {
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:d2jny2 — Re-evaluate findings when what they rest on changes
-export declare const reevaluationOf: Op<
+export const reevaluationOf: Op<
   { readonly question: string },
   Reevaluation & { readonly closed: readonly CauseClosed[] },
   ArgumentsMalformed | QuestionUnknown | QuestionDivided,
   "look"
->;
+> = reevaluationOfImpl;
 /** Takes a project whose drawings are asked for, or `null` for any, a position (or `null`) and a limit, and answers the
  *  findings with a cause that stands or something unread, the newest move first. A finding here is a question concluded
  *  on its own, one published, or one that a project whose thinking the call may read has concluded on. A project named
@@ -415,17 +437,18 @@ export declare const reevaluationOf: Op<
  *
  *  `asOf` is as of when the answer is whole: the earliest time at which any finding the call may see was last looked at
  *  whole, now where it may see none, and `null` while one was not looked at yet. What a feed tells of (the table of
- *  causes) is here sooner. So an empty answer says that nothing had moved then, and no more. */
+ *  causes) is here sooner, for the 200 findings that something moved under latest and as each of the others is looked
+ *  at. So an empty answer says that nothing had moved then, and no more. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const reevaluations: Op<
+export const reevaluations: Op<
   { readonly project: string | null; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Reevaluation> & { readonly asOf: Instant | null },
   ArgumentsMalformed | ProjectAbsent | NotAParticipant | NotJoined | PositionMalformed,
   "look"
->;
+> = reevaluationsImpl;
 /** Takes the id of anything a leg may rest on, a position (or `null`) and a limit, and answers the questions that
  *  rest on it, each with the causes that come from it alone: which findings its moves reach, and how. What rests on it
  *  is asked at each reading of `slice/question-reading` (`restingOn`), and never taken from what the consumer keeps, so
@@ -433,12 +456,12 @@ export declare const reevaluations: Op<
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const reachedFrom: Op<
+export const reachedFrom: Op<
   { readonly target: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Reevaluation>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = reachedFromImpl;
 
 /** A cause named does not stand on the question: it never did, it was closed, what it is about moved again since, or
  *  the call may not see it. A fact names each `cause`. */
@@ -448,27 +471,31 @@ export type CauseUnknown = "cause_unknown";
  *  is pointed elsewhere, no strength changes and no conclusion is withdrawn; where one should, the member does that by
  *  its own act. The record's own flag on the question is cleared with it once every event under the flag is a cause
  *  that was closed, those the member may not see among them; while one is not, theirs are closed and the flag stands
- *  for whoever sees that one, as it does where another event came meanwhile. Any contributing member who sees the
- *  question may. Rung: reasoned. */
+ *  for whoever sees that one, as it does where another event came meanwhile. An event withheld from everybody, since
+ *  everything it happened to was purged, holds no flag back, and is told to nobody; one that is an act on another
+ *  question, of which only what that act was on was purged, from the next look of `reevaluation-moves`, for which a
+ *  purge wakes it. Any contributing member who sees the question may. Rung: reasoned. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const recordReevaluation: Op<
+export const recordReevaluation: Op<
   { readonly question: string; readonly causes: readonly string[]; readonly note: Wording },
   { readonly closed: readonly CauseId[] },
   ActRefused | QuestionUnknown | QuestionDivided | CauseUnknown | TextMalformed,
   "authored"
->;
+> = recordReevaluationImpl;
 
 // ---- what members are told ----
 
 /** What an item about a finding to be looked at again says: which cause stands; or that one has stood for
- *  `UNJUDGED_DAYS` with nobody recording that they looked. */
+ *  `UNJUDGED_DAYS` with nobody recording that they looked. Every code comes with `causes`, how many stand for the
+ *  reader; one on an edition cited, with its number as `cited`, and the later one's as `latest`; `nobody_looked`, with
+ *  `days`, which is `UNJUDGED_DAYS`. */
 export type FindingMovedCode = CauseCode | "nobody_looked";
 /** After how many days a cause nobody closed says that nobody has looked: from when it moved, or, where that isn't
  *  known, from when the consumer first met it. */
 // canon:92rbqw — A flag older than the policy age is a surfaced finding
-export declare const UNJUDGED_DAYS: 30;
+export const UNJUDGED_DAYS: 30 = UNJUDGED_DAYSImpl;
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each names only
  *  what whoever reads it may see.
@@ -493,10 +520,10 @@ export declare const UNJUDGED_DAYS: 30;
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:csg1xb — Noticed item, To-do and Status item
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
-export declare const REEVALUATION_ITEMS: readonly [
+export const REEVALUATION_ITEMS: readonly [
   findingMoved: ItemKind<FindingMovedCode>,
   publishedMoved: ItemKind<FindingMovedCode>,
-];
+] = REEVALUATION_ITEMSImpl;
 
 // ---- every note kept, and removing what may not be held ----
 
@@ -508,12 +535,12 @@ export type ReevaluationWordsKept = { readonly written: Written; readonly by: Ac
  *  that may not be held names the act to expunge. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export declare const reevaluationWords: Op<
+export const reevaluationWords: Op<
   { readonly question: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<ReevaluationWordsKept>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
->;
+> = reevaluationWordsImpl;
 
 /** Takes the acts whose notes are to go, or else the id of something purged; the ground; and why; and removes those
  *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. The causes it
@@ -536,7 +563,7 @@ export declare const reevaluationWords: Op<
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export declare const expungeFromReevaluations: Op<
+export const expungeFromReevaluations: Op<
   {
     readonly what: { readonly acts: readonly string[] } | { readonly purged: string };
     readonly ground: AsData<ExpungeGround>;
@@ -545,7 +572,7 @@ export declare const expungeFromReevaluations: Op<
   { readonly expunged: true | "not_said" },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
->;
+> = expungeFromReevaluationsImpl;
 
 // ---- for the packages above ----
 
@@ -555,12 +582,12 @@ export declare const expungeFromReevaluations: Op<
  *  finding. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const causesOn: (
+export const causesOn: (
   reevaluating: Reevaluating,
   ctx: CallContext,
   question: Id<string>,
   version: string | null,
-) => Promise<Outcome<Reevaluation, QuestionUnknown | QuestionDivided>>;
+) => Promise<Outcome<Reevaluation, QuestionUnknown | QuestionDivided>> = causesOnImpl;
 
 /** A position in the feeds below. Positions only increase. */
 export type ReevaluationPosition = Branded<number, "ReevaluationPosition">;
@@ -581,18 +608,19 @@ export type ReevaluationChanged = {
  *  the reader's own call. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const reevaluationChangedAfter: (
+export const reevaluationChangedAfter: (
   reevaluating: Reevaluating,
   after: ReevaluationPosition | null,
   limit: number,
-) => { readonly changes: readonly ReevaluationChanged[]; readonly next: ReevaluationPosition | null };
+) => { readonly changes: readonly ReevaluationChanged[]; readonly next: ReevaluationPosition | null } =
+  reevaluationChangedAfterImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that
  *  went on while a litigation hold stood, or could not be asked, in order, for the package that keeps the holds, which
  *  tells the hold's placer and the administrators: what an expunged document left among them. `over` is what the hold
  *  was asked of, by which its placers are found: `null`, any hold in the team. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const reevaluationExpungedUnderHold: (
+export const reevaluationExpungedUnderHold: (
   reevaluating: Reevaluating,
   after: ReevaluationPosition | null,
   limit: number,
@@ -606,4 +634,4 @@ export declare const reevaluationExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: ReevaluationPosition | null;
-};
+} = reevaluationExpungedUnderHoldImpl;

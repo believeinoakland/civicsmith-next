@@ -205,6 +205,7 @@ import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
 import { questionKeeping } from "./slice-question-keeping.ts";
 import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
+import { reevaluation } from "./slice-reevaluation.ts";
 import {
   registerImports,
   registerImportsAlertNotRunning,
@@ -385,6 +386,7 @@ export const VOCABULARIES = {
   content,
   contradiction,
   "contradiction-acts": contradictionActs,
+  reevaluation,
   "contradiction.weight": contradictionWeight,
   "contradiction.judgment-label": contradictionJudgmentLabel,
   "contradiction.respect-fact.what": contradictionRespectFactWhat,

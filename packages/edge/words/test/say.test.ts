@@ -415,6 +415,8 @@ test("a sentence of an item asks only for the values its package gives with that
     export_begun: ["bound", "reason", "signer"],
     leads_left_out: ["count", "bound"],
     first_in_named: ["member", "reason"],
+    finding_moved: ["causes", "cited", "latest", "days"],
+    published_moved: ["causes", "cited", "latest", "days"],
     project_ownerless: ["project"],
     key_pending: ["member"],
     noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version"],

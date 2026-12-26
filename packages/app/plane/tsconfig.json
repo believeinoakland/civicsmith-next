@@ -242,6 +242,9 @@
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/reevaluation"
+    },
+    {
       "path": "../../slice/register-imports"
     },
     {

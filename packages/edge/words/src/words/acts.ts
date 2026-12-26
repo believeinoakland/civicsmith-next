@@ -545,6 +545,10 @@ export const ACTS = {
   apply_statement: ["Apply a bias statement", "What it asks is applied here, and shown."],
   ask_for_versions: ["Ask for ways to argue this", "Members see your request among the work to be done."],
   change_leg: ["Change", "What it does for the answer is worked out anew. What it was stays in the history."],
+  record_reevaluation: [
+    "Say that you looked again",
+    "What you looked at counts as answered until it changes again. Nothing else changes: not what the finding rests on, how strong it reads, or what was concluded.",
+  ],
   cite_leg: ["Cite", "The answer rests on this from now on."],
   clear_hunch: ["Clear this hunch", "It is a hunch no longer, for the reason you give."],
   conclude_question: ["Conclude", "This version becomes the team's answer to the question."],
@@ -1251,6 +1255,10 @@ export const WARNED_ACTS = {
   expunge_applied_words: [
     "Remove these words for good",
     "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
+  ],
+  expunge_from_reevaluations: [
+    "Remove these words for good",
+    "What was noted on looking again is destroyed. That somebody looked again, who and when, stays, and so does what they answered. This can never be undone.",
   ],
   expunge_from_question: [
     "Remove these words for good",

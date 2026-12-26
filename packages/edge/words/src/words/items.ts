@@ -4,6 +4,10 @@
 // canon:1w356k — Tone by moment
 
 import type { ItemKindWords } from "../bind.ts";
+import { reevaluation } from "./codes/slice-reevaluation.ts";
+
+/** Why something is to be looked at again, said in an item as it is where the finding is read. */
+const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
   reading_ended: {
@@ -359,6 +363,22 @@ export const ITEMS = {
       read_again: "Its document was read again. Take the new reading, or keep the one cited.",
       text_cleared: "Its document's text can't be read any more, so there is nothing to compare the passage with.",
       by_comparison: "Found by comparing the passage with the newer text.",
+    },
+  },
+  finding_moved: {
+    name: "Something to look at again",
+    says: {
+      ...AGAIN,
+      nobody_looked:
+        "What this rests on changed more than {days} days ago, and nobody has said that they looked again.",
+    },
+  },
+  published_moved: {
+    name: "A published finding to look at again",
+    says: {
+      ...AGAIN,
+      nobody_looked:
+        "What this published finding rests on changed more than {days} days ago, and nobody has said that they looked again.",
     },
   },
   wait_due: {
