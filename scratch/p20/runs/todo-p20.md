@@ -109,3 +109,4 @@ FINISHED claude/w13-case-checks 746e7b9d4: the package's own code is WRITTEN WHO
 
 FINISHED claude/st-2 6ffa40cbe (has claude/st-1 and main to 848 in it; n2j59wvms is mended there): claude/w12-project-stances lands with it merged in; its pr.md is up to date but for the lines marked NEXT WORKER and DATE. Closes also n2j59wvms, nt8wx8g3m, n0jrss1sq, nqmnfy0rr.
 - 850 failed ci once, on layout alone; mended (d4a441400), auto-merge on.
+- The discussion session is now Arch #14, session_01RAN5ekVz9tdMj8r4f1MeQU (after Arch #13); it numbers 850's items A to F once merged.
