@@ -6,7 +6,7 @@ import type { MoneyFact } from "@civicsmith/substrate-money";
 import type { Line } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
 import { dayOf, eventTold } from "./render-ftm.ts";
-import { amountOf, factTold, isPaid, periodOf, sideOf, whoOf } from "./render-money.ts";
+import { amountOf, factTold, isPaid, periodOf, sideOf, standingOf, whoOf } from "./render-money.ts";
 import {
   agreed,
   type Gathered,
@@ -238,7 +238,11 @@ function release(source: Source, fact: MoneyFact): Json {
     contracts: isPlanned
       ? null
       : [{ id: contract.id, title: contract.label, implementation: { transactions: [transaction] } }],
-    ...from(fact.id, [...factCitation(fact), ...entityCitation(contract)], factTold(fact, payer, payee, concerns)),
+    ...from(
+      fact.id,
+      [...factCitation(fact), ...entityCitation(contract)],
+      factTold(source, fact, payer, payee, concerns),
+    ),
   });
 }
 
@@ -272,6 +276,10 @@ const FIELDS: Readonly<Record<string, string>> = {
   amount_high: "number",
   precision: "string",
   currency: "string",
+  standing: "string",
+  standing_why: "string",
+  standing_words: "string",
+  standing_passage: "string",
   kind: "string",
   phase: "string",
   stage: "string",
@@ -296,6 +304,7 @@ function moneyRow(source: Source, fact: MoneyFact): Json {
   const payer = whoOf(sideOf(source, fact.id, fact.payer));
   const payee = whoOf(sideOf(source, fact.id, fact.payee));
   const { figure } = fact;
+  const { standing, why, words, passage } = standingOf(source, fact);
   const { on, from: start, to } = periodOf(fact);
   const range = figure.precision === "range" ? figure : null;
   const nameOf = (id: string | null) => (id === null ? null : (source.entity(id)?.label ?? null));
@@ -306,6 +315,10 @@ function moneyRow(source: Source, fact: MoneyFact): Json {
     amount_high: range?.high ?? null,
     precision: figure.precision,
     currency: figure.currency ?? null,
+    standing,
+    standing_why: why,
+    standing_words: words,
+    standing_passage: passage === null ? null : JSON.stringify(passage),
     kind: fact.kind,
     phase: fact.phase,
     stage: fact.stage,
