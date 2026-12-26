@@ -21,6 +21,7 @@ import type {
   ResolutionFeedPosition,
   SchemeIdentifier,
 } from "../contract.ts";
+import { statedIn } from "./identifiers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mentionsIn, strongestAfter } from "./reads.ts";
 import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
@@ -58,6 +59,16 @@ export function identifiersHeld(entities: Entities, id: unknown): readonly Space
       sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY space, normal ORDER BY MIN(seq)`,
     )
     .map(({ space, normal }) => ({ space: text(space) as SchemeIdentifier["space"], value: text(normal) }));
+}
+
+export function identifierStatedIn(
+  entities: Entities,
+  id: unknown,
+  identifier: SpaceAndValue,
+): readonly (DocumentId | null)[] {
+  const state = EntitiesState.of(entities);
+  const entity = heldEntity(state, id);
+  return entity === null ? [] : statedIn(state, entity, identifier);
 }
 
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike

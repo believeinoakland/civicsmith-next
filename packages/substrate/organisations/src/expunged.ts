@@ -1,7 +1,8 @@
-// What organisations does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). A
-// line read from it goes as one that a member expunges, and whoever might have seen it is told so. A sector stays as the
-// member set it, with the document's id alone, by which the act is seen by nobody. The mark of the lines moves as the
-// document is marked, since every reader loses them then, whatever keeps the rows.
+// What organisations does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`).
+// A line read from it goes as one that a member expunges, by the hold's answer for the whole store too, and whoever
+// might have seen it is told so. A sector stays as the member set it, with the document's id alone, by which the act
+// is seen by nobody. The mark of the lines moves as the document is marked, since every reader loses them then,
+// whatever keeps the rows.
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -36,6 +37,7 @@ function tell(tx: Transaction, documents: readonly Id<string>[]): void {
  *  member expunges. Its withdrawal stays, with the member's reason. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function takeLines(state: OrgState, tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
   for (const row of runIn(tx, sql`SELECT * FROM ${LINE} WHERE document = ${document} ORDER BY seq`)) {
     must(expunge(tx, LINE, { id: text(row.id) } as Row, ground, by, hold), "an expunging of a line");
@@ -84,9 +86,8 @@ export const organisationsExpunged = (state: OrgState): ConsumerSpec =>
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     marks: (tx, _ctx, documents) => tell(tx, documents),
-    remove: (tx, _ctx, expunged) => {
-      takeLines(state, tx, expunged);
-      takeWords(tx, expunged.document);
-    },
+    remove: (tx, _ctx, { document }) => takeWords(tx, document),
     under: [],
+    // Any hold in the team covers a line, whatever document it was read from.
+    elsewhere: () => [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeLines(state, tx, expunged) }],
   });

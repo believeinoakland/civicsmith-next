@@ -1,9 +1,9 @@
-// Entities' tables in the meaning scope, under no project. The registry (entities, aliases, declared relations,
-// scheme identifiers) is team data a whole-store purge clears; every reference, resolution and report names the
-// document it was read in as its bundle column, and an identifier the one its basis lies in, so purging or expunging that
-// document takes them. What a relation cites of one is taken out of it once that is expunged (`src/expunged.ts`); a table
-// that comes to hold what a document says joins there. A withdrawal is written beside what it withdraws, never in its
-// place.
+// Entities' tables in the meaning scope, under no project. The registry (entities, aliases, declared relations, scheme
+// identifiers) is team data a whole-store purge clears; every reference, resolution and report names the document it
+// was read in as its bundle column, so purging or expunging that document takes them. An identifier belongs to its
+// entity, and a purge leaves it; once the document it was read from is expunged it goes, and what a relation cites of
+// that is taken out of it (`src/expunged.ts`). A table that comes to hold what a document says joins there. A
+// withdrawal is written beside what it withdraws, never in its place.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -96,7 +96,8 @@ export const RELATION = table(
   ]),
 );
 
-/** Every scheme identifier an entity was given: its space and form, the value as written and in normal form, the
+/** Every scheme identifier an entity was given, a row for each document that states it and one for a member's word
+ *  without any, of which the first that stands is read: its space and form, the value as written and in normal form, the
  *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with the bound it went unchecked at,
  *  or `null`) with that one's document, and its withdrawal. */
 export const IDENTIFIER = table(
@@ -104,7 +105,7 @@ export const IDENTIFIER = table(
   "exported",
   "mutable",
   [],
-  "document",
+  null,
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, entity TEXT NOT NULL, space TEXT NOT NULL, form TEXT NOT NULL, value TEXT NOT NULL, normal TEXT NOT NULL, valid TEXT, basis TEXT, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_value ON ${t} (space, normal, form)`,

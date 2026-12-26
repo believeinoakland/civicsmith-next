@@ -1,9 +1,9 @@
 // People's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears, but for
 // what says that a source link was expunged. A claim and a person fact are never changed in place but by their
 // withdrawal, kept with them; the tables an expunging reaches declare the key it names, so its tombstone holds no
-// content. A person fact has the document it cites as its bundle column, so purging or expunging that takes it; a claim
-// may cite two, and what it says of one is taken out of it once that is expunged (`src/expunged.ts`), where a column that
-// comes to hold a document's words joins.
+// content. Once a document is expunged, the person facts read from it go, and a claim that rests on it says nothing more
+// (`src/expunged.ts`), where a column that comes to hold a document's words joins. Neither belongs to a bundle, so a purge
+// of the document leaves them, seen by nobody.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -25,7 +25,8 @@ const table = (
 
 /** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON),
  *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
- *  and its withdrawal. */
+ *  its withdrawal, and, for one that rests on an identifier, what stated that of each record that held it (as JSON, by
+ *  the record's id: each document it was read from, `null` for a member's word). */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
@@ -33,12 +34,15 @@ export const IDENTITY_CLAIM = table(
   "exported",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, lines TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
-    sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
-    sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, kind TEXT NOT NULL, basis TEXT NOT NULL, grade TEXT NOT NULL, note TEXT NOT NULL, valid TEXT NOT NULL, documents TEXT NOT NULL, lines TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
+      sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
+      sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
+      sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_in TEXT`],
+  ),
 );
 
 /** The shape of a table of person facts, in the order recorded (`seq`; its id is opaque): the person, kind and value as
@@ -56,7 +60,6 @@ const factTable = (name: string, exportClass: ExportClass) =>
       sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
       sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     ]),
-    "document",
   );
 
 /** Every person fact but a contact. */

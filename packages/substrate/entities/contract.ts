@@ -64,6 +64,7 @@ import {
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
   entitySeen as entitySeenImpl,
+  identifierStatedIn as identifierStatedInImpl,
   identifiersHeld as identifiersHeldImpl,
   mentionAt as mentionAtImpl,
   mentionsOf as mentionsOfImpl,
@@ -449,7 +450,8 @@ export type IdentifierHeld = "identifier_held";
 export type IdentifierAbsent = "identifier_absent";
 
 /** Takes an entity, a space, a value as written, the period it holds over (or `null`) and the passage it was read
- *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. A later
+ *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. One that
+ *  the entity holds already is answered as held; that another document, or a member, states it too is kept. A later
  *  import that carries it resolves to the entity at grade A. Other dimensions write identifiers through this op. Rung:
  *  reversible, by `withdrawIdentifier`. */
 export const addIdentifier: Op<
@@ -757,6 +759,17 @@ export const identifiersHeld: (
   id: unknown,
 ) => readonly Pick<SchemeIdentifier, "space" | "value">[] | null = identifiersHeldImpl;
 
+/** Takes the handle, an entity, and a space and a value in its normal form, and answers what states that the entity holds
+ *  that identifier: each document it was read from, `null` for a member's word, none where it doesn't stand or the entity
+ *  isn't held. It is for a package that keeps the value, which must let it go once each such document is expunged. It
+ *  applies no sight: what it answers is shown to nobody. */
+// canon:2fvj3r — Expunging
+export const identifierStatedIn: (
+  entities: Entities,
+  id: unknown,
+  identifier: Pick<SchemeIdentifier, "space" | "value">,
+) => readonly (DocumentId | null)[] = identifierStatedInImpl;
+
 /** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
  *  the call may see a document it could have come from: one that names it, by a reference resolved to it by whatever
  *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. It is
@@ -857,8 +870,9 @@ export const referencesIn: (
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions
- *  were added, raised or withdrawn after it, or that a document expunged since named or gave an identifier of, each once, oldest change first, with the position to read after. Read by
- *  a package that derives from resolutions on its own schedule, never inside the resolving act. */
+ *  were added, raised or withdrawn after it, or that a document expunged since named or gave an identifier of, each
+ *  once, oldest change first, with the position to read after. Read by a package that derives from resolutions on its
+ *  own schedule, never inside the resolving act. */
 export const resolutionsChangedAfter: (
   entities: Entities,
   after: ResolutionFeedPosition | null,

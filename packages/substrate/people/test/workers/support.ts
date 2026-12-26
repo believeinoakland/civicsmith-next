@@ -86,6 +86,8 @@ import {
   ENTITIES_PACKAGE,
   type Entities,
   type EntityId,
+  registerEntitiesExpunged,
+  registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
@@ -372,6 +374,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
+  value(
+    registerPassageJudge(
+      entities,
+      async () => ({ ok: true, value: { bounds: { ok: true, within: "inside" } } }),
+      () => ({ inUse: true, heldFor: null }),
+    ),
+  );
   const reader = dimensionsReader(dimensions);
   const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));
   const scheduler = value(
@@ -384,6 +393,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       10_000,
     ),
   );
+  const ofEntities = value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, []));
+  value(registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities));
   const work = createWork(randomness);
   const time = value(
     startTime({

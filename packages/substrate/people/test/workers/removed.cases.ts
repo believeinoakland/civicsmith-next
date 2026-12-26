@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { fire } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { exportTombstones, nameExporter, purge } from "@civicsmith/kernel-store";
-import type { Page } from "@civicsmith/substrate-entities";
+import { addIdentifier, type Page } from "@civicsmith/substrate-entities";
 import { expunge, type RemovedForGood } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
@@ -74,7 +74,9 @@ export const Cases = casesObject({
   "once a document is expunged its facts are gone and told of as removed, and a claim that rested on it says nothing and stays unseen":
     async (s) => {
       const held = new Set<string>();
-      const w = await world(s, { holds: async (over) => over.form === "bundle" && held.has(over.bundle) });
+      const w = await world(s, {
+        holds: async (over) => (over.form === "bundle" ? held.has(over.bundle) : held.size > 0),
+      });
       const [gone, open] = [document(w, true), document(w)];
       const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
       const office = await entity(w, "office", "Town Clerk");
@@ -101,7 +103,7 @@ export const Cases = casesObject({
 
       await expungeDocument(w, gone, UNLAWFUL);
       assert.deepEqual(await claims(w.ctx.ann), [word]);
-      held.add(gone);
+      held.add("elsewhere");
       await fire(w.scheduler);
       assert.deepEqual(standing(), []);
       assert.ok(read.every((id) => heldIn(s, id).length > 0) && heldIn(s, cites).length > 0);
@@ -118,9 +120,53 @@ export const Cases = casesObject({
         );
       const removed = ["person_fact", "unlawful_to_hold", w.ctx.admin.caller];
       assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [[removed, removed], []]);
-      assert.deepEqual(peopleExpungedUnderHold(w.people, null, 9).expunged, [], "it is told of with the document");
+      assert.deepEqual(
+        peopleExpungedUnderHold(w.people, null, 9).expunged.map(({ ground, by, hold }) => [ground, by, hold]),
+        [0, 1, 2].map(() => ["unlawful_to_hold", w.ctx.admin.caller, "in_place"]),
+        "the hold's keeper is told of the two facts and the claim",
+      );
       await fire(w.scheduler);
       assert.equal((await told(w.ctx.ann)).length, 2, "each once");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a claim on an identifier goes with the last document that stated it of either record, unseen at once and emptied once no hold stands":
+    async (s) => {
+      const hold = { stands: false };
+      const w = await world(s, { holds: async () => hold.stands });
+      const [gone, other] = [document(w), document(w)];
+      const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+      const state = async (person: string, value: string, basis: unknown) =>
+        wrote(w, addIdentifier, {
+          ...{ entity: person, space: "person", value, basis },
+          valid: person === pat ? days("2000-01-01", "2010-12-31") : days("2011-01-01", null),
+        });
+      for (const value of ["P-71", "P-72"]) {
+        await state(pat, value, onPage(gone));
+        await state(kim, value, null);
+      }
+      await state(pat, "P-72", onPage(other));
+      const on = (value: string) => claimed(w, pat, kim, { identifiers: { space: "person", value } });
+      const [lost, stands] = [await on("P-71"), await on("P-72")];
+      const seen = async () =>
+        (await looked<unknown, IdentityCluster, string>(w, identityOf, { person: pat })).claims.map(({ id }) => id);
+      assert.deepEqual(await seen(), [lost, stands]);
+
+      await expungeDocument(w, gone, { ground: "confidential" });
+      hold.stands = true;
+      await fire(w.scheduler);
+      assert.deepEqual(await seen(), [stands]);
+      assert.equal(heldIn(s, "P-71").length, 1, "a hold anywhere keeps what the claim says");
+      hold.stands = false;
+      w.clock.advance(86_400_000);
+      await fire(w.scheduler);
+      assert.deepEqual([heldIn(s, "P-71"), heldIn(s, "P-72").length], [[], 1]);
+      assert.deepEqual(await seen(), [stands]);
+
+      await expungeDocument(w, other, { ground: "confidential" });
+      await fire(w.scheduler);
+      assert.deepEqual([heldIn(s, "P-72"), await seen()], [[], []], "it rested on the second once the first was gone");
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

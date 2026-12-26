@@ -82,7 +82,8 @@ const periodOfRow = (row: Row): Validity | null =>
   row.valid === null ? null : (JSON.parse(text(row.valid)) as Validity);
 
 /** Gives an entity a scheme identifier, recognized in the space's forms and held in its normal form, as the caller's
- *  act. The entity's own standing identifier given again is answered as held, and nothing is written. */
+ *  act. The entity's own standing identifier given again is answered as held; where another document, or a member's
+ *  word alone, states it now, that is kept too, so that the identifier outlasts the first. */
 // canon:sayj8p — Forms of a space are told apart by shape, never by date, each with its own recognizer
 export async function addIdentifierRun(
   state: EntitiesState,
@@ -119,38 +120,57 @@ export async function addIdentifierRun(
     if (recognized === null) return refuse("identifier_unrecognized");
     const holders = standingHolders((statement) => runIn(tx, statement), recognized);
     const own = holders.find((row) => text(row.entity) === entity);
-    if (own !== undefined)
-      return accept({ entity, identifier: identifierOf(own, (document) => state.sees(ctx, document)) });
-    const zone = zoneOf(jurisdiction);
-    const taken = holders.find((row) => meets(periodOfRow(row), period, zone));
-    if (taken !== undefined) return refuse("identifier_held", { items: [text(taken.entity) as Id<string>] });
+    const document = basis?.document ?? null;
+    if (own === undefined) {
+      const zone = zoneOf(jurisdiction);
+      const taken = holders.find((row) => meets(periodOfRow(row), period, zone));
+      if (taken !== undefined) return refuse("identifier_held", { items: [text(taken.entity) as Id<string>] });
+    }
+    const held = own === undefined ? null : identifierOf(own, (one) => state.sees(ctx, one));
+    if (held !== null && statedIn(state, entity, { space: held.space, value: held.value }).includes(document))
+      return accept({ entity, identifier: held });
     const valid = period === null ? null : canonicalJson(period as unknown as JsonValue);
     const cited = basis === null ? null : canonicalJson(basis as unknown as JsonValue);
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, document, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${basis?.document ?? null}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, document, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${document}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
     );
     if (basis !== null) holdNamed(tx, [entity]);
     return accept({
       entity,
-      identifier: identifierOf(
-        { space: recognized.space, normal: recognized.normal, valid, basis: cited, unchecked },
-        () => true,
-      ),
+      identifier:
+        held ??
+        identifierOf(
+          { space: recognized.space, normal: recognized.normal, valid, basis: cited, unchecked },
+          () => true,
+        ),
     });
   });
 }
 
-/** Every standing identifier of the space, form and normal form recognized, in the order given, read as `read`
- *  reads; never one read from a document that is expunged (`GONE`), which a hold may keep here a while. */
+/** Every standing identifier of the space, form and normal form recognized, each entity's by the first that states it,
+ *  in the order given, read as `read` reads; never one read from a document that is expunged (`GONE`), which a hold may keep
+ *  here a while. */
 function standingHolders(read: (statement: Statement) => readonly Row[], recognized: Recognized): readonly Row[] {
   return read(
-    sql`SELECT * FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY seq`,
+    sql`SELECT *, min(seq) AS first_seq FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY entity ORDER BY first_seq`,
   );
 }
 
+/** What states the identifier of an entity: each document it was read from, `null` for a member's word. */
+export const statedIn = (
+  state: EntitiesState,
+  entity: EntityId,
+  { space, value }: Pick<SchemeIdentifier, "space" | "value">,
+): readonly (DocumentId | null)[] =>
+  state
+    .rows(
+      sql`SELECT document FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space} AND normal = ${value} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY document ORDER BY min(seq)`,
+    )
+    .map(({ document }) => (document === null ? null : (text(document) as DocumentId)));
+
 /** Withdraws a standing identifier of the entity, named by its value as written or in any form the space recognizes,
- *  keeping it with who withdrew it, when and why; it matches nothing new. */
+ *  whatever states it, keeping it with who withdrew it, when and why; it matches nothing new. */
 export async function withdrawIdentifierRun(
   state: EntitiesState,
   ctx: CallContext,
@@ -172,14 +192,14 @@ export async function withdrawIdentifierRun(
     const normal = recognized === null ? written : recognized.normal;
     const [held] = runIn(
       tx,
-      sql`SELECT seq FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY seq LIMIT 1`,
+      sql`SELECT normal, form FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY seq LIMIT 1`,
     );
     if (held === undefined) return refuse("identifier_absent");
     const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
     runIn(
       tx,
-      sql`UPDATE ${IDENTIFIER} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE seq = ${Number(held.seq)}`,
+      sql`UPDATE ${IDENTIFIER} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE entity = ${entity} AND space = ${space.space} AND normal = ${text(held.normal)} AND form = ${text(held.form)} AND withdrawn_at IS NULL`,
     );
     return accept({ entity });
   });

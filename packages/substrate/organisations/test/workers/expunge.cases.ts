@@ -117,7 +117,9 @@ export const Cases = casesObject({
   "once a document is expunged its lines go and are told of as removed, a sector stands without its passage, and the marks move once":
     async (s) => {
       const held = new Set<string>();
-      const w = await world(s, { holds: async (over) => over.form === "bundle" && held.has(over.bundle) });
+      const w = await world(s, {
+        holds: async (over) => (over.form === "bundle" ? held.has(over.bundle) : held.size > 0),
+      });
       const [gone, other, stays] = [document(w, true), document(w), document(w)];
       const from = (doc: string, page: number) => ({ basis: { passage: onPage(doc, page) } });
       const { pat, office, id } = await post(w, { ...from(gone, 3), title: "Acting Clerk" });
@@ -148,9 +150,10 @@ export const Cases = casesObject({
         ).items.map(({ what, ground, by }) => [what, ground, by]);
 
       await expungeDocument(w, gone, { ground: "confidential" });
-      held.add(gone);
+      held.add("elsewhere");
       await fireOnce(w);
-      assert.deepEqual(standing(texts), texts, "a hold keeps the rows");
+      const lineTexts = texts.slice(0, 3);
+      assert.deepEqual(standing(texts), lineTexts, "a hold anywhere keeps the lines, and none keeps the rest");
       const after = marks();
       assert.ok(
         after.every((mark, i) => mark !== before[i]),
@@ -176,15 +179,27 @@ export const Cases = casesObject({
 
       await line(w, pat, office, from(other, 9));
       await expungeDocument(w, other, { ground: "unlawful_to_hold" });
-      held.add(other);
+      held.add("elsewhere");
       await fireOnce(w);
       assert.deepEqual(standing(["page 9"]), []);
       assert.deepEqual(
-        linesExpungedUnderHold(w.organisations, null, 9).expunged,
-        [],
-        "it is told of with the document",
+        linesExpungedUnderHold(w.organisations, null, 9).expunged.map(({ ground, by, hold }) => [ground, by, hold]),
+        [["unlawful_to_hold", w.ctx.admin.caller, "in_place"]],
+        "and the hold's keeper is told that it went on",
       );
     },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a purge of a line's document brings back no mark of the lines above a body": async (s) => {
+    const w = await world(s);
+    const [bureau, council] = [await entity(w, "body", "Harbor Bureau"), await entity(w, "body", "Council")];
+    const doc = document(w);
+    const none = linesAboveMark(w.organisations, bureau);
+    await line(w, bureau, council, { kind: "part_of", capacity: null, basis: { passage: onPage(doc) } });
+    assert.notEqual(linesAboveMark(w.organisations, bureau), none);
+    value(await purge(w.database, TEAM, { form: "bundle", bundle: doc as never }));
+    assert.notEqual(linesAboveMark(w.organisations, bureau), none);
+  },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "while any hold stands, or it cannot be told, no line is expunged as confidential, and under an order it is": async (

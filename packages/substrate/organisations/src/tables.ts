@@ -1,8 +1,8 @@
 // Organisations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
 // line is never changed in place but by its withdrawal, kept beside it; the tables an expunging reaches declare the key
-// it names, so its tombstone holds no content. A line has the document it cites as its bundle column, so purging or
-// expunging that takes it; what else cites one is taken out of its row once it is expunged (`src/expunged.ts`), and a
-// column that comes to hold any joins there.
+// it names, so its tombstone holds no content. Once a document is expunged, the lines read from it go and what else cites
+// it is taken out of its row (`src/expunged.ts`), and a column that comes to hold any joins there. A line belongs to no
+// bundle, so a purge of its document leaves it, seen by nobody, and every mark made of the lines stands.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -45,7 +45,6 @@ export const LINE = table(
       sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     ],
   ),
-  "document",
 );
 
 /** Each line that a source's row given under a caller's mark was written as (`wrote` 1), or was found held by, with the
@@ -283,16 +282,23 @@ export const RUN = table(
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. It holds what
- *  the line made of it says, so it goes when that line is expunged. */
+ *  the line made of it says, so it goes when that line is expunged. A match names its fields alone. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
   "exported",
   "mutable",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    ],
+    // A match held with what each field said keeps the fields' names.
+    (t) => [
+      sql`UPDATE ${t} SET proposal = json_set(proposal, '$.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(proposal, '$.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(proposal, '$.match') IS NOT NULL`,
+      sql`UPDATE ${t} SET uptake = json_set(uptake, '$.content.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(uptake, '$.content.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(uptake, '$.content.match') IS NOT NULL`,
+    ],
+  ),
 );
 
 /** How far the record's feed was read, and each document something is held of that was expunged. */

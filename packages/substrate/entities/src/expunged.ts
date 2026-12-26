@@ -51,12 +51,14 @@ export const entitiesExpunged = (state: EntitiesState, record: RecordHold): Cons
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     marks: (tx, _ctx, documents) => tell(state, tx, documents),
-    // A relation cites one document or none, and a member's word stands without it.
+    // What another document or a member states of an entity stands in a row of its own. A relation cites one document or
+    // none, and a member's word stands without it.
     remove: (tx, _ctx, { document }) => {
+      runIn(tx, sql`DELETE FROM ${IDENTIFIER} WHERE document = ${document}`);
       runIn(
         tx,
         sql`UPDATE ${RELATION} SET cites = NULL, unchecked = NULL WHERE json_extract(cites, '$.document') = ${document}`,
       );
     },
-    under: [REFERENCE, STALE, RESOLUTION, DISPUTE, IDENTIFIER],
+    under: [REFERENCE, STALE, RESOLUTION, DISPUTE],
   });

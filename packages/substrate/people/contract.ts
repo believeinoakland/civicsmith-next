@@ -188,9 +188,10 @@ export const startPeople: (
 
 /** Takes the handle and this package's hold on the scheduler, and registers the consumer `people-expunged`
  *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, each person fact
- *  read from it goes as by `expungeOfPerson`, told of by `removedOfPerson`, and by `peopleExpungedUnderHold` no more than
- *  by the document's own expunging; and each identity claim that cites it, seen by nobody since, loses its basis, note
- *  and dates. Called once, at startup, before the scheduler starts. */
+ *  read from it goes as by `expungeOfPerson`, any hold in place counting, and is told of by `removedOfPerson`; and each
+ *  identity claim that cites it, or rests on an identifier that it alone stated of either record, loses its basis, note
+ *  and dates, seen by nobody from when the consumer finds the document gone. `peopleExpungedUnderHold` tells of each
+ *  that went on under a hold. Called once, at startup, before the scheduler starts. */
 // canon:2fvj3r — Expunging
 export const registerPeopleExpunged: (
   people: People,

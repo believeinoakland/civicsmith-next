@@ -87,8 +87,7 @@ const FEED_MAX = 1000;
 
 /** This package's expungings that went on while a hold stood or could not be asked, each once, by the tombstone of the
  *  line or the tie itself. One on the confidential ground never goes on so: such a tombstone that holds no answer is
- *  from before a copy was put back, and says that no hold stood. A line that went by the hold on its document is told of
- *  with the document. */
+ *  from before a copy was put back, and says that no hold stood. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export function linesExpungedUnderHold(
   organisations: Organisations,
@@ -104,7 +103,7 @@ export function linesExpungedUnderHold(
     if (page.tombstones.length === 0) break;
     for (const [at, { owner, table, ground, by, at: instant, hold }] of page.tombstones.entries()) {
       if (owner !== PACKAGE_NAME || (table !== LINE.name && table !== MEMBER_TIE.name)) continue;
-      if (hold.stands === false || hold.over.form === "bundle" || ground.ground === "confidential") continue;
+      if (hold.stands === false || ground.ground === "confidential") continue;
       // The store gives the position after a page, so a tombstone's own is that after a page ending with it.
       const position = tombstones(state.store, from, at + 1).next as UnderHoldPosition;
       const answered = hold.stands === null ? "unknown" : "in_place";

@@ -72,7 +72,7 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
   }
   const identifiers = new Map<string, SchemeIdentifier[]>();
   for (const row of state.rows(
-    sql`SELECT entity, space, normal, valid, basis, unchecked FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
+    sql`SELECT entity, space, normal, valid, basis, unchecked, min(seq) AS first_seq FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) AND entity IN (SELECT value FROM json_each(${list})) GROUP BY entity, space, normal, form ORDER BY first_seq`,
   )) {
     const held = identifiers.get(text(row.entity)) ?? [];
     held.push(identifierOf(row, (document) => state.sees(ctx, document)));

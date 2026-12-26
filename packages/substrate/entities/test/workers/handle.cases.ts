@@ -21,6 +21,7 @@ import {
   entityKinds,
   entityOf,
   entitySeen,
+  identifierStatedIn,
   identifiersHeld,
   markReferencesStale,
   mentionAt,
@@ -408,7 +409,13 @@ export const Cases = casesObject({
       const add = async (space: string, value: string, basis: unknown) =>
         act(w, addIdentifier, { entity: firm, space, value, valid: null, basis });
       value(await add("vendor", "V-000012", onPage(gone, 6)));
-      value(await add("vendor", "V-000013", onPage(stays, 1)));
+      value(await add("vendor", "V-000013", onPage(gone, 9)));
+      const again = value(await add("vendor", "V-000013", onPage(stays, 1)));
+      assert.equal(again.written.identifier.basis?.document, gone, "given again, it is answered as held");
+      assert.deepEqual(identifierStatedIn(w.entities, firm, { space: "vendor", value: "V-13" } as never), [
+        gone,
+        stays,
+      ]);
       const read = [ref(gone, "Pat Lee", null, null, 7), ref(gone, "Mx Nobody", null, null, 7)];
       value(await act(w, resolve, { document: gone, references: read }));
       value(await act(w, resolve, { document: stays, references: [ref(stays, "Pat Lee")] }));
@@ -436,7 +443,13 @@ export const Cases = casesObject({
       assert.deepEqual(told.entities, [pat, firm].sort());
       assert.deepEqual(standing(), texts, "a hold keeps the rows");
       const numbers = () => identifiersHeld(w.entities, firm)?.map((one) => one.value);
-      assert.deepEqual(numbers(), ["V-13"], "and nobody is answered what they say");
+      assert.deepEqual(
+        numbers(),
+        ["V-13"],
+        "and nobody is answered what they say, but what another document says stands",
+      );
+      const [stated] = value(entityOf(w.entities, w.ctx.ann, firm)).identifiers;
+      assert.deepEqual([stated?.value, stated?.basis?.document], ["V-13", stays]);
 
       holds.clear();
       w.clock.advance(86_400_000);
