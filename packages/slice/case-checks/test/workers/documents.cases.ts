@@ -63,17 +63,17 @@ function documentOf(made: Awaited<ReturnType<typeof composed>>) {
 }
 
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
-/** A PDF of one page that says this, with a file embedded in it. */
-function pdfWith(says: string, embedded: string): Uint8Array {
+/** A PDF of one page that says this, with a file embedded in it, or, for `null`, a link to a place that it doesn't have. */
+function pdfWith(says: string, embedded: string | null): Uint8Array {
   const stream = (text: string, more = "") => `<< ${more} /Length ${text.length} >>\nstream\n${text}\nendstream`;
   const objects = [
-    "<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(code.txt) 6 0 R] >> >> >>",
+    `<< /Type /Catalog /Pages 2 0 R ${embedded === null ? "" : "/Names << /EmbeddedFiles << /Names [(code.txt) 6 0 R] >> >>"} >>`,
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R ${embedded === null ? "/Annots [<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /Dest (gone) >>]" : ""} /Resources << /Font << /F1 5 0 R >> >> >>`,
     stream(`BT /F1 12 Tf 72 700 Td (${says}) Tj ET`),
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 8 0 R >>",
-    "<< /Type /Filespec /F (code.txt) /EF << /F 7 0 R >> >>",
-    stream(embedded, "/Type /EmbeddedFile"),
+    embedded === null ? "null" : "<< /Type /Filespec /F (code.txt) /EF << /F 7 0 R >> >>",
+    embedded === null ? "null" : stream(embedded, "/Type /EmbeddedFile"),
     stream(
       "begincmap 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange endcmap",
     ),
@@ -482,6 +482,48 @@ export const Cases = casesObject({
       await normIn(w, next, { ...standard("reading_room"), citation: "LC 3-2021" });
       const after = await standing();
       assert.deepEqual([after.open, after.texts === opened.texts], [wanted, false]);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "what a member found in a file whose words are all read holds it back, whatever is declared since; that they found nothing answers no more though that standard is gone; and a link that leads nowhere is no file":
+    async (state, env) => {
+      const w = world(state, env);
+      const port = "https://port.example.gov";
+      const pdf = (name: string, body: Uint8Array) => fetched(w, `${port}/${name}.pdf`, "application/pdf", body);
+      const holding = await pdf("holding", pdfWith("The pier is closed.", "Every pier"));
+      const linking = await pdf("linking", pdfWith("The pier is open.", null));
+      const xml = await fetched(
+        w,
+        `${port}/pier.xml`,
+        "application/xml",
+        bytesOf("<pier><say>It is closed.</say></pier>"),
+      );
+      const { document: read } = await capture(w, `${port}/note`, "The pier is closed.\n\nBy the Board.");
+      const documents = [holding, linking, xml, read];
+      const { document: code } = await capture(w, "https://institute.example/pc-7", "Pier Code 7.\n\nAll.\n\nEnd.");
+      await normIn(w, code, standard());
+      await w.pass(SECOND);
+      const [nothing, untold] = [
+        [false, false],
+        [null, null],
+      ];
+      assert.deepEqual(textsKnown(w, documents), [untold, nothing, untold, nothing]);
+      for (const [document, says] of [
+        [holding, "none"],
+        [read, "quoted"],
+      ] as const) {
+        const { capture: looked } = await w.done("ann", soldTextSaid, { document });
+        await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
+      }
+      assert.deepEqual(textsKnown(w, documents), [nothing, nothing, untold, [true, false]]);
+      const made = await composed(w, await drafted(w, [await finding(w, [read])], [read]));
+      assert.equal(documentOf(made).travels.as, "passages_only");
+
+      await w.pass(SECOND);
+      const { document: next } = await capture(w, "https://institute.example/lc-3", "Lamp Code 3.\n\nAll.\n\nEnd.");
+      await w.purge(await normIn(w, next, { ...standard("reading_room"), citation: "LC 3-2021" }));
+      assert.deepEqual(textsKnown(w, documents), [untold, nothing, untold, [true, false]]);
     },
 
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on

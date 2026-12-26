@@ -17,8 +17,11 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 - `slice/case-checks`: a document that a norm which is free names whole isn't asked of for its words, since somebody has said what they are; for files in it, it is.
 - `slice/case-checks`: a member's word on an archive answers for every file in it, since they vouch for all that is in it; the file's own word goes before it. A case names the files.
 - `slice/case-checks`: the archive that would travel beside a document stays behind while a file in it can't be told and has no word, as it did where something of it couldn't be told, and nothing is wanted for it: the document goes without it.
-- `slice/case-checks`: a word `quoted` counts only where Civicsmith can't tell, since a file that is known to quote a little goes along whole; a word `whole` holds the document back wherever the team has such a standard.
+- `slice/case-checks`: a word `quoted` or `whole` holds a document back in a case, and what the team adds to a docket, whether or not the file's own words are all read: a member found there what Civicsmith didn't, which misses a short quotation. Of a file that is read whole it stands whatever standard is declared later, until the member's next word; that nothing was found there doesn't. An outsider's response with a quotation still goes as it was sent.
 - `slice/case-checks`: a word given at the very instant at which a standard is declared doesn't hold.
+- `slice/case-checks`: a standard that was purged since counts from its declaring on, by the feed of what was done to norms. The feed doesn't tell the kind of one that is gone, so any norm purged is taken for one: a member may be asked to look once more than they need.
+- `slice/case-checks`: of the links that lead nowhere only one to a file within that can't be found or read counts. A dead place in the document, or a link to another file, is no file in it. Rich media in a PDF is.
+- `slice/case-checks`: an XML file waits for a member's word, since an office document may be written as one with its objects within, and no reader tells of those. *Tradeoff:* each other XML file is looked at too.
 - `slice/renditions`: who gave the word, and when, is told to every member who may see the document. The act names the digest of the file that was opened, and is refused (`file_replaced`) where the document has another by then.
 - `slice/docket`: the slot has one step and not two, since nothing has to be waited for: the files of an archive are read as it is held (`filesInArchive`), what stands behind a document and the members' words too. A first step in the call's own name would have been refused in the scheduler's, in which a signed placing goes on, and every such placing would have stopped. *Tradeoff:* the texts are read again at each judging, each part of a placing among them.
 - `slice/docket`: a statement of the subject's goes by the rule for a response, a session's reading of `86xy7f`.
@@ -29,12 +32,18 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 - `substrate/norms`: "nearly all" of a text is nine tenths of the runs kept of it. In trials with drawn words, texts of 200 to 20,000 letters set in pages with numbers and running heads, a cover before them, kept 93 in a hundred or more; with a fifth cut away 85 at most. One with a tenth cut away may count as whole.
 - `substrate/norms`: a standard whose text lies in several documents is whole in a file only where each of them is.
 
+## Found beneath, and told
+
+- `found/formats-pdf` `readPdf` (flaw): it doesn't tell a file that a PDF names by `/AF` alone, or that a `/GoToR` action embeds, or a ZIP joined to its end. Such a PDF goes with nobody asked until the reader tells it. Then it waits, with no change here but for the joined ZIP.
+- `found/formats` `ActivePart` (flaw, `n7rk0wb7r`): it doesn't tell a file that a web page holds in a `data:` address, or an object in an office document written as XML. Such a page goes with nobody asked until it is told; asking for every web page would put a look at each on the members.
+
 ## Must act
 
-- `substrate/norms` * -> none: `whole` of `TextIn` is new, and `slice/case-checks` alone reads it, in step here; of `NormKind`, `RoleClaim`, `BesideHold`, `declareNorm`, `inForce`, `inForceAt`, `versionInForce` and `withdrawFact` a sentence went that another comment of the contract says.
+- `substrate/norms` * -> none: `whole` of `TextIn` is new, and `slice/case-checks` alone reads it, in step here; the comments of `declareNorm`, `inForceAt` and `versionInForce` name the item that says the rest.
 - `slice/renditions` * -> none: the word, its type and its two acts are new; what is exported and what goes with a document names it.
 - `slice/case-checks` `Wanted`, `CaseWant`, `CHECKED`, `MovedCause`, `CaseNotice` -> none: the want `sold_text_check`, which `edge/words` words here; `slice/case-preparation` passes wants on as they are.
 - `slice/case-checks` `heldToPassages` -> none: it is gone, and nobody used it.
+- `slice/case-evidence` `materialBehind` -> none: its comment names who asks it now, `slice/case-checks` for `slice/docket` (`n81szma51`).
 - `slice/case-checks` `CaseChecksStart`, `startCaseChecks` -> none: it takes the handles of `slice/docket` and `intake/gathering`, which `app/plane` gives here.
 - `slice/docket` * -> none: three bars, `receiptFits` and the slot are new; `slice/docket-signing`, `slice/case-checks` and `edge/words` are in step here, and whoever else shows bars passes them on.
 - `slice/docket-signing` `ReceiptNotFitting` -> none: one more thing a receipt is for, worded in `edge/words` here.

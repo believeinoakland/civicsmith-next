@@ -459,8 +459,9 @@ export type Wanted =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | { readonly want: "home_details_check"; readonly document: Id<string> }
   /** Civicsmith can't tell whether a standard that is sold stands in this file, whose words aren't all read, or which has
-   *  others in it: of an archive, a file there. A member opens it and says so (`saySoldText` of `slice/renditions`). It is
-   *  wanted only where the team holds or held such a standard, and again once another is declared. */
+   *  others in it, or may: of an archive, a file there. A member opens it and says so (`saySoldText` of
+   *  `slice/renditions`). It is wanted only where the team holds or held such a standard, and again once another is
+   *  declared. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | { readonly want: "sold_text_check"; readonly document: Id<string> }
   /** What is to be covered in a document can't be, and why: a member marks the other places where it stands, says that it

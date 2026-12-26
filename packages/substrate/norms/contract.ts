@@ -183,7 +183,8 @@ export const normsExpungedUnderHold: (
 // ---- what a layer registers ----
 
 /** A kind of norm, a closed list read from `found/jurisdictions`' source kinds: statute, regulation, ordinance, court,
- *  agency, policy, commitment, standard. A kind is declarable only once a layer has registered it. */
+ *  agency, policy, commitment, standard. A kind is declarable only once a layer has registered it. A contracts source
+ *  in the profiles is no kind of norm. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:5g138k — To a member and in a case, laws, standards, policies and judgments are four dimensions over one shared core
 export type NormKind = StandardSourceKind;
@@ -232,8 +233,8 @@ export type RelationRole = TemporalRole | ReferentialRole;
 /** Every role, the temporal set first, in the order above. */
 export const RELATION_ROLES: readonly RelationRole[] = core.RELATION_ROLES;
 
-/** A role a layer claims. `from` and `to` are the kinds its two ends may be (`null` for any registered kind); a
- *  relation outside them is refused. */
+/** A role a layer claims: only the claiming layer's acts write relations of it. `from` and `to` are the kinds its two
+ *  ends may be (`null` for any registered kind); a relation outside them is refused. */
 export type RoleClaim = {
   readonly role: RelationRole;
   readonly from: readonly NormKind[] | null;
@@ -1248,8 +1249,9 @@ export type InForceAsk =
   | { readonly instrument: InstrumentKey; readonly path: PortionPath | null; readonly date: string };
 
 /** Takes the handle, the context and what is asked, and answers what was in force; writes nothing. A whole norm is
- *  never answered overridden: an override is a portion's. A portion, an override and a known-through record of a text
- *  kept inside the team are read in the scheduler's call as in a member's (`portionOf`). */
+ *  never answered overridden: an override is a portion's. A version or an overriding norm the call may not see is
+ *  neither read, applied nor named (`NormUnknown`). A portion, an override and a known-through record of a text kept
+ *  inside the team are read in the scheduler's call as in a member's (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
@@ -1342,8 +1344,8 @@ export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcom
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string };
 
-/** Takes a fact's id (a force, a relation, an override or a known-through record) and a reason, and withdraws it, as the
- *  caller's act. */
+/** Takes a fact's id (a force, a relation, an override or a known-through record) and a reason, and withdraws it, kept
+ *  with who, when and why, as the caller's act. Nothing about norms is edited or removed. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 // canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
 export const withdrawFact: Op<
@@ -1404,10 +1406,9 @@ export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent
  *  the same citation, kind and issuer names a document whole, or is free. `kept`: whether the text is kept inside the
  *  team, `null` where nobody knows. `stands` is `false` where a later norm answers for what lies there: one that
  *  corrects it, whatever was expunged since, or, of a text not known to be kept, one of its line that holds the same
- *  passages, which can't be told of one that is gone. `whole`, told to the scheduler's call alone: whether nearly all
- *  of the norm's text is among the words read of the document; `false` for less than half of it, and `null` between the
- *  two, where the norm names passages, by an address or an origin alone, and once the norm's own document is gone. Of a
- *  free norm: whether it names this document whole. */
+ *  passages, which can't be told of one that is gone. `whole`, to the scheduler's call alone: whether the words
+ *  read of the document have nearly all of the norm's text; `false` below half; `null` between, of a norm of passages,
+ *  by an address or origin alone, and once its own document is gone. Of a free norm: whether it names all of this. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
@@ -1620,7 +1621,7 @@ export type BesideNorms = {
   readonly proposalSeen: (ctx: CallContext, proposal: ProposalId) => boolean;
 };
 
-/** The hold of the package beside norms, by which alone a proposal is taken up here. */
+/** The hold of the package beside norms, by which alone a proposal is taken up here. Held by that package alone. */
 export type BesideHold = Branded<object, "BesideHold">;
 
 /** A slot was filled twice, or after its package served its first call. */

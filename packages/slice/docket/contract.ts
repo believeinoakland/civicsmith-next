@@ -76,7 +76,7 @@
 //
 // Rule: a standard that is sold. What a document holds of a standard whose text isn't known to be free goes by one
 // judgment, that a published case is held to too (`registerSoldTexts`). It can't be told of a file whose words aren't all
-// read, or that has other files in it, until a member who opened it says (`saySoldText` of `slice/renditions`).
+// read, or that has other files in it, or may, until a member who opened it says (`saySoldText` of `slice/renditions`).
 //
 // | The document of | Barred | Goes |
 // |---|---|---|
