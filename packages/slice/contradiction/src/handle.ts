@@ -2,13 +2,13 @@
 // capture of what rests here on a document.
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateHeld, candidateRead, isNoConflict, seesWhole, standingOf } from "./candidate.ts";
+import { type Candidate, candidateHeld, isNoConflict, seesWhole, standingOf } from "./candidate.ts";
 import { FEED_MOST } from "./limits.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState } from "./state.ts";
-import { ACT, ASKING, CANDIDATE, CHANGED, EVIDENCE, LOST, SIDE } from "./tables.ts";
+import { ACT, ASKING, CHANGED, EVIDENCE, SIDE } from "./tables.ts";
 import { limitOf } from "./values.ts";
 
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
@@ -47,29 +47,6 @@ export function contradictionsChangedAfter(
   // What is left out is passed all the same, so that a reader never stops at it.
   const last = rows.at(-1);
   return { changes, next: last === undefined ? after : (Number(last.position) as C.ContradictionPosition) };
-}
-
-// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export function conflictsGone(
-  contradictions: C.Contradictions,
-  read: ReadonlySet<C.ContradictionPosition>,
-): readonly C.ConflictGone[] {
-  const state = ContradictionState.of(contradictions);
-  const isUnread = ({ last }: Row): boolean => last == null || !read.has(Number(last) as C.ContradictionPosition);
-  const removed = state.rows(sql`SELECT raised, went, last FROM ${LOST} ORDER BY raised`).filter(isUnread);
-  // One whose side is gone is answered to nobody from then on, however long its removal waits.
-  const whole = Eyes.whole(state);
-  const waiting = state
-    .rows(
-      sql`SELECT c.*, (SELECT max(position) FROM ${CHANGED} h WHERE h.candidate = c.candidate) AS last FROM ${CANDIDATE} c WHERE c.gave_way = 0 AND c.hides = 0 ORDER BY c.n`,
-    )
-    .filter(isUnread)
-    .map(candidateRead)
-    .filter((one) => !isNoConflict(one) && !seesWhole(whole, one));
-  return [
-    ...removed.map((row) => ({ raised: String(row.raised) as Instant, went: String(row.went) as Instant })),
-    ...waiting.map((one) => ({ raised: one.at, went: null })),
-  ];
 }
 
 /** Whether a member raised a conflict or did anything on it, asking to resolve it included: what a machine alone found rests on nothing. */

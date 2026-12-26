@@ -242,14 +242,18 @@ export const Cases = casesObject({
     // Nobody is answered any of it from then on, whether or not the consumer has removed it.
     for (const gone of [candidate, amount])
       assert.equal(await w.refused("ann", C.readCandidate, { candidate: gone }), "candidate_unknown");
-    const went = () => C.conflictsGone(w.contradictions, new Set()).map((one) => one.went === null);
-    assert.deepEqual(went(), [true, true]);
+    // Both were leads, which no case has to disclose.
+    const on: C.SideNamed[] = [
+      { in: report as never, what: "passage" },
+      { in: report as never, what: "amount" },
+    ];
+    assert.deepEqual(C.conflictsGone(w.contradictions, on), []);
     const left = await w.shown(duty);
     assert.deepEqual([left.state, left.difference?.shown], ["explained", false]);
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     w.here.hold = true;
     await w.settle();
-    assert.deepEqual([w.keeps(LEAK), w.keeps(report), went()], [[], [], [false, false]]);
+    assert.deepEqual([w.keeps(LEAK), w.keeps(report)], [[], []]);
     const { expunged } = C.contradictionsExpungedUnderHold(w.contradictions, null, 10);
     // What showed the difference went under the hold too, though its conflict stays.
     assert.deepEqual(expunged.map((row) => row.candidate).sort(), [amount, candidate, duty].sort());
@@ -379,9 +383,15 @@ export const Cases = casesObject({
       const report = await w.read("It paid 90,000 dollars.\n");
       const candidate = await flagged(w, one.side, await w.passage(report), LEAK);
       const question = await w.takeUp(candidate);
+      await w.conclude(question, { kind: "irreconcilable" });
+      const gone = () => C.conflictsGone(w.contradictions, [{ in: report as never, what: "passage" }]);
       await w.done("ann", expungeDocument, { document: report, ground: CONFIDENTIAL, reason: "It is of her health." });
+      const [unheard] = gone();
+      assert.deepEqual([unheard?.wasOwed, unheard?.went], [true, null]);
       w.here.hold = true;
       await w.settle();
+      const noted = gone();
+      assert.deepEqual([noted.length, noted[0]?.went === null], [1, false]);
       assert.deepEqual(w.keeps(LEAK), ["words"]);
       assert.equal(await w.refused("ann", C.readCandidate, { candidate }), "candidate_unknown");
       assert.deepEqual([await w.ids(), await w.items(), await w.marks(one.side)], [[], [], []]);
@@ -394,6 +404,7 @@ export const Cases = casesObject({
       w.here.hold = false;
       await w.pass(2 * DAY);
       assert.deepEqual([w.keeps(LEAK), C.questionsToHandBack(w.acting, 10)], [[], []]);
+      assert.deepEqual([gone(), w.keeps(candidate)], [noted, []], "it went as that was heard, and nothing names it");
     },
 
   // canon:y69pab — A candidate is append-only
@@ -447,17 +458,20 @@ export const Cases = casesObject({
     const kept = await w.flag(one.side, third.side);
     const [lost, question] = [await w.takeUp(first), await w.takeUp(kept)];
     const { changes } = C.contradictionsChangedAfter(w.contradictions, null, 100);
-    const read = new Set(changes.map((one) => one.position));
-    const raised = changes.find((one) => one.candidate === first)?.raised;
-    const unread = () => C.conflictsGone(w.contradictions, new Set());
-    assert.deepEqual(unread(), []);
+    const told = changes.filter((one) => one.candidate === first).map(({ position, at }) => ({ position, at }));
+    const goneOf = (...named: readonly { readonly side: C.SideAsked }[]) =>
+      C.conflictsGone(w.contradictions, named.map(({ side }) => side) as unknown as readonly C.SideNamed[]);
+    assert.deepEqual(goneOf(one, other, third), []);
     await w.cleared({ form: "bundle", bundle: other.question } as never);
     assert.equal(await w.refused("ann", C.readCandidate, { candidate: first }), "candidate_unknown");
     assert.deepEqual(w.keeps(first), []);
     assert.deepEqual(w.keeps(other.question), []);
     assert.deepEqual([await w.ids(), C.questionsToHandBack(w.acting, 10)], [[kept], [lost]]);
-    assert.deepEqual([C.conflictsGone(w.contradictions, read), unread().length], [[], 1], "it was one, and no more");
-    assert.deepEqual(C.conflictsGone(w.contradictions, new Set())[0]?.raised, raised);
+    const [gone, ...more] = goneOf(one, third);
+    assert.deepEqual([gone?.changes, gone?.wasOwed, more, goneOf(third)], [told, true, [], []]);
+    assert.deepEqual([gone?.a, gone?.b].flat(), [one.side], "of the side that wasn't named nothing is told");
+    assert.ok(gone !== undefined && gone.went !== null && gone.raised === told[0]?.at);
+    assert.equal(goneOf(other).length, 1, "it is found by the side that is gone too");
     const { next } = C.contradictionsChangedAfter(w.contradictions, null, 100);
     await w.cleared({ form: "bundle", bundle: question } as never);
     assert.deepEqual([(await w.shown(kept)).state, w.keeps(question)], ["open", []]);

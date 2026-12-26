@@ -30,6 +30,22 @@ import {
 import { type World, world } from "./world.ts";
 
 const HOUR = 3_600_000;
+
+/** Publishes a case that states a conflict on its finding, in the same words as often as asked, acknowledged now. */
+const publishedStating = (w: World, finding: Awaited<ReturnType<World["claimed"]>>, other: string, times = 1) => {
+  const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+  const sides = [finding.claim, other].map((says) => ({ at: { to: "finding", finding: "lease" }, says }));
+  const acknowledged = { by: { level: "team" }, at };
+  const stated = { findings: ["lease"], acknowledged, publisherSays: null, standing: "in_tension", sides };
+  w.clock.advance(HOUR);
+  const over = () => ({ contradictions: Array.from({ length: times }, () => stated) }) as never;
+  return publish(w, { project: TIPS, findings: [finding], over });
+};
+const undisclosedNow = async (w: World, edition: EditionRef, question: string) =>
+  (await undisclosedOf(w.signing, edition, question as never, null)).conflicts.map((one) => [
+    one.candidate,
+    one.mayBeDisclosed,
+  ]);
 const owes = async (w: World, of: string | null, by: "bo" | "ann" = "bo") =>
   w.done(by, docketOwes, { case: of, after: null, limit: 50 });
 const disclosing = (of: string, answers: { finding: string; candidate: string | null } | { late: string }) =>
@@ -336,20 +352,8 @@ export const Cases = casesObject({
       const other = "The lease was put to a vote";
       const finding = await w.claimed("lease", "The lease was approved without a vote", "The Board approved it.\n");
       const { candidate } = await inConflict(w, finding.question, other);
-      const publishing = () => {
-        const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
-        const own = { to: "finding", finding: "lease" };
-        const sides = [finding.claim, other].map((says) => ({ at: own, says }));
-        const stated = { findings: ["lease"], acknowledged: { by: { level: "team" }, at }, publisherSays: null };
-        w.clock.advance(HOUR);
-        const over = () => ({ contradictions: [{ ...stated, standing: "in_tension", sides }] }) as never;
-        return publish(w, { project: TIPS, findings: [finding], over });
-      };
-      const undisclosed = async (edition: EditionRef) =>
-        (await undisclosedOf(w.signing, edition, finding.question as never, null)).conflicts.map((one) => [
-          one.candidate,
-          one.mayBeDisclosed,
-        ]);
+      const publishing = () => publishedStating(w, finding, other);
+      const undisclosed = (edition: EditionRef) => undisclosedNow(w, edition, finding.question);
       const before = await publishing();
       w.clock.advance(HOUR);
       const b = { claim: await claimed(w, "The Board never met") };
@@ -365,6 +369,46 @@ export const Cases = casesObject({
       const since = await publishing();
       assert.deepEqual(await undisclosed(meanwhile), [[candidate, true]]);
       assert.deepEqual([await undisclosed(before), await undisclosed(since)], [[], []], "it stood at neither");
+    },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:m3nb22 — A count is a disclosure
+  "a conflict that was purged leaves none unsure once it is gone, nor one that is of another finding or obliged nobody":
+    async (state, env) => {
+      const w = await world(state, env);
+      const other = "The lease was put to a vote";
+      const finding = await w.claimed("lease", "The lease was approved without a vote", "The Board approved it.\n");
+      const undisclosed = (edition: EditionRef) => undisclosedNow(w, edition, finding.question);
+      const cleared = async (bundle: string) => {
+        value(await purge(w.store, "oakland-team" as never, { form: "bundle", bundle } as never));
+        await w.settle();
+      };
+      await inConflict(w, finding.question, other);
+      const read = await inConflict(w, finding.question, other);
+      const both = await publishedStating(w, finding, other, 2);
+      // What was done on it last went unread, and it had been read of before.
+      await w.done("ann", sayOneIsWrong, { candidate: read.candidate, wrong: "b", reason: "No vote was held." });
+      await cleared((read.other as { claim: { question: string } }).claim.question);
+      w.clock.advance(HOUR);
+
+      const [sold, unsold] = [
+        await claimed(w, "Pier two was sold", MINE),
+        await claimed(w, "Pier two was not sold", MINE),
+      ];
+      const reason = "Both can't be so.";
+      await w.done("ann", flagCandidate, { a: { claim: sold }, b: { claim: unsold }, reason });
+      const roll = "The roll shows no vote at all.\n";
+      const { document, address } = await w.paper(await w.read(roll), roll);
+      const lead = { passage: { document, address } };
+      const a = { claim: { question: finding.question, version: "first" } };
+      await w.done("ann", flagCandidate, { a, b: lead, reason });
+      const since = await publishedStating(w, finding, other);
+      const owes = async () => (await w.done("bo", docketOwes, { case: since.case, after: null, limit: 50 })).items;
+      const owed = await owes();
+      await cleared(unsold.question);
+      await cleared(lead.passage.document);
+      assert.deepEqual(await undisclosed(both), [], "it had a disclosure of its own");
+      assert.deepEqual([await undisclosed(since), await owes()], [[], owed]);
     },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks

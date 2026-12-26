@@ -29,6 +29,7 @@ import {
   seesRecommendation,
   seesWhole,
 } from "./candidate.ts";
+import { noteLost } from "./gone.ts";
 import { candidateId, drawn } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
@@ -51,7 +52,7 @@ import {
   WORDS,
 } from "./tables.ts";
 import { idOf, json, limitOf, textOrNull } from "./values.ts";
-import { lookAgain, noteLost, openToAll, tell, writeAct } from "./write.ts";
+import { lookAgain, openToAll, tell, writeAct } from "./write.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
 /** Why a ground is none the record knows. */
@@ -327,7 +328,10 @@ export function noteGone(
     tx,
     sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${thing}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
   );
-  for (const candidate of candidatesOn(state, thing)) listToHandBack(tx, candidate, state.instant());
+  for (const candidate of candidatesOn(state, thing)) {
+    listToHandBack(tx, candidate, state.instant());
+    noteLost(state, tx, candidate, "waits");
+  }
 }
 
 /** When what the next one left is to be removed, in milliseconds since the epoch; `null` where none waits. */
@@ -360,7 +364,7 @@ function forget(
 ): Judged<true, HoldInPlace | HoldUnknown | GroundIncomplete> {
   const { tx } = clearing;
   for (const candidate of candidatesOn(state, document)) {
-    noteLost(state, tx, candidate);
+    noteLost(state, tx, candidate, "removed");
     for (const table of OF_ONE) {
       const cleared = clear(clearing, table, { candidate });
       if (!cleared.ok) return cleared;
