@@ -10,7 +10,7 @@ import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import { entitySeen } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { runIn, type State } from "./state.ts";
-import { KEPT } from "./tables.ts";
+import { KEPT, LOOKED } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** To whom a thing was limited when it was named: `null`, that everybody could see it; sets of projects, any one of
@@ -186,8 +186,9 @@ function goneSince(state: State): ReadonlyMap<string, Instant> {
 
 // ---- keeping what is named ----
 
-/** Writes what an act or a proposal names, in the order given, after what it named before. */
+/** Writes what an act or a proposal names, in the order given, once; and has the consumer look at it from a day on. */
 export function writeNamed(
+  state: State,
   tx: Transaction,
   into: TableDeclaration,
   owner: string,
@@ -200,7 +201,14 @@ export function writeNamed(
       sql`INSERT INTO ${into} (owner, place, role, held, record, address, limited, bundle) VALUES (${owner}, ${place}, ${role}, ${held}, ${record}, ${address}, ${JSON.stringify(limited)}, ${bundle})`,
     );
   });
+  willLook(tx, bundle, state.instant());
 }
+/** Has the consumer look, a day from then on, for what was purged among all that is held under a bundle. */
+export const willLook = (tx: Transaction, bundle: string | null, at: Instant): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${LOOKED} (name, bundle, at) VALUES (${bundle ?? ""}, ${bundle}, ${at}) ON CONFLICT (name) DO NOTHING`,
+  );
 export const namedIn = (row: Row): NamedAs & { readonly owner: string; readonly place: number } => ({
   owner: String(row.owner),
   place: Number(row.place),

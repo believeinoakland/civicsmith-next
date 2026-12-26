@@ -80,6 +80,28 @@ export const STATED: Readonly<Record<string, Check>> = {
   about: listOf(matter),
 };
 
+/** The ground of an expunging, with what it names. */
+export const ground: Check = either(
+  record({ ground: word("unlawful_to_hold", "confidential") }),
+  record({ ground: word("court_order"), order: text }),
+  record({ ground: word("lawful_demand"), demandKind: text, demand: text }),
+);
+
+// ---- shares ----
+
+/** A share as text: some owners measure one as a number, whose shortest form may have an exponent, and others as an
+ *  exact decimal. */
+export function shareText(share: string | number): string {
+  const [, first = "", rest = "", zeros] = /^(\d)(?:\.(\d+))?e-(\d+)$/.exec(String(share)) ?? [];
+  return zeros === undefined ? String(share) : `0.${"0".repeat(Number(zeros) - 1)}${first}${rest}`;
+}
+/** A share as a whole number of parts, so that two are compared exactly; `null` for what is no share. It is the one
+ *  reader of a rate, whoever measured it. */
+export function partsOf(share: string): bigint | null {
+  const [, whole, part = ""] = /^([01])(?:\.(\d{1,30}))?$/.exec(share) ?? [];
+  return whole === undefined ? null : BigInt(`${whole}${part.padEnd(30, "0")}`);
+}
+
 // ---- texts, limits and digests ----
 
 /** A text as it is kept, the space around it dropped; or refused, saying which it is and, of one too long, by how

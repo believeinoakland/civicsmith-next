@@ -61,6 +61,8 @@ export class State {
   hunch: RelationshipKindName | null = null;
   /** The reader of what was measured of an AI, once the package that runs the assistant gave it. */
   falseAlarms: C.FalseAlarmReader | null = null;
+  /** The further sources of what was noticed, by the names packages above gave them. */
+  readonly sources = new Map<string, C.NoticedReader>();
   constructor(given: C.UnderstandingStart) {
     this.given = given;
   }

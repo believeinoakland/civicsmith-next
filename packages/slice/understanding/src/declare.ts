@@ -31,6 +31,7 @@ import {
   type Check,
   either,
   flag,
+  ground,
   KINDS,
   listOf,
   matter,
@@ -135,17 +136,18 @@ const look = <A, T extends JsonValue, K extends string>(
     `the op ${name}`,
   );
 };
-/** An op that proposes, admitted to a member's session and to the assistant. */
+/** An op that proposes, admitted to a member's session and to the assistant, or to the assistant alone. */
 const propose = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
   model: ModelUse,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, K, ProposeNature> =>
   must(
     declareOp<A, "one", T, K, ProposeNature>({
       ...base,
       name,
-      classes: ["interface", "assistant"],
+      classes,
       nature: "propose",
       parse: parse as unknown as (input: unknown) => Outcome<A, K>,
       model,
@@ -195,6 +197,9 @@ const hypothesisProposed = record({
   from: listOf(record({ matter, contributes: text })),
 });
 const said = { ...STATED, statement: wording, acknowledged: listOf(text) };
+const subjects = listOf(either(record({ entity: text }), record({ document: text })));
+const NOTICED_STATES = ["open", "adopted", "asked", "deferred", "set_aside"] as const;
+const isSome = (value: unknown): boolean => Array.isArray(value) && value.length > 0;
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   holdHypothesis: parser<ArgsOf<typeof C.holdHypothesis>>({
@@ -244,6 +249,44 @@ export const PARSE = {
   deleteNote: parser<ArgsOf<typeof C.deleteNote>>({ note: text }),
   noteBecame: parser<ArgsOf<typeof C.noteBecame>>({ note: text, made: text }),
   notes: parser<ArgsOf<typeof C.notes>>(paged),
+  noticedFindings: parser<ArgsOf<typeof C.noticedFindings>>({
+    project: orNull(text),
+    states: orNull(listOf(word(...NOTICED_STATES))),
+    ...paged,
+  }),
+  readNoticed: parser<ArgsOf<typeof C.readNoticed>>({ finding: text, project: orNull(text), ...paged }),
+  noticedDecisions: parser<ArgsOf<typeof C.noticedDecisions>>({
+    project: orNull(text),
+    finding: orNull(text),
+    ...paged,
+  }),
+  decideNoticed: parser<ArgsOf<typeof C.decideNoticed>>({
+    finding: text,
+    project: orNull(text),
+    decide: word("adopted", "deferred", "set_aside"),
+    reason: orNull(wording),
+  }),
+  askOfNoticed: parser<ArgsOf<typeof C.askOfNoticed>>({
+    finding: text,
+    words: wording,
+    about: subjects,
+    project: orNull(text),
+    acknowledged: listOf(text),
+  }),
+  surfaceNoticed: parser<ArgsOf<typeof C.surfaceNoticed>>({ finding: text, words: text, about: subjects }),
+  hypothesisWords: parser<ArgsOf<typeof C.hypothesisWords>>({ hypothesis: text, ...paged }),
+  expungeFromHypotheses: parser<ArgsOf<typeof C.expungeFromHypotheses>>({
+    // One that names nothing asks for nothing.
+    what: either(record({ purged: text }), (value) => {
+      const named = value as { readonly acts?: unknown; readonly proposals?: unknown };
+      return (
+        record({ acts: listOf(text), proposals: listOf(text) })(value) &&
+        (isSome(named.acts) || isSome(named.proposals))
+      );
+    }),
+    ground,
+    reason: text,
+  }),
 };
 
 export const pageShapes: Readonly<Record<"after" | "limit", ArgumentShape>> = {
@@ -384,6 +427,81 @@ export const setHypothesisAside: typeof C.setHypothesisAside = act(
   PARSE.setHypothesisAside,
   "terminal",
   { asksPassword: false },
+);
+
+// ---- what the system noticed ----
+
+const projectShape = (what: string) => shapes.orNull(shapes.text(what));
+export const noticedFindings: typeof C.noticedFindings = look("noticed_findings", PARSE.noticedFindings, {
+  purpose:
+    "Lists what the system's own checks noticed that nobody asked for, by its newest instance. Each is a hint and never a fact. A source named in `unread` could not be read, so what it noticed is not known.",
+  args: shapes.record("Which findings.", {
+    project: projectShape("The project's id, or null for what belongs to no project."),
+    states: shapes.orNull(
+      shapes.list(
+        "Those nobody decided on, or those last decided so; null for any.",
+        shapes.word("One.", NOTICED_STATES),
+      ),
+    ),
+    ...pageShapes,
+  }),
+});
+export const readNoticed: typeof C.readNoticed = look("read_noticed", PARSE.readNoticed, {
+  purpose:
+    "Reads one thing the system's checks noticed, with every instance of it, newest first, how it was derived and how often its check is wrong. It is a hint and never a fact.",
+  args: shapes.record("Which finding.", {
+    finding: shapes.text(
+      "The finding's key, or the name that a question's origin gives for the finding it was made from.",
+    ),
+    project: projectShape("The project whose decision to answer, or null for the one made outside any."),
+    ...pageShapes,
+  }),
+});
+export const noticedDecisions: typeof C.noticedDecisions = look("noticed_decisions", PARSE.noticedDecisions, {
+  purpose:
+    "Lists what members of a project decided of what the system's checks noticed, newest first, earlier decisions too, each with its reason and what the finding said then.",
+  args: shapes.record("Which decisions.", {
+    project: projectShape("The project's id, or null for what was decided outside any."),
+    finding: shapes.orNull(shapes.text("The finding's key, or null for every finding.")),
+    ...pageShapes,
+  }),
+});
+export const decideNoticed: typeof C.decideNoticed = act("decide_noticed", PARSE.decideNoticed, "reversible");
+export const askOfNoticed: typeof C.askOfNoticed = act("ask_of_noticed", PARSE.askOfNoticed, "reversible");
+export const surfaceNoticed: typeof C.surfaceNoticed = propose(
+  "surface_noticed",
+  PARSE.surfaceNoticed,
+  {
+    purpose:
+      "Raises one question from something the system's checks noticed, for all its instances together. It stands as surfaced until a member asks it, and decides nothing of the finding.",
+    args: shapes.record("The question.", {
+      finding: shapes.text("The finding's key, as `noticed_findings` answers it."),
+      words: shapes.text("The question, in one line of plain words."),
+      about: shapes.list(
+        "What the question is about.",
+        shapes.either("A person, body, office or place, or a document.", [
+          shapes.record("Something in the registry.", { entity: shapes.text("Its id.") }),
+          shapes.record("A document.", { document: shapes.text("Its id.") }),
+        ]),
+      ),
+    }),
+  },
+  ["assistant"],
+);
+
+// ---- every text kept, and removing what may not be held ----
+
+export const hypothesisWords: typeof C.hypothesisWords = look("hypothesis_words", PARSE.hypothesisWords, {
+  purpose:
+    "Lists every text members wrote on a hypothesis and on what bears on it, replaced and taken back ones too, newest first, each with the act that wrote it.",
+  args: shapes.record("Which hypothesis.", { hypothesis: shapes.text("The hypothesis' id."), ...pageShapes }),
+});
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const expungeFromHypotheses: typeof C.expungeFromHypotheses = act(
+  "expunge_from_hypotheses",
+  PARSE.expungeFromHypotheses,
+  "terminal",
+  { asksPassword: true },
 );
 
 // ---- a member's private notes ----

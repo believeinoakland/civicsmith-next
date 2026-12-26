@@ -8,7 +8,7 @@ import { personsNamedIn, type QuestionId, questionOf } from "@civicsmith/slice-i
 import type * as C from "../contract.ts";
 import { ABOUT_MAX, type ArgsOf, HYPOTHESIS_ID, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
 import { Look, mattersEqual, mattersOf, type NamedAs, namedBy, type Role, writeNamed } from "./named.ts";
-import { findingSeen, noticedNow, writeFinding } from "./noticed.ts";
+import { findingSeen, noticedNow, restsOf, writeFinding } from "./noticed.ts";
 import { actRefused, type Kept, keptTo, positionRefused, projectOpen, runIn, State, writeAct } from "./state.ts";
 import { ACT, DECIDED, HYPOTHESIS, NAMED, PROPOSAL } from "./tables.ts";
 import { type ActHeld, actIn, wordingJudged, writtenIn } from "./texts.ts";
@@ -229,7 +229,7 @@ export function holdIn(
     kind: stated.kind,
     texts: { statement: stated.statement, why: to.why },
   });
-  writeNamed(tx, NAMED, act, question, [...stated.named, ...(finding?.rests ?? [])]);
+  writeNamed(state, tx, NAMED, act, question, [...stated.named, ...(finding?.rests ?? [])]);
   return id;
 }
 /** Why nothing more is held on a question: it isn't held for the call, or it was divided. */
@@ -254,12 +254,14 @@ export async function holdRun(state: State, ctx: CallContext, args: ArgsOf<typeo
   return state.act(ctx, (tx) => {
     const stated = judge();
     if (!stated.ok) return stated;
-    // Whoever left the finding's project meanwhile is told no more of it.
-    if (noticed !== null && positionRefused(state, ctx, noticed.value.project) !== null)
-      return refuse("noticed_unknown");
-    if (noticed !== null) writeFinding(tx, noticed.value);
     const { question, project } = args;
-    const finding = noticed === null ? null : { key: noticed.value.key, rests: noticed.value.rests };
+    const found = noticed?.value ?? null;
+    // Whoever left the finding's project meanwhile, or sees none of its instances whole any more, is told no more of it.
+    const isTheirs = found === null || positionRefused(state, ctx, found.project) === null;
+    const held = found && isTheirs ? restsOf(new Look(state, ctx), found.instances, (i) => `finding/${i}`) : null;
+    if (found !== null && held === null) return refuse("noticed_unknown");
+    if (found !== null) writeFinding(tx, found);
+    const finding = found === null || held === null ? null : { key: found.key, rests: held.rests };
     const id = holdIn(state, tx, ctx, { question, project, stated: stated.value, why: null, finding });
     return accept({ hypothesis: reread(state, ctx, id) });
   });
@@ -304,7 +306,7 @@ export async function reviseRun(state: State, ctx: CallContext, args: ArgsOf<typ
       kind: stated.kind,
       texts: { statement: stated.statement, why },
     });
-    writeNamed(tx, NAMED, act, held.question, stated.named);
+    writeNamed(state, tx, NAMED, act, held.question, stated.named);
     return accept({ hypothesis: reread(state, ctx, held.id) });
   });
 }

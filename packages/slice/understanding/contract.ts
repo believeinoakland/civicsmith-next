@@ -119,23 +119,31 @@ import type { Patterns } from "@civicsmith/substrate-patterns";
 import {
   ABOUT_MAX as ABOUT_MAXImpl,
   askForHypotheses as askForHypothesesImpl,
+  askOfNoticed as askOfNoticedImpl,
+  decideNoticed as decideNoticedImpl,
   deleteNote as deleteNoteImpl,
+  expungeFromHypotheses as expungeFromHypothesesImpl,
   FALSE_ALARMS_MAX as FALSE_ALARMS_MAXImpl,
   HYPOTHESIS_ID as HYPOTHESIS_IDImpl,
   HYPOTHESIS_WORK as HYPOTHESIS_WORKImpl,
   holdHypothesis as holdHypothesisImpl,
   hypotheses as hypothesesImpl,
+  hypothesisWords as hypothesisWordsImpl,
   noteBecame as noteBecameImpl,
   notes as notesImpl,
+  noticedDecisions as noticedDecisionsImpl,
+  noticedFindings as noticedFindingsImpl,
   openHypothesisProposals as openHypothesisProposalsImpl,
   proposeHypothesis as proposeHypothesisImpl,
   readHypothesis as readHypothesisImpl,
   readHypothesisProposal as readHypothesisProposalImpl,
+  readNoticed as readNoticedImpl,
   reviseHypothesis as reviseHypothesisImpl,
   reviseNote as reviseNoteImpl,
   SIDE_BY_SIDE_MAX as SIDE_BY_SIDE_MAXImpl,
   sayBearing as sayBearingImpl,
   setHypothesisAside as setHypothesisAsideImpl,
+  surfaceNoticed as surfaceNoticedImpl,
   TEXT_MAX as TEXT_MAXImpl,
   takeUpHypothesisForTeam as takeUpHypothesisForTeamImpl,
   takeUpHypothesis as takeUpHypothesisImpl,
@@ -146,8 +154,20 @@ import {
   writeNote as writeNoteImpl,
 } from "./src/declare.ts";
 import { HYPOTHESIS_FIND_FIELDS as HYPOTHESIS_FIND_FIELDSImpl } from "./src/dimension.ts";
+import { hypothesisOf as hypothesisOfImpl } from "./src/hypotheses.ts";
+import { UNDERSTANDING_ITEMS as UNDERSTANDING_ITEMSImpl } from "./src/items.ts";
 import { noteToShare as noteToShareImpl } from "./src/notes.ts";
+import { adoptedInto as adoptedIntoImpl, decisionsBy as decisionsByImpl } from "./src/noticed.ts";
 import { registerFalseAlarms as registerFalseAlarmsImpl } from "./src/proposals.ts";
+import {
+  isHypothesis as isHypothesisImpl,
+  restingReader as restingReaderImpl,
+  UNDERSTANDING_READINGS as UNDERSTANDING_READINGSImpl,
+  understandingChangedAfter as understandingChangedAfterImpl,
+  understandingExpungedUnderHold as understandingExpungedUnderHoldImpl,
+  understandingRebuild as understandingRebuildImpl,
+} from "./src/readings.ts";
+import { registerNoticedSource as registerNoticedSourceImpl } from "./src/sources.ts";
 import { startUnderstanding as startUnderstandingImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -164,7 +184,7 @@ export const UNDERSTANDING_PACKAGE: PackageDeclaration<MeaningScope> = UNDERSTAN
  *  either kind, a project's marked with it. Private notes, every other proposal, the run one came from, the feeds and
  *  how far the consumer has read never leave. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const UNDERSTANDING_READINGS: OwnerReadings;
+export const UNDERSTANDING_READINGS: OwnerReadings = UNDERSTANDING_READINGSImpl;
 
 /** A hypothesis' id kind: prefix `HYP`, opaque, so that no gap tells of one held in a hidden project. It is
  *  registered with the record as a kind of row. It is no kind a leg may name, and every package that keeps facts
@@ -288,7 +308,7 @@ export const startUnderstanding: (
  *  notes and proposals nobody took up never leave, and are not made again. The composition root registers it with the
  *  package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const understandingRebuild: (understanding: Understanding) => OwnerRebuild;
+export const understandingRebuild: (understanding: Understanding) => OwnerRebuild = understandingRebuildImpl;
 
 /** The most items one page of a read holds, here and in `slice/reevaluation` and `slice/aspirations`. A larger limit is
  *  read as this one, and one that is no positive whole number as 1. */
@@ -906,7 +926,8 @@ export type NoticedKey = Branded<string, "NoticedKey">;
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
 export type NoticedSource =
   "money_detector" | "interest_check" | "pattern" | "overdue_obligation" | { readonly registered: string };
-/** One thing a check found: what it is about, `null` for a pattern over many facts; what it was worked out from; and
+/** One thing a check found: what it is about, `null` where its source names no one thing, as an interest check and a
+ *  pattern over many facts; what it was worked out from; and
  *  when it was found as it stands, which the four sources of the substrate say, `null` where a registered source does
  *  not. */
 export type NoticedInstance = {
@@ -975,7 +996,7 @@ export type NoticedState = "open" | NoticedDecision["did"];
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:153tbg — A closed gate never stops a consumer from running; it only keeps the results from being shown
-export declare const noticedFindings: Op<
+export const noticedFindings: Op<
   {
     readonly project: string | null;
     readonly states: readonly NoticedState[] | null;
@@ -985,7 +1006,7 @@ export declare const noticedFindings: Op<
   UnderstandingPage<NoticedFinding> & { readonly unread: readonly NoticedSource[] },
   ArgumentsMalformed | PositionCode | PositionMalformed,
   "look"
->;
+> = noticedFindingsImpl;
 
 /** The source could not be read, so that whether anything noticed has the key is not known, and nothing is decided on
  *  it. */
@@ -996,7 +1017,7 @@ export type NoticedUnread = "noticed_unread";
  *  `null`) and a limit; and answers the finding, and all its instances, a page at a time, the newest first. */
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
-export declare const readNoticed: Op<
+export const readNoticed: Op<
   {
     readonly finding: string;
     readonly project: string | null;
@@ -1006,7 +1027,7 @@ export declare const readNoticed: Op<
   { readonly finding: NoticedFinding; readonly instances: UnderstandingPage<NoticedInstance> },
   ArgumentsMalformed | PositionCode | NoticedUnknown | NoticedUnread | PositionMalformed,
   "look"
->;
+> = readNoticedImpl;
 /** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project it
  *  was noticed for, or `null`; what it said when it was decided on, `null` once a document it rested on was removed,
  *  while its check may not be shown at its measured false-alarm rate, and where the call may not see everything that
@@ -1030,7 +1051,7 @@ export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check"
  *  or replaced by a new version. A key nothing was decided on answers none. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const noticedDecisions: Op<
+export const noticedDecisions: Op<
   {
     readonly project: string | null;
     readonly finding: string | null;
@@ -1040,7 +1061,7 @@ export declare const noticedDecisions: Op<
   UnderstandingPage<NoticedDecided>,
   ArgumentsMalformed | PositionCode | PositionMalformed,
   "look"
->;
+> = noticedDecisionsImpl;
 
 /** The finding is adopted, which is into a project's objective, and no project is named. */
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
@@ -1058,7 +1079,7 @@ export type ReasonMissing = "reason_missing";
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
-export declare const decideNoticed: Op<
+export const decideNoticed: Op<
   {
     readonly finding: string;
     readonly project: string | null;
@@ -1075,7 +1096,7 @@ export declare const decideNoticed: Op<
   | ReasonMissing
   | TextMalformed,
   "authored"
->;
+> = decideNoticedImpl;
 /** Takes a noticed finding, the question's words, what it is about, the project deciding, or `null` outside any, and
  *  the persons in no public role they mean to name; and opens the question, asked in that project, as `slice/inquiry`'s
  *  `openQuestion` does, with no leg. The finding is then decided as `asked`, by that project or outside any, as
@@ -1094,7 +1115,7 @@ export declare const decideNoticed: Op<
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
-export declare const askOfNoticed: Op<
+export const askOfNoticed: Op<
   {
     readonly finding: string;
     readonly words: Wording;
@@ -1112,7 +1133,7 @@ export declare const askOfNoticed: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = askOfNoticedImpl;
 /** The assistant calls outside any run. */
 export type OutsideARun = "outside_a_run";
 /** Takes a finding noticed for the project the run is over, or for none, a question in the assistant's words and
@@ -1123,12 +1144,12 @@ export type OutsideARun = "outside_a_run";
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-export declare const surfaceNoticed: Op<
+export const surfaceNoticed: Op<
   { readonly finding: string; readonly words: string; readonly about: readonly SubjectAsked[] },
   { readonly question: QuestionId; readonly already: boolean },
   ArgumentsMalformed | OutsideARun | NoticedUnknown | NoticedUnread | SubjectUnknown | TextMalformed,
   "propose"
->;
+> = surfaceNoticedImpl;
 
 /** What a package above offers as noticed, each answer under the call's own sight, and `null` where it cannot be read:
  *  what its checks found for a project, or for none, that the call may see all of, each check once, or one check at one
@@ -1159,11 +1180,11 @@ export type SourceTaken = "source_taken";
 /** Takes the handle, a name and a reader, and registers a further source of what was noticed, for a package above
  *  this one. */
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
-export declare const registerNoticedSource: (
+export const registerNoticedSource: (
   understanding: Understanding,
   name: string,
   reader: NoticedReader,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerNoticedSourceImpl;
 
 // ---- what members are told ----
 
@@ -1201,10 +1222,10 @@ export type HypothesisOfferedCode = HypothesisKind | "worked_out_from";
 // canon:csg1xb — Noticed item, To-do and Status item
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const UNDERSTANDING_ITEMS: readonly [
+export const UNDERSTANDING_ITEMS: readonly [
   noticed: ItemKind<NoticedCode>,
   hypothesisOffered: ItemKind<HypothesisOfferedCode>,
-];
+] = UNDERSTANDING_ITEMSImpl;
 
 // ---- every text kept, and removing what may not be held ----
 
@@ -1227,12 +1248,12 @@ export type HypothesisWordsKept = {
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:m3nb22 — A count is a disclosure
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export declare const hypothesisWords: Op<
+export const hypothesisWords: Op<
   { readonly hypothesis: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<HypothesisWordsKept>,
   ArgumentsMalformed | HypothesisUnknown | PositionMalformed,
   "look"
->;
+> = hypothesisWordsImpl;
 
 /** An act or a proposal named wrote no words that are still held, or the call may not see them; a fact names each, as
  *  an `act` or a `proposal`. */
@@ -1269,7 +1290,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export declare const expungeFromHypotheses: Op<
+export const expungeFromHypotheses: Op<
   {
     readonly what:
       | { readonly acts: readonly string[]; readonly proposals: readonly string[] }
@@ -1280,7 +1301,7 @@ export declare const expungeFromHypotheses: Op<
   { readonly expunged: true | "not_said" },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
->;
+> = expungeFromHypothesesImpl;
 
 // ---- for the packages below ----
 
@@ -1292,7 +1313,7 @@ export declare const expungeFromHypotheses: Op<
 // canon:7rr71v — A hypothesis is never a leg, and a chain through one is a lead
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
-export declare const isHypothesis: (id: Id<string>) => boolean;
+export const isHypothesis: (id: Id<string>) => boolean = isHypothesisImpl;
 
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`), for which this package is named in `WithholdingStart.resting`: each
@@ -1301,29 +1322,29 @@ export declare const isHypothesis: (id: Id<string>) => boolean;
  *  rests on nothing, and neither does what was decided of something noticed: once the document is limited, that isn't
  *  shown to whoever may not see it (`NoticedDecided`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const restingReader: (understanding: Understanding) => RestingReader;
+export const restingReader: (understanding: Understanding) => RestingReader = restingReaderImpl;
 
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context and an id from outside, and returns the hypothesis, or refuses. */
-export declare const hypothesisOf: (
+export const hypothesisOf: (
   understanding: Understanding,
   ctx: CallContext,
   id: unknown,
-) => Outcome<Hypothesis, HypothesisUnknown>;
+) => Outcome<Hypothesis, HypothesisUnknown> = hypothesisOfImpl;
 /** Takes the handle, the call's context, a project from outside, a position (or `null`) and a limit, and returns
  *  what was adopted into its objective and stands adopted, each as `noticedDecisions` answers it, so that one whose
  *  source is silent or cannot be read is here and says so; or refuses, for a caller who has not joined it as that op
  *  does. It is for `slice/projects` to show beside its gaps. */
 // canon:t2phg0 — From aspiration to finding
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
-export declare const adoptedInto: (
+export const adoptedInto: (
   understanding: Understanding,
   ctx: CallContext,
   project: unknown,
   after: string | null,
   limit: number,
-) => Promise<Outcome<UnderstandingPage<NoticedDecided>, PositionCode | PositionMalformed>>;
+) => Promise<Outcome<UnderstandingPage<NoticedDecided>, PositionCode | PositionMalformed>> = adoptedIntoImpl;
 
 /** What one project decided of something noticed, as the record of a pursuit tells it: the finding, by its key; the
  *  project; that it was adopted, deferred or set aside; by whom and when. */
@@ -1349,13 +1370,13 @@ export type DecisionOf = {
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
-export declare const decisionsBy: (
+export const decisionsBy: (
   understanding: Understanding,
   ctx: CallContext,
   projects: readonly Id<string>[],
   before: Instant | null,
   limit: number,
-) => readonly DecisionOf[];
+) => readonly DecisionOf[] = decisionsByImpl;
 
 /** A position in the feed of what was done here. Positions only increase. */
 export type UnderstandingPosition = Branded<number, "UnderstandingPosition">;
@@ -1376,18 +1397,19 @@ export type UnderstandingChanged = {
  *  beside it. Internal: it applies no sight, and names hidden projects. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const understandingChangedAfter: (
+export const understandingChangedAfter: (
   understanding: Understanding,
   after: UnderstandingPosition | null,
   limit: number,
-) => { readonly changes: readonly UnderstandingChanged[]; readonly next: UnderstandingPosition | null };
+) => { readonly changes: readonly UnderstandingChanged[]; readonly next: UnderstandingPosition | null } =
+  understandingChangedAfterImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that
  *  went on while a litigation hold stood, or could not be asked, in order, for the package that keeps the holds, which
  *  tells the hold's placer and the administrators: what an expunged document left among them. `over` is what the hold
  *  was asked of, by which its placers are found: the project for which all that went was made, or `null` for any hold
  *  in the team. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const understandingExpungedUnderHold: (
+export const understandingExpungedUnderHold: (
   understanding: Understanding,
   after: UnderstandingPosition | null,
   limit: number,
@@ -1401,4 +1423,4 @@ export declare const understandingExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: UnderstandingPosition | null;
-};
+} = understandingExpungedUnderHoldImpl;

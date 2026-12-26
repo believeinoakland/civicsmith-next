@@ -27,7 +27,7 @@ import { Look, matterOf, mattersOf, type NamedAs, namedBy, writeNamed } from "./
 import { actRefused, keptTo, positionRefused, projectOpen, runIn, State } from "./state.ts";
 import { OFFERED, type ProposalTables, RUN, TAKEN } from "./tables.ts";
 import { wordingJudged } from "./texts.ts";
-import { accept, fact, limitOf, must, overBound, refuse, textJudged, textOrNull } from "./values.ts";
+import { accept, fact, limitOf, must, overBound, partsOf, refuse, textJudged, textOrNull } from "./values.ts";
 
 // ---- one proposal, for one call ----
 
@@ -167,11 +167,6 @@ export const registerFalseAlarms: typeof C.registerFalseAlarms = (handle, reader
   state.falseAlarms = reader;
   return accept(true);
 };
-/** A share as a whole number of parts, so that two are compared exactly; `null` for what is no share. */
-function partsOf(share: string): bigint | null {
-  const [, whole, part = ""] = /^([01])(?:\.(\d{1,30}))?$/.exec(share) ?? [];
-  return whole === undefined ? null : BigInt(`${whole}${part.padEnd(30, "0")}`);
-}
 /** The share of false alarms measured for the AI of a call, or `null` where nothing of its may be held. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
@@ -224,7 +219,7 @@ export async function proposeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       sql`INSERT INTO ${OFFERED.proposal} (proposal, request, question, project, by_actor, machine, at, false_alarms, kind) VALUES (${id}, ${request}, ${about}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.instant()}, ${falseAlarms}, ${proposal.kind})`,
     );
     for (const [part, text] of words) writeWords(tx, OFFERED, id, part, text, about);
-    writeNamed(tx, OFFERED.named, id, about, named);
+    writeNamed(state, tx, OFFERED.named, id, about, named);
     if (isMachine && ctx.run !== null)
       runIn(tx, sql`INSERT INTO ${RUN} (proposal, question, run) VALUES (${id}, ${about}, ${ctx.run.id})`);
     return accept({ proposal: id });
@@ -258,32 +253,45 @@ function batchAfter(state: State, question: string | null, [at, id]: readonly [s
       : sql`SELECT 1 AS is_taken, * FROM ${taken} WHERE question = ${question} AND (at, proposal) > (${at}, ${id}) UNION ALL SELECT 0 AS is_taken, * FROM ${offered} WHERE question = ${question} AND (at, proposal) > (${at}, ${id}) ORDER BY at, proposal LIMIT ${BATCH}`,
   );
 }
-/** The proposals open to the call. A page is filled past those it may not see, so that its length tells of none. */
+type Place = readonly [at: string, proposal: string];
+const PROPOSALS_START: Place = ["", ""];
+/** The proposals of a question, or of any, that are open to the call, oldest first, after a place. */
+export function* openAfter(
+  look: Look,
+  question: string | null,
+  from: Place = PROPOSALS_START,
+): Generator<ProposalSeen> {
+  for (let after = from; ; ) {
+    const rows = batchAfter(look.state, question, after);
+    for (const row of rows) {
+      after = [String(row.at), String(row.proposal)];
+      const seen = proposalIn(look, Number(row.is_taken) === 1 ? TAKEN : OFFERED, row);
+      if (seen?.open === true) yield seen;
+    }
+    if (rows.length < BATCH) return;
+  }
+}
+/** A page is filled past the proposals the call may not see, so that its length tells of none. */
 // canon:m3nb22 — A count is a disclosure
 export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.openHypothesisProposals>) {
   const { question, request } = args;
   if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
   const look = new Look(state, ctx);
-  let after: readonly [string, string] = ["", ""];
+  let from = PROPOSALS_START;
   if (args.after !== null) {
     // One the call may not see is no place in what it was given, as one that nobody holds.
     const last = proposalFor(look, args.after);
     if (last === null) return refuse("arguments_malformed");
-    after = [last.at, last.id];
+    from = [last.at, last.id];
   }
   const limit = limitOf(args.limit, UNDERSTANDING_PAGE_MAX);
   const open: C.HypothesisProposed[] = [];
-  for (;;) {
-    const rows = batchAfter(state, question, after);
-    for (const row of rows) {
-      after = [String(row.at), String(row.proposal)];
-      if (request !== null && row.request !== request) continue;
-      const seen = proposalIn(look, Number(row.is_taken) === 1 ? TAKEN : OFFERED, row);
-      const shown = seen?.open === true ? proposedIn(look, seen) : null;
-      if (shown !== null && open.push(shown) === limit) return accept(open);
-    }
-    if (rows.length < BATCH) return accept(open);
+  for (const seen of openAfter(look, question, from)) {
+    if (request !== null && seen.request !== request) continue;
+    const shown = proposedIn(look, seen);
+    if (shown !== null && open.push(shown) === limit) break;
   }
+  return accept(open);
 }
 
 export async function readProposalRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.readHypothesisProposal>) {
@@ -370,7 +378,7 @@ function decide(
     | { readonly uptake: Uptake<never>["uptake"]; readonly hypothesis: C.HypothesisId }
     | { readonly reason: string | null },
 ): void {
-  const [last] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${tables.decided} WHERE proposal = ${seen.id}`);
+  const [last] = runIn(tx, sql`SELECT COALESCE(MAX(n) + 1, 0) AS n FROM ${tables.decided} WHERE proposal = ${seen.id}`);
   const n = Number(last?.n);
   const taken = "uptake" in did ? did : null;
   const reason = "reason" in did ? did.reason : null;

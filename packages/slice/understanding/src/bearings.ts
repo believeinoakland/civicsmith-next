@@ -29,7 +29,7 @@ type Leg = {
 };
 /** Every leg a question holds that the call may be told of or not (`seen`): its live basis first, in the order cited. */
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
-function legsOf(look: Look, question: QuestionId): ReadonlyMap<string, Leg> {
+export function legsOf(look: Look, question: QuestionId): ReadonlyMap<string, Leg> {
   const legs = new Map<string, Leg>();
   for (let after: string | null = null; ; ) {
     const page = basesHeld(look.state.given.reading, look.ctx, question, after, 50);
@@ -64,7 +64,7 @@ function idsIn(target: LegTarget): readonly C.MatterAsked[] {
 // ---- judgments, as they stand ----
 
 /** One member's judgment, as it was written. */
-type Judged = {
+export type Judged = {
   readonly act: ActHeld;
   readonly leg: string | null;
   readonly bears: C.Bears | null;
@@ -83,7 +83,7 @@ function spelled(legs: ReadonlyMap<string, Leg>, leg: string | null, thing: Name
   return own === undefined ? key : `${LEG}${own.key}`;
 }
 /** Every judgment ever written on a hypothesis, oldest first, whoever may see it. */
-function judgedOn(state: State, legs: ReadonlyMap<string, Leg>, hypothesis: C.HypothesisId): readonly Judged[] {
+export function judgedOn(state: State, legs: ReadonlyMap<string, Leg>, hypothesis: C.HypothesisId): readonly Judged[] {
   return state
     .rows(
       sql`SELECT a.*, b.leg, b.bears, b.form FROM ${ACT} a JOIN ${BEARING} b ON b.act = a.act WHERE a.hypothesis = ${hypothesis} ORDER BY a.n`,
@@ -98,14 +98,14 @@ function judgedOn(state: State, legs: ReadonlyMap<string, Leg>, hypothesis: C.Hy
 }
 /** The judgments that stand: each member's last on each thing, but where they took it back. */
 // canon:7016j9 — Six forms present a contradiction, one per purpose
-function standing(all: readonly Judged[]): readonly Judged[] {
+export function standing(all: readonly Judged[]): readonly Judged[] {
   const last = new Map<string, Judged>();
   for (const one of all) last.set(JSON.stringify([one.act.by, one.on]), one);
   return all.filter((one) => one.bears !== null && last.get(JSON.stringify([one.act.by, one.on])) === one);
 }
 /** Whether the call may see what a judgment weighs: a leg the question holds, as the question's own reading says; and
  *  anything else by what was named. */
-function weighedSeen(look: Look, legs: ReadonlyMap<string, Leg>, one: Judged): boolean {
+export function weighedSeen(look: Look, legs: ReadonlyMap<string, Leg>, one: Judged): boolean {
   const leg = one.on.startsWith(LEG) ? legs.get(one.on.slice(LEG.length)) : undefined;
   return leg === undefined ? one.named.every((thing) => look.sees(thing)) : leg.seen;
 }
@@ -185,7 +185,7 @@ function writeBearing(
     tx,
     sql`INSERT INTO ${BEARING} (act, leg, bears, form, bundle) VALUES (${act}, ${said.leg}, ${said.bears}, ${form}, ${question})`,
   );
-  writeNamed(tx, NAMED, act, question, said.named);
+  writeNamed(state, tx, NAMED, act, question, said.named);
   if (said.bears === null) return { bearing: null };
   const look = new Look(state, ctx);
   const one = judgedOn(state, legsOf(look, question), id).at(-1) as Judged;

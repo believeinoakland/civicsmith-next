@@ -101,7 +101,7 @@ export const RUN = table("run", "never", ["proposal"], "question", (t) => [
 
 // ---- what the system noticed ----
 
-/** What a finding's key is a digest of, kept once a member does something with it. */
+/** What a finding's key is a digest of, kept once a member does something with it or a question is surfaced of it. */
 export const FINDING = table("finding", "exported", ["finding"], "noticed_for", (t) => [
   sql`CREATE TABLE ${t} (finding TEXT PRIMARY KEY, source TEXT NOT NULL, check_name TEXT NOT NULL, version INTEGER, noticed_for TEXT)`,
 ]);
@@ -118,9 +118,10 @@ export const SAID = table("said", "exported", ["act"], "project", (t) => [
 export const HAD = table("had", "exported", ["act", "instance"], "project", (t) => [
   sql`CREATE TABLE ${t} (act TEXT NOT NULL, instance TEXT NOT NULL, project TEXT, PRIMARY KEY (act, instance))`,
 ]);
-/** The question made of a finding for one side, and the name drawn at random by which its origin tells the finding. */
+/** The name drawn at random for a finding and one side, by which the origin of a question made of it there tells the
+ *  finding. Which question was made is told by that question and by the decision. */
 export const ASKED = table("asked", "exported", ["name"], "project", (t) => [
-  sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, finding TEXT NOT NULL, project TEXT, question TEXT)`,
+  sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, finding TEXT NOT NULL, project TEXT)`,
   sql`CREATE INDEX ${t}_by_side ON ${t} (finding, project)`,
 ]);
 
@@ -145,9 +146,20 @@ export const CHANGED = table("changed", "never", ["position"], "bundle", (t) => 
 export const UNDER_HOLD = table("under_hold", "never", ["position"], null, (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, over_project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
+/** Each act by which words were expunged, with the member's reason, which nothing can cut later and no read answers: the
+ *  project for which all that went was made, or `null`. */
+export const EXPUNGED = table("expunged", "administrators_only", ["n"], "project", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+]);
 /** The last position each feed gave, which leaves with a copy, so that a feed there goes on past it. */
 export const LAST = table("last", "exported", ["feed"], null, (t) => [
   sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`,
+]);
+/** When the consumer last looked at what is held under a bundle for what was purged: a question, a project that decided
+ *  something, or, under a blank name, no bundle. */
+export const LOOKED = table("looked", "never", ["name"], "bundle", (t) => [
+  sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, bundle TEXT, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_time ON ${t} (at)`,
 ]);
 /** How far the consumer has read, and the secret that positions of pages are sealed under. */
 export const KEPT = table("kept", "never", ["name"], null, (t) => [
@@ -190,6 +202,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   BECAME,
   CHANGED,
   UNDER_HOLD,
+  EXPUNGED,
+  LOOKED,
   LAST,
   KEPT,
 ]);

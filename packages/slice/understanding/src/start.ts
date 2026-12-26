@@ -1,16 +1,22 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { sayBearingRun, sideBySideRun } from "./bearings.ts";
+import { orphans } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { dimensionOf } from "./dimension.ts";
 import { holdRun, hypothesesRun, hypothesisFor, readRun, reviseRun, withdrawRun } from "./hypotheses.ts";
+import { noticedProducer, offeredProducer } from "./items.ts";
 import { Look } from "./named.ts";
 import { deleteNoteRun, noteBecameRun, notesRun, reviseNoteRun, writeNoteRun } from "./notes.ts";
+import { askRun as askOfRun, decideRun, decisionsRun, findingsRun, readNoticedRun, surfaceRun } from "./noticed.ts";
 import { askRun, openRun, proposeRun, readProposalRun, setAsideRun, takeUpForTeamRun, takeUpRun } from "./proposals.ts";
+import { expungeRun, hypothesisWordsRun } from "./removal.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -34,6 +40,9 @@ export const startUnderstanding: typeof C.startUnderstanding = (start) => {
         return kinds;
       },
     ],
+    ["kernel/notice", () => registerItemProducer(start.items, noticedProducer(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, offeredProducer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, orphans(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -76,6 +85,14 @@ export const startUnderstanding: typeof C.startUnderstanding = (start) => {
     provide(D.deleteNote, PARSE.deleteNote, deleteNoteRun),
     provide(D.noteBecame, PARSE.noteBecame, noteBecameRun),
     provide(D.notes, PARSE.notes, notesRun),
+    provide(D.noticedFindings, PARSE.noticedFindings, findingsRun),
+    provide(D.readNoticed, PARSE.readNoticed, readNoticedRun),
+    provide(D.noticedDecisions, PARSE.noticedDecisions, decisionsRun),
+    provide(D.decideNoticed, PARSE.decideNoticed, decideRun),
+    provide(D.askOfNoticed, PARSE.askOfNoticed, askOfRun),
+    provide(D.surfaceNoticed, PARSE.surfaceNoticed, surfaceRun),
+    provide(D.hypothesisWords, PARSE.hypothesisWords, hypothesisWordsRun),
+    provide(D.expungeFromHypotheses, PARSE.expungeFromHypotheses, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Understanding);
