@@ -2,10 +2,11 @@
 
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { ReadInRun, SentenceRests } from "../contract.ts";
-import { type Cell, cellsOf } from "./cells.ts";
+import { type Cell, cellsOf, startsAnew } from "./cells.ts";
 import { keysInWords, keysOf } from "./figures.ts";
 import { asWritten, type Formed, formed, sentencesOf, wordSet } from "./form.ts";
-import { type Source, Sources } from "./sources.ts";
+import { LISTS } from "./lists/index.ts";
+import { type Beside, type Source, Sources } from "./sources.ts";
 import { placeIn } from "./standing.ts";
 
 /** What words may be borne out by: texts, each in the one form and in small letters, and the words and the figures of
@@ -80,6 +81,11 @@ const UNSETTLED =
 /** What somebody claims is settled by nothing else, so that a state that isn't known here settles nothing. */
 const CLAIMING = /^(?:claim|allegation|finding|hypothesis)$/u;
 const SETTLED = /^(?:concluded|settled|accepted|adopted|confirmed|verified|established|final|current|proven)$/u;
+/** States by which a thing is as it says. Any other may take it back, so its fields are told only with it. */
+const AS_IT_SAYS =
+  /^(?:active|answered|approved|awarded|certified|closed|complete|completed|done|ended|filed|finished|granted|held|in_force|issued|kept|known|live|met|paid|present|published|read|ready|received|recorded|registered|resolved|sent|signed|stands|standing|valid)$/u;
+/** Fields in which something is noted beside what a thing says. */
+const NOTING = /^(?:notes?|comments?|remarks?|caveats?|warnings?)$/u;
 type Fields = { readonly [key: string]: JsonValue };
 const standsAs = (its: Fields, like: (how: string) => boolean): boolean =>
   Object.entries(its).some(([field, how]) => STANDING.test(field) && typeof how === "string" && like(how));
@@ -102,24 +108,44 @@ const isUnsettled = (its: Fields): boolean =>
 const SUPPOSING =
   /^(?:hypothes[ie]s|question|questions|asks?|versions?|accounts?|suggest(?:ed|ions?)|history|earlier|former|previous|prior|proposals?|proposed|supposed|draft|drafts|reject(?:ed|ions?)|refus(?:ed|als?)|dismissed|discarded|ruled_out|alternatives?|considered|retracted|withdrawn|superseded|replaced|corrected|removed|disputed|contested|denied|objections?|allegations?|claims?_against)$/u;
 
+/** What a thing says beside one of its fields and is not known to leave it as it is: how the thing stands, and what is
+ *  noted of it. */
+const besides = (of: string, its: Fields): Beside[] =>
+  Object.entries(its).flatMap(([field, how]) => {
+    if (field === of) return [];
+    if (STANDING.test(field) && typeof how === "string")
+      return how === "" || SETTLED.test(how) || AS_IT_SAYS.test(how)
+        ? []
+        : [{ words: how.replace(/_/gu, " "), follows: false }];
+    if (!NOTING.test(field)) return [];
+    return textsOf(how)
+      .filter((note) => /\p{L}/u.test(note) && !LISTS.some(({ around }) => around.leavesWhole(note)))
+      .map((words) => ({ words, follows: false }));
+  });
+
 /** One text of a thing the record holds, and how the thing says it: that it only supposes or asks it, and that it is
  *  what the thing itself concludes. */
-type HeldText = { readonly text: string; readonly supposed: boolean; readonly concluded: boolean };
+type HeldText = {
+  readonly text: string;
+  readonly supposed: boolean;
+  readonly concluded: boolean;
+  readonly unless: readonly Beside[];
+};
 
 /** Every text of a thing. A conclusion is the thing's own alone: a finding concluded
  *  somewhere inside another says nothing for that one, and nothing else in a concluded one was concluded with it. */
 function saidBy(thing: JsonValue): readonly HeldText[] {
   const texts: HeldText[] = [];
-  const waiting: { readonly value: JsonValue; readonly supposed: boolean; readonly concluded: boolean }[] = [];
+  const waiting: (Omit<HeldText, "text"> & { readonly value: JsonValue })[] = [];
   const own = thing !== null && typeof thing === "object" && !Array.isArray(thing) ? thing : null;
   const state = (own as { readonly state?: JsonValue } | null)?.state;
   const concludes = own !== null && (state === undefined || state === "concluded") && !isUnsettled(own as Fields);
-  waiting.push({ value: thing, supposed: false, concluded: false });
+  waiting.push({ value: thing, supposed: false, concluded: false, unless: [] });
   for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
-    const { value, supposed, concluded } = next;
+    const { value, supposed, concluded, unless } = next;
     if (typeof value === "string" || typeof value === "number")
-      texts.push({ text: String(value), supposed, concluded });
-    else if (Array.isArray(value)) for (const item of value) waiting.push({ value: item, supposed, concluded });
+      texts.push({ text: String(value), supposed, concluded, unless });
+    else if (Array.isArray(value)) for (const item of value) waiting.push({ value: item, supposed, concluded, unless });
     else if (value !== null && typeof value === "object") {
       const its = value as { readonly [key: string]: JsonValue };
       const unsettled = supposed || isUnsettled(its);
@@ -129,7 +155,12 @@ function saidBy(thing: JsonValue): readonly HeldText[] {
         const claim = concluded && (field === "claim" || !("claim" in its));
         const under = conclusion || (claim && !SUPPOSING.test(field));
         const isAside = unsettled || SUPPOSING.test(field) || (concluded && !claim);
-        waiting.push({ value: item, supposed: !under && isAside, concluded: under });
+        waiting.push({
+          value: item,
+          supposed: !under && isAside,
+          concluded: under,
+          unless: [...(startsAnew(its) ? [] : unless), ...besides(field, its)],
+        });
       }
     }
   }
@@ -142,9 +173,11 @@ const drawn = (thing: JsonValue): boolean => holds(thing, (text) => /^bio-draw\/
 const lower = (text: Formed): string => text.text.toLowerCase();
 
 type Stretch = { readonly from: number; readonly to: number };
+type Sentence = Stretch & { readonly isQuoted: boolean; readonly unless: readonly Beside[] };
 /** The sentences of a text that was read. One that begins within quotation marks opened before it is somebody else's,
- *  whom that one names, so the text doesn't say it. */
-function sentencesIn(of: Formed): readonly (Stretch & { readonly isQuoted: boolean })[] {
+ *  whom that one names, so the text doesn't say it; and one that the next speaks of, or that stands under a heading such
+ *  as "Rumors", is told only with that. */
+function sentencesIn(of: Formed): readonly Sentence[] {
   const { text, source, from: at } = of;
   const quoted: Stretch[] = [];
   for (const m of text.matchAll(/(?<![\p{L}\p{N}.,!?])"([^"]*)"/gu)) {
@@ -154,22 +187,36 @@ function sentencesIn(of: Formed): readonly (Stretch & { readonly isQuoted: boole
     if (!/\n[^\S\n]*\n/u.test(written)) quoted.push(stretch);
   }
   let next = 0;
-  return sentencesOf(of, text, true).map(({ from, to }) => {
+  const all = sentencesOf(of, text, true);
+  let over: Beside | null = null;
+  return all.map(({ from, to }, n) => {
     while ((quoted[next]?.to ?? Number.POSITIVE_INFINITY) <= from) next += 1;
-    return { from, to, isQuoted: (quoted[next]?.from ?? from) < from };
+    const words = text.slice(from, to).trim();
+    const after = all[n + 1];
+    const follows = after === undefined ? "" : text.slice(after.from, after.to);
+    const isHeading = after !== undefined && words.length <= HEADING_LENGTH && !/[.?!;,]["')\]]*$/u.test(words);
+    if (isHeading && /\p{L}/u.test(words))
+      over = LISTS.some(({ around }) => around.empties(words)) ? { words, follows: false } : null;
+    const isSpokenOf = !isHeading && LISTS.some(({ around }) => around.speaksOfLast(follows));
+    const unless = [
+      ...(over === null || isHeading ? [] : [over]),
+      ...(isSpokenOf ? [{ words: follows, follows: true }] : []),
+    ];
+    return { from, to, isQuoted: (quoted[next]?.from ?? from) < from, unless };
   });
+}
+/** How long a line may be and still be the heading of what is below it. */
+const HEADING_LENGTH = 80;
+/** A sentence as one that may be told: what the member said is theirs, whatever stands about it. */
+function toldAs(how: Omit<Source, "text" | "inside">, { isQuoted, unless }: Sentence): Omit<Source, "text" | "inside"> {
+  const waits = how.supposed || isQuoted || how.by === "member" ? [] : [...how.unless, ...unless];
+  return { ...how, supposed: how.supposed || isQuoted || waits.length > 0, unless: waits };
 }
 const eachSentence = (
   of: Formed,
   how: Omit<Source, "text" | "inside">,
-  sentences: ReturnType<typeof sentencesIn> = sentencesIn(of),
-): Source[] =>
-  sentences.map(({ from, to, isQuoted }) => ({
-    ...how,
-    supposed: how.supposed || isQuoted,
-    text: of.text.slice(from, to),
-    inside: null,
-  }));
+  sentences: readonly Sentence[] = sentencesIn(of),
+): Source[] => sentences.map((one) => ({ ...toldAs(how, one), text: of.text.slice(one.from, one.to), inside: null }));
 
 export function groundOf(texts: readonly Formed[], values: readonly JsonValue[]): Ground {
   const keys = new Set<string>();
@@ -191,20 +238,21 @@ export function joined(grounds: readonly Ground[]): Ground {
 }
 
 /** What a document says is said by a source; what a member said is theirs. */
-const DOCUMENT = { by: "document", supposed: false, states: true } as const;
-const MEMBER = { by: "member", supposed: false, states: false } as const;
+const DOCUMENT = { by: "document", supposed: false, states: true, unless: [] } as const;
+const MEMBER = { by: "member", supposed: false, states: false, unless: [] } as const;
 
 /** Each sentence that a thing of the record gives, and its fields. */
 function sourcesOf(thing: JsonValue): { readonly sources: readonly Source[]; readonly cells: readonly Cell[] } {
   const sources: Source[] = [];
-  for (const { text, supposed, concluded } of saidBy(thing)) {
+  for (const { text, supposed, concluded, unless } of saidBy(thing)) {
     const of = formed(text);
-    for (const one of eachSentence(of, { by: "record", supposed, states: concluded })) sources.push(one);
+    for (const one of eachSentence(of, { by: "record", supposed, states: concluded, unless })) sources.push(one);
   }
   // That it was taken back is told by the very field that says so.
   const cells = cellsOf(
     thing,
     (field, its) => (isVoid(its) && !isUndoing(field, its[field] ?? null)) || SUPPOSING.test(field),
+    besides,
   );
   return { sources, cells };
 }
@@ -221,7 +269,7 @@ class Part {
   readonly document: string;
   readonly address: string;
   readonly words: Formed;
-  #sentences: ReturnType<typeof sentencesIn> | null = null;
+  #sentences: readonly Sentence[] | null = null;
 
   constructor(document: string, address: string, words: string) {
     this.document = document;
@@ -229,7 +277,7 @@ class Part {
     this.words = formed(words);
   }
 
-  get sentences(): ReturnType<typeof sentencesIn> {
+  get sentences(): readonly Sentence[] {
     this.#sentences ??= sentencesIn(this.words);
     return this.#sentences;
   }
@@ -316,11 +364,10 @@ export class Readings {
         const end = at + sought.length;
         const of = part.sentences
           .filter(({ from, to }) => from < end && to > at)
-          .map(({ from, to, isQuoted }) => ({
-            ...DOCUMENT,
-            supposed: isQuoted,
-            text: part.words.text.slice(from, to),
-            inside: { from: Math.max(0, at - from), to: Math.min(to, end) - from },
+          .map((one) => ({
+            ...toldAs(DOCUMENT, one),
+            text: part.words.text.slice(one.from, one.to),
+            inside: { from: Math.max(0, at - one.from), to: Math.min(one.to, end) - one.from },
           }));
         return { words: asWritten(part.words, at, end), of };
       }

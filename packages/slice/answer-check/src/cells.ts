@@ -7,6 +7,7 @@ import { keysOf } from "./figures.ts";
 import { formed, plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 import { parsed, type Token } from "./parsed.ts";
+import type { Beside } from "./sources.ts";
 
 /** One value of a thing, with the names of the fields it stands under, and its own currency or unit. */
 export type Cell = {
@@ -16,6 +17,8 @@ export type Cell = {
   readonly keys: ReadonlySet<string>;
   /** What the thing it is of is called: its label, and what its own words such as "from" and "of" lead to. */
   readonly called: readonly { readonly by: string; readonly text: string }[];
+  /** What its thing says beside it and may take it back, without which it isn't told. */
+  readonly unless: readonly Beside[];
 };
 
 /** Fields whose text says what the thing is, and those whose name is the very word that leads to it. */
@@ -26,21 +29,30 @@ const LABEL_LENGTH = 60;
 
 const namesIn = (field: string): string => field.replace(/([a-z0-9])([A-Z])/gu, "$1 $2").replace(/_/gu, " ");
 
-/** Every field of a thing that has a value, but where the thing only supposes what is in it. */
+/** Whether a value is a thing of its own, and no part of the one that it stands in: how that stands is nothing of it. */
+export const startsAnew = (its: { readonly [key: string]: JsonValue }): boolean => typeof its["id"] === "string";
+/** Every field of a thing that has a value, but where the thing only supposes what is in it, each with what the thing
+ *  has beside it (`besides`). */
 export function cellsOf(
   value: JsonValue,
   supposes: (field: string, its: { readonly [key: string]: JsonValue }) => boolean,
+  besides: (field: string, its: { readonly [key: string]: JsonValue }) => readonly Beside[],
 ) {
   const cells: Cell[] = [];
-  const waiting: { value: JsonValue; path: readonly string[]; called: Cell["called"]; of: object }[] = [
-    { value, path: [], called: [], of: {} },
-  ];
+  const waiting: {
+    value: JsonValue;
+    path: readonly string[];
+    called: Cell["called"];
+    of: object;
+    unless: Cell["unless"];
+  }[] = [{ value, path: [], called: [], of: {}, unless: [] }];
   for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
-    const { value: at, path, called, of } = next;
+    const { value: at, path, called, of, unless } = next;
     if (at === null) continue;
-    if (Array.isArray(at)) for (const item of at) waiting.push({ value: item as JsonValue, path, called, of });
+    if (Array.isArray(at)) for (const item of at) waiting.push({ value: item as JsonValue, path, called, of, unless });
     else if (typeof at === "object") {
       const its = at as { readonly [key: string]: JsonValue };
+      const beside = startsAnew(its) ? [] : unless;
       const own = Object.entries(its).flatMap(([field, text]) => {
         const by = LEADING.test(field) ? field : "";
         const isName = by !== "" || NAMING.test(field);
@@ -48,14 +60,20 @@ export function cellsOf(
       });
       for (const [field, item] of Object.entries(its)) {
         if (supposes(field, its)) continue;
-        waiting.push({ value: item, path: [...path, namesIn(field)], called: [...called, ...own], of: its });
+        waiting.push({
+          value: item,
+          path: [...path, namesIn(field)],
+          called: [...called, ...own],
+          of: its,
+          unless: [...beside, ...besides(field, its)],
+        });
       }
     } else {
       const { currency, unit, sign } = of as { readonly [key: string]: JsonValue };
       const beside = Object.entries({ currency, unit, sign }).filter(([, one]) => one !== undefined);
       const field = path.at(-1) ?? "";
       const keys = keysOf({ ...(Object.fromEntries(beside) as object), [field.replace(/ /gu, "_")]: at } as JsonValue);
-      cells.push({ path, value: at as Cell["value"], keys, called });
+      cells.push({ path, value: at as Cell["value"], keys, called, unless });
     }
   }
   return cells;
@@ -127,7 +145,8 @@ export function readCells(cells: readonly Cell[], lists: WordLists): readonly Re
 }
 function wordsIn(text: string, lists: WordLists): readonly string[] {
   const { tokens, turns } = parsed(formed(text).text, lists);
-  if (turns.size > 0 || tokens.some(({ is }) => is === "denies")) return [];
+  // "Pending" alone is how a thing stands, and turns no other word.
+  if ((turns.size > 0 && tokens.length > 1) || tokens.some(({ is }) => is === "denies")) return [];
   // A text that says something of its own is judged as any sentence is (`Sources`), and names no thing.
   const said = wordsOf(plainly(text)).slice(1);
   if (said.some(({ word }) => lists.grammar.isFinite(word))) return [];
