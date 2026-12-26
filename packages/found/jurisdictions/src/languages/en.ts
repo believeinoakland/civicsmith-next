@@ -12,6 +12,16 @@ import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
+/** What makes an abbreviation a sign only where it ends what it stands in, or digits follow it, and no file's ending. */
+const ENDS = R`(?!\d)(?<!\.[a-z]{1,9})(?:\.?\s+(?:is|was|at|on)\b|(?![^\S\r\n]{1,3}[a-z]))`;
+/** What makes one a sign only within parentheses or brackets, whatever words stand before it. It stands right after the
+ *  word, so that it is asked of no other. */
+const WITHIN = R`(?![a-z\d])(?<=[(\[][^()[\]\d\r\n]{0,55})`;
+/** A year with more after a dash, as a resolution's number has, right after a word and its colon or bracket; and right
+ *  before the bracket of a word. */
+const NO_DOCKET = R`(?!\.?\s?[:)\]]{1,2}\s{0,3}(?:19|20)\d\d[–-]\d)`;
+const NO_DOCKET_BEFORE = R`(?<!(?<!\d)(?:19|20)\d\d[–-]\d{1,8}\s{0,3}[(\[]\s?[a-z]{1,9})`;
+
 /** The shared list of English words, by kind. Its basis is that of a shipped list whose sources (the documents it was
  *  measured on) have not yet been read again, which every word carries but those of the `unmeasured` kinds. */
 export const en: {
@@ -47,6 +57,8 @@ export const en: {
     "phone_words",
     "phone_after_words",
     "phone_side_words",
+    "phone_short_words",
+    "phone_figure_words",
     "reference_words",
   ],
   words: {
@@ -737,8 +749,8 @@ export const en: {
     phone_words: [
       {
         pattern: {
-          // Not the pH of water or soil, "pH 6.55-8.55".
-          re: R`(?:telephones?|(?:cell)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d))|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+          // Not the pH of water or soil, "pH 6.55-8.55", nor a phase with its years or an amount, "Ph. 2 2025-26".
+          re: R`(?:telephones?|(?:cell|hand)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d)|\.?\s{0,3}\d[\s,–-]{1,3}(?:(?:19|20)\d\d(?:\s?[\/–-]\s?(?:19|20)?\d\d)?|\d{5,7}\.\d\d)(?![\s.\/–-]?\d))|(?:mob|cel|tele|teleph|phn|sms|txt)(?=\.?\s{0,3}(?:phone|no|nos|num|number|numbers)\b)|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|num|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
         },
       },
       {
@@ -760,6 +772,8 @@ export const en: {
           re: R`(?:call|text|reach|contact|phone|whatsapp)(?:l?ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on|from)`,
         },
       },
+      // Brazil's mobile numbers with no area's code, "cel. 91234-5678", which a postal code is written like.
+      { pattern: { re: R`cel(?=[\s.:]{1,4}9\d{4}[–-]\d{4}(?!\d))` } },
       // The letter of a signature or a card, "M: 612 345 678".
       { pattern: { re: R`[cfhmptw](?=\s?:[\s(]*\d(?:[\s().\/-]{0,3}\d){6})` } },
       // The same with no colon, "M 612 345 678", "T. 612 345 678". It is none right after an initial, as in "P.C.",
@@ -785,10 +799,48 @@ export const en: {
           re: R`(?:(?:cell)?phone|tel|mobile|cell|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
         },
       },
-      { pattern: { re: R`(?:text|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` } },
+      {
+        pattern: { re: R`(?:text|txt|sms|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` },
+      },
     ],
     // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)".
-    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|mob|[cfhmptw])` } }],
+    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|[cfhmptw])` } }],
+    // Abbreviations and labels whose first meaning is a telephone's.
+    phone_short_words: [
+      {
+        pattern: {
+          re: R`(?:mobs?|cel(?!\d))(?!\.?\s+(?:actions?|animations?|attacks?|bosses|boss|demob|hits?|justice|members?|mentality|rule|scenes?|shading|violence)\b)(?:\.?\s+(?:is|was|at|on)\b)?`,
+        },
+      },
+      // These end what they stand in, or digits follow them; "txt" is no file's ending.
+      { pattern: { re: R`(?:teleph|phn|sms|txt|facsimile|tty|tdd)${ENDS}` } },
+      { pattern: { re: R`(?:teleph|phn|sms|txt|facsimile|tty|tdd)${WITHIN}` } },
+      // "Ph" after digits, but no phase, "Ph II". Before them it is one of `phone_words`.
+      {
+        pattern: {
+          re: R`ph(?<=\d\)?[^\S\r\n]{0,3}[,;:\/|–-]?[^\S\r\n]{0,3}ph)(?!\.?\s{1,3}(?:[ivx]{1,4}|[a-d]|\d{1,2})\b|[^\S\r\n]{1,3}[a-z])`,
+        },
+      },
+      // With a colon, or in parentheses or brackets.
+      { pattern: { re: R`(?:hm|wk|ofc|residence)(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`(?:hm|wk|ofc|residence)${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
+      // With a colon alone.
+      { pattern: { re: R`contacts?(?:\s{1,3}(?:details|info(?:rmation)?))?(?=\.?\s?:)${NO_DOCKET}` } },
+      // Not "one-off:".
+      { pattern: { re: R`off(?=\.?\s?:)(?<=(?:^|[\r\n,;|(]|\d\s)\s{0,3}off)${NO_DOCKET}` } },
+    ],
+    // What names figures too: a budget's line, an exchange of money, a reserve, an engine's power, a jail's cells, votes,
+    // a state's count.
+    phone_figure_words: [
+      { pattern: { re: R`(?:tele|fx)${ENDS}` } },
+      { pattern: { re: R`(?:tele|fx)${WITHIN}` } },
+      { pattern: { re: R`(?:hp|res|cells)(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`(?:hp|res)${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
+      // The office's and the direct number of a contact line, "D: 5512345" may be votes.
+      { pattern: { re: R`[do](?=\s?:[\s(]{0,3}(?:\d{2,5}\)?[\s.\/–-]\(?\d|\d{9,12}(?!\d)))${NO_DOCKET}` } },
+      // WhatsApp, or a state: eight digits or more, which seven run together don't begin, as a count of people does.
+      { pattern: { re: R`wa(?=\s?:[\s(]{0,4}(?!\d{7}(?!\d))\d(?:[\s().\/·–-]{0,3}\d){7})${NO_DOCKET}` } },
+    ],
     reference_words: [
       {
         pattern: {

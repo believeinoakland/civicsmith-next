@@ -4,7 +4,13 @@
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { docketEntryAt, documentBroughtBy, type EntryBody, type PublishedEntry } from "@civicsmith/slice-public-docket";
+import {
+  docketEntryAt,
+  documentBroughtBy,
+  type EntryBody,
+  type PublishedEntry,
+  takenBackBy,
+} from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { filingsAfter, type Held, statedAsOf, statedTo } from "./held.ts";
 import { enters, MOVES, mustBeListed } from "./stands.ts";
@@ -30,8 +36,8 @@ function waitedAt(state: State, held: Held, { entry, publishedAt }: PublishedEnt
     if (act.did === "filed" || act.did === "restated") return false;
     if (act.entry === null) return isBefore(String(act.at) as Instant);
     if (Number(act.entry) > entry) return false;
-    const its = docketEntryAt(state.given.docket, held.case, Number(act.entry));
-    return !its.ok || its.value.takenBack === null || its.value.takenBack.by > entry;
+    const taken = takenBackBy(state.given.docket, { case: held.case, entry: Number(act.entry) });
+    return taken === null || taken.by > entry;
   });
   return isSettled ? null : { ...held, stated };
 }

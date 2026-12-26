@@ -68,7 +68,6 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 
 - `slice/determinations`, `nscep1k0p`: nothing here tells that what a live determination says has changed (the act's day, or why a norm binds). `claude/dt-1` mends it with a mark beside each answer of `determinationsOnFindings` and `outcomeStands`, and lands with the code of `slice/success-records`, the one package that asks them.
 - `slice/import` (`n0cd7hk4d`) and `substrate/norm-binding` (`nehfdky7q`): what that mark needs of them. Nothing here turns on either before it.
-- `tools/world`: a kind of standard whose text is kept inside the team (`src/substrate-policies.ts` has none), and with it a case here of a determination on such a standard, whole and by a portion. `substrate/norms` has answered the scheduler there since 853 (`nsq30m5nw`, `n69amy59s`), and the row's text is read in the member's own call.
 - Mended beneath since this was written: a breach whose act was put off and set back between two rounds is told, since every act that moves an event's date sets off the record's cascade (`n10tfk990`, 853).
 
 ## Contract changed

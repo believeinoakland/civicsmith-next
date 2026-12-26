@@ -63,7 +63,7 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 ## Must act
 
 - `slice/success-records` `SuccessRecordsStart`, `OutcomeCarried` -> none: `app/plane` alone starts it, in this pull request, and nobody else reads what waits.
-- `slice/case-checks` `DeterminationsForCases` -> none: `sees` takes a call alone, `restsOn` is new, and `movedAfter` is given `words`; `slice/success-records` fills it, in this pull request. On branches, so by hand as they merge this in: the slots of the tests' world of `slice/case-preparation` give `restsOn`.
+- `slice/case-checks` `DeterminationsForCases` -> none: `sees` takes a call alone, `restsOn` is new, and `movedAfter` is given `words`; `slice/success-records` fills it, in this pull request. The slot in the tests' world of `slice/case-preparation` gives `restsOn` too, in this pull request.
 - `slice/case-checks` `registerDeterminations`, `tellOutcomes` -> none: their comments name the package that fills the slot.
 - `slice/determinations` `DeterminationsChanged` -> none: `slice/success-records` alone looks for an expunging, and is brought into step here; `app/plane` takes every kind of entry alike.
 - `slice/success-records` * -> none: its items are bound to their code, and promise the same.
