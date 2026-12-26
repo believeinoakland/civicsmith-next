@@ -26,21 +26,20 @@ export const holdCheck: typeof C.holdCheck = (handle) => {
     );
 };
 
-const isOnCase = ({ hold }: Reached, of: string): boolean => "case" in hold.on && hold.on.case === of;
-const stopsPublishing = (one: Reached, of: string | null): boolean =>
-  one.how === "named" || (of !== null && isOnCase(one, of));
-
+/** Whether what reaches these things stops an edition of that case, and keeps what is written over of its draft: a hold
+ *  that names one of them, or is on that very case. One that only keeps a thing does neither. */
+function stopped(all: readonly Reached[], of: string | null): boolean | null {
+  if (all.some(({ how, hold: { on } }) => how === "named" || (of !== null && "case" in on && on.case === of)))
+    return true;
+  return all.some(({ how }) => how === "untold") ? null : false;
+}
 export const publicationHeld: typeof C.publicationHeld = (handle, project, of) =>
-  orUntold(() => reaching(State.of(handle))(project).some((one) => stopsPublishing(one, of)));
+  orUntold(() => stopped(reaching(State.of(handle))(project), of));
 
 export const publishingHeld: typeof C.publishingHeld = (handle) => {
   const state = State.of(handle);
   return ({ project, case: of, carries }) =>
-    orUntold(() => {
-      const reached = [...new Set<Id<string>>([project, ...carries])].map(reaching(state));
-      if (reached.some((all) => all.some((one) => stopsPublishing(one, of)))) return true;
-      return reached.some((all) => all.some(({ how }) => how === "untold")) ? null : false;
-    });
+    orUntold(() => stopped([...new Set<Id<string>>([project, ...carries])].flatMap(reaching(state)), of));
 };
 
 export const registerBundleAction: typeof C.registerBundleAction = (handle, name, source) => {

@@ -622,8 +622,9 @@ export type SourceTaken = "source_taken";
  *  applies no sight. */
 export type BundleActionSource = (bundle: Id<string>) => ActionId | null;
 
-/** Takes the handle, a name and a source, and registers it: `slice/filings`' (`actionOfFiling`), so that a hold on an
- *  action keeps the drafts, approved texts and counsel packets made for it from a purge by themselves. */
+/** Takes the handle, a name and a source, and registers it: `slice/filings`' (`actionOfFiling`) and
+ *  `slice/counsel-packets`' (`actionOfPacket`), so that a hold on an action keeps the drafts, approved texts and counsel
+ *  packets made for it from a purge by themselves. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const registerBundleAction: (

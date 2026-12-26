@@ -56,6 +56,7 @@ const started = starter("slice-reevaluation", (w) => {
       docket: publicDocketOf(w),
       // Asked only as a filing's entry is made ready to be placed, which nothing over this world does.
       renditions: {} as never,
+      jurisdiction: () => jurisdiction(),
       today: () => at(clock.now()).slice(0, 10),
     }),
   );

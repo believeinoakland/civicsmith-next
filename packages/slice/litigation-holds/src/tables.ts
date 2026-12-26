@@ -83,11 +83,15 @@ export const WORDS = table(
   { key: ["act", "slot"] },
 );
 /** This package's own expungings that went on while a hold stood (`in_place`), or could not be asked of (`unknown`),
- *  each by what it was asked of, with its project. Its place in the feed is its `write_order`. */
+ *  each act by what it was asked of, with its project. Its place in the feed is its `write_order`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const UNDER_HOLD = table("under_hold", (t) => [
-  sql`CREATE TABLE ${t} (thing TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
-]);
+export const UNDER_HOLD = table(
+  "under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, thing TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  { key: ["act", "thing"] },
+);
 
 // ---- what is worked out ----
 
