@@ -7,7 +7,9 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:beside": "node ../../../tools/build-cache/src/suite.ts beside",
+    "test:publishing": "node ../../../tools/build-cache/src/suite.ts publishing"
   },
   "dependencies": {
     "@civicsmith/found-signatures": "workspace:*",
