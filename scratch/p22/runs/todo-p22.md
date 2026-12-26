@@ -30,3 +30,9 @@
 - 868 = item 866, 870 = item 867. Unit i = naaxp5a7b + na311530b (substrate/calendar), first. A cure in slice/network weekly list (868 point 5): the worker on 871 reads it.
 - STARTED small-p22-i (made from claude/sm-22-f).
 - DECIDED: J, K, L land inside M (one landing). N offered to Port B by Arch. Reading accepted: the words of an expunged document go everywhere, an identifier value read from it too; the citation of a norm and the number and typed description of a proceeding stay. ORDER: I runs; then J, K (871, H), L.
+- N is Port B's. Small repairs that touch no running package of ours can go to Port B: push the scripts, name them to Arch.
+- 873 (F) MERGED. case-checks joined, in its check; STARTED build2-w13-case-preparation.
+- D: 875 open, auto-merge OFF; a reader over its late commits; then merged.sh 875 nv5kt4fz5.
+- 871: its late commits (b9f7806ae, ba1326916) read by me, sound; merged.sh runs, closes nqry8tjqm,nh3fz228s,nzga4vztz. The cure (868 point 5) is mended in it.
+- 871 (C) MERGED.
+- D: 875 MERGED, nv5kt4fz5 closed. Raised a flaw on checkAnswer (a part told alone passes where no list knows the taking back): before six-10; offered to Port B.
