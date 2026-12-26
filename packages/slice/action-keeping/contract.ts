@@ -1104,10 +1104,11 @@ export const expungeHeldWords: (
 // ---- what happened ----
 
 /** One act on an action, as its history keeps it here: its id; what was done; by whom; when; the member's words, or
- *  `null`; the part it changed, or where it moved the action, or `null`; the entry it concerns, or `null`; and the
- *  kind of pressure it marked, `null` for one that said it was none and for any other act; and whether its words are
- *  withheld from the call, which else read `null` once they are expunged. What was done to its dates and holds is
- *  their packages' to tell. */
+ *  `null`, which of an act that recorded an entry are the entry's note; the part it changed, or where it moved the
+ *  action, or `null`; the entry it concerns, or `null`; the kind of pressure it marked, `null` for one that said it was
+ *  none and for any other act; the note of that mark, made with the recording or since, or `null`; and whether any of
+ *  its words are withheld from the call, which else read `null` once they are expunged. What was done to its dates and
+ *  holds is their packages' to tell. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionDeed = {
   readonly act: ActionActId;
@@ -1130,6 +1131,7 @@ export type ActionDeed = {
   readonly wrote: Written | null;
   readonly entry: EntryId | null;
   readonly pressure: PressureKind | null;
+  readonly marked: Written | null;
   readonly withheld: boolean;
 };
 
