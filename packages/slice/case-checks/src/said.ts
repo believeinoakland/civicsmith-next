@@ -195,8 +195,8 @@ const ENTRIES: Readonly<Record<EntryBody["kind"], string>> = {
 };
 
 /** What one side of a finding against an office says, where no words of a document stand for it: a document cited whole,
- *  and what a calculation came to. */
-export const AS_A_WHOLE = (title: string): string => `The document "${title}", as a whole.`;
+ *  and what a calculation came to. A title's own double marks are made single, so that it stands whole between ours. */
+export const AS_A_WHOLE = (title: string): string => `The document "${title.replace(/"/g, "'")}", as a whole.`;
 export const ANSWERS = {
   lower: "It is lower.",
   equal: "It is equal.",

@@ -372,6 +372,38 @@ const VIOLATION = new RegExp(
 );
 const saysViolation = (text: string): boolean => VIOLATION.test(plain(text).replace(/n't\b/gi, " not"));
 
+/** What a finding's form against an office says in the case's own words. What was to be done and what was done are filled
+ *  from legs, so the passages and the standard that each quotes there are left out of it, and so is what stands between
+ *  quotation marks, as a document's title does. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+function officeSaid({ againstOffice: against, legs }: ChainFinding): readonly string[] {
+  if (against === null) return [];
+  const { criteria, condition } = against;
+  const sides = [criteria, condition].flatMap((side) =>
+    side === "none_cited"
+      ? []
+      : [ownWords(side.legs.flatMap((at) => quotedAt(legs[at])).reduce(withoutQuoted, side.says))],
+  );
+  return [...officeTexts({ ...against, criteria: "none_cited", condition: { says: "", legs: [] } }), ...sides];
+}
+/** What a leg quotes as a side states it: each passage by itself, and a standard after its citation. */
+const quotedAt = (leg: CaseLeg | undefined): readonly string[] => {
+  if (leg === undefined) return [];
+  if ("passages" in leg) return leg.passages.map(({ quoted }) => quoted);
+  if (!("standard" in leg)) return [];
+  const { citedAs, text } = leg.standard;
+  return [text === null ? citedAs : `${citedAs}: ${text}`];
+};
+/** A side without one quotation, where that stands whole between blank lines: the same words within another finding's
+ *  claim are that claim's. */
+function withoutQuoted(says: string, quoted: string): string {
+  if (blank(quoted)) return says;
+  const [all, one] = [`\n\n${says}\n\n`, `\n\n${quoted}\n\n`];
+  const at = all.indexOf(one);
+  return at < 0 ? says : `${all.slice(0, at)}\n\n${all.slice(at + one.length)}`;
+}
+
 // ---- calculations ----
 
 const repeated = (all: readonly (string | number)[]): boolean => new Set(all).size !== all.length;
@@ -919,7 +951,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     return [
       ...(saysViolation(doc.title) && unfit(norms.relied) ? [{}] : []),
       ...doc.chain
-        .filter((one) => [one.claim, ...officeTexts(one.againstOffice)].some(saysViolation) && unfit(norms.of(one)))
+        .filter((one) => [one.claim, ...officeSaid(one)].some(saysViolation) && unfit(norms.of(one)))
         .map(({ key }) => ({ finding: key })),
       ...doc.determinations.flatMap(({ act, norms: judged, cause }, determination) => {
         const isCalled = judged.some(
