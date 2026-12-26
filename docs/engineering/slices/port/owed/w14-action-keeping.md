@@ -27,10 +27,8 @@
 ## Owed by others
 
 - `slice/action`, with its code: the words of what this package's refusals tell as a fact: `state`, an `ActionState`, which has words under `slice/action`; and `why` of `no_reply_owed`, `nobody_said` or `none_owed`, which has none yet. And the types listed for `slice/action-keeping` in `test/unmet-types.ts` of `edge/words`, "between_packages", are met once its ops answer them.
-- `slice/network`: `worked` has no place for actions, so `actionsChangedAfter` isn't given to it: each change there is a member's act (`byMember`).
 - `slice/case-preparation`, whose code is on `main` since: takes the place of `preparedOf` in `tools/world-actions`, under that name, once a test needs what it does.
 - `tools/world-actions`: the drafts, by `tools/world-drafts`, which `claude/w13-case-checks` makes. A second starter of them here would be another's work twice. `oneOfEach` makes what an action rests on, and `succeeded` a success, for the tests that need one.
-- `slice/action-dates`, with its code: a history told together with `deedsOf` goes by the instant; of one instant it keeps the order `deedsOf` gives for the acts here, and sets them beside its own by the ids, which begin with the package's name.
 - `slice/litigation-holds`: a source of `registerRemovedUnderHold` from `actionsExpungedUnderHold`, in `app/plane`.
 
 ## Decided
