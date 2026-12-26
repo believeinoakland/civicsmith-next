@@ -35,6 +35,7 @@ import {
   registerFileReferences,
   registerFocusReader,
   registerUseReader,
+  replaceOriginal,
   type VersionKey,
   wholeExpunging,
 } from "../../contract.ts";
@@ -460,5 +461,69 @@ export const Cases = casesObject({
       );
       const act = wholeExpunging(terms.hold, source.bundle);
       assert.deepEqual([act?.ground, act?.by, wholeExpunging(terms.hold, other.bundle)], [order, "ann", null]);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "another file takes the original's place by the act that expunged another bundle, and nothing before it is left":
+    async (s) => {
+      const w = await world(s);
+      let stands: boolean | null = false;
+      value(registerHoldCheck(w.store, async () => stands));
+      const taking = value(declareMechanicalOperation(w.notes, "take_passage", ["last_updated"]));
+      const [order, confidential] = [value(writeNote(w)) as Promoted, value(writeNote(w)) as Promoted];
+      const files = [large("letter.pdf", "with the passage"), inline("words.txt", "words it had once")];
+      const first = value(writeNote(w, { files, capture: "letter.pdf" })) as Promoted;
+      const { bundle } = first;
+      const now = value(
+        writeNote(w, { target: { bundle, base: first.version }, files: [inline("words.txt", "words it has")] }),
+      ) as Promoted;
+      const replacing = (follows: Id<string>, ctx: CallContext = w.ctx.scheduler, over: Id<string> = bundle) =>
+        askHold(w.notesStore, { form: "bundle", bundle: over }, (hold) =>
+          inTx(w.notesStore, (tx) =>
+            replaceOriginal(w.notes, tx, ctx, {
+              ...{ bundle: over, follows, operation: taking, hold },
+              file: large("letter.txt", "without it") as never,
+            }),
+          ),
+        );
+      refusedWith(await replacing(order.bundle), "expunging_unauthored", "nothing was expunged");
+      for (const [{ bundle: gone, version }, on] of [
+        [order, { ground: "court_order", order: "Order 14" }],
+        [confidential, { ground: "confidential" }],
+      ] as const) {
+        const deletion = { bundle: gone, base: version, reason: "It may not be held." };
+        value(inTx(w.notesStore, (tx) => deleteBundle(w.notes, tx, w.ctx.ann, deletion)));
+        value(await expunging(w, { bundle: gone, versions: "every" }, w.ctx.ann, on));
+      }
+      const plain = value(writeNote(w)) as Promoted;
+      refusedWith(
+        await replacing(order.bundle, w.ctx.scheduler, plain.bundle),
+        "capture_unknown",
+        "it has no original",
+      );
+      refusedWith(await replacing(order.bundle, w.ctx.assistant), "expunging_unauthored");
+      stands = true;
+      refusedWith(await replacing(confidential.bundle), "hold_in_place");
+      assert.equal(value(readBundle(w.notes, w.ctx.ann, bundle)).version, now.version, "a refusal writes nothing");
+
+      const replaced = value(await replacing(order.bundle));
+      const held = value(readBundle(w.notes, w.ctx.ann, bundle));
+      assert.deepEqual([held.version, held.capture], [replaced.version, "letter.txt"]);
+      assert.deepEqual(
+        held.files.filter((file) => file.held === "large").map((file) => file.sha256),
+        [sha256("without it")],
+      );
+      const everything = everythingHeld(w);
+      for (const gone of [sha256("with the passage"), "words it had once"]) assert.ok(!everything.includes(gone));
+      const { revisions, expunged } = value(bundleHistory(w.notes, w.ctx.ann, bundle, 0, 10));
+      assert.deepEqual(
+        revisions.map(({ version, class: by }) => [version, by]),
+        [[replaced.version, "scheduler"]],
+      );
+      assert.deepEqual(
+        expunged.map(({ version, ground, by }) => [version, ground.ground, by]).sort(),
+        [first, now].map(({ version }) => [version, "court_order", "ann"]),
+      );
     },
 });

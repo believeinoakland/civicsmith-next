@@ -64,6 +64,7 @@ import type {
   HeldFile,
   IdHeld,
   IdUnallocated,
+  LargeFile,
   NotAccretive,
   PathMalformed,
   ProjectsUnreadable,
@@ -1328,7 +1329,8 @@ export function classifyDivergence(
 /** A write made by the record itself on a live bundle (a state change, a re-evaluation or a withdrawal of edges), ready
  *  to land with what the gate found; or refused with an error the gate found, or because the document would be too
  *  large. The fields it writes are made from the held ones and the write's one instant. It is authored and the checks
- *  read the record in the caller's sight, unless told otherwise. */
+ *  read the record in the caller's sight, unless told otherwise. `original` puts another file in the place of the
+ *  captured one, whose path is `gone`, which no operation declares that it may. */
 // canon:q7cwva — A promotion's instant is the real time of the write
 export function prepareOwnWrite(
   hold: Hold,
@@ -1340,6 +1342,7 @@ export function prepareOwnWrite(
   note: string | null,
   writer: Writer = AUTHORED,
   sight: Sight | null = ctx.sight,
+  original: { readonly gone: string; readonly file: LargeFile } | null = null,
 ): Outcome<
   { readonly landing: Landing; readonly findings: readonly Finding[] },
   ChecksFailed,
@@ -1368,7 +1371,8 @@ export function prepareOwnWrite(
     const oversize = findingOf(OWN_WRITE, { code: "document_oversize", severity: "error", path: DOCUMENT });
     return refuse("checks_failed", { findings: [oversize] });
   }
-  const files = mergeFiles(live.version.files, [documentFile]);
+  const staying = live.version.files.filter((file) => file.path !== original?.gone);
+  const files = mergeFiles(staying, original === null ? [documentFile] : [documentFile, original.file]);
   const texts = new Map([[DOCUMENT, text]]);
   const stamp: SchemaStamp = { type: type.name, version: live.row.stamp };
   const subject = subjectOf(
@@ -1384,7 +1388,8 @@ export function prepareOwnWrite(
     live.view,
     live.view.restrictedTo !== null,
   );
-  const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx);
+  const replaced = original === null ? NONE : new Set([original.gone, original.file.path]);
+  const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx, replaced);
   const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, sight), own);
   if (anyError(findings)) return refuse("checks_failed", { findings });
   return accept({
@@ -1395,7 +1400,7 @@ export function prepareOwnWrite(
       stamp: live.row.stamp,
       team: live.row.team,
       files,
-      capture: live.version.capture,
+      capture: original === null ? live.version.capture : original.file.path,
       texts,
       subject,
       kind,

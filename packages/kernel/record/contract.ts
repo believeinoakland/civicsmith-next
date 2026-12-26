@@ -41,6 +41,8 @@ import type {
   IdUnallocated,
   InlineFile,
   KindNotDeclared,
+  LargeFile,
+  MechanicalOperation,
   NotAccretive,
   PathMalformed,
   Projector,
@@ -133,6 +135,7 @@ import type {
   EveryScopeDeclaration,
   EveryScopeStores,
   GroundIncomplete,
+  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   OwnerReadings,
@@ -177,6 +180,7 @@ import {
 } from "./src/reads.ts";
 import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
 import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
+import { replaceOriginal as replaceOriginalImpl } from "./src/replace.ts";
 import {
   citedOutside as citedOutsideImpl,
   restrictBundles as restrictBundlesImpl,
@@ -880,6 +884,60 @@ export const expungeHistory: (
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const wholeExpunging: (hold: RecordHold, bundle: Id<string>) => ExpungedEntry | null = wholeExpungingImpl;
+
+/** Another file to put in the place of a live bundle's captured original, since a passage of a bundle expunged stood in
+ *  it: the bundle; the one expunged, whose act this one follows; the file; the mechanical operation the write is; and
+ *  what the litigation hold's check answered of the bundle written (`kernel/store`'s `askHold`). */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type OriginalReplacing = {
+  readonly bundle: Id<string>;
+  readonly follows: Id<string>;
+  readonly file: LargeFile;
+  readonly operation: MechanicalOperation;
+  readonly hold: HoldAnswer;
+};
+
+/** The file stands in the original's place, in the version named, the only one of the bundle that is left. */
+export type OriginalReplaced = {
+  readonly landed: "original_replaced";
+  readonly bundle: Id<string>;
+  readonly version: VersionKey;
+};
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a replacing, and writes the live bundle anew with the file in the place of its captured original,
+ *  all else as it was, and its id too; and removes every version before that one, kept branches included, with the
+ *  texts only they held, each removal leaving its tombstone; or refuses, and writes nothing. The ground and the member
+ *  are those of the act that expunged the whole history of the bundle named by `follows`, as `wholeExpunging` tells
+ *  them, so that no machine names a member: while there is none, or in a call that is neither the interface's nor the
+ *  scheduler's, it is `expunging_unauthored`. The write itself is mechanical, made by the caller, and the feed tells it
+ *  as a revision. Under a hold, or where it can't be told whether one stands, the confidential ground is refused; the
+ *  other three proceed, and each tombstone says what was answered.
+ *
+ *  It is for the package that owns the bundle's type, in an act of its own that it has judged, and that sees to the
+ *  bytes, both the new and the old. A bundle with no captured original is `capture_unknown`. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const replaceOriginal: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  replacing: OriginalReplacing,
+) => Outcome<
+  OriginalReplaced,
+  | BundleUnknown
+  | TypeNotOwned
+  | ExpungingUnauthored
+  | EditionsStand
+  | CaptureUnknown
+  | ChecksFailed
+  | HoldInPlace
+  | HoldUnknown,
+  { readonly findings?: readonly Finding[] }
+> = replaceOriginalImpl;
 
 // ---- annotations ----
 
