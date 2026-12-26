@@ -491,7 +491,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
   // canon:g2hjvc — The disclosure reaches one level, and says so
   "contradiction.one_level":
-    "This reaches one level: what each finding claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
+    "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
+  "contradiction.beneath":
+    "This case also holds findings that those it puts forward rest on: {findings}. What these rest on in their turn was not looked through for contradictions, so there may be some that are not listed here.",
   // canon:renb8p — Recreating is not endorsing
   "check.what_it_shows": "Recreating is not endorsing: it shows the case intact and consistent, not true.",
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher

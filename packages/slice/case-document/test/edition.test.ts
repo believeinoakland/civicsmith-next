@@ -333,6 +333,26 @@ test("the section says that it reaches one level, whether or not any contradicti
   assert.ok(section(editionOf(caseOf()), "contradictions").includes(words["section.empty"]));
 });
 
+// canon:g2hjvc — The disclosure reaches one level, and says so
+test("where a finding stands beneath the case's own, the section names it and says that what it rests on was not looked through", () => {
+  const every = everyForm();
+  const own = every.findings.filter(({ key }) => key === "lease");
+  const beneath = words["contradiction.beneath"].replace(
+    "{findings}",
+    words["part.finding"].replace("{finding}", "dredging"),
+  );
+  for (const [doc, isSaid] of [
+    [{ ...every, findings: own }, true],
+    [{ ...every, findings: own, contradictions: [] }, true],
+    [every, false],
+    [caseOf(), false],
+  ] as const)
+    for (const page of [section(editionOf(doc), "contradictions"), writeCaseDocument(doc)]) {
+      assert.equal(page.includes(beneath), isSaid);
+      assert.equal(page.includes(opening("contradiction.beneath")), isSaid);
+    }
+});
+
 // canon:11j3g7 — The risk classification is included in the evidence package's metadata
 // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
 test("the risk class is stated, and undetermined where no member stated one", () => {

@@ -898,6 +898,12 @@ function finding(
   ];
 }
 
+/** The findings of the chain that the case doesn't put forward: they stand beneath those it does. */
+function findingsBeneath(doc: CaseDocument): readonly ChainFinding[] {
+  const own = new Set(doc.findings.map((one) => one.key));
+  return doc.chain.filter((one) => !own.has(one.key));
+}
+
 /** Every finding of the case, then every other its chain reaches, each once and each with its chain: a leg on another
  *  finding names it, so the page grows with the case and not with the ways through it. */
 function findings(teller: Teller): readonly Block[] {
@@ -905,8 +911,7 @@ function findings(teller: Teller): readonly Block[] {
   const facts = chainFacts(doc);
   const strengths = gradeChain(doc.method.grading, facts);
   const read = (key: string): Strength | null => (strengths.ok ? (strengths.value.get(key) ?? null) : null);
-  const own = new Set(doc.findings.map((one) => one.key));
-  const further = doc.chain.filter((one) => !own.has(one.key));
+  const further = findingsBeneath(doc);
   return [
     ...doc.findings.flatMap((one) => finding(teller, one.key, chain.get(one.key), one, read(one.key))),
     ...(further.length === 0
@@ -1992,7 +1997,12 @@ function contradictions(teller: Teller): readonly Block[] {
   );
   // With none disclosed, how far was looked is as much to be said.
   // canon:g2hjvc — The disclosure reaches one level, and says so
-  return [paragraph(say("contradiction.one_level")), ...orEmpty(say, disclosed)];
+  const beneath = findingsBeneath(doc).map(({ key }) => say("part.finding", { finding: key }));
+  return [
+    paragraph(say("contradiction.one_level")),
+    ...(beneath.length === 0 ? [] : [paragraph(say("contradiction.beneath", { findings: beneath.join("; ") }))]),
+    ...orEmpty(say, disclosed),
+  ];
 }
 
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
