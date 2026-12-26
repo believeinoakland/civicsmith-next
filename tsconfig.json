@@ -488,6 +488,9 @@
       "path": "packages/slice/plans/test"
     },
     {
+      "path": "packages/slice/plan-replies/test"
+    },
+    {
       "path": "packages/app/plane/test"
     },
     {
