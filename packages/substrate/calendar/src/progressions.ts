@@ -79,11 +79,17 @@ import { eventIdOf } from "./time.ts";
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The most characters a progression's key holds: half of the 2 MB the platform takes in one bound value or one row,
+ *  past which a statement throws, so that the rest of a definition has room beside it. */
+const KEY_MAX = 1_000_000;
 const HOLDS: readonly string[] = ["one", "at_most_one", "any"];
 const REQUIRED: readonly string[] = ["always", "usually", "sometimes", "never", "unless_exception"];
 const UNITS: readonly string[] = ["days", "business_days", "months"];
 
 // ---- definitions ----
+
+/** Whether a text from outside can be a progression's key: no other is declared, so none is looked for. */
+const isKey = (key: string): boolean => key.length <= KEY_MAX && KEY.test(key);
 
 /** One stage from outside, or `null` where it is not of its shape. */
 function stageOf(value: unknown): Stage | null {
@@ -162,8 +168,10 @@ function definitionOf(row: Readonly<Record<string, unknown>>): Definition {
   };
 }
 
-/** The version asked of a progression (the current one for `null`), or `null` where none is held. */
+/** The version asked of a progression (the current one for `null`), or `null` where none is held, as none is of a text
+ *  that is no key. */
 export function definition(state: CalendarState, key: string, version: number | null): Definition | null {
+  if (!isKey(key)) return null;
   const [row] =
     version === null
       ? state.rows(sql`SELECT * FROM ${DEFINITION} WHERE progression = ${key} ORDER BY version DESC LIMIT 1`)
@@ -226,7 +234,7 @@ export async function declareProgressionRun(
   const judged = await mayCite(state, ctx, [isObject(stated) ? passage(stated.cites) : null]);
   if (!judged.ok) return judged;
   const name = memberText(args.value.name, NAME_MAX);
-  if (!KEY.test(key) || name === null) return refuse("arguments_malformed");
+  if (!isKey(key) || name === null) return refuse("arguments_malformed");
   if (!follows.every((kind) => (ENTITY_KINDS as readonly string[]).includes(kind)))
     return refuse("arguments_malformed");
   if (args.value.stages.length === 0 || args.value.stages.length > 100) return refuse("stages_malformed");

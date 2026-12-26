@@ -12,7 +12,7 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *What moved since a look is kept by thing* (`moved`, `src/moves.ts`), which the page has nowhere: the feeds of norms and bindings, the record's moved dates, and `reevaluationChangedAfter`. Else each read of a determination would go through every feed from its last look on. *Tradeoff:* a table that says again what the feeds say; it leaves with no copy, and a read is right without it.
   - *"Changed more than once" counts what a refusal turns on, and no more:* of a norm, relations, overrides and known-through records, which name it; whom it binds, only where the act was found noncompliant; and the dates of the act and of what begins, ends or adopts it. A successor declared, or a portion held, counts for nothing. What the paper calls its force is when it was in force: a provision's own force (`recordForce`) refuses nothing.
   - *`stirred` waits:* that something under a finding moved is told only by `causesOn` in the reader's own call. Where nothing that the call sees stands and something else does, it is told that something is withheld.
-  - *An edition deleted falls as one withdrawn* (`edition_withdrawn`), as `e2accy` has it; an edition of which nothing can be read reads `check_unread`.
+  - *No edition is deleted any more* (850), so an edition falls only as withdrawn (`edition_withdrawn`); one of which nothing can be read reads `check_unread`.
 
 - `slice/determinations`: `na7x9y2ym`, in `determine`: a norm with no row, or one found either way with no row that shows what was done, is `rows_missing`. `nm3wfs70r`: a finding kept is refused in `reevaluate` only by what would leave the determination undetermined.
 - *In judging, where nothing says it:*
@@ -52,10 +52,9 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *The person named in one part and in the one that took its place* is named by two acts, and goes with each.
   - *In a copy put back, what moved since a look is counted by when it did,* since a place in the feed of the record's cascades reads there no more. *Tradeoff:* what moved in the very millisecond of a look counts as before it.
   - *Which field a refusal is about is told as a code,* with its words in `edge/words`.
-  - *To link or to end a cure alone changes no bundle,* so the weekly list of what a project's members worked on (`slice/network`) doesn't show it, as it shows every other act here. *Tradeoff:* a cure would else have to be an edge or stand in the breach's document, and tell who sees the one project of the other.
 - `app/plane` starts it, with its package, readings, rebuild, team texts, work and items; `edge/words` has its words.
 
-- `tools/world-stances` gives `importingOf` beside `reevaluatingOf`, since this package's world needs both; what it started for `slice/import` alone, the standing acts, is out, as `slice/import` takes none since 827. `slice/project-stances`' own copy (`test/workers/reevaluating.ts`) still hands them over, which no longer compiles: that is `claude/w12-project-stances`'.
+- `tools/world-stances` gives `importingOf` beside `reevaluatingOf`, since this package's world needs both; what it started for `slice/import` alone, the standing acts, is out, as `slice/import` takes none since 827.
 
 ## Owes
 
@@ -67,9 +66,10 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 
 ## Owed by others
 
-- `substrate/time`: `setStatus` sets off no cascade, though an event that is put off or canceled gives no date, and gives it again once it is set back (`n10tfk990`). Until it does, a breach whose act was put off and set back in between reads live again with no look by a member (`e2accy`), and nobody is told of the fall before the daily round. Nothing changes here once it does.
-
-- `substrate/norms`: of a standard whose text is kept inside the team (sold, or read in a reading room), `portionOf`, and `inForce` where a path is given, answer the scheduler's call `portion_unknown`, though the portion is held (`nsq30m5nw` and `n69amy59s`). `determine` judges a norm with the scheduler's sight too, so one against such a portion is refused as `portion_unknown`; one against the whole standard is taken. Nothing changes here once both answer the scheduler. The world of the tests has no kind whose text is kept (`tools/world/src/substrate-policies.ts`): whoever mends it gives it one, and a case here of a determination on such a standard, whole and by a portion.
+- `slice/determinations`, `nscep1k0p`: nothing here tells that what a live determination says has changed (the act's day, or why a norm binds). `claude/dt-1` mends it with a mark beside each answer of `determinationsOnFindings` and `outcomeStands`, and lands with the code of `slice/success-records`, the one package that asks them.
+- `slice/import` (`n0cd7hk4d`) and `substrate/norm-binding` (`nehfdky7q`): what that mark needs of them. Nothing here turns on either before it.
+- `tools/world`: a kind of standard whose text is kept inside the team (`src/substrate-policies.ts` has none), and with it a case here of a determination on such a standard, whole and by a portion. `substrate/norms` has answered the scheduler there since 853 (`nsq30m5nw`, `n69amy59s`), and the row's text is read in the member's own call.
+- Mended beneath since this was written: a breach whose act was put off and set back between two rounds is told, since every act that moves an event's date sets off the record's cascade (`n10tfk990`, 853).
 
 ## Contract changed
 

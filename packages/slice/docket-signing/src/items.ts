@@ -66,6 +66,7 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "edition_owed",
     "disclosure_owed",
     "contradiction_found",
+    "contradiction_unsure",
     "late_disclosure",
     "listing_chosen",
     "not_looked_for",
@@ -150,7 +151,7 @@ function owedWords(owed: C.Owed, due: FilingDue | undefined): ItemWords<C.Docket
     case "contradiction": {
       const { edition, finding, standing, otherLimited } = owed;
       const values: Values = { edition, finding, standing, seen: owed.candidate !== null, otherLimited };
-      return { code: "contradiction_found", values };
+      return { code: owed.mayBeDisclosed ? "contradiction_unsure" : "contradiction_found", values };
     }
     case "late": {
       const { edition, late } = owed;

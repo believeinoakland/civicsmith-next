@@ -32,6 +32,8 @@
 
 **Held against `main` at pull request 848, and against the canon's notices** (26 December, 06:35 UTC, 82 flaw notices open). 78 of them stand in section 8, with their job. The other four are mended by 847 while their notices still stood open: `nap95d25e`, `nn00bfx1t`, `n26mb0d3c`, `ntfsvcyv1`. No row said to hold has a closed one. The registers' family (848) mended six rows of section 1, so there 3 hold, all the docket's, 40 are mended and 4 are none; 56 of section 2 hold; and of the first 111 rows of section 7 none holds any more, 110 are mended and one is none.
 
+**Held against `main` at pull request 862, and against the canon's notices** (26 December, 08:35 UTC, 70 flaw notices open). Every one of them stands in section 8, with its job, and no row said to hold has a closed one. The docket (850) mended the last three rows of section 1, so none holds there, 43 are mended and 4 are none; 53 of section 2 hold, each until its code has landed; and none of the first 111 of section 7. Of the 78 that stood in section 8 at 848, 26 are mended, and 18 are new.
+
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
 **47 faults hold in packages that have code. Beside them, the contracts of ten packages without code contradict the canon or themselves in 60 places** (section 2). 18 more are doubtful (section 3).
@@ -44,9 +46,9 @@ Mend: the number is an open pull request. "Held": its code won't be used, since 
 
 | # | Item to raise the notice on | What goes wrong | Harm | Will be | Mend on a branch | Size | How sure | Written down in | Known since, or landed by | State on 24 December, evening, and its notice |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `slice/docket` `HomeDetails`, `PlacingBar` | A home address printed in an order, a disclosure or an outcome that the team adds itself is asked about nowhere and can be published (`vkn739`). | P | anew | 407, held | unit | seen in the code | OWED.md; faults-on-main 1 | 315, 23 Dec | Holds. `nc2c5ew9c` on `HomeDetails` |
-| 2 | `slice/docket` `PlacingBar` | A response can be published although its sender's withdrawal waits in the inbox: the contract excepts responses (`jp8djv`). | P | anew | 407, held | unit | stated in the contract | docket-split.md, fault 1.8 | 24 Dec | Holds. `nw64wzkr0` on `PlacingBar` |
-| 3 | `slice/docket` `placeEntry` | A file carried for an entry that is then refused or stopped stays in the public store, named by nothing: nobody calls `dropCarried`. | minor | anew | 410, held | small | seen in the code | OWED.md; 370, "Not done" | 24 Dec, 370 | Holds. `ng4vytzhb` on `placeEntry` |
+| 1 | `slice/docket` `HomeDetails`, `PlacingBar` | A home address printed in an order, a disclosure or an outcome that the team adds itself is asked about nowhere and can be published (`vkn739`). | P | anew | 407, held | unit | seen in the code | OWED.md; faults-on-main 1 | 315, 23 Dec | **Mended** by 850: `nc2c5ew9c` is closed. |
+| 2 | `slice/docket` `PlacingBar` | A response can be published although its sender's withdrawal waits in the inbox: the contract excepts responses (`jp8djv`). | P | anew | 407, held | unit | stated in the contract | docket-split.md, fault 1.8 | 24 Dec | **Mended** by 850: `nw64wzkr0` is closed. |
+| 3 | `slice/docket` `placeEntry` | A file carried for an entry that is then refused or stopped stays in the public store, named by nothing: nobody calls `dropCarried`. | minor | anew | 410, held | small | seen in the code | OWED.md; 370, "Not done" | 24 Dec, 370 | **Mended** by 850: `ng4vytzhb` is closed. |
 | 4 | `slice/publication` `clearEdition`, `MaterialUnderOrder` | A document a court ordered withheld can go out again in another edition under its other fingerprint, since orders are judged by fingerprint. | P | moved | 401 | unit | seen in the code | docket-split.md; 401 | 24 Dec | **Mended** by 676: an order is judged by the document. `nsge677kq`, `n66wnxbqy` and `n8a83rg7f` are closed. |
 | 5 | `slice/publication` `clearEdition`, `clearEntry` | What was deleted as unlawful to hold isn't refused when somebody publishes it again (`mtb4xp`). 401 itself leaves a gap: the same bytes held as another document. | P | moved | 401, in part | unit | seen in the code | docket-split.md; 401; HANDOFF.md | 24 Dec | **Mended** by 676, the same bytes held as another document included. `nsge677kq` and `n66wnxbqy` are closed. |
 | 6 | `slice/looks` `ReferenceSubject`, `SubjectSeen` | A name a document mentioned stays in the log of looks after that document is expunged (`2tmbhk`). | P | neither | 403 | unit | seen in the code (nothing on main forgets it) | 403 | 24 Dec | **Mended** by 678. `njkw330j4` is closed. |
@@ -117,15 +119,15 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | `slice/case-signing` `PublishRefused` | C6 | three refusals are missing or come after signing (`k69p2v`) | `nfkf51p9g` |
 | `slice/case-signing` `StoppedBy` | C7 | "can't be told" is told as "not held" | `n83t174zr` |
 | `slice/projects` `startProjects` | C1 | a machine is to expunge, which the record refuses (`9vk4q9`) | `np0pkbn1t` on `ProjectsConsumer`, where it stands |
-| `slice/projects` `lookedAgain` | C2 | looking again closes causes the member never saw (`rmtb4v`) | `ntmdza55t` |
+| `slice/projects` `lookedAgain` | C2 | looking again closes causes the member never saw (`rmtb4v`) | `ntmdza55t` (**mended** by 859) |
 | `slice/projects` `setCondition` | C8 | a member who sees less stops a watch | `nbp0kcj25` |
-| `slice/projects` `stancesTaken` | C10 | a statement can be lost in silence, which makes a reading stronger | `nw6w06rjn` |
+| `slice/projects` `stancesTaken` | C10 | a statement can be lost in silence, which makes a reading stronger | `nw6w06rjn` (**mended** by 859) |
 | `slice/projects` `startFrom` | C16 | a second project hints at a hidden first one (`8q1yq0`) | `nyj7mze7j` |
 | `slice/understanding` `startUnderstanding` | C4 | a hypothesis that rests on a document doesn't stop its being limited (`72kdx3`) | `nx6xfn98f` (**mended** by 834) |
 | `slice/understanding` `HypothesisUnknown` | C5 | a hypothesis naming something removed is seen by nobody and can't be withdrawn | `ntz2fwgdq` (**mended** by 834) |
 | `slice/understanding` `askOfNoticed` | C6 | a finding can be left undecided for good | `nzqzsrf99` (**mended** by 834) |
 | `slice/understanding` `NoticedDecided` | C7 | a decision shows its reader what they may not see | `nsht4gy8k` (**mended** by 834) |
-| `slice/understanding` `reevaluations` | C10 | an empty list can be false (`rmtb4v`) | `ndbpzm81t` |
+| `slice/understanding` `reevaluations` | C10 | an empty list can be false (`rmtb4v`) | `ndbpzm81t` (**mended** by 858) |
 | `slice/determinations` `outcomesPublished` | C2 | a determination on a held case voids that case (`zx7qjw`) | `nvw7c5mk3` |
 | `slice/determinations` `Standing` | C3 | what was put back reads as never moved (`e2accy`) | `ndts44z8h` |
 | `slice/determinations` `Affected` | C5 | what is withheld has no form | `nypm2pjmx` |
@@ -377,30 +379,38 @@ Mended since 811:
 | `substrate/entities` `startEntities`, `relationsOf` | nothing in the record could name an entity; the scheduler could read no relation | `nap95d25e`; `nn00bfx1t` | 847 |
 | `kernel/authority` `JoinedSinceReader`; `slice/inquiry` `setQuestionAside` | nothing told when somebody who left had last joined a project; dismissing a question that something cites threw, and gave no refusal | `n26mb0d3c`; `ntfsvcyv1` | 847 |
 | `slice/registers` | section 1, with a row gone told twice, and what the screens needed | `n5xgxk5p4`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv`, `ncfd20abg`, `nae866m3v` | 848 |
+| `slice/docket` `HomeDetails`, `PlacingBar`, `placeEntry`, with what stood in section 8 | section 1; and what goes with an expunged filing wasn't told that a litigation hold stood | `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb`, `n8yhy393x` | 850 |
+| `slice/publication` `dropCarried`; `slice/case-document` `CarriedSide`; `slice/case-judging` `DocumentCheck` | a file whose putting failed was still said to be going; a comment didn't say in which words a case states a side; words that a determination only quotes were judged as the team's own | `n1cpcbc4n`; `nv96jkexf`; `nry9681wc` | 850 |
+| `substrate/organisations` `officeReadAs` | nothing told that an office was corrected and then confirmed again | `n6bmcr5dn` | 852 |
+| `substrate/time` `setStatus`, `startTime`; `substrate/norms` `portionOf`, `inForce`; `substrate/money-sums` `summable` | a change of an event's status, or a purge, moved its date and told nobody; a portion of a standard that is sold couldn't be cited; the scheduler couldn't ask whether amounts may be summed | `n10tfk990`, `n3tfbfaem`; `nsq30m5nw`, `n69amy59s`; `np4h1wrxp` | 853 |
+| `slice/registers` `RowExtract` | the extract of a cited row told neither its row nor its register | `n8y4qaswn` | 855 |
+| `slice/export` `takePage` | an act that writes to several tables could be in a copy in part, untold | `nywcx5n3f` | 857 |
+| `slice/understanding` `reevaluations` | section 2 | `ndbpzm81t` | 858 |
+| `slice/projects` `lookedAgain`, `stancesTaken`; `slice/inquiry` `Question`; `slice/project-stances` `bringStances` | section 2; nothing told that a question is concluded by the package that opened it alone; a project begun from another drew on questions that the other had set aside | `ntmdza55t`, `nw6w06rjn`; `nt8wx8g3m`; `n2j59wvms` | 859 |
+| `slice/web-search` `searchServing`; `slice/looks` `WebSearchSubject` | nothing told which search engines are ready; a comment on the look of a run's search was wrong | `nqhsfn0j5`; `npxnvcscy` | 861 |
+| `intake/sources` `arrivalsGiven`; `substrate/analysis` `EvaluationSettings`, `InputDocuments`, `WorkbookForCase`; `slice/content` `ObservationShown` | the days on which a document was given were told only by a member's sight; how a join read each identifier, why an input isn't whole, and in which cells a workbook's results stand, was said nowhere; nor in which file an observation is kept | `nw38hr10m`; `n6pntc9rk`, `nn4vka7ja`, `n5xgwc82b`; `n344h1a9j` | 862 |
 
 ## 8. The job of each open flaw
 
-Each script stands in the porting session's `runs/`, by its lists `todo-p20.md` and `todo-p21.md`, and `graph.md` ([`HANDOFF.md`](../../../harvest/HANDOFF.md), "Where things are"). A flaw of a family is closed by the pull request that lands the family. As of 848, 26 December 2026, 06:35 UTC.
+Each script stands in the porting session's `runs/`, by its list `todo-p21.md`; the order, and the small units that have no script yet, are in [`HANDOFF.md`](../../../harvest/HANDOFF.md). A flaw of a family is closed by the pull request that lands the family. As of 862, 26 December 2026, 08:35 UTC.
 
 | Package | Notices | Job |
 |---|---|---|
-| `slice/docket` | `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb`, `n8yhy393x` | written on `claude/w10-docket-family` (Port #20's), which lands once its two folds are made |
-| `slice/publication` `dropCarried`; `slice/case-document` `CarriedSide`; `slice/case-judging` `DocumentCheck` | `n1cpcbc4n`; `nv96jkexf`; `nry9681wc` | mended on the same branch: a file whose putting failed is still said to be going once a later call has accepted; a comment doesn't say in which words a case states a side; words that a determination only quotes are judged as the team's own |
-| `substrate/time` `setStatus`; `substrate/norms` `portionOf`, `inForce`; `substrate/money-sums` `summable` | `n10tfk990`; `nsq30m5nw`, `n69amy59s`; `np4h1wrxp` | `claude/bn-2` (Port #20's), running: a change of an event's status tells nobody that its date changed; a portion of a standard that is sold or read in a reading room can't be cited, nor its force read; the scheduler can't ask whether amounts may be summed |
-| `slice/understanding` `reevaluations` | `ndbpzm81t` | `claude/w11-reevaluation`, written; landed by `wave11-pieces-5b-undisclosed` |
-| `slice/inquiry` `Question` | `nt8wx8g3m` | mended on `claude/w12-project-stances`: nothing tells that a question is concluded only by the package that opened it |
-| `slice/project-stances` `bringStances` | `n2j59wvms` | as `claude/w12-project-stances` lands, with `claude/st-2`: a project begun from another draws on questions that the other had set aside |
-| `slice/projects` | `np0pkbn1t`, `ntmdza55t`, `nw6w06rjn`; `nbp0kcj25`, `nyj7mze7j` | `claude/w12-project-stances`, written; `claude/w12-projects`, written and not yet checked |
-| `slice/web-search` `searchServing`; `slice/looks` `WebSearchSubject` | `nqhsfn0j5`; `npxnvcscy` | mended on `claude/six-run-web`, written: nothing tells which search engines are ready; a comment on the look of a run's search is wrong |
-| `intake/sources` `arrivalsGiven`; `substrate/analysis` `EvaluationSettings`, `InputDocuments`; `slice/content` `ObservationShown` | `nw38hr10m`; `n6pntc9rk`, `nn4vka7ja`; `n344h1a9j` | mended on `claude/w13-case-evidence`, written |
-| `substrate/analysis` `WorkbookForCase` | `n5xgwc82b` | mended on `claude/bn-3`, written, which lands with `claude/w13-case-evidence`: nothing says in which cells a workbook's results stand |
-| `slice/determinations` | `ndts44z8h`, `nypm2pjmx`, `nq9f05t57`, `na7x9y2ym`, `n307xd1gf`, `nm3wfs70r`, `nh8xqa8bv`; `nvw7c5mk3`; `nscep1k0p` | `claude/six-determinations`, written; `claude/six-success-records`, written; `claude/dt-1` (Port #20's), running, which lands with the second: nothing tells that what a live determination says has changed |
-| `slice/case-preparation` | `nrqwadcb6`, `n1psj4xka`, `npg7vb2t8`, `nq3g8n7s6`; `n6h98r47s`, `ncq1cdkmv`, `n1ns85q53` | `claude/w13-case-checks` (Port #20's), running; `wave13-pieces-5-case-preparation`, running |
-| `slice/case-signing` | `nczn60sdx`, `nfkf51p9g`, `n83t174zr`; `n3ktxn40b` | `six-pieces-4-case-signing`, running. Its script doesn't name the last, so the SAY of its landing does: a comment still speaks of an edition deleted whole |
-| `slice/action` | `n5w9a03y0`; `nn8yq0343`; `nzpr2d8jd`, `nrc1mh7ag`, `ndrs78cyg`; `nk3xv3mer` | `claude/w14-action-keeping` (Port #20's), running; `wave14-pieces-3-action`, `-4-litigation-holds` and `-5-action-dates`, running |
-| `slice/action-dates` `ReplyFollower` | `nzg03wq9j` | `wave14-pieces-5-action-dates`, running: two comments name the wrong package |
-| `slice/escalation` | `n8hfsx3v3`, `n6gg5r8h0`, `ne97yxsmq` | `six-pieces-6-escalation`, running |
-| `slice/filings` | `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h` | `six-pieces-5-filings`, running; of the first, what is said of packets is `six-pieces-5b-counsel-packets`' |
-| `slice/plans` | `nemag8xpe`, `n4tscx3jk`, `np8r8egk5`, `nxm14zc0f`, `n2t9pdhcp`, `ntyfccyqs`, `n81m164bb` | `six-pieces-7-plans`; for its part of the second, the fifth and the last, `six-pieces-8-plan-replies` |
-| `slice/assistant` | `nc8yv90eh`; `ndqvncn7g`, `n62nveayj`, `nkvnce66w`, `n6ymnv4nf` | `claude/six-run-web`, written; `six-pieces-10-assistant`, whose script doesn't name the first two of its four, so its SAY does |
-| `slice/export` `takePage`; `substrate/organisations` `officeReadAs`; `substrate/time` `startTime` | `nywcx5n3f`; `n6bmcr5dn`; `n3tfbfaem` | small units of Port #21: `claude/sm-21-2` and `claude/sm-21-1`, running, and `small-p21-1-time`, once `claude/bn-2` is on `main`. An act that writes to several tables can be in a copy in part; nothing tells that an office was corrected and then confirmed again; a purged document can change an event's date and tell nobody |
+| `slice/import` `workNamed`; `substrate/norm-binding` `bindingsChangedAfter` | `n0cd7hk4d`; `nehfdky7q` | **small unit B** of the handoff, on `claude/dt-1`, before `slice/success-records` lands: nothing tells that what a publisher says of its stake was read otherwise and then as before; nor which body a binding withdrawn since had bound. So a held case's check can stand after a change made and undone |
+| `intake/capture` `startCapture`; `slice/register-list` `startRegisterList`; `substrate/contracts` `startContracts` | `nqry8tjqm`; `nh3fz228s`; `nmk948zbq` | **small unit C,** before `slice/litigation-holds` lands: none registers a focus reader. So while any hold stands no document can be removed as confidential, and an edition set to publish at a time waits |
+| `slice/answer-check` `checkAnswer` | `nv5kt4fz5` | **small unit D,** before `slice/assistant`: a true sentence is withheld with a code that says something untrue of it; a sentence with a broken end passes |
+| `slice/docket-signing` `docketOwes` | `nf4ymd91k` | **small unit E:** after a copy of the team is put back, a response that was listed can stand as owed, and be listed twice |
+| `substrate/time` `eventDateHeld` | `ntw3924qd` | **small unit F:** an expunged document takes an event's date from every reader and tells nobody |
+| `substrate/organisations` `SeededOffice`; `found/jurisdictions` `needsLawyerReview` | `nrwqxkb0h`; `nw709wcjr` | **small unit G,** comments alone: how the key of an office's entry in a profile is written; what a package that offers templates reads of them |
+| `slice/case-checks` | `n0txc87x1`, `n2w78vzyw`, `n9fr7r48z`; and of `slice/case-preparation` `nrqwadcb6`, `n1psj4xka`, `npg7vb2t8`, `nq3g8n7s6` | `wave13-pieces-4-join`, on `claude/w13-case-checks`, written. The first drops the cites of every draft, so that no case can be prepared; a check that couldn't be made reads as one that failed; an expunged comment is told by no cause |
+| `slice/case-preparation` | `n6h98r47s`, `ncq1cdkmv`, `n1ns85q53`; `ne8n4vd3r` | `wave13-pieces-5-case-preparation`, on its branch, written. The last also asks something of `slice/case-evidence` and `slice/case-checks`: the lander looks whether each has done its share |
+| `slice/determinations` | `ndts44z8h`, `nypm2pjmx`, `nq9f05t57`, `na7x9y2ym`, `n307xd1gf`, `nm3wfs70r`, `nh8xqa8bv`; `nvw7c5mk3`, `nscep1k0p` | `claude/six-determinations`, finished; `claude/six-success-records` with `claude/dt-1`, finished |
+| `slice/projects` | `np0pkbn1t`, `nbp0kcj25`, `nyj7mze7j`, `naxd8gcr2` | `claude/w12-projects`, written, not checked. Its `left.md` doesn't name the first and the last, so the SAY of its landing does |
+| `slice/action-keeping` | `nt33ek19d`; `nt86ycmd0` | the landing of `claude/w14-action-keeping`: the note of a reply's first mark of pressure can't be read; the second is mended by `3e9684029` of `claude/w14-action`, which goes there first |
+| `slice/action` | `n5w9a03y0`; `nn8yq0343`; `nzpr2d8jd`, `nrc1mh7ag`, `ndrs78cyg`; `nk3xv3mer` | `claude/w14-action-keeping`, finished; `claude/w14-action`, finished; `claude/w14-litigation-holds` and `claude/w14-action-dates`, written |
+| `slice/action-dates` | `n3kma7qzs`; `nzg03wq9j` | `wave14-pieces-5-action-dates`, as it is joined: asked where a held case stands, it can ask itself without end; two comments name the wrong package |
+| `slice/case-signing` | `nczn60sdx`, `nfkf51p9g`, `n83t174zr`; `n3ktxn40b` | `six-pieces-4-case-signing`, on its branch, written. Its script doesn't name the last: a comment still speaks of an edition deleted whole |
+| `slice/escalation` | `n8hfsx3v3`, `n6gg5r8h0`, `ne97yxsmq` | `six-pieces-6-escalation`, on its branch, written |
+| `slice/filings` | `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h` | `six-pieces-5-filings`, on its branch, written; of the first, what is said of packets is `six-pieces-5b-counsel-packets`' |
+| `slice/plans` | `nemag8xpe`, `n4tscx3jk`, `np8r8egk5`, `nxm14zc0f`, `n2t9pdhcp`, `ntyfccyqs`, `n81m164bb` | `six-pieces-7-plans`, not begun; for its part of the second, the fifth and the last, `six-pieces-8-plan-replies` |
+| `slice/assistant` | `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nkvnce66w`, `n6ymnv4nf` | `six-pieces-10-assistant`, not begun. `slice/run-web` (861) did its part of the first; the script doesn't name the second and the third, so its SAY does |

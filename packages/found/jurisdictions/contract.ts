@@ -81,7 +81,8 @@ export type ProfileFaultCode =
   | "basis_missing"
   /** A basis is not a dated reading or ruling of the form its fact requires, or its status disagrees with it. */
   | "basis_invalid"
-  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`. */
+  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`, or is a language's word
+   *  that no other pattern can take in (`LanguageWord`). */
   | "pattern_invalid"
   /** A normal form's parts or its cleaning are malformed, or name a group the pattern lacks. */
   | "normal_invalid"
@@ -370,11 +371,25 @@ export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
  * professional's, a lawyer's of a part or of an earlier version, and an approval leave the label on. What is no template
  * carries it too. Never throws.
  *
- * A template names who wrote it in `authored_by`, which is "Civicsmith" where no person did; in `sources` each source it
- * rests on, `{citation, basis}`, the basis saying where and on what day it was read; in `reviews` each review, `{reviewer,
- * kind, version, scope, whole, outcome, at}` with an `organisation` and a `credential` where stated, `scope` saying what
- * was looked at and `whole` whether that is all of it; and in `approved_by` and `approved_at` who approved it and when,
- * both left out where nobody has. Who reviews or approves is a person other than its author, so never "Civicsmith".
+ * A view holds its templates in `action_kinds`. Each kind there has its name, `kind`; its `label`, which joins those of
+ * the profiles that differ by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
+ * another word in small letters such as `account` or `chance_to_fix`. A profile may give a kind one template alone, as
+ * `template`, with no `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the
+ * profiles disagree on is left out of both, so `templates` may be empty or missing.
+ *
+ * A template has an `id`, which no other of its profile has; its `version`, a whole number from 1; its `use`, `file`
+ * for a text that is sent or filed and `brief` for a briefing of counsel, which isn't; a `name`, which may be missing
+ * from one given alone; its `text`, with the blanks of `templateBlanks`; `notes` on it, which may be empty; and
+ * `contributors`, the names of whoever else had a hand in it, which may be none. In a view its `bases` name each
+ * profile that gave it, `{profile, basis}`, and `profile` the first of them.
+ *
+ * It names who wrote it in `authored_by`, which is "Civicsmith" where no person did; in `sources` each source it rests
+ * on, `{citation, basis}`, the basis saying where and on what day it was read; in `reviews` each review, `{reviewer,
+ * kind, version, scope, whole, outcome, at}` with an `organisation` and a `credential` where stated, `kind` being
+ * `member`, `professional` or `lawyer`, `scope` saying what was looked at, `whole` whether that is all of it, and
+ * `outcome` being `no_concerns`, `concerns` or `changes_requested`; and in `approved_by` and `approved_at` who approved
+ * it and when, both left out where nobody has. Who reviews or approves is a person other than its author, so never
+ * "Civicsmith".
  */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export const needsLawyerReview: (template: JsonValue) => boolean = needsLawyerReviewImpl;
@@ -516,7 +531,10 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
  *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
- *  pattern writes them. To a word of counting `#` and `%` are words too. */
+ *  pattern writes them. To a word of counting `#` and `%` are words too.
+ *
+ *  One more, `UNMEASURED` too, is what names a parcel of land's number right before it, "APN" or "parcel no."
+ *  (`parcel_words`): by it `contactFinder` tells such a number from a telephone's. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -526,9 +544,12 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
 
 /** One word of a language: its pattern, its value where its kind carries one, and its basis.
  *
- *  A reader composes the pattern into its own, and its flags apply where it is tested alone. The pattern of a phrase
+ *  A reader composes the pattern into its own, with the flag `u` or without, and its flags apply where it is tested alone. The pattern of a phrase
  *  (the kinds ending in `_phrases`) is never composed: it carries its own word boundaries and flags, and is tested as it
- *  is against one whole sentence.
+ *  is against one whole sentence. `validate` refuses any other as `pattern_invalid` unless it compiles both with `u` and
+ *  without and reads alike in both: it has no `\p{…}` or `\u{…}` and no character past U+FFFF in a class, repeated or
+ *  as `\ud801\udc00`, names no group, refers back to none (`\1`), and takes a character wherever it fits, as `\b` or
+ *  `(?=…)` alone does not. `é`, `[À-ÿ]` and `\u00e9` are sound.
  *
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a
@@ -724,19 +745,31 @@ export type ContactFinder = {
 /**
  * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
  * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
- * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
- * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. Ten
- * digits with no country code that can't be a North American number are none, where nothing more is joined to them: those
- * whose area code or exchange would begin with 0 or 1, and those that blanks alone part 3-4-3, the first of them 0 or 1.
- * But where a blank parts seven of them, written 3-4, from the other three, the two may be two things, and the seven are
- * found: `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a point joins are
- * judged together. A parcel's number is none: 3-4-3, 3-4-2 or 3-4-3-2 digits, parted by one and the same sign, as
- * `024-0481-012`, `024-0481-12` and `024-0481-012-00` are. Where all that is so joined is whole numbers, as in
- * "555-0100-555-0101", each of them is found, also where a blank parts the last: "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted,
- * are found whole, with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in
- * "555-0100-0107"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An address that is part of an organization's name
- * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never
- * throws.
+ * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that
+ * is written as a telephone number is taken for one, and a few words that only look like a street are taken for one.
+ * A number after a digit and ":", "/", "." or "," may be a house's, as in "Unit 4:12 Quay Street", so "at 10:30 Oak
+ * Street" loses "30 Oak Street", and a ratio, a decimal or a section of a law its last digits before a street's name.
+ * None is one that begins with 0 there ("10:05"), a time's minutes before "am" or "pm", the year of a date such as
+ * 12/26/2026, or any of an amount right after "$" or of a second that a dash joins to it ("$12.50-15.75").
+ * Ten digits with no country code that can't be a North American number are none, where nothing more is joined to them:
+ * those run together or with the area code in parentheses whose area code or exchange would begin with 0 or 1, those
+ * parted 3-3-4 whose exchange would, and those that blanks alone part 3-4-3, the first of them 0 or 1. But where only
+ * the first three can't be an area code, as in "Suite 100-555-0100", or a blank parts seven of them, written 3-4, from
+ * the other three, the two may be two things. Then they are found: whole where a dash or a point joins them, else the
+ * seven, `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a
+ * point joins are judged together. Those of a parcel's shape, 3-4-3, 3-4-2 or 3-4-3-2 parted by one and the same sign,
+ * are none in two cases alone. One is that the first of them is 0 or 1, as in `024-0481-012`, with which no North
+ * American number begins. The other is that the text says they are a parcel's: a word of the language for one
+ * (`parcel_words`) stands right before them on their line, with nothing but blanks, ":" or "#" between, as in "APN
+ * 555-0481-012", or before the first of a list of them on that line, parted by commas, semicolons, "&" or the
+ * language's words for "and" and "or"; what a list has on its next line is not told so. In doubt they are a number: a parcel's that nothing names so is found too, one that only a column's
+ * heading names among them, since the finder is given no heading, and any in a view without such words. Where all that
+ * is so joined is whole numbers, as in "555-0100-555-0101", each of them is found, also where a blank parts the last:
+ * "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted, are found whole,
+ * with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in "555-0100-0107", the two or
+ * three digits of "555-0100-12"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An
+ * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
+ * court ("Division 3 Appellate Court"). Never throws.
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;

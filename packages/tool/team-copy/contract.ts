@@ -134,7 +134,7 @@ export type ToldRefusal =
  *  asked for; `signed`, who signed for a complete copy, with which key; `choosing`, until when members choose
  *  passphrases for it, so that the program is run again after that; `parts_unmade`, that its parts are still being
  *  made, so that it is run again a little later; `taking_again` what a check found torn, tables whose rows moved
- *  while they were read, or the parts of a complete copy, made again, so that the words give no reason; `parts_other`, that the parts the folder held of a complete copy are
+ *  while they were read or that were written in since, or the parts of a complete copy, made again, so that the words give no reason; `parts_other`, that the parts the folder held of a complete copy are
  *  not those it was completed with, in another folder, and are destroyed; `restless`, where the record changed faster than it was taken;
  *  `completed`; the `fingerprint` to compare with the log; `destroyed`, what was removed from the record and so from the
  *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
@@ -229,7 +229,7 @@ export type ProgramStatus = 0 | 1 | 2;
  *       let-in <handle> --to <address> --reason <text>
  *
  *  `take` begins an export and takes every page, marker and file into the folder; has the manifest made, and checks the
- *  whole copy against it before it is sealed; takes again a table whose rows moved while it was read, and what the check finds torn, since work goes on meanwhile; and
+ *  whole copy against it before it is sealed; takes again a table whose rows moved while it was read, one written in since it was, once the rest is there, and what the check finds torn, since work goes on meanwhile; and
  *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
  *  completed it tells, and changes nothing; of the parts of a complete copy it says each time that this is never told.
  *  `--render` adds the record in an

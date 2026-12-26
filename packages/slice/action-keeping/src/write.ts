@@ -102,8 +102,37 @@ const PLAIN = ["name", "asks", "to", "copied", "partners", "contact", "press", "
 ) as readonly (keyof ActionParts & keyof C.ActionSays)[];
 const owedAs = (owed: boolean | null): string => (owed === null ? "unsaid" : owed ? "yes" : "no");
 
+/** What is said, with what stands put where a citation or a role is left as it is. */
+function standingBeside(says: Partial<C.ActionSays>, held: HeldAction | null) {
+  const left = (stands: Slot | undefined): Slot => {
+    if (stands === undefined) throw new TypeError("action-keeping: something is left as it is that isn't there");
+    return stands;
+  };
+  const { laws, partners } = says;
+  const [lawsNow, partnersNow] = [held?.part("laws")?.value ?? [], held?.part("partners")?.value ?? []];
+  return {
+    ...says,
+    ...(laws === undefined
+      ? {}
+      : {
+          laws: laws.map((one) => ({
+            ...one,
+            citation: one.citation ?? left(lawsNow.find(({ law }) => law === one.law)?.citation),
+          })),
+        }),
+    ...(partners === undefined
+      ? {}
+      : {
+          partners: partners.map((one) => ({
+            ...one,
+            role: one.role ?? left(partnersNow.find(({ of }) => of === one.of)?.role),
+          })),
+        }),
+  };
+}
+type Said = ReturnType<typeof standingBeside>;
 /** States the parts given. Words that a part has already stay the act's that wrote them. */
-function stateParts(act: Act, says: Partial<C.ActionSays>, held: HeldAction | null): void {
+function stateParts(act: Act, says: Said, held: HeldAction | null): void {
   const standing = held === null ? undefined : standingIn(held);
   for (const part of PLAIN) {
     const said = says[part];
@@ -112,7 +141,7 @@ function stateParts(act: Act, says: Partial<C.ActionSays>, held: HeldAction | nu
     // A law that is new on the action is given its key: its own act's, and its place in it.
     const keyed =
       part === "laws"
-        ? (said as C.ActionSays["laws"]).map((one, n) => ({ ...one, law: one.law ?? `${act.act}.${n}` }))
+        ? (said as NonNullable<Said["laws"]>).map((one, n) => ({ ...one, law: one.law ?? `${act.act}.${n}` }))
         : said;
     act.say(part, kept.kept(part, keyed as never) as never);
   }
@@ -152,7 +181,7 @@ function saying(value: unknown, held: HeldAction | null): unknown {
 const isSame = (held: HeldAction, stands: unknown, said: unknown): boolean =>
   canonicalJson(saying(stands, held) as JsonValue) === canonicalJson(saying(said, held) as JsonValue);
 /** Whether what is said stands so already, part by part. */
-function saysNothingNew(held: HeldAction, says: Partial<C.ActionSays>): boolean {
+function saysNothingNew(held: HeldAction, says: Said): boolean {
   const claim = held.part("claims_breach")?.value ?? { claims: false, override: null };
   const { claimsBreach = claim.claims, override = claim.override, replyOwed } = says;
   return (
@@ -175,7 +204,7 @@ export function openAction(state: State, open: Transaction, ctx: CallContext, op
     ...{ follows_action: follows?.action ?? null, follows_entry: follows?.entry ?? null },
     ...{ plan: from?.plan ?? null, option: from?.option ?? null },
   });
-  stateParts(act, says, null);
+  stateParts(act, standingBeside(says, null), null);
   act.did("started", { owed: owedAs(says.replyOwed) });
   return shownTo(state, ctx, act.follows());
 }
@@ -224,10 +253,11 @@ function says(found: Found, write: Write<"says">): Outcome<Written, Refusal["cod
   // canon:d730yd — One action is made per office addressed, and a venue's delivery point is held on the venue
   if (write.says.to !== undefined && sent !== undefined && to?.is !== "undetermined")
     return refuse("addressee_fixed", { items: ids(held.action, sent.entry), facts: [stateFact(found)] });
-  if (write.why !== null && saysNothingNew(held, write.says))
+  const said = standingBeside(write.says, held);
+  if (write.why !== null && saysNothingNew(held, said))
     return refuse("nothing_changed", { items: ids(held.action), facts: [stateFact(found)] });
   const act = found.act();
-  stateParts(act, write.says, held);
+  stateParts(act, said, held);
   const { replyOwed } = write.says;
   const owed = replyOwed === undefined ? null : owedAs(replyOwed);
   act.did("changed", { what: write.set, owed, wrote: act.keeping().kept<C.Written | null>("why", write.why) });
@@ -261,7 +291,8 @@ function entry(found: Found, { entry: given }: Write<"entry">): Outcome<Written,
   if (same !== undefined && document !== null)
     return refuse("entry_held", { items: ids(same.entry, document), facts: [stateFact(found)] });
   if (given.answers !== null) {
-    const answered = entryIn(found, given.answers, ["sent"]);
+    // What the team sends answers a reply; a reply or a silence answers what the team sent.
+    const answered = entryIn(found, given.answers, [given.is === "sent" ? "received" : "sent"]);
     if (!answered.ok) return answered;
   }
   if (given.is === "no_response") {
@@ -304,10 +335,11 @@ function ofEntry(
     const stale = moved(found, write.seen);
     if (stale !== null) return stale;
   }
-  const kinds: readonly C.EntryIs[] =
-    write.write === "take_back"
-      ? ["sent", "received", "no_response"]
-      : [write.write === "receipt" ? "sent" : "received"];
+  // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+  const ofAny = write.write === "take_back" || write.write === "arisen";
+  const kinds: readonly C.EntryIs[] = ofAny
+    ? ["sent", "received", "no_response"]
+    : [write.write === "receipt" ? "sent" : "received"];
   const one = entryIn(found, write.entry, kinds);
   if (!one.ok) return one;
   const act = found.act();

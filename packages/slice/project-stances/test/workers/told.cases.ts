@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { cascade, type RecordHold } from "@civicsmith/kernel-record";
-import { type PackageStore, transact } from "@civicsmith/kernel-store";
 import { concludeQuestion } from "@civicsmith/slice-citing";
 import { readCandidate, type SideAsked } from "@civicsmith/slice-contradiction";
 import { sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { setQuestionAside } from "@civicsmith/slice-inquiry";
 import { drawingsOf, readQuestion } from "@civicsmith/slice-question-reading";
-import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { DUES, MINE, SECOND, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
 import { conflict } from "@civicsmith/world/slice-contradiction";
@@ -40,6 +37,7 @@ import {
   question,
   resting,
   restingOnLimited,
+  reworded,
 } from "./support.ts";
 import { aboveOf, joiningOf, stancesOf, world } from "./world.ts";
 
@@ -165,14 +163,13 @@ export const Cases = casesObject({
     const ground = { ground: "confidential" } as const;
     await w.done("ann", expungeDocument, { document, ground, reason: "She asked us." });
     await w.settle();
-    // What went is a cause for ann alone. The record's flag is left out here: that it tells bo too that something moved is
-    // a flaw of `slice/question-keeping`, whose notice stands.
+    // What went is a cause for ann alone, and so is that the question's evidence moved as it was cited.
     const whose = async (who: string) =>
       (await items(w, who)).map(({ instances }) => instances.filter(({ id }) => id !== "flagged").length);
-    const found = async () => [await whose("ann"), (await whose("bo")).filter((many) => many > 0)];
+    const found = async () => [await whose("ann"), await whose("bo")];
     assert.deepEqual(await found(), [[1], []]);
     const { lookAgain } = await w.done("bo", readStance, { ...on(its), ...PAGE });
-    assert.deepEqual([lookAgain.causes.filter(({ is }) => is !== "flagged"), lookAgain.withheld], [[], true]);
+    assert.deepEqual([lookAgain.causes, lookAgain.withheld], [[], true]);
 
     aboveOf(w).closed.add(TIPS);
     assert.deepEqual(await whose("ann"), []);
@@ -237,20 +234,10 @@ export const Cases = casesObject({
     await concludedOn(w, its);
     const { stance } = await w.done("ann", drawOn, on(other));
     await w.settle();
-    const { store, record } = w.holds(REEVALUATION_PACKAGE);
-    const ctx = await w.as("ann");
     await w.pass(SECOND);
-    for (const source of [its, other])
-      transact(
-        store as unknown as PackageStore,
-        { producedBy: { component: REEVALUATION_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller },
-        (tx) => {
-          value(cascade(record() as RecordHold, tx, ctx, { cause: "source_status", source } as never));
-          return { ok: true, value: true } as const;
-        },
-      );
+    for (const source of [its, other]) await reworded(w, source);
     await w.settle();
-    const { flags } = stanceFlags(joiningOf(w), ctx, TIPS, null, 10);
+    const { flags } = stanceFlags(joiningOf(w), await w.as("ann"), TIPS, null, 10);
     assert.deepEqual(
       flags.map(({ on, moved }) => [on, moved.map(({ source }) => source)]),
       [[stance.stance, [other]]],

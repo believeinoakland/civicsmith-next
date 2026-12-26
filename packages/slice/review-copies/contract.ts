@@ -150,7 +150,10 @@ import {
   revokeReview as revokeReviewImpl,
   sendReading as sendReadingImpl,
 } from "./src/declare.ts";
-import { draftsExpungedUnderHold as draftsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import {
+  draftsExpungedUnderHold as draftsExpungedUnderHoldImpl,
+  saidExpunged as saidExpungedImpl,
+} from "./src/expunge.ts";
 import { draftFor as draftForImpl, statementFacts as statementFactsImpl } from "./src/facts.ts";
 import { GRANT_ID as GRANT_IDImpl } from "./src/ids.ts";
 import { CASE_DRAFTS_ITEMS as CASE_DRAFTS_ITEMSImpl } from "./src/items.ts";
@@ -996,6 +999,16 @@ export const draftsExpungedUnderHold: (
   readonly next: DraftFeedPosition | null;
 } = draftsExpungedUnderHoldImpl;
 
+/** Takes the handle, a project, comments on its drafts and grants of them, and returns whether the words of any of these
+ *  comments, or the name of any of these readers, were expunged, or one isn't held: for the package that keeps a case
+ *  prepared from a draft, which carries them. It answers at once. Internal: it applies no sight. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const saidExpunged: (
+  copies: ReviewCopies,
+  project: Id<string>,
+  said: { readonly comments: readonly CommentId[]; readonly grants: readonly GrantId[] },
+) => boolean = saidExpungedImpl;
+
 /** Takes the handle and returns the reader of which drafts have a copy that rests on a document, for the composition
  *  root to give `intake/withholding`'s `registerRestingReader`: those of other projects than the ones named whose copy
  *  holds evidence that states it. What the drafts' own words cite, `draftsResting` of `slice/case-drafts` tells. */
@@ -1135,8 +1148,8 @@ export type StatementAsked = {
  *  - `writer`: whoever wrote them in the named draft, where its current words are the statement's; else whoever wrote
  *    the same words in another draft of the project, undetermined where two that hold them have different writers; and
  *    else the publisher, from the act of publishing.
- *  - `read`: every acknowledgment, by members and by readers whose words a member recorded, that stands in the named
- *    draft (`StatementReadings`), where that draft's current words are the statement's; else none. One of the statement
+ *  - `read`: every acknowledgment, by members and by readers whose words a member recorded, each with the grant it came
+ *    through, which no case states, that stands in the named draft (`StatementReadings`), where that draft's current words are the statement's; else none. One of the statement
  *    at an earlier stamp, or before the draft was moved, has ended, and is neither listed nor counted anywhere here.
  *  - `leftOut`: how many were not listed, by why: the writer's own, the publisher's own, and those that cannot be
  *    bound, with any by a reader whose name was expunged. With no draft named, or one that does not hold these words,
@@ -1152,7 +1165,7 @@ export type StatementAsked = {
 export type StatementFacts = {
   readonly writer: { readonly by: Actor; readonly from: "draft" | "publishing" } | { readonly undetermined: true };
   readonly read: readonly {
-    readonly by: { readonly member: Actor } | { readonly recipient: string };
+    readonly by: { readonly member: Actor } | { readonly recipient: string; readonly grant: GrantId };
     readonly at: Instant;
   }[];
   readonly leftOut: { readonly writer: number; readonly publisher: number; readonly undetermined: number };

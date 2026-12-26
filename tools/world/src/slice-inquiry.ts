@@ -7,6 +7,7 @@ import { citeLeg, concludeQuestion, moveVersion, readVersion, writeVersion } fro
 import { registerCited } from "@civicsmith/slice-content";
 import { openQuestion, receiveDrawings } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { eventsOutside } from "@civicsmith/substrate-time";
 import { QUESTION_FAMILY_RESTING, startQuestionFamily } from "@civicsmith/world-questions";
 import { interpretingOf, textKeepingOf } from "./intake-acquisition.ts";
 import { capturingOf, reviewingOf, withholdingOf } from "./intake-capture.ts";
@@ -22,6 +23,7 @@ import { entitiesOf } from "./substrate-entities.ts";
 import { obligationsOf } from "./substrate-obligations.ts";
 import { organisationsOf } from "./substrate-organisations.ts";
 import { normsOf } from "./substrate-policies.ts";
+import { timeOf } from "./substrate-time.ts";
 import { type ArgsOf, actor, at, SCHEDULER, starter, value, type Who, type World } from "./world.ts";
 
 /** Inquiry and the packages that share its work, with what they make for the packages beneath registered. */
@@ -48,6 +50,7 @@ const started = starter("slice-inquiry", (w) => {
     norms: normsOf(w),
     obligations: obligationsOf(w),
     analysis: analysisOf(w),
+    rows: { EVT: (asked) => eventsOutside(timeOf(w), asked) },
     contribute: authority.contribute,
     position: authority.position,
     fence: authority.fence,

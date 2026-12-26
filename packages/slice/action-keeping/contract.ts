@@ -878,15 +878,21 @@ export const toldOfAction: (held: HeldActions, action: ActionId) => readonly Act
 // ---- writing an action ----
 
 /** What an action says, as it is kept: what a member stated, judged already by whoever writes it. A law that keeps
- *  its key is the one that stands under it, and one without is given a key. */
+ *  its key is the one that stands under it, and one without is given a key. A `null` in place of a citation, or of a
+ *  partner's role, leaves what that law or that partner has there as it stands, its words removed for good or not. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type ActionSays = AsWritten<
-  Pick<ActionHeld, "name" | "asks" | "copied" | "partners" | "contact" | "press" | "confidential" | "stake">
+  Pick<ActionHeld, "name" | "asks" | "copied" | "contact" | "press" | "confidential" | "stake">
 > & {
   readonly to:
     | AsWritten<Exclude<Addressee, { readonly is: "office" }>>
     | { readonly is: "office"; readonly office: EntityId };
-  readonly laws: readonly (AsWritten<Omit<LawShown, "law">> & { readonly law: LawKey | null })[];
+  readonly partners: readonly { readonly role: Wording | null; readonly of: EntityId }[];
+  readonly laws: readonly (AsWritten<Omit<LawShown, "law" | "citation">> & {
+    readonly law: LawKey | null;
+    readonly citation: Wording | null;
+  })[];
   readonly rests: readonly BasisKept[];
   readonly claimsBreach: boolean;
   readonly override: AsWritten<Pick<OverrideShown, "ground" | "reason">> | null;

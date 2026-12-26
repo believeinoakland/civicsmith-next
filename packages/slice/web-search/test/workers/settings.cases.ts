@@ -4,6 +4,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   beginSearchKey,
   chooseSearch,
+  enginesReady,
   finishSearchKey,
   removeSearchKey,
   searchServing,
@@ -45,6 +46,15 @@ export const Cases = casesObject({
     assert.deepEqual(await shown(ANA), { team: "brave", own: null, serves: "brave" });
     await w.ask(FAY, setTeamSearch, { engine: null });
     assert.deepEqual(await shown(ANA), { team: null, own: null, serves: "exa" });
+  },
+  // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+  "which engines stand ready is told with none asked": async (state) => {
+    const { hosting, asked } = fakeHosting(found(ITEM));
+    const w = world(state, { hosting });
+    assert.deepEqual(await enginesReady(w.search), ["exa"]);
+    await givenKey(w);
+    assert.deepEqual(await enginesReady(w.search), ["exa", "brave"]);
+    assert.deepEqual(asked, []);
   },
   // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
   "when a member last chose is told, though they chose the same again": async (state) => {

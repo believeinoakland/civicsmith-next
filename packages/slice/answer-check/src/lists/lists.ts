@@ -3,6 +3,15 @@
 
 /** How sentences of one language are put together, as far as words tell. */
 export type Grammar = {
+  /** Words that stand for somebody or something not named, or for a place: "it", "others", "here". Where one tells of the
+   *  thing right after it ("this lease") it stands for nothing. */
+  readonly standing: ReadonlySet<string>;
+  /** Of those the ones that may tell of the thing after them. */
+  readonly determines: ReadonlySet<string>;
+  /** Those that stand for what was named before, or are of it: "it", "his". */
+  readonly before: ReadonlySet<string>;
+  /** What is under way and not done: "is being closed". */
+  readonly underway: ReadonlySet<string>;
   /** A word in the one of its forms by which it is known: "paid", "payment" and "pays" are one. */
   readonly stem: (word: string) => string;
   readonly denies: ReadonlySet<string>;
@@ -14,6 +23,11 @@ export type Grammar = {
   readonly demands: ReadonlySet<string>;
   /** Each word that keeps what stands beside it from being said outright, with the kind it is of. */
   readonly turns: ReadonlyMap<string, string>;
+  /** What only says which thing it is, by a word of those that turns nothing there: "the lease he had asked for". */
+  readonly tellsWhich: RegExp;
+  /** A sentence that was done to its first words with a word that leads, which stands last: "the roof was paid for". The
+   *  first group is that word. */
+  readonly ledLast: RegExp;
   /** Words at which one clause ends and another begins. */
   readonly joints: ReadonlySet<string>;
   /** Of those the ones that add a statement of its own, where one of `begins` follows. */
@@ -30,6 +44,10 @@ export type Grammar = {
   readonly of: ReadonlySet<string>;
   /** Of the places below, the ones that say when or where, each as well as another. */
   readonly where: ReadonlySet<string>;
+  /** Of the words that lead to a thing, the ones that may be left out before it: "paid to Acme", "paid Acme". */
+  readonly slight: ReadonlySet<string>;
+  /** Of those the ones by which a figure is what was reached, and not by how much: "rose to $5". */
+  readonly reaching: ReadonlySet<string>;
   /** Words that begin when, where or to whom. */
   readonly places: ReadonlySet<string>;
   /** Those of `places` and `of`, and others that lead to a thing named: "about". */
@@ -74,6 +92,8 @@ export type Grammar = {
   readonly speakers: ReadonlySet<string>;
   /** Words by which a sentence points to what it names: "here is the contract". */
   readonly pointers: ReadonlySet<string>;
+  /** Words that ask who did a thing, or which of several, and so take for so that it was done. */
+  readonly whoever: ReadonlySet<string>;
   /** Words that begin a clause within another: "how", "because". */
   readonly clauses: ReadonlySet<string>;
   /** Of those the ones that leave open what follows: "whether". */
@@ -103,11 +123,41 @@ export type Grammar = {
   readonly leads: ReadonlySet<string>;
 };
 
+/** Takes a sentence, and what another says, and returns what the first says that is less than all of it, as the sentence
+ *  with the rest written over by blanks, so that each word stands where it stood. `has` tells whether the other says any
+ *  of a stretch, or all of it, which is then kept; `isDone`, that it tells what was done and not by whom; `isTurned`, that something
+ *  keeps the sentence from being said outright, so that nothing less is said but one of several things that one did. */
+export type Less = (
+  text: string,
+  said: {
+    readonly has: (stretch: string, isWhole?: boolean) => boolean;
+    readonly isDone: boolean;
+    readonly isTurned: boolean;
+  },
+) => readonly string[];
+
 /** The words that tell what a sentence does, in one language. Each pattern is matched against a sentence in the one
  *  form and in small letters, with its quotes taken out. */
 export type WordLists = {
   /** How a sentence is put together, by which two are told to say the same. */
   readonly grammar: Grammar;
+  readonly less: Less;
+  /** The same as a sentence says, put otherwise, none where nothing of it can be. */
+  readonly alike: (text: string) => readonly string[];
+  /** What a sentence says of each cause where it sets one apart from another ("caused by rain, not by the vendor"), each
+   *  as a sentence of its own, with the stretch of the given one that tells it; none where it does nothing of the kind. */
+  readonly apart: (text: string) => readonly { readonly text: string; readonly from: number; readonly to: number }[];
+  /** Where a sentence may break off: each stretch of it, to its end or to a comma or a bracket, whose last word is an
+   *  article or leads to another. One that leads may come last where what it leads to stands before it, in a question
+   *  (`isAsked`: "who was it paid to?") or in words that rest on nothing named (`isFree`: "the lease you asked for"),
+   *  and before a colon with something below it (`isFollowed`). */
+  readonly breaksOff: (
+    text: string,
+    how: { readonly isAsked: boolean; readonly isFollowed: boolean; readonly isFree: boolean },
+  ) => readonly { readonly from: number; readonly to: number }[];
+  /** Whether a source's sentence has such a stretch end as this one does, with nothing that it leads to: "the vendor was
+   *  written to on March 3". */
+  readonly endsSo: (stretch: string, source: string) => boolean;
   readonly language: string;
   /** Whether words are written in this language: enough of them are among its common words, and no run of them is in
    *  another. */
@@ -157,6 +207,8 @@ export type WordLists = {
   readonly cause: RegExp;
   /** The word itself, by which a question may ask for a cause and states none. */
   readonly causeNamed: RegExp;
+  /** That something was not the cause, by the word for it: what is denied there is a cause that is told of. */
+  readonly causeDenied: RegExp;
   /** That a cause isn't established, which states none. */
   readonly causeOpen: RegExp;
   readonly absence: RegExp;
@@ -191,6 +243,16 @@ export type WordLists = {
   readonly asksOf: RegExp;
   /** It tells what is asked, and nothing of the answer, without a question's mark. */
   readonly wonders: RegExp;
+  /** It answers whoever asked, or says that they are right: "yes", "he did", "as you say". */
+  readonly answers: RegExp;
+  /** Words for an answer's own parts, its documents and their order: what ties others together speaks of one of these. */
+  readonly speaksOf: ReadonlySet<string>;
+  /** Where a statement of its own follows what was said back: "..., and so he did". */
+  readonly beyond: RegExp;
+  /** Words of a field's name that say its value is not yet, no longer or not quite so: "planned", "estimated". */
+  readonly unsettled: ReadonlySet<string>;
+  /** Words of a field's name that say nothing of what its value is of: "status", "amount". */
+  readonly plain: ReadonlySet<string>;
   /** It says back to whoever asked what they asked. */
   readonly speaksToAsker: RegExp;
 };

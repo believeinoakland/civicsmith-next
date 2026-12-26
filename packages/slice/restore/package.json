@@ -50,6 +50,7 @@
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-run-web": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",

@@ -453,6 +453,18 @@ test("telephone numbers and street addresses are found in a text as they are wri
   assert.deepEqual(found("No.-510-555-0110"), [["phone", "510-555-0110"]]);
   assert.deepEqual(found("she lives at 9 elm street with him"), [["street_address", "9 elm street"]]);
   assert.deepEqual(found("Unit 4 12 Quay Street"), [["street_address", "12 Quay Street"]]);
+  // A number that a sign joins to a digit before it, which may be a house's.
+  for (const [text, address] of [
+    ["Lot 7;12 Quay Street", "12 Quay Street"],
+    ["Unit 4:12 Quay Street", "12 Quay Street"],
+    ["Lot 7/12 Quay Street", "12 Quay Street"],
+    ["Item 3.1234 Oak Street", "1234 Oak Street"],
+    ["Pat Lee, 1,234 Oak Street", "1,234 Oak Street"],
+    ["Pat Lee, 1,234–1,240 Oak Street", "1,234–1,240 Oak Street"],
+    ["at 10:30 Oak Street", "30 Oak Street"],
+    ["$1,500 - 12 Oak Street", "12 Oak Street"],
+  ] as const)
+    assert.deepEqual(found(text), [["street_address", address]], text);
   for (const other of [
     // The names of organizations and the numbers of offices.
     "1221 Oak Street LLC",
@@ -468,6 +480,16 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "born 1970-05-01",
     "Port Ellery, QX 04999-1234",
     "$1,234,567.89",
+    // Digits that a sign joins to others and are no house's, though a street follows.
+    "at 10:05 Oak Street",
+    "10:30 a.m. Oak Street",
+    "10:30 AM City Hall Plaza",
+    "12/26/2026 Oak Street",
+    "$1,500 Oak Street",
+    "$12.5 Oak Street",
+    "$1,500-2,500 Oak Street",
+    "$12.50-15.75 Oak Street",
+    "Section 9.04 Park Place",
     "Ordinance No. 13579 C.M.S.",
     "plee@port-ellery.example",
     "the 5 members of the court",
@@ -487,20 +509,32 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "024 0481 012",
     "024-0481-012-00",
     "024-0481-012 1234 Broadway",
+    // Digits that could begin a number, which the text says are a parcel's.
+    "parcel no. 555-0100-123",
+    "Assessor’s Parcel Number: 225-0110-045-01",
+    "APN #555-0481-012 1234 Broadway",
+    "APN 024-0481-012 Oak Street",
+    "APN 225-0110-045 Oak Street",
+    "APNs 024-0481-012, 225-0110-045; 225-0110-12, and 225-0110-046 & 225-0110-047",
     "0.5105550100",
   ])
     assert.deepEqual(found(other), [], other);
   // Seven digits after what can't be an area code, and before what is no part of them.
   assert.deepEqual(found("Suite 100 555-0100"), [["phone", "555-0100"]]);
+  assert.deepEqual(found("Suite 100 555 0100"), [["phone", "555 0100"]]);
   assert.deepEqual(found("555 0100 123 copies"), [["phone", "555 0100"]]);
   assert.deepEqual(found("Call 555-0100. 12 did."), [["phone", "555-0100"]]);
   // Seven digits or ten with something joined that makes no parcel's number of them.
   for (const run of [
     "555-0100.12",
+    "555-0100-12",
+    "555-0100-123",
+    "555.0100.123.01",
     "555-0100-0107",
     "024-0481.012",
     "024-0481-0107",
     "12-555-0100",
+    "100-555-0100",
     "225-0110-045-0000",
     "024-0481-555-0100",
     "510-555-0100-0107",
@@ -510,6 +544,16 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "12.15105550100",
   ])
     assert.deepEqual(found(`Pat Lee, ${run}`), [["phone", run]], run);
+  // A parcel's word that isn't right before the digits, or whose list has ended, says nothing of them.
+  for (const [text, phone] of [
+    ["the owner of the parcel. 555-0100-12", "555-0100-12"],
+    ["Parcel\n555-0100-12", "555-0100-12"],
+    ["APN 225-0110-045, Pat Lee, 555-0100-12", "555-0100-12"],
+    ["APN 225-0110-045,\n555-0100-12", "555-0100-12"],
+    ["APN 225-0110-045, 555-0100", "555-0100"],
+    ["APN 225-0110-510 555-0101", "555-0101"],
+  ] as const)
+    assert.deepEqual(found(text), [["phone", phone]], text);
   // Whole numbers that a dash or a point joins.
   for (const [joined, ...each] of [
     ["555-0100-555-0101", "555-0100", "555-0101"],
@@ -525,7 +569,50 @@ test("telephone numbers and street addresses are found in a text as they are wri
       joined,
     );
   const { language: _, language_words: __, ...wordless } = get(TEST);
-  assert.equal(contactFinder(viewOf(wordless)).readsStreets, false);
+  const without = contactFinder(viewOf(wordless));
+  assert.equal(without.readsStreets, false);
+  // With no language nothing names a parcel's number.
+  assert.deepEqual(without.in("APN 225-0110-045"), [{ is: "phone", from: 4, to: 16 }]);
+  assert.deepEqual(without.in("APN 024-0481-012"), []);
+});
+
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("a profile's words of any sound pattern find what they name: escapes, classes, brackets, and longer forms", () => {
+  const words = ["lot(?:\\s+tract)?", "tract", "Soci\\u00e9t\\u00e9", "[\\]a(]rust"].map((re) => ({
+    pattern: { re },
+    basis: "TEST",
+  }));
+  const profile: any = structuredClone(get(TEST));
+  profile.language_words = {
+    ...profile.language_words,
+    parcel_words: words,
+    unit_words: words,
+    organization_words: words,
+    street_words: ["Camino", "Camino\\s+Real", "Calle/Rúa"].map((re) => ({ pattern: { re }, basis: "TEST" })),
+    conjunctions: ["pl\\u00fas", "as\\s+well"].map((re) => ({ pattern: { re }, value: "and", basis: "TEST" })),
+  };
+  assert.equal(validate(profile).ok, true);
+  const { in: find } = contactFinder(viewOf(profile));
+  for (const text of [
+    "lot 225-0110-045 PLÚS 225-0110-046, as well 225-0110-047; société 225-0110-048",
+    // A word that begins inside another hides no whole one after it.
+    "pilot tract 225-0110-045",
+    "pilot tract 5 Quay Street",
+    "12 Quay Street SOCIÉTÉ",
+    "12 Quay Street Lee Sons, ARUST",
+  ])
+    assert.deepEqual(find(text), [], text);
+  assert.equal(find("12 Quay Street lee Société").length, 1);
+  // A street word of several words, or with a sign in it.
+  for (const address of ["12 Old Camino Real", "12 old camino real, Apt 4", "12 Old Calle/Rúa"])
+    assert.deepEqual(
+      find(`(Pat Lee, ${address})`),
+      [{ is: "street_address", from: 10, to: 10 + address.length }],
+      address,
+    );
+  const read = localityReader(viewOf(profile));
+  assert.equal(read({ whole: "12 Old Camino Real San Marlow QX 04001" }).town, "San Marlow");
+  assert.equal(read({ whole: "12 Quay St, Old Camino Real, QX" }).town, null);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

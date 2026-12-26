@@ -1,9 +1,8 @@
 // Placing a hold and releasing it: who may, what each reads of it, and what then goes.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { CASE_DRAFTS_PACKAGE, readDraft, startDraft, writeDraft } from "@civicsmith/slice-case-drafts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, id, MINE, member, passwordOf, TIPS, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, MINE, member, passwordOf, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
@@ -19,7 +18,7 @@ import {
   releaseLitigationHold,
   sayNoHoldNeeded,
 } from "../../contract.ts";
-import { action, holdsOf, placed, preparedOf, release, reply, takeBack, words, world } from "./world.ts";
+import { action, holdsOf, placed, release, reply, takeBack, textsStorageOf, words, world } from "./world.ts";
 
 const listed = (w: World, who: Who, on: HoldOnAsked | null = null, released = false) =>
   w.done(who, litigationHolds, { on, released, after: null, limit: 50 });
@@ -191,7 +190,7 @@ export const Cases = casesObject({
     ];
     const say = (who: Who, entry: string) => w.refused(who, sayNoHoldNeeded, { from: { entry }, why });
     assert.deepEqual([await say("bo", slur), await say("dee", threat)], ["no_hold_to_decline", "pressure_unknown"]);
-    await takeBack(w, ours, back);
+    await takeBack(w, back);
     assert.equal(await say("bo", back), "pressure_unknown");
     assert.equal(await say("bo", threat), "accepted");
     // A hold may still be placed, and ends that; one that bo can't see stops nothing of theirs, and tells them nothing.
@@ -228,16 +227,14 @@ export const Cases = casesObject({
     await write("The third lease");
     await release(w, one);
     assert.equal(isKept("The second lease"), true);
-    const prepared = preparedOf(w);
-    assert.deepEqual([prepared.held(TIPS as Id<string>, null), prepared.released], [true, [TIPS]]);
 
     // The release stands, and what was cut off is done by the consumer.
-    prepared.fails = true;
+    const storage = textsStorageOf(w);
+    storage.fails = true;
     await assert.rejects(w.ask("ann", releaseLitigationHold, { hold: other, why }, { password: passwordOf("ann") }));
     assert.deepEqual((await listed(w, "ann")).items, []);
-    prepared.fails = false;
+    storage.fails = false;
     await w.settle();
-    assert.deepEqual([isKept("The second lease"), prepared.released], [false, [TIPS, TIPS]]);
-    assert.equal(prepared.held(id(TIPS), null), false);
+    assert.equal(isKept("The second lease"), false);
   },
 });
