@@ -57,10 +57,11 @@ const GOES_ON = set(`
   bought built received discussed asked moved filed returned spent closed kept leased sold became named elected appointed
   began held gave wrote recorded repaired fired reviewed praised criticized resigned retired died arrived spoke
   awarded`);
-/** What may take back what was said before it, by a word that points to it or by what was done then. */
+/** What may take back what was said before it, by a word that points to it, by what was done then, or by what it says of
+ *  it: "..., and the signature was forged". */
 const POINTS_BACK = /(?<![\p{L}\p{N}])(?:it|its|this|that|these|those|them|then|later|since|again)(?![\p{L}\p{N}])/iu;
 const TAKES_BACK =
-  /(?<![\p{L}\p{N}])(?:back|aside|undone|return\p{L}*|repa(?:y|id)\p{L}*|reimburs\p{L}*|resci\p{L}*|cancel\p{L}*|revo[ck]\p{L}*|repeal\p{L}*|withdr\p{L}*|remov\p{L}*|scrap\p{L}*|quash\p{L}*|discard\p{L}*|destr\p{L}*|void\p{L}*|waive\p{L}*|revers\p{L}*|overturn\p{L}*|annul\p{L}*|undo\p{L}*|undid|struck|reopen\p{L}*|restor\p{L}*|refund\p{L}*|reconsider\p{L}*|vacat\p{L}*|nullif\p{L}*|terminat\p{L}*|end\p{L}*|expir\p{L}*|lost|lapsed|correct\p{L}*|chang\p{L}*|amend\p{L}*)(?![\p{L}\p{N}])/iu;
+  /(?<![\p{L}\p{N}])(?:back|aside|undone|return\p{L}*|repa(?:y|id)\p{L}*|reimburs\p{L}*|resci\p{L}*|cancel\p{L}*|revo[ck]\p{L}*|repeal\p{L}*|withdr\p{L}*|remov\p{L}*|scrap\p{L}*|quash\p{L}*|discard\p{L}*|destr\p{L}*|void\p{L}*|waive\p{L}*|revers\p{L}*|overturn\p{L}*|annul\p{L}*|undo\p{L}*|undid|struck|reopen\p{L}*|restor\p{L}*|refund\p{L}*|reconsider\p{L}*|vacat\p{L}*|nullif\p{L}*|terminat\p{L}*|end\p{L}*|expir\p{L}*|lost|lapsed|correct\p{L}*|chang\p{L}*|amend\p{L}*|forg(?:ed?|ery|eries|ing)|fak\p{L}*|fraud\p{L}*|dream\p{L}*|pretend\p{L}*|pretense|imagin\p{L}*|hoax\p{L}*|joke\p{L}*|joking|mistake\p{L}*|false\p{L}*|untrue|invalid\p{L}*)(?![\p{L}\p{N}])/iu;
 const HEADINGS = `(?:${[...ENGLISH_GRAMMAR.headings].join("|")}|report|record|records)`;
 
 const SHOWN = new RegExp(

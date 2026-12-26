@@ -22,6 +22,10 @@ const LINKS: readonly Link[] = [
   ["because", "of"],
 ];
 
+/** Words by which several are told of as one, or by what they did: "not by the vendor or the city acting together" says of
+ *  neither that it had no part. */
+const AS_ONE = new Set(["together", "jointly", "combined", "both", "acting", "working"]);
+
 const { turns, denies, joints, places, begins, counts, whole, isFinite } = ENGLISH_GRAMMAR;
 /** Words that join and yet say how far a thing goes. */
 const WIDENS = new Set(["such", "like", "including", "via", "per", "else", "thus", "namely", "so", "only"]);
@@ -38,7 +42,7 @@ function isPlain(stretch: string, as: "effect" | "is" | "isNot"): boolean {
       // Of "few delays" it would be said that few were not. What is told of an effect is told again with it.
       if (as === "effect") {
         if (counts.has(word) || whole.has(word)) return false;
-      } else if (places.has(word)) return false;
+      } else if (places.has(word) || (as === "isNot" && AS_ONE.has(word))) return false;
       // "By heavy rain, reportedly": how sure it is is no part of its name.
       if (as === "is" && /ly$/u.test(word)) return false;
       // "The delayed shipment" is a thing, and "Smith joked the delay" is told of one.
