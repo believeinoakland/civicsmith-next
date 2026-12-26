@@ -763,20 +763,21 @@ export type ContactFinder = {
  * "91 123 45 67 (mobile)", any 5 to 15 digits are a number, whatever their shape, run together or in groups that blanks,
  * dashes, points, slashes or parentheses part. So are those of 7 digits or more that follow in one list on that line.
  * Where a parcel's word is the nearer before them, they are the parcel's. None is a whole date ("call 12/26/2026"), a
- * time, or an amount with commas. The number ends at a point that ends a sentence, at a line's end once it has nine
- * digits, and before a date, a time, a street or a North American number of ten digits.
+ * time, or an amount with commas. The number ends at a point that ends a sentence, at a line's end where nine
+ * digits or more stand run together, and before a date, a time, a street or a North American number of ten digits.
  *
  * By its shape alone: 9 to 12 digits, and what a dash or a point joins to them, that begin with 0, run together or
  * in groups of two or more, as "06 12 34 56 78", "020 7946 0958", "(0)20 7946 0958", "0171/1234567" and "0 532 123
  * 45 67"; "00", a country's code and the rest, 11 to 17 digits in all; and with no 0 before them, where no other
  * digits stand beside them, "91 123 45 67", "612 34 56 78", "532 123 45 67" (an 8 or a 7 before it or not), "138
  * 1234 5678", "55 1234 5678" but where one of the fours may be a year, and a code of two digits in parentheses with
- * seven to nine more. Of those that begin with 0, these are none: what begins with a date; two times or two days of
- * a month, as "09.30 10.15"; a postal code with four digits more, or with a number after it, which is found alone;
- * what goes on past 17 digits by dashes or points; three, four and three digits, or two, parted by one sign or by
- * blanks throughout, the shape of a parcel's number; "000"; what goes on in hexadecimal digits; and what stands
- * right after a sign of an amount, "#", "§", capitals and a dash, or a word for a number of another kind
- * (`reference_words`).
+ * seven to nine more. What blanks part from one that begins with 0 is of it too, up to 12 digits in all, but for one
+ * digit alone, and but after digits run together or five twos. Of those that begin with 0, these are none: what
+ * begins with a date; two times or two days of a month, as "09.30 10.15"; a postal code with four digits more, or
+ * with a number after it, which is found alone; what goes on past 17 digits by dashes or points; three, four and
+ * three digits, or two, parted by one sign or by blanks throughout, the shape of a parcel's number; "000"; what goes
+ * on in hexadecimal digits; and what stands right after a sign of an amount, "#", "§", capitals and a dash, or a
+ * word for a number of another kind (`reference_words`).
  *
  * So these are not found with neither a word nor a country's code: with no 0 before them "612 345 678", "12 34 56 78",
  * "9123 4567" and "98765 43210", which a table's figures, two years or two postal codes may be, any run together that

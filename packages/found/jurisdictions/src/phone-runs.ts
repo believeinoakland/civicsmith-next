@@ -19,7 +19,7 @@ const MOST = 15;
 /** The fewest that a word makes a number of, and the fewest of the next in a list. */
 const FEWEST = 5;
 const FEWEST_NEXT = 7;
-/** As many digits as end a number where its line ends. */
+/** As many digits, run together, as end a number where its line ends. */
 const LINE_FULL = 9;
 /** The digits of a postal code, which may stand before a number. */
 const POSTAL = 5;
@@ -109,7 +109,7 @@ function isSizedAsZero(run: Run): boolean {
   // The zero stands alone: "0 532 123 45 67", or before a code in parentheses.
   if (head === 1 && run[0]?.open === run[0]?.from && run[1]?.open === run[1]?.from) return rest.join() === "3,3,2,2";
   // A postal code, and seven digits after it.
-  if (head === 5 && rest.length > 1 && count === MOST_ZERO) return false;
+  if (head === POSTAL && rest.join() === "3,4") return false;
   return (
     head <= 5 + (rest.length === 1 ? 1 : 0) && rest.every((size, n) => size > 1 || (isJoined && n === rest.length - 1))
   );
@@ -176,7 +176,9 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     const wordedAt = (open: number, fewest: number): ContactPlace | null => {
       const there = begins.get(open) ?? begins.get(open + 1);
       if (there && isWhole(there)) return there.is === "phone" ? there : null;
-      const run = runAt(open, FEWEST, MOST, (so, { gap }) => /[\r\n]/.test(gap) && digitsOf(so) >= LINE_FULL);
+      const run = runAt(open, FEWEST, MOST, (so, { gap }) => {
+        return so.length === 1 && /[\r\n]/.test(gap) && digitsOf(so) >= LINE_FULL;
+      });
       return digitsOf(run) >= fewest ? placeOf(run) : null;
     };
     /** The longest that ends where a word in parentheses follows, or null. */
@@ -202,12 +204,11 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
         if (count < least) return false;
         if (tests(ANOTHER_ZERO, text, next.open) || next.gap.includes("/")) return true;
         if (!/\s/.test(next.gap)) return false;
-        if (/[\r\n]/.test(next.gap)) return true;
+        // Digits run together lack none, nor do five twos; others may lack their last ones.
+        if (so.length === 1) return true;
         if (isAbroad) return false;
-        // Nine digits may lack their last ones; ten go on only as they are grouped so far.
-        const [first = next, last = next] = [so[0], so.at(-1)];
-        const isGrouped = count < 10 ? sizeOf(next) > 1 : sizeOf(first) > 2 && sizeOf(next) === sizeOf(last);
-        return so.length === 1 || !isGrouped || count + sizeOf(next) > MOST_ZERO;
+        const isFull = so.length === 5 && so.every((group) => sizeOf(group) === 2);
+        return isFull || sizeOf(next) === 1 || count + sizeOf(next) > MOST_ZERO;
       });
       if (run.length === 0) return null;
       const place = placeOf(run);
