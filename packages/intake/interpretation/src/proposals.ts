@@ -39,7 +39,7 @@ import {
   textRead,
 } from "./proposed.ts";
 import { isTold, runIn, type State, seesDocument, seesPurpose, textStands } from "./state.ts";
-import { digestAt, placeHeld, statedShown, writeStated } from "./stated.ts";
+import { digestAt, isReadingKept, placeHeld, statedShown, writeStated } from "./stated.ts";
 import { PROPOSAL, PROPOSAL_TEXT, READING_ASK } from "./tables.ts";
 import { accept, must, reasonOf, refuse, shows } from "./values.ts";
 
@@ -204,9 +204,12 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   const keptIn = keptAt(state, ctx);
   // A run has a credential of its own, so what its caller proposed is the run's.
-  const isKept = (row: Row): boolean =>
-    row.by_actor !== ctx.caller &&
-    holdsKept(keptIn(String(row.document)), sentOf(state, String(row.proposal)).proposes);
+  const isKept = (row: Row): boolean => {
+    const { document: of, proposal, by_actor, words } = row;
+    const test = by_actor === ctx.caller ? null : keptIn(String(of));
+    if (test === null) return false;
+    return isReadingKept(state, ctx, String(of), test, sentOf(state, String(proposal)).proposes, orNull(words));
+  };
   let leftOut: { readonly membersOnly?: true } = {};
   const items: C.ReadingProposed[] = [];
   for (const row of openAfter(state, ctx, asked, from)) {

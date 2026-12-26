@@ -127,6 +127,31 @@ export function stillStands(
   });
 }
 
+/** Whether a reading is kept from a call by a test of its document: words at a place it names are; or some of it stand
+ *  no more where they stood, as after the document was read again, so that nothing tells where they stand now. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function isReadingKept(
+  state: State,
+  ctx: CallContext,
+  document: string,
+  isKept: ReturnType<ReturnType<typeof keptAt>>,
+  content: C.ReadingProposal["proposes"],
+  words: string | null,
+): boolean {
+  if (isKept === null) return false;
+  if (holdsKept(isKept, content)) return true;
+  const still =
+    content.of === "parts"
+      ? quotesStand(
+          state,
+          ctx,
+          document,
+          content.parts.map(({ part, quote }) => ({ place: part, quote })),
+        )
+      : stillStands(state, ctx, document, content, words);
+  return still.some((one) => one !== true);
+}
+
 // ---- what is held ----
 
 /** What a stated reading holds, as the member stated it. */
@@ -300,7 +325,10 @@ export function statedRun(state: State, ctx: CallContext, { document, after, lim
   let last = "";
   for (const row of statedBefore(state, document, from.value === null ? Number.MAX_SAFE_INTEGER : Number(from.value))) {
     if (!isTold(state, ctx, document, String(row.at))) continue;
-    if (isKept !== null && holdsKept(isKept, holdsOf(state, String(row.stated)))) {
+    if (
+      isKept !== null &&
+      isReadingKept(state, ctx, document, isKept, holdsOf(state, String(row.stated)), orNull(row.words))
+    ) {
       leftOut = { membersOnly: true };
       continue;
     }

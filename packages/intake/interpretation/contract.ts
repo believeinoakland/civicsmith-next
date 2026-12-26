@@ -1235,8 +1235,8 @@ export const withdrawStated: Op<
 > = withdrawStatedImpl;
 
 /** Takes a document, a position (or `null`) and a limit, and answers the readings members stated of it, newest first,
- *  those withdrawn included. One is kept where any place it names is (rule: what is kept inside the team). Admitted to a
- *  member's session and to the assistant. */
+ *  those withdrawn included. One is kept where any place it names is, and, of a document with a text kept so, where its
+ *  words stand no more (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
 // canon:62xrte — A reading a caller carries in is the caller's assertion, with the caller's standing
 export const statedReadings: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },

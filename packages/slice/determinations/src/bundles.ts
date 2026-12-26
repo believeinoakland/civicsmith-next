@@ -176,8 +176,9 @@ export function determinationDocument(
   const isOpen = (thing: string): boolean => openToAll(state.given.stances, idOf(thing));
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   const isAnyNoted = stated.norms.some(({ rows }) => rows.some(({ noted }) => noted));
-  const keptIn = isAnyNoted ? keptTexts(state.given.norms) : () => null;
-  const isForAll = (row: RowKept): boolean => rowNames(row).every((thing) => isOpen(thing) && keptIn(thing) === null);
+  const keptIn = isAnyNoted ? keptTexts(state.given.norms) : null;
+  const isForAll = (row: RowKept): boolean =>
+    rowNames(row).every((thing) => isOpen(thing) && (keptIn?.(thing) ?? null) === null);
   return {
     type: DETERMINATION_TYPE,
     act,

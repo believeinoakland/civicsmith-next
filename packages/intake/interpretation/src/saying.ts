@@ -179,7 +179,7 @@ function namingOf(
     // A member's word stands whether or not the text is read now, but not while its quote may not be told.
     const one = statedName(state, ctx, at.stated, n);
     if (one === null) return null;
-    if (isKept?.(one.place) === true) return "kept";
+    if (isKept !== null && (isKept(one.place) || one.stated.still !== true)) return "kept";
     const { kind, key, label } = one.name;
     const named = { kind, key, label, machineRead: one.machineRead };
     const resolved = isResolved(state, at, one.name);
