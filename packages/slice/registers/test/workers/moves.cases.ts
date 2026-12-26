@@ -116,7 +116,8 @@ export const Cases = casesObject({
     ]);
     const now = await rowAt(w, ada);
     assert.deepEqual([now.row, now.year, now.versions], [ada, "2024", [["100.00", "last", "2024-06-01"]]]);
-    assert.deepEqual(told(w), []);
+    // Nothing of either row reads otherwise: a version of each is another row's now, and that alone is told.
+    assert.deepEqual(told(w), ["period_corrected", "period_corrected"]);
   },
 
   // canon:nnapet — The store is accretive

@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { amends, isAlike, keyCells, knownBy } from "./cells.ts";
-import { filesOf, worldOf } from "./files.ts";
+import { type FileRow, filesOf, worldOf } from "./files.ts";
 import { asksNothing, type CellOf, meets } from "./filter.ts";
 import { type Did, historyOf, type Say, TOLD, type Until, until, type World } from "./history.ts";
 import { bump, numberOrNull, parsed, rowsIn, runIn, type State, tell, textOrNull } from "./state.ts";
@@ -289,8 +289,8 @@ export function restate(m: Moving, row: RowRow, move: Move): readonly C.RowMoved
   if (shown === null) return [];
   const standing = row.frozen ? "not_read" : history.standing;
   const told: C.RowMoved["did"][] = [];
+  if (!isNew && row.shown !== null && !alike(row.shown, shown)) told.push("changed");
   if (!isNew && !row.frozen && row.standing !== "not_read" && standing !== "not_read") {
-    if (row.shown !== null && !alike(row.shown, shown)) told.push("changed");
     const moved = TOLD[row.standing][standing];
     if (moved !== null && !(moved === "came_back" && told.length > 0)) told.push(moved);
   }
@@ -386,8 +386,18 @@ export function worldFor(state: State, register: string, part: string): (row: Ro
   if (standing === null || standing.job.job !== "files") return ({ data }) => current(data);
   const { job, upto } = standing;
   const stood = new Map<number, World>(job.stood.map(([data, files]) => [data, new Map(files)]));
-  return (row) =>
-    row.known <= upto || job.done.includes(row.row) ? current(row.data) : (stood.get(row.data) ?? current(row.data));
+  return (row) => (isMoved(row, upto, job) ? current(row.data) : (stood.get(row.data) ?? current(row.data)));
+}
+const isMoved = ({ known, row }: RowRow, upto: string, { done }: Extract<Job, { job: "files" }>): boolean =>
+  known <= upto || done.includes(row);
+/** The data whose row has what was kept from a file: what the file covers now, but what it covered before until the
+ *  row's turn has come. */
+export function homeOf(state: State, { n, register, part, data }: FileRow): (row: RowRow) => number {
+  const standing = jobOf(state, register, part, "files");
+  if (standing === null || standing.job.job !== "files" || standing.job.moved?.file !== n) return () => data;
+  const { job, upto } = standing;
+  const { from } = standing.job.moved;
+  return (row) => (isMoved(row, upto, job) ? data : from);
 }
 
 export const AT_A_TIME = 500;
@@ -508,14 +518,12 @@ function recover(
       writeSay(m, made.n, finding);
       restate(m, made, { ...move(row, to), finding: null, isNew: true });
     }
-    if (isElsewhere) {
-      restate(m, row, move(row));
-      continue;
-    }
-    if (goes === null) {
+    if (isElsewhere) restate(m, row, move(row));
+    else if (goes === null) {
       runIn(tx, sql`UPDATE ${ROW} SET data = ${to} WHERE n = ${row.n}`);
       restate({ ...m, source: false }, row, { ...move(row, to), isNew: true });
     } else runIn(tx, sql`UPDATE ${ROW} SET into_row = ${goes} WHERE n = ${row.n}`);
+    // Of one that stays too: a place in the file is another row's from here on.
     tell(tx, register, row.row, "period_corrected", at);
   }
   return group.filter((row) => !settled.has(row.n));
