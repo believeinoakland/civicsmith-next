@@ -3,7 +3,7 @@
 
 import type { Op } from "@civicsmith/kernel-ops";
 import type { WorkKind, WorkRequestId } from "@civicsmith/kernel-work";
-import type { ClockShown, registerReplyFollower } from "@civicsmith/slice-action";
+import type { ClockShown, registerReplyFollower } from "@civicsmith/slice-action-dates";
 import type { registerMarkable, registerPlanReader } from "@civicsmith/slice-watches";
 import type {
   askForOptions,
@@ -163,7 +163,7 @@ type Answers<O> = O extends Op<infer _Input, infer Answer, infer _Refusal, infer
 export const runs: "runs" extends keyof Answers<typeof optionProposals> ? true : false = true;
 
 declare const follower: ReturnType<typeof replyFollower>;
-/** What this package does as a reply is recorded is what `slice/action` calls, and the member is shown it first. */
+/** What this package does as a reply is recorded is what `slice/action-dates` calls, and the member is shown it first. */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export const followed: Parameters<typeof registerReplyFollower>[1] = follower;
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after

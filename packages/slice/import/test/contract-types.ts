@@ -6,13 +6,11 @@ import type {
   AcceptanceGiven,
   AcceptedWorkFacts,
   acceptImported,
-  addFile,
   EditionShown,
   ExpungedPlace,
   ImportAct,
   ImportedFinding,
   PublisherMove,
-  putPiece,
   withdrawAcceptance,
 } from "../contract.ts";
 
@@ -49,7 +47,4 @@ export type Refusals = [
   No<Takes<Asked<typeof acceptImported>["checked"], null>>,
   // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
   No<Takes<Asked<typeof acceptImported>["credit"], null>>,
-  // canon:xh1y8s — Every contract item has a doc comment with its promise; its refusal codes are listed once, in its type
-  Yes<Takes<Refused<typeof addFile>, "capability_missing">>,
-  Yes<Takes<Refused<typeof putPiece>, "capability_missing">>,
 ];

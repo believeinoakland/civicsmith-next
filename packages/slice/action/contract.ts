@@ -83,10 +83,7 @@ import type {
   DeterminationId,
   Determinations,
   DeterminationUnknown,
-  OwnActsReader,
   RestsOn,
-  SuccessId,
-  SuccessUnknown,
 } from "@civicsmith/slice-determinations";
 import type { Docket, FilingId, PressureKind } from "@civicsmith/slice-docket";
 import type { TeamText } from "@civicsmith/slice-find";
@@ -95,6 +92,7 @@ import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } fro
 import type { DemandKindReader, NoneExistsReader, OpenedReader } from "@civicsmith/slice-projects";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import type { ActionReader, StepId, StepNotStarted, Steps, StepUnknown } from "@civicsmith/slice-steps";
+import type { OwnActsReader, SuccessId, SuccessUnknown } from "@civicsmith/slice-success-records";
 import type {
   DueAsk,
   DueDate,

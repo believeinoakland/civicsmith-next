@@ -1,6 +1,6 @@
 # `fg-determinations-papers`: what a figure rests on shows in determinations and success records, on paper
 
-The papers: [`slice-determinations.ts`](../../splits/contracts/slice-determinations.ts) and [`slice-success-records.ts`](../../splits/contracts/slice-success-records.ts). Their page: [`six-determinations-contracts.md`](six-determinations-contracts.md), brought into step, as is the drawing, [`determinations.md`](../../splits/determinations.md). No package has changed. Sizes in bytes; the last column reckons the binding as that page did:
+The papers: [`slice-determinations.ts`](../../../../../packages/slice/determinations/contract.ts) and [`slice-success-records.ts`](../../../../../packages/slice/success-records/contract.ts). Their page: [`six-determinations-contracts.md`](six-determinations-contracts.md), brought into step, as is the drawing, [`determinations.md`](../../splits/determinations.md). No package has changed. Sizes in bytes; the last column reckons the binding as that page did:
 
 | | Formatted, before | now | Bound, before | now |
 |---|---|---|---|---|

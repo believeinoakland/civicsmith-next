@@ -6,13 +6,45 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "typecheck": "tsc -b test test/workers",
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:bringing": "node ../../../tools/build-cache/src/suite.ts bringing",
+    "test:checking": "node ../../../tools/build-cache/src/suite.ts checking",
+    "test:docket": "node ../../../tools/build-cache/src/suite.ts docket",
+    "test:files": "node ../../../tools/build-cache/src/suite.ts files"
   },
   "dependencies": {
-    "@civicsmith/slice-import": "workspace:*"
+    "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-review": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-case-document": "workspace:*",
+    "@civicsmith/slice-case-judging": "workspace:*",
+    "@civicsmith/slice-import": "workspace:*",
+    "@civicsmith/slice-import-keeping": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*",
+    "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*",
+    "@civicsmith/slice-standing-acts": "workspace:*",
+    "@civicsmith/tool-case-checker": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
+    "@civicsmith/slice-citing": "workspace:*",
+    "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@civicsmith/world-imported": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@types/node": "^22",
     "typescript": "7.1.2"
   }
 }

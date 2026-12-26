@@ -1,0 +1,491 @@
+// The contract of `slice/success-records`: what changed for the better, and what goes from a team's determinations into
+// a case. A success record says of one matter what changed and when, on evidence, and what brought it about only on
+// evidence other than the team's own act. A member may carry a success, a harm that was put right or a cure into a
+// case's next edition, where it waits until an edition states it. And here a case is given what the team determined,
+// and what came of it, in the case's own form.
+//
+// It judges no act of an office: determinations, the harm of a breach and its cures are `slice/determinations`', read
+// through its contract. A success record is no consequence, needs no determination and rates nothing. A case is
+// composed and checked by `slice/case-checks`, prepared by `slice/case-preparation` and signed by `slice/case-signing`.
+// It lives in the meaning scope. No record is ever edited: a later one takes its place, with a reason, and the earlier
+// stays readable.
+//
+// Rule: who sees a record. Each record here names the project it was made in. `gate` of `slice/project-stances` alone
+// says who reads that project's thinking, how far a published case opened it, and who may act in it. To a call it lets
+// in as `part` or `sees`, every look is open, and an act where the gate lets the member act; to one let in as `opened`,
+// looks alone, and what would tell of a source is withheld (`tellsOfSource`). To any other a record answers exactly as
+// one that does not exist, and no list, refusal or case turns on it.
+//
+// Rule: what is withheld. Whoever sees a record and may not see something it names (`thingsSeen` of
+// `slice/project-stances`) is told by `withheld` that something is, and not what or how many. Where one thing is named
+// it reads `null`, and one of a list is left out.
+//
+// Rule: an outcome carried. It waits for the case's next edition, and is not lost while no edition states it.
+//
+// | It | Moved by | Comes to |
+// |---|---|---|
+// | waits | `withdrawCarried` | withdrawn |
+// | waits, or was withdrawn | an edition that states it (`outcomesPublished`) | published, at that edition |
+// | is published | the same edition told again | no change |
+//
+// Whether one that waits holds is worked out at each read by the one function by which `carryOutcome` refuses, and is
+// kept nowhere. A harm put right keeps which statement it was carried on, and holds while that is the latest on the
+// part. Once published, the same outcome may be carried again.
+//
+// Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
+// writes reads again, without waiting, all it rests on, and refuses by what it then finds. None writes back words
+// expunged meanwhile.
+//
+// Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
+// (`RefusalFact` of `kernel/ops`): the `field` at fault, a `size` and its `bound`. What a package beneath told of its
+// own refusal is passed on whole. A thing hidden from the caller is refused as one not held, and nothing tells of it.
+
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { AsData } from "@civicsmith/intake-file-safety";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  NotASession,
+  PositionCode,
+} from "@civicsmith/kernel-authority";
+import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type {
+  CallContext,
+  DryRunMismatch,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type {
+  Actor,
+  Clock,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
+  MeaningScope,
+  OwnerReadings,
+  OwnerRebuild,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+} from "@civicsmith/kernel-store";
+import type { DraftMark } from "@civicsmith/kernel-work";
+import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
+import type { Contents } from "@civicsmith/slice-content";
+import type {
+  AlreadyRevised,
+  ConsequenceId,
+  ConsequenceUnknown,
+  CureUnknown,
+  DayMalformed,
+  DemandKindUnlisted,
+  DeterminationActId,
+  DeterminationId,
+  Determinations,
+  DeterminationsPage,
+  DeterminationUnknown,
+  Evidence,
+  EvidenceAsked,
+  EvidenceRefused,
+  FigureFrom,
+  FigureRead,
+  FigureRefused,
+  NothingThere,
+  PositionMalformed,
+  Stirred,
+  TextMalformed,
+  TooMany,
+  Wording,
+} from "@civicsmith/slice-determinations";
+import type { TeamText } from "@civicsmith/slice-find";
+import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
+import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/slice-project-stances";
+import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
+import type { Publication } from "@civicsmith/slice-publication";
+import type { QuestionReading } from "@civicsmith/slice-question-reading";
+import type { Entities } from "@civicsmith/substrate-entities";
+import type { NormBindings } from "@civicsmith/substrate-norm-binding";
+import type { Norms } from "@civicsmith/substrate-norms";
+import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
+
+// ---- binding ----
+
+/** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
+ *  dependencies. Every success record and every outcome carried, with what became of it, leaves with a copy of either
+ *  kind, marked with its project; the feeds' positions never do. No table says who gave the team something, so none is
+ *  a source's. A purge of a project's records clears them with what was done on each. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
+export declare const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope>;
+/** What its rows name, for an export. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export declare const SUCCESS_RECORDS_READINGS: OwnerReadings;
+
+/** A success record's id kind: prefix `GAIN`, opaque. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export declare const SUCCESS_ID: IdKind<"GAIN">;
+/** A success record's id. */
+export type SuccessId = Id<"GAIN">;
+/** The type of its one bundle, a success record, with one state. An action cites one by an edge, so that whatever moves
+ *  it reaches the action. */
+export declare const SUCCESS_RECORDS_TYPES: readonly BundleType[];
+/** What of these a search of the team's texts may find (`registerTeamText`): a success record's statement. */
+// canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
+export declare const SUCCESS_RECORDS_TEAM_TEXTS: readonly TeamText[];
+
+/** This package's handle, given by the composition root to the packages that depend on it. */
+export type Successes = Branded<object, "Successes">;
+/** What this package is given at startup: its store handle; its holds on ops and on the record; the handles it reads
+ *  by; authority's reader; the kinds of lawful demand the active profiles list; the team's jurisdiction, in whose zone
+ *  a day is read; the context of the scheduler's own calls, which sees the whole record, for what is so and is shown to
+ *  nobody; the clock and the randomness. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type SuccessRecordsStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly record: RecordHold;
+  readonly determinations: Determinations;
+  readonly stances: ProjectStances;
+  readonly inquiries: Inquiries;
+  readonly reading: QuestionReading;
+  readonly publication: Publication;
+  readonly contents: Contents;
+  readonly norms: Norms;
+  readonly bindings: NormBindings;
+  readonly time: Time;
+  readonly entities: Entities;
+  readonly contribute: ContributeReader;
+  readonly demandKinds: DemandKindReader;
+  readonly jurisdiction: () => Jurisdiction;
+  readonly whole: () => CallContext;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+/** A registration with another package was refused; the detail names the package and carries its code. */
+export type RegistrationRefused = "registration_refused";
+/** Takes what this package is given; registers with the record its type, the check that only its own acts write its
+ *  bundles, and the project each names as the reader of its focus; provides every op below; and returns the handle, or
+ *  refuses. Called once by the composition root, at startup, after `slice/determinations` and `slice/case-checks`.
+ *
+ *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
+ *  who holds contribute and has joined the record's project. None admits a caller with no credential. */
+// canon:6yerxn — A member takes every act that commits the team
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export declare const startSuccessRecords: (
+  start: SuccessRecordsStart,
+) => Outcome<
+  Successes,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
+  { readonly package?: string; readonly packageCode?: string }
+>;
+/** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: its feeds
+ *  go on past the last position given. Every record and every outcome carried is as it was. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export declare const successRecordsRebuild: (successes: Successes) => OwnerRebuild;
+
+/** The most one success record holds: pieces or questions given as evidence for one statement, and figures. A text is
+ *  bounded as in `slice/determinations` (`DETERMINATIONS_TEXT_MAX`), and a page as there. */
+export declare const SUCCESS_RECORDS_MAX: { readonly evidence: 50; readonly figures: 20 };
+/** The id of one act here, opaque. Everything a member wrote was written by an act, and is named by it. */
+export type SuccessActId = Branded<string, "SuccessActId">;
+/** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone, expunged, or kept from
+ *  a call that a published case alone let in, since they would tell of a source; and the draft's mark. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export type Written = {
+  readonly act: SuccessActId;
+  readonly words: string | null;
+  readonly gone: Exclude<WordsGone, "withdrawn"> | null;
+  readonly drafted: DraftMark | null;
+};
+
+/** What a refusal of any act here begins with. */
+type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | TextMalformed;
+
+// ---- what changed for the better ----
+
+/** A success record, unchecked: the project; the one matter it is about, a determination, an event or a question; what
+ *  changed, in the member's words, and on what day; what shows it; figures, each with a label, computed from the
+ *  record and never typed; the order of events in words, or `null`; what brought it about with what shows that, or
+ *  `null`; and the record it takes the place of, with why, or `null`. */
+// canon:fnwdmj — Success record
+// canon:m0pr7j — A success record may carry figures computed from cited sources
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export type SuccessAsked = {
+  readonly project: string;
+  readonly matter: { readonly determination: string } | { readonly event: string } | { readonly question: string };
+  readonly says: Wording;
+  readonly on: string;
+  readonly shownBy: readonly EvidenceAsked[];
+  readonly figures: readonly { readonly label: Wording; readonly from: FigureFrom }[];
+  readonly sequence: Wording | null;
+  readonly cause: { readonly says: Wording; readonly shownBy: readonly EvidenceAsked[] } | null;
+  readonly replaces: { readonly success: string; readonly why: Wording } | null;
+};
+/** Nothing shows what changed. */
+// canon:fnwdmj — Success record
+export type SuccessUnshown = "success_unshown";
+/** What is given to show what brought the change about is the team's own act alone, or nothing is given; or, of a
+ *  success to be carried into a case, everything that shows it is. A question is judged by what its standing answer
+ *  rests on, through every question under it (`chainOf` of `slice/question-reading`), the project's own answer where it
+ *  has one and else the team's: one that rests on the team's own acts alone, or has no answer standing, shows nothing.
+ *  The refusal names which of the questions and pieces given fell short, and nothing of what lies under them. The order
+ *  of events may still be told, as `sequence`. */
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export type CauseOwnActOnly = "cause_own_act_only";
+/** Whether what is given is the team's own act can't be told now, since no reader of the team's acts is registered, or
+ *  it or what a question rests on could not be read. */
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export type OwnActsUnreadable = "own_acts_unreadable";
+/** No success record has the id, or the call may not see it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type SuccessUnknown = "success_unknown";
+/** A success record as it is read. A sequence says that it is no cause. The matter is `null` where the call may not see
+ *  it. Each figure tells what stands behind a calculation's result, or how settled a fact about money is and whether
+ *  another state of it is held (`FigureRead`). `stirred` says what moved since the record was made: a question it is
+ *  shown by was reopened or has another answer, a figure moved (`figureNow`), or the record flagged something it cites,
+ *  which another in its place clears. Whether a piece still stands in a newer copy is asked where the piece is read. */
+// canon:fnwdmj — Success record
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+export type SuccessShown = {
+  readonly success: SuccessId;
+  readonly project: Id<string>;
+  readonly matter:
+    | { readonly determination: DeterminationId }
+    | { readonly event: EventId }
+    | { readonly question: QuestionId }
+    | null;
+  readonly says: Written;
+  readonly on: string;
+  readonly shownBy: readonly Evidence[];
+  readonly figures: readonly ({ readonly label: Written } & FigureRead)[];
+  readonly sequence: Written | null;
+  readonly cause: { readonly says: Written; readonly shownBy: readonly Evidence[] } | null;
+  readonly replaces: { readonly success: SuccessId; readonly why: Written } | null;
+  readonly replacedBy: SuccessId | null;
+  readonly stirred: readonly Extract<Stirred, "finding_reopened" | "figure_moved" | "flagged">[];
+  readonly withheld: boolean;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+/** Takes a success record and records it, alone or in place of an earlier one of the same project. It is no
+ *  consequence, needs no determination, and rates nothing. Rung: reversible. */
+// canon:fnwdmj — Success record
+// canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+// canon:m0pr7j — A success record may carry figures computed from cited sources
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+// canon:6yerxn — A member takes every act that commits the team
+export declare const recordSuccess: Op<
+  SuccessAsked,
+  { readonly success: SuccessShown },
+  | ActRefused
+  | DeterminationUnknown
+  | EventUnknown
+  | EvidenceRefused
+  | FigureRefused
+  | DayMalformed
+  | SuccessUnshown
+  | CauseOwnActOnly
+  | OwnActsUnreadable
+  | SuccessUnknown
+  | AlreadyRevised
+  | TooMany,
+  "authored"
+>;
+/** Takes a project or `null` for any, a determination, an event or a question it is about or `null`, a position (or
+ *  `null`) and a limit, and answers the success records the call may see, newest first, the replaced ones left out. */
+export declare const successRecords: Op<
+  {
+    readonly project: string | null;
+    readonly about: string | null;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  DeterminationsPage<SuccessShown>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+>;
+/** Takes a success record and answers it, a replaced one too. */
+export declare const readSuccess: Op<
+  { readonly success: string },
+  { readonly success: SuccessShown },
+  ArgumentsMalformed | SuccessUnknown,
+  "look"
+>;
+/** Takes the handle, the call's context and a success record's id from outside, and returns the record, or refuses. It
+ *  answers at once, so that it may be asked within a transaction. */
+export declare const successOf: (
+  successes: Successes,
+  ctx: CallContext,
+  id: unknown,
+) => Outcome<SuccessShown, SuccessUnknown>;
+
+/** Answers, of things in the record by their ids, which are the team's own act: an action, something it sent, or the
+ *  document of that; or `null` where it cannot be read. A question is never among them: this package asks of what it
+ *  rests on. It is asked whatever the caller may see, and its answer is told to nobody but as the refusal above. */
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export type OwnActsReader = (of: readonly Id<string>[]) => readonly boolean[] | null;
+/** A slot already has what fills it. */
+export type SlotFilled = "slot_filled";
+/** Takes the handle and the reader `slice/action-keeping` offers, and registers it; there is one. Until it is, a
+ *  success record that states a cause is refused, and no success is carried into a case. */
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export declare const registerOwnActs: (successes: Successes, reader: OwnActsReader) => Outcome<true, SlotFilled>;
+
+// ---- what goes with a case's next edition ----
+
+/** What a member may carry into a case: a success record; what they said of a harm put right; or a cure. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export type OutcomeCarriedAsked =
+  { readonly success: string } | { readonly addressed: string } | { readonly cure: string };
+/** An outcome waiting for a case's next edition: the act that carried it; the case; what it is, with its day, its words
+ *  for a reader and what shows it; who carried it and when; and whether it still holds: `false` once it is one that
+ *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
+ *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
+ *  since the day of the act behind it may not be known. One that carries a cure the call may not see is not told. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export type OutcomeCarried = {
+  readonly carried: SuccessActId;
+  readonly case: Id<"CASE">;
+  readonly what:
+    | { readonly success: SuccessId }
+    | { readonly addressed: ConsequenceId }
+    | { readonly cure: DeterminationActId };
+  readonly on: string;
+  readonly says: Written;
+  readonly shownBy: readonly Evidence[];
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly holds: boolean;
+};
+/** The outcome waits for that case already. */
+export type AlreadyCarried = "already_carried";
+/** It is no outcome to publish: it is replaced; its cure does not stand; nobody has said of the harm that it is
+ *  addressed, one that measures zero included, or the latest statement says that it is not; or the determination of the
+ *  breach, or the one that cures it, is not live, or does not find the breach any more. So a harm or a cure is carried
+ *  only while the team's judgment finds the breach: a case states no breach by a judgment that was replaced
+ *  (`outcome_unsupported` of `slice/case-judging`). Once a new one finds the norm complied with, one that waits holds
+ *  no more, and the better state is told by that judgment, or by a success record. */
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+export type NothingToCarry = "nothing_to_carry";
+/** Takes an outcome, a published case of the same project, and the words a reader is to have, and carries it: it waits
+ *  for the next edition, where `slice/case-preparation` puts it before the owner. Words that name a person are judged
+ *  there, with the case's. A success that nothing but the team's own acts shows is refused, since no case may state it.
+ *  Nothing is published by it. Rung: reversible. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+// canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
+// canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
+export declare const carryOutcome: Op<
+  { readonly what: OutcomeCarriedAsked; readonly case: string; readonly says: Wording },
+  { readonly carried: OutcomeCarried },
+  | ActRefused
+  | SuccessUnknown
+  | ConsequenceUnknown
+  | CureUnknown
+  | CaseUnknown
+  | NothingToCarry
+  | CauseOwnActOnly
+  | OwnActsUnreadable
+  | AlreadyCarried,
+  "authored"
+>;
+/** No such outcome waits that the call may see. */
+export type CarriedUnknown = "carried_unknown";
+/** Takes an outcome that waits and withdraws it. Rung: reversible. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export declare const withdrawCarried: Op<
+  { readonly carried: string },
+  { readonly withdrawn: true },
+  ActRefused | CarriedUnknown,
+  "authored"
+>;
+/** Takes a case and answers the outcomes that wait for its next edition and that the call may see, those that no longer
+ *  hold with them. One that a published edition states waits no more (`outcomesPublished`). */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export declare const outcomesCarried: Op<
+  { readonly case: string },
+  { readonly carried: readonly OutcomeCarried[] },
+  ArgumentsMalformed | CaseUnknown,
+  "look"
+>;
+/** Takes the handle, a project, outcomes it carried and the edition that states them, and records that they wait no
+ *  more (rule: an outcome carried), one withdrawn among them. Called through `published` of `determinationsForCases`
+ *  once the closing of the case is committed, by `tellOutcomes` of `slice/case-checks`, and again until it returned: a
+ *  second call changes nothing. It refuses an edition not published, or an outcome not carried to that case. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export declare const outcomesPublished: (
+  successes: Successes,
+  project: Id<string>,
+  carried: readonly SuccessActId[],
+  as: EditionRef,
+) => Outcome<true, CarriedUnknown | EditionUnknown>;
+/** Takes the handle, and returns what `slice/case-checks` is given (`registerDeterminations`) to state what the team
+ *  determined and what came of it, as `DeterminationsForCases` promises. The words it gives are held to the case's own
+ *  checks, as every sentence of it is, and what a determination names is stated as the case says it may be.
+ *
+ *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination on the case's
+ *  findings, and each outcome carried to the case, stands at that moment, so that one which fell is told though nobody
+ *  noted it yet. A question by which a success is shown counts as a change whenever anything under it moved. One that
+ *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
+ *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
+ *  stands, and nothing else that may ask it is asked here. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+export declare const determinationsForCases: (successes: Successes) => DeterminationsForCases;
+
+// ---- removing what may not be held ----
+
+/** Takes the acts that wrote what is to go, the ground and why, and removes those words for good wherever they show,
+ *  leaving a tombstone. Who did what and when stays. The words of a determination, of harm or of a cure go by
+ *  `expungeFromDeterminations` of `slice/determinations`.
+ *
+ *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on.
+ *  What is named of several records goes record by record, each in one commit, and every hold is asked before anything
+ *  goes. What is gone already is passed over, so the act is repeated after an interruption. Nothing could cut its
+ *  reason later, so one that begins with a web address is `text_malformed`. It asks for the member's password. Rung:
+ *  terminal, and never undone. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export declare const expungeFromSuccessRecords: Op<
+  { readonly acts: readonly string[]; readonly ground: AsData<ExpungeGround>; readonly reason: string },
+  { readonly expunged: true },
+  ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
+  "authored"
+>;
+/** A position in the feed below. Positions only increase. */
+export type SuccessPosition = Branded<number, "SuccessPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that
+ *  went on while a litigation hold covered the record, or could not be asked, in order, each act once for each record,
+ *  for the package that keeps the holds: on what ground, by whom and when, what the hold was asked of (`over`: the
+ *  success record, or the project of an outcome carried), by which whoever placed it is found, and never which words.
+ *  Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export declare const successesExpungedUnderHold: (
+  successes: Successes,
+  after: SuccessPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: SuccessPosition;
+    readonly project: Id<string>;
+    readonly over: Id<string>;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: SuccessPosition | null;
+};

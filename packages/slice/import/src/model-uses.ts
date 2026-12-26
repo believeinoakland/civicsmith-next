@@ -19,7 +19,6 @@ const THEIRS =
   "It is another team's work, brought in and checked here: say whose it is, and that recreating a finding shows it consistent, never true.";
 
 const USES: Readonly<Record<string, ModelUse>> = {
-  bringings: paged("Lists the bringings in of other teams' cases, newest first, with where each stands."),
   imported_cases: paged(`Lists the cases of other teams that this team brought in. ${THEIRS}`),
   imported_case: {
     purpose: `Reads one imported case: whose it is, its newest edition, and other copies that do not agree with it. ${THEIRS}`,
@@ -39,14 +38,6 @@ const USES: Readonly<Record<string, ModelUse>> = {
     { document: text("The document's id.") },
   ),
   import_history: paged("Lists what was done to an imported case and found of it, newest first.", { imported }),
-  docket_watch: {
-    purpose: "Reads whether the publisher's docket of an imported case is watched, and how its last reading went.",
-    args: record("Which.", { imported }),
-  },
-  docket_seen: paged(
-    "Lists the entries read here of a publisher's docket, oldest first. What one says is that team's statement and never evidence. Where the last reading failed, say that the docket could not be read, never that nothing changed.",
-    { imported },
-  ),
 };
 
 /** What the op of that name tells a model. */

@@ -1479,6 +1479,22 @@ export const Cases = casesObject({
         beside.results.figures?.map(({ listed }) => listed),
         [[{ of: null, period: YEAR, standing: "undetermined" }], [{ of: null, period: YEAR, standing: "amended" }]],
       );
+      // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+      const [plain, settledOne] = figures;
+      const measured = { ...plain?.ref, says: { ...plain?.ref.says, measures: "Calls to 510-555-0123" } };
+      const called = { standing: "amended", words: "as amended at 12 Oak Street" };
+      const over = { kind: "difference", terms: { ...TERMS, figures: { named: ["a", "b"] } } };
+      for (const [inputs, code, field, input] of [
+        [[{ name: "a", ref: measured }, settledOne], "phone_in_text", "measures", "a"],
+        [[plain, cited("b", "42", called)], "street_address_in_text", "words", "b"],
+      ] as const) {
+        const facts = [
+          { name: "field", code: field, owner: "@civicsmith/substrate-analysis" },
+          { name: "input", value: input },
+        ];
+        assert.deepEqual(await act(w, createCalculation, args(inputs, over)), { ok: false, code, facts });
+        assert.deepEqual(await act(w, trialEvaluation, asked(inputs, over)), { ok: false, code, facts });
+      }
     },
 
   // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it

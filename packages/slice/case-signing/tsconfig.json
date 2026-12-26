@@ -28,7 +28,13 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../slice/case-checks"
+    },
+    {
       "path": "../../slice/case-document"
+    },
+    {
+      "path": "../../slice/case-evidence"
     },
     {
       "path": "../../slice/case-drafts"
