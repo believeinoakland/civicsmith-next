@@ -5,53 +5,34 @@ import { codeWord } from "@civicsmith/edge-words";
 import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as aspirationsOf from "@civicsmith/slice-aspirations";
+import * as bias from "@civicsmith/slice-bias";
+import * as caseDrafts from "@civicsmith/slice-case-drafts";
+import * as docketSigning from "@civicsmith/slice-docket-signing";
+import * as find from "@civicsmith/slice-find";
+import * as inquiry from "@civicsmith/slice-inquiry";
+import * as journal from "@civicsmith/slice-project-journal";
+import * as stancesOf from "@civicsmith/slice-project-stances";
 import * as projectsOf from "@civicsmith/slice-projects";
+import * as publicRead from "@civicsmith/slice-public-read";
+import * as reading from "@civicsmith/slice-question-reading";
+import * as stepsOf from "@civicsmith/slice-steps";
+import * as entities from "@civicsmith/substrate-entities";
 import * as ties from "@civicsmith/substrate-ties";
-import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { misnamed } from "@civicsmith/ui-shell";
 import { OPS } from "../src/ops.ts";
 import { projects } from "../src/projects.ts";
 import { themes } from "../src/themes.ts";
-
-const MEMBER = {
-  member: "ana",
-  active: true,
-  administrator: false,
-  founder: false,
-  capabilities: ["contribute", "create_projects"],
-  expertise: [],
-  cover: null,
-};
-const AT = "2026-10-04T16:12:00.000Z";
-const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
-const WAITING: Reading<never> = { is: "waiting" };
-
-type Given = {
-  readonly memory?: object;
-  readonly readings?: Readonly<Record<string, Reading<never>>>;
-  readonly subject?: string | null;
-  readonly me?: object;
-};
-/** A screen as it stands with what is given, by the words it says and the acts it offers. */
-function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = null, me = MEMBER }: Given = {}) {
-  const view = screen.draw({
-    address: { subject, within: null, secret: null },
-    beside: null,
-    me,
-    // What a test doesn't give is still being asked for.
-    readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
-    memory: { ...screen.memory, ...memory },
-    remember: () => {},
-    offers: () => true,
-    go: () => {},
-    now: () => Date.parse(AT),
-  } as unknown as ScreenView<R, M>);
-  const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.includes(key) };
-}
+import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
-  const ops = { ...review, ...authority, ...instance, ...projectsOf, ...ties };
+  const ops = {
+    ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
+    ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
+    // Two packages have a `declareStake`: the project's is `kernel/authority`'s.
+    ...{ listCases: publicRead.listCases, readTeamPage: publicRead.readTeamPage },
+  };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });
 

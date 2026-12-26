@@ -20,13 +20,46 @@
       "path": "../../kernel/instance"
     },
     {
+      "path": "../../slice/aspirations"
+    },
+    {
       "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/bias"
+    },
+    {
+      "path": "../../slice/case-drafts"
+    },
+    {
+      "path": "../../slice/docket-signing"
+    },
+    {
+      "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/project-journal"
     },
     {
       "path": "../../slice/project-stances"
     },
     {
       "path": "../../slice/projects"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../substrate/entities"
     },
     {
       "path": "../../substrate/ties"

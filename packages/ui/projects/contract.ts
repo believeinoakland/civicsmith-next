@@ -8,6 +8,7 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { project as projectImpl } from "./src/project.ts";
 import { projects as projectsImpl } from "./src/projects.ts";
 import { themes as themesImpl } from "./src/themes.ts";
 
@@ -25,3 +26,12 @@ export const projects: AnyScreen = defineScreen(projectsImpl);
  *  A theme is never evidence, and the screen says so. It opens things of the kind `theme`. */
 // canon:s58h2s — Themes
 export const themes: AnyScreen = defineScreen(themesImpl);
+
+// ---- one project ----
+
+/** One project, at `/app/project/<project>`: its objective in short with its condition, progress and gaps; its stage; its
+ *  bar beside what is reached; its questions, cases, documents and milestones; who takes part, who owns it and who can
+ *  find it; and how it began, is closed and is opened again. It opens things of the kind `project`, and leads to its
+ *  questions, to finding within it and to what is followed for it by addresses that lead back. */
+// canon:e7r034 — Project
+export const project: AnyScreen = defineScreen(projectImpl);

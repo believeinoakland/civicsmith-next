@@ -14,6 +14,7 @@ import {
   together,
   undetermined,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { line, sentences, space, wordsOf } from "./parts.ts";
 
@@ -85,14 +86,21 @@ export function stageTold({ stages, life }: StageRead, named: (id: string) => Vi
       ...stages.map((stage) =>
         row({
           key: stage.stage,
+          mark: withIcon(stage.reached === true ? "accepted" : "clock"),
           words: strong(said(codeWord("projects", stage.stage))),
           beneath: behind(stage, earnedBy(named)),
         }),
       ),
       life.is === "open"
-        ? null
+        ? row({
+            key: "closed",
+            mark: withIcon("clock"),
+            words: strong(said(codeWord("projects", "closed"))),
+            beneath: said("screen.project.closing-is"),
+          })
         : row({
             key: "closed",
+            mark: withIcon("accepted"),
             words: strong(said(CLOSED[life.as])),
             beneath: line(
               together(said("screen.project.closed-on"), space, moment(life.at)),
