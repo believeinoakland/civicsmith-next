@@ -18,7 +18,16 @@ import type {
   TableUnknown,
   TableWhole,
 } from "../contract.ts";
-import { isSupersessionSeen, rowsOf, supersessionsIn, tableGrade, tableOf, tableRow, takeUpRun } from "./datasets.ts";
+import {
+  isSupersessionSeen,
+  isTableKept,
+  rowsOf,
+  supersessionsIn,
+  tableGrade,
+  tableOf,
+  tableRow,
+  takeUpRun,
+} from "./datasets.ts";
 import { accountOf, drawRow, sampleOf, setRow, standingsOf, UNDETERMINED_CAPTURE } from "./drawing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { drawOf, setOf } from "./sets.ts";
@@ -29,7 +38,8 @@ export function tableWhole(datasets: Datasets, ctx: CallContext, table: TableKey
   const state = DatasetsState.of(datasets).serve();
   const row = tableRow(state, ctx, table);
   if (row === null) return refuse("table_unknown");
-  return accept({ table: tableOf(state, ctx, row), rows: () => rowsOf(state, table) });
+  const kept = isTableKept(state, ctx, table) ? { membersOnly: true as const } : {};
+  return accept({ table: tableOf(state, ctx, row), rows: () => rowsOf(state, table), ...kept });
 }
 
 export function setWhole(datasets: Datasets, ctx: CallContext, set: SetKey): Outcome<FrozenSet, SetUnknown> {

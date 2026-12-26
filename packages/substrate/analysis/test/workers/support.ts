@@ -630,6 +630,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const datasets = value(
     startDatasets({
       ...shared,
+      keptFrom: () => () => null,
       store: value(bindPackage(store, DATASETS_PACKAGE)),
       ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),

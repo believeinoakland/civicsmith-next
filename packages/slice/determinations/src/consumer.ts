@@ -10,12 +10,15 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { importChangesAfter } from "@civicsmith/slice-import";
 import { movesAfter } from "@civicsmith/slice-publication";
+import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
 import { tellCures } from "./cures.ts";
 import { takeEditions, tell } from "./feed.ts";
 import { type DeterminationKept, determinationKept, latestLook, supersededBy } from "./kept.ts";
 import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
+import { mayBeKept } from "./norms.ts";
 import { noteFallen, standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
 import { DETERMINATION, KEPT, NOTED, RESTS } from "./tables.ts";
@@ -37,7 +40,8 @@ const BEARING: readonly Feed[] = WAKING.filter((feed) => feed !== "questions");
 /** A place in one of them, as its owner gives it. */
 type Place = string | number;
 type Page = { readonly bears: boolean; readonly next: Place | null };
-/** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published. */
+/** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published, or by
+ *  which a text comes to be kept inside the team, or is so no more. */
 type Hearing = { readonly name: string; readonly read: (after: Place | null, limit: number) => Page };
 const STANDS_STILL: ReadonlySet<string> = new Set([
   ...["published", "linked", "case_file"],
@@ -45,7 +49,7 @@ const STANDS_STILL: ReadonlySet<string> = new Set([
 ]);
 const bears = ({ happened }: { readonly happened: string }): boolean => !STANDS_STILL.has(happened);
 function hearings(state: State): readonly Hearing[] {
-  const { publication, importing, held } = state.given;
+  const { publication, importing, held, norms } = state.given;
   const projects = state.rows(
     sql`SELECT DISTINCT d.project FROM ${RESTS} r JOIN ${DETERMINATION} d ON d.determination = r.determination WHERE r.arm = 'held' ORDER BY d.project`,
   );
@@ -62,6 +66,14 @@ function hearings(state: State): readonly Hearing[] {
       read: (after, limit) => {
         const { items, next } = importChangesAfter(importing, after as never, limit);
         return { bears: items.some(bears), next };
+      },
+    },
+    {
+      name: "declared",
+      read: (after, limit) => {
+        const { changes, next } = normsChangedAfter(norms, after as never, limit);
+        const bearing = changes.some((one) => "norm" in one && one.did !== "released" && mayBeKept(state, one.norm));
+        return { bears: bearing, next };
       },
     },
     ...projects.map(({ project }) => ({
@@ -172,6 +184,8 @@ function lookAt(state: State, tx: Transaction, determination: string, found: rea
   keepCompared(state, tx, kept, found);
   takeEditions(state, tx, kept);
   noteStanding(state, tx, kept);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  renewBundle(state, tx, null, determination);
   if (supersededBy(state, determination) === null) tellCures(state, tx, kept.line);
 }
 

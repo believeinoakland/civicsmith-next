@@ -95,13 +95,13 @@ export const namedPeriod = loose(ct.namedPeriod);
 export const comparePeriods = loose(ct.comparePeriods);
 export const isCalendarDate = ct.isCalendarDate;
 
-/** A rule of the jurisdiction counted from an anchor. */
+/** A rule of the jurisdiction counted from an anchor, for an office of the City unless another level is given. */
 export const ev = (
   j: ct.Jurisdiction,
   name: string,
   anchor: ct.RuleQuery["anchor"],
   extra: Partial<ct.RuleQuery> = {},
-): Loose => ct.evaluateRule({ rule: ruleOf(j, name), anchor, jurisdiction: j, ...extra });
+): Loose => ct.evaluateRule({ rule: ruleOf(j, name), anchor, jurisdiction: j, level: "city", ...extra });
 
 /** The due date's value, failing the test where there is none. */
 export function val(r: any): string {

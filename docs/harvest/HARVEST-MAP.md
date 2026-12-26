@@ -1775,6 +1775,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **908** [A document that only a void case rests on can be limited at once](rulings/908.md). 26 December, a session, under Bob's delegation
 - **909** [Digits beside any word that can mean a telephone are a number, whatever else the word means](rulings/909.md). 26 December, a session, under Bob's delegation
 - **910** [What a case is given of the team's determinations, and how a held case learns that one reads otherwise](rulings/910.md). 26 December, a session, under Bob's delegation
+- **911** [A place in a paid standard that was named by mistake stays closed to the assistant where the correction was missed](rulings/911.md). 26 December, Bob
 
 ### Leaning, not yet firm
 

@@ -13,7 +13,6 @@ import {
   type StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
-import type * as C from "../contract.ts";
 import { interpretRun, openRun } from "./asking.ts";
 import { proposedRun } from "./bearing.ts";
 import { cellsRun } from "./cells.ts";
@@ -39,7 +38,7 @@ import {
 } from "./ops.ts";
 import { partsRun } from "./parts.ts";
 import { acceptRun, askRun, declineRun, openRun as openProposalsRun, proposeRun, stateRun } from "./proposals.ts";
-import { contentRead, namingRun } from "./saying.ts";
+import { contentRun, namingRun } from "./saying.ts";
 import type { State } from "./state.ts";
 import { statedRun, withdrawRun } from "./stated.ts";
 import { partConsumers } from "./turns.ts";
@@ -67,7 +66,7 @@ export const provide = <A, T extends JsonValue, K extends string, N extends Natu
 export const consumersOf = (state: State): readonly ConsumerSpec[] => partConsumers(state);
 export const providedOf = (state: State): readonly Provided[] => [
   provide(state, contentOf, PARSE.contentOf, async (_, ctx, args) =>
-    contentRead(state as object as C.Interpreting, ctx, { ...args, document: args.document as Id<string> }),
+    contentRun(state, ctx, { ...args, document: args.document as Id<string> }),
   ),
   provide(state, documentsNaming, PARSE.documentsNaming, async (_, ctx, args) => namingRun(state, ctx, args)),
   provide(state, compareCaptures, PARSE.compareCaptures, comparingRun),

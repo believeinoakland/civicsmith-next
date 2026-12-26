@@ -128,7 +128,7 @@ const said = shapes.text;
 const after = shapes.orNull(said("The position the page before answered as `next`, or null for the first page."));
 export const contentOf: typeof C.contentOf = look("content_of", PARSE.contentOf, {
   purpose:
-    "Reads what the reader of a document's kind found in it: the facts of the document, and the things it names, each with where it was read. None of it is a finding.",
+    "Reads what the reader of a document's kind found in it: the facts of the document, and the things it names, each with where it was read. None of it is a finding. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
   args: shapes.record("Which document, and which page of what it names.", {
     document: said("The document's id."),
     after,
@@ -137,7 +137,7 @@ export const contentOf: typeof C.contentOf = look("content_of", PARSE.contentOf,
 });
 export const documentsNaming: typeof C.documentsNaming = look("find_documents_naming", PARSE.documentsNaming, {
   purpose:
-    "Finds the documents that name something, newest first, by the key its source gives it or by a name. A document not listed may be unread, so an empty answer says nothing about what other documents name.",
+    "Finds the documents that name something, newest first, by the key its source gives it or by a name. A document not listed may be unread, so an empty answer says nothing about what other documents name. Nothing here names a document by a text that only members may read.",
   args: shapes.record("What is named.", {
     names: shapes.either("The key or the name to look for.", [
       shapes.record("By the key its source gives it.", {
@@ -154,7 +154,7 @@ export const compareCaptures: typeof C.compareCaptures = look(
   PARSE.compareCaptures,
   {
     purpose:
-      "Compares two documents captured at one address, the earlier first, and answers what changed between them and how far that could be told.",
+      "Compares two documents captured at one address, the earlier first, and answers what changed between them and how far that could be told. Where `membersOnly` is given, the words of what changed are left out, since only members may read them.",
     args: shapes.record("Which two documents.", {
       before: said("The id of the earlier document."),
       after: said("The id of the later document."),
@@ -180,7 +180,7 @@ export const interpretPart: typeof C.interpretPart = act("interpret_part", PARSE
 export const proposedParts: typeof C.proposedParts = look("proposed_parts", PARSE.proposedParts, null);
 export const cellsIn: typeof C.cellsIn = look("cells_in", PARSE.cellsIn, {
   purpose:
-    "Reads the cells of an interpreted range of a sheet, or table of a word-processing document, row by row. No row is taken for a header, and no formula is worked out.",
+    "Reads the cells of an interpreted range of a sheet, or table of a word-processing document, row by row. No row is taken for a header, and no formula is worked out. Where `membersOnly` is given, some cells were left out, being of a text that only members may read.",
   args: shapes.record("Which cells.", {
     document: said("The document's id."),
     part: shapes.json("The place of the range or the table, exactly as `interpreted_parts` answered it."),
@@ -295,7 +295,7 @@ const PROPOSES = shapes.either("What the document says beyond what its readers f
 export const askForReading: typeof C.askForReading = act("ask_for_reading", PARSE.askForReading, REVERSIBLE);
 export const proposeReading: typeof C.proposeReading = propose("propose_reading", PARSE.proposeReading, {
   purpose:
-    "Proposes what a document says beyond what its readers found, or parts of it to interpret. It is held apart, labeled as machine work, until a member takes it up. No grade is offered: what each name earns is worked out.",
+    "Proposes what a document says beyond what its readers found, or parts of it to interpret. It is held apart, labeled as machine work, until a member takes it up. No grade is offered: what each name earns is worked out. In a text that only members may read, propose only what a member asked for.",
   args: proposedShape(
     shapes.record("What is proposed.", {
       document: said("The document's id."),
@@ -311,7 +311,8 @@ export const openReadingProposals: typeof C.openReadingProposals = look(
   "open_reading_proposals",
   PARSE.openReadingProposals,
   {
-    purpose: "Lists the proposed readings of documents that no member has decided, newest first.",
+    purpose:
+      "Lists the proposed readings of documents that no member has decided, newest first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
     args: shapes.record("Which proposals.", {
       ...openProposalsShape.properties,
       document: shapes.orNull(said("The document's id, or null for every document.")),
@@ -324,7 +325,7 @@ export const stateReading: typeof C.stateReading = act("state_reading", PARSE.st
 export const withdrawStated: typeof C.withdrawStated = act("withdraw_stated_reading", PARSE.withdrawStated, REASONED);
 export const statedReadings: typeof C.statedReadings = look("stated_readings", PARSE.statedReadings, {
   purpose:
-    "Lists the readings of a document that members stated or took up from a proposal, newest first, each with what stands behind it and whether the document still has its words. They are the members' assertions.",
+    "Lists the readings of a document that members stated or took up from a proposal, newest first, each with what stands behind it and whether the document still has its words. They are the members' assertions. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
   args: shapes.record("Which document, and which page of its stated readings.", {
     document: said("The document's id."),
     after,

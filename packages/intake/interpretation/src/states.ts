@@ -10,6 +10,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { entitiesNamed } from "@civicsmith/substrate-entities";
 import { statedOrder } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { keptAt } from "./kept.ts";
 import { findsData, measuredIn, wordsFor } from "./measured.ts";
 import { isSettled, standingSaid } from "./standings.ts";
 import { isTold, State, seesDocument } from "./state.ts";
@@ -65,6 +66,17 @@ function dataOf(state: State, ctx: CallContext, document: string, wanted: Wanted
   });
 }
 
+/** What is told of a document's standing: the document's words that say so, and their place, only where they are not kept
+ *  from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function tellingOf(state: State, ctx: CallContext): (document: string, standing: C.StandingTold) => C.StandingTold {
+  const keptIn = keptAt(state, ctx);
+  return (document, told) => {
+    if (typeof told === "string" || told.place === null || !keptIn(document)?.(placeHeld(told.place))) return told;
+    return { is: told.is, reading: told.reading, place: null, quote: null, membersOnly: true };
+  };
+}
+
 /** How settled the same data is said to be, by all who stated something of it. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 function standingIn(data: readonly Held[]): C.StandingTold {
@@ -105,7 +117,8 @@ function standingAmong(whom: Whom, data: readonly Held[]): C.StandingTold {
 export const standingOfData: typeof C.standingOfData = (interpreting, ctx, document) => {
   const state = State.of(interpreting);
   const use = inUse(state, ctx, document);
-  return use.ok ? accept(standingAmong(whomIn(state, ctx), dataOf(state, ctx, document, null))) : use;
+  if (!use.ok) return use;
+  return accept(tellingOf(state, ctx)(document, standingAmong(whomIn(state, ctx), dataOf(state, ctx, document, null))));
 };
 
 /** One thing measured, `key` telling it from every other. */
@@ -235,8 +248,9 @@ function statesOf(
   const heldBy = once(
     (document: string) => read.get(document) ?? dataOf(state, ctx, document, wantedOf.get(document) ?? new Map()),
   );
+  const tell = tellingOf(state, ctx);
   const standingOf = once(({ document, wanted }: Holder) =>
-    standingIn(heldBy(document).filter((held) => isWanted(wanted, held))),
+    tell(document, standingIn(heldBy(document).filter((held) => isWanted(wanted, held)))),
   );
 
   const each = asking.map(({ asked, things }) => ({
@@ -364,10 +378,13 @@ function statesAmong(state: State, ctx: CallContext, documents: readonly Id<stri
     things: sameIn(whom, data ?? []).map((same) => ({ same, mine: isSettled(standingIn(same.data)) })),
   }));
   const states = statesOf(state, ctx, whom, asking, read);
+  const tell = tellingOf(state, ctx);
   const told = new Map<string, readonly C.StatesOfData[]>(asking.map(({ asked }, n) => [asked, states[n] ?? []]));
   return {
     useOf,
-    standingOf: once((document: Id<string>) => standingAmong(whom, read.get(document as InformationId) ?? [])),
+    standingOf: once((document: Id<string>) =>
+      tell(document, standingAmong(whom, read.get(document as InformationId) ?? [])),
+    ),
     statesOf: (document: Id<string>) => told.get(document) ?? [],
   };
 }
