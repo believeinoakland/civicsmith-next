@@ -390,6 +390,9 @@
     },
     {
       "path": "../../ui/feed"
+    },
+    {
+      "path": "../../slice/filings"
     }
   ]
 }

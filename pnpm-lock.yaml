@@ -232,6 +232,9 @@ importers:
       '@civicsmith/slice-export':
         specifier: workspace:*
         version: link:../../slice/export
+      '@civicsmith/slice-filings':
+        specifier: workspace:*
+        version: link:../../slice/filings
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find

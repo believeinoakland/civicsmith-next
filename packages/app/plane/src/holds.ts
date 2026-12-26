@@ -18,6 +18,7 @@ import { determinationsExpungedUnderHold } from "@civicsmith/slice-determination
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
 import { signingExpungedUnderHold } from "@civicsmith/slice-docket-signing";
+import { type Filings, filingsExpungedUnderHold } from "@civicsmith/slice-filings";
 import { followWordsExpungedUnderHold } from "@civicsmith/slice-following";
 import { guideWordsExpungedUnderHold } from "@civicsmith/slice-guides";
 import { importsExpungedUnderHold } from "@civicsmith/slice-import";
@@ -175,6 +176,7 @@ export type HoldFeedsGiven = {
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
   readonly actions: Actions;
   readonly dates: ActionDates;
+  readonly filings: Filings;
 };
 
 /** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
@@ -216,4 +218,5 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
+  "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
 });

@@ -1202,6 +1202,50 @@ export const ACTS = {
     "Your team can work on it from now on. Nothing is said of who noticed it for whom.",
   ],
   surface_noticed: ["Raise a question", "It waits until a member takes it up."],
+  write_template: [
+    "Keep this version of the template",
+    "It is kept as it is, in your name, and never changed. A change to it is a new version. Nothing is sent.",
+  ],
+  use_template: [
+    "Offer this version, or stop offering it",
+    "Letters begun from it stay as they are. You can change this again at any time.",
+  ],
+  review_template: [
+    "Record this review",
+    "It stands beside this version in your name. A lawyer's review of the whole version with no concerns takes away the note that it needs one.",
+  ],
+  prepare_text: [
+    "Begin this letter",
+    "It is kept as a draft that whoever sees the action can read. Nothing is approved or sent.",
+  ],
+  revise_text: [
+    "Keep this as the next version",
+    "Every earlier version stays, with its approvals. This one has to be approved anew. Nothing is sent.",
+  ],
+  approve_text: [
+    "Approve this letter, to send it yourself",
+    "It is stamped with your team's name and what it has at stake, exactly as it stands now. Civicsmith sends nothing: you send it, and then record that you did.",
+  ],
+  take_back_approval: [
+    "Take back your approval",
+    "You are reminded no more to send this version. Your approval and why you took it back stay on the record.",
+  ],
+  record_text_sent: [
+    "Record that you sent this",
+    "The action keeps it with the document that holds what you sent. Civicsmith sends nothing itself.",
+  ],
+  record_signatory: [
+    "Record a partner's signature",
+    "It is kept as that organization's own, for the very words it approved. Nobody approves for anybody else.",
+  ],
+  ask_for_filings: [
+    "Ask for this letter to be looked through",
+    "A member, or the assistant in a run you start, points out sentences to look at again. Nothing in the letter changes.",
+  ],
+  propose_for_filings: [
+    "Point out these sentences",
+    "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1537,5 +1581,13 @@ export const WARNED_ACTS = {
   expunge_from_hypotheses: [
     "Remove these words for good",
     "They are destroyed wherever they show. What was done, by whom and when, stays. A proposal still open closes. This can never be undone.",
+  ],
+  retire_template: [
+    "Retire this template for good",
+    "It is offered for no letter any more. Every version stays readable, and letters begun from it stay as they are. This can never be undone.",
+  ],
+  expunge_from_filings: [
+    "Remove these words for good",
+    "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

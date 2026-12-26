@@ -320,6 +320,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.value": "Given",
   "refusal.fact.forbidden_word": "Word that can't be used here",
   "refusal.fact.said": "About",
+  "refusal.fact.sentence": "Sentence",
+  "refusal.fact.blank": "Blank",
   "refusal.fact.position": "Which one in the list",
   "refusal.fact.place": "Which one, in order",
   "refusal.fact.cite": "Which of what it cites, in order",

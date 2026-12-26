@@ -42,8 +42,7 @@ function reminded(state: State, eyes: Eyes, of: VersionOf): ApprovalHeld | null 
 function itemOf(eyes: Eyes, of: VersionOf, { approval, at, by, basis }: ApprovalHeld) {
   const { text, project, action } = of.text;
   const code = basisMoved(eyes, upon(eyes, of), basis) ? "approved_basis_moved" : "approved_unsent";
-  const name = eyes.action === null || eyes.tells(eyes.action.name.act) ? null : eyes.action.name.words;
-  const says = { code, values: { action: name } } as const;
+  const says = { code, values: {} } as const;
   return {
     ...{ kind: UNSENT, key: approval, subject: { kind: TYPES.text.name, id: text, title: null }, instances: [] },
     case: project === null ? null : { kind: "project" as const, id: project },
