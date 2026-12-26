@@ -436,8 +436,8 @@ export type SourceHere = Omit<Attribution, "sources"> & {
 /** What confirms the capture of a document in this case: what the case may show, in its own form, by the fingerprint it
  *  states; each signed account of the capture, whose, and whether the case shows it; what is lacking; what a case says
  *  of an earlier timestamp than it shows where the source is withheld, else `null`; whether a timestamp waits for a day
- *  to end, and when it is due, `null` for none owed; and when it was last asked for again for this draft, `null` for
- *  never. */
+ *  to end, and when it is due, `null` for none owed; whether an archive's copy is lacking that nobody had asked for,
+ *  which `readyEvidence` doesn't ask for; and when it was last asked for again for this draft, `null` for never. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type ConfirmedHere = {
@@ -453,6 +453,7 @@ export type ConfirmedHere = {
   readonly earlier: EarlierTimestamp | null;
   readonly waits: boolean;
   readonly due: Instant | null;
+  readonly archiveUnasked: boolean;
   readonly askedAgain: Instant | null;
 };
 

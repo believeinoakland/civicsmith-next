@@ -8,7 +8,7 @@ import { coveredByForm, mayShowCited, restsMade, seesCited, standsStill } from "
 import { judgeCase } from "./judge.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, orElse, refuse } from "./values.ts";
 
 export const composerOf = (state: State): DraftComposer => ({
   compose: async (ctx, draft) => {
@@ -29,7 +29,8 @@ export const composerOf = (state: State): DraftComposer => ({
     const evidence = coveredByForm(making, made.value.evidence);
     return accept({ evidence, cites, missing, absent, rests: restsMade(state, made.value, making) });
   },
-  stands: (rests) => standsStill(state, rests),
+  // What can't be told may not be shown.
+  stands: (rests) => orElse(() => standsStill(state, rests), false),
   sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
   mayShow: (project, cites) => mayShowCited(state, project, cites),
 });
@@ -44,7 +45,8 @@ function missingOf(composed: C.CaseComposed, { faults, wants }: C.CaseJudged): C
     const material = document === null ? null : (making.stated(document)?.stated ?? null);
     const finding = "finding" in one ? findingKey(one.finding) : null;
     const leg = "leg" in one ? one.leg : null;
-    return { ...NOWHERE, material, finding, leg, hour: null, check, told: one.told };
+    const calculation = "calculation" in one ? one.calculation : null;
+    return { ...NOWHERE, material, finding, leg, calculation, hour: null, check, told: one.told };
   });
   // A copy says that something is missing, and not whether its check could be made.
   return [...faults.map(({ unmade: _, ...one }) => one), ...wanted];

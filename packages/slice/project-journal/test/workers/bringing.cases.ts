@@ -26,7 +26,9 @@ export const Cases = casesObject({
       C.bringJournal(joiningOf(w), await w.as(who), into, from, "The same matter.");
     await w.done("ann", drawOn, { project: DUES, question });
     assert.deepEqual(await bring("bo", TIPS, DUES), { ok: false, code: "not_an_owner" });
-    assert.deepEqual(await bring("ann"), { ok: true, value: { withheld: false, noRoom: false } });
+    // The hearing waits only for a question that the second doesn't draw on, and the vote for that one too.
+    const without = { withheld: false, noRoom: false, stayed: ["waits_for", "milestone"] };
+    assert.deepEqual(await bring("ann"), { ok: true, value: without });
     // What its members may not see is brought too, still limited: they read that something is withheld.
     assert.deepEqual(await chosen(w, "cy", DUES), { ids: [a, b], withheld: true });
     const [one, ...more] = await milestonesFor(w, "cy", DUES);
@@ -39,7 +41,7 @@ export const Cases = casesObject({
     await w.done("cy", C.changeSelection, taken);
     const off = { project: DUES, milestone: one?.milestone ?? "", item: null, reason: "No.", was: one?.act ?? "" };
     await w.done("cy", C.takeOffMilestone, off);
-    assert.equal((await bring("ann")).ok, true);
+    assert.deepEqual(await bring("ann"), { ok: true, value: without });
     assert.deepEqual((await chosen(w, "cy", DUES)).ids, [b]);
     assert.deepEqual(
       (await milestonesFor(w, "cy", DUES)).map(({ stands }) => stands),
