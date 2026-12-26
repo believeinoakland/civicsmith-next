@@ -1,0 +1,34 @@
+{
+  "name": "@civicsmith/world-stances",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/stances.ts",
+    "./reevaluating": "./src/reevaluating.ts",
+    "./cases": "./src/cases.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-import": "workspace:*",
+    "@civicsmith/slice-import-keeping": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
+    "@civicsmith/slice-reevaluation": "workspace:*",
+    "@civicsmith/slice-standing-acts": "workspace:*",
+    "@civicsmith/slice-steps": "workspace:*",
+    "@civicsmith/world": "workspace:*"
+  },
+  "devDependencies": {
+    "@civicsmith/workers-test": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

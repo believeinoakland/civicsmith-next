@@ -13566,6 +13566,61 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  tools/world-stances:
+    dependencies:
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../packages/intake/fetch
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../packages/kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../packages/kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../packages/kernel/record
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../packages/kernel/store
+      '@civicsmith/slice-docket':
+        specifier: workspace:*
+        version: link:../../packages/slice/docket
+      '@civicsmith/slice-import':
+        specifier: workspace:*
+        version: link:../../packages/slice/import
+      '@civicsmith/slice-import-keeping':
+        specifier: workspace:*
+        version: link:../../packages/slice/import-keeping
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../../packages/slice/project-stances
+      '@civicsmith/slice-reevaluation':
+        specifier: workspace:*
+        version: link:../../packages/slice/reevaluation
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../../packages/slice/standing-acts
+      '@civicsmith/slice-steps':
+        specifier: workspace:*
+        version: link:../../packages/slice/steps
+      '@civicsmith/world':
+        specifier: workspace:*
+        version: link:../world
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   tools/world-standing-acts:
     dependencies:
       '@civicsmith/intake-fetch':
