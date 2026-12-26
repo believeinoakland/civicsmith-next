@@ -994,16 +994,32 @@ export const withdrawRecurrence: Op<
 export type MeetingSight = "own" | "team";
 
 /** A body's expected meetings against its observed ones over inclusive local days: each instance its standing
- *  recurrences expand to, with the meeting event held on that local day (or `null`, an absence found at the search
- *  level named, never an event); the meetings held on no expected day; whether the expansion stopped at its bound; the
- *  days; and the record time it is as of. */
+ *  recurrences expand to, with its meeting and whether that was held on that local day; the meetings held on no expected
+ *  day; whether the expansion stopped at its bound; the days; and the record time it is as of.
+ *
+ *  `meeting` names the meeting event held on that day (`held` is `true`); else one that was to be on that day and isn't,
+ *  since it was put off from it or was canceled on it (`held` is `false`); else `null`, an absence found at the search
+ *  level named, never an event (`held` is `false`). Why one isn't held the event itself says, and it says so to the
+ *  sight asked: what only a document out of that sight tells of a meeting moved or canceled changes nothing here. A
+ *  meeting moved from one expected day to another is named at both, held at the second, unless that day's own meeting,
+ *  one never put off, was held then too: that one is named there. A canceled meeting was to be on the day it last had,
+ *  and on each it was put off from before. Where several instances fall on one day, each names another meeting while
+ *  there is one, those held first; then one is named again, so that `null` says of the day that no meeting was to be on
+ *  it. `unexpected` leaves out a meeting that an instance names as put off from its day, since it is that meeting, held
+ *  later. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:m3nb22 — A count is a disclosure
 // canon:aat24v — How far events reach: six rungs
 // canon:1c53r8 — Absence is never an event
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export type ExpectedMeetings = {
   readonly body: EntityId;
   readonly recurrences: readonly RecurrenceId[];
-  readonly expected: readonly { readonly instance: AsJson<RecurrenceInstance>; readonly meeting: EventId | null }[];
+  readonly expected: readonly {
+    readonly instance: AsJson<RecurrenceInstance>;
+    readonly meeting: EventId | null;
+    readonly held: boolean;
+  }[];
   readonly unexpected: readonly EventId[];
   readonly level: SearchLevel;
   readonly truncated: boolean;
