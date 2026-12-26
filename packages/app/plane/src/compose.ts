@@ -423,6 +423,15 @@ import {
   startOperations,
 } from "@civicsmith/slice-operations";
 import {
+  mattersOutside,
+  PLAN_ITEMS,
+  PLAN_TEAM_TEXTS,
+  PLAN_TYPES,
+  PLANS_PACKAGE,
+  plansResting,
+  startPlans,
+} from "@civicsmith/slice-plans";
+import {
   PROJECT_JOURNAL_ITEMS,
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_TEAM_TEXTS,
@@ -741,6 +750,7 @@ import { filingsReaders } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { plansReaders, shortReader } from "./planning.ts";
 import { heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
@@ -2352,6 +2362,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  const plans = kept(
+    startPlans({
+      ...holds(PLANS_PACKAGE),
+      ...common,
+      record: recordOf(PLANS_PACKAGE, PLAN_TYPES),
+      items: itemsOf(PLANS_PACKAGE, PLAN_ITEMS),
+      ...{ stances, journal, actions, dates, escalations, filings, inquiries, watches },
+      ...{ obligations, norms, time, calendar },
+      holds: litigation,
+      determinations: determining,
+      profiles: jurisdiction,
+      short: shortReader({ ops: opsOf(PLANE_PACKAGE), stances, publication, importing }),
+    }),
+  );
+  for (const register of plansReaders(plans, { watches })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2392,7 +2417,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       journal,
       pursued,
     },
-    ...{ guides, actions, dates, escalations, filings },
+    ...{ guides, actions, dates, escalations, filings, plans },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2450,6 +2475,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       NRF: apart,
       NBF: apart,
       CASE: apart,
+      MATTER: mattersOutside(plans),
       THEME: apart,
       ENT: apart,
     })(asked);
@@ -2487,6 +2513,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
     [FILINGS_PACKAGE.name]: textsResting(filings),
+    [PLANS_PACKAGE.name]: plansResting(plans),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2591,6 +2618,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...ACTION_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
     ...FILINGS_TEAM_TEXTS,
+    ...PLAN_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
@@ -2683,6 +2711,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     litigation,
     dates,
     filings,
+    plans,
     pursued,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));

@@ -402,6 +402,12 @@
     },
     {
       "path": "../../slice/filings"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/plans"
     }
   ]
 }

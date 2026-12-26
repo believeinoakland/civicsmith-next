@@ -193,6 +193,9 @@ importers:
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
@@ -280,6 +283,9 @@ importers:
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations
+      '@civicsmith/slice-plans':
+        specifier: workspace:*
+        version: link:../../slice/plans
       '@civicsmith/slice-project-journal':
         specifier: workspace:*
         version: link:../../slice/project-journal
@@ -425,9 +431,6 @@ importers:
         specifier: workspace:*
         version: link:../../ui/feed
     devDependencies:
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../../slice/basis
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../../slice/case-document

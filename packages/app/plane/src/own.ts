@@ -136,6 +136,7 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import { PLANS_PACKAGE, PLANS_READINGS, type Plans, plansRebuild } from "@civicsmith/slice-plans";
 import {
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_READINGS,
@@ -359,6 +360,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
   FILINGS_PACKAGE,
+  PLANS_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -463,6 +465,7 @@ export const READINGS: readonly OwnerReadings[] = [
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
   FILINGS_READINGS,
+  PLANS_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -505,6 +508,7 @@ export const RESTING: readonly Declared[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   FILINGS_PACKAGE,
+  PLANS_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -583,6 +587,7 @@ export const rebuildsOf = (made: {
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
   readonly filings: Filings;
+  readonly plans: Plans;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -632,6 +637,7 @@ export const rebuildsOf = (made: {
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
   filingsRebuild(made.filings),
+  plansRebuild(made.plans),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,

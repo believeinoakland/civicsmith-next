@@ -66,6 +66,7 @@
     "@civicsmith/slice-ai-use": "workspace:*",
     "@civicsmith/slice-answer-check": "workspace:*",
     "@civicsmith/slice-aspirations": "workspace:*",
+    "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
@@ -95,6 +96,7 @@
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
+    "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
@@ -145,7 +147,6 @@
     "@civicsmith/ui-feed": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-seal-format": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
