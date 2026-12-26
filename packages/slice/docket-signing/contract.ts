@@ -176,7 +176,8 @@ import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
  *  one filing alone fits it (`filingsFitting` of `slice/docket`) and that one no other such entry, but never of a
  *  disclosure, which an owner may have written in the same words to answer something else: nobody is said to have
  *  signed it, since the public entry has the key and the signature and nothing here says whose they are, and `placings`
- *  has none of it. Where that can't be told, `Owed` says what may be listed or disclosed already. */
+ *  has none of it. One taken back since lists nothing, and no filing is said to have been listed by it. Where it can't
+ *  be told which filing it is, `Owed` says what may be listed or disclosed already. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted

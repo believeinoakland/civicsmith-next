@@ -343,7 +343,7 @@ export const Cases = casesObject({
       // The next copy has no placing's row either.
       await w.pass(MINUTE);
       for (const one of [filing, letters[0]]) unfollowed(one);
-      for (const table of ["placed", "sessions", "brought"]) lacks(state, `slice_docket_signing__${table}`);
+      for (const table of ["placed", "sessions"]) lacks(state, `slice_docket_signing__${table}`);
       putBack(state, w);
       await w.settle();
       assert.deepEqual(await standsNow(w, filing), { is: "placed", entry: 1, takenBackBy: null });

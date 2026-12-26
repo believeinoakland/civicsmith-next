@@ -6,14 +6,16 @@ In a team's copy put back, an entry that became public after the tables of `slic
 
 - `slice/docket`: "A response that its sender withdrew can be filed again from another arrival".
 - `slice/docket-signing`: "After a copy of the team is put back, a response that was listed can stand as owed", and flaw `nf4ymd91k`.
+- `slice/docket-signing`: flaw `nqc19yxcy`. Which document an entry brings is asked of `slice/public-docket` (`documentBroughtBy`), which keeps it with the entry, and the table `brought` is gone; so a deletion of the copy that a disclosure carries says which document of the record it was made from, whatever else a copy put back lacks.
 
 ## Owed by others
 
-- `slice/public-docket`, for `slice/docket-signing` (flaw `nqc19yxcy`): an internal read of which document an entry brings. Without it, in a copy put back that lacks a disclosure's row in `brought`, a deletion of the copy it carries doesn't say which document of the record that was made from. `main` keeps it there, and tells it by the document alone.
+Nothing.
 
 ## Must act
 
 - `slice/docket` `FilingShown`, `FilingAct`, `MayPublish`, `EntryDid`, `entryMoved`, `readFiling`, `filings`, `mayPublish` -> none: `withdrawnOnce` is added beside what was there, and who did an act may be `null`, which no package reads; `slice/docket-signing` is brought into step here.
 - `slice/docket` * -> none: `FilingFits` and `filingsFitting` are new, for `slice/docket-signing` alone.
 - `slice/docket-signing` `Owed`, `docketOwes`, `EntryTold`, `prepareEntry`, `DocketOwesCode`, `DOCKET_SIGNING_ITEMS`, `undisclosedOf` -> none: fields and two codes are added; `edge/words` has their words here. `mayBeDisclosed` means what it did, and is `true` of more in a copy put back: of what was there when an entry was published of which the copy doesn't tell what it answered.
+- `slice/public-docket` * -> none: `documentBroughtBy` is new; `slice/docket` and `slice/docket-signing` use it here.
 - `slice/docket-signing` * -> none: comments alone.

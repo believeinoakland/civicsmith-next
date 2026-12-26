@@ -1,11 +1,10 @@
 // Which filing an entry of the public docket lists, where nothing says so: a copy put back may hold the entry and
 // neither the act by which its filing says so nor the placing. Each filing that waited for an owner as the entry was
 // placed is compared with what the entry carries, by what it stated then.
-import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { docketEntryAt, type EntryBody, type PublishedEntry } from "@civicsmith/slice-public-docket";
-import { whereStands } from "@civicsmith/slice-publication";
+import { docketEntryAt, documentBroughtBy, type EntryBody, type PublishedEntry } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { filingsAfter, type Held, statedAsOf, statedTo } from "./held.ts";
 import { enters, MOVES, mustBeListed } from "./stands.ts";
@@ -35,16 +34,6 @@ function waitedAt(state: State, held: Held, { entry, publishedAt }: PublishedEnt
     return !its.ok || its.value.takenBack === null || its.value.takenBack.by > entry;
   });
   return isSettled ? null : { ...held, stated };
-}
-
-/** Whether a document is the one an entry brought, by what the public docket keeps of that. */
-function brought(state: State, document: Id<string>, of: Id<"CASE">, entry: number): boolean {
-  for (let after: Parameters<typeof whereStands>[2] = null; ; ) {
-    const page = whereStands(state.given.publication, document, after, 200);
-    if (page.items.some((one) => "docket" in one && one.docket.case === of && one.docket.entry === entry)) return true;
-    if (page.next === null) return false;
-    after = page.next;
-  }
 }
 
 /** Whether several things are the same: no, where one isn't; `null` where none is known not to be and one is gone. */
@@ -97,7 +86,8 @@ function fits(state: State, ctx: CallContext, held: Held, of: PublishedEntry): C
   const { document } = held.stated;
   const isNone = document === null && body.captured === null;
   if (isNone) return asFar(says);
-  const isSame = document !== null && body.captured !== null && brought(state, document, held.case, of.entry);
+  const isSame =
+    document !== null && documentBroughtBy(state.given.docket, { case: held.case, entry: of.entry }) === document;
   // Where the filing states no origin, the entry has the address that the document was captured at.
   const origin = states?.origin ?? null;
   if (isSame) return asFar(origin === null || origin === body.captured?.origin ? says : false) ?? "stated_otherwise";

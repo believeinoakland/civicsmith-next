@@ -24,14 +24,13 @@ import {
   type EntryDay,
   PUBLIC_DOCKET_PACKAGE,
   type PublishedEntry,
-  type PublishedPosition,
   putBackAt,
   readDocketEntry,
   readyEntry,
   type VerifiedEntry,
   verifyDocketEntry,
 } from "@civicsmith/slice-public-docket";
-import { armCaseFiles, whereStands } from "@civicsmith/slice-publication";
+import { armCaseFiles } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Budget, carryingEnds, carryOn, giveUpFile, PARTS_A_RUN, willCarry } from "./carrying.ts";
 import { CREDENTIALS, PLACING_ID } from "./declare.ts";
@@ -63,7 +62,7 @@ import {
   runIn,
   type State,
 } from "./state.ts";
-import { ANSWERED, BROUGHT, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
+import { ANSWERED, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
 import { listedBy, unnamedOn } from "./unnamed.ts";
 import { accept, fact, must, refuse, refuseWith, type Told } from "./values.ts";
 
@@ -269,12 +268,6 @@ type Signer = {
 const isKeptOf = (tx: Transaction, kept: TableDeclaration, placing: C.PlacingId): boolean =>
   runIn(tx, sql`SELECT placing FROM ${kept} WHERE placing = ${placing} LIMIT 1`).length > 0;
 
-/** Keeps of which document the copy is that an entry carries or links to, once. */
-function keepBrought(tx: Transaction, of: Id<"CASE">, entry: number, document: string): void {
-  const [brought] = runIn(tx, sql`SELECT document FROM ${BROUGHT} WHERE case_id = ${of} AND entry = ${entry}`);
-  if (brought === undefined) must(append(tx, BROUGHT, { case_id: of, entry, document }), "a document");
-}
-
 /** Follows an entry that the public docket has: who signed it and what it answers is kept for good, its filing says so,
  *  and, where it is an act that never waits, whatever else was being placed on that docket stops. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
@@ -295,7 +288,6 @@ function follow(state: State, held: Held, entry: PublishedEntry): Instant {
       must(append(tx, PLACED, { ...by, ...own, placed_at: entry.publishedAt } as Row), "who signed an entry");
     if (!isKeptOf(tx, SESSIONS, placing))
       must(append(tx, SESSIONS, { placing, session: String(row.session) }), "the session of an entry");
-    if (row.brings !== null) keepBrought(tx, held.case, held.entry, String(row.brings));
     if (!isKeptOf(tx, ANSWERED, placing))
       for (const one of JSON.parse(String(row.answers)) as ReturnType<typeof answeredBy>)
         must(append(tx, ANSWERED, { ...by, ...one }), "what an entry answers");
@@ -343,21 +335,6 @@ const isDone = (state: State, what: typeof COPY_FOLLOWED | typeof COPY_MATCHED):
   const at = putBackAt(state.given.publicDocket);
   return at === null || state.kept(what) === String(at);
 };
-/** Keeps of which document the copy is that a filing's entry states, where a copy put back lacks that. The filing may
- *  rest on another by now, and then nothing is kept. */
-function broughtByFiling(state: State, tx: Transaction, { entry, says }: PublishedEntry, filing: FilingId): void {
-  const its = filingFor(state.given.docket, state.given.whole(), filing);
-  const document = its.ok ? its.value.document : null;
-  if (document === null) return;
-  const { case: of } = says.entry;
-  let after: PublishedPosition | null = null;
-  do {
-    const page: ReturnType<typeof whereStands> = whereStands(state.given.publication, document, after, 200);
-    for (const one of page.items)
-      if ("docket" in one && one.docket.case === of && one.docket.entry === entry) keepBrought(tx, of, entry, document);
-    after = page.next;
-  } while (after !== null);
-}
 const FOLLOWED_TO = "copy_followed_to";
 /** How many of these a firing looks at. */
 const PLACED_AT_ONCE = 50;
@@ -376,9 +353,7 @@ function filingsFollowed(state: State): boolean {
       if (row.filing === null || !entry.ok) continue;
       const session = row.session === null ? null : (String(row.session) as NonNullable<Signer["session"]>);
       const by = { placing: String(row.placing) as C.PlacingId, by: String(row.by_actor) as Actor, session };
-      const filing = String(row.filing) as FilingId;
-      broughtByFiling(state, tx, entry.value, filing);
-      saidPlaced(state, tx, filing, entry.value, by);
+      saidPlaced(state, tx, String(row.filing) as FilingId, entry.value, by);
     }
     const last = rows.at(-1);
     if (last !== undefined && rows.length === PLACED_AT_ONCE) return accept(keep(tx, FOLLOWED_TO, Number(last.n)));
@@ -407,7 +382,6 @@ function unnamedFollowed(state: State): boolean {
     for (const { entry, filing } of found) {
       const its = must(filingFor(state.given.docket, state.given.whole(), filing), "a filing that an entry fits");
       if (!isToPlace(its, null)) continue;
-      broughtByFiling(state, tx, entry, filing);
       saidPlaced(state, tx, filing, entry, { placing: null, by: null, session: null });
     }
     const last = next.at(-1);
