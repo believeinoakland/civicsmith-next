@@ -81,3 +81,5 @@
 - V: blind2 found 4, mender at work (also merges sm-22-s + main, real standards). Then I read, push, PR pr-body.md, merged.sh with 8 ids
 - 888 pushed, auto-merge on, merged.sh 888 n41ymbjzx
 - 888 pushed again after K (906): conflict settled, keptTexts handles expunged passages; merged.sh 888 (bparhisw6); V mender told to merge sm-22-s anew
+- 888 LANDED. Only V left.
+- V = PR 915 on its way; merged.sh 915 with 8 ids; raised ntcysax42 (intake/text keptFrom, same bytes after expunge)

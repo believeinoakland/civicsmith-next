@@ -1,6 +1,6 @@
 # fl22-v: account
 
-Committed on claude/sm-22-v and pushed; no pull request. All seven flaw notices are met. Design: /tmp/claude-0/s/846595883562/scratchpad/p19/small-v/fl22-v/design.md. Unit page: /home/user/sm-22-v/docs/engineering/slices/port/owed/fl22-v.md. Merged in: claude/sm-22-s with its mend (8038dd14f), origin/main, claude/sm-22-g2 (3f7d67e41, not on main yet). So this lands after both.
+Committed on claude/sm-22-v and pushed; no pull request. All eight flaw notices are met. Design: /tmp/claude-0/s/846595883562/scratchpad/p19/small-v/fl22-v/design.md. Unit page: /home/user/sm-22-v/docs/engineering/slices/port/owed/fl22-v.md. Merged in: claude/sm-22-s with its mend (8038dd14f), origin/main, claude/sm-22-g2 (3f7d67e41, not on main yet). So this lands after both.
 
 **Done.** Every read asks `keptFrom` of `intake/text`, of the places of the words it gives, leaves out what is kept, says `membersOnly`, and refuses `not_a_session` where nothing is left. A member, signed in or away, reads as before.
 - intake/interpretation: `cellsIn` by cell; `contentOf` with the facts of the whole; `documentsNaming`; `statedReadings`, `openReadingProposals` (a run's own stay); `proposeReading`; `compareCaptures` without details. New `src/kept.ts`.
@@ -31,7 +31,9 @@ Not mended before, and found: the table reads of substrate/analysis (notice), ro
 
 **Questions for Bob:** none.
 
-**For whoever lands it.** Land after 883 and claude/sm-22-s. If either changes again, merge it and run slice/determinations again.
+**For whoever lands it.** 888, claude/sm-22-g2 and unit K (906) are in main, and main is merged in here.
+
+**Found beside it, in code of 888 now on main, and not in a notice yet** (intake/text `keptFor`, `ofSameBytes`): a standard declared from one document is kept in another of the same bytes only while the first is held. Once the first is expunged, the other is no longer kept, and the assistant is given its words. Run in slice/determinations' world: a policy's document with the same bytes as `Harbour Code 4`'s; after `expungeDocument` of the latter the assistant reads the policy row's note, on the page and in the open comparison, which it was refused before. That case isn't in the tests.
 
 **Second blind read** (/tmp/claude-0/s/846595883562/scratchpad/p19/small-v/blind2/findings.md). Four findings, all mended as proposed:
 1. `rosterSource` answers every kept roster the call sees `members_only`, before units and day.
@@ -41,4 +43,4 @@ Not mended before, and found: the table reads of substrate/analysis (notice), ro
 The like of 1, found and mended: `cellsIn` refused a kept cell that holds something and answered an empty one; `narrowerParts` said `truncated` for a part it left out. Looked at and clean: `contentOf`, `statedReadings`, `openReadingProposals` (asked by a document), `compareCaptures`, `readTable`, `tablesHeld`, `readDraw`, a determination's page.
 Places without an extent, since 906: no read here asks `keptFrom` of a norm's passage, so none has such a place.
 The contract of slice/determinations was at 90,421 bytes, past its line of 90,000; it is under it again, by shorter comments alone.
-@@CHECKS@@
+With today's main merged in, `pnpm check` passed on intake/interpretation, slice/citing, substrate/datasets, slice/determinations, app/plane, edge/words, substrate/organisations, ui/subjects and substrate/analysis in one call: 197 tasks, none failed. `canon package-keys --check` is in step.
