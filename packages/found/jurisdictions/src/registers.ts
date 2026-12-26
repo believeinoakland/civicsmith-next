@@ -5,7 +5,7 @@
 import type { RegisterFileWord, RegisterUseLimit, View } from "../contract.ts";
 import { isObj, isStr, kindRe, oneOf, type Raw } from "./checks.ts";
 import { registerWordSays } from "./lists.ts";
-import { federalCampaignFinance } from "./profiles/every-place.ts";
+import { federalBulkHeadings, federalCampaignFinance } from "./profiles/every-place.ts";
 
 const hostRe = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 
@@ -76,8 +76,10 @@ function federalWith(given: readonly Raw[]): readonly Raw[] {
   const told = wordings.map((wording, at) =>
     at > holder && wording.startsWith(`${words} `) ? wording.slice(words.length + 1) : wording,
   );
+  const own = { ...federalCampaignFinance, words: holder < 0 ? [words, ...told] : told };
   return limitTogether([
-    { ...federalCampaignFinance, words: holder < 0 ? [words, ...told] : told },
+    own,
+    { ...own, headings: federalBulkHeadings },
     ...given.map((e) => ({
       ...e,
       law: e.law.split("; ").filter((citation: string) => !cited.has(citation)),
