@@ -300,7 +300,7 @@ export const Cases = casesObject({
     const lastCompared = async (who: Who) => {
       const open = await w.done(who, openComparisons, { request: null, after: null, limit: 9 });
       const { norms, withheld } = open.at(-1)?.proposal ?? assert.fail("no comparison is open");
-      return [norms.flatMap(({ rows }) => rows.map(({ note }) => note)), withheld];
+      return [norms.flatMap(({ rows }) => rows.map(({ note }) => note && note.words)), withheld];
     };
     assert.deepEqual(await lastCompared("ann"), [["On the policy."], false]);
     assert.deepEqual(await lastCompared(assistant), [[null], true]);
