@@ -40,7 +40,7 @@ Rules a change must keep:
 - There is no rebuild for a team's copy put back: no table is derived from another, and what never leaves (`kept`, `conflicts`) is made again as each feed is read from its start. What was told (`told_*`) travels, so nobody is told twice.
 - `src/removed.ts`: where what was removed still stands, in public (`carryingNow`) and in the record (`holdersNow`), by what a deletion took (`takenBy`, `takenFrom`); and `docket-late`. That the record learned of another holder comes by the files taken in and by the documents seen again (`learnedSince`).
 - `src/items.ts`: every item, worked out at each reading, by kind and then by case. `src/lane.ts`: the timeline's published lane. `src/entries.ts`: a docket, and the published cases, read whole.
-- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings`, `placing-filings` and `owed-filings` hold what needs the docket's own code. `saying` walks `SAID_MOVES`; `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act.
+- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings`, `placing-filings` and `owed-filings` hold what needs the docket's own code. `saying` walks `SAID_MOVES`; `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act. `family` starts `slice/docket-inbox` too, and holds what crosses the three pieces of the docket.
 
 ## Dependencies
 
