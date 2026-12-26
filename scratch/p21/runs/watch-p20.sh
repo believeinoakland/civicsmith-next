@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# prints a line when main gets a merge, or when Port #20's list gets a new line
-cd /home/user/civicsmith-next; f=scratch/p20/runs/todo-p20.md
-m=$(git rev-parse origin/main); n=$(git show origin/claude/p20-scratch:$f | wc -l)
-while :; do sleep 240
- git fetch -q origin main claude/p20-scratch:refs/remotes/origin/claude/p20-scratch 2>/dev/null || continue
- x=$(git rev-parse origin/main); [ "$x" = "$m" ] || { git log --first-parent --format='MERGED %h %s' $m..$x | cut -c1-140; m=$x; }
- y=$(git show origin/claude/p20-scratch:$f | wc -l); [ "$y" -gt "$n" ] && { git show origin/claude/p20-scratch:$f | tail -n +$((n+1)) | cut -c1-600; n=$y; }
+# watch-p20.sh <main commit> <lines of Port #20's list>: ends when either has moved, and prints what is new; start it again with what it prints last
+cd /home/user/civicsmith-next || exit 1; f=scratch/p20/runs/todo-p20.md; m=$1; n=$2
+while :; do
+ git fetch -q origin main claude/p20-scratch:refs/remotes/origin/claude/p20-scratch 2>/dev/null
+ x=$(git rev-parse origin/main); y=$(git show origin/claude/p20-scratch:$f | wc -l)
+ if [ "$x" != "$m" ] || [ "$y" -gt "$n" ]; then
+  git log --first-parent --format='MERGED %h %s' "$m..$x" | cut -c1-140
+  git show origin/claude/p20-scratch:$f | tail -n +$((n+1)) | cut -c1-700
+  echo "NEXT: watch-p20.sh $x $y"; exit 0
+ fi
+ sleep 240
 done
