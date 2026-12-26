@@ -18,7 +18,7 @@ As of 26 December 2026, 15:30 UTC, `main` at pull request 877 (876 is open), by 
 
 1. `npm ci` in `tools/canon`, and see that the canon answers.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 03:38:54 UTC on 26 December are recorded, folded and marked applied; `q8bgcn5hw` and `q0vwmc08p` are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 874.** You give the numbers out. Every porting pull request merged up to 877 is numbered, or holds no decision of its own: 868 to 871, 873 to 875 and 877 are items [866](rulings/866.md) to [873](rulings/873.md), and 872 is a document. Next is 876, with its item's text in its description.
+3. **Next free item: 875.** You give the numbers out. Every porting pull request merged up to 877 is numbered, or holds no decision of its own: 868 to 871, 873 to 875 and 877 are items [866](rulings/866.md) to [873](rulings/873.md), and 872 is a document. Next is 876, with its item's text in its description.
 4. With `slice/projects` comes a decision made already, by Port #20: an instance whose amount is known to lie outside a need's bounds is no instance of that need.
 5. Fold for the port when it asks.
 
@@ -55,7 +55,7 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 
 ## With Bob
 
-**One question is open in the viewer,** as `canon questions` said at 15:28 UTC on 26 December: `q3d2dba66`, raised with 876, whether an owner may say "this response is that entry" after a copy is put back. It is built as recommended, without such an act.
+**No question is open in the viewer,** as of 26 December, after `q3d2dba66` (item [874](rulings/874.md)).
 
 - **The blind reader over `slice/answer-check`** is settled: he typed "Run the blind reader" to Port #21 (as its list on `claude/p21-scratch` has it), and it was made for 854. The last mend after it, 33ce251a5, is read by unit D's own blind checker, so nothing more is asked of him.
 - **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).
