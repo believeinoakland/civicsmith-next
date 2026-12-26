@@ -34,7 +34,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   independence_misstated: lineAs([], ["check_fails"], ["questions", "sources", "pinned"], "now", false),
   edition_misstated: line([], ["edition_overtaken"], ["published"]),
   tie_undisclosed: line([], ["check_fails"], ["pinned"]),
-  standard_misstated: line([], ["standard_changed"], ["norms"]),
+  standard_misstated: line([], ["standard_changed"], ["norms", "pinned"]),
   stake_misstated: line([], ["stake_changed"], ["now"]),
   extract_misstated: line([], ["register_changed"], ["rows"]),
   calculation_misstated: line(["calculation_stated"], ["calculation_changed"], ["pinned"]),

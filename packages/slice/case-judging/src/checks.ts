@@ -184,6 +184,13 @@ function notFree({ doc, legs }: Reading): ReadonlySet<Material["sha256"]> {
   return new Set([...held, ...said]);
 }
 
+/** Whether a document that goes along as its passages says of its text what no leg on a standard held in it does. Where
+ *  each standard named there is free, the text it is held to its passages for is one that no leg names. */
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+function disagrees(named: ReadonlySet<StandardAccess> | undefined, access: StandardAccess): boolean {
+  return named?.has(access) === false && [...named].some((one) => one !== "free");
+}
+
 /** Whether what is rested on is measured against a standard that does not bind, one that does, or something the document
  *  cannot say that of. */
 type Measured = { readonly loose: boolean; readonly binding: boolean; readonly beyond: boolean };
@@ -744,7 +751,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.materials
         .filter(({ is, sha256: one, travels }) =>
           travels.as === "passages_only"
-            ? is === "observation" || (!besides.has(one) && held.get(one)?.has(travels.access) === false)
+            ? is === "observation" || (!besides.has(one) && disagrees(held.get(one), travels.access))
             : travels.as === "covered_copy"
               ? is === "observation"
               : (is === "document" || is === "observation") && travels.as.endsWith("_copy"),

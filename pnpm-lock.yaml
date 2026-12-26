@@ -5017,6 +5017,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
@@ -5168,9 +5171,6 @@ importers:
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
-      '@civicsmith/intake-gathering':
-        specifier: workspace:*
-        version: link:../../intake/gathering
       '@civicsmith/intake-inbox':
         specifier: workspace:*
         version: link:../../intake/inbox

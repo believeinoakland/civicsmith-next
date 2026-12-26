@@ -191,6 +191,47 @@ export const CHANGE = table(
   ],
 );
 
+/** What tells the text of a norm's document again, kept once the document is expunged (`src/marks.ts`): by document, each
+ *  mark of its kind, a digest or an address keyed by the secret of `TEXT_KEY`; `under` says which that was. Beside a mark
+ *  of the text stands that of the reading it was made of; and `norm`, where it is of what one norm names there, with the
+ *  numbers of some runs of that text's letters, sealed by the secret (`src/likeness.ts`): in all rows together no two
+ *  of one document have a letter in common, and so only the last reading's stay. Each is `''` in any other row. An
+ *  expunging of the document leaves its rows. They leave for administrators alone, in the team's own copy, since beside
+ *  the secret they tell whoever has a file whether the team had held it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+export const TEXT_MARK = table(
+  "text_mark",
+  "administrators_only",
+  "mutable",
+  ["document", "norm", "kind", "mark", "reading"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, norm TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, reading TEXT NOT NULL, runs TEXT NOT NULL, under TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_document ON ${t} (document, norm, kind, mark, reading)`,
+  ]),
+);
+
+/** The secret that those marks are keyed by, drawn at the first of them. It goes wherever they go, in the team's own copy,
+ *  or they would tell nothing there; and no read, no log and no refusal gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const TEXT_KEY = table(
+  "text_key",
+  "administrators_only",
+  "mutable",
+  ["one"],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, secret TEXT NOT NULL)`]),
+);
+
+/** The document after which the marks are next looked over, where one firing doesn't reach them all; no row else. */
+export const MARKED_TO = table(
+  "marked_to",
+  "never",
+  "mutable",
+  ["one"],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, document TEXT NOT NULL)`]),
+);
+
 /** How norms follow the documents that are expunged. */
 export const EXPUNGED = declareExpungedTables();
 
@@ -222,6 +263,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETAIL_NAMES,
   PLACE_UNDETERMINED,
   CHANGE,
+  TEXT_MARK,
+  TEXT_KEY,
+  MARKED_TO,
   EXPUNGED.read,
   EXPUNGED.gone,
   REWRITING,

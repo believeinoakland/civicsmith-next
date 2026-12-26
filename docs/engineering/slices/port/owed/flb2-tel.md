@@ -9,7 +9,6 @@ Takes the requirement notice `nwa6p886w` (`vkn739` as harvest map §6 item 881 c
 ## Owed by others
 
 - `found/jurisdictions` `ContactPlace`: it doesn't say by what a number was known: a word, a country's code or its shape alone. It blocks nothing. With it a member could be shown apart those known by shape alone, such as "345 2500" in a budget.
-- `found/redaction` `LookedAt`: whoever looks at a table's cell isn't told the column's heading, so "612 345 678" under "Phone" is not found. It has its flaw notice, `n7x9hdwj5`.
 
 ## Must act
 
