@@ -35,6 +35,7 @@ type Met = Codes<
   | At<RegisterImports.ImportReading, "doing">
   | Exclude<Codes<At<RegisterImports.ReadingCut, "why">>, "source">
   | RegisterImports.AlertServiceName
+  | Extract<RegisterImports.AlertNotRunning, "not_connected" | "key_refused" | "keys_unready">
   | At<RegisterImports.RegisterWork, "want">
   | At<RegisterImports.RegisterProposal, "propose">
   | At<AnswerOf<typeof RegisterImports.acceptForRegisters>, "took">
@@ -56,6 +57,7 @@ const ELSEWHERE = {
     "places",
     "standing",
   ],
+  "register-imports.alert-not-running": ["not_connected", "key_refused", "keys_unready"],
   "register-imports.reading-cut": [
     "file_changed",
     "headings_changed",
