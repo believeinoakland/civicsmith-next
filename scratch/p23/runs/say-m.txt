@@ -3,4 +3,6 @@ claude/sm-22-j is finished (6e2a7ee8e): M's blind checker also reads its commit 
 
 (Port #23:) this landing also closes n9451g4j7 (a proposed match keeps birth dates), mended on claude/sm-22-j: read it first.
 
-(Port #23:) claude/sm-22-l: app/plane calls `bindingsFollowExpunged`, without which nm0cjpkhb is not met. Bob answered qk8kzhwp1 with option 2: duties adopted from the text of a law or a policy stay when the copy is expunged (one from a contract's clause goes with the contract, as before). L had built the other way, and its last commits undo that: the blind checker reads them against his answer and the fold on jv1xs8.
+(Port #23:) claude/sm-22-l: app/plane calls `bindingsFollowExpunged`, without which nm0cjpkhb is not met. Bob answered qk8kzhwp1 with option 2: duties adopted from the text of a law or a policy stay when the copy is expunged. L had built the other way, and its last commits undo that: the blind checker reads them against his answer and the fold on jv1xs8.
+
+(Port #23:) L is redone at 03dbb1fb9, and once more at 54b2d9d30 for duties adopted from a contract's clause, which stay too by Bob's second answer (qf6yh0hh1, item 902, te0cnm): the blind checker reads those commits (left.md names what). nhetxnjj6 and npgyc4c6c close with this landing, each read first.

@@ -1,16 +1,16 @@
-# Left of six-counsel-packets, for whoever checks and lands
-
-- The code, the tests, app/plane and edge/words are written and committed on claude/six-counsel-packets (pushed). It stands on origin/claude/six-filings at 6fba6d7b and origin/main at 896.
-- Landing waits for claude/six-filings (order: after it, never before). First: `git fetch origin claude/six-filings main`, merge both in.
-- Type errors that are in none of this unit's code, all from origin/main (895: `SlotMoved` of slice/case-checks asks for `expunged`) meeting branches written before it. So `pnpm check` can't pass the type checks yet; the errors go with these merges:
-  - packages/slice/case-preparation/src/settling.ts:62 and its tests' world: mended on main by 903.
-  - packages/slice/success-records/src/moved.ts:179: mended on origin/claude/six-success-records.
-  - packages/app/plane/src/compose.ts:2261 (`registerDeterminations`, `movedAfter` lacks `expunged: false`): the lander of six-filings meets it too; one word.
-  - packages/app/plane/src/dates.ts:30: `outwardActs` of slice/action-dates (its `movedAfter`) lacks `expunged`: for claude/w14-action-dates, or six-filings.
-  Merging main (at 903) here conflicts in app/plane compose.ts and own.ts, slice/network/contract.ts and slice/projects' tests' world; six-filings' lander has the same four, so take its resolution.
-- In this unit's merge of main, app/plane/src/compose.ts and tools/world-stances/src/reevaluating.ts were in conflict; six-filings' side was kept in both.
-- After the merges: `pnpm check packages/slice/counsel-packets packages/app/plane`, then `packages/edge/words`. Run here so far: the package's tests (14 pass, also through `pnpm check`), edge/words' three test files (42 pass), app/plane's names and program tests (pass).
-- slice/restore's test needs no change (the unit's page says why).
-- To close on landing: ny5y1n583 (this package's share), nycr84pmv (its share). Open below it: ntgfk1rjj, slice/filings'.
-- No stand-in for missing code is left; no flaw was found in slice/filings.
-- The canon has the package's entry (1x7a5m) and the key lists fit. Nothing to fold.
+# six-counsel-packets: waits to land (26 December 2026)
+Worktree /home/user/six-counsel-packets, branch claude/six-counsel-packets, pushed. No pull request is open. pr-body.md, beside this, is the description, ready but for what is marked FILL.
+## What it waits for
+claude/six-filings, not on main and still being written (its worktree changes slice/filings' contract for xr88q9: what is filled from a document goes with it). It waits itself for claude/w14-action-dates. Nothing else holds this unit: 911, the one open pull request, shares no file.
+## Done by the first lander
+- origin/claude/six-filings at e97e6d03c is merged in. Two conflicts, in edge/words (protected.ts, codes/slice-filings.ts): the packet's codes stay in counsel-packets' vocabulary, six-filings' new ones in filings'. Keep that when it comes again.
+- `briefingOf` of slice/filings now answers with a promise: src/eyes.ts, show.ts, judge.ts (`templateRefused`) and assemble.ts wait for it. test/packets.test.ts passes after it (11 cases).
+- e7b81c788 (the fixes after the blind check) was read: no fault found; its tests weren't read.
+- 40 key lists agree. `canon merged --dry-run` raises nothing on slice/counsel-packets; what it names is of slice/action, action-dates and litigation-holds, beneath.
+- origin/main was NOT merged: it conflicts in app/plane compose.ts and own.ts, slice/network/contract.ts and slice/projects' test/workers/world.ts, which six-filings' lander meets too.
+## Left
+1. Once six-filings is on main: merge origin/main in, once. If main then holds six-filings, no conflict should remain but edge/words'. See whether `BlankFilled` has `from: { changed }` by then; packets pass blanks on as they are, so nothing here should need it.
+2. Type errors known, none of them in this unit's code, gone with main: slice/case-preparation settling.ts:62 and its tests' world; slice/success-records moved.ts:179 (mended on claude/six-success-records); app/plane compose.ts (registerDeterminations' `movedAfter` lacks `expunged: false`) and dates.ts (`outwardActs`).
+3. `pnpm check packages/slice/counsel-packets packages/app/plane packages/edge/words`: app/plane and edge/words weren't tested since the merge of six-filings.
+4. `canon package-keys --check --since origin/main`; `canon merged --dry-run`; `canon notices --below packages/slice/counsel-packets,packages/app/plane,packages/edge/words` anew. 80 stood open on 26 December, mostly telephone numbers (vkn739, item 881) and what packages beneath keep of an expunged document; none on slice/counsel-packets.
+5. Open the pull request with pr-body.md, unsubscribe from it, and stop: the workflow merges.

@@ -1,32 +1,18 @@
-# left.md: claude/six-escalation, after writer 3 of 3 (every part written; one join waits)
+# left.md: claude/six-escalation: written, joined, mended; it waits to land after claude/w14-action-dates
 
-**Branch:** f9121bbee, pushed. Merged in: origin/main at 848 (part 1), claude/w14-action-keeping 2779d651d, claude/w14-action 087cb55e3, claude/w14-action-dates 41a9f7828, claude/w14-litigation-holds 5b7ea5d33 (with a piece of claude/w10-docket-family). Not the main of today (855).
-**The package is whole:** nothing declared; the stand-in for `courseOf` is gone; every case runs over the real packages of actions (test/workers/family.ts starts them).
+**Stands at** d8a1d2055, pushed, no pull request. It holds claude/w14-action-dates whole (16dfb332e), claude/w14-litigation-holds e4c45c293 and origin/main at 893. Main stood at 905/906 when this was written and is NOT merged in: action-dates alone conflicts with it in compose.ts, own.ts, slice/network (CLAUDE.md, contract.ts, src/feeds.ts, src/tables.ts, seal.cases.ts) and tools/world-drafts, and whoever lands action-dates settles that. Merge main once, after action-dates is on it.
 
-**Left: the start in app/plane.** It takes `dates`, and slice/action-dates isn't started there yet: it takes slice/litigation-holds, whose start takes slice/case-preparation (claude/w13-case-preparation) and slice/case-checks. Once claude/w14-action-dates brings its own start:
-1. src/compose.ts, right after the start of slice/action-dates:
-   ```ts
-   const escalations = kept(
-     startEscalation({
-       ...holds(ESCALATION_PACKAGE),
-       ...common,
-       record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
-       items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
-       stances, actions, dates, organisations, entities, time,
-       determinations: determining,
-       profiles: jurisdiction,
-     }),
-   );
-   ```
-   See that `common` gives contribute, joined, owners, counselMatter, demandKinds, jurisdiction, whole, clock and randomness.
-2. `for (const register of escalationReaders(escalations, { dates, time })) kept(register());` (src/escalating.ts) with the other slots, before anything reads; and `escalations` in what `holdFeeds` is given (src/holds.ts has the feed).
-3. src/own.ts: ESCALATION_PACKAGE in PACKAGES after the dates, ESCALATION_READINGS in READINGS; no rebuild, nothing in RESTING.
-4. `pnpm check packages/app/plane` (not run: test/names.test.ts fails until this and the two beneath are started).
+**Done by the lander of 26 December, 18:05 UTC**
+- npddn0jnw mended (slice/determinations src/consumer.ts, one line; its told.cases.ts). It was a fault that let a held check outlive a change. src/outward.ts of this package goes by it (`stoodBetween` takes where the determination was replaced). Both packages' told tests passed after it.
+- action-dates merged; slice/projects' test world gives slice/network `actions` and `dates`. `pnpm typecheck`, all 203 tasks, passed.
+- All notices on slice/escalation read, and nmv8bna9w: each is met. `package-keys --check` passes.
 
-**Before landing:** merge main and claude/w11-reevaluation. The latter conflicts in compose.ts, own.ts (keep both sides; `signing` goes to startReevaluation) and edge/words/tsconfig.json; tools/world-stances/src/reevaluating.ts then has to give `signing` too (start slice/docket-signing as slice/reevaluation's own test world does), or every world over it stops compiling. No branch had that at 07:40 UTC: whoever lands claude/w12-project-stances meets it first. Until then the type check of slice/reevaluation's tests fails on this branch, and `pnpm check` with it: not this unit's.
-It lands after claude/w14-action-dates and claude/six-determinations.
+**Left, in order**
+1. Once action-dates is on main: merge origin/main, `pnpm install` where the lock file conflicts, type-check. Watch slice/projects/test/workers/world.ts (`worked`), compose.ts, own.ts.
+2. `pnpm check` of slice/escalation and slice/determinations once, whole (neither was run whole since npddn0jnw's mend), and of what the merge had conflicts in.
+3. `package-keys --check --since origin/main`; `merged --dry-run`. It said "slice/case-checks: who must act is not stated" and four of slice/action's: these come of main not being merged, and are to be gone after. Where they aren't, state it in the page.
+4. New on app/plane since: n05sr445d, neghax7v9, nyadcsz8p (norms', judgments' and contracts' feeds of removals under a hold, to `registerRemovedUnderHold`, src/holds.ts), and nskt0cra0 (three consumers to register; ties' feed). Small, if action-dates' lander hasn't taken them.
+5. `notices --below` for the packages changed; the list as it stood is below.txt beside this. Fill `@@LIST@@` in pr-body.md with those the branch doesn't touch, each with a few words why. nscep1k0p is claude/sm-22-b's.
+6. Open the pull request with pr-body.md, unsubscribe, and stop.
 
-**Run and passed:** slice/escalation whole (25, 103 s, by `pnpm check`; since then src/outward.ts and told.cases.ts changed, and test/told.test.ts alone was run), edge/words whole (42); type checks of these and app/plane; biome on the three. slice/restore's test has nothing to change: this package rebuilds no table, as with slice/determinations.
-**For the lander:** close n8hfsx3v3 n6gg5r8h0 ne97yxsmq npaewvjgj n71yx1faq ncp3tfywf ncvmgtagf nda0r8wpa ngbd0v77z nkqygqs1w nsmqwa96x n962bj657 nc47n2mad njp6e954h nw465shyz, and n1rrf0z3y if open. `pwvwan` is retired with this code (architecture role). Must act: none.
-**Raised:** n3kma7qzs (slice/action-dates `outwardActs`: `movedAfter` can ask itself without end once a held case, a determination on its finding and an action on that stand together; must be mended before action-dates and case-preparation meet on main); nrwqxkb0h (substrate/organisations, by part 2).
-**Questions for Bob:** none.
+sm-22-b, sm-22-l and sm-22-v change slice/determinations' src/consumer.ts too, in other lines; the first to be an open pull request on that file holds this back, by the coordinator's rule on files.
