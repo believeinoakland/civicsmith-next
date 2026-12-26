@@ -2,6 +2,7 @@
 // says two things of the same effect, that one caused it and that the other did not. A sentence is read so only in the
 // forms that are listed here, and only where nothing in it bounds or turns what it says of either.
 
+import { numbersIn } from "../figures.ts";
 import { wordsOf } from "../form.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
 
@@ -46,7 +47,17 @@ function isPlain(stretch: string, as: "effect" | "is" | "isNot"): boolean {
   );
 }
 
+/** A cause without the date that is told beside it, which says nothing of what is denied: "by heavy rain in March, not by
+ *  the vendor". */
+function undated(stretch: string): string {
+  const last = numbersIn(stretch).at(-1);
+  if (last?.is !== "date" || last.to !== stretch.trimEnd().length) return stretch;
+  return stretch.slice(0, last.from).replace(/ (?:in|on) $/u, "") || stretch;
+}
+
 const THING = "([\\p{L}\\p{N}][\\p{L}\\p{N}' -]*?)";
+/** The same, with the year of a date after it: "heavy rain on March 3, 2019". */
+const DATED = "([\\p{L}\\p{N}][\\p{L}\\p{N}' -]*?(?:, \\d{4})?)";
 const END = "\\s*[.!]?\\s*$";
 const like = (pattern: string): RegExp => new RegExp(`^\\s*${pattern}${END}`, "iu");
 
@@ -56,40 +67,52 @@ const FORMS = LINKS.map((link) => {
   return {
     link,
     // "..., not the vendor" may set the effect apart as well, so that the word before the cause has to come again.
-    isAndNot: like(`${THING} (was|were|is|are) ${told} ${by} ${THING}(?:, and|,| and) not ${again} ${THING}`),
+    isAndNot: like(`${THING} (was|were|is|are) ${told} ${by} ${DATED}(?:, and|,| and) not ${again} ${THING}`),
+    isNotOr: like(`${THING} (was|were|is|are)(?: not|n't) ${told} ${by} ${THING} or (?:${again} )?${THING}`),
     isNotBut: like(`${THING} (was|were|is|are)(?: not|n't) ${told} ${by} ${THING},? but ${again} ${THING}`),
     notByBut: like(`${THING} (was|were|is|are) ${told} not ${by} ${THING},? but ${again} ${THING}`),
     neither: like(`${THING} (was|were|is|are) ${told} ${by} neither ${THING} nor ${THING}`),
   };
 });
 const [CAUSED] = LINKS as readonly [Link];
+const CLEFT_BUT = like(`it was not ${THING},? but ${THING},? (?:that|which|who) caused ${THING}`);
+const THE_CAUSE = like(`the cause of ${THING} (was|is) ${THING},(?: and)? not ${THING}`);
+const THE_CAUSE_BUT = like(`the cause of ${THING} (was|is) not ${THING},? but ${THING}`);
 const NOT_IT = like(`${THING},(?: and)? not ${THING}, caused ${THING}`);
 const CLEFT = like(`it was ${THING},(?: and)? not ${THING},? (?:that|which|who) caused ${THING}`);
 const NEITHER = like(`neither ${THING} nor ${THING} caused ${THING}`);
 
-/** Whether a text may set one cause apart from another at all, told at little cost. */
+/** Whether a text may set one cause apart from another at all, told at little cost. A longer one is not taken apart: each
+ *  form is tried at every place of it, and what it costs grows much faster than the text. */
+const LONGEST = 600;
 const MAY = /(?:\bnot\b|n't\b|\bneither\b)/iu;
-const CAUSES = /\b(?:caused|due|because)\b/iu;
+const CAUSES = /\b(?:caused?|due|because)\b/iu;
 
 function setApart(text: string): SetApart | null {
-  if (!MAY.test(text) || !CAUSES.test(text)) return null;
+  if (text.length > LONGEST || !MAY.test(text) || !CAUSES.test(text)) return null;
   const found = ((): SetApart | null => {
-    for (const { link, isAndNot, isNotBut, notByBut, neither } of FORMS) {
+    for (const { link, isAndNot, isNotOr, isNotBut, notByBut, neither } of FORMS) {
       const [, effect = "", be = "", is = "", isNot = ""] = isAndNot.exec(text) ?? [];
       if (effect !== "") return { effect, be, link, is, isNot: [isNot] };
       const [, of = "", were = "", not = "", but = ""] = isNotBut.exec(text) ?? notByBut.exec(text) ?? [];
       if (of !== "") return { effect: of, be: were, link, is: but, isNot: [not] };
-      const [, what = "", as = "", one = "", other = ""] = neither.exec(text) ?? [];
+      const [, what = "", as = "", one = "", other = ""] = neither.exec(text) ?? isNotOr.exec(text) ?? [];
       if (what !== "") return { effect: what, be: as, link, is: null, isNot: [one, other] };
     }
     const [, is = "", isNot = "", effect = ""] = CLEFT.exec(text) ?? NOT_IT.exec(text) ?? [];
     if (effect !== "") return { effect, be: "was", link: CAUSED, is, isNot: [isNot] };
+    const [, no = "", yes = "", it = ""] = CLEFT_BUT.exec(text) ?? [];
+    if (it !== "") return { effect: it, be: "was", link: CAUSED, is: yes, isNot: [no] };
+    const [, its = "", tense = "", cause = "", none = ""] = THE_CAUSE.exec(text) ?? [];
+    if (none !== "") return { effect: its, be: tense, link: CAUSED, is: cause, isNot: [none] };
+    const [, whose = "", time = "", not = "", but = ""] = THE_CAUSE_BUT.exec(text) ?? [];
+    if (but !== "") return { effect: whose, be: time, link: CAUSED, is: but, isNot: [not] };
     const [, one = "", other = "", what = ""] = NEITHER.exec(text) ?? [];
     return what === "" ? null : { effect: what, be: "was", link: CAUSED, is: null, isNot: [one, other] };
   })();
   if (found === null || !isPlain(found.effect, "effect") || !found.isNot.every((one) => isPlain(one, "isNot")))
     return null;
-  return found.is === null || isPlain(found.is, "is") ? found : null;
+  return found.is === null || isPlain(undated(found.is), "is") ? found : null;
 }
 
 /** Takes a sentence, and returns what it says of each cause it sets apart, as a sentence for each; none where it isn't

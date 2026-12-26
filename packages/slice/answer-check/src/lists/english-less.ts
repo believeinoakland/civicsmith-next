@@ -55,10 +55,12 @@ const CLAUSES = new RegExp(CLAUSE.source, "giu");
 const GOES_ON = set(`
   met heard took read opened rejected adjourned left approved adopted signed sent mailed paid published posted voted hired
   bought built received discussed asked moved filed returned spent closed kept leased sold became named elected appointed
-  began held gave wrote recorded repaired fired reviewed praised criticized resigned retired died arrived spoke`);
-/** What may take back what was said before it. */
-const UNDOES =
-  /(?<![\p{L}\p{N}])(?:it|its|this|that|these|those|them|then|later|since|again|void\p{L}*|waive\p{L}*|revers\p{L}*|overturn\p{L}*|annul\p{L}*|undo\p{L}*|undid|struck|reopen\p{L}*|restor\p{L}*|refund\p{L}*|reconsider\p{L}*|vacat\p{L}*|nullif\p{L}*|terminat\p{L}*|end\p{L}*|expir\p{L}*|lost|lapsed|correct\p{L}*|chang\p{L}*|amend\p{L}*)(?![\p{L}\p{N}])/iu;
+  began held gave wrote recorded repaired fired reviewed praised criticized resigned retired died arrived spoke
+  awarded`);
+/** What may take back what was said before it, by a word that points to it or by what was done then. */
+const POINTS_BACK = /(?<![\p{L}\p{N}])(?:it|its|this|that|these|those|them|then|later|since|again)(?![\p{L}\p{N}])/iu;
+const TAKES_BACK =
+  /(?<![\p{L}\p{N}])(?:back|aside|undone|return\p{L}*|repa(?:y|id)\p{L}*|reimburs\p{L}*|resci\p{L}*|cancel\p{L}*|revo[ck]\p{L}*|repeal\p{L}*|withdr\p{L}*|remov\p{L}*|scrap\p{L}*|quash\p{L}*|discard\p{L}*|destr\p{L}*|void\p{L}*|waive\p{L}*|revers\p{L}*|overturn\p{L}*|annul\p{L}*|undo\p{L}*|undid|struck|reopen\p{L}*|restor\p{L}*|refund\p{L}*|reconsider\p{L}*|vacat\p{L}*|nullif\p{L}*|terminat\p{L}*|end\p{L}*|expir\p{L}*|lost|lapsed|correct\p{L}*|chang\p{L}*|amend\p{L}*)(?![\p{L}\p{N}])/iu;
 const HEADINGS = `(?:${[...ENGLISH_GRAMMAR.headings].join("|")}|report|record|records)`;
 
 const SHOWN = new RegExp(
@@ -66,6 +68,37 @@ const SHOWN = new RegExp(
   city county state independent external internal annual final official financial`)} ){0,2}(?:audit|auditor|report|review|inspection|study|minutes) (\\p{L}+) that (?=\\p{L})`,
   "iu",
 );
+
+/** Where a thing was done, or on what, after "in" and "on". Of any other word there it can't be told whether it says whose
+ *  word all of it is: "in Smith's account", "in the play", "on paper". */
+const IN = one(`
+  park parks city county town district office offices hall room building buildings chamber chambers street road school
+  library court courthouse prison jail downtown house home hospital station floor yard basement cash full person public secret private writing favor`);
+const ON = one(`
+  time behalf item items agenda bid bids budget motion matter project street road bridge board committee council property
+  land site sale floor`);
+const STANDS_IN = new RegExp(
+  `^(?:(?:the|an?|its|their|his|her|[\\p{L}-]+'s) )?(?:[\\p{L}-]+ ){0,2}?(?:${IN}|${EVENTS})(?![\\p{L}'-])`,
+  "u",
+);
+const STANDS_ON = new RegExp(
+  `^(?:(?:the|an?|its|their|his|her|[\\p{L}-]+'s) )?(?:[\\p{L}-]+ ){0,2}?(?:${ON}|${PAPERS}|${EVENTS})(?![\\p{L}'-])`,
+  "u",
+);
+const STANDS_NAMED = new RegExp(`^${NAME}(?![\\p{L}'-])(?<!'s)`, "u");
+/** By whom or by what a thing is so: "by all accounts", "to the vendor's knowledge". */
+const FRAMES =
+  /(?<!\p{L})(?:by|to|for|from|at|with|per|under) (?:[\p{L}'-]+ ){0,3}?(?:accounts?|telling|version|view|opinion|reckoning|story|stories|belief|knowledge|mind|eyes|word|words|theory|guess|play|film|movie|novel|book|rumors?|legend)(?!\p{L})/iu;
+/** Words that end as an adverb does and are none, or tell only how often or how early. */
+const NO_ADVERB = set(`
+  july family supply reply assembly early monthly yearly weekly daily hourly quarterly italy ally bully jelly belly fly
+  apply rely comply imply multiply`);
+/** Verbs by which somebody tells a thing, before the thing itself and with no "that". */
+const TELLS_OF = set(`
+  swear swears swore sworn joke jokes joked complain complains complained warn warns warned hint hints hinted guess guesses
+  guessed imagine imagines imagined dream dreams dreamed dreamt doubt doubts doubted feel feels felt bet bets boast boasts
+  boasted lie lies lied vow vows vowed whisper whispers whispered declare declares declared announce announces announced
+  explain explains explained reply replies replied write writes report reports reported admit admits admitted`);
 
 /** How long a sentence is taken apart, and into how many. */
 const LONGEST = 1500;
@@ -79,6 +112,74 @@ const tells = (text: string): boolean =>
   wordsOf(text)
     .slice(1)
     .some(({ word }) => isFinite(word));
+
+/** A stretch without what opens it and says only when: "in 2019, ...", "after the audit, ...". */
+function unopened(text: string): string {
+  const [first] = numbersIn(text);
+  const led = first?.is === "date" ? /^\W*(?:on|in|at|by|since|until|before|after|during) $/iu : null;
+  const isLed = led?.test(text.slice(0, first?.from)) === true;
+  const end = isLed ? (first?.to ?? 0) : (OPENED.exec(text)?.[0].length ?? 0);
+  return end === 0 ? text : blank(text, 0, end + (text[end] === "," ? 1 : 0), " ");
+}
+const OPENED = new RegExp(
+  `^\\W*(?:after|before|during|following|at) (?:the |an? |its |their )?${EVENTS}(?![\\p{L}'-])`,
+  "iu",
+);
+
+/** Whether a stretch that is left out may bound what stands beside it as well: whose word it is, how sure, or in what
+ *  tale it is so. Of the last part of "the clerk took the money, and the mayor left in the play" it can't be told whether
+ *  it is of the first part too. */
+function bounds(given: string): boolean {
+  const text = unopened(given).replace(/^(\W*)(?:after|before|while|although|though|because) /iu, "$1");
+  const numbers = numbersIn(text);
+  const isNumbered = (at: number): boolean => numbers.some(({ from, to }) => from <= at && to > at);
+  // A further part between commas may say whose word it is: "..., Smith joked".
+  if ([...text.matchAll(/[,;:()](?=.*[\p{L}\p{N}])/gu)].some(({ index }) => !isNumbered(index))) return true;
+  if (FRAMES.test(text) || /^\W*(?:to|for|per|by|under|according|as)(?!\p{L})/iu.test(text)) return true;
+  for (const m of text.matchAll(/(?<!\p{L})(in|on) /giu)) {
+    const at = m.index + m[0].length;
+    const next = text.slice(at);
+    const stands = m[1]?.toLowerCase() === "in" ? STANDS_IN : STANDS_ON;
+    if (!isNumbered(at) && !stands.test(next) && !STANDS_NAMED.test(next)) return true;
+  }
+  return wordsOf(text).some(
+    ({ word, from }) =>
+      word === "as" ||
+      word === "so" ||
+      (/ly$/u.test(word) &&
+        !NO_ADVERB.has(word) &&
+        !/^\p{Lu}/u.test(text.slice(from)) &&
+        word.replace(MANNER, "") !== ""),
+  );
+}
+
+/** Whether a stretch tells one thing, and does it outright: "the vendor swore the roof leaked" tells what the vendor said,
+ *  so that what is joined to it may be the vendor's word too. It is known by a verb of telling, by a second verb, or by
+ *  somebody or something that begins anew before the verb. */
+function tellsOne(given: string): boolean {
+  const text = unopened(given);
+  const all = wordsOf(text);
+  if (all.some(({ word }) => TELLS_OF.has(word))) return false;
+  const { leading, joints, isAux } = ENGLISH_GRAMMAR;
+  const written = (n: number): string => text.slice(all[n]?.from, all[n]?.to);
+  const isName = (n: number): boolean => /^\p{Lu}/u.test(written(n));
+  const verbs = all.flatMap(({ word }, n) => {
+    if (n === 0 || !isFinite(word) || isName(n)) return [];
+    let last = n - 1;
+    while (last > 0 && (/ly$/u.test(all[last]?.word ?? "") || DENIES.test(written(last)))) last -= 1;
+    const before = all[last]?.word ?? "";
+    // "The closed park" is a thing, and "was signed" one verb.
+    return begins.has(before) || isAux(before) ? [] : [n];
+  });
+  if (verbs.length > 1) return false;
+  const [verb = all.length] = verbs;
+  return all.slice(1, verb).every(({ word }, at) => {
+    const before = all[at]?.word ?? "";
+    const isJoined = leading.has(before) || before === "by" || joints.has(before) || begins.has(before);
+    if (isJoined || /\d/u.test(before)) return true;
+    return !begins.has(word) && !(isName(at + 1) && !isName(at) && !IS_ROLE.test(before));
+  });
+}
 
 /** What only frames a statement, or sets another thing apart from it: "item 5: ...", "it was the clerk who ...", "...,
  *  not by the vendor". */
@@ -106,8 +207,13 @@ function unframed(text: string): string {
  *  audit", "a fake audit" and "the retracted study" that is not so. */
 function withoutShown(text: string): string {
   const shown = SHOWN.exec(text);
-  return shown !== null && ENGLISH_GRAMMAR.shows.has(shown[1] ?? "") ? blank(text, 0, shown[0].length, " ") : text;
+  const verb = shown?.[1]?.toLowerCase() ?? "";
+  return shown !== null && ENGLISH_GRAMMAR.shows.has(verb) && !DEMANDS.has(verb)
+    ? blank(text, 0, shown[0].length, " ")
+    : text;
 }
+/** What a paper demands is not told as so. */
+const DEMANDS = set("requires provides");
 const HEADING = new RegExp(`^\\W*(?:the )?(?:${HEADINGS} ?)+\\d*:(?= )`, "iu");
 
 /** What stands between two commas, or in brackets, and only says who somebody is: "Smith (Jones's lawyer)", "Smith, the
@@ -134,6 +240,7 @@ const ROLE = one(`
   landlord tenant engineer inspector architect consultant accountant administrator commissioner councilmember supervisor
   superintendent officer chief captain judge sheriff aide deputy assistant spokesman spokeswoman spokesperson member
   president founder developer plaintiff defendant brother sister son daughter father mother husband wife partner neighbor`);
+const IS_ROLE = new RegExp(`^${ROLE}$`, "u");
 const WHO = new RegExp(`^(?:, | \\()(?:the|an?|its|their|${NAME}'s) (?:[\\p{L}'-]+ )?${ROLE}(?:,|\\))$`, "u");
 const OFFICE =
   /^\W*[Tt]he (?:city |county |town )?(?:mayor|clerk|treasurer|auditor|manager|attorney|director|chair|secretary)$/u;
@@ -152,11 +259,17 @@ function statements(text: string): string[] {
     if (found.length > MOST) break;
     const after = m.index + m[0].length;
     const [left, right] = [text.slice(from, m.index), text.slice(after)];
-    if (CLAUSE.test(left)) break;
+    // Whoever's word the first is, the rest may be theirs too.
+    const led = /^\W*(?:after|before) [^,]+,(?!\s*\d)/iu.exec(left)?.[0].length ?? 0;
+    const lefts = [left.slice(0, led).replace(/,$/u, ""), left.slice(led)].filter((one) => one.trim() !== "");
+    if (CLAUSE.test(left) || !lefts.every(tellsOne)) break;
     const first = wordsOf(right)[0]?.word ?? "";
     const isNext = (begins.has(first) || /^(?:\p{Lu}|[$\d])/u.test(right) || m[1] !== undefined) && tells(right);
     if (!tells(left) || !(isNext || m[1] !== undefined)) continue;
-    if (!UNDOES.test(right)) found.push(only({ from, to: m.index }));
+    // What follows further on may bound it as well as what follows next.
+    const isLeft = right.split(/,? (?:and|while|whereas) /u).every((part) => !bounds(part));
+    if (isLeft && !POINTS_BACK.test(right) && !TAKES_BACK.test(right)) found.push(only({ from, to: m.index }));
+    if (lefts.some(bounds)) break;
     // "..., and staff moved": who does it is told there.
     if (isNext && !isPast(first)) {
       found.push(only({ from: after, to: text.length }));
@@ -196,14 +309,21 @@ function acts(text: string): string[] {
     if (!cuts.slice(n).every((cut) => GOES_ON.has(cut.verb))) return [];
     // "Smith claimed the city paid Acme and sold the park": there it isn't told who sold it.
     if (!isPlain(n)) return [];
+    const stretches = starts.map((at, k) => text.slice(at, ends[k]));
+    if (stretches.some((one, k) => k !== n && bounds(one))) return [];
+    if (stretches.slice(n + 1).some((one) => TAKES_BACK.test(one))) return [];
     return [blank(blank(text, start, from, " "), ends[n] ?? text.length, text.length, " ")];
   });
 }
 
 const DONE_TO = set(`
   sued hired fired paid arrested met elected appointed praised criticized charged fined replaced promoted dismissed suspended
-  removed bought sold signed repaired closed opened`);
-/** "The city sued the vendor who hid the invoice": that it sued the vendor, and that the vendor hid it. */
+  removed bought sold signed repaired closed opened thanked honored visited helped called interviewed audited contacted
+  approved adopted read published posted`);
+/** "The city sued the vendor who hid the invoice": that it sued the vendor, and that the vendor hid it. It is told only
+ *  of what is done to somebody or something. Of "Smith was the clerk who took the money" it would be that he was the
+ *  clerk, of "Smith imagined the clerk who ..." that there was one, and of "did not sue the vendor who ..." that no
+ *  vendor was sued. */
 function related(text: string): string[] {
   const m = /^(.*\p{L} )((?:the|an?) [\p{L}'-]+)( (?:who|which|that)) (?=(\p{L}+))/u.exec(text);
   if (m === null || !isFinite(m[4] ?? "")) return [];
@@ -211,13 +331,17 @@ function related(text: string): string[] {
   const last = wordsOf(before).at(-1)?.word ?? "";
   // Of "the son of the mayor who" it isn't told which of the two it is, and "the members who" are not all.
   if (ENGLISH_GRAMMAR.places.has(last) || last === "of" || /(?<!s)s$/u.test(head) || !tells(before)) return [];
-  if (/[,;:]| (?:and|or|but) /u.test(text.slice(m[0].length))) return [];
+  const rest = text.slice(m[0].length);
+  if (/[,;:]| (?:and|or|but) /u.test(rest)) return [];
+  const all = wordsOf(before);
+  const at = all.findIndex(({ word }, n) => n > 0 && isFinite(word));
+  const isHelped = be.has(all[at]?.word ?? "") || /^(?:has|have|had)$/u.test(all[at]?.word ?? "");
+  const verb = (isHelped ? all[at + 1] : all[at])?.word ?? "";
+  if (!DONE_TO.has(verb) || DENIES.test(before) || !tellsOne(before) || bounds(before)) return [];
   const end = before.length + head.length;
   const met = blank(text, end, text.length, " ");
-  // "Smith imagined the clerk who took the money": whether there was one is told only by what is done to somebody.
-  const verb = wordsOf(before).find(({ word }, n) => n > 0 && isFinite(word))?.word ?? "";
-  if (!DONE_TO.has(verb) || DENIES.test(before)) return [met];
-  return [met, blank(blank(text, 0, before.length, " "), end, end + joint.length, " ")];
+  const does = blank(blank(text, 0, before.length, " "), end, end + joint.length, " ");
+  return bounds(rest) ? [does] : [met, does];
 }
 
 /** Takes out what only adds when, where, how or to whom, and isn't said. */
@@ -286,9 +410,12 @@ function trimmed(given: string, said: Said): string {
   if (new RegExp(`(?<!\\p{L})${GIVEN} `, "u").test(text)) all(new RegExp(` to ${NAME}${ENDS}`, "gu"));
   // "After the mayor left, the clerk signed": what was, was so whatever was before it.
   const opening = /^\W*(?:after|before|while|although|though) [^,]+,/iu.exec(text);
-  if (opening !== null && isOver(text.slice(opening[0].length))) drop(0, opening[0].length);
+  if (opening !== null && isOver(text.slice(opening[0].length)) && !bounds(opening[0])) drop(0, opening[0].length);
   const closing = /,? (?:after|before|while|although|though|because) [^,;:]+(?=[.!]?\s*$)/u.exec(text);
-  if (closing !== null && isOver(text.slice(0, closing.index))) drop(closing.index, closing.index + closing[0].length);
+  if (closing !== null && isOver(text.slice(0, closing.index))) {
+    const [last] = closing;
+    if (!bounds(last.replace(/^,/u, "")) && !TAKES_BACK.test(last)) drop(closing.index, closing.index + last.length);
+  }
   return text;
 }
 /** Whether all that a stretch tells is of what was. */
@@ -299,8 +426,8 @@ const isOver = (text: string): boolean => {
 
 /** "After the mayor left, the clerk signed the lease": that the mayor left. It is told only where all it tells is of what
  *  was, and what follows is one statement of what was done then, by a verb that leaves it done; so that neither "after
- *  the lease was signed, the court voided it" nor "after the mayor left, supposedly, ..." gives it. "Before" tells of
- *  what may never have come. */
+ *  the lease was signed, the court voided it" nor "after the mayor left, the clerk resigned in the play" gives it. "Before"
+ *  tells of what may never have come. */
 function opening(text: string): string[] {
   const start = /^\W*after (?=\p{L})/iu.exec(text)?.[0].length;
   if (start === undefined) return [];
@@ -313,7 +440,7 @@ function opening(text: string): string[] {
   // What a further comma sets apart may turn it: "..., Smith joked".
   if (cut?.[0] !== "," || others.length > 0) return [];
   const [told, rest] = [text.slice(start, cut.index), text.slice(cut.index + 1)];
-  const isBegun = begins.has(wordsOf(rest)[0]?.word ?? "") || /^\s*\p{Lu}/u.test(rest);
+  const isBegun = begins.has(wordsOf(rest)[0]?.word ?? "") || new RegExp(`^\\s*(?:\\p{Lu}|${MANY} )`, "u").test(rest);
   const isLeft = wordsOf(rest)
     .slice(1)
     .filter(({ word }) => isFinite(word))
@@ -321,7 +448,9 @@ function opening(text: string): string[] {
   const isDone = wordsOf(rest)
     .slice(1)
     .some(({ word }) => GOES_ON.has(word));
-  if (!isBegun || !isLeft || !isDone || UNDOES.test(rest) || CLAUSE.test(rest)) return [];
+  if (!isBegun || !isLeft || !isDone || CLAUSE.test(rest)) return [];
+  if (POINTS_BACK.test(rest) || TAKES_BACK.test(rest)) return [];
+  if (rest.split(/ and /u).some((part) => bounds(part))) return [];
   const { joints, clauses } = ENGLISH_GRAMMAR;
   const isJoined = wordsOf(told).some(({ word }) => word !== "and" && (joints.has(word) || clauses.has(word)));
   return isJoined || BOUND.test(told) || !isOver(told)
@@ -420,6 +549,7 @@ export const apart: WordLists["apart"] = (text) => {
 /** Who says a thing, or what they are, put the other way round: "according to Smith, ..." for "Smith said that ...", and
  *  "the clerk is Jane Brown" for "Jane Brown is the clerk"; and of two causes set apart the one or the other first. */
 export function alike(text: string): readonly string[] {
+  if (text.length > LONGEST) return [];
   const who = `(${NAME}|[Tt]he [\\p{L}'-]+)`;
   const [, by = "", told = ""] = new RegExp(`^\\W*[Aa]ccording to ${who}, (.+)$`, "u").exec(text) ?? [];
   if (told !== "") return [`${by} said that ${told}`];

@@ -142,10 +142,17 @@ export type WordLists = {
   /** What a sentence says of each cause where it sets one apart from another ("caused by rain, not by the vendor"), each
    *  as a sentence of its own, with the stretch of the given one that tells it; none where it does nothing of the kind. */
   readonly apart: (text: string) => readonly { readonly text: string; readonly from: number; readonly to: number }[];
-  /** Whether a sentence breaks off: its last word is an article, or leads to another. A word that leads may come last
-   *  where the sentence asks, or says back what was asked (`isAsked`: "who was it paid to?"), and before a colon with
-   *  something below it (`isFollowed`). */
-  readonly breaksOff: (text: string, how: { readonly isAsked: boolean; readonly isFollowed: boolean }) => boolean;
+  /** Where a sentence may break off: each stretch of it, to its end or to a comma or a bracket, whose last word is an
+   *  article or leads to another. One that leads may come last where what it leads to stands before it, in a question
+   *  (`isAsked`: "who was it paid to?") or in words that rest on nothing named (`isFree`: "the lease you asked for"),
+   *  and before a colon with something below it (`isFollowed`). */
+  readonly breaksOff: (
+    text: string,
+    how: { readonly isAsked: boolean; readonly isFollowed: boolean; readonly isFree: boolean },
+  ) => readonly { readonly from: number; readonly to: number }[];
+  /** Whether a source's sentence has such a stretch end as this one does, with nothing that it leads to: "the vendor was
+   *  written to on March 3". */
+  readonly endsSo: (stretch: string, source: string) => boolean;
   readonly language: string;
   /** Whether words are written in this language: enough of them are among its common words, and no run of them is in
    *  another. */

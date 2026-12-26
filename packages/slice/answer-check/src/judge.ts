@@ -522,26 +522,39 @@ export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests
   return { words: shown, rests: found.rests, failed };
 }
 
-/** Whether a sentence, or the quote that it ends with, breaks off at a word that leads to another, so that what stood
- *  there may have been left out. One that a source has whole ends as the source does. */
-function breaksOff({ text, whole }: Sentence, { sources, readings }: Asking, below: string): boolean {
+/** Whether a sentence, a part of it or the quote that it ends with breaks off at a word that leads to another, so that
+ *  what stood there may have been left out. What a source ends so is no such, nor what stands within a quote, which is
+ *  as its document has it. */
+function breaksOff({ text, whole }: Sentence, { as, sources, readings }: Asking, below: string): boolean {
   const marked = new RegExp(`${QUOTED}+(?=\\W*$)`, "u").exec(text);
   const isUnmarked = marked !== null && !/^["']/u.test(whole.slice(marked.index));
-  const quote = marked === null || isUnmarked ? whole : whole.slice(marked.index, marked.index + marked[0].length);
-  const { from = 0, to = 0 } = sentencesOf(formed(quote)).at(-1) ?? {};
-  const tail = formed(quote).text.slice(from, to);
-  // Points within the marks show that the quote goes on.
-  if (marked !== null && /\.{3}\]?["'\s]*$/u.test(tail)) return false;
-  const lists = listsFor(wordsOf(tail).map(({ word }) => word));
   const low = plainly(whole);
-  const isAsked = lists !== null && marked === null && (has(lists.asks, low) || has(lists.speaksToAsker, low));
-  if (lists === null || !lists.breaksOff(tail, { isAsked, isFollowed: below.trim() !== "" })) return false;
-  const same = (one: string): string =>
-    wordsOf(plainly(one))
-      .map(({ word }) => word)
-      .join(" ");
-  const said = same(tail);
-  return ![...sources, readings.said].some((one) => one.all.some((source) => same(source.text) === said));
+  const lists = listsFor(wordsOf(low).map(({ word }) => word));
+  if (lists === null) return false;
+  const isAsked = has(lists.asks, low) || has(lists.speaksToAsker, low);
+  const isFree = as === "joins" || as === "proposed" || as === "not_held";
+  const isFollowed = below.trim() !== "";
+  const from = [...sources, readings.said];
+  const isCut = (stretch: string): boolean => {
+    const words = wordsOf(plainly(stretch)).map(({ word }) => word);
+    const ends = [...new Set(words.slice(-2).map((word) => lists.grammar.stem(word)))];
+    return !from.some((one) => one.holding(ends, lists).some((source) => lists.endsSo(stretch, source.text)));
+  };
+  const isQuoted = (at: number): boolean => text[at] === QUOTED;
+  const cut = lists.breaksOff(whole, { isAsked, isFollowed, isFree }).some(({ from: start, to }) => {
+    const next = wordsOf(whole.slice(to))[0];
+    if (isQuoted(to - 1) && (next === undefined ? !isUnmarked : isQuoted(to + next.from))) return false;
+    return isCut(whole.slice(start, to));
+  });
+  if (cut || marked === null || isUnmarked) return cut;
+  const quote = formed(whole.slice(marked.index, marked.index + marked[0].length));
+  const { from: start = 0, to = 0 } = sentencesOf(quote).at(-1) ?? {};
+  const tail = quote.text.slice(start, to);
+  // Points within the marks show that the quote goes on.
+  if (/\.{3}\]?["'\s]*$/u.test(tail)) return false;
+  const end = lists.breaksOff(tail, { isAsked: false, isFollowed, isFree: false }).at(-1);
+  if (end === undefined || wordsOf(tail.slice(end.to)).length > 0) return false;
+  return isCut(tail.slice(end.from, end.to));
 }
 
 /** Why words in quotation marks that a sentence doesn't rest on are withheld: `null` where they are the member's own,

@@ -326,8 +326,9 @@ function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: H
     return holding.some((source) => {
       if (how.cause !== null) {
         const low = plainly(source.text);
-        // "Did not cause it" denies what "was not caused by" does.
-        const stems = isDenied ? new Set(wordsOf(low).map(({ word }) => lists.grammar.stem(word))) : null;
+        // "Did not cause it" denies what "was not caused by" does; and of two causes set apart each is told in one form.
+        const isStemmed = isDenied || lists.apart(source.text).length > 0;
+        const stems = isStemmed ? new Set(wordsOf(low).map(({ word }) => lists.grammar.stem(word))) : null;
         const isCued = (cue: string): boolean => low.includes(cue) || stems?.has(lists.grammar.stem(cue)) === true;
         if (!source.states || !how.cause.every(isCued)) return false;
       }
