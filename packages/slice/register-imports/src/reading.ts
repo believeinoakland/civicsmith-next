@@ -57,7 +57,7 @@ import { written } from "./values.ts";
 
 /** About how much of a file is read and set aside at a time, and in one turn of the scheduler's. */
 const STRETCH_BYTES = 4 * 1024 * 1024;
-const TURN_BYTES = 32 * 1024 * 1024;
+const TURN_BYTES = 8 * 1024 * 1024;
 /** How many pages of rows held go into one piece, as those a file is to look for are listed. */
 const LISTED_PAGES = 10;
 /** How long a run that waits for another's part, or for the files of the team, sits out. */
@@ -87,7 +87,8 @@ export async function advance(
       const went: Went = await turn.step(run, keepOn);
       if (went === null || went.waits) break;
       run = went.run;
-      if (budget.bytes <= 0) break;
+      // A file that its source serves only whole comes in one go: a later turn would ask for all of it again.
+      if (budget.bytes <= 0 && !(run.state === "arriving" && turn.isWhole)) break;
     }
   } finally {
     await turn.end();
@@ -109,6 +110,9 @@ class Turn {
     this.ctx = ctx;
     this.mark = mark;
     this.budget = budget;
+  }
+  get isWhole(): boolean {
+    return this.open?.bytes.given?.inStretches === false;
   }
   async end(): Promise<void> {
     const { open } = this;

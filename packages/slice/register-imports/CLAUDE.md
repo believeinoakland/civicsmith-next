@@ -34,7 +34,12 @@ Rules a change must keep:
 
 ## How it is built
 
-Not written yet. The declaration, the two id kinds and the readings stand in `src/declare.ts` and `src/readings.ts`, and no table does. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+Of the contract, "binding" (but the rebuild), "a filter begun from a project" and "what an import would add" are written. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+
+- `src/tables.ts`: the tables of the whole package, and the one place that answers each fact. `src/moves.ts`: the table at `ImportReading` as data, for readings and counts alike.
+- `src/state.ts`: `sees`, `mayAct` and `running`, once each. `src/asking.ts`: whether a filter asks by a person's name, whether an import is watched, which files are read. `src/settled.ts`: what a file is taken to cover, its date and standing, and which of two is the better.
+- `src/source.ts`: a file's bytes, from its source or a document. `src/aside.ts`: rows set aside, in the order they are compared in. `src/runs.ts`: how a run is held, claimed, moved and ended, and its looks. `src/reading.ts`: each step of one. `src/plans.ts`: plans and the project's filter.
+- `src/consumers.ts`, `src/forgetting.ts`, `src/start.ts`.
 
 ## Dependencies
 

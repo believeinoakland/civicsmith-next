@@ -80,7 +80,9 @@ const givenBy = (served: Served): Given => {
 /** The most bytes one file may have, and the most that are read of one that its source serves only whole, which has to
  *  come in one go. */
 export const FILE_BYTES_MOST = 64 * 1024 ** 3;
-export const WHOLE_BYTES_MOST = 128 * 1024 ** 2;
+export const WHOLE_BYTES_MOST = 32 * 1024 ** 2;
+/** Whether a file is too large to come in one go, as far as its source says how large it is. */
+const isLarge = ({ size }: Pick<Given, "size">): boolean => size === null || size > WHOLE_BYTES_MOST;
 /** How much of what was given last is held, so that a stretch goes on where a row began. */
 const HELD_BYTES = 1024 * 1024;
 const DOCUMENT_PIECE = 4 * 1024 * 1024;
@@ -120,10 +122,11 @@ export class SourceBytes implements FileBytes {
   async open(offset: number): Promise<void> {
     await this.end();
     const before = this.given;
-    if (offset > 0 && before !== null && before.inStretches === false) {
+    // One that is served only whole is asked for whole again, and what came before is passed over.
+    if (offset > 0 && before?.inStretches === false && isLarge(before)) {
       throw new Stopped("file_refused", { why: "source_whole" });
     }
-    const etag = before?.etag ?? null;
+    const etag = before?.inStretches === false ? null : (before?.etag ?? null);
     const answer = await fetchAddress(
       this.state.given.fetching,
       this.ctx,
@@ -141,14 +144,19 @@ export class SourceBytes implements FileBytes {
     if (served.answer !== "served") throw new TypeError("register imports: unchanged, though nobody asked by it");
     this.body = served.body;
     const now = givenBy(served);
-    if (before !== null && (before.etag !== now.etag || before.lastModified !== now.lastModified)) {
+    const isOther =
+      before !== null &&
+      (before.etag !== now.etag ||
+        before.lastModified !== now.lastModified ||
+        (served.body.begins === 0 && before.size !== now.size));
+    if (isOther) {
       await this.end();
       throw new Stopped("file_refused", { why: "file_changed" }, { wasAsked: true });
     }
     // A source that was asked for the rest and gives the whole again serves no stretch.
     const isWhole = offset > 0 && served.body.begins === 0;
     this.given = before === null ? now : isWhole ? { ...before, inStretches: false } : before;
-    if (isWhole && (now.size === null || now.size > WHOLE_BYTES_MOST)) {
+    if (isWhole && isLarge(now)) {
       await this.end();
       throw new Stopped("file_refused", { why: "source_whole" }, { wasAsked: true });
     }

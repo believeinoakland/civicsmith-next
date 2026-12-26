@@ -374,6 +374,12 @@
       "path": "packages/slice/register-imports"
     },
     {
+      "path": "packages/slice/register-imports/test"
+    },
+    {
+      "path": "packages/slice/register-imports/test/workers"
+    },
+    {
       "path": "packages/slice/inquiry"
     },
     {
