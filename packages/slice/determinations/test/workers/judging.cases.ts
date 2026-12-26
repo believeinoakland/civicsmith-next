@@ -378,6 +378,15 @@ export const Cases = casesObject({
     // The day moved for whoever read the paper, and never for him.
     const stirred = async (who: Who) => (await seenBy(w, onDay, who)).stirred;
     assert.deepEqual([await stirred("ann"), await stirred("bo")], [["event_moved"], []]);
+    // His look settles nothing of what he wasn't told: it stands for ann until she looks herself.
+    for (const [who, left] of [
+      ["bo", ["event_moved"]],
+      ["ann", []],
+    ] as const) {
+      await w.pass(SECOND);
+      assert.equal((await looked(w, onDay, null, who)).ok, true);
+      assert.deepEqual([await stirred("ann"), await stirred("bo")], [left, []]);
+    }
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");
