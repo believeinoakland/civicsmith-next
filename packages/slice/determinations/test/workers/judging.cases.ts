@@ -1,8 +1,9 @@
 // What a member may determine and what is refused; a determination in another's place; and a look at one again.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
+import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -11,6 +12,7 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { inquiriesOf, opened } from "@civicsmith/world/slice-inquiry";
 import {
+  DETERMINATIONS_TEAM_TEXTS,
   type DeterminationAsked,
   determinationOf,
   determine,
@@ -21,6 +23,7 @@ import {
   reevaluate,
   supersede,
 } from "../../contract.ts";
+import { State } from "../../src/state.ts";
 import {
   adopts,
   begun,
@@ -215,6 +218,22 @@ export const Cases = casesObject({
     ];
     assert.deepEqual(await read(assistant), [kept, true]);
 
+    // So is what a member noted on such a row: in the record's own document too, which the assistant and a search read.
+    const { given } = State.of(determinationsOf(w));
+    const written = async (who: Who, id: string) => {
+      const view = value(readBundle(given.record, await w.as(who), id as never));
+      const [found] = DETERMINATIONS_TEAM_TEXTS.map((one) => one.read(view)?.parts.map(({ text }) => text));
+      return [view.body.includes("The code"), found];
+    };
+    const noting = (rows: readonly RowAsked[]) => rows.map((row) => ({ ...row, note: says("The code asks a vote.") }));
+    const noted = async (norms: readonly NormAsked[]) =>
+      (await w.done("ann", determine, { ...asked, norms: norms.map((one) => ({ ...one, rows: noting(one.rows) })) }))
+        .determination;
+    const onKept = await noted(within);
+    assert.equal((await held(w, onKept)).norms[1]?.rows[0]?.note?.words, "The code asks a vote.");
+    assert.deepEqual(await written(assistant, onKept), [false, []]);
+    assert.deepEqual(await written(assistant, await noted(breach.norms)), [true, ["The code asks a vote."]]);
+
     // No other caller judges it, and whether a passage lies in the text isn't told: one in it is refused as one that isn't.
     assert.equal(await w.refused(assistant, determine, asked), "assistant_fenced");
     assert.equal(await w.refused(SCHEDULER, determine, asked), "class_refused");
@@ -267,6 +286,36 @@ export const Cases = casesObject({
     await causes();
     await adopts(w, its, office);
     await causes();
+
+    // What is hidden for any other reason is as none: that it came or went changes nothing that is read, nor whether
+    // anything is said to be withheld.
+    const open = await norm(w, "LP 401");
+    const complies = { ...of, norms: [{ ...open, outcome: "compliant" as const }] };
+    const shown = async (who: Who, id: string) => {
+      const { seen: _, ...read } = await seenBy(w, id, who);
+      return read;
+    };
+    const plain = await determined(w, complies);
+    const before = await shown("bo", plain);
+    assert.deepEqual([before.norms[0]?.binds?.answer, before.withheld, before.stirred], ["benchmark", false, []]);
+    const resolution = await norm(w, "Resolution 9", undefined, office, DUES);
+    const { id: adopted } = await w.done("ann", recordAdoption, {
+      norm: open.norm,
+      body: null,
+      act: { norm: resolution.norm },
+      cites: { document: resolution.document, extent: paragraph(0) },
+      from: { date: "2020-01-01" },
+      detail: null,
+      reason: "The board adopted it behind closed doors.",
+    });
+    const came = await shown("ann", plain);
+    assert.deepEqual([came.norms[0]?.binds?.answer, came.stirred], ["binds", ["norm_reads_otherwise"]]);
+    assert.deepEqual(await shown("bo", plain), before);
+    const since = await determined(w, complies);
+    const then = await shown("bo", since);
+    await w.done("ann", withdrawBinding, { fact: adopted, reason: "It was read wrong." });
+    assert.deepEqual((await shown("ann", since)).stirred, ["norm_reads_otherwise"]);
+    assert.deepEqual([await shown("bo", plain), await shown("bo", since)], [before, then]);
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");

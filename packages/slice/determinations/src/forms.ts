@@ -53,14 +53,19 @@ export type NormThenOf = (
   act: { readonly event: string; readonly office: string },
   day: ActDay,
 ) => Outcome<NormThen, NormUnknown | PortionUnknown>;
-/** What a call is told of it, each `null` where it is withheld; and beside it what is so, which is shown to nobody. */
+/** What a call is told of it, each `null` where it is withheld; and beside it what is so, and whether that is what the
+ *  call reads, neither of which is shown to anybody. */
 export type NormTold = { readonly [K in keyof NormThen]: NormThen[K] | null };
 export type NormToldOf = (
   state: State,
   ctx: CallContext,
   norm: Parameters<NormThenOf>[2],
   act: Parameters<NormThenOf>[3],
-) => { readonly told: NormTold; readonly so: NormThen };
+) => {
+  readonly told: NormTold;
+  readonly so: NormThen;
+  readonly isSo: Readonly<Record<keyof NormThen, boolean>>;
+};
 /** Why `determine` refuses a norm with an outcome, by what its owners answer, or `null`. A norm that stands in a
  *  determination has fallen where this refuses it. */
 export type NormFallsBy = (

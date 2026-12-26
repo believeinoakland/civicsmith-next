@@ -1,5 +1,6 @@
 // What stirred under a determination since a member last looked, which changes no outcome; and the stamp of how it read
-// then. A thing that moved is told only to a call that sees it, and to any other that something is withheld.
+// then. A thing that moved is told only to a call that sees it. To any other it is told that something is withheld where
+// the record names that thing; of what it may not see beside, nothing is, so that nothing hidden changes an answer.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { flagOn } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
@@ -13,7 +14,7 @@ import { findingNow } from "./findings.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
 import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
 import { since } from "./moves.ts";
-import { actDay, normTold } from "./norms.ts";
+import { actDay, idsIn, normTold } from "./norms.ts";
 import { eventNow, findingKey, normKey } from "./spelling.ts";
 import {
   conclusionNow,
@@ -40,10 +41,7 @@ const same = (one: unknown, other: unknown): boolean => json(one) === json(other
 /** Whether the record's flag on a bundle is told: where the call sees something that set it. */
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagShown(showing: Showing, bundle: string): boolean {
-  const events = flagEvents(showing.eyes.state, bundle);
-  const told = events.filter(({ source }) => showing.eyes.sees(source));
-  if (told.length < events.length) showing.leaveOut();
-  return told.length > 0;
+  return flagEvents(showing.eyes.state, bundle).some(({ source }) => showing.eyes.sees(source));
 }
 function flagEvents(state: State, bundle: string): readonly { readonly source: string; readonly at: string }[] {
   const { record, whole } = state.given;
@@ -107,14 +105,14 @@ async function questionMoved(showing: Showing, question: string, stood: Question
     return false;
   }
   if (isReopened) return true;
-  const standing = async (call: typeof ctx) => {
-    const read = await causesOn(state.given.reevaluating, call, idOf(question), null);
-    return read.ok && read.value.causes.length > 0;
-  };
-  if (await standing(ctx)) return true;
-  if (await standing(state.given.whole())) showing.leaveOut();
-  return false;
+  const read = await causesOn(state.given.reevaluating, ctx, idOf(question), null);
+  return read.ok && read.value.causes.length > 0;
 }
+
+/** Whether a call sees everything that an answer of a norm's owners named: of one that it doesn't, it never read that
+ *  answer, and nothing moved for it. */
+const seesNamed = (eyes: Eyes, answer: unknown): boolean =>
+  ["STD", "NRF", "NBF", "EVT"].every((prefix) => [...idsIn(answer, prefix)].every((one) => eyes.sees(one)));
 
 // ---- all of it ----
 
@@ -150,8 +148,8 @@ export const stirredShown: StirredShown = async (showing, kept) => {
     const now = normTold(state, ctx, norm, kept);
     for (const which of ["inForce", "binds"] as const) {
       if (same(then?.[which] ?? null, now.so[which])) continue;
-      if (seesEvent && showing.eyes.sees(norm.norm) && now.told[which] !== null) told.add("norm_reads_otherwise");
-      else showing.leaveOut();
+      if (!seesEvent || !showing.eyes.sees(norm.norm) || now.told[which] === null) showing.leaveOut();
+      else if (now.isSo[which] && seesNamed(showing.eyes, then?.[which])) told.add("norm_reads_otherwise");
     }
   }
   const stood = pinOf(pins, "event", kept.event);
@@ -159,8 +157,8 @@ export const stirredShown: StirredShown = async (showing, kept) => {
   if (stood !== null && !same(pinIn<EventPin>(stood), now)) {
     const read = eventOf(state.given.time, ctx, kept.event);
     const seen = read.ok ? { when: dateGiven(read.value), took: tookPart(read.value.participants) } : null;
-    if (same(seen, now) && showing.eyes.sees(eventNow(state, kept.event))) told.add("event_moved");
-    else showing.leaveOut();
+    if (!seesEvent) showing.leaveOut();
+    else if (same(seen, now)) told.add("event_moved");
   }
   const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence as string);
   if (piecesShown(showing, kept.determination)) told.add("piece_moved");

@@ -191,14 +191,15 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
-/** Whether a call is told that a norm fell: where it is told what fells it (`normTold`), as by whom the norm binds
- *  though whether it was in force is withheld. One that was put back fell by whatever moved, so by all of it. */
+/** Whether a call is told that a norm fell: where what fells it reads to it as it is (`normTold`), as whom the norm binds
+ *  though not whether it was in force. How a determination stands is one for every reader, so of any other fall it is
+ *  told that the cause is withheld. One that was put back fell by whatever moved, so by all of it. */
 function fallTold({ eyes }: Showing, kept: DeterminationKept, norm: NormKept): boolean {
   const { state, ctx } = eyes;
   if (!eyes.sees(norm.norm) || !eyes.sees(eventNow(state, kept.event))) return false;
-  const { told, so } = normTold(state, ctx, norm, kept);
-  if (told.binds === null) return told.inForce !== null && normFallsBy(norm.norm, so, "unclear") !== null;
-  if (told.inForce !== null) return true;
+  const { so, isSo } = normTold(state, ctx, norm, kept);
+  if (!isSo.binds) return isSo.inForce && normFallsBy(norm.norm, so, "unclear") !== null;
+  if (isSo.inForce) return true;
   if (norm.outcome === "noncompliant" && so.binds.answer !== "binds") return true;
   const stood = pinOf(stoodOf(state, kept.determination)?.pins ?? [], "norm", normKey(norm.norm, norm.portion));
   const moved = stood === null ? [] : normMovedSince(state, kept, norm, pinIn<NormPin>(stood), so);

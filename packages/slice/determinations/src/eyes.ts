@@ -8,7 +8,6 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import { gate, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { CONSEQUENCE_ID, DETERMINATION_ID } from "./declare.ts";
 import {
@@ -19,13 +18,10 @@ import {
   type DeterminationKept,
   determinationKept,
 } from "./kept.ts";
+import { textKept } from "./norms.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
-const textIn = (state: State, ctx: CallContext, norm: string): readonly string[] => {
-  const read = normDocuments(state.given.norms, ctx, norm as NormId);
-  return read.ok ? read.value : [];
-};
 /** What one call sees of one project's work. Made anew in each transaction, since sight is asked as it stands. */
 export class Eyes {
   readonly state: State;
@@ -41,10 +37,7 @@ export class Eyes {
     this.ctx = ctx;
     this.project = given.project;
     this.gate = given;
-    for (const { norm } of norms) {
-      const [told, held] = [ctx, state.given.whole()].map((call) => textIn(state, call, norm));
-      for (const document of held ?? []) if (!told?.includes(document)) this.#seen.set(document, false);
-    }
+    for (const { norm } of norms) for (const document of textKept(state, ctx, norm)) this.#seen.set(document, false);
   }
   /** Whether what an act wrote, or a thing, would tell of a source to a caller let in by a published case alone. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
