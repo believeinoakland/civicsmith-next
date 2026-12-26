@@ -248,6 +248,8 @@ export type Now = {
   readonly understanding: RowWorked[];
   readonly aspirations: RowWorked[];
   readonly cures: RowWorked[];
+  readonly actions: RowWorked[];
+  readonly dates: RowWorked[];
   /** How many more times the randomness may be drawn before it fails, as if the program were stopped there. */
   draws: number;
 };
@@ -286,6 +288,8 @@ export async function bound(
     understanding: [],
     aspirations: [],
     cures: [],
+    actions: [],
+    dates: [],
     draws: Number.POSITIVE_INFINITY,
   };
   const clock = { now: () => now.at };
@@ -378,6 +382,8 @@ export async function bound(
       understanding: rowsOf(() => now.understanding),
       aspirations: rowsOf(() => now.aspirations),
       cures: rowsOf(() => now.cures),
+      actions: rowsOf(() => now.actions),
+      dates: rowsOf(() => now.dates),
     },
     scheduler: value(bindSchedulerPackage(scheduler, NETWORK_PACKAGE)),
     publication,

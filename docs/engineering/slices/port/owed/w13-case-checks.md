@@ -7,7 +7,6 @@ This page holds what its writers met, needed and decided.
 - Nobody's yet: `ChainFinding.againstOffice`, the form of a finding against an office (`nh6ewp`). No record holds the office, criteria, condition, cause and effect of a finding, so a case states `null` for every one. The nearest is a determination, which states them of an act.
 - `substrate/organisations`: `DisclosedTie` carries no words of the member's, and `TieAttestation.ties` of `slice/case-document` asks for the tie in their words. A case names whom the tie is to, and not its kind.
 - The twelve packages whose team-wide feeds a case reads (`slice/inquiry`, `contradiction`, `import`, `content`, `registers`, `bias`, `publication`; `intake/sources`, `file-safety`, `withholding`; `substrate/norms`, `norm-binding`): a read that answers a feed's last position at once. Until then composing a case and drawing a copy read each feed whole, 500 entries a page, which grows with all the team ever did. No promise of theirs is broken, so no flaw notice stands. *Recommended:* one unit for all twelve, before a team has some hundred thousand entries.
-- `slice/action-dates`, with its code: `sees` of what each gives a case, and `expunged` of `SlotMoved` ("Must act").
 
 ## Met
 
