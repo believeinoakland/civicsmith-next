@@ -27,6 +27,7 @@ import { renewBundle } from "./bundles.ts";
 import { contentKept } from "./comparisons.ts";
 import { forgetUnnamed } from "./copies.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
+import { CAUSE_GONE } from "./effects.ts";
 import {
   type ActorRefused,
   actorRefused,
@@ -202,7 +203,9 @@ function take(state: State, removing: Removing, over: Id<string>, targets: reado
     actOnProject(state, tx, eyes, texts);
   } else {
     const part = consequenceKept(state, over);
-    actOn(state, tx, eyes, "expunge", over, part === null ? over : partReadUnder(state, part), texts);
+    const isCause = [...rows.values()].some(({ table, key }) => table === WORDS && key.slot === "cause");
+    const told = part === null ? over : partReadUnder(state, part);
+    actOn(state, tx, eyes, "expunge", over, told, texts, isCause ? CAUSE_GONE : undefined);
     renewBundle(state, tx, ctx, over);
     const [version, ...more] = earlierVersions(state, over);
     const history = { bundle: over, ground: on, hold };

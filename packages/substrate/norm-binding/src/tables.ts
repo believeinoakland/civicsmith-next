@@ -2,6 +2,7 @@
 // row keyed by its `NBF` id, a withdrawal being a row beside it and never an edit; proposals, held apart in a table of
 // their own; and one feed, which tells what was done to each and finds a fact by its id.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import type { BindingChanged } from "../contract.ts";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
@@ -113,6 +114,13 @@ export const CHANGE = table(
     sql`CREATE INDEX ${t}_by_subject ON ${t} (subject)`,
   ]),
 );
+
+/** The table that holds each kind of fact. */
+export const TABLE_OF: Readonly<Record<BindingChanged["is"], TableDeclaration>> = {
+  adoption: ADOPTION,
+  imposition: IMPOSITION,
+  benchmark: BENCHMARK,
+};
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ADOPTION,
