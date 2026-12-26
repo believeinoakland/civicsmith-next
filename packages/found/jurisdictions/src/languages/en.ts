@@ -44,6 +44,10 @@ export const en: {
     "other_address_heading_words",
     "counting_heading_words",
     "parcel_words",
+    "phone_words",
+    "phone_after_words",
+    "phone_side_words",
+    "reference_words",
   ],
   words: {
     months: [
@@ -730,6 +734,74 @@ export const en: {
     ],
     // The end of a longer name is enough: "parcel number" in "assessor's parcel number".
     parcel_words: [{ pattern: { re: R`(?:APN|parcel)s?(?:\s+(?:id|no|nos|num|number|numbers)\.?)?` } }],
+    phone_words: [
+      {
+        pattern: {
+          // Not the pH of water or soil, "pH 6.55-8.55".
+          re: R`(?:telephones?|(?:cell)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d))|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:contact|daytime|emergency|evening|home|office|work)\s+(?:no|nos|number|numbers)(?:\s+(?:is|was)\b)?`,
+        },
+      },
+      {
+        pattern: { re: R`(?:call|text|dial|phone|whatsapp)(?:l?ed|ing|s)?(?:\s+(?:him|her|them|me|us|back|from)\b)?` },
+      },
+      // One more word, as a name, where digits enough for a number follow it: "call Maria 612 345 678".
+      {
+        pattern: {
+          re: R`(?:call|text|dial|phone|whatsapp)(?:l?ed|ing|s)?\s+(?!(?:account|bill|case|docket|file|item|matter|no|number|ordinance|parcel|resolution|section)s?\b|(?:and|for|in|of|or|the|to)\b)[^\s\d(]{1,20}(?=\s+\(?\d(?:[\s().-]{0,2}\d){6})`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:call|text|reach|contact|phone|whatsapp)(?:l?ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on|from)`,
+        },
+      },
+      // The letter of a signature or a card, "M: 612 345 678".
+      { pattern: { re: R`[cfhmptw](?=\s?:[\s(]*\d(?:[\s().\/-]{0,3}\d){6})` } },
+      // The same with no colon, "M 612 345 678", "T. 612 345 678". It is none right after an initial, as in "P.C.",
+      // after what a letter names one of, or after a figure that is no number.
+      {
+        pattern: {
+          re: R`(?=[cfhmptw][.\s])(?<![-–]|[a-z]\.\s{0,3}|\b(?:apn|parcel|lot|block|tract|area|zone|district|case|docket|file|permit|license|no|nos|number|section|sections|sec|part|chapter|article|title|code|civil|civ|penal|pen|gov|government|vehicle|veh|item|exhibit|appendix|attachment|schedule|form|table|figure|column|row|class|type|group|phase|plan|series|unit|suite|room|building|bldg)[.\s]{1,3})(?:(?<=\d(?:[ ().\/-]{0,3}\d){6}\s{1,3})|(?<!(?<![\d-])\d{1,4}\s{1,3}))[cfhmptw](?=(?:\.[^\S\r\n]{0,3}|[^\S\r\n]{1,3})\(?\d(?:[ ().\/·-]{0,3}\d){6})`,
+        },
+      },
+      // "Pat Lee, no. 612 345 678", "her number is 612 345 678": nothing says what else the number is of. It is none
+      // where a court's docket or a year begins it.
+      {
+        pattern: {
+          re: R`(?=n)(?<=(?:^|[\r\n,;:(\[|"“]|\b(?:my|his|her|their|our|your|whose|new|old|other|direct|main|private|personal|same|correct|right|at|on|is|and|or))[^\S\r\n]{0,3})(?:nos?(?=\.)|numbers?)(?:\s+(?:is|was)\b)?(?=[\s.:#]{0,4}\(?(?!\d\d-\d{4,5}(?!\d|[\s-]\d)|(?:19|20)\d\d-?\d{3,8}(?!\d)|\d{5,}(?!x\d)[a-z])\d(?:[\s().\/·-]{0,3}\d){6})`,
+        },
+      },
+    ],
+    // Right after a number, with no parentheses: "612 345 678 mobile". What is counted is none, "1 234 567 phones",
+    // and "Telephone" and "Cellular" aren't among them: they begin a budget's line and a code's title.
+    phone_after_words: [
+      {
+        pattern: {
+          re: R`(?:(?:cell)?phone|tel|mobile|cell|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
+        },
+      },
+      { pattern: { re: R`(?:text|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` } },
+    ],
+    // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)".
+    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|mob|[cfhmptw])` } }],
+    reference_words: [
+      {
+        pattern: {
+          re: R`(?:accounts?|acct|(?<!\bin\s+)cases?|dockets?|ein|fein|invoices?|isbn|issn|licen[cs]es?|loans?|ordinances?|permits?|receipts?|resolutions?|routing|ssn|tin)`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:account|acct|agenda|agreement|application|asset|assessor|badge|bates|batch|bid|bill|bond|case|cert|certificate|check|citation|claim|clearinghouse|complaint|contract|control|corp|corporate|corporation|customer|docket|document|employee|entity|facility|file|filing|form|grant|id|identification|incident|index|instrument|inventory|invoice|item|lic|licen[cs]e|loan|lot|matter|member|membership|model|motion|order|ordinance|page|part|patent|permit|plan|policy|project|property|purchase|receipt|record|recording|ref|reference|reg|registration|report|request|resolution|routing|sequence|serial|series|social\s+security|specification|statement|system|tax|ticket|tracking|transaction|vendor|voucher|warrant)\.?\s+(?:id|no|nos|num|number|numbers)`,
+        },
+      },
+      { pattern: { re: R`(?:check|claim|contract|file|id|order)(?=\s*#)` } },
+    ],
     ...enPhrases,
   },
 };
