@@ -1745,6 +1745,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **878** [A part of a source's sentence is told alone only where the rest is known to leave it whole](rulings/878.md). 26 December, a session, under Bob's delegation
 - **879** [Only lookups use up the shared cache's patience, and no run waits for a write](rulings/879.md). 26 December, a session, under Bob's delegation
 - **880** [The one-time measurement of the folding is dropped](rulings/880.md). 26 December, Bob
+- **881** [A telephone number that looks just like figures stays readable where nobody has said what it is](rulings/881.md). 26 December, Bob
+- **882** [Civicsmith is to tell a correction of a paywalled standard from a new edition of it](rulings/882.md). 26 December, Bob
+- **883** [A telephone number of any country is found by a word beside it or by its shape](rulings/883.md). 26 December, a session, under Bob's delegation
+- **884** [Asked for help, a `canon` command prints it and does nothing else](rulings/884.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

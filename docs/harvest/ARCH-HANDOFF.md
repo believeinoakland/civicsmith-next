@@ -1,15 +1,15 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 16:10 UTC, `main` with every pull request up to 884 but 883, which is open, by **Arch #15** (`session_018BhcecBZ1pkGVq7eACfatw`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port stood when it changed accounts, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 16:50 UTC, `main` with every pull request up to 889 but 883, 887 and 888, which are open, by **Arch #15** (`session_018BhcecBZ1pkGVq7eACfatw`). One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port stood when it changed accounts, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
 
 ## The sessions
 
-- **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`): the port, in the order of `HANDOFF.md`. The units A, C, D, F and I are on `main`. *Its list now:* `slice/projects` next, then `slice/case-checks` and `slice/case-preparation`; unit B with O, then `slice/success-records`; K by itself; J, L and M together, later. **Units J to M** mend one fault in the 13 packages left: each keeps what it read of a document that is expunged (items [870](rulings/870.md) and [877](rulings/877.md), which gives them `whenExpunged`).
+- **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`): the port, in the order of `HANDOFF.md`. The units A, C, D, F and I are on `main`. *Its list now:* `slice/projects` (887, open), then `slice/case-checks` and `slice/case-preparation`; unit B with O, then `slice/success-records`; K by itself; J, L and M together, later. **Units J to M** mend one fault in the 13 packages left: each keeps what it read of a document that is expunged (items [870](rulings/870.md) and [877](rulings/877.md), which gives them `whenExpunged`).
 - **Port B #1** (`session_018BhcegKj1EgVTmKtMV5wac`), begun on Bob's "Start Port B" (typed 26 December). Asked whether it may take unit N and later small repairs that Arch assigns, he typed the same day: "Let Port B take repairs". *Its list now:*
   - 883, a standard whose text is kept inside the team, in `slice/determinations`: open, with `nn1h913mj`;
-  - S, `n41ymbjzx`, after K;
+  - S, `n41ymbjzx`: 888, open;
+  - item [882](rulings/882.md), a correction told from a later edition, by [its page](../engineering/slices/port/owed/882-correction-or-edition.md): after 888 and Port #22's unit K, since all three change `substrate/norms`;
   - one unit for the seven notices on texts kept inside the team, with `n21zcw8gs`;
-  - T, in `found/jurisdictions`: `nr107z9pb`, and the headings of the Federal Election Commission's bulk files (`www.fec.gov` is allowed now);
   - `nrbh5qnw7`.
 - **The order of merges is Arch's.** Bob typed on 26 December: "You make the decisions about what to merge first". The order given: what is ready goes, and one that failed `ci` holds nobody up; of two that are ready, first the main chain, then a repair that something waits for, then one that exposes something, then the rest; a change of the kernel when no piece of the chain is ready.
 - **Arch #15 alone watches both, and the two don't write to each other.** Bob, typed the same day: "Arch will be the sole session watching both".
@@ -23,14 +23,14 @@ As of 26 December 2026, 16:10 UTC, `main` with every pull request up to 884 but 
 ## To do first
 
 1. `npm ci` in `tools/canon`, and see that the canon answers.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 16:04:56 UTC on 26 December are recorded, and folded where the canon had to change. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66` and `q6r65kz10` (436, 491, 874, 875) are only not marked applied; for the last two there was nothing to fold. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 881.** You give the numbers out. Every porting pull request merged so far is numbered, or holds no decision of its own: 876, 880, 881 and 882 are items [876](rulings/876.md) to [879](rulings/879.md). Next is 883, once it has merged, with its item's text in its description.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 16:44:57 UTC on 26 December are recorded, and folded where the canon had to change. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qa6bjj7rd` (436, 491, 874, 875, 881) are only not marked applied; for the last three nothing was folded. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+3. **Next free item: 885.** You give the numbers out. Every porting pull request merged so far is numbered, or holds no decision of its own: 886 and 889 are items [883](rulings/883.md) and [884](rulings/884.md). Next are 883, 887 and 888, each once it has merged, with its item's text in its description.
 4. With `slice/projects` comes a decision made already, by Port #20: an instance whose amount is known to lie outside a need's bounds is no instance of that need.
 5. Fold for the port when it asks.
 
 ## Where the port stands
 
-Every contract is on `main`, in its package or on paper, and folded. Read on `main` after 884. What is written on branches stands in [`HANDOFF.md`](HANDOFF.md).
+Every contract is on `main`, in its package or on paper, and folded. Read on `main` after 886. What is written on branches stands in [`HANDOFF.md`](HANDOFF.md).
 
 | Wave | Code on `main` | No code on `main` yet |
 |---|---|---|
@@ -53,7 +53,7 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 **Notices owed,** beside those that `HANDOFF.md` gives a unit:
 
 - `n7frxafb7` (`slice/project-journal`, `bringJournal`): an owner who begins a project from another isn't told of a milestone that stayed behind (item [862](rulings/862.md) (5), a fault by [526](rulings/526.md)). It goes with `slice/projects`, and is mended before that lands.
-- `n41ymbjzx` (`slice/content`, `readContent`): the assistant is given the words of a standard whose text is kept inside the team (`5cajqx`). It exposes something. Port B.
+- `n41ymbjzx` (`slice/content`, `readContent`): the assistant is given the words of a standard whose text is kept inside the team (`5cajqx`). It exposes something. 888 closes it, and names the notices on other packages with the same flaw.
 - `nrbh5qnw7` (`slice/docket-signing`, `Owed`): what a docket entry did that a copy put back lacks is told as sure (item [876](rulings/876.md)). Port B.
 - `ng4zddcz1` (`kernel/record`, `bundleHistory`): the content read out of a document purged right after its expunging stays, shown to nobody (item [877](rulings/877.md)). On neither port's list yet.
 
@@ -61,7 +61,7 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 
 ## With Bob
 
-**No question is open in the viewer,** as of 26 December, 16:05 UTC, after `q6r65kz10` (item [875](rulings/875.md)).
+**No question is open in the viewer,** as of 26 December, 16:50 UTC, after `qa6bjj7rd` and `qprj4920v` (items [881](rulings/881.md) and [882](rulings/882.md)).
 
 - **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
