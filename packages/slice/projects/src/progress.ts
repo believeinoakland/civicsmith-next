@@ -95,15 +95,15 @@ function gapsIn(need: NeedHeld & { readonly needs: "flow" }, { read, isWeak, fro
   return gaps.map((gap, nth) => ({ gap, nth, over: from }));
 }
 async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
-  const { key, progression, of, through, ofKind, share } = need;
-  const { instances, cut } = await instancesRead(state, ctx, need);
+  const { key, progression, of, through, ofKind, amount, share } = need;
+  const { instances, cut, from } = await instancesRead(state, ctx, need);
   const stands = shareRead(
     instances.map(({ read }) => read.state),
     share,
     cut,
   );
   const none: C.Gap = {
-    gap: keyOf({ lacks: "any_instance", progression, of, through, ofKind }),
+    gap: keyOf({ lacks: "any_instance", progression, of, through, ofKind, amount }),
     need: key,
     lacks: "any_instance",
     progression,
@@ -112,7 +112,7 @@ async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly need
   return {
     progress: { key, needs: "flow", ...stands },
     gaps: instances.length === 0 ? [{ gap: none, nth: 0, over: [of] }] : instances.flatMap((one) => gapsIn(need, one)),
-    from: [of, ...instances.flatMap(({ from }) => from)],
+    from: [of, ...from],
   };
 }
 

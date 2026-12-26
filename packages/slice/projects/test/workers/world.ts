@@ -280,6 +280,7 @@ export const journalOf = starter("slice-project-journal", (w) => {
       entities: entitiesOf(w),
       acts: operatingOf(w).acts,
       joinedSince: (project, member) => (w.authority.joined(project, member) ? at(START) : null),
+      lastJoined: () => at(START),
     }),
   );
 });

@@ -8,7 +8,7 @@ import {
   selection,
   setMilestone,
 } from "@civicsmith/slice-project-journal";
-import { conclude, declareBar, stancesNow, standOn } from "@civicsmith/slice-project-stances";
+import { conclude, declareBar, setStance, stancesNow, standOn } from "@civicsmith/slice-project-stances";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, MINE, MINUTE, project, START, TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -38,6 +38,9 @@ async function thinking(w: World) {
   const board = await entity(w, "body", "The harbor board");
   const open = await drawn(w, "Who took the tips?");
   const hidden = await drawn(w, "What did our source say?", MINE);
+  const later = await drawn(w, "Who took the dues?");
+  const waits = { project: TIPS, question: later, to: "deferred", reason: "Ann's own reason." } as const;
+  await w.done("ann", setStance, { ...waits, was: lastOn(w, TIPS, later) });
   const paper = String((await bring(w, "The roll of the tips.")).document);
   const secret = String((await bring(w, "Told in confidence.", { limitedTo: [MINE] })).document);
   await cited(w, open, { document: paper as never, place: null });

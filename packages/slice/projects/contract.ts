@@ -768,20 +768,21 @@ export const objectiveHistory: Op<
 //                                                                    answered that there is none (`noneExists`)
 //   undetermined                                                     undetermined, or held by the same answer
 //
-// An instance falls short where a stage is lacking, its connections are weaker than asked or its amount is known to lie
-// outside the bounds; else it is undetermined where any of these can't be told; else it meets the need. A need is met
-// where the instances that meet it, times a hundred, are at least the share times all that matched; not met where they
-// would not be though every undetermined one met it; and undetermined between. With none matched it is not met, and
-// that is a gap.
+// An instance whose amount is known to lie outside the bounds is no instance of the need, as one of another kind is
+// none. Any other falls short where a stage is lacking or its connections are weaker than asked; else it is
+// undetermined where any of these, or its amount, can't be told; else it meets the need. A need is met where the
+// instances that meet it, times a hundred, are at least the share times all that matched; not met where they would
+// not be though every undetermined one met it; and undetermined between. With none matched it is not met, and that
+// is a gap.
 
 /** Whether a condition is met: `met` and `not_met` from the record; `undetermined`; or `cannot_be_computed`, for want of
  *  an objective or of a condition, which is never told as met, as unmet or as nothing done. */
 // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ProgressState = "met" | "not_met" | "undetermined" | "cannot_be_computed";
-/** Why progress reads so: there is no objective, or no condition; no instance of the flow is held; some could not be
- *  read or judged, and they would decide it; more are held than one reading takes; or a need is withheld from the
- *  caller. */
+/** Why progress reads so: there is no objective, or no condition; no instance the need asks for is held; some could
+ *  not be read or judged, and they would decide it; more are held than one reading takes; or a need is withheld from
+ *  the caller. */
 export type ProgressWhy =
   "no_objective" | "no_condition" | "nothing_matched" | "some_undetermined" | "cut_short" | "withheld";
 /** How one need stands. For a flow: how many instances matched, meet it, fall short and cannot be told, and the share
@@ -875,7 +876,7 @@ export const instancesOf: Op<
 export type GapKey = Branded<string, "GapKey">;
 /** Something the condition needs that the record does not yet hold: a stage of one instance, with how it reads; an
  *  instance whose connections are too weak, with the link to strengthen; a question whose evidence falls short, and on
- *  which axes; or that no instance of a flow is held at all. Two short instances are two gaps. */
+ *  which axes; or that no instance a need asks for is held at all. Two short instances are two gaps. */
 // canon:erj0js — Gap
 // canon:wz8wnr — Set the objective's success condition and read progress and gaps
 export type Gap = { readonly gap: GapKey; readonly need: NeedKey } & (

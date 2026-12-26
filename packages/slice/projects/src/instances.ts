@@ -23,10 +23,12 @@ export const STAGE: Readonly<Record<StageReading["state"], "held" | "discharged"
     undetermined: "untold",
   });
 
-/** An instance as it is read, with what is weak of its connections, and every id it was read from. */
+/** An instance as it is read, with whether its connections are weak, whether it is one the need asks for (its amount
+ *  isn't known to lie outside the bounds), and every id it was read from. */
 export type InstanceJudged = {
   readonly read: C.InstanceRead;
   readonly isWeak: boolean;
+  readonly isAsked: boolean;
   readonly from: readonly Id<string>[];
 };
 
@@ -73,7 +75,7 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
   }
   const isWeak = isWeakly(instance, need.letter);
   const amount = need.amount === null ? null : await amountRead(state, ctx, instance, need.amount);
-  const isShort = lacks.length > 0 || isWeak === true || amount?.fits === false;
+  const isShort = lacks.length > 0 || isWeak === true;
   const isOpen = isUntold || isWeak === null || amount?.fits === null;
   return {
     read: {
@@ -87,6 +89,7 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
       amount: amount?.amount ?? null,
     },
     isWeak: isWeak === true,
+    isAsked: amount?.fits !== false,
     from: [
       instance.entity,
       ...instance.stages.flatMap(({ placed }) => placed),
@@ -96,16 +99,21 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
   };
 }
 
-/** The instances a need reads, each as it stands for the call, and whether there are more than one reading takes. */
+/** The instances of a need, each as it stands for the call; whether there are more than one reading takes; and every id
+ *  this was read from, those of the instances left out by their amount among them. */
 export async function instancesRead(
   state: State,
   ctx: CallContext,
   need: FlowNeed,
-): Promise<{ readonly instances: readonly InstanceJudged[]; readonly cut: boolean }> {
+): Promise<{
+  readonly instances: readonly InstanceJudged[];
+  readonly cut: boolean;
+  readonly from: readonly Id<string>[];
+}> {
   const { instances, cut } = await flowRead(state, ctx, need);
   const read: InstanceJudged[] = [];
   for (const instance of instances) read.push(await judged(state, ctx, need, instance));
-  return { instances: read, cut };
+  return { instances: read.filter(({ isAsked }) => isAsked), cut, from: read.flatMap(({ from }) => from) };
 }
 
 export type FlowProgress = Extract<C.NeedProgress, { readonly needs: "flow" }>;

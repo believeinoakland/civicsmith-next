@@ -14,11 +14,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 ## Owed by others
 
-- `substrate/entities`, `relationsOf` (its flaw notice `nn00bfx1t`): it admits no call of the scheduler's class, and no other item gives a relation's kind with its ends. It blocks `project-gaps`, and so `openGapReader`, `restingReader` and `measurements`, for a project with a need that asks for what stands in a relation (`Need.through`), and for no other. *Recommended:* it admits that class, as `instancesFor` of `substrate/calendar` does for the same consumer.
-- `substrate/money-sums`, `summable` (its flaw notice `np4h1wrxp`, raised here): it admits no call of the scheduler's class, so `project-gaps` can't read a project with a need that asks for an amount. *Recommended:* the same as for `relationsOf`. With both mended nothing changes here.
 - `substrate/calendar`, its next change: a feed of what is placed in stages, taken out and discharged. Without it `project-gaps` learns of such a change at the day's reading alone, so that `openGapReader`, `restingReader` and `measurements` may be a day behind. It blocks nothing: whatever a member is told is worked out as they ask.
-- `slice/project-journal`, which no notice reaches on its branch (`st-1.md`, "Must act"): its flags lack the `stamp` that `FlagStands` has since `claude/st-1`, so its code doesn't compile beside it, nor whatever rests on it. **It blocks the landing.** `lookAtJournalFlag` takes that stamp as `seen`.
-- `slice/project-stances`, `bringStances` (its flaw notice `n2j59wvms`, raised here): it brings the questions that the other project had deferred or dismissed, as open ones, where `startFrom` promises that what was set aside isn't brought. *Recommended:* it passes over them as over those left. With it mended a case here gains one deferred question (`test/workers/begun.cases.ts`).
 - `slice/question-keeping`, of `st-1.md`: which documents an act on a question was on. Until it says so, the words of a look at the flag on the work are not found by the id of a document purged, only by the act that wrote them. It blocks nothing else.
 - `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; `slice/action`: `registerNoneExists`; whoever runs the evaluations of a case: `registerEvaluations`.
 
@@ -40,7 +36,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - Where a stage was taken out of a flow since, an instance can't be told, until the condition is set anew.
 - `slice/action` answering `null` for a stage leaves it untold; while its slot is empty, the stage is lacking.
 - A gap that two needs share is told once, under the first of them.
-- The amount an instance comes to is no gap when it lies outside the bounds: `Gap` has no such kind, and `instancesOf` says it.
+- An instance whose amount is known to lie outside the bounds is no instance of the need, as one of another kind is none; with none left the need is unmet, which is a gap (`any_instance`, whose key has the amount too). What was read to leave it out still counts among what the condition was read from. *Tradeoff:* `instancesOf` doesn't show it, so nobody is told there that it was looked at.
 - What a closing or a measurement was read from is kept up to 10,000 ids. Past that nobody is told how the condition stood. *Tradeoff:* a closing over some thousands of instances reads `undetermined` later.
 - `ProjectsStart` takes `capturing`: which of the project's watches is of a source is told by the address, since what `watchInvestigation` answers names no watch that its caller may not see, and a kept answer grows old.
 - Which steps were taken in a project is kept by id (`taken`), and what the feed has since is read with it. *Tradeoff:* a row a step.
@@ -64,14 +60,11 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - The search text of the work is the objective that stands, in the document itself, since a search is given no file.
 - `measurements` leaves out a reading made from more than 10,000 things.
 
-## Possible question
-
-- `AmountWanted` and the table before `ProgressState` (`k57r2b`). `Need` says "of those, `null` for any, the ones of a kind or coming to an amount", which picks out instances; the table says that an instance whose amount is known to lie outside the bounds *falls short*, which counts it. Built by the table. So "every contract over 100,000 dollars has its award and its invoice" is never met where a smaller contract stands beside the large ones, and no gap says what to do about it. *Recommended:* one known to lie outside is no instance of the need, and is left out as one of another kind is; what can't be told stays undetermined. It changes the table's sentence and one line of `src/instances.ts`.
-
 ## Must act
 
 - `slice/projects` `ProjectsStart` (`whole`, `capturing`) -> none: `app/plane`, which starts it, is brought into step here.
 - `slice/projects` `flagsOn`, `lookedAtFlag`, `FlagShown` -> none: `seen` is the stamp that `FlagStands` has since `claude/st-1`; no screen has either yet.
 - `slice/projects` `setCondition`, `ProjectsConsumer` -> none: a question dismissed for the team is refused; the daily clearing of a flag is said.
 - `slice/projects` `PROJECTS_TYPES`, `startProjects` -> none: the edge leads to questions alone; nobody reads it.
+- `slice/projects` `ProgressState`, `ProgressWhy`, `Gap` -> none: an instance outside the bounds of an amount is none of the need's; nobody else reads instances.
 - `slice/projects` * -> none: bound to their code, with their words as they were.

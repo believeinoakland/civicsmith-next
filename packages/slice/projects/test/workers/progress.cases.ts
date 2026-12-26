@@ -146,32 +146,56 @@ export const Cases = casesObject({
 
   // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "what an instance comes to is added up where it may be, and else leaves it undetermined": async (state, env) => {
-    const w = world(state, env);
-    await purchase(w);
-    await stated(w, "What was spent on tips.");
-    const board = await entity(w, "body", "The harbor board");
-    const papers = [await paper(w, "Paid 60 dollars."), await paper(w, "Paid 50 dollars.")];
-    await placed(w, board, "award", String(papers[0]));
-    const amount = { min: "100", max: null, currency: "USD", kind: "payment", phase: null, from: null, to: null };
-    const set = async (given: object, was: string | null) => {
-      const needs = [flow(board, { stages: ["award"], amount: { ...amount, ...given } })];
-      return (await w.done("ann", C.setCondition, condition(needs, { was }))).act;
-    };
-    const comesTo = async () => (await instances(w)).map((one) => [one.state, one.amount]);
-    const act = await set({}, null);
-    assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
-    const first = await paid(w, board, String(papers[0]), "$60", "2026-03-01");
-    assert.deepEqual(await comesTo(), [["short", { total: "60", from: [first] }]]);
-    // Known to be too little, it falls short, and nothing the record lacks would mend it.
-    assert.deepEqual((await gaps(w)).gaps.items, []);
-    const second = await paid(w, board, String(papers[1]), "$50", "2026-04-01");
-    assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
-    const over = await set({ from: "2026-01-01", to: "2026-12-31" }, act);
-    assert.deepEqual(await comesTo(), [["meets", { total: "110", from: [first, second].sort() }]]);
-    await set({ from: "2026-03-15" }, over);
-    assert.deepEqual(await comesTo(), [["short", { total: "50", from: [second] }]]);
-  },
+  "what an instance comes to is added up where it may be, and one known to lie outside the bounds is none of the need's":
+    async (state, env) => {
+      const w = world(state, env);
+      await purchase(w);
+      await stated(w, "What was spent on tips.");
+      const board = await entity(w, "body", "The harbor board");
+      const papers = [await paper(w, "Paid 60 dollars."), await paper(w, "Paid 50 dollars.")];
+      await placed(w, board, "award", String(papers[0]));
+      const amount = { min: "100", max: null, currency: "USD", kind: "payment", phase: null, from: null, to: null };
+      const set = async (given: object, was: string | null) => {
+        const needs = [flow(board, { stages: ["award"], amount: { ...amount, ...given } })];
+        return (await w.done("ann", C.setCondition, condition(needs, { was }))).act;
+      };
+      const comesTo = async () => (await instances(w)).map((one) => [one.state, one.amount]);
+      const act = await set({}, null);
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      const first = await paid(w, board, String(papers[0]), "$60", "2026-03-01");
+      // Known to be too little, it is no instance of the need, and none is left.
+      assert.deepEqual(await comesTo(), []);
+      const none = await gaps(w);
+      assert.deepEqual([none.progress, named(none)], ["not_met", [["any_instance", null]]]);
+      const second = await paid(w, board, String(papers[1]), "$50", "2026-04-01");
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      const over = await set({ from: "2026-01-01", to: "2026-12-31" }, act);
+      assert.deepEqual(await comesTo(), [["meets", { total: "110", from: [first, second].sort() }]]);
+      // Beside a smaller one, which counts neither for nor against it, the need is met.
+      const [pier, harbor] = [await entity(w, "body", "Pier one"), await entity(w, "body", "The harbor")];
+      for (const from of [board, pier])
+        await w.done("ann", declareRelation, {
+          ...{ from, to: harbor, kind: "member_of", justification: "The charter says so.", cites: null },
+        } as never);
+      const small = await paper(w, "Paid 5 dollars.");
+      await placed(w, pier, "award", small);
+      await paid(w, pier, small, "$5", "2026-03-01");
+      const year = { from: "2026-01-01", to: "2026-12-31" };
+      const both = flow(harbor, { through: "member_of", stages: ["award"], amount: { ...amount, ...year } });
+      const { act: wide } = await w.done("ann", C.setCondition, condition([both], { was: over }));
+      assert.deepEqual(stands(await progress(w)), ["met", null]);
+      assert.deepEqual(
+        (await instances(w)).map(({ of }) => of),
+        [board],
+      );
+      // The scheduler reads the amounts too, as it works out the gaps that order the work.
+      await w.settle();
+      assert.equal(C.openGapReader(projectsOf(w))(board as never, null), false);
+      await set({ from: "2026-03-15" }, wide);
+      assert.deepEqual(await comesTo(), []);
+      await w.settle();
+      assert.equal(C.openGapReader(projectsOf(w))(board as never, null), true);
+    },
 
   // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
