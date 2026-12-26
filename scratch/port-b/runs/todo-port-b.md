@@ -69,3 +69,7 @@
 - Unit P = contactFinder "mob. 612 345 678" (notice on found/jurisdictions), small, blind.
 - canon refuses unknown options: doing it myself, branch claude/sm-22-opts
 - 16:58 Bob asked for a refresh session: HANDOVER-PORT-B2.md. #2 takes: canon options, mob., 882, X, nn1h913mj. I finish S, g2, U, V, W and take nothing new.
+- 883 = 132a4efff divided, read by me, pushed, body set; lands after Port22's case-checks is on main (merge main, check, auto-merge, merged.sh 883)
+- 893 = W on its way, merged.sh 893 n8k331wqm. Port B #2 at work (892). ntwvbw1v6 (ui/published) unassigned: told Arch
+- 893 landed, told Arch
+- U: c4cd8bfad, read by ab8c4575; if clean: push, PR with pr.md (update the line on blind reads), auto-merge, merged.sh <pr> nrbh5qnw7,nq3q1vx5b
