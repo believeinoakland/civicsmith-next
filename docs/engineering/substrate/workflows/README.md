@@ -86,7 +86,7 @@ How Bob works with it, and what he has asked of it:
 - The container has four processors: eight workers at once are the most, fewer where they run suites. Ten brought the load to 18.
 - **Whole checks at once run the machine out of memory,** and then tests fail falsely ("storage operation exceeded timeout") or hang. Let two or three `pnpm check` run at once, by a lock.
 - **A script that pushes branches leaves alone each that has an open pull request:** auto-merge would land commits that nobody has checked. 577 and 606 came of pushing or merging while the unit's workflow still ran.
-- **Push running branches before a session might end:** agents commit and don't push. Before a move to another account, push every branch, and keep the scratch folder's arguments, accounts and `left.md` on a branch of their own.
+- **Push running branches before a session might end:** agents commit and don't push. Before a move to another account, push every branch. The scratch folder, with its arguments, accounts and `left.md`, goes to `claude/p<N>-scratch` by itself all along (Bob, 26 December 2026).
 - **A workflow can't be told to stop after its current unit.** Near the end of a quota, watch its journal and stop it as the next unit starts.
 - **The auto mode classifier refuses a worker's auto-merge now and then.** The worker leaves it; the coordinator then merges with `merged.sh` (542).
 - A workflow's saved output can be cut: read each unit's pull request.
