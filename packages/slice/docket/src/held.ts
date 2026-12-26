@@ -88,6 +88,25 @@ const textOr = (value: unknown): string | null => (value === null || value === u
 const MOVED = JSON.stringify(MOVES);
 const numberOr = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
 
+const statedOf = (row: Row): StatedNow =>
+  ({
+    act: Number(row.act),
+    edition: Number(row.edition),
+    document: textOr(row.document),
+    who: textOr(row.who),
+    received: textOr(row.received),
+    goesOn: textOr(row.goes_on),
+    contests: row.contests === null ? null : row.contests === 1,
+  }) as StatedNow;
+/** What a filing stated last by an act of an instant that counts, `null` where none does. */
+export function statedAsOf(state: State, filing: string, counts: (at: Instant) => boolean): StatedNow | null {
+  const rows = state.rows(
+    sql`SELECT s.*, a.at FROM ${STATED} s JOIN ${ACT} a ON a.filing = s.filing AND a.act = s.act WHERE s.filing = ${filing} ORDER BY s.act DESC`,
+  );
+  const row = rows.find(({ at }) => counts(String(at) as Instant));
+  return row === undefined ? null : statedOf(row);
+}
+
 function heldOf(state: State, row: Row): Held {
   const filing = String(row.filing);
   const [stated] = state.rows(sql`SELECT * FROM ${STATED} WHERE filing = ${filing} ORDER BY act DESC LIMIT 1`);
@@ -119,15 +138,7 @@ function heldOf(state: State, row: Row): Held {
             throughInbox: row.through_inbox === 1,
             arrivedOn: textOr(row.arrived_on),
           },
-    stated: {
-      act: Number(stated.act),
-      edition: Number(stated.edition),
-      document: textOr(stated.document),
-      who: textOr(stated.who),
-      received: textOr(stated.received),
-      goesOn: textOr(stated.goes_on),
-      contests: stated.contests === null ? null : stated.contests === 1,
-    },
+    stated: statedOf(stated),
     moved: {
       act: Number(moved.act),
       did: String(moved.did),
