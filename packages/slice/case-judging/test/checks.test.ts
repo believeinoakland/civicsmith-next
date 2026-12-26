@@ -1059,6 +1059,15 @@ test("each part of a finding against an office is in words and taken from legs o
   clean(check, none(binding("benchmark", "The clerk"), binding("binds", "The Port"), owedBy("The Port")));
   for (const leg of [binding("binds", "The clerk"), binding("undetermined", "The clerk"), owedBy("The clerk")])
     has(check, none(leg), { finding: "lease" });
+
+  // What it had to do is taken from a rule that binds it, or may, and never from a benchmark.
+  const asked = (leg: CaseLeg) => ({
+    chain: [
+      finding({ againstOffice: { ...sound, criteria: { says: "It is asked", legs: [1] } }, legs: [minutesLeg, leg] }),
+    ],
+  });
+  for (const answer of ["binds", "undetermined"] as const) clean(check, asked(binding(answer, "The clerk")));
+  has(check, asked(binding("benchmark", "The clerk")), { finding: "lease" });
 });
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who

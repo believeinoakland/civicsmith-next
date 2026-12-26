@@ -18,8 +18,8 @@ import type {
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { entityOf } from "@civicsmith/substrate-entities";
-import { type Binding, type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type Binding, type BindingBasis, bindingTurnsOn, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
@@ -172,11 +172,33 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], { question,
   const [body] = bodies;
   if (body === undefined || bodies.length > 1) return { answer: "undetermined", ...BODY_UNTOLD };
   const date = dayOf(making);
-  const read = binds(given.bindings, making.ctx, { norm, body: body.id, date });
-  if (!read.ok) return null;
-  const { answer, restsOn } = read.value;
+  const read = bindingUnder(making, norm, body.id, date);
+  if (read === null) return null;
+  const { answer, restsOn } = read;
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
-  return { answer, body: body.label, because: `as of ${date}, ${becauseOf(making, read.value)}` };
+  return { answer, body: body.label, because: `as of ${date}, ${becauseOf(making, read)}` };
+}
+/** Whether a norm binds a body, by whichever of its ids says the most: an office that was corrected is still bound by what
+ *  stands under the ids it had, which `binds` doesn't know. Each body that the norm turns on is kept with the one read
+ *  in its place, so that a correction which makes one of them this office is found. */
+function bindingUnder(making: Making, norm: Of<"standard">["norm"], body: EntityId, date: string): Binding | null {
+  const { bindings, norms } = making.state.given;
+  const ids = new Set([body]);
+  const isIts = (one: EntityId): boolean => {
+    if (making.readAs(one) === body) ids.add(one);
+    return true;
+  };
+  const turns = bindingTurnsOn(bindings, making.ctx, norm, isIts);
+  if (!turns.ok) return null;
+  for (const lead of turns.value) {
+    const held = normOf(norms, making.ctx, lead.norm);
+    if (held.ok && "entity" in held.value.issuer) isIts(held.value.issuer.entity);
+  }
+  const read = [...ids].map((id) => binds(bindings, making.ctx, { norm, body: id, date }));
+  const answers = read.flatMap((one) => (one.ok ? [one.value] : []));
+  if (answers.length < read.length) return null;
+  const said = (answer: Binding["answer"]) => answers.find((one) => one.answer === answer);
+  return said("binds") ?? said("undetermined") ?? said("benchmark") ?? null;
 }
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 function becauseOf(making: Making, binding: Binding): string {

@@ -990,8 +990,17 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
             ? leg.standard.binding.answer !== "benchmark" && leg.standard.binding.body === office
             : "occurrence" in leg && leg.occurrence.owedBy === office,
         );
+        // What the office had to do is never taken from what doesn't bind it: such a rule is compared with, not owed.
+        // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+        const isUnowed =
+          criteria !== "none_cited" &&
+          criteria.legs.some((at) => {
+            const leg = legs[at];
+            return leg !== undefined && "standard" in leg && leg.standard.binding.answer === "benchmark";
+          });
         return (
           [office, ...(recommendation === null ? [] : [recommendation])].some(blank) ||
+          isUnowed ||
           (criteria === "none_cited" && isCited) ||
           taken.some((one) => blank(one.says) || one.legs.length === 0 || one.legs.some((leg) => leg >= legs.length))
         );

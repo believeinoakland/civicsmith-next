@@ -23,6 +23,7 @@ import { composerOf } from "../../src/composer.ts";
 import { namedWithoutBasis } from "../../src/persons.ts";
 import type { State } from "../../src/state.ts";
 import {
+  CODE,
   calculated,
   column,
   composed,
@@ -31,7 +32,6 @@ import {
   judged,
   kept,
   normIn,
-  normOf,
   pause,
   sheet,
   standard,
@@ -61,7 +61,13 @@ const office = async (w: World, label: string) =>
 async function findingOn(w: World) {
   const port = await office(w, "Port Office");
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-  const { document: code, norm } = await normOf(w, {});
+  // A policy binds the office that issued it, and nobody else.
+  const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
+  const date = { value: "2020-01-01", precision: "day", zone: "America/Halifax" };
+  const start = { stated: true, date, cites: { document: code, extent: paragraph(0) } };
+  const norm = await normIn(w, code, {
+    ...{ kind: "policy", issuer: { entity: port }, period: { start, end: { stated: false } } },
+  });
   const passage = { document: code, extent: paragraph(1) };
   await w.done("ann", holdPortion, { norm, path: "1.01.2", passage, requires: [] } as never);
   const rule = { target: { kind: "standard", norm, portion: "1.01.2" } } as never;
@@ -82,6 +88,7 @@ export const Cases = casesObject({
   // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   "a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone":
     async (state, env) => {
       const w = world(state, env);
@@ -117,8 +124,10 @@ export const Cases = casesObject({
         [port],
       );
       const measured = (of: C.CaseComposed) =>
-        of.evidence.facts.chain?.[0]?.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.body] : []));
-      assert.deepEqual(measured(first), ["Port Office"], "the question is about nobody");
+        of.evidence.facts.chain?.[0]?.legs
+          .flatMap((leg) => ("standard" in leg ? [leg.standard.binding] : []))
+          .map(({ body, answer }) => [body, answer]);
+      assert.deepEqual(measured(first), [["Port Office", "binds"]], "the question is about nobody");
       assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
 
       const stance = await answered(w, question, {
@@ -145,7 +154,8 @@ export const Cases = casesObject({
       assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
       const corrected = await made();
       assert.equal(corrected.evidence.facts.chain?.[0]?.againstOffice?.office, "Harbor Office");
-      assert.deepEqual(measured(corrected), ["Harbor Office"]);
+      // What stands under the id it had binds it still.
+      assert.deepEqual(measured(corrected), [["Harbor Office", "binds"]]);
       assert.deepEqual(
         (await judged(w, corrected)).concerns.map(({ entity }) => entity),
         [right],
