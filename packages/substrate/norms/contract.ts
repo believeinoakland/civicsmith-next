@@ -1513,15 +1513,25 @@ export type NormsPosition = Branded<number, "NormsPosition">;
 
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
  *  successor; or released to the team. To a fact beside norms: recorded, or withdrawn, with what it is and every norm
- *  it names, the one it is about first. */
+ *  it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
+ *  portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them, by which
+ *  whoever is told knows whether it bears on when that norm is in force, or on whom it binds. */
 export type NormChanged = { readonly position: NormsPosition; readonly at: Instant } & (
   | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" }
-  | {
+  | ({
       readonly fact: FactId;
-      readonly is: "portion" | "force" | "relation" | "override" | "known_through";
       readonly norms: readonly NormId[];
       readonly did: "recorded" | "withdrawn";
-    }
+    } & (
+      | { readonly is: "portion" | "force" | "known_through" }
+      | { readonly is: "override"; readonly on: Relation["to"] }
+      | {
+          readonly is: "relation";
+          readonly on: Relation["to"];
+          readonly set: Relation["set"];
+          readonly kind: Relation["kind"];
+        }
+    ))
 );
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and

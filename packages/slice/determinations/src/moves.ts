@@ -8,15 +8,18 @@ import { importChangesAfter } from "@civicsmith/slice-import";
 import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { type BindingChanged, bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
-import { normsChangedAfter } from "@civicsmith/substrate-norms";
+import { type NormChanged, type NormId, normOf, normsChangedAfter, roleKinds } from "@civicsmith/substrate-norms";
+import { normKey } from "./spelling.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { MOVED } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** One feed, as it bears on a determination:
- *  - `norms`: a fact that bears on when a norm was in force, by each norm it names. That a norm was declared, superseded
- *    or released, that a portion was held, and what force its words have, change by themselves nothing that a
- *    determination would be refused for.
+ *  - `norms`: a fact that bears on when a norm was in force, by the norm and the portion it acts on, and by the same of
+ *    that norm's instrument (`forceThings`). That a norm was declared, superseded or released, that a portion was held,
+ *    what force its words have and what cites it change by themselves nothing that a determination would be refused for.
+ *  - `incorporations`: that a norm was incorporated by another, which then binds whom that one does: by the norm, by the
+ *    relation, and, of one withdrawn, by `undone` of the norm.
  *  - `bindings`: a fact by which a norm binds a body, by the norm it is of with that body (`bindingThing`).
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
@@ -28,9 +31,10 @@ import { must } from "./values.ts";
  *    took from the edition. What else the publisher did is told by how the finding stands, or by `workNamed`.
  *
  *  The last four make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
-export type Feed = "norms" | "bindings" | "dates" | "questions" | "benchmarks" | "unbound" | "words" | "work";
+export type Feed =
+  "norms" | "incorporations" | "bindings" | "dates" | "questions" | "benchmarks" | "unbound" | "words" | "work";
 /** Those for which the consumer wakes. */
-export const WAKING: readonly Feed[] = Object.freeze(["norms", "bindings", "dates", "questions"]);
+export const WAKING: readonly Feed[] = Object.freeze(["norms", "incorporations", "bindings", "dates", "questions"]);
 export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "benchmarks", "unbound", "words", "work"]);
 /** One finding of another team's edition, as `work` names it. */
 export const workThing = (edition: string, finding: string): string => `${edition} ${finding}`;
@@ -42,7 +46,36 @@ type Told = { readonly position: number; readonly at: string; readonly things: r
 type Page = { readonly told: readonly Told[]; readonly next: number | null };
 type Reader = (state: State, after: number | null, limit: number) => Page;
 
-const BEARS: ReadonlySet<string> = new Set(["relation", "override", "known_through"]);
+/** A norm or a portion of it, and then the same of its instrument, whose versions are read together as to which was in
+ *  force, as `norms` names them. */
+export function forceThings(state: State, norm: NormId, portion: string | null): readonly string[] {
+  const held = normOf(state.given.norms, state.given.whole(), norm);
+  const key = held.ok && "key" in held.value.instrument ? [normKey(held.value.instrument.key, portion)] : [];
+  return [normKey(norm, portion), ...key];
+}
+/** The withdrawal of what stood of a norm, as `incorporations` names it. */
+export const undone = (norm: string): string => `undone ${norm}`;
+/** What of a norm a change bears on as to when it was in force, or nothing. */
+function forceMoved(state: State, change: NormChanged): readonly string[] {
+  if (!("fact" in change)) return [];
+  if (change.is === "known_through") return change.norms.flatMap((norm) => forceThings(state, norm, null));
+  if (change.is === "override" || (change.is === "relation" && change.set === "temporal"))
+    return forceThings(state, change.on.norm, change.on.path);
+  return [];
+}
+/** What an incorporation recorded or withdrawn is about, or nothing for any other change. */
+function incorporated(state: State, change: NormChanged): readonly string[] {
+  if (!("fact" in change) || change.is !== "relation" || change.kind !== roleKinds(state.given.norms).incorporates)
+    return [];
+  const { norm } = change.on;
+  return [norm, change.fact, ...(change.did === "withdrawn" ? [undone(norm)] : [])];
+}
+const normsMoved =
+  (about: (state: State, change: NormChanged) => readonly string[]): Reader =>
+  (state, after, limit) => {
+    const { changes, next } = normsChangedAfter(state.given.norms, after as never, limit);
+    return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(state, one) })), next };
+  };
 const bindingsMoved =
   (isTold: (change: BindingChanged) => boolean): Reader =>
   (state, after, limit) => {
@@ -52,14 +85,8 @@ const bindingsMoved =
     return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   };
 const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
-  norms: (state, after, limit) => {
-    const { changes, next } = normsChangedAfter(state.given.norms, after as never, limit);
-    const about = (change: (typeof changes)[number]) => ("fact" in change && BEARS.has(change.is) ? change.norms : []);
-    return {
-      told: changes.map((change) => ({ position: change.position, at: change.at, things: about(change) })),
-      next,
-    };
-  },
+  norms: normsMoved(forceMoved),
+  incorporations: normsMoved(incorporated),
   bindings: bindingsMoved(({ is }) => is !== "benchmark"),
   benchmarks: bindingsMoved(({ is }) => is === "benchmark"),
   unbound: bindingsMoved(({ did }) => did === "withdrawn"),

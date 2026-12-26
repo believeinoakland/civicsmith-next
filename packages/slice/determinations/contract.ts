@@ -48,9 +48,9 @@
 //
 // Rule: how a determination stands. It is worked out at each read, asks no caller and waits for nothing. A norm falls
 // once `determine` would refuse it with the outcome found, and until a member looks, though put back: one that reads as
-// it did has fallen where, since the last look, what such a refusal turns on (its force, an event's date, what puts it
-// in force for the office unless something that did stood unmoved) was changed more than once; and a breach, where the
-// office was corrected and confirmed again. What the member found stays beside it, and only a member's act changes that.
+// it did has fallen where, since the last look, what such a refusal turns on (its force, an event's date, how the office
+// is read, what puts it in force for the office unless something that did stood unmoved) was changed more than once.
+// What the member found stays beside it, and only a member's act changes that.
 //
 // | It is | When | Moved on by |
 // |---|---|---|
@@ -1391,7 +1391,7 @@ export const figureNow: (
 ) => Outcome<{ readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin }, FigureRefused> = figure;
 /** How determinations read to the whole record: opaque, and shown to nobody. In one copy of it that changes when one of
  *  these does, though it is put back: what `determinationOf` tells but the cures; the act's day and kind; an open
- *  question's words; what is said of another team's work. Confirming the office may too. */
+ *  question's words; what is said of another team's work. */
 export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with how each stands and its mark; both `null` for

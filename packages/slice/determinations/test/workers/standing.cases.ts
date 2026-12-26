@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
 import { declareBenchmark, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
+import { recordImplements } from "@civicsmith/substrate-policies";
 import { holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -187,17 +188,43 @@ export const Cases = casesObject({
     assert.equal((await held(w, byLaw)).norms[0]?.binds?.answer, "binds");
     assert.equal(await stands(w, byLaw), "norm_moved");
 
-    // By the office, which was another for a while.
+    // By the office, which was another for a while. That it is the one it reads as is confirmed changes nothing.
     await adopts(w, its, elsewhere);
     assert.ok((await looked(w, broke)).ok);
+    const confirm = (one: string) => w.done("ann", confirmOffices, { offices: [one] });
+    await confirm(office);
+    assert.equal(await stands(w, broke), "live");
     await w.done("ann", correctOffice, { office, to: elsewhere });
+    await confirm(elsewhere);
     assert.deepEqual(
       [await stands(w, broke), await stands(w, byLaw)],
       ["live", "norm_moved"],
       "that one adopted it too",
     );
-    await w.done("ann", confirmOffices, { offices: [office] });
+    await confirm(office);
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
+    assert.ok((await looked(w, broke)).ok);
+    for (const to of [await entity(w, "office", "Port Isle Board"), elsewhere]) {
+      await w.done("ann", correctOffice, { office, to });
+      assert.equal(await stands(w, broke), "norm_moved", "not bound, and then bound again");
+    }
+  },
+
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  "what cites a norm leaves what names it standing, however often": async (state, env) => {
+    const w = world(state, env);
+    const { office, its, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const states = { event: act, office, findings: [asked] };
+    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
+    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
+    for (const citation of ["LP 201", "LP 202"]) {
+      const citing = await norm(w, citation);
+      const cites = { document: citing.document, extent: paragraph(0) };
+      const ends = { policy: { norm: citing.norm, path: null }, implemented: { norm: its.norm, path: null } };
+      await w.done("ann", recordImplements, { ...ends, cites, reason: "It says so." });
+    }
+    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
   },
 
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply

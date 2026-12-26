@@ -6,7 +6,8 @@ import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { officeActsMark } from "@civicsmith/substrate-organisations";
+import type { NormId } from "@civicsmith/substrate-norms";
+import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
@@ -38,7 +39,7 @@ import {
 } from "./kept.ts";
 import { type Mark, mark, since } from "./moves.ts";
 import { actDay, type Bound, boundBy, boundThroughout, normRefused, normThen, turnsOn } from "./norms.ts";
-import { eventNow, isOffice, isOurs, normKey, officeNow, sameNorm } from "./spelling.ts";
+import { eventNow, isOffice, isOurs, normKey, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -46,20 +47,17 @@ import { accept, refuse } from "./values.ts";
 // ---- what stood at a look ----
 
 /** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; how far the feeds went that tell
- *  what these turn on; the day of the act; what it turned on whether it bound the office; and how the office was read,
- *  with the mark of the acts by which it was. */
+ *  what these turn on; the day of the act; what it turned on whether it bound the office; and how many offices had been
+ *  read in the office's place by then. */
 export type NormPin = {
   readonly then: NormThen | null;
   readonly mark: Mark;
   readonly day: ActDay;
   readonly bound: Bound;
-  readonly office: OfficeRead;
+  readonly offices: number;
 };
-type OfficeRead = { readonly as: string; readonly acts: string };
-const officeRead = (state: State, office: string): OfficeRead => ({
-  as: officeNow(state, office),
-  acts: officeActsMark(state.given.organisations, office as EntityId),
-});
+const officesRead = (state: State, office: string): readonly EntityId[] =>
+  officesReadFor(state.given.organisations, office as EntityId);
 /** What is pinned of the event: when it happened, and who took part as what. */
 export type EventPin = { readonly when: JsonValue; readonly took: readonly string[] };
 /** What is pinned of the question of a finding of ours: the conclusion it stood on, `null` for none; and how far the feed
@@ -99,7 +97,7 @@ export const normThenWhole = (
 
 export const stoodNow: StoodNow = (state, tx, stated, rests) => {
   const day = actDay(state, stated.event);
-  const office = officeRead(state, stated.office);
+  const offices = officesRead(state, stated.office).length;
   const marked = mark(state, tx);
   const figures = stated.norms.flatMap(({ rows }) =>
     rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [{ calculation: did.calculation }] : [])),
@@ -111,7 +109,7 @@ export const stoodNow: StoodNow = (state, tx, stated, rests) => {
       return {
         what: "norm" as const,
         name: normKey(one.norm, one.portion),
-        pin: jsonOf({ then, mark: marked, day, bound, office }),
+        pin: jsonOf({ then, mark: marked, day, bound, offices }),
       };
     }),
     { what: "event" as const, name: stated.event, pin: jsonOf(eventPinNow(state, stated.event)) },
@@ -132,8 +130,8 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 
 /** Everything that was done since a look to what a refusal of a norm would turn on, by its place in the feeds that tell
  *  it. What was done to whom it binds counts only where nothing bound the office all the while (`boundThroughout`). No
- *  feed tells that an office was corrected: where acts were kept and it reads as it did, it read otherwise meanwhile.
- *  Most of the time nothing was done anywhere, and then nothing further is asked. */
+ *  feed tells that the office came to be read as another: each time since is counted by itself. Most of the time nothing
+ *  was done anywhere, and then nothing further is asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export function normMovedSince(
   state: State,
@@ -144,24 +142,26 @@ export function normMovedSince(
 ): readonly string[] {
   const feeds = {
     norms: since(state, "norms", stood.mark),
+    incorporations: since(state, "incorporations", stood.mark),
     bindings: since(state, "bindings", stood.mark),
     dates: since(state, "dates", stood.mark),
   };
-  const office = officeRead(state, act.office);
-  const read = !isBreach(norm) || office.acts === stood.office.acts ? [] : ["office corrected"];
-  if (read.length > 0 && office.as === stood.office.as) read.push("office put back");
-  if (!feeds.norms.any && !feeds.bindings.any && !feeds.dates.any) return read;
+  const offices = isBreach(norm) ? officesRead(state, act.office).slice(stood.offices) : [];
+  const read = offices.map((_, n) => `office ${n}`);
+  if (Object.values(feeds).every(({ any }) => !any)) return read;
   const answers = [stood.then, now].filter((one) => one !== null);
   const boundNow = boundBy(state, norm, act);
   const isMoved = {
-    norm: (one: string) => feeds.norms.of(new Set([one])).length > 0,
+    force: (one: NormId) => feeds.norms.of(new Set([normKey(one, null)])).length > 0,
+    incorporation: (one: string) => feeds.incorporations.of(new Set([one])).length > 0,
     event: (one: string) => feeds.dates.of(new Set([one])).length > 0,
   };
   const days = [stood.day, actDay(state, act.event)];
   const isBinding = isBreach(norm) && !boundThroughout(state, norm, act, days, stood.bound, boundNow, isMoved);
-  const turns = turnsOn(state, norm.norm, answers, isBinding ? [stood.bound, boundNow] : null);
+  const turns = turnsOn(state, norm, answers, isBinding ? [stood.bound, boundNow] : null);
   return [
-    ...feeds.norms.of(turns.norms).map((at) => `norms ${at}`),
+    ...feeds.norms.of(turns.forces).map((at) => `norms ${at}`),
+    ...feeds.incorporations.of(turns.bound).map((at) => `incorporations ${at}`),
     ...feeds.bindings.of(turns.bound, isOffice(state, act.office)).map((at) => `bindings ${at}`),
     ...feeds.dates.of(new Set([...turns.events, act.event])).map((at) => `dates ${at}`),
     ...read,

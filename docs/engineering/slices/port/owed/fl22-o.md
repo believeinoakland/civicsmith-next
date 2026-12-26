@@ -1,0 +1,19 @@
+# `fl22-o`: how an office was read over time, and what a change to a relation bears on
+
+Two flaws of finished packages, on which [`fl22-b`](fl22-b.md) waited, with their one user, `slice/determinations`.
+
+## Met
+
+- `substrate/organisations`: `n3bnaecag`, the office part. `officesReadFor` tells every office read in an office's place, in order, with an entry only where an act made it read as another. `officeActsMark`, which told of any act and which `slice/determinations` alone used, is gone. Several offices confirmed in one act change how each other office reads once: the one that leads to the others is done first.
+- `substrate/norms`: `nhekq2s1j`. `NormChanged` says of a relation its set and kind, and of a relation and an override the norm and the portion it acts on (`on`). It is read from the fact's own row, which stays once withdrawn, so no table changed.
+- `slice/determinations`: both are taken up.
+  - *The office:* a breach is live once its office, or the one that it reads as, is only confirmed; and undetermined once the office was read as two others since the look, though the norm binds the last.
+  - *A norm's force* changes by a temporal relation, an override or a known-through record alone, on the norm or a version of its instrument, and on the whole or the portion named. So citations, amendments of another portion, and what the norm itself amends count as none.
+  - *An incorporation* counts as a change of whom the norm binds, for a breach alone, and not where something unmoved bound the office all the while: that may be another incorporation, however far, if each step stood unmoved (`boundThroughout`).
+  - *The mark* of a determination changes no more where an adoption, a benchmark or an incorporation was only added, by which nothing reads otherwise.
+
+## Must act
+
+- `substrate/organisations` `officesReadFor`, `officeActsMark` -> none: `slice/determinations` alone used the one that is gone, and takes the new one here.
+- `substrate/norms` `NormChanged`, `normsChangedAfter` -> none: an entry says more, and nothing less. `slice/determinations` takes it here; `slice/following`, `slice/contradiction` and `slice/reevaluation` go by the norms it names, as before.
+- `slice/determinations` `DeterminationMark` -> none: it is opaque, and `slice/success-records` compares it as before.
