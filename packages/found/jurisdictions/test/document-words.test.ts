@@ -132,6 +132,32 @@ test("language: a primary language subtag with its basis; language words: known 
     ),
   );
   assert.ok(hasError(words({ totals: [{ pattern: { re: "(" }, basis: "TEST" }] }), "pattern_invalid"));
+  // A word is composed into other patterns, with the flag `u` or without, and must read alike in all; a phrase never is.
+  const refused = (kind: string, re: string, flags = "") =>
+    hasError(
+      words({ [kind]: [{ pattern: { re, flags }, basis: "TEST" }] }),
+      "pattern_invalid",
+      `language_words.${kind}[0].pattern`,
+    );
+  for (const [re, flags] of [
+    ["(a|b)sum\\1"],
+    ["(?<x>a|b)sum"],
+    ["sum\\-up"],
+    ["\\p{L}+sum", "u"],
+    ["[\\u{61}-\\u{7a}]sum", "u"],
+    ["[𐐀-𐐧]sum", "u"],
+    ["𐐀+sum", "u"],
+    ["sum\\ud801"],
+    ["(?:sum)?"],
+    ["\\b"],
+    ["sum|^"],
+    ["(?=(?:s|u)m)(?<!a)"],
+  ] as const) {
+    assert.equal(refused("totals", re, flags), true, re);
+    assert.equal(refused("verdict_phrases", re, flags), false, re);
+  }
+  for (const re of ["(a)sum\\\\1", "s\\u00fcm", "[À-ÿ]+sum", "\\\\p{2}sum", "𐐀sum", "\\[sum\\]", "\\bsum(?=[$^])"])
+    assert.equal(refused("totals", re), false, re);
   assert.ok(hasError(words({ totals: [{ pattern: { re: "sum" } }] }), "basis_missing"));
   assert.ok(
     hasError(words({ totals: [{ pattern: { re: "sum" }, basis: "TEST" }] }, null), "value_invalid", "language_words"),

@@ -181,7 +181,7 @@ export type ActDone = {
 export function writeAct(
   state: State,
   tx: Transaction,
-  by: { readonly caller: Actor; readonly session: string | null },
+  by: { readonly caller: Actor | null; readonly session: string | null },
   filing: C.FilingId,
   act: number,
   done: ActDone,
@@ -190,7 +190,7 @@ export function writeAct(
     filing,
     act,
     did: done.did,
-    by_actor: by.caller,
+    by_actor: by.caller ?? "",
     at: state.instant(),
     entry: done.entry ?? null,
     day: done.day ?? null,

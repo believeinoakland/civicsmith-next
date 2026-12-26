@@ -52,6 +52,7 @@ import { type Answered, answersOwed } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
+import { mayBeListed } from "./unnamed.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -180,7 +181,10 @@ export type Composed = {
   readonly carries: Published["file"];
   readonly printed: HomeDetailsPrinted | null;
   readonly answers: Answered | null;
-  readonly told: Pick<C.EntryTold, "stamps" | "otherForms" | "final" | "otherLimited" | "senderUntold">;
+  readonly told: Pick<
+    C.EntryTold,
+    "stamps" | "otherForms" | "final" | "otherLimited" | "senderUntold" | "withdrawnOnce"
+  >;
 };
 /** What was weighed is no more as it was: it is gathered again. */
 export type GatherAgain = { readonly ok: false; readonly code: "gather_again" };
@@ -245,7 +249,7 @@ const editionOf = ({ says }: PublishedEntry): number =>
 /** Whether a filing may be placed as it stands: it is for an owner to place, or its last entry was taken back, or it is
  *  the placing given that goes on. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-const isToPlace = ({ stands }: FilingNow, own: C.PlacingId | null): boolean =>
+export const isToPlace = ({ stands }: FilingNow, own: C.PlacingId | null): boolean =>
   stands.is === "to_place" ||
   (stands.is === "placing" && stands.placing === own) ||
   ("takenBackBy" in stands && stands.takenBackBy !== null);
@@ -547,6 +551,7 @@ export function compose(
       final,
       otherLimited: answers?.otherLimited ?? false,
       senderUntold: shown?.senderUntold ?? false,
+      withdrawnOnce: shown?.withdrawnOnce ?? false,
     },
   });
 }
@@ -600,12 +605,13 @@ function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { 
 
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
-  const { entry, told } = composed;
+  const { entry, told, filing } = composed;
+  const mayBeListedAs = filing === null ? [] : (mayBeListed(state, entry.case).get(filing.filing) ?? []);
   const contacts = contactsIn(state, entry.body);
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
   const { persons, truncated } = await personsIn(state, ctx, entry.body);
-  return { ...told, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
+  return { ...told, mayBeListedAs, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
 }
 
 /** The statement an owner signs over an entry. */
