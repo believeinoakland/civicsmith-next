@@ -719,7 +719,7 @@ export type DeclinedFor = "redacted" | "nothing_to_disclose" | "expunged" | "not
 
 /** How a filing stands (rule: how a filing stands): for an owner to place; kept to the record by a member's choice;
  *  being placed, by the placing's id, which is `slice/docket-signing`'s; placed, by its newest entry's number, and the
- *  entry that took that back since, or `null`; listed as received without its text, or as a response that was
+ *  entry held here that took that back since, or `null`, told too where a copy put back lacks the entry taken back; listed as received without its text, or as a response that was
  *  withdrawn, with the day its entry gives, each with the same; declined; or taken back. A reason is `null` once it was
  *  expunged, or where the call isn't told it (rule: who sees a filing). */
 // canon:cn9keg — The docket has three shelves
