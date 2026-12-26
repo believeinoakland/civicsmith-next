@@ -1,6 +1,6 @@
 # `w10-docket-inbox`: the code of `slice/docket-inbox`
 
-Every item of the contract is bound to its code. The cases run whole once `slice/docket` has `registerFilingExpunged`, which the start calls.
+Every item of the contract is bound to its code, and the package's check passes over `slice/docket` as `claude/w10-docket` has it at `ffaa4802a`.
 
 ## Met
 
@@ -10,13 +10,10 @@ From [`w10-docket-contracts.md`](w10-docket-contracts.md) and [`w10-docket-piece
 - `slice/docket-inbox`: "what becomes of what somebody sent" stands as data once, in `src/sent.ts`, and one test walks it.
 - `slice/docket-inbox`: who sees an item is answered for a member who is away as in a session of theirs.
 - `slice/docket-inbox`: the reason of `expungeFromDocketInbox` is refused where it begins with a web address (`pv4be6`).
+- `slice/docket-inbox`, from [`w10-docket.md`](w10-docket.md): the suggestion a filing was taken up from is expunged by `gone.hold`, leaving a tombstone, and `suggestion_words` is only added to. With the docket's part this meets the flaw notice `n8yhy393x`.
 - Notices: `na5typa2r` (`yq4kcs`: `home_details` is told before sending), `nz2gdxf2h` (`qvby4n`: `tell_us_to_take_back`); `nafjzt039`, `nzyemasvp` and `n9w9wk5np` ask nothing of this package.
 
 ## Owed by others
-
-For `slice/docket`:
-
-- `FilingExpunged` hands on no answer of the litigation hold's check, and `expunge` of `kernel/store` takes no row without one. So the words of a suggestion that go with a filing are deleted, and this package's own row says on what ground, by whom and when, with no tombstone of the store's (`2tmbhk`, `d5kpaf`). A flaw notice stands on `FilingExpunged` (raised by `w10-docket-inbox`), and it is mended before the three pieces land: `gone` also has `hold: HoldAnswer`, asked of the whole store or of the document, which is the bundle of a suggestion's rows. The deletion in `filingExpunged` of `src/expunging.ts` is then an `expunge`, and `suggestion_words` a table that is only added to.
 
 For `claude/w10-docket-family`:
 
@@ -30,6 +27,10 @@ For `claude/w10-docket-family`:
 For `tools/template`:
 
 - Its consumer asks for the present instant as its wake while a hold keeps it from going on. The scheduler releases a held consumer when its wake changes, and the present instant always does; so by the scheduler's contract the alarm fires again and again until the hold ends (`gcrkad`, `18xbfb`). Read, not measured. What stands after the kept document in the feed waits as well. Whoever copied that form has both. Here such a document is set apart and tried once a day. The canon has no entry for `tools/template`, so it takes no notice: the coordinator gives the mend to a unit.
+
+For the canon:
+
+- [`w10-docket-pieces.md`](w10-docket-pieces.md): its "Must act" line on `slice/docket-signing` can't be read while the canon has no entry for that package, and `canon merged` then says of all three that who must act is not stated. The entry is folded before the merge.
 
 ## Must act
 

@@ -159,18 +159,21 @@ export function removeWords(tx: Transaction, all: readonly Held[], removal: Remo
   return accept(true);
 }
 
-/** What the docket calls as it expunges a filing: the words of the suggestion it was taken up from go in that commit. The
- *  docket judged the hold, but hands its answer on to nobody, and the store expunges by nothing else: so the row is
- *  deleted, and `EXPUNGED` alone says that it went. Of one whose words went before nothing is said again. */
+/** What the docket calls as it expunges a filing: the words of the suggestion it was taken up from go in that commit, by
+ *  the hold's answer that the filing goes by. That was asked of the suggestion's own document, on which the filing was
+ *  filed, or of the whole store. Of one whose words went before nothing is said again. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const filingExpunged =
   (state: State): FilingExpunged =>
-  (open, { filing, ground, by, at }) => {
+  (open, { filing, ground, by, at, hold }) => {
     const tx = joinTransaction(open, state.given.store);
     const rows = state.rows(
       sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing}`,
     );
     for (const one of suggestionsHeld(state, DECIDED_WORDS, rows)) {
-      runIn(tx, sql`DELETE FROM ${DECIDED_WORDS} WHERE suggestion = ${one.thing}`);
+      const left = expunge(tx, DECIDED_WORDS, { suggestion: one.thing }, ground, by, hold);
+      // The docket judged the ground and the hold; what the store refuses all the same undoes the whole act.
+      if (!left.ok) throw new TypeError(`docket-inbox: an expunging with a filing was refused (${left.code})`);
       tell(tx, one, { ground, reason: null, by, at, session: null }, "with_filing", null);
     }
   };

@@ -66,16 +66,14 @@ export const DECIDED = table(
   ],
   { key: ["suggestion"], bundleColumn: "document" },
 );
-/** What it said in words, and why it was set aside. It is changed by an expunging alone, and mutable only because the
- *  docket, as it expunges a filing, tells no answer of the hold's check, without which the store gives up no row of a
- *  table that is only added to (`filingExpunged`). */
+/** What it said in words, and why it was set aside. An expunging alone takes a row. */
 export const DECIDED_WORDS = table(
   "suggestion_words",
   (t) => [
-    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, from_name TEXT NOT NULL, why TEXT NOT NULL, summary TEXT, reason TEXT)`,
+    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, from_name TEXT NOT NULL, why TEXT NOT NULL, summary TEXT, reason TEXT, write_order INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
-  { mode: "mutable", key: ["suggestion"], bundleColumn: "document" },
+  { key: ["suggestion"], bundleColumn: "document" },
 );
 /** The hidden project in whose run a suggestion since decided was made. */
 export const DECIDED_OVER = table(

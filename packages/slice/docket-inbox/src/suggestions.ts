@@ -195,10 +195,7 @@ const decide = (tx: Transaction, ctx: CallContext, one: Open, how: Decision, at:
     ...{ suggestion, request, document, case_id, edition, kind, from_who: from.who, from_grant, machine, by_actor },
     ...{ at: one.at, ...decision, decided_by: ctx.caller, decided_at: at },
   });
-  runIn(
-    tx,
-    sql`INSERT INTO ${DECIDED_WORDS} (suggestion, document, from_name, why, summary, reason) VALUES (${suggestion}, ${document}, ${from.name}, ${why}, ${summary}, ${reason})`,
-  );
+  add(tx, DECIDED_WORDS, { suggestion, document, from_name: from.name, why, summary, reason });
   if (over !== null) add(tx, DECIDED_OVER, { suggestion, document, project: over });
   runIn(tx, sql`DELETE FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`);
   keepSession(tx, ctx, how.decided === "taken_up" ? "take_up_response" : "set_response_aside", suggestion);

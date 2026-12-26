@@ -178,6 +178,7 @@ export const Cases = casesObject({
     w.here.hold = true;
     const places = [{ at: "filing", filing }] as const;
     await w.done("dee", expungeFromDocket, { places, ground: UNLAWFUL, reason: REASON });
+    assert.deepEqual(gone(w), [taken]);
     assert.equal(await asked({ places: [at.suggestion(taken)], ground: UNLAWFUL }), "nothing_there");
     assert.deepEqual(underHold(w), []);
     assert.equal(await asked({ places: [at.suggestion(open)], ground: UNLAWFUL }), "accepted");
