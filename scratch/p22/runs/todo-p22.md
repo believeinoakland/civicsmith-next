@@ -67,3 +67,8 @@
 - J done (6e2a7ee8e), waits for M. nmsnp2n9k (entities, keptFrom) and n6zrg9fhd (organisations RosterNotReadCode): offered to Port B, from claude/sm-22-j. M starts once K and L are checked and success-records is on main.
 - Agreed: Port B mends those two on a branch from claude/sm-22-j (S and V in); Arch gives its name; M takes it in.
 - 887 (slice/projects) MERGED, 31 closed. WAVE 12 COMPLETE. Unit still to make: n3nxbtj6b (feed of stages in substrate/calendar + project-moves of slice/projects).
+- K done (8e2427719; ng4zddcz1 mended in it). STARTED small-p22-q on claude/sm-22-k (nqfe2g4ne), which then lands K by itself, after 888 (S). Arch asked to fold ja743p. Item 882's four notices on substrate/norms: Port B's, after K.
+- ja743p folded (crrhar3as): only to remove; the lander is told in pr.md of K. K goes first if 888 is not ready. PORT B #2: session_018BhcedE2NdB7SmU4kW4U9S, branches claude/sm-b2-<x>; the one for M: claude/sm-b2-x. It has n3nxbtj6b and item 882.
+- 895 = slice/case-checks; merged.sh runs. STARTED land-w13-case-preparation (merges it in).
+- 895 (slice/case-checks) MERGED, 21 closed. Tell Arch with the next landing.
+- 17:20 BOB asks for a refresh: Port #23 starts while this session finishes what runs. START NOTHING NEW HERE.

@@ -13,15 +13,18 @@
   - `substrate/organisations` tells every office read in an office's place, in order (`officesReadFor`).
   - `substrate/norms` tells of a relation its set and kind, of a relation and an override what it acts on, and every standing override of a portion with what ends it (`overridesAt`).
 - **A breach stands while its office and its norm read as they did, and falls only where a reading changed.** A first confirmation of an office, a citation, an amendment of another portion or of another version, another office's adoption, and a record that a norm is known in force for longer fell determinations before, and no longer do. An office corrected twice, or an override that came and went, leaves a breach to be looked at.
+- **What a reader outside may be told.** For a review copy's reader outside, the slot answers what each determination and outcome rests on (`restsOn`), and `slice/case-checks` judges that as it judges any other cite. A sentence on a determination is shown while all beneath it may go outside, and is covered else. The copy itself keeps its evidence where the case states a document with its source withheld.
+- **Words removed for good** are told to a case that states them (`SlotMoved.expunged`), of a determination that another took the place of since too.
 - **Expunging**, with what was removed under a hold told; readings and rebuild.
-- `app/plane` starts it after `slice/determinations`; `edge/words` has its words.
+- `app/plane` starts it after `slice/determinations`, and gives a case its determinations and outcomes (`registerDeterminations`); `edge/words` has its words.
 
 ## How it was checked
 
-- `pnpm check` passed for `slice/success-records`, and for `app/plane` with `slice/restore`, on the branch before `main` was merged in. A first run of all three at once failed one case each by a storage timeout, with memory at 90%; run one after the other, they passed. [LANDER: what ran after the merge.]
+- `pnpm check` passed for `slice/success-records`, and for `app/plane` with `slice/restore`, on the branch before `main` was merged in. A first run of all three at once failed one case each by a storage timeout, with memory at 90%; run one after the other, they passed. [LANDER: account.md has what ran after `claude/w13-case-checks` and `main` (400f99df0) were merged in.]
 - For the mark (`claude/dt-1`): `pnpm check` passed on `slice/determinations` and on `slice/success-records`, each by itself, with `main` merged in as it was before 847. A blind reader found nine points: six were mended, two in part, and the last by `officesReadFor`. Those mends (e62b4b4f7) have now been read, by the blind check of `claude/sm-22-b`. Norms that incorporate others were tried in a world changed for the moment, and no standing test shows them.
 - For what is told from beneath (`claude/sm-22-b`): `pnpm check` passed on `slice/determinations`, `slice/import`, `slice/import-keeping`, `substrate/norm-binding`, `substrate/norms` and `substrate/organisations`. `main` was merged in at e2d193adb, without a conflict; `edge/words`, which both sides changed, then failed one test of 42, since `OverrideHeld` stood in no list. It is listed (7dba5165a), and that test passes. Two blind checks were made. The three findings of the second are mended (2c6a943b5), with a case for each that failed before. **No separate session has read those mends**, most of them in the new `packages/slice/determinations/src/forces.ts`. Temporal relations and incorporations were tried in a world changed for one run, and no standing test shows them.
 - A blind reader of `slice/success-records` found faults, which were mended, the last of them by the mark (`nscep1k0p`). **No separate session has read the mends** (af911e019), `analysis` in `SuccessRecordsStart` among them.
+- What a reader outside is told is shown in two halves, one on each side of the slot: here, what each rests on; in `slice/case-checks`, that a sentence is shown or covered by that. **No separate session has read this part** (`src/rests.ts`, `restsOn`, `expunged`).
 - No test shows: a determination on another team's accepted finding; the feeds going on past the last position in a copy put back; the slot over the real `slice/case-checks`; a calculation whose documents are not all known; an answer that moves between gathering and answering.
 
 ## Contract changes, and who must act
@@ -36,6 +39,7 @@ Nobody else must act: `app/plane` alone starts the package, and is brought into 
 - `substrate/norm-binding`: `BindingChanged` gains `body`; `bindingTurnsOn`, `BindingTurnsOn` and `bindsWithout` are new. `slice/determinations` alone uses them.
 - `substrate/organisations`: `officesReadFor` is new, and `officeActsMark` is gone. `slice/determinations` alone used it.
 - `substrate/norms`: `NormChanged` says more, and nothing less; `overridesAt` and `OverrideHeld` are new. `slice/determinations` alone uses them.
+- `slice/case-checks` `DeterminationsForCases`: `sees` takes a call alone, and `restsOn` is new. `slice/success-records` alone fills it, here. The comments of `registerDeterminations` and `tellOutcomes` name the package that does.
 - `determinationsForCases`: its comment says that how a determination reads is told too; no signature changed.
 
 ## Technical decisions (as the text of a harvest map §6 item)
@@ -46,9 +50,11 @@ Nobody else must act: `app/plane` alone starts the package, and is brought into 
 
 **When a determination falls by what was changed and put back** (26 December 2026, decided by the sessions that built it, under Bob's delegation; readings marked, and none of it Bob's words). (1) *Reading* of `e2accy`: only a change by which a refusal could have come counts. Another version of the instrument counts only where the norm itself may have been out of force, or overridden, for a while; a known-through record only where a version came to be known, or ceased to be, on the day of the act, and of the norm itself for a breach alone. (2) An override counts by all it turns on, though no answer names it, so a look pins that: what is withdrawn later is read no more. (3) *Reading:* an amendment of the norm itself, or of a norm or law that binds the office, counts whatever day it takes effect, so two that take effect after the act ask for a look. (4) A breach stands where something unmoved bound the office all the while; where one fact took another's place, it waits. (5) `officesReadFor` goes through the kept acts at each call, with no list stored. (6) Incorporations are followed in `slice/determinations` too, and not in `substrate/norm-binding` alone. (7) An edition whose publisher's words became others has moved since a member read it, so an acceptance under way is asked for once more. *The main tradeoff:* a look keeps more of each norm, and each firing reads one feed more, so that no routine act fells a determination.
 
+**Whether a reader outside may be told of a determination** (26 December 2026, decided by the session that built it, under Bob's delegation; readings marked, and none of it Bob's words). (1) One place judges it, `mayShowCited` of `slice/case-checks`; the slot says only what each rests on, or that this can't be told. (2) *Reading:* a determination rests on what shows and dates its act, its findings, each norm with what puts it in force for the office, what its rows show, the questions left open and what shows its cause; one on a held case is told to nobody outside. (3) *Reading:* the size of a harm and whom it reached are in no case, so an outcome isn't judged by them. (4) An outcome whose words were expunged is shown to nobody outside; a determination whose cause was expunged still is, since its act and outcome stay. (5) A copy's evidence stands where the case states a document with its source withheld, though a sentence resting on it is covered. *The main tradeoff:* where the office was corrected after the norm was adopted, what puts it in force can't be told, and the sentence is covered.
+
 ## What is left open
 
-- Slots filled by whichever package lands second: `registerDeterminations` (`slice/case-checks`), `registerOwnActs` (`slice/action-keeping`), `registerRemovedUnderHold` (`slice/litigation-holds`). [LANDER: fill those whose package is on main.]
+- Slots filled by whichever package lands second: `registerOwnActs` (`slice/action-keeping`), `registerRemovedUnderHold` (`slice/litigation-holds`). Neither has code on main.
 - `nry9681wc` (`slice/case-judging`): the check of a document judges a determination's words with their quotations in. Nothing here waits for it.
 
 ## Known faults
@@ -58,6 +64,8 @@ None. The three that stood here are mended beneath and taken into the mark: `n6b
 ## Notices
 
 Met beneath, whole: `n0cd7hk4d` (`slice/import`), `nehfdky7q` (`substrate/norm-binding`), `nhekq2s1j` (`substrate/norms`). `n3bnaecag` (`substrate/organisations`) is met in its office part, and stays open for its other part.
+
+Met here: `nhycx3q0h` (`slice/success-records`), whole, by its way (a).
 
 Met here, on `slice/determinations`: `nscep1k0p`, whole; `nvw7c5mk3`, `nxkdzv5js`, and the upper halves of `na7x9y2ym`, `njqy49t7d`, `nep6pe2ba`, whose lower halves `claude/six-determinations` met. [LANDER: read each once; name the rest that `canon notices --below` gives, by id, with why this doesn't touch them.]
 
