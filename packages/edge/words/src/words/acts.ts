@@ -382,6 +382,23 @@ export const ACTS = {
     "Say that you read what this leaves out",
     "Your word is recorded, and the published case may carry it.",
   ],
+  ask_for_credits: [
+    "Ask how they want to be named",
+    "Each member whose own account, or whose word for a document, the case would hold is asked. One who isn't in this project learns that some project is making a case, and not which.",
+  ],
+  choose_credit: [
+    "Choose how you are named",
+    "You are named so in this edition. Once it is published, that can't be changed or taken back. Named for the team or the project, your word counts only beside other evidence.",
+  ],
+  check_home_details: [
+    "Save what is covered",
+    "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
+  ],
+  leave_out_of_case: [
+    "Leave this out of the case",
+    "The case doesn't show it. The record keeps it, and you can put it back.",
+  ],
+  say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
@@ -1204,6 +1221,18 @@ export const WARNED_ACTS = {
   expunge_words: [
     "Remove these words for good",
     "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
+  ],
+  ready_evidence: [
+    "Ask again for what is missing",
+    "Outside services are asked for a timestamp, and for an archive's copy where one was wanted. They are sent a fingerprint, or the page's address.",
+  ],
+  expunge_from_evidence: [
+    "Remove these words for good",
+    "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_my_credit: [
+    "Remove how I am named for good",
+    "Every reason you gave is destroyed, and the name kept with it. You are asked again how you want to be named. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_case_draft: [
     "Remove these words for good",

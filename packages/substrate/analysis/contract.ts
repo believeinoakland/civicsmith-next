@@ -634,9 +634,9 @@ export type TargetReading = {
 
 /** Why an input has its grade, a closed list the interface words: its capture's grade, or a calculation's own; capped
  *  by how it was derived; bound to no source, so testimony at D; a third-party engine's value, undetermined until the
- *  engine's agreement is measured; what a workbook's formula reads, undetermined where the file's formula could not
- *  be read; or `no_capture`, a set's, or a draw's with no question or no visit, undetermined since nothing captured and
- *  no visit stands behind it. */
+ *  engine's agreement is measured; what a workbook's formula reads, undetermined where it could not be read or it can't
+ *  be told which cells it reads; or `no_capture`, a set's, or a draw's with no question or no visit, undetermined since
+ *  nothing captured and no visit stands behind it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type InputGradeWhy =
   "capture" | "derivation_cap" | "testimony" | "engine_unmeasured" | "formula_unread" | "no_capture";
@@ -987,17 +987,18 @@ export const exportCalculation: Op<
  *  `substrate/obligations`); a norm's, those its text is in, or that of the passage citing one that is only cited. A
  *  frozen table of uses has those of its acts and its powers.
  *
- *  `whole` is `false` for an event that a source's row or a member's testimony attests, which is somebody's word and
- *  in no document; for an event refused as stale (`when_stale` of `substrate/time`), of which no document is told
- *  until its when is rebuilt; for an obligation whose source is such a word; for a norm not found, one whose text or
- *  citing passage the call isn't shown, and one that is the threshold and whose text was not kept with the
- *  calculation; for anything else a set or a visit names (an entity, a line, a participant, a finding); and so for
- *  whatever is taken from one of these. */
+ *  Where `whole` is `false`, `why` says of what else. `word_alone`: what else it rests on is somebody's word and in no
+ *  document, so that the documents told are all there are: an event that a source's row or a member's testimony
+ *  attests, and an obligation whose source is such a word. `untold`: a document may stand behind it that can't be
+ *  told: an event refused as stale (`when_stale` of `substrate/time`), of which no document is told until its when is
+ *  rebuilt; a norm not found, one whose text or citing passage the call isn't shown, and one that is the threshold and
+ *  whose text was not kept with the calculation; and anything else a set or a visit names (an entity, a line, a
+ *  participant, a finding). Whatever is taken from one of these is told as it is; of both, `untold`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type InputDocuments = {
   readonly name: string;
   readonly documents: readonly DocumentId[];
-  readonly whole: boolean;
-};
+} & ({ readonly whole: true } | { readonly whole: false; readonly why: "word_alone" | "untold" });
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers its grade facts, its status
  *  and whether it is accepted; one the call may not see whole is refused exactly as one not held. Read by the slices
@@ -1005,7 +1006,7 @@ export type InputDocuments = {
  *
  *  `restsOn` answers the documents each input was taken from, read only when it is asked for, in the same turn. No
  *  document is named that the call may not see: a calculation is answered only to who may see all it was computed
- *  over, and where a document behind an input is still out of the call's sight, `whole` is `false` for that input. The
+ *  over, and where a document behind an input is still out of the call's sight, that input is `untold`. The
  *  scheduler's context sees every document, so a package that judges by it, as whether a source is withheld, is told
  *  all of them, and itself keeps from its own caller any that this one may not see. To any other call a table's document
  *  is that of the declaration it sees; that there are others is told to the scheduler's alone, even where a visit to a
@@ -1044,7 +1045,9 @@ export type ComputedRow = { readonly [field: string]: JsonValue };
  *  read it: which inputs' rows are people, whom no composed value may order; for business days, the days that were not
  *  working days; for rows combined over weeks, the day a week begins on; for rows combined over fiscal years, each
  *  body's, as the step names it (`*` for every body's); and each identifier space a join ran through, with the
- *  profiles it was read from and its version, the digest of what they say of it.
+ *  profiles it was read from, its version, the digest of what they say of it, and its readings: each value the join
+ *  asked of, once, as the inputs have it (`written`), and the one form it stands for in that space (`normal`), by which
+ *  two values are the same identifier, `null` where it is none of the space's.
  *
  *  Business days: `from` and `to` are the first and last year the inputs' dates fall in (`null` for none). `weekend` is
  *  the days of the week closed (`null` where the profiles hold none, and then nothing was counted). `closures` are the
@@ -1074,13 +1077,27 @@ export type EvaluationSettings = {
     readonly space: string;
     readonly profiles: readonly string[];
     readonly version: Sha256Hex;
+    readonly readings: readonly { readonly written: string; readonly normal: string | null }[];
   }[];
 };
 
 /** A workbook as a case carries it: its capture's digest and document; each standing binding, with the rectangle bound,
  *  the input it is tied to (named as in the inputs beside it: a table by its key, with the range taken, its header row
- *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; and what the
- *  latest recompute found, with the engine, or `null` where none was asked for. */
+ *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; its results;
+ *  and what the latest recompute found, with the engine, or `null` where none was asked for.
+ *
+ *  `results` are the cells its results stand in, in the file's order, each with the value the file holds, as text, by no
+ *  statement of a member: every formula cell that no other formula reads, a chart being none; and one that gives a number
+ *  other than zero, where whatever reads it gives none (a text, true or false, an error, zero or within a millionth of
+ *  it, as a check of a total does), has no value in the file or is hidden. Where formulas read one another in a circle
+ *  and none so told rests on them, every number they give but zero is told, and every one read by them alone. While a
+ *  binding stands, only those are told that rest on a cell bound, through any run of formulas, or may; and one in a
+ *  hidden sheet, row or column is told only where no other can be. Where no result rests on a cell bound, the bindings
+ *  leave none out. An empty text is none.
+ *  At most 1,000 `cells` are told, numbers before others, and `more` is how many there are besides. `untold` counts those
+ *  of which the file holds no value, or a telephone number or a street address was left out. `allRead` is `false` where a
+ *  formula could not be read, or it can't be told which cells one reads (`INDIRECT`, a macro's function, a table's
+ *  column): a cell told may then be one that it reads. */
 // canon:fp4kz9 — What the case file holds
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 export type WorkbookForCase = {
@@ -1094,6 +1111,12 @@ export type WorkbookForCase = {
     readonly agree: number;
     readonly differ: number;
   }[];
+  readonly results: {
+    readonly cells: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
+    readonly more: number;
+    readonly untold: number;
+    readonly allRead: boolean;
+  };
   readonly recompute: Recompute | null;
 };
 
@@ -1300,9 +1323,9 @@ export type SecondCheck = {
  *  last; the place among them, counted from 0, of the one kept with its acceptance (`null` until it is accepted); its
  *  lint findings; its method notes; its second checks; and its grade facts (each bound input its capture grade capped
  *  by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's value,
- *  whatever the recompute found; and, where a formula could not be read, the inputs it may read, undetermined as
- *  `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a second check found refuses, delays and
- *  warns of nothing, its acceptance (`acceptCalculation`) included. */
+ *  whatever the recompute found; and, where a formula could not be read or it can't be told which cells one reads, the
+ *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
+ *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined

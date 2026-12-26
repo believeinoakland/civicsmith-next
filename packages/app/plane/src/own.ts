@@ -58,6 +58,12 @@ import {
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
+import {
+  CASE_EVIDENCE_PACKAGE,
+  CASE_EVIDENCE_READINGS,
+  caseEvidenceRebuild,
+  type Evidencing,
+} from "@civicsmith/slice-case-evidence";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -296,6 +302,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  CASE_EVIDENCE_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -388,6 +395,7 @@ export const READINGS: readonly OwnerReadings[] = [
   PROJECT_JOURNAL_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
+  CASE_EVIDENCE_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -493,6 +501,7 @@ export const rebuildsOf = (made: {
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
+  readonly evidencing: Evidencing;
   readonly journal: ProjectJournal;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -531,6 +540,7 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
+  caseEvidenceRebuild(made.evidencing),
   projectJournalRebuild(made.journal),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,

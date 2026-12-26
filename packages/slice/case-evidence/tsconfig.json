@@ -100,10 +100,16 @@
       "path": "../../substrate/obligations"
     },
     {
-      "path": "../../substrate/standards"
+      "path": "../../substrate/norms"
     },
     {
       "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../case-judging"
     }
   ]
 }

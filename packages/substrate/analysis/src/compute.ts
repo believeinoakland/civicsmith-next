@@ -75,7 +75,7 @@ import {
   stepNamed,
   textRefused,
 } from "./refusals.ts";
-import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
+import { type EvaluationRead, identifierReader, type Kept, noting, settingsOf } from "./settings.ts";
 import { asJson, dateTimeOf, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import type { BoundBy } from "./stated.ts";
@@ -684,7 +684,12 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   const people = counting.map(({ name }) => name).filter((name) => bound.get(name)?.people === true);
   const jurisdiction = state.jurisdiction();
   const options = { jurisdiction, resolveId: identifierReader(jurisdiction), peopleInputs: people };
-  const evaluation = evaluate(recipe, bindings, { ...options, cells: RECIPE_CELLS });
+  const readings = new Map<string, Map<string, string | null>>();
+  const evaluation = evaluate(recipe, bindings, {
+    ...options,
+    resolveId: noting(options.resolveId, readings),
+    cells: RECIPE_CELLS,
+  });
   const tables = new Map(
     counting.flatMap(({ name }) => {
       const table = (bound.get(name) as Bound).bound;
@@ -759,7 +764,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],
     read: {
-      settings: settingsOf(recipe, tables, people, jurisdiction),
+      settings: settingsOf(recipe, tables, people, jurisdiction, readings),
       threshold: threshold?.figure ?? null,
       normText: threshold?.normText ?? [],
       ...answeredOf(evaluation.result),

@@ -10,6 +10,15 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  credit_asked: {
+    name: "You are asked how you want to be named in a case",
+    says: {
+      observation_in_a_case:
+        "A case that isn't published yet would hold something you saw or heard. Choose how you are named for it.",
+      word_for_a_document_in_a_case:
+        "A case that isn't published yet would hold a document somebody gave you. Choose how you are named for your word on it, and say whether you are acquainted with whoever gave it, where you are asked.",
+    },
+  },
   reading_ended: {
     name: "A document was read",
     says: {

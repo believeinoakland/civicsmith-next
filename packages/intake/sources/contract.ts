@@ -116,7 +116,11 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import { arrivalsGiven as arrivalsGivenImpl, withdrawnOf as withdrawnOfImpl } from "./src/arrivals.ts";
+import {
+  arrivalsGiven as arrivalsGivenImpl,
+  daysGiven as daysGivenImpl,
+  withdrawnOf as withdrawnOfImpl,
+} from "./src/arrivals.ts";
 import {
   attributionOf as attributionOfImpl,
   restsOf as restsOfImpl,
@@ -1176,6 +1180,21 @@ export const arrivalsGiven: (
   document: Id<string>,
 ) => Outcome<{ readonly arrivals: readonly ArrivalGiven[]; readonly whole: boolean }, DocumentUnknown> =
   arrivalsGivenImpl;
+
+/** Takes the handle and a document, and returns the days, by UTC, `YYYY-MM-DD`, each once and in order, of each arrival in
+ *  which a person gave it, or may have, as `arrivalsGiven` counts them: when it came into the record, and, of one that came
+ *  through the inbox, when it reached the team, the day of the knock. `whole` is false where something it was made from,
+ *  or in which its bytes came untold, was expunged, or where the item of one isn't kept (`reached` is `null`), so that
+ *  there may be others. None for a document not held, or that no person gave.
+ *
+ *  It applies no sight, since a case states an instant of such a day by the day alone whatever its preparer may see. It is
+ *  for the package that states a case's instants, to judge by: it tells the days to nobody, nor that there are any. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:m3nb22 — A count is a disclosure
+export const daysGiven: (
+  sources: Sources,
+  document: Id<string>,
+) => { readonly days: readonly string[]; readonly whole: boolean } = daysGivenImpl;
 
 /** Whether whoever gave one arrival has taken it back: `stands`, a withdrawal that a member recorded does; `waits`, none
  *  recorded stands, and one of theirs waits in the inbox; `ended`, each recorded one has ended; `none`, none is held here

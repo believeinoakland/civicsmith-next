@@ -128,7 +128,11 @@ import { OBSERVATION_ID as OBSERVATION_IDImpl, OBSERVATION as OBSERVATIONImpl } 
 import { staleAfter as staleAfterImpl } from "./src/listening.ts";
 import { materialHeld as materialHeldImpl, placeInDocument as placeInDocumentImpl } from "./src/made-from.ts";
 import { cite as citeImpl } from "./src/making.ts";
-import { observationsNamed as observationsNamedImpl, observationText as observationTextImpl } from "./src/observing.ts";
+import {
+  observationFile as observationFileImpl,
+  observationsNamed as observationsNamedImpl,
+  observationText as observationTextImpl,
+} from "./src/observing.ts";
 import { memberAccounts as memberAccountsImpl, passageReader as passageReaderImpl } from "./src/passages.ts";
 import { portionEarns as portionEarnsImpl } from "./src/portion.ts";
 import { CONTENT_READINGS as CONTENT_READINGSImpl, contentRebuild as contentRebuildImpl } from "./src/readings.ts";
@@ -972,6 +976,17 @@ export const readObservation: Op<
   ArgumentsMalformed | ObservationUnknown,
   "look"
 > = readObservationImpl;
+
+/** Takes the handle, the call's context and an observation, and returns the text of the file its account is kept in, as
+ *  it is held: the observation's id, the date it states and its words. Its digest is `capture` of `ObservationShown`. Or
+ *  it refuses as `readObservation` does. It is for the package that carries an observation out in a case, so that a
+ *  stranger can hold the file to its fingerprint. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+export const observationFile: (
+  contents: Contents,
+  ctx: CallContext,
+  observation: Id<string>,
+) => Outcome<string, ObservationUnknown> = observationFileImpl;
 
 /** Takes the handle, the call's context and at most `CONTENT_PAGE_MAX` observations, more being a defect that throws,
  *  and returns what `readObservation` answers of each but its words, in the order given, `null` for one it refuses. It

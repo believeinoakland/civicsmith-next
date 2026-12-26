@@ -10,6 +10,7 @@ import {
   type ArrivalGiven,
   arrivalsGiven,
   attributionsChanged,
+  daysGiven,
   mayBeShown,
   recordAnswer,
   recordConsent,
@@ -385,6 +386,9 @@ export const Cases = casesObject({
     for (const who of ["away", "run", "scheduler", "operator"] as const)
       refusedWith(arrivalsGiven(w.sources, await w.as(who), id(copy)), "document_unknown");
     refusedWith(arrivalsGiven(w.sources, await w.as("cy"), id(limited)), "document_unknown");
+    // The package that states a case's instants is told the days without anybody's sight.
+    const today = at(w.clock.now()).slice(0, 10);
+    assert.deepEqual(daysGiven(w.sources, id(copy)), { days: [today], whole: true });
     await tookBack(w, one);
     const name = all[0]?.arrival ?? "";
     for (const who of ["cy", "away", "run", "scheduler"] as const)

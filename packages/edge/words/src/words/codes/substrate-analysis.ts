@@ -113,7 +113,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     derivation_cap: "because of how it was read from the document",
     testimony: "because it rests on a person's word",
     engine_unmeasured: "because nobody has measured how well the program that read it does",
-    formula_unread: "because a formula could not be read",
+    formula_unread: "because it could not be told which cells a formula reads",
     no_capture: "because no captured document and no visit stands behind it",
     unchecked: "Not checked yet",
     agrees: "Agrees",

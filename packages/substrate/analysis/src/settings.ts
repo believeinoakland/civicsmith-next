@@ -71,6 +71,23 @@ export const identifierReader =
     return canonicalJson([read.form, read.kind ?? "", read.normal]);
   };
 
+/** What a join read of each value it asked of, by space. */
+export type Readings = ReadonlyMap<string, ReadonlyMap<string, string | null>>;
+
+/** A reader of identifiers that notes in `readings` what it answers, so that a case carries just what was read. */
+// canon:fp4kz9 — What the case file holds
+export const noting =
+  (
+    read: NonNullable<EvaluateOptions["resolveId"]>,
+    readings: Map<string, Map<string, string | null>>,
+  ): NonNullable<EvaluateOptions["resolveId"]> =>
+  (space, value) => {
+    const normal = read(space, value);
+    const known = readings.get(space) ?? new Map<string, string | null>();
+    readings.set(space, known.set(value, normal));
+    return normal;
+  };
+
 /** The profiles a section of the view was read from, as its facts name them. */
 function profilesOf(value: unknown, out: Set<string> = new Set()): Set<string> {
   if (Array.isArray(value)) for (const one of value) profilesOf(one, out);
@@ -82,12 +99,21 @@ function profilesOf(value: unknown, out: Set<string> = new Set()): Set<string> {
   return out;
 }
 
-/** A space as the profiles stand: which of them say anything of it, and the digest of what they say. */
-function spaceRead(jurisdiction: Jurisdiction, space: string): EvaluationSettings["spaces"][number] {
+/** A space as the profiles stand: which of them say anything of it, the digest of what they say, and what was read. */
+function spaceRead(
+  jurisdiction: Jurisdiction,
+  space: string,
+  readings: Readings,
+): EvaluationSettings["spaces"][number] {
   const { spaces, profiles } = jurisdiction.view;
   const said = isObject(spaces) && Object.hasOwn(spaces, space) ? (spaces[space] as JsonValue) : null;
   const from = profilesOf(said);
-  return { space, profiles: profiles.filter((one) => from.has(one)), version: sha256(canonicalJson(said)) };
+  return {
+    space,
+    profiles: profiles.filter((one) => from.has(one)),
+    version: sha256(canonicalJson(said)),
+    readings: [...(readings.get(space) ?? [])].map(([written, normal]) => ({ written, normal })),
+  };
 }
 
 // ---- business days ----
@@ -178,6 +204,7 @@ export function settingsOf(
   tables: ReadonlyMap<string, TableInput>,
   people: readonly string[],
   jurisdiction: Jurisdiction,
+  readings: Readings,
 ): EvaluationSettings {
   const sorted = new Set(recipe.steps.flatMap((one) => (one.op === "sort" ? inputsUnder(recipe, one.from) : [])));
   const counted = new Set(
@@ -201,7 +228,7 @@ export function settingsOf(
       : null,
     week: over.some(({ unit }) => unit === "week") ? weekRead(jurisdiction) : null,
     fiscalYears: [...bodies].map((body) => fiscalYearRead(jurisdiction, body)),
-    spaces: [...spaces].map((space) => spaceRead(jurisdiction, space)),
+    spaces: [...spaces].map((space) => spaceRead(jurisdiction, space, readings)),
   };
 }
 

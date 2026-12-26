@@ -32,6 +32,7 @@ import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
+import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
@@ -134,6 +135,7 @@ type OfOps =
   | RefusedBy<typeof AiUse>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
@@ -1286,6 +1288,36 @@ export const REFUSALS = {
   cover_absent: [
     "Your team has no cover name for you.",
     "Ask an administrator to give you one, or choose another way to be credited.",
+  ],
+  not_your_contribution: [
+    "Only the member who wrote this, or gave their word for it, chooses how they are named for it.",
+    "Ask them, or let the project do without it.",
+  ],
+  not_in_the_case: [
+    "The case this draft would make holds no such thing that you can see.",
+    "Reload the page to see what the case rests on.",
+  ],
+  ask_unknown: ["Nobody asked you that.", "Go back to your To-dos to see what you are asked."],
+  tells_no_hour: [
+    "This tells no hour at which a source who isn't named handed something in, so it stays in the case.",
+    "Nothing is left out of a case for any other reason.",
+  ],
+  source_not_withheld: [
+    "The case withholds the name of no source of this.",
+    "There is nothing to say here. The case names the source, or needs none.",
+  ],
+  shown_moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
+  detail_unknown: [
+    "One of the things you named was not found in this document, or is no place in it.",
+    "Reload the page, and choose from what it shows.",
+  ],
+  detail_unplaced: [
+    "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
+    "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
+  ],
+  cover_refused: [
+    "No copy of this document can be made in which these places are covered.",
+    "Look at the reason given. Mark a wider area, or let the finding do without this document.",
   ],
   credit_not_yours: ["Only the author chooses how they are credited.", "Ask the author."],
   day_malformed: ["That is not a day in the calendar, or it lies on the wrong side of today.", "Check the date."],
@@ -3338,6 +3370,9 @@ export const OWNERS_REFUSALS = {
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
   },
+  "case-evidence": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   citing: {
     opens_to_team: [
       "Not everybody who sees this question sees this suggestion, and taking it up here would show it to them for good.",
@@ -3625,6 +3660,7 @@ export const OWNERS_REFUSALS = {
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  "case-evidence": OwnRefusals<typeof CaseEvidence>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
