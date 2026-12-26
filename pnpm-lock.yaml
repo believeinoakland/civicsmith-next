@@ -359,6 +359,9 @@ importers:
         specifier: workspace:*
         version: link:../../ui/feed
     devDependencies:
+      '@civicsmith/slice-answer-check':
+        specifier: workspace:*
+        version: link:../../slice/answer-check
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis
@@ -771,6 +774,9 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use
+      '@civicsmith/slice-answer-check':
+        specifier: workspace:*
+        version: link:../../slice/answer-check
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis
@@ -3852,6 +3858,46 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/answer-check:
+    dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/intake-addresses':
+        specifier: workspace:*
+        version: link:../../intake/addresses
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-guides':
+        specifier: workspace:*
+        version: link:../guides
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../projects
+    devDependencies:
       '@types/node':
         specifier: ^22
         version: 22.20.8

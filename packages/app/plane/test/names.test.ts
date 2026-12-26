@@ -15,6 +15,7 @@ const LIBRARIES = [
   "kernel/passages",
   "kernel/record-forms",
   "intake/addresses",
+  "slice/answer-check",
   "slice/basis",
   "slice/case-document",
   "slice/case-facts",

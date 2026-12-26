@@ -123,6 +123,7 @@
     "@civicsmith/ui-feed": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/slice-answer-check": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-seal-format": "workspace:*",

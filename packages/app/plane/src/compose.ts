@@ -201,6 +201,7 @@ import {
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
 import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
+import { guideRules } from "@civicsmith/slice-answer-check";
 import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
@@ -279,7 +280,7 @@ import {
   standingBehind as followingBehind,
   startFollowing,
 } from "@civicsmith/slice-following";
-import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
+import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, registerRulesCheck, startGuides } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
@@ -1722,6 +1723,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the slots: what one package makes for another ----
 
   kept(registerDemandKinds(members, profiles.demandKnown));
+  // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
+  kept(registerRulesCheck(guides, guideRules));
   kept(registerConfidentialReader(members, heldInConfidence(withholding)));
   kept(registerPauseReader(members, "sweep", actsBehind(acts, "sweep")));
   kept(

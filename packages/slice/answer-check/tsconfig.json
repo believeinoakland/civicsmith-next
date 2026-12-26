@@ -1,0 +1,20 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    { "path": "../../found/calc" },
+    { "path": "../../found/jurisdictions" },
+    { "path": "../../intake/addresses" },
+    { "path": "../../kernel/dimension" },
+    { "path": "../../kernel/grammar" },
+    { "path": "../../kernel/notice" },
+    { "path": "../../kernel/ops" },
+    { "path": "../../kernel/work" },
+    { "path": "../guides" },
+    { "path": "../projects" }
+  ]
+}
