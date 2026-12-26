@@ -1,6 +1,7 @@
 // A cure as it is read, and whether it stands. A cure is seen by who sees both its determinations, and to any other it
 // is as none.
 import { compare } from "@civicsmith/found-civil-time";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { eventDateHeld } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -42,7 +43,7 @@ function readUnder(
 }
 
 /** Whether a date is before another by what the two say: where they overlap, or either is unknown, they don't say. */
-const isBefore = (state: State, one: string, other: string): boolean => {
+export const isBefore = (state: State, one: string, other: string): boolean => {
   const [first, second] = [eventDateHeld(state.given.time, one), eventDateHeld(state.given.time, other)];
   return first !== null && second !== null && compare(first, second) === "before";
 };
@@ -56,6 +57,18 @@ export function cureStands(state: State, cure: CureKept): boolean {
   const complies = newest.norms.some((one) => one.outcome === "compliant" && sameNorm(one, cure));
   return complies && !isBefore(state, newest.event, keptAt(state, cure.breach).event);
 }
+
+/** Whether a breach, by its line and norm, has a cure standing that a call may see. One it doesn't see is told by
+ *  nothing. */
+export const cureStandsSeen = (
+  state: State,
+  ctx: CallContext,
+  line: readonly DeterminationKept[],
+  norm: { readonly norm: string; readonly portion: string | null },
+): boolean =>
+  line
+    .flatMap(({ determination }) => curesLinkedTo(state, determination))
+    .some((cure) => sameNorm(cure, norm) && cureSeen(state, ctx, cure.cure) !== null && cureStands(state, cure));
 
 /** Reads which cures by a line stand, before an act that may change that, and returns what tells the breach of each
  *  that stands otherwise once the act is written. */

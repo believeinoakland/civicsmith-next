@@ -12,8 +12,10 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { DETERMINATIONS_TYPES, onlyByItsActs, RENEWED_FIELDS } from "./bundles.ts";
 import * as comparing from "./comparing.ts";
+import * as curing from "./curing.ts";
 import * as judging from "./determining.ts";
 import { PARSE_READING, readDetermination, runReadDetermination } from "./reading.ts";
+import * as recording from "./recording.ts";
 import { idOf, State } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -65,6 +67,12 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
     provide(state, comparing.openComparisons, comparing.PARSE.open, comparing.runOpen),
     provide(state, comparing.setComparisonAside, comparing.PARSE.setAside, comparing.runSetAside),
     provide(state, comparing.comparisonFrom, comparing.PARSE.from, comparing.runFrom),
+    provide(state, recording.recordConsequence, recording.PARSE.record, recording.runRecord),
+    provide(state, recording.reviseConsequence, recording.PARSE.revise, recording.runRevise),
+    provide(state, recording.stateAddressed, recording.PARSE.state, recording.runState),
+    provide(state, recording.consequencesOf, recording.PARSE.read, recording.runRead),
+    provide(state, curing.linkCure, curing.PARSE.link, curing.runLink),
+    provide(state, curing.endCure, curing.PARSE.end, curing.runEnd),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(handle as C.Determinations);

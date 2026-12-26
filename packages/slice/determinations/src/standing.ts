@@ -1,10 +1,13 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored but that a norm fell since a look, which a copy put back must still know.
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { parsePortionPath } from "@civicsmith/found-passages";
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import type { Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type {
@@ -18,6 +21,7 @@ import type {
   StoodNow,
 } from "./forms.ts";
 import {
+  type ConsequenceKept,
   type DeterminationKept,
   latestLook,
   lineOf,
@@ -33,8 +37,9 @@ import {
 import { type Mark, mark, since } from "./moves.ts";
 import { actDay, normRefused, normThen, turnsOn } from "./norms.ts";
 import { eventNow, isOurs, normKey, sameNorm } from "./spelling.ts";
-import { runIn, type State } from "./state.ts";
+import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
+import { accept, refuse } from "./values.ts";
 
 // ---- what stood at a look ----
 
@@ -222,16 +227,39 @@ export const lastFinding = (
 ): DeterminationKept | null =>
   line.findLast(({ norms }) => norms.some((one) => one.outcome === outcome && sameNorm(one, norm))) ?? null;
 export const breachReadUnder: BreachReadUnder = (line, norm) => lastFinding(line, norm, "noncompliant");
-export const harmReadUnder: HarmReadUnder = (state, kept) => {
+/** Every part of harm read under a determination, the replaced ones with it, the oldest first. */
+export const harmEverUnder = (state: State, kept: DeterminationKept): readonly ConsequenceKept[] => {
   const line = lineOf(state, kept.line);
   return line
     .flatMap(({ determination }) => partsRecordedOn(state, determination))
-    .filter(
-      (part) =>
-        breachReadUnder(line, part)?.determination === kept.determination &&
-        replacedBy(state, part.consequence) === null,
-    );
+    .filter((part) => breachReadUnder(line, part)?.determination === kept.determination)
+    .sort((one, other) => one.n - other.n);
 };
+export const harmReadUnder: HarmReadUnder = (state, kept) =>
+  harmEverUnder(state, kept).filter(({ consequence }) => replacedBy(state, consequence) === null);
+
+type BreachRefused = C.DeterminationSuperseded | C.DeterminationUnsettled | C.NotABreach;
+/** The breach that an act on a determination is about, or why it can't be acted on there: a later one of the line finds
+ *  it, which is named; the determination has to be looked at again first; or it finds no such breach that the call may
+ *  see. One that was superseded by a determination that doesn't find the breach is still acted on. */
+export function breachActedOn(
+  eyes: Eyes,
+  kept: DeterminationKept,
+  { norm, portion }: { readonly norm: string; readonly portion: string | null },
+): Outcome<NormKept, BreachRefused, OffendingItems> {
+  const { state } = eyes;
+  const path = portion === null ? null : parsePortionPath(portion);
+  const named = path?.ok === false || !eyes.sees(norm) ? null : { norm, portion: path?.path ?? null };
+  const last = named === null ? null : breachReadUnder(lineOf(state, kept.line), named);
+  if (last !== null && last.n > kept.n) return refuse("determination_superseded", { items: [last.determination] });
+  if (standingOf(state, kept).is === "undetermined")
+    return refuse("determination_unsettled", { items: [kept.determination] });
+  const breach =
+    named === null || last?.determination !== kept.determination
+      ? undefined
+      : kept.norms.find((one) => isBreach(one) && sameNorm(one, named));
+  return breach === undefined ? refuse("not_a_breach", { items: [idOf(norm)] }) : accept(breach);
+}
 
 /** Whether a determination carries a claim of a breach now. */
 // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination

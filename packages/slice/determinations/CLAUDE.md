@@ -74,7 +74,10 @@ What each act sets off is one table too: `EFFECTS` (`effects.ts`).
 | how it stands; what stirred; how it reads to an act that judges it again                    | `StandingOf`, `StirredShown`, `SeenOf`                                                                                                                                      |
 | under which determination is a breach's harm read                                           | `BreachReadUnder`                                                                                                                                                           |
 | what does a figure read, and did it move                                                    | `FigureNow`                                                                                                                                                                 |
-| did the harm come of the act; was all put right; does a cure stand                          | the section on harm and the one on cures                                                                                                                                    |
+| may an act be on this breach here, and which determination is it on | `breachActedOn` (`standing.ts`) |
+| what an amount comes to; did the harm come of the act; was all put right; what the parts come to | `harm.ts`: `consequenceShown`, then `allAddressed`, `totalsOf`, `countedApart` over what it gives, under a call's eyes or the whole record's |
+| which answer has a question for a project | `answerNow` (`harm.ts`) |
+| does a cure stand, and does a call see one that does | `cureStands`, `cureStandsSeen` (`cures.ts`) |
 | who is told                                                                                 | `items.ts`                                                                                                                                                                  |
 
 The names in capitals are the forms in `forms.ts`, each implemented under its own name by the file said there.
@@ -89,6 +92,8 @@ The names in capitals are the forms in `forms.ts`, each implemented under its ow
 - **An act judges once, in its transaction.** Before it, only what must be waited for is taken: pieces and findings, each with its answer, and nothing is refused by them until the transaction comes to them in the order they are stated. A question that an act asks is opened as the judging comes to it, and goes with the transaction where something later is refused.
 - **A norm is refused by the call's sight and by the whole record's.** Where a member can't see that a norm didn't apply, they are refused by the code alone. In a look at one again, a finding or a norm that they don't see is refused without being named, and a finding they don't see stays pinned though they name others.
 - **What moved is judged by the sight of the whole record, and told by the call's:** where the two read otherwise of the same thing, the call is told that something is withheld (`readsAsItIs`). Of a figure that moved unseen nothing is told.
+- **A part's document cites what was said to show that it was put right** too, so that whatever moves that flags the part: `stateAddressed` has it written anew.
+- **An answer is that very answer** (`AnswerNow`): one taken back and given again is another, and so is a project's own on the account that the team concluded on. A part keeps the mark of the one the member read, or none where the one they name doesn't stand.
 - **A stamp (`seenOf`) has a part of its own and one for each thing that stands of the harm,** and `seenHolds` alone says whether it holds, so that recording or revising a part moves nothing.
 
 ## Dependencies

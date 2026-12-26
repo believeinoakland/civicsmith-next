@@ -40,6 +40,7 @@ import {
   latestLook,
   type RowKept,
   restsAt,
+  statementsOn,
 } from "./kept.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
@@ -208,12 +209,14 @@ export function determinationDocument(
     ],
   };
 }
-/** A part of a harm names the determination it was recorded under, so that whatever moves that one reaches it. */
+/** A part of a harm names the determination it was recorded under, so that whatever moves that one reaches it; and with
+ *  what it states, whatever a member said shows that it was put right, or wasn't (`saidBy`). */
 export function consequenceDocument(
   act: C.DeterminationActId,
   determination: C.DeterminationId,
   { norm, affected, extent, followsBy }: ConsequenceStated,
   wordsAt: WordsAt,
+  saidBy: readonly C.Evidence[] = [],
 ): Document {
   const figure = extent.state === "computed" ? extent.from : null;
   return {
@@ -226,6 +229,7 @@ export function consequenceDocument(
       ...all(figure === null ? [] : ["calculation" in figure ? figure.calculation : figure.fact], "figure"),
       ...all(extent.state === "assessed" ? evidenceNamed(extent.restsOn) : [], "assessed"),
       ...all(followsBy === null ? [] : [followsBy.question], "follows_by"),
+      ...all(evidenceNamed(saidBy), "addressed"),
     ],
     shown: shownAs("affected", wordsAt("affected")),
   };
@@ -243,7 +247,8 @@ function documentNow(state: State, bundle: string): Document {
     );
   const part = consequenceKept(state, bundle);
   if (part === null) throw new TypeError("determinations: no record of that id");
-  return consequenceDocument(part.act, part.determination, part, wordsKept(state, part.act));
+  const saidBy = statementsOn(state, part.consequence).flatMap(({ shownBy }) => shownBy);
+  return consequenceDocument(part.act, part.determination, part, wordsKept(state, part.act), saidBy);
 }
 
 /** Each thing named that the record holds, once, by an edge that says what for. */

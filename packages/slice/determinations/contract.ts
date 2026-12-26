@@ -178,6 +178,7 @@ import {
   proposeComparison as proposeOp,
   COMPARISON_WORK as WORK,
 } from "./src/comparing.ts";
+import { endCure as endOp, linkCure as linkOp } from "./src/curing.ts";
 import {
   CONSEQUENCE_ID as consequenceId,
   DETERMINATION_ID as determinationId,
@@ -189,11 +190,18 @@ import {
 import { determine as determineOp, reevaluate as reevaluateOp, supersede as supersedeOp } from "./src/determining.ts";
 import {
   breachStands as breach,
+  breachEnded as ended,
   figureNow as figure,
   judgeFinding as judge,
   findingStands as stands,
 } from "./src/for-above.ts";
 import { determinationOf as held, readDetermination as read, determinationWhole as whole } from "./src/reading.ts";
+import {
+  consequencesOf as consequencesOp,
+  recordConsequence as recordOp,
+  reviseConsequence as reviseOp,
+  stateAddressed as stateOp,
+} from "./src/recording.ts";
 import { startDeterminations as start } from "./src/start.ts";
 
 // ---- binding ----
@@ -1065,12 +1073,12 @@ export type ConsequenceRefused =
  *  of the act, it lands with its cause unproven, which it says. Rung: reversible. */
 // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
 // canon:6yerxn — A member takes every act that commits the team
-export declare const recordConsequence: Op<
+export const recordConsequence: Op<
   { readonly determination: string; readonly states: ConsequenceAsked },
   { readonly consequence: ConsequenceShown },
   BreachRefused | ConsequenceRefused,
   "authored"
->;
+> = recordOp;
 /** No such part is held that the call may see. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ConsequenceUnknown = "consequence_unknown";
@@ -1079,7 +1087,7 @@ export type AlreadyRevised = "already_revised";
 /** Takes a part, what is stated in its place and why, and records the new one. The earlier stays readable, what was
  *  said of whether it was put right stays with that one, and the record's flag on it is cleared. Rung: reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const reviseConsequence: Op<
+export const reviseConsequence: Op<
   { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Wording },
   { readonly consequence: ConsequenceShown },
   | ActRefused
@@ -1089,7 +1097,7 @@ export declare const reviseConsequence: Op<
   | DeterminationUnsettled
   | ConsequenceRefused,
   "authored"
->;
+> = reviseOp;
 
 /** Whether the harm came of the act: `established`, by a question whose answer, as the member who named it read it,
  *  says so and still stands, the project's own answer where it has one and else the team's; `unproven`, where none is
@@ -1145,7 +1153,7 @@ export type AddressedUnshown = "addressed_unshown";
  *  part is read by then. Rung: reasoned. */
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 // canon:6yerxn — A member takes every act that commits the team
-export declare const stateAddressed: Op<
+export const stateAddressed: Op<
   {
     readonly consequence: string;
     readonly addressed: boolean;
@@ -1156,7 +1164,7 @@ export declare const stateAddressed: Op<
   { readonly consequence: ConsequenceShown },
   ActRefused | ConsequenceUnknown | AlreadyRevised | AddressedUnshown | EvidenceRefused | TooMany,
   "authored"
->;
+> = stateOp;
 
 /** Assessed amounts of one measure and one period added up, over the parts nobody replaced: from least to most, and the
  *  parts it adds. Measures are one only with one unit or currency, or the same words for what is counted, letter for
@@ -1188,10 +1196,10 @@ export type ConsequenceTotal = {
 export type AllAddressed = "addressed" | "not_addressed" | "undetermined" | "none_recorded";
 /** Takes a determination, and answers what the breaches read under it did (rule: where a breach is read): each part,
  *  the replaced ones with it; the totals; how many parts are undetermined and how many unproven, which no total counts
- *  as zero, one whose cause is withheld being in neither; and whether all was put right. */
+ *  as zero, one whose cause is withheld not being unproven; and whether all was put right. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
-export declare const consequencesOf: Op<
+export const consequencesOf: Op<
   { readonly determination: string },
   {
     readonly parts: readonly ConsequenceShown[];
@@ -1202,7 +1210,7 @@ export declare const consequencesOf: Op<
   },
   ArgumentsMalformed | DeterminationUnknown,
   "look"
->;
+> = consequencesOp;
 
 // ---- what cured a breach ----
 
@@ -1237,7 +1245,7 @@ export type CureStands = "cure_stands";
  *  and links the two, in the breach's project; the other's they need not have joined. It ends no escalation and says
  *  nothing of the harm done. Rung: reversible. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
-export declare const linkCure: Op<
+export const linkCure: Op<
   {
     readonly breach: string;
     readonly norm: string;
@@ -1248,16 +1256,16 @@ export declare const linkCure: Op<
   { readonly cure: CureShown },
   BreachRefused | NotABreach | NotACure | CureStands,
   "authored"
->;
+> = linkOp;
 /** No such cure is held that the call may see; or, to end it, it was ended already. */
 export type CureUnknown = "cure_unknown";
 /** Takes a cure and why, and ends the link. It stays readable as ended. Rung: reasoned. */
-export declare const endCure: Op<
+export const endCure: Op<
   { readonly cure: string; readonly why: Wording },
   { readonly cure: CureShown },
   ActRefused | CureUnknown,
   "authored"
->;
+> = endOp;
 
 // ---- removing what may not be held ----
 
@@ -1418,11 +1426,11 @@ export type BreachRestored = Pick<NormShown, "norm" | "portion"> & {
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
-export declare const breachEnded: (
+export const breachEnded: (
   determinations: Determinations,
   ctx: CallContext,
   determination: Id<string>,
-) => { readonly restored: readonly BreachRestored[]; readonly addressed: AllAddressed } | null;
+) => { readonly restored: readonly BreachRestored[]; readonly addressed: AllAddressed } | null = ended;
 
 /** A position in the feed of what happened here. Positions only increase. */
 export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;

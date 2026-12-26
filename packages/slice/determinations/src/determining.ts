@@ -1,10 +1,9 @@
 // The three acts by which a member judges: making a determination, making another in its place, and looking at one again.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { flagOn, readBundle, recordReevaluation } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { acting, actOn, makeDetermination, onRecord } from "./acts.ts";
+import { acting, actOn, clearFlag, makeDetermination, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { watchCuresBy } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
@@ -36,7 +35,6 @@ import {
   either,
   evidence,
   listOf,
-  must,
   number,
   oneOf,
   orNull,
@@ -217,17 +215,6 @@ function normsApplyStill(eyes: Eyes, kept: DeterminationKept): Judged<true, C.No
     if (code !== null) return refuse(code, eyes.sees(one.norm) ? { items: [one.norm] } : {});
   }
   return accept(true);
-}
-
-/** Clears the record's flag on a bundle, if it has one. The record keeps the act that looked, and not its words, which
- *  stand in one place alone. */
-// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, act: C.DeterminationActId): void {
-  const { record, whole } = eyes.state.given;
-  const flag = must(flagOn(record, whole(), bundle), "the flag on a record");
-  if (flag === null) return;
-  const { version } = must(readBundle(record, whole(), bundle), "a record's bundle");
-  must(recordReevaluation(record, tx, eyes.ctx, bundle, version, act), "a look at a flagged record");
 }
 
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation

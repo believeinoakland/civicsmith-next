@@ -2,43 +2,14 @@
 // what moved and to who doesn't.
 import assert from "node:assert/strict";
 import { createCalculation } from "@civicsmith/substrate-analysis";
-import { recordFact, sayWhetherSame, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
+import { sayWhetherSame, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { bring, limit } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { passage } from "@civicsmith/world/slice-content";
 import { determine, type FigureFrom, type FigurePin, figureNow } from "../../contract.ts";
-import { day, entity, event, finding, norm, stating, ZONE } from "./support.ts";
+import { day, entity, event, finding, norm, paid, stating, ZONE } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
-type Sides = { readonly payer: string; readonly payee: string };
-/** A payment read from a document of its own, whose source says how settled it is; limited to a project where one is
- *  given. */
-async function paid(w: World, amount: string, sides: Sides, standing: string, only: typeof DUES | null = null) {
-  const { document } = await bring(w, `Paid ${amount} for the dredging, ${standing}.`);
-  if (only !== null) await limit(w, document, [only]);
-  const passage = { document, extent: paragraph(0) };
-  const { fact } = await w.done("ann", recordFact, {
-    figure: amount,
-    kind: "payment",
-    phase: "actual",
-    stage: "paid",
-    adjusts: null,
-    standing: { standing, words: standing, passage },
-    basis: "cash",
-    period: { period: day("2026-03-01") },
-    debtPart: null,
-    payer: { stated: true, entity: sides.payer },
-    payee: { stated: true, entity: sides.payee },
-    balanceClass: null,
-    buys: null,
-    concerns: [],
-    source: { passage },
-    method: "typed",
-    inquiry: null,
-  } as never);
-  return fact as string;
-}
 const now = async (w: World, from: FigureFrom, stood: FigurePin | null = null, who: Who = "ann") =>
   figureNow(determinationsOf(w), await w.as(who), TIPS, from, stood);
 

@@ -1,23 +1,27 @@
 // What the cases do again and again: an event, a norm that binds an office, a published finding; and a determination,
 // as a member states one.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { recordFact } from "@civicsmith/substrate-money";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
-import { TIPS, type Who, type World } from "@civicsmith/world";
+import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
+  type ConsequenceAsked,
   type DeterminationAsked,
   determine,
   type FindingAsked,
   type NormAsked,
   type RowAsked,
   readDetermination,
+  recordConsequence,
   reevaluate,
+  reviseConsequence,
   supersede,
 } from "../../contract.ts";
 
@@ -150,3 +154,64 @@ export async function looked(
   const { seen } = await seenBy(w, id, who);
   return w.ask(who, reevaluate, { determination: id, seen, findings, reason: says("It is as we found it.") });
 }
+
+type Sides = { readonly payer: string; readonly payee: string };
+/** A payment read from a document of its own, whose source says how settled it is; limited to a project where one is
+ *  given. */
+export async function paid(w: World, amount: string, sides: Sides, standing: string, only: typeof DUES | null = null) {
+  const { document } = await bring(w, `Paid ${amount} for the dredging, ${standing}.`);
+  if (only !== null) await limit(w, document, [only]);
+  const passage = { document, extent: paragraph(0) };
+  const { fact } = await w.done("ann", recordFact, {
+    figure: amount,
+    kind: "payment",
+    phase: "actual",
+    stage: "paid",
+    adjusts: null,
+    standing: { standing, words: standing, passage },
+    basis: "cash",
+    period: { period: day("2026-03-01") },
+    debtPart: null,
+    payer: { stated: true, entity: sides.payer },
+    payee: { stated: true, entity: sides.payee },
+    balanceClass: null,
+    buys: null,
+    concerns: [],
+    source: { passage },
+    method: "typed",
+    inquiry: null,
+  } as never);
+  return fact as string;
+}
+
+/** A board that adopted a standard, an act of its, and a published finding, with what a breach of the standard states. */
+export async function begun(w: World) {
+  const office = await entity(w, "office", "Port Ellery Board");
+  const its = await norm(w, "LP 101");
+  const withdraw = await adopts(w, its, office);
+  const act = await event(w, day("2024-06-03"));
+  const found = await finding(w);
+  const edition = await found.publish();
+  const asked = { from: "published", ...edition, finding: found.question } as const;
+  const of = { event: act, office, findings: [asked] };
+  const breach = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
+  return { office, its, withdraw, act, found, edition, of, breach };
+}
+
+/** A part of a harm as a member states it: some 1,000 to 2,500 dollars, over June, of the tenants, and of a cause that
+ *  nobody has shown. */
+export const partOf = (its: { readonly norm: string }, given: Partial<ConsequenceAsked> = {}): ConsequenceAsked => ({
+  norm: its.norm,
+  portion: null,
+  affected: { is: "class", says: says("The harbour's tenants."), entity: null },
+  measure: { in: "money", currency: "usd" },
+  extent: { state: "assessed", least: "1000", most: "2500.50", how: says("From the rents."), restsOn: [] },
+  period: { from: "2024-06-01", to: "2024-06-30" },
+  followsBy: null,
+  ...given,
+});
+/** Has a member record a part on a determination, or in another's place, and answers it as it then reads. */
+export const recorded = async (w: World, determination: string, states: ConsequenceAsked, who: Who = "ann") =>
+  (await w.done(who, recordConsequence, { determination, states })).consequence;
+export const revised = async (w: World, consequence: string, states: ConsequenceAsked, who: Who = "ann") =>
+  (await w.done(who, reviseConsequence, { consequence, states, reason: says("It was misread.") })).consequence;

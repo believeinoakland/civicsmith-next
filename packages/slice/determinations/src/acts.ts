@@ -1,7 +1,8 @@
 // The form of every act here, and the writing of what an act leaves. An act judges, waits for whatever only waiting
 // answers, and in its transaction, which waits for nothing, reads all it rests on again and judges by what it finds.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { flagOn, readBundle, recordReevaluation } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { consequenceDocument, determinationDocument, makeBundle, wordsGiven } from "./bundles.ts";
@@ -19,7 +20,7 @@ import {
 import type { FindingNamed } from "./spelling.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, CONSEQUENCE, DETERMINATION, HARMED, JUDGED, NOTED } from "./tables.ts";
-import { accept, refuse, written } from "./values.ts";
+import { accept, must, refuse, written } from "./values.ts";
 import { keepTexts, slotsOf, type Texts } from "./words.ts";
 
 // ---- the form of an act ----
@@ -93,6 +94,17 @@ function settle(
 ): void {
   if (EFFECTS[did].look) runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${one.determination}`);
   tell(state, tx, one, EFFECTS[did].tells);
+}
+
+/** Clears the record's flag on a bundle, if it has one. The record keeps the act that looked, and not its words, which
+ *  stand in one place alone. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, act: C.DeterminationActId): void {
+  const { record, whole } = eyes.state.given;
+  const flag = must(flagOn(record, whole(), bundle), "the flag on a record");
+  if (flag === null) return;
+  const { version } = must(readBundle(record, whole(), bundle), "a record's bundle");
+  must(recordReevaluation(record, tx, eyes.ctx, bundle, version, act), "a look at a flagged record");
 }
 
 /** Keeps an act on a record that stands: `on` is the bundle it is on, and `told` the determination the feed names. */

@@ -1,0 +1,391 @@
+// What a breach did: what a member may state of it, how each part reads and to whom, whether all of it was put right,
+// and where it is read once another determination takes its determination's place.
+import assert from "node:assert/strict";
+import { reopenQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { reportWrongResolution, testify } from "@civicsmith/substrate-entities";
+import { withdrawFact } from "@civicsmith/substrate-money";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { opened } from "@civicsmith/world/slice-inquiry";
+import { concludedFor } from "@civicsmith/world-stances/cases";
+import {
+  breachEnded,
+  type ConsequenceAsked,
+  consequencesOf,
+  type EvidenceAsked,
+  readDetermination,
+  recordConsequence,
+  reviseConsequence,
+  stateAddressed,
+} from "../../contract.ts";
+import {
+  begun,
+  determined,
+  entity,
+  finding,
+  looked,
+  norm,
+  paid,
+  partOf,
+  recorded,
+  revised,
+  says,
+  seenBy,
+} from "./support.ts";
+import { determinationsOf, world } from "./world.ts";
+
+/** A breach a member determined, with what its harm is stated of. */
+async function broken(w: World) {
+  const all = await begun(w);
+  const id = await determined(w, { ...all.of, norms: [{ ...all.its, outcome: "noncompliant" }] });
+  return { ...all, id };
+}
+const harm = async (w: World, determination: string, who: Who = "ann") =>
+  w.done(who, consequencesOf, { determination });
+const ended = async (w: World, id: string, who: Who = "ann") =>
+  breachEnded(determinationsOf(w), await w.as(who), id as never);
+const stated = async (w: World, consequence: string, addressed: boolean, shownBy: readonly EvidenceAsked[] = []) =>
+  (await w.done("bo", stateAddressed, { consequence, addressed, how: null, why: says("So we were told."), shownBy }))
+    .consequence;
+
+const assessed = (least: string, most = least): Pick<ConsequenceAsked, "extent"> => ({
+  extent: { state: "assessed", least, most, how: says("Reckoned."), restsOn: [] },
+});
+const zero = assessed("0");
+const unknown: Pick<ConsequenceAsked, "extent"> = {
+  extent: { state: "undetermined", why: says("The ledger is lost.") },
+};
+
+export const Cases = casesObject({
+  // canon:34yx72 — A consequence states who or what was affected, the measure and the period
+  // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+  // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+  "a part states whom it reached, how much and when, and one that states anything else is refused": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { id, its, office, of, found } = await broken(w);
+    const by = [{ question: found.question }];
+    const part = await recorded(w, id, {
+      ...partOf(its, { affected: { is: "service", says: says(" The ferry. "), entity: office } }),
+      measure: { in: "services", each: says("crossings") },
+      extent: { state: "assessed", least: "007", most: "9", how: says("Counted."), restsOn: by },
+    });
+    assert.deepEqual(
+      [part.affected.is === "service" && [part.affected.says.words, part.affected.entity], part.norm, part.withheld],
+      [["The ferry.", office], its.norm, false],
+    );
+    assert.ok(part.extent.state === "assessed" && "each" in part.measure);
+    assert.deepEqual(
+      [part.extent.least, part.extent.most, part.extent.restsOn, part.measure.each.words],
+      ["7", "9", by, "crossings"],
+    );
+    assert.deepEqual([part.follows, part.addressed, part.stirred], [{ is: "unproven", question: null }, [], []]);
+
+    const person = await entity(w, "person", "Ada Quill");
+    const sides = { payer: office, payee: await entity(w, "institution", "Harbour Works") };
+    const fact = await paid(w, "$4,100", sides, "final");
+    const lost = await paid(w, "$10", sides, "final");
+    await w.done("ann", withdrawFact, { fact: lost, reason: "It was misread." });
+    const time = { in: "time", unit: "days" } as const;
+    const computed = (from: { fact: string } | { calculation: string }) =>
+      ({ extent: { state: "computed", from } }) as const;
+    const unheld = { document: found.document, address: "nothing" };
+    const bodies = { is: "body", entity: person } as const;
+    const refused: readonly (readonly [string, Partial<ConsequenceAsked>])[] = [
+      ["not_a_breach", { norm: "STD-nothing" }],
+      ["not_a_breach", { portion: "3 (b)" }],
+      ["entity_unknown", { affected: { is: "body", entity: "ENT-nothing" } }],
+      ["person_not_named", { affected: bodies }],
+      ["person_not_named", { affected: { is: "person", entity: office, namedIn: unheld } }],
+      ["content_unknown", { affected: { is: "person", entity: person, namedIn: unheld } }],
+      ["text_malformed", { affected: { is: "fund", says: says("x".repeat(501)), entity: null } }],
+      ["amount_malformed", { measure: { in: "money", currency: "dollars" } }],
+      ["amount_malformed", assessed("some")],
+      ["amount_malformed", assessed("2", "1")],
+      ["fact_unknown", computed({ fact: "MNY-nothing" })],
+      ["fact_withdrawn", computed({ fact: lost })],
+      ["calculation_unknown", computed({ calculation: "CALC-nothing" })],
+      ["unit_differs", { ...computed({ fact }), measure: time }],
+      ["unit_differs", { ...computed({ fact }), measure: { in: "money", currency: "EUR" } }],
+      ["day_malformed", { period: { from: "2024-02-30", to: null } }],
+      ["day_malformed", { period: { from: "2024-06-02", to: "2024-06-01" } }],
+      ["day_malformed", { period: { from: null, to: "2199-01-01" } }],
+      ["question_unknown", { followsBy: { question: "INQ-nothing", answer: null } }],
+      ["too_many", { extent: { ...assessed("1").extent, restsOn: Array.from({ length: 51 }, () => by[0]) } as never }],
+    ];
+    const got: string[] = [];
+    for (const [, given] of refused)
+      got.push(await w.refused("ann", recordConsequence, { determination: id, states: partOf(its, given) }));
+    assert.deepEqual(
+      got,
+      refused.map(([code]) => code),
+    );
+    const states = partOf(its);
+    assert.equal(await w.refused("dee", recordConsequence, { determination: id, states }), "determination_unknown");
+    const kept = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+    assert.equal(await w.refused("ann", recordConsequence, { determination: kept, states }), "not_a_breach");
+  },
+
+  // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+  // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
+  // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+  "assessed parts of one measure and one period are added up, and no other part is": async (state, env) => {
+    const w = world(state, env);
+    const { id, its, office } = await broken(w);
+    const sides = { payer: office, payee: await entity(w, "institution", "Harbour Works") };
+    const fact = await paid(w, "$4,100", sides, "final");
+    const first = await recorded(w, id, partOf(its));
+    const second = await recorded(w, id, partOf(its, assessed("0.75")));
+    const year = { period: { from: "2024-01-01", to: "2024-12-31" } };
+    const longer = await recorded(w, id, partOf(its, { ...year, ...assessed("5") }));
+    await recorded(w, id, partOf(its, { period: { from: "2024-06-01", to: null } }));
+    await recorded(w, id, partOf(its, unknown));
+    const sum = await recorded(w, id, partOf(its, { extent: { state: "computed", from: { fact } } }));
+    const replaced = await recorded(w, id, partOf(its));
+    await revised(w, replaced.consequence, partOf(its, { measure: { in: "people" }, ...assessed("3") }));
+    const read = await harm(w, id);
+    assert.deepEqual(
+      read.totals.map(({ least, most, parts, period }) => [least, most, parts, period.to]),
+      [
+        ["1000.75", "2501.25", [first.consequence, second.consequence], "2024-06-30"],
+        ["5", "5", [longer.consequence], "2024-12-31"],
+        ["3", "3", [read.parts.at(-1)?.consequence], "2024-06-30"],
+      ],
+    );
+    assert.deepEqual([read.parts.length, read.undetermined, read.unproven], [8, 1, 7]);
+
+    // A figure withdrawn has no amount any more, and says that it moved until a member looks.
+    assert.ok(sum.extent.state === "computed" && sum.extent.from !== null && "fact" in sum.extent.from);
+    assert.deepEqual([sum.extent.from.standing, sum.stirred], ["final", []]);
+    await w.done("ann", withdrawFact, { fact, reason: "It was misread." });
+    const now = async () => (await harm(w, id)).parts.find((one) => one.consequence === sum.consequence);
+    const gone = await now();
+    assert.deepEqual([gone?.extent.state === "computed" && gone.extent.value, gone?.stirred], [null, ["figure_moved"]]);
+    assert.ok((await seenBy(w, id)).stirred.includes("figure_moved"));
+    assert.ok((await looked(w, id)).ok);
+    assert.deepEqual((await now())?.stirred, []);
+  },
+
+  // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
+  // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
+  // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
+  "the harm came of the act only by the very answer a member read, while it stands": async (state, env) => {
+    const w = world(state, env);
+    const { id, its } = await broken(w);
+    const why = await finding(w, "Did the tenants lose by it?");
+    const asking = await opened(w, "Did the ferry stop for it?");
+    const by = (question: string, answer: string | null) => partOf(its, { followsBy: { question, answer } });
+    const proven = await recorded(w, id, by(why.question, "first"));
+    const read = { is: "established", question: why.question, answered: "team" };
+    assert.deepEqual(proven.follows, read);
+    const unproven = { is: "unproven", question: why.question };
+    assert.deepEqual((await recorded(w, id, by(why.question, null))).follows, unproven);
+    assert.deepEqual((await recorded(w, id, by(why.question, "second"))).follows, unproven);
+    assert.deepEqual((await recorded(w, id, by(asking, "first"))).follows, { is: "unproven", question: asking });
+    const none = { ...by(why.question, "first"), ...zero };
+    assert.deepEqual((await recorded(w, id, none)).follows, { is: "not_applicable" });
+    const now = async (part: string, who: Who = "ann") => {
+      const found = (await harm(w, id, who)).parts.find((one) => one.consequence === part);
+      assert.ok(found !== undefined);
+      return found;
+    };
+
+    // The project's own answer goes before the team's, which stands again once the project has none.
+    await concludedFor(w, TIPS, why.question);
+    assert.deepEqual((await now(proven.consequence)).follows, unproven);
+    const own = await revised(w, proven.consequence, by(why.question, "first"));
+    assert.deepEqual(own.follows, { ...read, answered: "project" });
+
+    const open = await finding(w, "Did the harbour lose by it?");
+    const team = await recorded(w, id, by(open.question, "first"));
+    const { seen } = await w.done("ann", readQuestion, { question: open.question });
+    await w.done("ann", reopenQuestion, {
+      question: open.question,
+      seen,
+      reason: "The books changed.",
+      acknowledged: [],
+    });
+    await w.settle();
+    const { follows, stirred } = await now(team.consequence);
+    assert.deepEqual(
+      [follows, stirred],
+      [{ is: "unproven", question: open.question }, ["finding_reopened", "flagged"]],
+    );
+    // A statement settles nothing of that, and a part in its place does.
+    await stated(w, team.consequence, false);
+    assert.deepEqual((await now(team.consequence)).stirred, stirred);
+    const anew = await revised(w, team.consequence, by(open.question, null));
+    assert.deepEqual([anew.stirred, (await now(team.consequence)).stirred], [[], []]);
+    assert.equal((await seenBy(w, id)).stirred.includes("flagged"), false);
+  },
+
+  // canon:1rd2xv — A harmed party may be a person, the record names a harmed person a document names, and a source or whistleblower stays protected
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a person is harmed by the piece that names them, and nobody who can't see that piece learns of it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { id, its } = await broken(w);
+    const person = await entity(w, "person", "Ada Quill");
+    const { document } = await bring(w, "Ada Quill lost her berth.");
+    await limit(w, document, [DUES]);
+    const namedIn = await passage(w, document, 0);
+    const states = partOf(its, { affected: { is: "person", entity: person, namedIn }, measure: { in: "people" } });
+    const recording = { determination: id, states } as const;
+    assert.equal(await w.refused("ann", recordConsequence, recording), "person_not_named");
+    const reference = { passage: { document, extent: paragraph(0) }, text: "Ada Quill", key: null, name: "Ada Quill" };
+    await w.done("ann", testify, { document, reference, entity: person, basis: "I know her." });
+    const part = await recorded(w, id, states);
+    assert.deepEqual(part.affected, { is: "person", entity: person, namedIn, gone: null });
+    const [hidden] = (await harm(w, id, "bo")).parts;
+    const nobody = { is: "person", entity: null, namedIn: null, gone: null };
+    assert.deepEqual([hidden?.affected, hidden?.withheld], [nobody, true]);
+    assert.equal(await w.refused("dee", consequencesOf, { determination: id }), "determination_unknown");
+    const wrong = { document, reference, entity: person, reason: "It is another Ada Quill." };
+    await w.done("ann", reportWrongResolution, wrong);
+    assert.equal(await w.refused("ann", recordConsequence, recording), "person_not_named");
+  },
+
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
+  "what the call may not see of a part is said to be withheld, and never that it is unproven": async (state, env) => {
+    const w = world(state, env);
+    const { id, its, office } = await broken(w);
+    const asking = await opened(w, "Did the tenants lose by it?", { project: MINE });
+    const sides = { payer: office, payee: await entity(w, "institution", "Harbour Works") };
+    const fact = await paid(w, "$4,100", sides, "final", DUES);
+    await recorded(w, id, partOf(its, { extent: { state: "computed", from: { fact } } }));
+    const read = async (who: Who) => {
+      const { parts, unproven, undetermined, addressed } = await harm(w, id, who);
+      return {
+        parts: parts.map((one) => [one.extent, one.follows.is, one.withheld]),
+        unproven,
+        undetermined,
+        addressed,
+      };
+    };
+    const nothing = { state: "computed", from: null, value: null, grade: null };
+    assert.deepEqual(await read("bo"), {
+      parts: [[nothing, "withheld", true]],
+      unproven: 0,
+      undetermined: 0,
+      addressed: "undetermined",
+    });
+    assert.deepEqual((await read("ann")).unproven, 1);
+    const states = partOf(its, { followsBy: { question: asking, answer: null } });
+    assert.equal(await w.refused("bo", recordConsequence, { determination: id, states }), "question_unknown");
+    await recorded(w, id, states);
+    const { parts, unproven } = await read("bo");
+    assert.deepEqual(
+      [parts.map(([, follows, withheld]) => [follows, withheld]), unproven],
+      [
+        [
+          ["withheld", true],
+          ["withheld", true],
+        ],
+        0,
+      ],
+    );
+    assert.equal((await read("ann")).unproven, 2);
+  },
+
+  // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
+  // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
+  "all was put right only where every part is known, came of the act and was said to be put right": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { id, its, found } = await broken(w);
+    const why = await finding(w, "Did the tenants lose by it?");
+    const followsBy = { question: why.question, answer: "first" };
+    const shown = [{ question: found.question }];
+    const both = async () => {
+      const read = await harm(w, id);
+      assert.equal((await ended(w, id))?.addressed, read.addressed);
+      return read.addressed;
+    };
+    assert.equal(await both(), "none_recorded");
+    const nothing = await recorded(w, id, partOf(its, zero));
+    assert.equal(await both(), "addressed");
+    // From nothing to something is no zero.
+    const some = await recorded(w, id, partOf(its, { ...assessed("0", "5"), followsBy }));
+    assert.equal(await both(), "not_addressed");
+    const saying = { consequence: some.consequence, addressed: true, how: "compensated", why: says("Paid.") } as const;
+    assert.equal(await w.refused("ann", stateAddressed, { ...saying, shownBy: [] }), "addressed_unshown");
+    const { addressed } = await stated(w, some.consequence, true, shown);
+    assert.deepEqual(
+      addressed.map((one) => [one.addressed, one.why.words, one.shownBy, one.by]),
+      [[true, "So we were told.", shown, "bo"]],
+    );
+    assert.equal(await both(), "addressed");
+    const cause = await recorded(w, id, partOf(its));
+    await stated(w, cause.consequence, true, shown);
+    assert.equal(await both(), "undetermined");
+    const known = await revised(w, cause.consequence, partOf(its, unknown));
+    assert.equal(await both(), "undetermined");
+    await stated(w, nothing.consequence, false);
+    assert.equal(await both(), "not_addressed");
+    const last = await stated(w, nothing.consequence, true, shown);
+    assert.deepEqual(
+      last.addressed.map((one) => one.addressed),
+      [true, false],
+    );
+    // What was said of a part stays with it, and nothing more is said of one that was replaced.
+    assert.deepEqual([known.addressed, known.replaces?.consequence], [[], cause.consequence]);
+    const late = { ...saying, consequence: cause.consequence, shownBy: shown };
+    assert.equal(await w.refused("ann", stateAddressed, late), "already_revised");
+    const again = { consequence: cause.consequence, states: partOf(its), reason: says("Anew.") };
+    assert.equal(await w.refused("ann", reviseConsequence, again), "already_revised");
+    const old = (await harm(w, id)).parts.find((one) => one.consequence === cause.consequence);
+    assert.deepEqual([old?.replacedBy, old?.addressed.length], [known.consequence, 1]);
+  },
+
+  // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  "harm stays with the last determination of a line that finds its breach, and is acted on there": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { id, its, of, office, found } = await broken(w);
+    const other = await norm(w, "LP 202");
+    const shown = [{ question: found.question }];
+    const part = await recorded(w, id, partOf(its, zero));
+    const states = partOf(its);
+    const under = async (one: string) => (await harm(w, one)).parts.map(({ consequence }) => consequence);
+
+    const second = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }], inPlaceOf: id });
+    assert.deepEqual([await under(id), await under(second)], [[part.consequence], []]);
+    assert.equal(await w.refused("ann", recordConsequence, { determination: second, states }), "not_a_breach");
+    const added = await recorded(w, id, states);
+    const anew = await revised(w, added.consequence, partOf(its, assessed("7")));
+    assert.equal(anew.determination, id);
+    const restored = { norm: its.norm, portion: null, by: "determination" };
+    assert.deepEqual(await ended(w, id), { restored: [restored], addressed: "not_addressed" });
+    assert.deepEqual(await ended(w, second), { restored: [], addressed: "none_recorded" });
+    await stated(w, anew.consequence, true, shown);
+
+    const norms = [
+      { ...its, outcome: "noncompliant" as const },
+      { ...other, outcome: "compliant" as const },
+    ];
+    const third = await determined(w, { ...of, norms, inPlaceOf: second });
+    assert.deepEqual(
+      [await under(id), await under(second), await under(third)],
+      [[], [], [part.consequence, added.consequence, anew.consequence]],
+    );
+    const refused = await w.ask("ann", recordConsequence, { determination: id, states });
+    assert.deepEqual(refused.ok ? [] : [refused.code, refused.items], ["determination_superseded", [third]]);
+    assert.deepEqual(await ended(w, id), { restored: [{ ...restored, by: null }], addressed: "undetermined" });
+    const said = await stated(w, anew.consequence, true, shown);
+    assert.deepEqual([said.determination, said.addressed.length], [third, 2]);
+    assert.equal((await w.done("ann", readDetermination, { determination: third })).determination.act.office, office);
+  },
+});

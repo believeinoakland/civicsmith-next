@@ -18,6 +18,7 @@ import {
 } from "../../contract.ts";
 import {
   adopts,
+  begun,
   day,
   determined,
   entity,
@@ -32,19 +33,6 @@ import {
 } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
-/** A board that adopted a standard, an act of its, and a published finding, with what a breach of the standard states. */
-async function begun(w: World) {
-  const office = await entity(w, "office", "Port Ellery Board");
-  const its = await norm(w, "LP 101");
-  const withdraw = await adopts(w, its, office);
-  const act = await event(w, day("2024-06-03"));
-  const found = await finding(w);
-  const edition = await found.publish();
-  const asked = { from: "published", ...edition, finding: found.question } as const;
-  const of = { event: act, office, findings: [asked] };
-  const breach = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
-  return { office, its, withdraw, act, found, edition, of, breach };
-}
 const held = async (w: World, id: string, who: Who = "ann") =>
   value(determinationOf(determinationsOf(w), await w.as(who), id));
 const codeOf = (answer: { readonly ok: boolean; readonly code?: string }) => (answer.ok ? "accepted" : answer.code);
