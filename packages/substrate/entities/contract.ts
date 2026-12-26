@@ -8,13 +8,17 @@
 // Rule: what is kept inside the team. A reference and the text that matched are their document's own words. Where a
 // reference stands in a text kept inside the team, or touches one, an op here gives it, with its resolution, to nobody
 // but a member, signed in or away, and the scheduler's own call: `keptFrom` of `intake/text`, by the slot
-// `registerKeptReader`, says which. One that a later reading no longer gives is kept so wherever anything of its document
-// is, since nothing tells where it would stand now. `resolutionsFor` says what it left out by `membersOnly` (`LeftOut`),
-// naming nothing, and refuses as `not_a_session` where that leaves nothing. `concerns` and `namingDocuments`, which are
-// asked by an entity, answer as if what is kept were not held, and say `membersOnly` to every such caller, whether or not
-// anything was: to say it only where something was would confirm that a kept text names the entity. The read for
-// traversal answers so too, and its page has no place to say it. A read through the handle leaves out nothing for this,
-// since grades are worked out by it: whoever answers a call with words it gave asks `keptFrom` first.
+// `registerKeptReader`, says which. One that a later reading no longer gives is kept so wherever anything of its
+// document is, since nothing tells where it would stand now. `resolutionsFor` says what it left out by `membersOnly`
+// (`LeftOut`), naming nothing, and refuses as `not_a_session` where that leaves nothing. `concerns` and
+// `namingDocuments`, which are asked by an entity, answer as if what is kept were not held, and say `membersOnly` to
+// every such caller, whether or not anything was: to say it only where something was would confirm that a kept text
+// names the entity. The read for traversal answers so too; its page has no place to say it, so what `explore` of
+// `substrate/traverse` tells a model does. `entitySeen` counts none that is kept. Every other read through the handle
+// leaves out nothing for this, since grades are worked out by it: whoever answers a call with words it gave, or with
+// whether or how many references there are, asks `keptFrom` first. The passage that an identifier (`basis`) or a
+// declared relation (`cites`) rests on is given wherever it lies, to every call that may see its document: it is what a
+// member states, a place as the member cited it, and no words read there.
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
@@ -814,13 +818,16 @@ export const identifierStatedIn: (
 
 /** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
  *  the call may see a document it could have come from: one that names it, by a reference resolved to it by whatever
- *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. It is
- *  for a row that would tell that somebody looked into the entity, which is withheld where this is `false`: where every
- *  such document is hidden from the call or was purged. One hidden document more changes no answer for an entity that a
- *  document the call may see names too. The registry itself is everybody's, so every other read here still answers the
- *  entity. One held on a member's word alone, which no document ever named, has none to be fenced by and is seen by
- *  every call: the registry keeps no document or project that an entity was registered from. */
+ *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. A
+ *  reference kept from the call doesn't count, so a document that names it by such alone is to that call as a hidden
+ *  one (rule: what is kept inside the team). It is for a row that would tell that somebody looked into the entity,
+ *  which is withheld where this is `false`: where every such document is hidden from the call or was purged. One hidden
+ *  document more changes no answer for an entity that a document the call may see names too. The registry itself is
+ *  everybody's, so every other read here still answers the entity. One held on a member's word alone, which no document
+ *  ever named, has none to be fenced by and is seen by every call: the registry keeps no document or project that an
+ *  entity was registered from. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const entitySeen: (entities: Entities, ctx: CallContext, id: unknown) => boolean = entitySeenImpl;
 
 /** Takes the handle, the call's context and up to 1,000 texts, and answers every entity one of whose standing aliases
@@ -856,11 +863,11 @@ export const entitiesListed: (
   limit: number,
 ) => Outcome<Page<Entity>, ArgumentsMalformed | PositionMalformed> = entitiesListedImpl;
 
-/** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution
- *  to it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether
- *  more were held: the ends a connection through the entity is graded by. What is kept inside the team is among them
- *  whatever the call: whoever answers the call with any of the words asks `keptFrom` of `intake/text` (rule: what is kept
- *  inside the team). */
+/** Takes the handle, the call's context, an entity and a limit, and answers, for each document holding a resolution to
+ *  it, the strongest, strongest first, at most `limit` documents (the first by document id on a tie), with whether more
+ *  were held: the ends a connection through the entity is graded by. What is kept inside the team is among them
+ *  whatever the call: whoever answers the call with any of the words, or with whether or how many there are, asks
+ *  `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
 export const strongestByDocument: (
   entities: Entities,
@@ -874,11 +881,12 @@ export const strongestByDocument: (
 
 /** Takes the handle, the call's context, a document, an entity and a limit (1 to 500), and answers the references read
  *  in that document that resolve to the entity, each once, with its strongest resolution: strongest first, then as
- *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are
- *  held. One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give
- *  now are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
- *  document. What is kept inside the team is among them whatever the call: whoever answers the call with any of the words
- *  asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
+ *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are held.
+ *  One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give now
+ *  are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
+ *  document. What is kept inside the team is among them whatever the call: whoever answers the call with any of the
+ *  words, or with whether or how many there are, asks `keptFrom` of `intake/text` (rule: what is kept inside the
+ *  team). */
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
 export const mentionsOf: (
   entities: Entities,
@@ -892,8 +900,8 @@ export const mentionsOf: (
 
 /** Takes the handle, the call's context, a document, an entity and a reference as a resolution holds it, and answers
  *  that reference's strongest resolution to the entity as it stands now, or `null` where none is held or the call may
- *  not see the document. One kept inside the team is answered whatever the call: whoever answers the call with its words
- *  asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
+ *  not see the document. One kept inside the team is answered whatever the call: whoever answers the call with its
+ *  words, or with whether it is there, asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 export const mentionAt: (
   entities: Entities,
   ctx: CallContext,
@@ -904,8 +912,8 @@ export const mentionAt: (
 
 /** Takes the handle, the call's context and a document, and answers every resolution and unresolved reference held for
  *  it, as `resolutionsFor` answers a member; none where the call may not see the document. What is kept inside the team
- *  is among them whatever the call: whoever answers the call with any of the words asks `keptFrom` of `intake/text` (rule:
- *  what is kept inside the team). */
+ *  is among them whatever the call: whoever answers the call with any of the words, or with whether or how many there
+ *  are, asks `keptFrom` of `intake/text` (rule: what is kept inside the team). */
 export const referencesIn: (
   entities: Entities,
   ctx: CallContext,

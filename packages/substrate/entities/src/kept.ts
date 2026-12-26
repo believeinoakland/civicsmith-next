@@ -23,7 +23,7 @@ export function registerKeptReader(entities: Entities, kept: KeptReader): void {
 
 /** Whether nothing is ever kept from a call: a member's own session, a member who is away, and the scheduler's own call,
  *  which answers nobody. */
-const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
+export const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
 
 /** What a page of documents says to a call that anything may be kept from, whether or not anything was: said only where

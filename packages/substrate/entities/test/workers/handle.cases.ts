@@ -379,6 +379,7 @@ export const Cases = casesObject({
     const seen = (ctx: World["ctx"]["ann"]) =>
       [named, numbered, told, "ENT-2026-0404"].map((one) => entitySeen(w.entities, ctx, one));
     assert.deepEqual(seen(w.ctx.bo), [true, true, true, false]);
+    assert.deepEqual(seen(w.ctx.assistant), [false, true, true, false], "a reference kept from the call doesn't count");
     w.hidden.add(D2);
     assert.deepEqual(seen(w.ctx.bo), [true, false, true, false]);
     assert.deepEqual(seen(w.ctx.ann), [true, true, true, false]);

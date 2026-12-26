@@ -17,7 +17,7 @@ import type {
   Resolution,
 } from "../contract.ts";
 import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declare.ts";
-import { isRowKept, type KeptOf, keptIn, notCounted, resolutionsApart } from "./kept.ts";
+import { isGivenAll, isRowKept, type KeptOf, keptIn, notCounted, resolutionsApart } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reportsOn, resolutionsOfRows } from "./resolve.ts";
@@ -65,16 +65,24 @@ export function strongestAfter(
   const read = (statement: Statement) => state.rows(statement);
   /** The resolutions of a document with something kept from the call, by the document. */
   const apart = new Map<string, ReturnType<typeof resolutionsApart>>();
-  /** What a document is answered by at the row's rank, if at that rank: its strongest, unless that is kept. */
-  const answeredBy = (row: Row): Row | null => {
-    const document = text(row.document) as DocumentId;
+  /** What each document read is answered by, asked of it once: its strongest that isn't kept, or `null` for none. */
+  const answers = new Map<string, { readonly rank: unknown; readonly row: Row | null } | null>();
+  const answerOf = (document: DocumentId, top: unknown) => {
     if (!state.sees(ctx, document)) return null;
     const isKept = keptOf?.(document) ?? null;
-    if (isKept === null) return row.rank === row.top ? row : null;
-    const held = apart.get(document) ?? resolutionsApart(state, isKept, document, entity);
+    if (isKept === null) return { rank: top, row: null };
+    const held = resolutionsApart(state, isKept, document, entity);
     apart.set(document, held);
     const [one] = held.given;
-    return one !== undefined && one.rank === row.rank ? one : null;
+    return one === undefined ? null : { rank: one.rank, row: one };
+  };
+  /** What a document is answered by, if at the row's rank. */
+  const answeredBy = (row: Row): Row | null => {
+    const document = text(row.document) as DocumentId;
+    const known = answers.get(document);
+    const answer = known === undefined ? answerOf(document, row.top) : known;
+    answers.set(document, answer);
+    return answer === null || answer.rank !== row.rank ? null : (answer.row ?? row);
   };
   let cursor = after;
   for (;;) {
@@ -168,7 +176,8 @@ export async function concernsRun(
   if (entity === null) return refuse("entity_unknown");
   const after = strongestPosition(args.value.after);
   if (after === null) return refuse("position_malformed");
-  const { documents, more } = strongestAfter(state, ctx, entity, after, args.value.limit, keptIn(state, ctx));
+  const keptOf = isGivenAll(ctx) ? null : keptIn(state, ctx);
+  const { documents, more } = strongestAfter(state, ctx, entity, after, args.value.limit, keptOf);
   const last = documents[documents.length - 1];
   const next = more && last !== undefined ? `c:${rankOfGrade(last.strongest.grade.letter)}:${last.document}` : null;
   return accept({ items: documents, next, ...notCounted(ctx) });
