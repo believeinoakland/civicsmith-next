@@ -28,3 +28,4 @@
 - fl21-2 (claude/sm-21-2, 58662a24b) written, checked, mended: WAITS for 850 (edge/words). Then: python3 land.py small-p21-1 fl21-2 land. kernel/store: `deletePublishedFile` drops a court order as a ground: no job, with n2qfkhbnv, ne7nsrbde, ntzaj0qr3. claude/dt-1 owes one line, owed/fl21-1.md (officeActsMark).
 - claude/w12-projects c45df1b5d: journal, st-1 and main merged in, type-checks; its check (halves, from 'check') is for the next account. At its landing two rows of owed/w12-projects.md go (`relationsOf`, the journal's `stamp`).
 - claude/w12-project-journal: stamp done (00924df02). A worker does what is left of owed/st-1.md there (a flag told of acts that the caller may not be told of: a leak, so it can't land without) and owed/bn-1.md; then a blind reading of that range before it lands.
+- 850: dk-1 is in; one more fault mended by small-p20-12 (dk-2), then it merges.

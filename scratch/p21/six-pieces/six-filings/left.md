@@ -42,7 +42,7 @@ Taken in part 2: n0eydwcsg (its third point, who is offered what, is `offeredFor
 In docs/engineering/slices/port/owed/six-filings.md, "Decided". Add to it.
 
 ## Said plainly
-To settle the form of the bundle, the rebuild and the world, part 1 read src/bundle.ts, expunge.ts, readings.ts, declare.ts, values.ts, state.ts (in part) and test/workers/world.ts of slice/action-keeping, which BUILDERS rule 2 asks not to do. Nothing here rests on what that code does beyond its contract. The checker may want to know. Part 2 read, of found/jurisdictions, src/templates.ts, parts of src/validate.ts, combine.ts, lists.ts and the test profile: its contract says what a template holds, but not the names of a template's text, notes, use and purpose, which src/starters.ts states as types.
+To settle the form of the bundle, the rebuild and the world, part 1 read src/bundle.ts, expunge.ts, readings.ts, declare.ts, values.ts, state.ts (in part) and test/workers/world.ts of slice/action-keeping, which BUILDERS rule 2 asks not to do. Nothing here rests on what that code does beyond its contract. The checker may want to know. Part 2 read, of found/jurisdictions, src/templates.ts, parts of src/validate.ts, combine.ts, lists.ts and the test profile: its contract says what a template holds, but not the names of a template's text, notes, use and purpose, which src/starters.ts states as types (flaw nw709wcjr raised on found/jurisdictions).
 
 ## Questions for Bob
 None.

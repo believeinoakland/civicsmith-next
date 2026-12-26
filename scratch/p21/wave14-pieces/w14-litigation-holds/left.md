@@ -1,31 +1,32 @@
-# claude/w14-litigation-holds: after writer 1 of 2 (part 1, holds, whole)
+# claude/w14-litigation-holds: after writer 2 of 2
 
-Branch: from origin/claude/w14-action-keeping (255a7e1c5), with origin/main (848) and origin/claude/w10-docket-family (212c6f365, finished, for `pressureOf`) merged in. In that merge: one line each in slice/reevaluation, project-stances, determinations (`deletedBy` is gone from `EditionStanding`), and tools/world-stances starts the docket as it is now. NOT mended, since their own landers will: the test worlds of slice/reevaluation and slice/project-stances still call `startDocket` with its old start.
+Branch holds origin/main (c57209ccf), claude/w14-action-keeping (2779d651d), claude/w14-action (d3c742e5e, "untested"), claude/w10-docket-family (cdda90c57). In the merge of the first two, app/plane keeps `publishedLane(signing)`, `team_acts` and `requestsSent`.
 
-## Built (packages/slice/litigation-holds)
-Read CLAUDE.md "How it is built" first: which place answers each fact. src/: tables (storage for ALL parts), states (`THREAT` table and `threatAfter`, `Did`), state (act rows by `deed()`, positions), held (rows read: holds, pressure), reach (the one judge), sight (who sees, `pressureFor`, `Eyes`, `holdShown`), threats (`threatReads(state, ctx, id)`), texts, acts, clearing, reads, held-asked, consumer (`WORKS`: a list of pieces of work; add yours), awaited (stand-ins), start, declare.
-Bound: PACKAGE, PRESSURE_ID, HOLD_ID, startLitigationHolds, placeHold, beforeReleasing, releaseLitigationHold, sayNoHoldNeeded, litigationHolds, recordHoldNotice, litigationHoldOf, holdsOver, holdCheck, registerBundleAction, publicationHeld, publishingHeld.
-Tests, all passing: test/reach (3 cases), test/holds (5), test/shapes. Run one: `node --test test/reach.test.ts` in the package (some 30 s). The package was never run whole by `pnpm check`: yours to do.
+## Done
+- packages/slice/litigation-holds: every item bound. Tests: reach, holds, pressure, removed, shapes. CLAUDE.md "How it is built" says which place answers each fact.
+- packages/edge/words: all of slice/litigation-holds. The tests of edge/words fail on slice/action's words alone (its acts, items, codes, shared refusals), which claude/w14-action's own writer brings.
+- packages/app/plane/src/holds.ts: `casesOf` (CaseReader) and `holdFeeds` (every feed that has code). Type-checks. Nothing calls it yet.
 
-## Left for part 2
-- Declared still: LITIGATION_HOLDS_READINGS, litigationHoldsRebuild, recordPressure, markRecordedPressure, askFromPressure, pressures, pressureSeen, registerRemovedUnderHold, expungeFromHolds, holdsExpungedUnderHold, LITIGATION_HOLDS_ITEMS.
-- start.ts: provide your ops; register the producer of items (none is registered yet; the world gives `own.items([])`, `custody` and `activeMember` by a stand-in of nobody: give the real ones).
-- Tables ready: `pressure` (thing = PRSR id), `deed` with did `recorded`/`marked` (kind), `asked` (question), slots `note` and `account` in `wrote`/`words`; `under_hold` (act, thing); `filing_marked` (from the docket's feed); `removed` and `reached` (placers; name reaches by `reaching(state, at)(over)`, `over` null for the whole store); `kept` for positions. Nothing is merged, so change them freely, step 1.
-- Recording pressure writes one deed `recorded` with kind and slot `note`, and `account` where no document holds it: `Eyes.heldAs(act, document)` and `recordedBy` count on that.
-- An expunging: askHold over the `thing`; a hold's words are those of all its deeds (placed, released, notices' accounts). `beforeReleasing`, `holdShown` read `null` words already.
-- The rebuild: `filing_marked` from the docket's feed start, feeds' positions at their ends; and fill `clearing` for released holds on a project or case (a release cut off at the copy is lost otherwise; `clear` is harmless twice).
-- `registerBundleAction` refuses `source_taken` once anything was read (`State.hasBegun`); do the same for `registerRemovedUnderHold`.
-- Walk every transition of `THREAT` in one test through `pressureSeen` (test/holds shows the refusals only); a hold prompted by pressure recorded here (reach of PRSR ids, project and whole team, its document) has no case yet, nor has reach at a past instant.
-- Then the joins: app/plane, edge/words (tasks b and c), `pnpm check` of the three. `ACT` names: place_hold, before_releasing, release_litigation_hold, say_no_hold_needed, litigation_holds, record_hold_notice. Facts told: field (why, account, on), size, bound.
-- Bring in the now of origin/claude/w14-action-keeping, w14-action, w13-case-preparation; then empty src/awaited.ts and take PreparingStandIn out of test/workers/world.ts.
-- New dependencies: intake/capture, kernel/work, slice/publication (id kinds, draft mark).
-
-## Contract changes
-- comment of `registerBundleAction` alone: names slice/counsel-packets' `actionOfPacket` (owed by six pages). No user has to act.
-
-## Notices
-- Met by part 1, to be closed at the landing: nzpr2d8jd, ndrs78cyg, nmqkbtvdv, nneeqyyyj. Part 2: nrc1mh7ag, n0kawkytq, the share of n90awym4h (tables say their class already).
-- Raised: nqry8tjqm (intake/capture), nh3fz228s (slice/register-list), nmk948zbq (substrate/contracts): no focus reader, so `focusOf` can't tell and every hold covers each. That of capture weighs most: until it is mended no document can be purged or expunged as confidential while any hold stands. It should be mended before this lands; the test world stands in for the reader, and then drops that.
-
-## Decided: docs/engineering/slices/port/owed/w14-litigation-holds.md, "Decided", with tradeoffs.
-## Questions for Bob: none.
+## Left, for whoever goes on
+1. **app/plane's start**, waiting for claude/w14-action (`startActions` in compose.ts: `Actions` is what `startLitigationHolds` takes) and claude/w13-case-preparation (`startCasePreparation` in compose.ts, `preparedCaseSeen` with code). After both, and after `drafts`, `reviewCopies`, `guides`:
+   ```ts
+   const litigation = kept(
+     startLitigationHolds({
+       ...holds(LITIGATION_HOLDS_PACKAGE),
+       ...common,
+       record: recordOf(LITIGATION_HOLDS_PACKAGE),
+       items: itemsOf(LITIGATION_HOLDS_PACKAGE, LITIGATION_HOLDS_ITEMS),
+       opener: kept(bindQuestionOpener(citing, LITIGATION_HOLDS_PACKAGE.name)),
+       actions, docket, caseDrafts: drafts, preparing, stances,
+       cases: casesOf(publication, preparing),
+     }),
+   );
+   ```
+   Then, before anything reads (a slot filled after the first read is `source_taken`): `for (const [name, feed] of Object.entries(holdFeeds({...}))) kept(registerRemovedUnderHold(litigation, name, feed))`, and `"slice/litigation-holds"` with `holdsExpungedUnderHold(litigation)`; `kept(registerHoldCheck(store, holdCheck(litigation)))` (nothing is registered today, so nothing is taken away); `[LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation)` in `resting`. `src/own.ts`: PACKAGES, READINGS, RESTING, and `litigationHoldsRebuild` in `rebuildsOf`, after the docket and the actions. Look at what `holds()` and `common` give for `contribute, owners, custody, activeMember, demandKinds, jurisdiction, whole, clock, randomness`. `actionOfFiling` stays unfilled.
+   Feeds still to add to `holdFeeds` as each package is started there: slice/case-evidence `evidenceExpungedUnderHold`, slice/case-checks `checksExpungedUnderHold`, slice/case-preparation `preparationsExpungedUnderHold`, slice/projects `projectWorkExpungedUnderHold`, slice/project-journal `journalExpungedUnderHold`, slice/action-dates `datesExpungedUnderHold`.
+2. **src/awaited.ts** of the package: once claude/w13-case-preparation is merged in, import `registerPreparationHolds` and `preparationHoldReleased` from it, delete the file, take its line out of CLAUDE.md, and in test/workers/world.ts start the real package (or tools/world-drafts' starter, if one is there) in place of the stand-in under `preparing`. Cases that rest on the stand-in: test/holds, "what was kept of a draft for a hold goes with its release".
+3. `pnpm check packages/slice/litigation-holds packages/app/plane packages/edge/words`, two at a time. The first was run (see the account); app/plane was only type-checked.
+4. Flaws raised, open: nqry8tjqm (intake/capture; to be mended before this lands, or no document can be removed as confidential while any hold stands; the tests' world stands in for its focus reader), nh3fz228s, nmk948zbq, nt33ek19d (slice/action-keeping `ActionDeed`: the note of a first mark; when mended, `ofReply` in src/pressure.ts reads it and test/pressure asserts it).
+5. Notices met, to be closed by the pull request: nzpr2d8jd, ndrs78cyg, nmqkbtvdv, nneeqyyyj, nrc1mh7ag; n0kawkytq once app/plane registers the feeds; of n90awym4h this package's share.
+6. `8tgk19` is retired with the landing (docs/engineering/slices/port/owed/w14-litigation-holds.md, "For the canon").
+7. It lands after claude/w14-action.

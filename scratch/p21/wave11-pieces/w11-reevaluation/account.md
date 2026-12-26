@@ -1,45 +1,35 @@
-# slice/reevaluation (claude/w11-reevaluation), both parts written
+# claude/w11-reevaluation: what waited for the docket is in
 
-**State.** Every item of contract.ts is bound to its code; app/plane starts it, and edge/words says it. The branch is pushed with origin/main merged in up to pull request 827. No pull request: it waits to land for claude/w10-docket-family, with which the run wave11-pieces-5b-undisclosed puts in `conflict_found` and `conflict_found_unseen`. left.md, beside this file, says step by step how. The blind check comes first.
-**Checked.** `pnpm check packages/slice/reevaluation packages/app/plane packages/edge/words`: 178 tasks passed, none failed; biome clean; key lists as the canon has them.
+NOT CHECKED BLIND: 4569330b6 and 4c2420027, made after the blind check. The branch is pushed at 4c2420027, with main merged in up to 851 and claude/w10-docket-family at cdda90c57 (850, open as I end). No pull request. The lander waits for 850, then merges main in again: 852 and 853 are there and not in the branch.
 
 ## Done
-- Part 1: tables, `CAUSES`, `lookAt` (every cause worked out from everything), `toldOf` (the one filter), what was closed, which question rests on what, `reevaluationOf`.
-- Part 2:
-  - reads.ts, sight.ts: `reevaluations` with `asOf`, `reachedFrom` (by `restingOn`), `causesOn`, `reevaluationWords`, sealed positions.
-  - acts.ts, leaving.ts: `recordReevaluation`, with `settleFlag` in its transaction; `expungeFromReevaluations`; the notes that go with a document or an account expunged, or wait in `leaving` for a hold's release.
-  - feeds.ts, consumer.ts, met.ts: `reevaluation-moves`, ten feeds each by its own position, 20 looks a firing, each question once a day.
-  - items.ts: the two kinds of item, and who is told, worked out there alone. telling.ts: both feeds for the packages above. readings.ts: readings and rebuild.
-- app/plane: start, package, readings, rebuild. edge/words: the ops, `cause_unknown`, two acts, two kinds of item, the vocabulary `reevaluation`.
-- slice/restore's test: nothing to add. Its own world starts neither the question family nor this package.
-- Tests: 20 cases in workerd (moving, others, closing, telling, keeping, walking).
+- contract.ts: `signing: DocketSigning` in `ReevaluationStart`, after `docket`; package.json, tsconfig.json, `dependsOn`.
+- `conflict_found` and `conflict_found_unseen` are read, for the newest edition of each case: src/conflicts.ts and `conflicted` of src/reading.ts. `undisclosedOf` is paged. The consumer is told of each as `conflict_found`; a call that sees both sides (`readCandidate`) too; a member's own session that sees one side, by the marks, as `_unseen`. `CAUSES` has no "nowhere" any more; the 30 days, the closed causes and the lists take the two in.
+- ct-1: a leg on a whole norm is asked of `tensionsOn`; `readFrom` is among the ids of the contradictions feed.
+- qk-1: an event withheld from the consumer too holds no flag back and is told to nobody (new table `nobodys`, never exported). One sentence in the comment of `recordReevaluation`.
+- `EditionStanding.deletedBy` is gone with the docket family: `editionsNow` goes by the withdrawal alone.
+- app/plane: slice/docket-signing starts before slice/reevaluation, which gets its handle. edge/words had the words of both causes; `refusal.fact.act` stood there twice after the merge, and the one of this branch went ("Act" stays).
+- Tests: conflicts.cases.ts, three cases. The tests' world starts slice/docket-signing, and slice/docket as it now is. In moving.cases.ts a filing states `came: null`, as slice/docket now takes it. No other package on main starts slice/reevaluation in its tests; slice/restore's test needed nothing.
 
-## Contract changes
-- `FindingMovedCode`, its comment alone: which values come with each code (asked of every package that raises items). Users: none. No signature and no other comment changed. `canon merged --dry-run`: no notice.
-- Must act: none.
+## Checks
+`pnpm check` passes for slice/reevaluation (108 s), app/plane (81 s) and edge/words; biome and the key lists are clean. In the first run app/plane failed one case, "while a copy is written every call of the package that puts it back is answered, and no other", the runtime saying `overloaded`, with the machine at a load of about 20. Run again with nothing changed in app/plane, it passed. slice/reevaluation's tests took 279 s in that same run, near the five minutes at which they would be divided.
 
-## Notices taken
-None; none is open on the package.
+## What the tests don't show
+- "An edition that can't be read whole": the case shows that such an edition is unread and no conflict of it is told. The only way I found to it, a version held no more, makes `weakened` say unread as well, so the case would pass without the new code. Nothing shows what happens where a page answers conflicts with `whole: false`.
+- An event that nobody may be told of, a whole norm and an amount found wrong have no case, since the task allows no other. The pure reading of the first was run once by hand and did as the contract says.
 
-## Decisions, each with its tradeoff (part 1's too are on the unit's page, docs/engineering/slices/port/owed/w11-reevaluation.md)
-- What may weaken a strength has every question above looked at, however far up, though what is told stays one step. More looks for a document that much rests on.
-- The lists and the queue work out anew every question on which something stood, or that waits for a look. A page costs as much as all that stands, whatever its limit.
-- `staleSince` needs a call, so the consumer runs at every firing and wants no wake for it. An idle firing reads ten feeds.
-- Of what waits, the 500 that waited longest are weighed by what work on them serves. In a copy just put back, one that serves a goal may stand behind them.
-- Import lets the consumer read no flag, so it counts them from import's feed, by edition. The feed above may tell of a flag on another finding of that edition.
-- What a hold keeps is tried again once a day. A note may stay a day past the release, answered to nobody meanwhile.
-- The published item names what moved under the version its edition pins, and what is about that project's editions; the rest is told by the other item.
-- An item's summary is `nobody_looked` once any cause told is 30 days old. The newest cause then stands in its detail alone.
-- The reason of an expunging is kept in a table only added to (`removal`), and for something purged only where words went.
-- Notes on an account expunged go as those on a document do; the contract names documents alone.
-- `flag_moved` has no words: no member ever meets it.
+## Contract changes and Must act
+`ReevaluationStart` (its one user, app/plane, is done here) and the comment of `recordReevaluation`: none must act. claude/w12-project-stances: no item it uses changed (`causesOn`, `Cause`, `Unread`, `reevaluationChangedAfter`). `canon merged --dry-run` would raise one notice, the docket family's own: slice/case-checks on `CarriedSide`.
 
-## For the checker
-- Not shown by a test: `calculation_stale`, `underived`, `source_moved`, `annotated`, `date_moved`, `participant_corrected`; nor an event that comes under the flag while a member is closing (`flag_moved`), nor two closings that overlap in time (tested one after the other).
-- The two conflict causes are read by nothing yet, as the task has it. They fit without another shape.
-- The tests' world answers `uninvited` for a project that can be found and was not joined, as `kernel/authority` promises; the starter it was copied from answers `null`.
-- While finding my way I opened a few files of packages this unit doesn't change, against the task's rule: tables.ts of slice/question-keeping (whether its feed leaves with a copy), test cases of slice/import and slice/docket (how a test places an entry), and parts of some contracts. Nothing was copied from their code, and nothing in them was changed.
+## Notices
+None taken, none raised; none is open on slice/reevaluation. `canon notices --below` names 76 for the three packages, four of them on packages this unit changes: app/plane n8kycvsd0, nc8w2mrxt, nq3t9sqcx; edge/words nk772cjq9. All four are on canon entries, and many of the rest are on the docket's and court orders' entries. I did not read them one by one: ask again once 850 has merged.
 
-## Questions
-- Technical, on `zj8j2j` (`rests_on_weaker`): that causes hold a fall back whether or not the call may see them can't be kept together with "whether a cause stands is never taken from here", for a question two steps down that the call may not see. Built from the consumer's last look. Recommended: say so in `startReevaluation`.
-- For Bob: none.
+## Decided (tradeoffs on the unit's page)
+- One conflict is one cause for each case, where the contract's table names the candidate alone: else the owners of a second case with the same finding are told nothing. A finding of two cases has two causes for it.
+- Where a part of an edition's conflicts can't be read, none of that edition is told.
+- `conflict_found_unseen` has `since: null`, as `found_wrong_unseen` has; its id is made of the instant.
+- "Their project" comes of the marks on the claim, the legs and the publishing project's conclusions, by the pinned version. A claim or conclusion with more marks than are given makes the edition unread for a member's session, always, so that it betrays no conflict.
+- That nobody may be told of an event is known from the consumer's last look: after a purge the flag may be held back up to a day.
+
+## Questions for Bob
+None.
