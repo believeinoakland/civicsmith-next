@@ -4,8 +4,10 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerFocusReader } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import * as attaching from "./attaching.ts";
 import { ESCALATION_TYPES } from "./bundles.ts";
 import { expungeFromEscalation, PARSE_EXPUNGING, runExpunge } from "./expunging.ts";
+import * as judging from "./judging.ts";
 import * as listing from "./listing.ts";
 import * as opening from "./opening.ts";
 import * as pursuing from "./pursuing.ts";
@@ -36,6 +38,10 @@ export const startEscalation: typeof C.startEscalation = (start) => {
     provide(state, opening.openEscalation, opening.PARSE.open, opening.runOpen),
     provide(state, opening.declineToEscalate, opening.PARSE.decline, opening.runDecline),
     provide(state, opening.whetherEscalated, opening.PARSE.whether, opening.runWhether),
+    provide(state, attaching.beforeAttaching, attaching.PARSE.before, attaching.runBefore),
+    provide(state, attaching.attachAction, attaching.PARSE.attach, attaching.runAttach),
+    provide(state, judging.evaluateResponse, judging.PARSE.evaluate, judging.runEvaluate),
+    provide(state, judging.answerStage, judging.PARSE.answer, judging.runAnswer),
     provide(state, pursuing.changePursuit, pursuing.PARSE.change, pursuing.runChange),
     provide(state, pursuing.endEscalation, pursuing.PARSE.end, pursuing.runEnd),
     provide(state, pursuing.takeUpEscalation, pursuing.PARSE.takeUp, pursuing.runTakeUp),

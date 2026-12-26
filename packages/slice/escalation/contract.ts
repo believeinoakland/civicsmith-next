@@ -180,6 +180,7 @@ import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
+import { attachAction as attachActionImpl, beforeAttaching as beforeAttachingImpl } from "./src/attaching.ts";
 import { ESCALATION_TYPES as ESCALATION_TYPESImpl } from "./src/bundles.ts";
 import {
   ESCALATION_ID as ESCALATION_IDImpl,
@@ -189,6 +190,7 @@ import {
 } from "./src/declare.ts";
 import { STAGE_EDGES as STAGE_EDGESImpl } from "./src/effects.ts";
 import { expungeFromEscalation as expungeFromEscalationImpl } from "./src/expunging.ts";
+import { answerStage as answerStageImpl, evaluateResponse as evaluateResponseImpl } from "./src/judging.ts";
 import { escalationHistory as escalationHistoryImpl, escalations as escalationsImpl } from "./src/listing.ts";
 import {
   beforeEscalating as beforeEscalatingImpl,
@@ -519,7 +521,7 @@ export type Attached = {
  *  with its line, but for a line that the call may not see; and whether anything is withheld. It chooses none. */
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforeAttaching: Op<
+export const beforeAttaching: Op<
   Omit<AttachAsked, "reason">,
   {
     readonly refusedFor: readonly (AttachRefused | PositionCode)[];
@@ -529,18 +531,18 @@ export declare const beforeAttaching: Op<
   },
   ArgumentsMalformed | EscalationUnknown | ActionUnknown,
   "look"
->;
+> = beforeAttachingImpl;
 /** Takes an attachment and makes it at the escalation's stage. An action is attached to one escalation, at one stage,
  *  as far as anybody who may see both can tell, and stays so. Rung: reasoned. */
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
-export declare const attachAction: Op<
+export const attachAction: Op<
   AttachAsked,
   { readonly escalation: EscalationShown },
   ActRefused | EscalationUnknown | AttachRefused,
   "authored"
->;
+> = attachActionImpl;
 
 // ---- judging a response, and moving ----
 
@@ -568,7 +570,7 @@ export type NotUnanswered = "not_unanswered";
  *  new reply. Compliance in part neither stops the clock nor ends anything. Rung: reasoned. */
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
 // canon:x4e94f — Partial compliance is documented and does not stop the clock
-export declare const evaluateResponse: Op<
+export const evaluateResponse: Op<
   {
     readonly escalation: string;
     readonly seen: string;
@@ -586,7 +588,7 @@ export declare const evaluateResponse: Op<
   | ResponseRefused
   | NotUnanswered,
   "authored"
->;
+> = evaluateResponseImpl;
 /** What meets the condition of a move: the determination, a sending or reply, silence recorded, a date that passed, or
  *  an evaluation. */
 export type MetBy =
@@ -651,7 +653,7 @@ export type StageNotProposed = "stage_not_proposed";
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:0r1tpf — A member moves an escalation only along an edge of the stage table, and no stage is skipped
 // canon:0qs7q8 — Advancing or declining is refused unless the escalation is open, with its own sentence
-export declare const answerStage: Op<
+export const answerStage: Op<
   {
     readonly escalation: string;
     readonly seen: string;
@@ -662,7 +664,7 @@ export declare const answerStage: Op<
   { readonly escalation: EscalationShown },
   ActRefused | EscalationUnknown | EscalationMoved | EscalationNotOpen | StageUnreachable | StageNotProposed,
   "authored"
->;
+> = answerStageImpl;
 
 // ---- waiting, stopping, ending ----
 

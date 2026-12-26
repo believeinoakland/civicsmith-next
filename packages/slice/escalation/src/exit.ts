@@ -27,7 +27,7 @@ export type ExitNow = {
 };
 
 /** The norms that a line's determinations name, as the call may see them, by their key. */
-const normsShown = (shown: readonly (DeterminationHeld | null)[]): ReadonlySet<string> =>
+export const normsShown = (shown: readonly (DeterminationHeld | null)[]): ReadonlySet<string> =>
   new Set(shown.flatMap((one) => one?.norms.map(keyOf) ?? []));
 
 /** The cures that stand along a line and that the call may see, each with the key of the breach it cures. A breach's

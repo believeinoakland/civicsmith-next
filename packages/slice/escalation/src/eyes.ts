@@ -54,7 +54,8 @@ export type Held = {
   readonly stands: Stands;
   readonly line: Line;
 };
-export type Seen = Held & { readonly reader: Reader };
+/** One that a call may see, with each determination of its line as the call has it. */
+export type Seen = Held & { readonly reader: Reader; readonly shown: readonly DeterminationHeld[] };
 
 export function heldOf(state: State, row: Row): Held | null {
   const escalation = String(row.over_bundle) as C.EscalationId;
@@ -77,7 +78,8 @@ export function seenIn(state: State, ctx: CallContext, row: Row): Seen | null {
   const reader = readerOf(state, ctx, String(row.project));
   if (reader === null) return null;
   const held = heldOf(state, row);
-  return held !== null && shownTo(state, ctx, held.line).every((one) => one !== null) ? { ...held, reader } : null;
+  const shown = held === null ? [] : shownTo(state, ctx, held.line);
+  return held !== null && shown.every((one) => one !== null) ? { ...held, reader, shown } : null;
 }
 /** The only way to an escalation for a call: one it may not see is not there for it. */
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole

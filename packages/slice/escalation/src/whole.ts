@@ -1,12 +1,13 @@
 // An escalation as a list has it, and whole as its page reads it.
 import type { Actor } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
-import { type BreachStands, breachStands } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
+import { breachOf } from "./breach.ts";
 import { exitShown, judgedBy } from "./exit.ts";
 import { type Held, reasonShown, type Seen, shownTo } from "./eyes.ts";
 import { lastOf } from "./line.ts";
-import { stagesOf } from "./stages.ts";
+import { standingShown } from "./offices.ts";
+import { stagesOf, waitingFor } from "./stages.ts";
 import { seenOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { ACT } from "./tables.ts";
@@ -23,13 +24,6 @@ export function whoseIs(state: State, { escalation }: Pick<Held, "escalation">):
 /** The first of those who takes part in the project still, or `null`. */
 export const withWhom = (state: State, one: Held): Actor | null =>
   whoseIs(state, one).find((member) => state.given.joined(one.project, member)) ?? null;
-
-/** How a breach stands. One held says so always. */
-const breachOf = (state: State, determination: string): BreachStands["is"] => {
-  const stands = breachStands(state.given.determinations, determination as never);
-  if (stands === null) throw new TypeError("escalation: a determination that was just read is held no more");
-  return stands.is;
-};
 
 export function listed(state: State, one: Seen): C.EscalationListed {
   const { escalation, project, stands, line, reader } = one;
@@ -57,21 +51,24 @@ export function listed(state: State, one: Seen): C.EscalationListed {
 
 /** How an escalation reads to the call now. */
 export const seenNow = (state: State, one: Seen): C.EscalationSeen =>
-  seenOf(state, one.escalation, one.stands, stagesOf(state, one).unjudged);
+  seenOf(state, one.escalation, one.stands, waitingFor(state, one));
 
-/** An escalation whole. All but its exit is read at once, so that it shows one moment. */
+/** An escalation whole. All is read at once, so that it shows one moment, but its exit and whether the call may see the
+ *  line an office stood by. */
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
 export async function whole(state: State, one: Seen): Promise<C.EscalationShown> {
   const list = listed(state, one);
   const stages = stagesOf(state, one);
   const seen = seenOf(state, one.escalation, one.stands, stages.unjudged);
   const { exit, withheld } = await exitShown(state, one);
+  const offices = await Promise.all(stages.attached.map(({ office }) => standingShown(state, one.reader, office)));
   return {
     ...list,
     stageSince: one.stands.since,
     ...stages,
+    attached: stages.attached.map((of, at) => ({ ...of, office: offices[at]?.office ?? null })),
     exit,
-    withheld: stages.withheld || withheld,
+    withheld: stages.withheld || withheld || offices.some((one) => one.withheld),
     seen,
   };
 }

@@ -47,10 +47,15 @@ Export classes: every row is exported, marked with its project; the secret behin
 | what stands in the way of opening or reopening                                                                                          | `inTheWay`                                                                                                                                                   |
 | what ending wants, at once and as the call sees the harm                                                                                | `exitNow`, `harmShown`; of an ended one `exitShown` (`src/exit.ts`)                                                                                          |
 | the letters and dates of an action, which actions rest on a line                                                                        | `src/courses.ts`                                                                                                                                             |
+| the actions attached as the call sees them, each read once with its letters and dates; which replies wait; what says that nothing came | `attachedTo`, `waitingOf`, `unansweredBy` (`src/attached.ts`) |
+| what meets an edge, what it lacks, since when, and which declines stand | `CONDITIONS`, `edgesOf` (`src/edges.ts`) |
+| whether an attachment may be made | `judged` (`src/attaching.ts`), before the act and in it |
+| how an office stands to a purpose, and who oversees the one that acted | `officesFor`; of a standing kept, `standingShown` (`src/offices.ts`) |
+| the team's day, and the day by which something counts | `src/days.ts` |
 | which kept facts a call may see                                                                                                         | `factsSeen` (`src/facts.ts`)                                                                                                                                 |
 | whose an escalation is                                                                                                                  | `whoseIs`, `withWhom` (`src/whole.ts`)                                                                                                                       |
 
-**An act** goes through `actOn` (`src/acts.ts`): judged, read for what must be waited for, judged again in its transaction, written; `keepAct` is the only writer of an act and its words. One on a determination goes through `onBreach`. An act's number comes from `last` and is never given twice, a purge or a copy put back notwithstanding, since the feed of removals reads on by it.
+**An act** goes through `actOn` (`src/acts.ts`): judged, read for what must be waited for, judged again in its transaction, written; `keepAct` is the only writer of an act and its words. One on a determination goes through `onBreach`. No act on a stage waits for anything: each reads the letters and dates anew in its transaction. An act's number comes from `last` and is never given twice, a purge or a copy put back notwithstanding, since the feed of removals reads on by it.
 
 A row's `over_bundle` is the escalation, or for a decline to escalate the determination declined, so that the litigation hold is asked of that one and a purge of it clears the decline.
 

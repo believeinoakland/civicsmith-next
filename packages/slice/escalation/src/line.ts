@@ -25,6 +25,10 @@ export function lineFrom(state: State, determination: string, until: string | nu
   }
   return line;
 }
+/** The whole line of an escalation, those before the one it was opened on too: whatever rests on one of them is of it. */
+export function wholeLine(state: State, { first, line }: { readonly first: string; readonly line: Line }): Line {
+  return first === line[0].determination ? line : (lineFrom(state, first, lastOf(line).determination) ?? line);
+}
 /** The first determination of the line, by which a breach is known here; `null` where one can't be read. */
 export function firstOf(state: State, determination: string): DeterminationId | null {
   let one = held(state, determination);
@@ -32,7 +36,7 @@ export function firstOf(state: State, determination: string): DeterminationId | 
   return one?.determination ?? null;
 }
 
-type Named = Pick<DeterminationHeld["norms"][number], "norm" | "portion">;
+export type Named = Pick<DeterminationHeld["norms"][number], "norm" | "portion">;
 /** The one spelling of a norm pursued: a whole norm and a portion of it are two. */
 export const keyOf = ({ norm, portion }: Named): string => JSON.stringify([norm, portion]);
 /** The norms pursued along a line (rule: the norms pursued), by their key. */

@@ -21,9 +21,10 @@ export type NormEnded = {
 export type Stands = {
   readonly state: EscalationState;
   readonly stage: Stage;
-  /** When, and by which act, that stage was entered. */
+  /** When, and by which act, that stage was entered, and that act's place among all acts. */
   readonly since: Instant;
   readonly entered: EscalationActId;
+  readonly enteredAs: number;
   /** The evaluation in force (rule: the evaluation in force). */
   readonly inForce: EscalationActId | null;
   readonly ended: {
@@ -36,20 +37,20 @@ export type Stands = {
 export function standsOf(state: State, escalation: string): Stands {
   let stands: Omit<Stands, "ended"> | null = null;
   const acts = state.rows(
-    sql`SELECT a.act, a.did, a.at, m.to_stage FROM ${ACT} a LEFT JOIN ${ANSWERED} m ON m.act = a.act WHERE a.over_bundle = ${escalation} ORDER BY a.n`,
+    sql`SELECT a.n, a.act, a.did, a.at, m.to_stage FROM ${ACT} a LEFT JOIN ${ANSWERED} m ON m.act = a.act WHERE a.over_bundle = ${escalation} ORDER BY a.n`,
   );
   for (const row of acts) {
     const did = String(row.did) as Did;
     const by = String(row.act) as EscalationActId;
-    if (did === "opened")
-      stands = { state: "open", stage: "documentation", since: String(row.at) as Instant, entered: by, inForce: null };
+    const entering = { since: String(row.at) as Instant, entered: by, enteredAs: Number(row.n) };
+    if (did === "opened") stands = { state: "open", stage: "documentation", ...entering, inForce: null };
     if (stands === null) continue;
     if (moves(did)) stands = { ...stands, state: PURSUIT[did].to };
     if (did === "evaluated") stands = { ...stands, inForce: by };
     if (did === "advanced") {
       const stage = String(row.to_stage) as Stage;
       const inForce: Stands["inForce"] = stage === "response_evaluation" ? null : stands.inForce;
-      stands = { ...stands, stage, since: String(row.at) as Instant, entered: by, inForce };
+      stands = { ...stands, stage, ...entering, inForce };
     }
   }
   if (stands === null) throw new TypeError("escalation: one is held that no act opened");
