@@ -37,4 +37,4 @@ The fourth of the five pull requests of [`six-assistant-contracts.md`](six-assis
 
 - `slice/run-web` * -> none: new. `slice/assistant` will use it, with its code.
 - `slice/web-search` `enginesReady` -> none: new. `slice/run-web` uses it here.
-- `slice/looks` `WebSearchSubject` (its comment alone) -> none: the one package that gives this subject, `slice/run-web`, does so already.
+- `slice/looks` `WebSearchSubject` -> none: its comment alone changed, and the one package that gives this subject, `slice/run-web`, does so already.
