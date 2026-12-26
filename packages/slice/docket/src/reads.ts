@@ -23,7 +23,7 @@ import { isOwed } from "./stands.ts";
 import { placeAt, positionAt, type State } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
-import { withdrawalOf } from "./withdrawal.ts";
+import { withdrawalOf, withdrawnOnce } from "./withdrawal.ts";
 
 /** A filing as the call is shown it, waiting for nothing; `copies` as `copiesFor` answered it. */
 // canon:cn9keg — The docket has three shelves
@@ -52,6 +52,7 @@ function shown(state: State, ctx: CallContext, held: Held, copies: Copies): C.Fi
     bars: barsOf(state, ctx, held, copies),
     withdrawn: withdrawal?.day ?? null,
     senderUntold: withdrawal?.untold ?? false,
+    withdrawnOnce: withdrawnOnce(state, ctx, held),
     owed: isOwed(kind, who, stands),
     pressure: pressureNow(state, ctx, filing),
     project,
@@ -112,7 +113,8 @@ function historyOf(state: State, ctx: CallContext, filing: C.FilingId): readonly
   return rows.map((row: Row) => {
     const did = String(row.did) as C.FilingAct["did"];
     const reason = whyOf(state, ctx, filing, Number(row.act), did);
-    return { did, by: String(row.by_actor) as Actor, at: String(row.at) as C.FilingAct["at"], reason };
+    const by = row.by_actor === "" ? null : (String(row.by_actor) as Actor);
+    return { did, by, at: String(row.at) as C.FilingAct["at"], reason };
   });
 }
 

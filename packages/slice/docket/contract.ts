@@ -164,6 +164,7 @@ import {
   judgeOutline as judgeOutlineImpl,
   subjectsNamed as subjectsNamedImpl,
 } from "./src/filing.ts";
+import { filingsFitting as filingsFittingImpl } from "./src/fitting.ts";
 import {
   entryMoved as entryMovedImpl,
   filingFor as filingForImpl,
@@ -778,7 +779,8 @@ export type FilingSeen = Branded<string, "FilingSeen">;
  *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed
  *  it and when; how it stands, and what keeps it from being placed; the day its sender withdrew it, where a withdrawal
  *  stands, else `null`; whether it can't be told whether they did (rule: whether its sender withdrew a response), and
- *  `false` for anything but a response; whether the docket owes it; its mark of pressure; the case's project, by its
+ *  `false` for anything but a response; whether the same document was sent as a response to the same case before and
+ *  withdrawn (`withdrawnOnce` of `MayPublish`); whether the docket owes it; its mark of pressure; the case's project, by its
  *  id; and how it stood when read. A filing it stands in place of that the call may not see is `null`. */
 // canon:cn9keg — The docket has three shelves
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
@@ -801,6 +803,7 @@ export type FilingShown = {
   readonly bars: readonly PlacingBar[];
   readonly withdrawn: EntryDay | null;
   readonly senderUntold: boolean;
+  readonly withdrawnOnce: boolean;
   readonly owed: boolean;
   readonly pressure: Pressure | null;
   readonly project: Id<string>;
@@ -828,8 +831,9 @@ export const filings: Op<
   "look"
 > = filingsImpl;
 
-/** One act on a filing: what, by whom, when, and why, where the act takes a reason, `null` once that was expunged or
- *  where the call isn't told it (`restateFiling`). No entry of the public docket says who: that is told here, to
+/** One act on a filing: what; by whom, `null` for an entry of which a team's copy put back lacks who signed it; when;
+ *  and why, where the act takes a reason, `null` once that was expunged or where the call isn't told it
+ *  (`restateFiling`). No entry of the public docket says who: that is told here, to
  *  whoever may read the filing. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type FilingAct = {
@@ -844,7 +848,7 @@ export type FilingAct = {
     | "received"
     | "withdrawal_listed"
     | "expunged";
-  readonly by: Actor;
+  readonly by: Actor | null;
   readonly at: Instant;
   readonly reason: string | null;
 };
@@ -1052,6 +1056,10 @@ export type PublishBar = { readonly bar: PlacingBar } | { readonly unlawful: Ent
  *    the team adds, it is the copy that a case would carry;
  *  - `senderUntold`: that it is a response, or its receipt, of which it can't be told whether its sender withdrew it
  *    (rule: whether its sender withdrew a response);
+ *  - `withdrawnOnce`: that it is a response, or its receipt, and that another filed on the same case rests on the same
+ *    document, came by another arrival, and was withdrawn, as its sender's withdrawal that stands says, or an entry of
+ *    the docket. It is told beside `senderUntold` and whatever that says, bars nothing, and says nothing of who
+ *    withdrew it. `false` says only that nothing held shows it, as in a team's copy put back;
  *  - `withdrawn`: for a response withdrawn, the day its entry gives, and `null` for all else.
  *
  *  Where it may not, everything that stands in the way, never only the first. */
@@ -1071,6 +1079,7 @@ export type MayPublish =
         readonly supplied: boolean;
       } | null;
       readonly senderUntold: boolean;
+      readonly withdrawnOnce: boolean;
       readonly withdrawn: EntryDay | null;
     }
   | { readonly may: false; readonly why: readonly [PublishBar, ...PublishBar[]] };
@@ -1154,25 +1163,20 @@ export const filingsOwed: (
 /** What became of a filing's entry, by the placing's id: an owner signed it, over the filing as `seen` says it stood,
  *  and it goes on; it stopped, so that the filing stands as it did before; or the public docket took it, whole, as a
  *  receipt or as a response withdrawn on a day, under a number, by the owner who signed it, with the session that
- *  delivered it, `null` where a team's copy put back lacks that, whoever finished it. */
+ *  delivered it, whoever finished it. The placing, the owner and the session are each `null` where a team's copy put
+ *  back lacks that. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
-export type EntryDid = { readonly placing: Id<"DPLC"> } & (
-  | { readonly did: "going_on"; readonly seen: FilingSeen }
-  | { readonly did: "stopped" }
-  | {
-      readonly did: "placed" | "received";
+export type EntryDid =
+  | ({ readonly placing: Id<"DPLC"> } & (
+      | { readonly did: "going_on"; readonly seen: FilingSeen }
+      | { readonly did: "stopped" }
+    ))
+  | ({
+      readonly placing: Id<"DPLC"> | null;
       readonly entry: number;
-      readonly by: Actor;
+      readonly by: Actor | null;
       readonly session: SessionId | null;
-    }
-  | {
-      readonly did: "withdrawal_listed";
-      readonly entry: number;
-      readonly day: EntryDay;
-      readonly by: Actor;
-      readonly session: SessionId | null;
-    }
-);
+    } & ({ readonly did: "placed" | "received" } | { readonly did: "withdrawal_listed"; readonly day: EntryDay }));
 
 /** Takes the handle, the open transaction of the package that places entries, which it joins, a filing and what became
  *  of its entry, and keeps it, so that the filing says it in the commit in which that happened; or refuses, and the
@@ -1189,6 +1193,33 @@ export const entryMoved: (
   filing: FilingId,
   did: EntryDid,
 ) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled> = entryMovedImpl;
+
+/** How a filing fits an entry of the public docket: all that the entry carries is as the filing stated it (`as_stated`);
+ *  what is held of it is, and the rest is gone, as words expunged, or as the day of a withdrawal that no member has
+ *  recorded anew in a team's copy put back (`as_far_as_held`); or it rests on the entry's document, or states what that
+ *  says, and is otherwise in something else, as where it was restated and the copy doesn't tell (`stated_otherwise`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type FilingFits = "as_stated" | "as_far_as_held" | "stated_otherwise";
+
+/** Takes the handle, a call's context, a case and the number of an entry of its public docket, and answers which filing
+ *  says that this entry lists it, `null` for none; and, where none does, each filing that it may list, in the order
+ *  they were filed: of its kind, or any with a sender for a receipt, and waiting for an owner as the entry was placed.
+ *  They are compared by what each stated then: its document, by which one the public docket has that the entry brought;
+ *  where that came from, if the filing states it; the edition; for what came from outside, the day and whom it is from;
+ *  for a reaction, an outcome and a disclosure, the words; for a response withdrawn, the day of that. For the package that places entries, over a team's copy put back that
+ *  doesn't tell what an entry lists. An entry that lists no filing, or isn't there, has none. It waits for nothing.
+ *  Internal: it leaves out no filing that the call may not see. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const filingsFitting: (
+  docket: Docket,
+  ctx: CallContext,
+  of: Id<"CASE">,
+  entry: number,
+) => {
+  readonly listed: FilingId | null;
+  readonly fit: readonly { readonly filing: FilingId; readonly fits: FilingFits }[];
+} = filingsFittingImpl;
 
 /** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which
  *  it joins: it takes every word of the filing from what it holds, and every plain digest over any of them, by which

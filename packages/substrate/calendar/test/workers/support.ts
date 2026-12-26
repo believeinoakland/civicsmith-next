@@ -47,10 +47,13 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -64,9 +67,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -292,6 +297,9 @@ export type World = {
   setJurisdiction(j: Jurisdiction): void;
   /** Purges the rows keyed to one bundle, as expunging it does, no hold standing. */
   purgeBundle(bundle: string): Promise<void>;
+  /** The documents that a litigation hold covers; while there is one, the hold's check of the whole store says that one
+   *  stands. */
+  readonly holds: Set<string>;
   /** Whether the hypothesis test calls an id a hypothesis. */
   readonly hypotheses: Set<string>;
   /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
@@ -323,7 +331,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const storeName = value(parseStoreName("harbor-team"));
   const store = value(openStore(state.storage, storeName, clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const holds = new Set<string>();
+  value(registerHoldCheck(store, async (over) => (over.form === "bundle" ? holds.has(over.bundle) : holds.size > 0)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
@@ -508,6 +517,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     async purgeBundle(bundle) {
       value(await purge(store, storeName, { form: "bundle", bundle: bundle as Id<string> }));
     },
+    holds,
     hypotheses,
     lines,
   };
@@ -608,6 +618,22 @@ export function document(w: World, restricted: boolean | Id<string> = false, cit
   );
   if (made === null) throw new Error("no document was made");
   return made;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const base = value(readBundle(docs, w.ctx.admin, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.admin, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
 }
 
 /** A finding held in meaning, team-wide or restricted to project A where asked, citing the ids given; answers its
