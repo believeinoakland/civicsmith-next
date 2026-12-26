@@ -1,6 +1,6 @@
 # `slice/action-dates`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w14-action-contracts.md` and `w14-contracts.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/action.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w14-action-contracts.md` and `w14-contracts.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/action.md`.
 
 ## Keys this package implements
 
@@ -34,6 +34,14 @@ The rules a change must keep are in the head of the contract, by name: how a dat
 2. A reminder, and that one is set, is told to its member alone.
 3. Whether an action may go out of the team is asked of `mayGoOut`, by `outwardActs` for every act it gives. What can't be read is withheld.
 
+## How it is built
+
+Which one place answers each fact is the table at the head of `src/state.ts`. How a date stands is one table, `READS` (`src/stands.ts`), and how a reminder stands is that at the head of `src/reminders.ts`; neither is kept, but read off what members did.
+
+What members did is only added to (`src/tables.ts`): `clock`, `deed`, `taken`, `under_hold`; and `words`, from which alone rows are taken. A date is open, met or waived by the last settling in `deed`, and that its passing was told is a line there too, so that both travel. A dependency's reason, which is a member's words in a basis, is a slot of `words`, and reads blank in the basis once it is expunged.
+
+An act that writes in two packages opens the transaction here, and `slice/action` joins it (`src/letters.ts`, `src/write.ts`).
+
 ## Dependencies
 
-`slice/action`, `case-drafts`, `case-facts`, `determinations`, `guides`, `inquiry`, `litigation-holds`, `project-stances`, `steps`, `watches`; `substrate/calendar`, `entities`, `norms`, `obligations`, `time`; `intake/file-safety`, `withholding`; `found/civil-time`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work`. All types as yet. No third-party dependency.
+`slice/action`, `case-drafts`, `case-facts`, `determinations`, `guides`, `inquiry`, `litigation-holds`, `project-stances`, `steps`, `watches`; `substrate/calendar`, `entities`, `norms`, `obligations`, `time`; `intake/file-safety`, `withholding`; `found/civil-time`, `passages`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work`. No third-party dependency.

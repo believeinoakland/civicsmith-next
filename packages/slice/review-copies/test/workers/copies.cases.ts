@@ -102,7 +102,7 @@ export const Cases = casesObject({
     const unpublishable = {
       ...missing("no_findings" as never),
       check: "not_publishable",
-      why: "words_under_order",
+      why: "material_unlawful",
     } as const;
     w.composing.missing = [
       { ...readers, told: "readers" },

@@ -53,10 +53,8 @@ import type {
   FigureLeftOutWhy,
   HomeDetail,
   LeftOutOfCopy,
-  LeftVisible,
   Material,
   NamedSource,
-  OrderRef,
   OutwardAct,
   RecipeCalculation,
   Recipient,
@@ -92,7 +90,7 @@ import {
 import { lensFingerprint as lensFingerprintImpl } from "./src/lens.ts";
 import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
 import { readCaseDocument as readCaseDocumentImpl, writeCaseDocument as writeCaseDocumentImpl } from "./src/page.ts";
-import { fixedWords as fixedWordsImpl, orderedWords as orderedWordsImpl } from "./src/words.ts";
+import { fixedWords as fixedWordsImpl } from "./src/words.ts";
 
 // ---- the format ----
 
@@ -133,18 +131,6 @@ export const CASE_LIMITS: {
 /** Takes a text from outside and the part of it that is JSON, and returns which bound of `CASE_LIMITS` it is past, or
  *  `null`: the whole text's bytes, judged first, or that part's depth. Builds nothing from it and never throws. */
 export const pastCaseLimits: (text: string, json: string) => "documentBytes" | "nesting" | null = pastCaseLimitsImpl;
-
-// ---- who, and what is withheld ----
-
-/** Something a court order withholds, in the place where it would have been stated: only which order it is. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export type WithheldByOrder = { readonly withheldBy: OrderRef };
-
-/** Takes a court order and a format, and returns the format's words for something that order withholds: that a court
- *  order withholds it, and which case's docket entry names the order. They stand inside signed text, on the page of a
- *  later edition and in a docket entry that would quote what is withheld, so they never change for one format. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const orderedWords: (by: OrderRef, format: CaseFormat) => string = orderedWordsImpl;
 
 // ---- sentences ----
 
@@ -309,7 +295,7 @@ export type DeterminedOn =
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type CaseDetermination = {
   readonly determination: Id<"DETR">;
   readonly act: {
@@ -488,7 +474,11 @@ export type DisclosedContradiction = {
   | { readonly standing: "not_shown"; readonly sides: readonly [CarriedSide] }
 );
 
-/** One side of a contradiction that the case carries: where it is, and what it says. */
+/** One side of a contradiction that the case carries: where it is, and what it says: `says` is the side's words exactly
+ *  as the record gives them (`SideShown.words` of `slice/contradiction`), neither cut nor worded anew, since by them
+ *  alone it is known afterwards which conflict the case disclosed. What the publisher says of it stands in
+ *  `publisherSays`. */
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };
 
 /** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
@@ -556,34 +546,21 @@ export type OpenedThinking =
   | { readonly is: "withheld"; readonly for: "source" | "limited_material" };
 
 /** The edition before this one, as it was published: its number, the digest of its signed text, when it was
- *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. What a
- *  court order now withholds of these is said to be withheld by it, and not stated again. One since deleted whole is
- *  told by its number, its digest and `deletedBy`: the entry of this case's own docket that deleted it, by its number and
- *  the day it is dated, and on what ground, the one there is; and by nothing it said. The words of the entry's reason are the
- *  docket's alone, where a court order can still withhold them. It is what a statement of what changed is checked
- *  against. */
+ *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. It is what a
+ *  statement of what changed is checked against. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-export type PreviousEdition = { readonly edition: number; readonly document: Sha256Hex } & (
-  | {
-      readonly preparedAt: CaseMoment;
-      readonly title: string | WithheldByOrder;
-      readonly findings: readonly {
-        readonly inquiry: Id<"INQ">;
-        readonly claim: string | WithheldByOrder;
-        readonly role: FindingRole | WithheldByOrder;
-        readonly strength: FrozenStrength | WithheldByOrder;
-      }[];
-    }
-  | {
-      readonly deletedBy: {
-        readonly entry: number;
-        readonly on: string;
-        readonly ground: "court_order";
-      };
-    }
-);
+export type PreviousEdition = {
+  readonly edition: number;
+  readonly document: Sha256Hex;
+  readonly preparedAt: CaseMoment;
+  readonly title: string;
+  readonly findings: readonly {
+    readonly inquiry: Id<"INQ">;
+    readonly claim: string;
+    readonly role: FindingRole;
+    readonly strength: FrozenStrength;
+  }[];
+};
 
 /** Published work the case points a reader to, this team's or another's: whose it is, its title and its address. */
 // canon:2cw2bn — Every published work product carries the standard metadata
@@ -728,8 +705,7 @@ export type CaseTooLarge = "case_too_large";
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. The path is the names from the document down, joined by
- *  periods, a place in a list in brackets, from zero, as in `findings[0].claim`. The form is fixed, since a court order
- *  names a field by its path. */
+ *  periods, a place in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
 /** The page a person reads is not the one these facts write, so what is read and what is checked could differ. */
 export type CasePageDiffers = "case_page_differs";
@@ -816,8 +792,7 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    how many withdrawn money facts were left out, where any were, and that it was given transfers between funds where
  *    it was; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
- *    statement, a contradiction or the edition before: all the document states of it, for an edition deleted that it
- *    was, when, on which ground, and which entry says why. */
+ *    statement, a contradiction or the edition before: all the document states of it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -973,7 +948,6 @@ export type FixedLabel =
   | "document_unlisted"
   | "due"
   | "edition_before"
-  | "edition_deleted"
   | "every_body"
   | "excluded"
   | "exclusions"
@@ -1250,8 +1224,6 @@ export type FixedWordKey =
   | `outcome.how.${Exclude<Extract<CaseOutcome, { is: "harm_addressed" }>["how"], null>}`
   | "shown.by"
   | "shown.not_carried"
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  | "order.withheld"
   // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
   | "team.named"
   | "team.name_not_signed"
@@ -1338,8 +1310,6 @@ export type FixedWordKey =
   | "timestamp.none_shown"
   // canon:bas156 — Published case
   | "day.by_utc"
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  | `deleted.${Extract<PreviousEdition, { readonly deletedBy: unknown }>["deletedBy"]["ground"]}`
   // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
   | "falsifier.none_stated"
   // canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
@@ -1384,7 +1354,6 @@ export type FixedWordKey =
   | "copy.left_out"
   | `copy.left_out.${LeftOutOfCopy}`
   | `copy.covered.${HomeDetail}`
-  | `copy.left_visible.${LeftVisible["what"]}`
   | "workbook.nothing_to_clean"
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | "photo.file_bytes_only"

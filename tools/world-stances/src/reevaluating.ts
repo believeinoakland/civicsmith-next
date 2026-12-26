@@ -2,7 +2,7 @@
 // it reads. `tools/world` starts none of them, so they are started here by hand.
 import type { BundleType } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
-import { DOCKET_ITEMS, DOCKET_PACKAGE, RESPONSE_WORK, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_PACKAGE, startDocket } from "@civicsmith/slice-docket";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@civicsmith/slice-reevaluation";
@@ -11,7 +11,7 @@ import { at, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
-import { inboxOf, sourcesOf } from "@civicsmith/world/intake-sources";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
@@ -51,12 +51,12 @@ const started = starter("slice-reevaluation", (w) => {
     startDocket({
       ...gives,
       ...own(DOCKET_PACKAGE),
-      work: w.holds(DOCKET_PACKAGE).work([RESPONSE_WORK]),
-      items: w.holds(DOCKET_PACKAGE).items(DOCKET_ITEMS),
-      inbox: inboxOf(w),
       sources: sourcesOf(w),
       attesting: attestingOf(w),
       docket: publicDocketOf(w),
+      // Asked only as a filing's entry is made ready to be placed, which nothing over this world does.
+      renditions: {} as never,
+      jurisdiction: () => jurisdiction(),
       today: () => at(clock.now()).slice(0, 10),
     }),
   );

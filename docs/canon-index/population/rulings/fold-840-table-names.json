@@ -1,0 +1,18 @@
+{
+ "reason": "Harvest map §6 item 840: pull request #842 put on main that the name of a declared table's sheet, and its headings, are held without a telephone number or a street address that may be a person's (vkn739).",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "w57fr8",
+   "body": "A table is held as canonical bytes with its schema, a declared header and the number its sheet gave each row, identified by the fingerprint of those bytes. One table has one fingerprint whatever delimiter the source used. A telephone number or street address that may be a person's is left out of a cell before the fingerprint is made, and the cell says so; nothing is counted, matched or added by what is left of it. A member who declares a table may say of a column that its numbers and addresses are none of a person's, and they are then kept. The name of the sheet it was read from, and its headings, are kept without them too.",
+   "note": "Item 840 (docs/engineering/slices/port/owed/ph-1.md, For the canon): one sentence added after the last, word for word; the rest is unchanged."
+  },
+  {
+   "op": "source",
+   "key": "w57fr8",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 840"
+  }
+ ]
+}

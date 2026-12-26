@@ -49,7 +49,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     original_carried: "The case carries an original where it should carry a copy.",
     original_fingerprint_told:
       "The case gives an original's own fingerprint where it carries a copy, or leaves it out where it carries the original.",
-    cover_unexplained: "It isn't said what a copy covers, or why something is left visible.",
+    cover_unexplained: "It isn't said what a copy covers.",
     extract_differs: "Rows from a register, or the file they come from, are not stated as they must be.",
     standard_text_carried: "The case carries the text of a standard that must be paid for.",
     standard_passage_unrelied: "The case quotes a standard where nothing rests on it.",

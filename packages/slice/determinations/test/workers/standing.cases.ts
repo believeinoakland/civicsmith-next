@@ -249,7 +249,12 @@ export const Cases = casesObject({
       kind: "award",
       status: "scheduled",
       passage: { document: minutes, extent: paragraph(0) },
-      date: { passage: { document: minutes, extent: paragraph(0) }, kind: "meeting", value: day("2024-06-03"), method: "read" },
+      date: {
+        passage: { document: minutes, extent: paragraph(0) },
+        kind: "meeting",
+        value: day("2024-06-03"),
+        method: "read",
+      },
       directness: "direct",
       where: null,
       concerns: [],

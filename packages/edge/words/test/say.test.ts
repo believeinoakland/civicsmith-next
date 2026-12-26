@@ -390,6 +390,8 @@ test("no refusal's sentence and no recommendation needs a value, since what a re
 test("a sentence of an item asks only for the values its package gives with that code", () => {
   // The contracts state the codes and not the values, which are read here from what each package gives.
   const given: Readonly<Record<string, readonly string[]>> = {
+    hold_unsaid: ["by"],
+    hold_told: ["by"],
     engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
     security_tool_in_trouble: ["tool"],
     question_surfaced: ["words"],
@@ -398,6 +400,11 @@ test("a sentence of an item asks only for the values its package gives with that
     capture_ended: ["address"],
     removed_bytes_held: ["on"],
     domain_no_longer_shown: ["host"],
+    docket_owes: ["withdrawn", "newer", "edition"],
+    docket_placing_stopped: ["entry"],
+    published_citation_moved: ["edition"],
+    removed_still_published: ["on"],
+    deleted_still_held: ["on"],
     standing_found: ["things"],
     access_given: ["by", "who"],
     place_held_now: ["place", "named"],
@@ -453,9 +460,6 @@ test("the programs' words are in the list, and each asks only for what its contr
     "feed.title": ["title"],
     "feed.stake": ["stake", "since"],
     "feed.matter_stake": ["stake", "since"],
-    "feed.title_withheld": ["orderCase", "orderEntry"],
-    "feed.title_deleted": ["orderCase", "orderEntry"],
-    "entry.withheld": ["entry", "date", "orderCase", "orderEntry"],
     "entry.taken_back": ["entry", "date", "what", "by", "byDate"],
   };
   for (const [key, en] of Object.entries(FEED_WORDS))

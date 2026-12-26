@@ -1,6 +1,6 @@
 # `slice/action`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w14-action-contracts.md` and `w14-contracts.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/action.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w14-action-contracts.md`, `w14-contracts.md` and `w14-action.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/action.md`.
 
 ## Keys this package implements
 
@@ -34,6 +34,46 @@ The rules a change must keep are in the head of the contract, by name: who may a
 2. An entry is only added to. One recorded wrongly is taken back, and counts for nothing.
 3. It knows neither the dates nor the holds, but by `registerLawCites`. Until that answers, a law on the list reads as cited and is not taken off.
 
+## How it is built
+
+**One place answers each fact.** Whoever needs one asks there.
+
+| Fact                                                                                           | Answered by                                                                                                            |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| May this call act on this action, on this entry, in this project                               | `acting`, `actingOnEntry` (`src/linking.ts`), `projectRefused` (`src/state.ts`), asked in the transaction that writes  |
+| How an action stands, where it may move, what it discloses, what an entry answers, who is told | `slice/action-keeping`; nothing here works it out again                                                                |
+| What an action states when it starts: every refusal of it, and what would be kept              | `judged` (`src/stated.ts`), for `judgeStated`, `createAction` and `createFor`                                          |
+| May a claim that a norm was broken stand                                                       | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it                      |
+| What a change comes to                                                                         | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made |
+| Whether what is named is of its place's kind                                                   | `TAKES` (`src/addressees.ts`)                                                                                          |
+| Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`                                  |
+| What day it is for the team                                                                    | `today` (`src/state.ts`): the first and the last day it may be, where the profiles state no zone                       |
+| Which dates cite a law                                                                         | the slot `lawCites`; `null` while it is empty, which reads as cited                                                    |
+| How far a reply has come to a step                                                             | the row of its entry in `tying`                                                                                        |
+
+**What goes through states here.** An action, an entry, a sending, a promise and a mark of pressure are `slice/action-keeping`'s, and their tables stand there. Two things are this package's:
+
+| Thing                                                                 | From      | Moved by                                                                            | To                   |
+| --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- | -------------------- |
+| a reply to an action started for a step (`tying`) | not there | the feed of actions tells that it was recorded, and it still stands | `to_tie` |
+| | `to_tie` | `recordProduct` ties it | `tied` |
+| | `to_tie` | the step is not there, or nobody has started it any more | `given_up`, for good |
+| | `to_tie` | the reply can't be told of yet | `to_tie`, tried again an hour later |
+| | any, or not there | the feed tells that the reply was taken back, and `productWithdrawn` was given what `recordProduct` was | gone from the table |
+| the slot of what cites a law; that of a package's copies, by its name | empty     | `registerLawCites`; `registerWordsCopied`                                           | filled, for good     |
+
+The row of no entry holds how far the feed was read. The table leaves with no copy: in one put back it starts anew, and a product tied again ties nothing more.
+
+A reply taken back is withdrawn from the step whatever the table says of it: a stop may have fallen between the tying and the note of it. The product is the entry, by whose page its document is read, so that a reply that no document holds is one too.
+
+**The handle** is the hold by which kept actions are read, with this package's state beside it, so that every item passed on from `slice/action-keeping` takes it.
+
+**A list restated** (`copied`, `partners`, `seeks`, `rests`, the norm of a law) keeps what the action names that the member may not see: they were told only that something is withheld, and dropping it would be nobody's act.
+
+**A definition of a flow has to be waited for,** so `flowsOf` reads those that a change of `seeks` names before the transaction, and the change is judged by them in it. `changeIn` can wait for nothing, so it refuses every flow as `progression_unknown` (`NO_FLOW`, `src/changing.ts`) until `substrate/calendar` answers a definition at once.
+
+**A code told as a fact** carries this package's name (`told`), since an act of a package above may hand the refusal on. So does one that `writeAction` told, whose words stand under this package too.
+
 ## Dependencies
 
-`slice/action-keeping`, `case-facts`, `citing`, `determinations`, `docket`, `guides`, `inquiry`, `project-stances`, `steps`, `success-records`; `substrate/calendar`, `entities`, `norms`, `organisations`; `found/civil-time`, `jurisdictions`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`. All types as yet, but for what is passed on. No third-party dependency.
+`slice/action-keeping`, `case-facts`, `citing`, `determinations`, `docket`, `guides`, `inquiry`, `project-stances`, `steps`, `success-records`; `substrate/calendar`, `entities`, `norms`, `organisations`; `intake/capture` (what a document's id and type are); `found/calc` (an amount as an exact decimal), `civil-time`, `jurisdictions`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work` (the mark of a machine's draft). `slice/case-facts`, `docket` and `guides` for types alone. No third-party dependency.

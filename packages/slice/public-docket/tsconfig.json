@@ -25,13 +25,7 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../case-document"
-    },
-    {
       "path": "../case-facts"
-    },
-    {
-      "path": "../case-judging"
     }
   ]
 }

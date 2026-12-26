@@ -192,6 +192,7 @@ import {
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TEAM_TEXTS,
@@ -279,15 +280,14 @@ import {
   type HeldCases,
   startDeterminations,
 } from "@civicsmith/slice-determinations";
+import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_INBOX_PACKAGE, DOCKET_ITEMS, RESPONSE_WORK, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
-  DOCKET_ITEMS,
-  DOCKET_PACKAGE,
-  restingReader as docketResting,
+  DOCKET_SIGNING_ITEMS,
+  DOCKET_SIGNING_PACKAGE,
   publishedLane,
-  RESPONSE_WORK,
-  startDocket,
-} from "@civicsmith/slice-docket";
-import { DOCKET_INBOX_PACKAGE, startDocketInbox } from "@civicsmith/slice-docket-inbox";
+  startDocketSigning,
+} from "@civicsmith/slice-docket-signing";
 import {
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -1802,38 +1802,57 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       acts,
     }),
   );
+  const today = () => teamDay(new Date(clock.now()).toISOString());
   const docket = kept(
     startDocket({
       ...holds(DOCKET_PACKAGE),
       ...common,
-      ...intake,
-      reviewing,
+      record: recordOf(DOCKET_PACKAGE),
+      sources,
+      capturing,
       withholding,
       attesting,
-      record: recordOf(DOCKET_PACKAGE),
-      work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
-      items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
-      inbox,
-      sources,
-      contents,
-      inquiries,
-      contradictions,
+      safety,
+      renditions,
       docket: publicDocket,
       publication,
-      team,
-      today: () => teamDay(new Date(clock.now()).toISOString()),
+      today,
     }),
   );
   kept(
     startDocketInbox({
       ...holds(DOCKET_INBOX_PACKAGE),
       ...common,
+      record: recordOf(DOCKET_INBOX_PACKAGE),
+      work: workOf(DOCKET_INBOX_PACKAGE, [RESPONSE_WORK]),
+      items: itemsOf(DOCKET_INBOX_PACKAGE, DOCKET_ITEMS),
       inbox,
       capturing,
       withholding,
       publication,
       publicDocket,
       docket,
+    }),
+  );
+  const signing = kept(
+    startDocketSigning({
+      ...holds(DOCKET_SIGNING_PACKAGE),
+      ...common,
+      record: recordOf(DOCKET_SIGNING_PACKAGE),
+      items: itemsOf(DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_ITEMS),
+      docket,
+      capturing,
+      withholding,
+      reviewing,
+      safety,
+      contents,
+      renditions,
+      inquiries,
+      contradictions,
+      publicDocket,
+      publication,
+      team,
+      today,
     }),
   );
   const reevaluating = kept(
@@ -1923,8 +1942,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
-  // Its hold that writes is for `slice/action`, which has no code yet, so nothing starts an action until then.
-  const { held: actions } = kept(
+  // Of the two holds the one that writes is for `slice/action` alone.
+  const actionKeeping = kept(
     startActionKeeping({
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
@@ -1939,7 +1958,28 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       profiles: jurisdiction,
     }),
   );
-  kept(registerOwnActs(successes, ownActsReader(actions)));
+  kept(registerOwnActs(successes, ownActsReader(actionKeeping.held)));
+  // Until `slice/action-dates` says which dates cite a law (`registerLawCites`), none is taken off an action.
+  const actions = kept(
+    startActions({
+      ...holds(ACTION_PACKAGE),
+      ...common,
+      ...actionKeeping,
+      record: recordOf(ACTION_PACKAGE, []),
+      items: itemsOf(ACTION_PACKAGE, ACTION_ITEMS),
+      opener: kept(bindQuestionOpener(citing, ACTION_PACKAGE.name)),
+      determinations: determining,
+      successes,
+      inquiries,
+      steps,
+      norms,
+      calendar,
+      entities,
+      organisations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -1996,7 +2036,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inbox,
       sources,
       inquiries,
-      docket: publicDocket,
       publication,
       publicRead,
       projects: everyProject,
@@ -2007,7 +2046,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(GUIDES_PACKAGE),
       ...common,
       work: workOf(GUIDES_PACKAGE, GUIDE_WORK_KINDS),
-      actionKinds: profiles.actionKinds,
+      actionKinds: actionKindReader(actions),
       team,
     }),
   );
@@ -2118,7 +2157,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),
     () => registerTriggerSource(obligations, "requests_sent", requestsSent(actions)),
-    () => registerTimelineSource(time, "published", publishedLane(docket)),
+    () => registerTimelineSource(time, "published", publishedLane(signing)),
     () => registerInForceResolver(calendar, inForceResolver(norms)),
     () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),

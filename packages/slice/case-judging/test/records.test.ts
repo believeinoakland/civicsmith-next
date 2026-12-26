@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { recordsNamed } from "../contract.ts";
-import { caseOf, DELETED, DREDGING, digest, everyForm, MINUTES_ID, QUESTION } from "./support.ts";
+import { DREDGING, everyForm, MINUTES_ID, QUESTION } from "./support.ts";
 
 const named = (doc: CaseDocument) => new Map(recordsNamed(doc).map(({ id, as }) => [id as string, as]));
 
@@ -37,21 +37,8 @@ test("every record a field gives the id of is named once, by the most it is, and
     // What a determination rests on that another case published.
     ["CASE-2026-0005-new-lease", "case"],
     ["INQ-2026-0009-new-lease", "question"],
-    // The dockets whose orders the edition before is withheld by.
-    ["CASE-2025-0007-pier", "case"],
-    ["CASE-2025-0008-pier", "case"],
-    ["CASE-2025-0009-pier", "case"],
   ] as const)
     assert.equal(all.get(id), as, id);
   assert.ok(!all.has("INFO-2026-0099-other"));
   assert.equal(recordsNamed(doc).length, all.size, "each once");
-});
-
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-test("an edition deleted names no record but its own case, whose docket says so", () => {
-  const doc = caseOf();
-  assert.deepEqual(
-    named({ ...doc, previous: { edition: 1, document: digest("one"), deletedBy: DELETED } }),
-    named(doc),
-  );
 });

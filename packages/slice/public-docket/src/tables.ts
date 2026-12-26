@@ -1,5 +1,5 @@
 // The docket's tables, the declaration the composition root binds, and the name its writes are produced under. Every
-// table is append-only and exported but the words of the entries, which their texts give again.
+// table is append-only and exported.
 import { CREDENTIALS_PACKAGE } from "@civicsmith/kernel-credentials";
 import { declareIdKind, type IdKind } from "@civicsmith/kernel-grammar";
 import {
@@ -65,39 +65,12 @@ export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
   sql`CREATE INDEX ${t}_by_ground ON ${t} (ground)`,
 ]);
 
-/** What an entry put on an edition: a withdrawal; a deletion; that of a document, once for each `material` by which it
- *  went from there, `''` for any other stamp; or an order, whose parts are named by their places among its own. */
+/** What an entry put on an edition of its own case: a withdrawal, or a document's deletion, once for each `material` by
+ *  which it went from there, `''` for a withdrawal. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export const STAMPS = published("stamps", ["case_id", "edition", "by_case", "by_entry", "material"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, stamp TEXT NOT NULL, material TEXT NOT NULL, places TEXT NOT NULL, at TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_entry ON ${t} (by_case, by_entry)`,
-  sql`CREATE INDEX ${t}_by_stamp ON ${t} (stamp)`,
-]);
-
-/** Each part an order withholds, by its place among the order's parts; it stands until `ENDS` has a row for it. */
-// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
-export const HOLDS = published("holds", ["order_case", "order_entry", "place"], (t) => [
-  sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, place INTEGER NOT NULL, effect TEXT NOT NULL, part TEXT NOT NULL)`,
-]);
-
-/** The later entry of the order's own docket that ended a part's hold. */
-export const ENDS = published("ends", ["order_case", "order_entry", "place"], (t) => [
-  sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, place INTEGER NOT NULL, by_entry INTEGER NOT NULL)`,
-]);
-
-/** What each part of an order reaches in the record as it stood when the order was placed. Nothing published later can
- *  hold what an order withholds, since publishing it is refused, by the document as by its bytes, so the reach is found
- *  once; only an archive that the record learns of afterwards adds to it, with what carries that (`withholdArchives`). Only a court order's entry that goes without its copy may still state a document an order names, and it stays
- *  shown, as `OrderedPart` says. `reached` says which columns speak: an `edition` whole; its `text`; a `field` of it, at a
- *  path; a `file` by digest, of an edition or of any, an edition being named where the part withholds nothing else of it;
- *  an `entry`; or `words`, by the digest `wordsDigest` gives them. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const REACH = published("reach", ["order_case", "order_entry", "seq"], (t) => [
-  sql`CREATE TABLE ${t} (order_case TEXT NOT NULL, order_entry INTEGER NOT NULL, seq INTEGER NOT NULL, place INTEGER NOT NULL, reached TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, at TEXT, sha256 TEXT, names_finding INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_edition ON ${t} (case_id, edition)`,
+export const STAMPS = published("stamps", ["case_id", "edition", "entry", "material"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, entry INTEGER NOT NULL, stamp TEXT NOT NULL, material TEXT NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_entry ON ${t} (case_id, entry)`,
-  sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256, reached)`,
-  sql`CREATE INDEX ${t}_by_naming ON ${t} (names_finding)`,
 ]);
 
 /** That an owner lets in again what an entry deleted as unlawful to hold. */
@@ -108,7 +81,7 @@ export const LET_IN = published("let_in", ["case_id", "entry"], (t) => [
 
 /** Of which bytes each document published is, and each archive that one was cut from, by the digest: one row with no
  *  archive (`''`), and one for each archive the record knew to hold those bytes. */
-// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+// canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export const BYTES = published("bytes", ["document", "sha256", "archive"], (t) => [
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, sha256 TEXT NOT NULL, archive TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256)`,
@@ -134,29 +107,11 @@ export const NUMBERS = published("numbers", ["case_id", "said"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, said INTEGER NOT NULL, n INTEGER NOT NULL, numbers TEXT NOT NULL, edition INTEGER, entry INTEGER, entry_sha256 TEXT, at TEXT NOT NULL)`,
 ]);
 
-/** The words somebody wrote that are the whole of a field of an entry, by `wordsDigest`. */
-export const WORDS = must(
-  declareTable({
-    name: "words",
-    mode: "mutable",
-    key: [],
-    purge: "exempt",
-    exportClass: "exported",
-    derivedFrom: ["entries", "texts"],
-    bundleColumn: null,
-    migrations: created((t) => [
-      sql`CREATE TABLE ${t} (word TEXT NOT NULL, case_id TEXT NOT NULL, entry INTEGER NOT NULL)`,
-      sql`CREATE UNIQUE INDEX ${t}_by_word ON ${t} (word, case_id, entry)`,
-    ]),
-  }),
-  "the table words",
-);
-
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 export const PUBLIC_DOCKET_PACKAGE: PackageDeclaration<PublishedScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "published",
-  tables: Object.freeze([TEXTS, ENTRIES, STAMPS, HOLDS, ENDS, REACH, LET_IN, BYTES, KEYS, PUT_BACK, NUMBERS, WORDS]),
+  tables: Object.freeze([TEXTS, ENTRIES, STAMPS, LET_IN, BYTES, KEYS, PUT_BACK, NUMBERS]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([CREDENTIALS_PACKAGE.name]),
 }) as PackageDeclaration<PublishedScope>;

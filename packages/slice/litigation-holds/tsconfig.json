@@ -10,6 +10,9 @@
       "path": "../../found/civil-time"
     },
     {
+      "path": "../../intake/capture"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -35,6 +38,12 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/publication"
     },
     {
       "path": "../action"
