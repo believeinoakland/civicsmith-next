@@ -1,19 +1,17 @@
-// The contract of `slice/determinations`: a member's judgment of one government act against the norms that bind the
-// office that did it. A determination names the act, the findings it rests on and one or more norms held in the team's
-// record, and states for each norm that the act complied, did not, or that it is unclear, with the questions still
-// open. Here too stand whom a breach harmed, by how much, whether that came of the act and whether it was put right,
-// and what a later act cured. What changed for the better, and what a case states of all this, are
-// `slice/success-records`', above.
+// `slice/determinations`: a member's judgment of one government act against the norms that bind the office that did it.
+// A determination names the act, the findings it rests on and one or more norms held in the team's record, and states
+// for each that the act complied, did not, or is unclear, with questions still open. Here too stand whom a breach
+// harmed, by how much, whether by the act and whether it was put right, and what a later act cured. What changed for
+// the better, and what a case states of all this, are `slice/success-records`'.
 //
-// The machine sets what a norm requires beside what was done, and never says which outcome that is. Nothing here
-// holds a significance, a severity, a priority or a score, joins the outcomes of several norms, or adds up computed
-// amounts. What to do about a breach is `slice/action`'s; pressing an office through stages, `slice/escalation`'s. No
-// record is ever edited: a later one takes its place, with a reason, and the earlier stays readable.
+// The machine sets what a norm requires beside what was done, and never says the outcome. Nothing here holds a
+// significance, severity, priority or score, joins the outcomes of several norms, or adds up computed amounts. What to
+// do about a breach is for `slice/action` and `slice/escalation`. No record is edited: a later one takes its place,
+// with a reason; the earlier stays readable.
 //
 // Rule: who sees a record. Each record here names the project it was made in. `gate` of `slice/project-stances` alone
-// says who reads that project's thinking, how far a published case opened it, and who may act in it. A cure is a record
-// of the breach's project, and only who sees both its determinations sees it: to any other it is as none, on either's
-// page too.
+// says who reads that project's thinking, how far a published case opened it, and who may act in it. A cure is of the
+// breach's project; to any who doesn't see both its determinations it is as none, on either's page too.
 //
 // | `gate` answers | Of a record here |
 // |---|---|
@@ -23,14 +21,14 @@
 //
 // Rule: what is withheld. Whoever sees a record and may not see something it names (`thingsSeen` of
 // `slice/project-stances`; of the text of a norm it names, `normDocuments` of `substrate/norms` too; of another
-// determination, the rule above) is told by `withheld` that something is, and not what or how many. Where one thing is named it reads `null`, a calculation by its id too; one of a list, a row that
-// names it, and a norm of a determination are left out whole. Nothing then reads as none, unproven or not established
-// that is only withheld.
+// determination, the rule above) is told by `withheld` that something is, and not what or how many. Where one thing is
+// named it reads `null`, a calculation by its id too; one of a list, a row that names it, and a norm of a determination
+// are left out whole. Nothing only withheld reads as none, unproven or not established.
 //
 // Rule: a finding pinned. A determination keeps of each finding it rests on what stood when a member last looked: of an
 // accepted one, since when its acceptance held and every move of its publisher's until then (`movesOf` of
-// `slice/import`). So what was put back since is still seen to have moved. Whoever else rests on a finding keeps the
-// same (`FindingPin`). What falls by one row falls, though another says that it stands.
+// `slice/import`). So what was put back since still counts as moved. Whoever else rests on a finding keeps the same
+// (`FindingPin`). What falls by one row falls, though another says it stands.
 //
 // | Pinned as | It is now | It |
 // |---|---|---|
@@ -59,32 +57,30 @@
 // | `superseded` | another took its place, whatever else holds | nothing |
 //
 // Rule: the day of the act. A norm is read as it was in force, and as it bound the office, on the day the event gives
-// (`dateGiven` of `substrate/time`), in the team's zone. An act dated less exactly is judged at both ends, and where
-// the two answers differ the answer is undetermined. An act with no date asks the norm nothing: both are undetermined
-// for it, and no other day stands in.
+// (`dateGiven` of `substrate/time`), in the team's zone. An act dated less exactly is judged at both ends, and
+// undetermined where the two differ. For one with no date both are undetermined, and no other day stands in.
 //
 // Rule: where a breach is read. Determinations that took one another's place are one line. A breach is one norm, and
 // one portion of it or the whole, that a determination finds noncompliant; its harm and its cures are read under the
-// last of the line that finds so. With `supersede` they thus go on, with their ids and what was said of them, to a new
-// one that finds the breach too; under one that does not, they stay with the earlier one, where they can still be acted
-// on, and go on to a third that finds it again.
+// last of the line that finds so. So with `supersede` they go on, with their ids and what was said of them, to a new
+// one that finds the breach too; where it doesn't, they stay with the earlier, can still be acted on there, and go on
+// to a third that does.
 //
 // | Of a breach | Moved by | Comes to |
 // |---|---|---|
 // | a part of its harm | `reviseConsequence` | replaced, for good; what was said of it stays with it |
 // | a cure | `endCure` | ended, for good |
 //
-// Rule: one spelling. A whole norm and a portion of it are two, and a portion is compared by its parsed path; an event
-// is the one its owner reads for it today, since events are merged; an office is the one the record reads in a
-// corrected one's place (`officeReadAs` of `substrate/organisations`). An id of another team's finding is never
-// compared with one of ours.
+// Rule: one spelling. A whole norm and a portion of it are two; a portion is compared by its parsed path; an event is
+// as its owner reads it today, since events are merged; an office, the one the record reads in a corrected one's place
+// (`officeReadAs` of `substrate/organisations`). An id of another team's finding is never compared with one of ours.
 //
-// Rule: acts that meet. An act judges, waiting for what must be waited for, and in the transaction that writes reads
-// all it rests on again and refuses by what it then finds. None writes back words expunged meanwhile.
+// Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
+// by what it finds. None writes back words expunged meanwhile.
 //
 // Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
 // (`RefusalFact` of `kernel/ops`): the `field` at fault, a `size` and its `bound`, a `reason`. What a package beneath
-// told of its own refusal is passed on whole. A thing hidden from the caller is refused as one not held, and nothing
+// tells of its refusal is passed on whole. A thing hidden from the caller is refused as one not held, and nothing
 // tells of it.
 
 import type { FigureStanding } from "@civicsmith/found-calc";
@@ -1464,12 +1460,16 @@ export const breachEnded: (
 
 /** A position in the feed of what happened here. Positions only increase. */
 export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;
-/** Something that happened to a determination: what, which, its project and when. `superseded` names the earlier one,
- *  and `made` the new. `unsettled` is that it came to read undetermined; `settled`, that it was looked at again, or
- *  came back by itself; `republished`, that a held case it rests on was published; `cured`, `cure_ended` and
- *  `cure_moved`, each told of the breach, that a cure was linked, was ended, or came to stand or no longer to;
- *  `consequence`, that a part was recorded, revised or said to be addressed. `expunged` is that words of it, or of its
- *  harm, were removed for good, and `cause_expunged` the same where those of its cause were among them. */
+/** Something that happened to a determination. `superseded` names the earlier one, and `made` the new. `unsettled`: it
+ *  came to read undetermined; `settled`: it was looked at again, or came back by itself; `republished`: a held case it
+ *  rests on was published, told of a superseded one too, and later than its `rests` reads so; `cured`, `cure_ended` and
+ *  `cure_moved`, each told of the breach: a cure was linked, was ended, or came to stand or no longer to;
+ *  `consequence`: a part was recorded, revised or said to be addressed; `expunged`: words of it, or of its harm, were
+ *  removed for good; `cause_expunged`: the same, those of its cause among them.
+ *
+ *  `restsOnUnpublished`: whether, from then on, it rests on a held finding not yet published, one hidden from a caller
+ *  too: a member is answered by the `rests` and `withheld` that `determinationOf` gives their call, never by this.
+ *  `null`: told before this was kept. */
 export type DeterminationsChanged = {
   readonly position: DeterminationsPosition;
   readonly determination: DeterminationId;
@@ -1487,9 +1487,10 @@ export type DeterminationsChanged = {
     | "expunged"
     | "cause_expunged";
   readonly at: Instant;
+  readonly restsOnUnpublished: boolean | null;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
- *  order. What rests on a determination is marked by this alone: neither its falling nor its being superseded sets the
+ *  order. This alone marks what rests on a determination: neither its falling nor its being superseded sets the
  *  record's flag. Internal: it applies no sight. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal

@@ -19,12 +19,13 @@ import {
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type { CalendarStart, InForceResolver, LiveDeadlineSource } from "../contract.ts";
+import type { CalendarStart, InForceResolver, LiveDeadlineSource, OfficeReader } from "../contract.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
   inForce: InForceResolver | null;
   lines: readonly RelationshipKindName[] | null;
+  offices: OfficeReader | null;
   readonly deadlines: Map<string, LiveDeadlineSource>;
 };
 
@@ -42,7 +43,7 @@ export class CalendarState {
   placed: RelationshipKindName | null = null;
   /** Whether calendar has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { inForce: null, lines: null, deadlines: new Map() };
+  readonly slots: Slots = { inForce: null, lines: null, offices: null, deadlines: new Map() };
 
   constructor(given: CalendarStart) {
     this.store = given.store;

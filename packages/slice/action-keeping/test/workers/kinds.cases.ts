@@ -1,6 +1,7 @@
 // What is said of a kind of action.
 import assert from "node:assert/strict";
 import type { EntityId } from "@civicsmith/substrate-entities";
+import { seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { kindForOffice, kindNow } from "../../contract.ts";
@@ -40,8 +41,11 @@ export const Cases = casesObject({
     assert.deepEqual([federal?.own, federal?.evidenceSeeking], ["records_request", true]);
     assert.equal(federal?.stages?.includes("reconsideration_decision"), true);
 
+    // The offices made from the profile's entries, by role and body.
+    const { created } = await w.done("ann", seedOffices, {});
+    const made = new Map(created.map(({ office, rule }) => [rule.entry.split("/").slice(1).join(", "), office]));
     const told = async (kind: string, name: string | null, follows: string | null = null) => {
-      const office = name === null ? null : ((await entity(w, "office", name)) as EntityId);
+      const office = name === null ? null : (made.get(name) ?? ((await entity(w, "office", name)) as EntityId));
       const its = kindForOffice(held, await w.as("ann"), kind, { office, follows });
       return [its?.level, its?.venue, its?.laws.map((law) => [law.name, law.untold])];
     };
@@ -53,15 +57,16 @@ export const Cases = casesObject({
     ];
     const AUDITOR = "City Auditor, Office Of The City Auditor";
     assert.deepEqual(await told("records_request", AUDITOR), ["city", portal, both]);
-    const ofState = "California State Controller's Office";
+    const ofState = "State Controller, California State Controller's Office";
     assert.deepEqual(await told("records_request", ofState), ["state", null, [[state_, null]]]);
-    // A role's title may be another place's.
+    // A name may be another place's office's.
     const untold = "office_level_unknown";
     const some = [
       [state_, null],
       [city, untold],
     ];
-    assert.deepEqual(await told("records_request", "City Council"), [null, { untold, named: null }, some]);
+    for (const name of ["City Council", "Finance Department"])
+      assert.deepEqual(await told("records_request", name), [null, { untold, named: null }, some]);
     const [level, venue, laws] = await told("federal_records_request", null);
     assert.deepEqual([level, laws], [null, [["Freedom of Information Act", null]]]);
     assert.equal(venue !== null && typeof venue === "object" && "undetermined" in venue, true);
@@ -70,7 +75,7 @@ export const Cases = casesObject({
     // canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
     // A petition is judged by the body whose records were asked for, and never by the court.
     const court = { name: "Alameda County Superior Court" };
-    const request = await opened(w, await entity(w, "office", "Controller, Finance Department"));
+    const request = await opened(w, made.get("Controller, Finance Department") as EntityId);
     const petition = await told("records_petition", court.name, request);
     assert.deepEqual(petition, ["city", court, [[state_, null]]]);
     const unknown = "request_unknown";

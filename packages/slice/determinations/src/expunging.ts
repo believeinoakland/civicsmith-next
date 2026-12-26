@@ -205,7 +205,7 @@ function take(state: State, removing: Removing, over: Id<string>, targets: reado
     const part = consequenceKept(state, over);
     const isCause = [...rows.values()].some(({ table, key }) => table === WORDS && key.slot === "cause");
     const told = part === null ? over : partReadUnder(state, part);
-    actOn(state, tx, eyes, "expunge", over, told, texts, isCause ? CAUSE_GONE : undefined);
+    actOn(state, tx, eyes, "expunge", over, told, texts, { tells: isCause ? CAUSE_GONE : undefined });
     renewBundle(state, tx, ctx, over);
     const [version, ...more] = earlierVersions(state, over);
     const history = { bundle: over, ground: on, hold };
