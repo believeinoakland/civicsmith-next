@@ -113,7 +113,7 @@ import type {
   Page,
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
-import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { ContactInText, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { BindingUndetermined, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
@@ -382,6 +382,8 @@ export type RefusedPart =
   | "limitations"
   | "period"
   | "measures_on"
+  | "measures"
+  | "words"
   | "resolution"
   | "combining"
   | "state_chosen"
@@ -447,7 +449,9 @@ export type CalculationKind =
 export const CALCULATION_KINDS: readonly CalculationKind[] = CALCULATION_KINDSImpl;
 
 /** What a member read at the passage of a figure they cite: what it measures, in the source's words; its own period;
- *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say. */
+ *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say.
+ *  A telephone number or a street address in the source's words is not taken into the record: they are quoted without
+ *  that part, and the source keeps it. */
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type FigureSaid = {
@@ -808,6 +812,7 @@ export const createCalculation: Op<
   Calculation,
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | NotAMember
   | VocabularyUnknown
   | DateMalformed
@@ -852,6 +857,7 @@ export const trialEvaluation: Op<
   Trial,
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown
@@ -1502,6 +1508,7 @@ export const proposeToAnalysis: Op<
   { readonly proposal: WorkProposalId },
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | SuggestionsOff
   | TableUnknown
   | CaptureUnknown
@@ -1544,6 +1551,7 @@ export const acceptAnalysisProposal: Op<
   | ProposalUnknown
   | NotAMember
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown

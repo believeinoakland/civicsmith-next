@@ -33,6 +33,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type SupersessionId, supersessionSeen, supersessionsOf, type TableKey } from "@civicsmith/substrate-datasets";
 import type { AsJson, Page } from "@civicsmith/substrate-entities";
+import type { ContactInText } from "@civicsmith/substrate-money";
 import type { MeasuredEvidence, OccurrenceEvidence, PassageUndetermined } from "@civicsmith/substrate-obligations";
 import type {
   Calculation,
@@ -55,6 +56,7 @@ import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
+import { figuresRefused } from "./contacts.ts";
 import {
   CALCULATION_ID,
   parseAcceptCalculation,
@@ -174,7 +176,8 @@ type CalculationGiven = Parameters<typeof askedOf>[0] & {
 };
 
 /** What `createCalculation` may refuse with, once its arguments are parsed. */
-type CalculationRefusal = ComputeRefusal["code"] | "focus_refused" | "arguments_malformed" | "evidence_refused";
+type CalculationRefusal =
+  ComputeRefusal["code"] | ContactInText | "focus_refused" | "arguments_malformed" | "evidence_refused";
 
 /** Judges and computes a calculation from what is given, and returns what writes it in a transaction, answering its id:
  *  the act `createCalculation` and an adopted proposal perform. */
@@ -185,6 +188,8 @@ export async function judgeCalculation(
 ): Promise<Outcome<(tx: Transaction) => CalculationId, CalculationRefusal, OffendingItems>> {
   const asked = askedOf(given);
   if ("ok" in asked) return refused(asked);
+  const contact = figuresRefused(state, asked.inputs);
+  if (contact !== null) return contact;
   const note = given.methodNote === null ? null : given.methodNote.trim();
   if (note !== null && memberText(note) === null) return textRefused("method_note", note);
   if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))
@@ -236,6 +241,8 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   if (fence !== null) return fence;
   const asked = askedOf(args.value);
   if ("ok" in asked) return refused(asked);
+  const contact = figuresRefused(state, asked.inputs);
+  if (contact !== null) return contact;
   const cited = await passagesOf(state, ctx, asked);
   if ("ok" in cited) return refused(cited);
   const computed = compute(state, ctx, asked);

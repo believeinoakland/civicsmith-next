@@ -9035,6 +9035,9 @@ importers:
       '@civicsmith/found-id-spaces':
         specifier: workspace:*
         version: link:../../found/id-spaces
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -9102,9 +9105,6 @@ importers:
         specifier: workspace:*
         version: link:../time
     devDependencies:
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../calendar
@@ -9266,6 +9266,9 @@ importers:
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -9315,9 +9318,6 @@ importers:
         specifier: workspace:*
         version: link:../time
     devDependencies:
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work

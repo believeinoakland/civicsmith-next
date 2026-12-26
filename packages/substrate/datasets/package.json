@@ -13,6 +13,7 @@
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-formats": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
@@ -31,7 +32,6 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
