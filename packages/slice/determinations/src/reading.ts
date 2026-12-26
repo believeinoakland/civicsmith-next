@@ -3,7 +3,7 @@ import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, LookNature, Op } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { acceptedWork } from "@civicsmith/slice-import";
+import { acceptedWork, workNamed } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -14,10 +14,10 @@ import { calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type { HeldShown, NormThen, WholeShown } from "./forms.ts";
 import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
-import { since } from "./moves.ts";
-import { actDay, actDaySeen, normThen, turnsOn, untold } from "./norms.ts";
-import { eventNow, officeNow } from "./spelling.ts";
-import { isBreach, type NormPin, normThenWhole, pinIn, standingOf, standingShown } from "./standing.ts";
+import { since, workThing } from "./moves.ts";
+import { actDaySeen, boundBy, normThen, offsOf, untold } from "./norms.ts";
+import { eventNow, normKey, officeNow } from "./spelling.ts";
+import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { seenOf, stirredShown } from "./stirred.ts";
 import { COMPARISON_USED } from "./tables.ts";
@@ -222,35 +222,59 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
 
 // ---- as a mark ----
 
+/** Whom a norm binds, put back since the last look: the places at which something it turns on was undone, and how often
+ *  each event it turns on came to give no date or to give it again. One move by itself can't have been put back, and one
+ *  that only records an adoption, an imposition or a benchmark puts nothing back, since each has a name of its own that
+ *  an answer resting on it gives. A feed names no office, so that another's, recorded and withdrawn, counts too. */
+function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood: NormPin): readonly unknown[] {
+  const now = boundBy(state, one, kept);
+  const norms = new Set([...stood.bound.norms, ...now.norms]);
+  const events = new Set([...stood.bound.events, ...now.events].map((event) => eventNow(state, event)));
+  const told = (feed: "norms" | "bindings" | "unbound" | "dates", things: ReadonlySet<string>) =>
+    since(state, feed, stood.mark).of(things);
+  const [moved, dated] = [told("norms", norms), told("dates", events)];
+  const isPutBack = moved.length + dated.length + told("bindings", norms).length > 1;
+  const offs = [...events].sort().flatMap((event) => {
+    const n = offsOf(state, event);
+    return n === 0 ? [] : [[event, n]];
+  });
+  return [offs, isPutBack ? [moved, dated, told("unbound", norms)] : []];
+}
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
- *  were put back: the words of its questions; and whom a norm binds, for one not found broken. Nothing else is needed:
- *  one whose act was dated, or whose norm was in force, otherwise for a while reads undetermined, as a breach does by
+ *  were put back: the words of its questions; whom its norms bind; and what is said of another team's work it rests on.
+ *  One whose act was dated, or whose norm was in force, otherwise for a while reads undetermined, as a breach does by
  *  whom its norm binds; and a participant corrected twice is another than the first. */
 function putBackSince(state: State, kept: DeterminationKept): readonly unknown[] {
-  const pin = stoodOf(state, kept.determination)?.pins.find(({ what }) => what === "norm")?.pin;
-  if (pin === undefined) return [];
-  const { mark } = pinIn<NormPin>(pin);
-  const day = actDay(state, kept.event);
-  const norms = kept.norms
-    .filter((one) => !isBreach(one))
-    .flatMap((one) => {
-      const then = normThenWhole(state, kept, one, day);
-      // What a binding turns on is told of a breach alone, so it is asked as of one.
-      return [...turnsOn(state, { norm: one.norm, outcome: "noncompliant" }, then === null ? [] : [then]).norms];
-    });
+  const pins = stoodOf(state, kept.determination)?.pins ?? [];
+  const stood = kept.norms.flatMap((one) => {
+    const pin = pinOf(pins, "norm", normKey(one.norm, one.portion));
+    return pin === null ? [] : [{ one, pin: pinIn<NormPin>(pin) }];
+  });
+  const [first] = stood;
+  if (first === undefined) return [];
+  const { mark } = first.pin;
+  const works = worksOf(state, kept).flatMap(({ imported, finding }) => [imported, workThing(imported, finding)]);
   return [
     since(state, "words", mark).of(new Set<string>(kept.norms.flatMap(({ questions }) => questions))),
-    since(state, "unbound", mark).of(new Set(norms)),
+    since(state, "work", mark).of(new Set<string>(works)),
+    stood.map(({ one, pin }) => boundSince(state, kept, one, pin)),
   ];
 }
+/** Each finding of another team's that it rests on. */
+const worksOf = (state: State, kept: DeterminationKept) =>
+  restsAt(state, latestLook(state, kept.determination).act).flatMap(({ pin }) => {
+    const { rests } = findingNow(state, pin);
+    return rests.from === "accepted" ? [rests.finding] : [];
+  });
 /** The mark of how determinations read, together. Each is read as a call is shown it, so that nothing told is lacking
  *  here, with what it names by an id alone and tells no more of: the day and the kind of its event, and the words of
- *  the questions it leaves open. An office, a person and a norm keep their names. It asks nothing of a prepared case only
+ *  the questions it leaves open; and with the stake that another team whose work it rests on declared, as last read. An
+ *  office, a person and a norm keep their names. It asks nothing of a prepared case only
  *  where none of them rests on a held finding, which whoever asks makes sure of. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function markOf(state: State, all: readonly DeterminationKept[]): C.DeterminationMark {
-  const { time, inquiries, whole } = state.given;
+  const { time, inquiries, importing, whole } = state.given;
   const reads = all.map((kept) => {
     const event = eventOf(time, whole(), kept.event);
     const words = kept.norms.flatMap(({ questions }) =>
@@ -264,6 +288,8 @@ export function markOf(state: State, all: readonly DeterminationKept[]): C.Deter
       event.ok ? event.value.kind : null,
       eventDateHeld(time, kept.event),
       words,
+      // When it was read is left out: read anew with the same words, it changes nothing.
+      worksOf(state, kept).map((ref) => workNamed(importing, ref)?.says?.matterStake ?? null),
       putBackSince(state, kept),
     ];
   });

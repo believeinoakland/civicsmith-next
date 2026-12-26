@@ -4,7 +4,7 @@
 //
 // | It is told of | By |
 // |---|---|
-// | a determination on the case's findings, or one that an outcome names | how it stands and, while live, the mark of how it reads; `determinationsChangedAfter` |
+// | a determination on the case's findings, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; `determinationsChangedAfter` |
 // | a cure carried | whether it stands, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
 // | a harm carried | its latest statement, whether it stands, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |

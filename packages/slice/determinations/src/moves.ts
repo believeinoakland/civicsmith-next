@@ -4,6 +4,7 @@
 // consumer, and none goes through a feed from the look on.
 import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { importChangesAfter } from "@civicsmith/slice-import";
 import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
@@ -19,14 +20,18 @@ import { must } from "./values.ts";
  *  - `bindings`: a fact of whom a norm binds, by each norm it names.
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
- *  - `unbound`: that a fact of whom a norm binds was withdrawn, by each norm it names: none is put back otherwise.
+ *  - `unbound`: that a fact of whom a norm binds was withdrawn, by each norm it names: one recorded anew is another fact.
  *  - `words`: that a question was reworded, by the question.
+ *  - `work`: that what this team accepted of another's edition, checked or flagged in it changed, by the edition, or by
+ *    each finding it concerns (`workThing`). What the publisher did is told by how the finding stands.
  *
- *  The last two make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
-export type Feed = "norms" | "bindings" | "dates" | "questions" | "unbound" | "words";
+ *  The last three make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
+export type Feed = "norms" | "bindings" | "dates" | "questions" | "unbound" | "words" | "work";
 /** Those for which the consumer wakes. */
 export const WAKING: readonly Feed[] = Object.freeze(["norms", "bindings", "dates", "questions"]);
-export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "unbound", "words"]);
+export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "unbound", "words", "work"]);
+/** One finding of another team's edition, as `work` names it. */
+export const workThing = (edition: string, finding: string): string => `${edition} ${finding}`;
 /** What one entry of a feed is about, at its position, and when it was; nothing for one that doesn't bear on a
  *  determination. */
 type Told = { readonly position: number; readonly at: string; readonly things: readonly string[] };
@@ -65,6 +70,14 @@ const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
       told: changes.map((change) => ({ position: change.position, at: change.at, things: about(change) })),
       next,
     };
+  },
+  work: (state, after, limit) => {
+    const { items, next } = importChangesAfter(state.given.importing, after as never, limit);
+    const about = ({ happened, edition, findings }: (typeof items)[number]) => {
+      if (happened === "publisher_moved") return [];
+      return findings === null ? [edition] : findings.map((finding) => workThing(edition, finding));
+    };
+    return { told: items.map((one) => ({ position: one.position, at: one.when, things: about(one) })), next };
   },
   questions: (state, after, limit) => {
     const { changes, next } = reevaluationChangedAfter(state.given.reevaluating, after as never, limit);

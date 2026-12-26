@@ -22,7 +22,7 @@ import {
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
-import { adopts, day, determined, entity, event, finding, looked, norm, placed, stating } from "./support.ts";
+import { adopts, day, determined, entity, event, finding, looked, norm, placed, stated, stating } from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
@@ -208,6 +208,31 @@ export const Cases = casesObject({
     const again = await determined(w, { event: act, office, findings: [asked], norms, inPlaceOf: id });
     assert.deepEqual([await stands(w, id), await stands(w, again)], ["superseded", "live"]);
     assert.equal(breach(w, id), "superseded");
+  },
+
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  "an act that gave no day for a while, being put off or canceled, leaves its norms to be looked at": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, its, act, found } = await begun(w);
+    const states = {
+      event: act,
+      office,
+      findings: [{ from: "published", ...(await found.publish()), finding: found.question } as const],
+    };
+    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
+    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
+    const both = async () => [await stands(w, broke), await stands(w, kept)];
+    for (const off of ["postponed", "canceled"] as const) {
+      await stated(w, act, off);
+      assert.deepEqual(await both(), ["norm_moved", "live"], "no day is no reason to refuse what found no breach");
+      await stated(w, act, "scheduled");
+      assert.deepEqual(await both(), ["norm_moved", "norm_moved"]);
+      assert.equal((await looked(w, broke)).ok && (await looked(w, kept)).ok, true);
+      assert.deepEqual(await both(), ["live", "live"], "what was seen at a look is behind it");
+    }
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

@@ -1389,9 +1389,9 @@ export const figureNow: (
   from: FigureFrom,
   stood: FigurePin | null,
 ) => Outcome<{ readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin }, FigureRefused> = figure;
-/** How determinations read to the whole record: opaque, and shown to nobody. In one copy of it that changes when, and
- *  only when, one of these does, though put back: what `determinationOf` tells but the cures; the act's day and kind;
- *  an open question's words. A binding of a norm withdrawn counts, whichever office it bound. */
+/** How determinations read to the whole record: opaque, and shown to nobody. In one copy of it that changes when one
+ *  of these does, though put back if what is beneath tells it: what `determinationOf` tells but the cures; the act's
+ *  day and kind; an open question's words; what is said of another team's work. Another office's binding may count. */
 export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with how each stands and its mark; both `null` for

@@ -35,6 +35,7 @@ import {
   recorded,
   says,
   seenBy,
+  stated,
 } from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
@@ -271,6 +272,33 @@ export const Cases = casesObject({
     // What is kept of all this by the consumer changes nothing.
     await w.pass(DAY);
     assert.deepEqual(now(), ["live", false]);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "one is marked anew where the event by which its norm came to bind was moved or put off, though put back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, found, of } = await begun(w);
+    const its = await norm(w, "LP 404");
+    const start = await event(w, day("2024-01-10"));
+    await adopts(w, its, office, { event: start });
+    const elsewhere = await adopts(w, its, await entity(w, "office", "Port Quay Board"));
+    const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+    const now = () => {
+      const [one] = determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]);
+      assert.deepEqual([one?.determination, one?.standing?.is], [id, "live"]);
+      return one?.mark;
+    };
+    const first = now();
+    await elsewhere();
+    assert.equal(now(), first, "that another office adopted it no more is nothing to this one");
+    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, start, day(later));
+    const second = now();
+    assert.notEqual(second, first, "it began to bind only after the act for a while");
+    for (const status of ["postponed", "scheduled"] as const) await stated(w, start, status);
+    assert.notEqual(now(), second, "from when it binds was not known for a while");
   },
 
   // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture

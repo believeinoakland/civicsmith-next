@@ -35,7 +35,7 @@ import {
   supersededBy,
 } from "./kept.ts";
 import { type Mark, mark, since } from "./moves.ts";
-import { actDay, normRefused, normThen, turnsOn } from "./norms.ts";
+import { actDay, boundBy, normRefused, normThen, offsOf, turnsOn } from "./norms.ts";
 import { eventNow, isOurs, normKey, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
@@ -43,9 +43,15 @@ import { accept, refuse } from "./values.ts";
 
 // ---- what stood at a look ----
 
-/** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; and how far the feeds went that
- *  tell what these turn on. */
-export type NormPin = { readonly then: NormThen | null; readonly mark: Mark };
+/** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; how far the feeds went that tell
+ *  what these turn on; how often each event that a refusal turns on had come to give no date or to give it again
+ *  (`offsOf`), which no feed tells; and what it turned on whether it bound the office. */
+export type NormPin = {
+  readonly then: NormThen | null;
+  readonly mark: Mark;
+  readonly offs: Readonly<Record<string, number>>;
+  readonly bound: ReturnType<typeof boundBy>;
+};
 /** What is pinned of the event: when it happened, and who took part as what. */
 export type EventPin = { readonly when: JsonValue; readonly took: readonly string[] };
 /** What is pinned of the question of a finding of ours: the conclusion it stood on, `null` for none; and how far the feed
@@ -90,11 +96,17 @@ export const stoodNow: StoodNow = (state, tx, stated, rests) => {
     rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [{ calculation: did.calculation }] : [])),
   );
   return [
-    ...stated.norms.map((one) => ({
-      what: "norm" as const,
-      name: normKey(one.norm, one.portion),
-      pin: jsonOf({ then: normThenWhole(state, stated, one, day), mark: marked }),
-    })),
+    ...stated.norms.map((one) => {
+      const then = normThenWhole(state, stated, one, day);
+      const events = [...turnsOn(state, one, then === null ? [] : [then]).events, eventNow(state, stated.event)];
+      const offs = Object.fromEntries(events.map((event) => [event, offsOf(state, event)]));
+      const bound = boundBy(state, one, stated);
+      return {
+        what: "norm" as const,
+        name: normKey(one.norm, one.portion),
+        pin: jsonOf({ then, mark: marked, offs, bound }),
+      };
+    }),
     { what: "event" as const, name: stated.event, pin: jsonOf(eventPinNow(state, stated.event)) },
     ...figures.map((from) => ({ what: "figure" as const, name: figureName(from), pin: figurePin(state, from) })),
     ...rests.filter(isOurs).map(({ finding }) => ({
@@ -112,7 +124,9 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 // ---- the fall of a norm ----
 
 /** Everything that was done since a look to what a refusal of a norm would turn on, by its place in the feeds that tell it.
- *  Most of the time nothing was done anywhere, and then nothing further is asked. */
+ *  That an event was put off or canceled, or set back, is told by none, so it is counted, but for as many as the feed of
+ *  dates tells of that event: a move that it told would count twice. Most of the time nothing was done anywhere, and
+ *  then nothing further is asked. */
 export function normMovedSince(
   state: State,
   act: { readonly event: string },
@@ -125,7 +139,12 @@ export function normMovedSince(
     bindings: since(state, "bindings", stood.mark),
     dates: since(state, "dates", stood.mark),
   };
-  if (!feeds.norms.any && !feeds.bindings.any && !feeds.dates.any) return [];
+  const offs = Object.entries(stood.offs).flatMap(([event, before]) => {
+    const more = Math.abs(offsOf(state, event) - before);
+    const told = more === 0 ? 0 : feeds.dates.of(new Set([event, eventNow(state, event)])).length;
+    return Array.from({ length: Math.max(0, more - told) }, (_one, n) => `off ${event} ${n}`);
+  });
+  if (!feeds.norms.any && !feeds.bindings.any && !feeds.dates.any) return offs;
   const turns = turnsOn(
     state,
     norm,
@@ -136,6 +155,7 @@ export function normMovedSince(
     ...feeds.norms.of(turns.norms).map((at) => `norms ${at}`),
     ...(turns.binding ? feeds.bindings.of(turns.norms) : []).map((at) => `bindings ${at}`),
     ...feeds.dates.of(events).map((at) => `dates ${at}`),
+    ...offs,
   ];
 }
 /** The norms that fell since the last look: which `determine` would refuse now with the outcome found; or whose answers

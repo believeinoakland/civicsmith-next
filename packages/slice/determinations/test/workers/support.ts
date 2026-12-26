@@ -4,7 +4,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, readEvent, setStatus } from "@civicsmith/substrate-time";
 import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -49,6 +49,9 @@ export async function placed(w: World, its: string, date: JsonValue): Promise<vo
   const added = held.attestations.find(({ id }) => !known.includes(id));
   await w.done("ann", chooseGoverning, { event: its, attestation: added?.id ?? "", reason: "The clerk knows." });
 }
+/** Says how an event stands now: put off, canceled, or to be held as it was. */
+export const stated = (w: World, its: string, status: "scheduled" | "canceled" | "postponed") =>
+  w.done("ann", setStatus, { event: its, status, attestation: { testimony: { basis: "The clerk.", date: null } } });
 
 const bound = (date: string | null, document: string) =>
   date === null ? { stated: false } : { stated: true, date: day(date), cites: { document, extent: paragraph(0) } };
@@ -79,15 +82,21 @@ export async function norm(
   } as never);
   return { norm: id as string, document: document as string };
 }
-/** Has an office adopt a policy, by a resolution of its own, and answers what withdraws that. */
-export async function adopts(w: World, its: { readonly norm: string }, office: string, from = "2020-01-01") {
+/** Has an office adopt a policy, by a resolution of its own, from a day or an event on, and answers what withdraws
+ *  that. */
+export async function adopts(
+  w: World,
+  its: { readonly norm: string },
+  office: string,
+  from: { readonly date: string } | { readonly event: string } = { date: "2020-01-01" },
+) {
   const by = await norm(w, "Resolution 7", undefined, office);
   const { id } = await w.done("ann", recordAdoption, {
     norm: its.norm,
     body: null,
     act: { norm: by.norm },
     cites: { document: by.document, extent: paragraph(0) },
-    from: { date: from },
+    from,
     detail: null,
     reason: "The board adopted it.",
   });

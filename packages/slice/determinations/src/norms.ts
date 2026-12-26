@@ -13,8 +13,9 @@ import {
   type PortionUnknown,
   portionOf,
   relationsAt,
+  roleKinds,
 } from "@civicsmith/substrate-norms";
-import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, type EventId, eventDateHeld, eventOf, eventOffs, offReadBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { ActDay, ActDayOf, NormFallsBy, NormThen, NormThenOf } from "./forms.ts";
 import { eventNow, officeNow } from "./spelling.ts";
@@ -141,6 +142,22 @@ function idsIn(answer: unknown, prefix: string, found: Set<string> = new Set()):
     for (const one of Object.values(answer)) idsIn(one, prefix, found);
   return found;
 }
+/** Every event by which a norm, or a relation that says when it is in force, begins or ends; and by which an adoption of
+ *  it that counts comes to bind. */
+function eventsOf(state: State, norm: string, counts: (body: string) => boolean, events: Set<string>): void {
+  const { norms, bindings, whole } = state.given;
+  const held = normOf(norms, whole(), norm as NormId);
+  if (held.ok) idsIn(held.value.period, "EVT", events);
+  const relations = relationsAt(norms, whole(), norm as NormId, "temporal");
+  if (relations.ok) idsIn(relations.value, "EVT", events);
+  const adoptions = adoptionsOf(bindings, whole(), norm as NormId);
+  if (adoptions.ok)
+    idsIn(
+      adoptions.value.filter(({ adoption }) => counts(adoption.body)),
+      "EVT",
+      events,
+    );
+}
 /** What a refusal with an outcome turns on: the norm, with each that its answers name; and every event by which one of
  *  these begins, ends or comes to bind. A fact that bears on one of them names it. Whom a norm binds is no reason to
  *  refuse any outcome but a breach. */
@@ -149,18 +166,42 @@ export function turnsOn(
   { norm, outcome }: { readonly norm: NormId; readonly outcome: C.NormOutcome },
   answers: readonly NormThen[],
 ): { readonly norms: ReadonlySet<string>; readonly events: ReadonlySet<string>; readonly binding: boolean } {
-  const whole = state.given.whole();
   const binding = outcome === "noncompliant";
   const named = answers.map(({ inForce, binds }) => (binding ? [inForce, binds] : [inForce]));
   const norms = new Set<string>([norm, ...idsIn(named, "STD")]);
   const events = new Set<string>(idsIn(named, "EVT"));
-  for (const one of norms) {
-    const held = normOf(state.given.norms, whole, one as NormId);
-    if (held.ok) idsIn(held.value.period, "EVT", events);
-    const relations = relationsAt(state.given.norms, whole, one as NormId, "temporal");
-    if (relations.ok) idsIn(relations.value, "EVT", events);
-    const adoptions = binding ? adoptionsOf(state.given.bindings, whole, one as NormId) : null;
-    if (adoptions?.ok) idsIn(adoptions.value, "EVT", events);
-  }
+  for (const one of norms) eventsOf(state, one, () => binding, events);
   return { norms, events: new Set([...events].map((event) => eventNow(state, event))), binding };
+}
+/** What it turns on whether a norm binds an office, whatever was found, though the answer names nothing of it, as where
+ *  nothing binds: the norm, with every one that incorporates it, however far; and every event by which one of these, or
+ *  an adoption of one by the office, begins. */
+export function boundBy(
+  state: State,
+  { norm }: { readonly norm: string },
+  { office }: { readonly office: string },
+): { readonly norms: readonly string[]; readonly events: readonly string[] } {
+  const { norms: core, whole } = state.given;
+  const { incorporates } = roleKinds(core);
+  const norms = new Set<string>([norm]);
+  const events = new Set<string>();
+  const body = officeNow(state, office);
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const one of norms) {
+    eventsOf(state, one, (adopting) => officeNow(state, adopting) === body, events);
+    const relations = relationsAt(core, whole(), one as NormId, "referential");
+    if (!relations.ok) continue;
+    for (const { kind, from, to } of relations.value)
+      if (kind === incorporates && to.norm === one) norms.add(from.norm);
+  }
+  return { norms: [...norms].sort(), events: [...new Set([...events].map((one) => eventNow(state, one)))].sort() };
+}
+/** How often an event came to give no date, being put off or canceled, or to give it again: once for each time, however
+ *  many statuses were stated of it. */
+export function offsOf(state: State, event: string): number {
+  const offs = eventOffs(state.given.time, state.given.whole(), eventNow(state, event), true);
+  if (offs === null) return 0;
+  // The latest stated stands first, so what follows one is how the event stood when that one was stated.
+  const was = offs.stated.map((_one, at) => offReadBy({ ...offs, stated: offs.stated.slice(at) }, () => true));
+  return was.filter((isOff, at) => isOff !== (was[at + 1] ?? false)).length;
 }
