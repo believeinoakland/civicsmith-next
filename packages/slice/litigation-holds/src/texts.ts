@@ -3,9 +3,15 @@
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
-import type { DayMalformed, DocumentUnknown, HeldAsAsked, TextMalformed, Wording } from "@civicsmith/slice-action";
+import {
+  ACTION_TEXT_MAX,
+  type DayMalformed,
+  type DocumentUnknown,
+  type HeldAsAsked,
+  type TextMalformed,
+  type Wording,
+} from "@civicsmith/slice-action";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
-import { ACTION_TEXT_MAX } from "./awaited.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -31,6 +37,16 @@ export function worded(
   if (size <= bound) return accept(given);
   const facts: RefusalFact[] = [atField(field), { name: "size", value: size }, { name: "bound", value: bound }];
   return refuse("text_malformed", { facts });
+}
+
+/** A member's reason that nothing can cut later: it begins with no web address, which may hold what somebody searched
+ *  for. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function reasoned(given: string, field: string): Outcome<string, TextMalformed, OffendingItems> {
+  const said = worded({ words: given, drafted: null }, field);
+  if (!said.ok) return said;
+  const beginsWithAddress = /^[^\p{L}\p{N}]*(?:[a-z][a-z\d+.-]*:\/\/|www\.)/iu.test(given);
+  return beginsWithAddress ? refuse("text_malformed", { facts: [atField(field)] }) : accept(given);
 }
 
 /** What something is held as: a document that the call sees, or the member's account. */

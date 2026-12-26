@@ -12,7 +12,23 @@ import {
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { flag, from, heldAs, heldOn, must, number, orNull, parser, text, wording } from "./values.ts";
+import {
+  either as anyOf,
+  flag,
+  from,
+  ground,
+  heldAs,
+  heldOn,
+  listOf,
+  must,
+  number,
+  orNull,
+  parser,
+  pressure,
+  shape,
+  text,
+  wording,
+} from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-litigation-holds");
@@ -79,6 +95,25 @@ const look = <A, T extends JsonValue, K extends string>(
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
+  recordPressure: parser<ArgsOf<typeof C.recordPressure>>({
+    project: orNull(text),
+    on: text,
+    pressure,
+    held: heldAs,
+  }),
+  markRecordedPressure: parser<ArgsOf<typeof C.markRecordedPressure>>({ recorded: text, pressure: orNull(pressure) }),
+  askFromPressure: parser<ArgsOf<typeof C.askFromPressure>>({
+    pressure: text,
+    asks: wording,
+    acknowledged: listOf(text),
+  }),
+  pressures: parser<ArgsOf<typeof C.pressures>>({
+    project: orNull(text),
+    action: orNull(text),
+    holdUnsaid: flag,
+    after: orNull(text),
+    limit: number,
+  }),
   placeHold: parser<ArgsOf<typeof C.placeHold>>({ on: heldOn, why: wording, from: orNull(from) }),
   beforeReleasing: parser<ArgsOf<typeof C.beforeReleasing>>({ hold: text }),
   releaseLitigationHold: parser<ArgsOf<typeof C.releaseLitigationHold>>({ hold: text, why: wording }),
@@ -90,10 +125,22 @@ export const PARSE = {
     limit: number,
   }),
   recordHoldNotice: parser<ArgsOf<typeof C.recordHoldNotice>>({ hold: text, on: text, held: heldAs }),
+  expungeFromHolds: parser<ArgsOf<typeof C.expungeFromHolds>>({
+    what: listOf(anyOf(shape({ pressure: text }), shape({ hold: text }), shape({ notNeeded: from })), 1),
+    ground,
+    reason: text,
+  }),
 };
 
 // ---- the acts ----
 
+export const recordPressure: typeof C.recordPressure = act("record_pressure", PARSE.recordPressure, "reversible");
+export const markRecordedPressure: typeof C.markRecordedPressure = act(
+  "mark_recorded_pressure",
+  PARSE.markRecordedPressure,
+  "reversible",
+);
+export const askFromPressure: typeof C.askFromPressure = act("ask_from_pressure", PARSE.askFromPressure, "reversible");
 export const placeHold: typeof C.placeHold = act("place_hold", PARSE.placeHold, "reasoned");
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const releaseLitigationHold: typeof C.releaseLitigationHold = act(
@@ -108,6 +155,13 @@ export const recordHoldNotice: typeof C.recordHoldNotice = act(
   PARSE.recordHoldNotice,
   "reversible",
 );
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const expungeFromHolds: typeof C.expungeFromHolds = act(
+  "expunge_from_holds",
+  PARSE.expungeFromHolds,
+  "terminal",
+  { neverUndone: true, asksPassword: true },
+);
 
 // ---- the looks ----
 
@@ -117,6 +171,16 @@ export const PAGE_SHAPE = {
   after: or(said("The position the page before answered as `next`, or null for the first page.")),
   limit: whole("How many to answer at most.", { least: 1, most: PAGE_MAX }),
 };
+export const pressures: typeof C.pressures = look("pressures", PARSE.pressures, {
+  purpose:
+    "Lists the pressure put on the team or its supporters, newest first: on replies, on what was filed for a case, and recorded outside any action; and for a legal threat whether a litigation hold was placed for it.",
+  args: record("Which pressure.", {
+    project: or(said("Only that of this project, by its id, or null for any.")),
+    action: or(said("Only that on the replies of this action, by its id, or null for any.")),
+    holdUnsaid: yesNo("Whether only the legal threats are listed of which nobody has said whether a hold is needed."),
+    ...PAGE_SHAPE,
+  }),
+});
 export const beforeReleasing: typeof C.beforeReleasing = look("before_releasing", PARSE.beforeReleasing, {
   purpose:
     "Tells what releasing one litigation hold would leave open to removal again. A hold the asker can't see may still keep some of it. Only a member releases one.",

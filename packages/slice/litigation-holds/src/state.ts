@@ -1,7 +1,7 @@
 // The state, which the handle is: what the composition root gave, and the slots filled at startup. It holds nothing read
 // from storage, so nothing outlives a request. Here too are how an act writes its rows, and a page's position.
 import { localDay } from "@civicsmith/found-civil-time";
-import type { NotASession } from "@civicsmith/kernel-authority";
+import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -18,6 +18,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { ActionActId, PositionMalformed } from "@civicsmith/slice-action";
+import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import type { Did } from "./states.ts";
@@ -31,6 +32,8 @@ export class State {
   readonly given: C.LitigationHoldsStart;
   /** What tells the action a bundle of another package is for, by its name. */
   readonly bundleActions = new Map<string, C.BundleActionSource>();
+  /** What tells of the expungings of a package that went on under a hold, by that one's name. */
+  readonly removals = new Map<string, C.RemovedUnderHoldSource>();
   /** Whether anything was read yet: startup is then over, and no slot is filled any more. */
   hasBegun = false;
   constructor(given: C.LitigationHoldsStart) {
@@ -90,6 +93,8 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
+export const unkeep = (tx: Transaction, name: string): void =>
+  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${name}`);
 /** Adds a row to a table that is only added to. */
 export const add = (tx: Transaction, table: Parameters<typeof append>[1], row: Row): void =>
   void must(append(tx, table, row), "a row");
@@ -105,8 +110,12 @@ type Of = {
   readonly question?: string;
 };
 
-/** Writes one act on a thing, with the words it wrote, each in its slot. Its id names this package, so that no act of
- *  another's takes it for one of its own, and tells nothing else. */
+/** An act's id. It names this package, so that no act of another's is taken for one of its own, and tells nothing
+ *  else. */
+export const drawnId = (state: State): ActionActId =>
+  `litigation-holds.${[...state.drawn(16)].map((one) => one.toString(16).padStart(2, "0")).join("")}` as ActionActId;
+
+/** Writes one act on a thing, with the words it wrote, each in its slot. */
 export function deed(
   state: State,
   tx: Transaction,
@@ -116,15 +125,14 @@ export function deed(
   of: Of = {},
   wrote: Partial<Readonly<Record<Slot, Wrote>>> = {},
 ): ActionActId {
-  const drawn = [...state.drawn(16)].map((one) => one.toString(16).padStart(2, "0")).join("");
-  const act = `litigation-holds.${drawn}`;
+  const act = drawnId(state);
   const { on_day = null, document = null, kind = null, question = null } = of;
   add(tx, DEED, { act, thing, did, by_actor: by, at: state.instant(), on_day, document, kind, question });
   for (const [slot, { words, drafted }] of Object.entries(wrote) as [Slot, Wrote][]) {
     add(tx, WROTE, { act, slot, thing, drafted: drafted === null ? null : JSON.stringify(drafted) });
     add(tx, WORDS, { act, slot, thing, words });
   }
-  return act as ActionActId;
+  return act;
 }
 
 // ---- who may make a member's act ----
@@ -134,25 +142,53 @@ export function deed(
 // canon:6yerxn — A member takes every act that commits the team
 export const sessionRefused = (ctx: CallContext): NotASession | null =>
   ctx.class !== "interface" || ctx.session === null || ctx.away ? "not_a_session" : null;
+/** The same of an act that adds to the record or takes from it: the member contributes too. */
+export const workRefused = (state: State, ctx: CallContext): NotASession | CapabilityMissing | null =>
+  sessionRefused(ctx) ?? (state.given.contribute(ctx) ? null : "capability_missing");
+/** Why a call has no part in the work of a project, `null` for one that has, and for what is of no project. */
+export function partRefused(state: State, ctx: CallContext, project: string | null): NotASession | PositionCode | null {
+  if (project === null) return null;
+  const let_in = gate(state.given.stances, ctx, project);
+  if (!let_in.ok) return let_in.code;
+  return let_in.value.acts.may ? null : let_in.value.acts.why;
+}
 
 // ---- positions of a page ----
+
+/** Where a thing stands in a list: its place in the order recorded, or its instant with what tells apart two of one. */
+export type Order = { readonly n: number; readonly tie: string };
+/** Two things of one instant stand in an order that says nothing of either. */
+export const tieOf = (state: State, id: string): string => sha256(`${state.secret()}\n${id}`).slice(0, 16);
+export const inOrder = (a: Order, b: Order): number => a.n - b.n || (a.tie < b.tie ? -1 : a.tie > b.tie ? 1 : 0);
 
 /** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over. */
 const crossed = (secret: string, mark: string, n: number): number =>
   Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
-export function positionAt(state: State, list: string, n: number): string {
+export function positionAt(state: State, list: string, { n, tie }: Order): string {
   const secret = state.secret();
-  const mark = sha256(`${secret}\n${list}\n${n}`).slice(0, 16);
-  return `${mark}${crossed(secret, mark, n).toString(16).padStart(12, "0")}`;
+  const mark = sha256(`${secret}\n${list}\n${n}\n${tie}`).slice(0, 16);
+  return `${mark}${crossed(secret, mark, n).toString(16).padStart(12, "0")}${tie}`;
 }
 /** The order a position of this list was given for, or `null` for the start. */
-export function orderAt(
+export function orderAt(state: State, list: string, position: string | null): Outcome<Order | null, PositionMalformed> {
+  if (position === null) return accept(null);
+  if (!/^(?:[0-9a-f]{28}|[0-9a-f]{44})$/.test(position)) return refuse("position_malformed");
+  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16, 28), 16));
+  const order = { n, tie: position.slice(28) };
+  return positionAt(state, list, order) === position ? accept(order) : refuse("position_malformed");
+}
+/** The page of a list that follows a position, of all that the call sees, and the position after it, `null` at the end. */
+export function pageOf<T extends { readonly order: Order }>(
   state: State,
   list: string,
-  position: string | null,
-): Outcome<number | null, PositionMalformed> {
-  if (position === null) return accept(null);
-  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
-  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
-  return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
+  all: readonly T[],
+  { from, limit, newest }: { readonly from: Order | null; readonly limit: number; readonly newest: boolean },
+): { readonly page: readonly T[]; readonly next: string | null } {
+  const compare = (a: Order, b: Order) => (newest ? inOrder(b, a) : inOrder(a, b));
+  const found = all
+    .filter(({ order }) => from === null || compare(order, from) > 0)
+    .toSorted((a, b) => compare(a.order, b.order));
+  const page = found.slice(0, limit);
+  const last = page.at(-1);
+  return { page, next: found.length > limit && last !== undefined ? positionAt(state, list, last.order) : null };
 }

@@ -4,10 +4,7 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": [
-    "contract.ts",
-    "src"
-  ],
+  "include": ["contract.ts", "src"],
   "references": [
     {
       "path": "../../kernel/members"
@@ -265,6 +262,9 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../slice/litigation-holds"
+    },
+    {
       "path": "../../slice/looks"
     },
     {
@@ -296,6 +296,9 @@
     },
     {
       "path": "../../slice/register-imports"
+    },
+    {
+      "path": "../../slice/reevaluation"
     },
     {
       "path": "../../slice/register-list"

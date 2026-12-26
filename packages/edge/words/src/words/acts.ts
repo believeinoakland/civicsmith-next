@@ -7,6 +7,24 @@ import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
+  record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
+  mark_recorded_pressure: [
+    "Say what this is",
+    "Your word stands in place of the one before, which stays in the history. What came stays as it was.",
+  ],
+  ask_from_pressure: ["Ask about this", "A question is opened, tied to what was recorded."],
+  place_hold: [
+    "Place a litigation hold",
+    "What it is on, what belongs to that, and what prompted it are kept: none of it can be purged, removed as confidential or published at a set time until the hold is released.",
+  ],
+  say_no_hold_needed: [
+    "Say that no hold is needed",
+    "Nobody is asked about this threat again. A hold can still be placed later.",
+  ],
+  record_hold_notice: [
+    "Record that you sent the notice",
+    "The record says that you sent it, and on which day. Nobody is asked whether they read it.",
+  ],
   accept_reading: ["Accept", "What was proposed for this document becomes your own statement about it."],
   ask_for_reading: [
     "Ask for a reading",
@@ -1127,6 +1145,14 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  release_litigation_hold: [
+    "Release the hold",
+    "Unless another hold covers it, what this one kept can be removed again, and earlier versions of a case's draft that were kept for it alone are destroyed at once. A new hold can be placed, and doesn't bring them back.",
+  ],
+  expunge_from_holds: [
+    "Remove these words for good",
+    "They are destroyed wherever they show. That something was recorded, placed, released or sent, by whom and when, stays, and a hold goes on as before. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   declare_expertise: [
     "Declare this expertise",
     "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",

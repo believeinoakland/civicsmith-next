@@ -1,17 +1,17 @@
 // Who sees a hold, who may act on one, and what each reads of it: by what it is on, and never a copy of that answer. To
 // any other call a hold is not there. Here too are what a call sees of pressure, and the words of an act.
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
-import { type ActionActId, entryOf, type HeldAs, sightOf, type Written } from "@civicsmith/slice-action";
+import { type ActionActId, entryOf, type HeldAs, placeOf, sightOf, type Written } from "@civicsmith/slice-action";
 import { filingFor, pressureOf } from "@civicsmith/slice-docket";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { HOLD_ID } from "./declare.ts";
-import { type HeldHold, type HeldPressure, holdsHeld, type Origin, pressureHeld } from "./held.ts";
+import { type HeldHold, type HeldPressure, holdsHeld, marksOf, type Origin, pressureHeld } from "./held.ts";
 import type { Slot, State } from "./state.ts";
-import { DEED, WORDS, WROTE } from "./tables.ts";
+import { WORDS, WROTE } from "./tables.ts";
 
 /** What a call asks to do with a thing: only look; or act on it, which one let in by a published case alone may not. */
 export type Doing = "look" | "act";
@@ -57,29 +57,38 @@ export function pressureSeenHere(
   return held !== null && lets(sightInto(state, ctx, held.project), doing) ? held : null;
 }
 
-/** Pressure as it stands where it was marked: its kind now, `null` where it is marked as none, or its reply or filing
- *  was taken back. */
-export type Threatened = { readonly origin: Origin; readonly kind: string | null };
+/** Pressure as it stands where it was marked: where it came, whose project it is of, and the mark that stands now,
+ *  `null` where it is marked as none, or its reply or filing was taken back. */
+export type Threatened = {
+  readonly origin: Origin;
+  readonly project: Id<string> | null;
+  readonly mark: { readonly kind: string; readonly by: Actor; readonly at: Instant } | null;
+};
 /** Pressure for a call, by where it came: `null` for what it may not see, and what names nothing. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 export function pressureFor(state: State, ctx: CallContext, from: C.HoldFromAsked, doing: Doing): Threatened | null {
   const { given } = state;
+  const marked = (
+    mark: { readonly kind: string | null; readonly by: Actor; readonly at: Instant } | null | undefined,
+  ) =>
+    mark === null || mark === undefined || mark.kind === null ? null : { kind: mark.kind, by: mark.by, at: mark.at };
   if ("entry" in from) {
     const entry = entryOf(given.actions, ctx, from.entry);
     if (!entry.ok || !lets(sightOf(given.actions, ctx, from.entry), doing)) return null;
     const { action, stands, pressure } = entry.value;
-    return { origin: { entry: entry.value.entry, action }, kind: stands ? (pressure?.kind ?? null) : null };
+    const project = placeOf(given.actions, action)?.project ?? null;
+    return { origin: { entry: entry.value.entry, action }, project, mark: stands ? marked(pressure) : null };
   }
   if ("filing" in from) {
     const filing = filingFor(given.docket, ctx, from.filing);
-    const marked = pressureOf(given.docket, ctx, from.filing);
-    if (!filing.ok || !marked.ok) return null;
+    const pressure = pressureOf(given.docket, ctx, from.filing);
+    if (!filing.ok || !pressure.ok) return null;
     const stands = filing.value.stands.is !== "taken_back";
     const origin = { filing: filing.value.filing, case: filing.value.case };
-    return { origin, kind: stands ? (marked.value.marks[0]?.kind ?? null) : null };
+    return { origin, project: filing.value.project, mark: stands ? marked(pressure.value.marks[0]) : null };
   }
   const held = pressureSeenHere(state, ctx, from.pressure, doing);
-  return held === null ? null : { origin: { pressure: held.pressure }, kind: held.kind };
+  return held === null ? null : { origin: { pressure: held.pressure }, project: held.project, mark: marked(held.mark) };
 }
 
 /** What one call reads of the things of one project, `null` for none. It tells at the end whether anything was withheld:
@@ -144,9 +153,9 @@ export class Eyes {
 }
 /** The act by which pressure was recorded here. */
 export function recordedBy(state: State, pressure: C.PressureId): ActionActId {
-  const [row] = state.rows(sql`SELECT act FROM ${DEED} WHERE thing = ${pressure} AND did = 'recorded'`);
-  if (row === undefined) throw new TypeError("litigation-holds: pressure that nobody recorded");
-  return String(row.act) as ActionActId;
+  const first = marksOf(state, pressure).at(-1);
+  if (first === undefined) throw new TypeError("litigation-holds: pressure that nobody recorded");
+  return first.act;
 }
 
 /** A hold as a call that sees it reads it. */

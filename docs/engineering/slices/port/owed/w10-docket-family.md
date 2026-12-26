@@ -49,12 +49,7 @@
 
 ## For the canon
 
-By the discussion session, right before the pull request merges, in this order:
-
-1. `fold-529-w10-docket-2-pieces-WAITS.json`, which gives `slice/docket-signing` its entry. Until then `canon merged` says of every contract changed here that who must act is not stated, since the line below on that package can't be read. Then `canon package-keys` for the three pieces.
-2. `fold-734-court-orders-code-WAITS.json`, which retires `0dzqr5`, `t5w5rx`, `h8z6wy`, `7g44pt`, `mtb4xp` and `q990ap`. Then `canon package-keys` for every other package changed here, and for `slice/question-reading`, whose list names `q990ap`.
-
-In neither yet: `0yrydr` (the owners' notice for a published case is not built) is built by `citationsMoved`, `docket-cited` and their items, and goes.
+Both folds are applied (26 December 2026): `czzvkewcp`, which gives `slice/docket-signing` its entry `g9kezm` and retires `71d1gb` and `0yrydr`, and `cy6wyrq05`, which retires the six rules court orders went by. `kernel/store`, `kernel/record` and `kernel/record-forms` cite `mtb4xp` until their contracts are next opened.
 
 ## Must act
 

@@ -10,6 +10,23 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  hold_unsaid: {
+    name: "A legal threat",
+    says: {
+      hold_unsaid:
+        "{by} marked this as a legal threat, and nobody has said whether what it may reach has to be kept. Place a litigation hold, or say that none is needed.",
+    },
+  },
+  hold_told: {
+    name: "About a litigation hold",
+    says: {
+      hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
+      removed_under_hold:
+        "{by} removed something for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that.",
+      removed_by_unsaid:
+        "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
+    },
+  },
   reading_ended: {
     name: "A document was read",
     says: {

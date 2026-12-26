@@ -9,7 +9,7 @@ import { type ArgsOf, PAGE_MAX } from "./declare.ts";
 import { type HeldHold, holdsHeld, idOf } from "./held.ts";
 import { promptingDocuments, reaching } from "./reach.ts";
 import { holdFor, holdShown, onAllowed, pressureFor } from "./sight.ts";
-import { orderAt, positionAt, State } from "./state.ts";
+import { orderAt, pageOf, State } from "./state.ts";
 import { concerning } from "./texts.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 
@@ -77,19 +77,16 @@ export async function holdsRun(
   if (of !== null && !of.ok) return of;
   const from = orderAt(state, "holds", after);
   if (!from.ok) return from;
-  const before = from.value ?? Number.MAX_SAFE_INTEGER;
-  const most = limitOf(limit, PAGE_MAX);
   const sees = seenBy(state, ctx);
   const found = holdsHeld(state, { standing: !released })
-    .filter((hold) => hold.n < before && (of === null || isOver(of.value.on, of.value.project, hold)) && sees(hold))
-    .sort(newestFirst);
-  const page = found.slice(0, most);
-  const last = page.at(-1);
-  return accept({
-    items: page.map((hold) => holdShown(state, ctx, hold)),
-    next: found.length > most && last !== undefined ? positionAt(state, "holds", last.n) : null,
-    unseen: unseenBy(state, ctx),
+    .filter((hold) => (of === null || isOver(of.value.on, of.value.project, hold)) && sees(hold))
+    .map((hold) => ({ hold, order: { n: hold.n, tie: "" } }));
+  const { page, next } = pageOf(state, "holds", found, {
+    from: from.value,
+    limit: limitOf(limit, PAGE_MAX),
+    newest: true,
   });
+  return accept({ items: page.map(({ hold }) => holdShown(state, ctx, hold)), next, unseen: unseenBy(state, ctx) });
 }
 
 // ---- before a release ----

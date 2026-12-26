@@ -4,6 +4,8 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { clear, toClear } from "./clearing.ts";
+import { hasMovedOnDocket, takeMarks } from "./marked.ts";
+import { hasRemovals, takeRemovals } from "./removed.ts";
 import type { State } from "./state.ts";
 import { must } from "./values.ts";
 
@@ -24,7 +26,15 @@ const RELEASED: Work = {
     return all.length > 0;
   },
 };
-const WORKS: readonly Work[] = Object.freeze([RELEASED]);
+const FILINGS: Work = {
+  wanted: (state, now) => (hasMovedOnDocket(state) ? now : null),
+  batch: takeMarks,
+};
+const REMOVALS: Work = {
+  wanted: (state, now) => (hasRemovals(state) ? now : null),
+  batch: takeRemovals,
+};
+const WORKS: readonly Work[] = Object.freeze([RELEASED, FILINGS, REMOVALS]);
 
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 const wanted = (state: State, now: Instant): Instant | null =>

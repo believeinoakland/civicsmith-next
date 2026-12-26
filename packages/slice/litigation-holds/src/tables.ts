@@ -82,28 +82,28 @@ export const WORDS = table(
   ],
   { key: ["act", "slot"] },
 );
-/** This package's own expungings that went on while a hold stood (`in_place`), or could not be asked of (`unknown`),
- *  each act by what it was asked of, with its project. Its place in the feed is its `write_order`. */
+/** This package's own expungings, each by the thing its words went with: that thing's project; the ground; why, which no
+ *  later act removes; by whom and when; and `hold`, how a litigation hold stood to it: `in_place`, `unknown` where it
+ *  could not be asked, or `null` for none. Those that went on under one are the feed for whoever placed it, in
+ *  `write_order`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const UNDER_HOLD = table(
-  "under_hold",
+export const EXPUNGED = table(
+  "expunged",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, thing TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, thing TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT, PRIMARY KEY (act, thing))`,
   ],
   { key: ["act", "thing"] },
 );
 
 // ---- what is worked out ----
 
-/** The filings marked as pressure now, by the docket's feed alone: which they are, of which case and kind. What the mark
- *  says is asked of the docket at every look. */
-export const FILING_MARKED = table(
-  "filing_marked",
-  (t) => [
-    sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY, project TEXT NOT NULL, in_case TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL)`,
-  ],
-  { mode: "mutable", derivedFrom: ["@civicsmith/slice-docket"], bundleColumn: null },
-);
+/** The filings marked as pressure, as far as the docket's feed was read. What the mark says, on what and by whom, is
+ *  asked of the docket at every look. */
+export const FILING_MARKED = table("filing_marked", (t) => [sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY)`], {
+  mode: "mutable",
+  derivedFrom: ["@civicsmith/slice-docket"],
+  bundleColumn: null,
+});
 
 // ---- what this copy alone keeps ----
 
@@ -115,28 +115,26 @@ export const CLEARING = table(
   (t) => [sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, project TEXT NOT NULL)`],
   kept,
 );
-/** The removals under a hold that are told: which line of which source's feed, by whom and when. What they are told of
- *  is kept nowhere here. */
+/** The removals under a hold that are told: by whom, `null` where that isn't said, and when. `source` and `line`, the
+ *  feed and the place in it, are its key among them. What was removed is kept nowhere here. */
 export const REMOVED = table(
   "removed",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, source TEXT NOT NULL, position TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, source TEXT NOT NULL, line TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, UNIQUE (source, line))`,
   ],
   kept,
 );
-/** Whose hold reached what each took, by the hold: whoever placed it is owed word of the removal. */
+/** The holds that reached what each took: whoever placed one is owed word of the removal. */
 export const REACHED = table(
   "reached",
-  (t) => [
-    sql`CREATE TABLE ${t} (removed INTEGER NOT NULL, hold TEXT NOT NULL, placer TEXT NOT NULL, PRIMARY KEY (removed, hold))`,
-  ],
+  (t) => [sql`CREATE TABLE ${t} (removed INTEGER NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (removed, hold))`],
   kept,
 );
 /** How far each feed was read, by its name; and the secret that positions of a page are sealed under. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], kept);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[HOLD, PRESSURE, DEED, WROTE, WORDS, UNDER_HOLD],
+  ...[HOLD, PRESSURE, DEED, WROTE, WORDS, EXPUNGED],
   FILING_MARKED,
   ...[CLEARING, REMOVED, REACHED, KEPT],
 ]);

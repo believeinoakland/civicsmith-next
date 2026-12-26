@@ -1,5 +1,6 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
@@ -9,7 +10,10 @@ import { noHoldRun, noticeRun, placeRun, releaseRun } from "./acts.ts";
 import { registerPreparationHolds } from "./awaited.ts";
 import { holdsConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
+import { expungeRun } from "./expunging.ts";
 import { publicationHeld } from "./held-asked.ts";
+import { producer } from "./items.ts";
+import { askRun, markRun, pressuresRun, recordRun } from "./pressure.ts";
 import { beforeRun, holdsRun } from "./reads.ts";
 import { holdFor, pressureSeenHere } from "./sight.ts";
 import { State } from "./state.ts";
@@ -34,6 +38,7 @@ export const startLitigationHolds: typeof C.startLitigationHolds = (start) => {
     ],
     ["slice/case-drafts", () => registerDraftHolds(start.caseDrafts, held)],
     ["slice/case-preparation", () => registerPreparationHolds(start.preparing, held)],
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, holdsConsumer(state))],
   ];
   for (const [name, register] of registrations) {
@@ -58,12 +63,17 @@ export const startLitigationHolds: typeof C.startLitigationHolds = (start) => {
     );
   const { PARSE } = D;
   const provided = [
+    provide(D.recordPressure, PARSE.recordPressure, recordRun),
+    provide(D.markRecordedPressure, PARSE.markRecordedPressure, markRun),
+    provide(D.askFromPressure, PARSE.askFromPressure, askRun),
+    provide(D.pressures, PARSE.pressures, pressuresRun),
     provide(D.placeHold, PARSE.placeHold, placeRun),
     provide(D.beforeReleasing, PARSE.beforeReleasing, beforeRun),
     provide(D.releaseLitigationHold, PARSE.releaseLitigationHold, releaseRun),
     provide(D.sayNoHoldNeeded, PARSE.sayNoHoldNeeded, noHoldRun),
     provide(D.litigationHolds, PARSE.litigationHolds, holdsRun),
     provide(D.recordHoldNotice, PARSE.recordHoldNotice, noticeRun),
+    provide(D.expungeFromHolds, PARSE.expungeFromHolds, expungeRun),
   ];
   for (const one of provided) {
     if (one.ok) continue;

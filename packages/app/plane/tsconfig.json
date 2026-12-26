@@ -155,6 +155,15 @@
       "path": "../../slice/action-keeping"
     },
     {
+      "path": "../../slice/litigation-holds"
+    },
+    {
+      "path": "../../slice/case-preparation"
+    },
+    {
+      "path": "../../slice/action"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {

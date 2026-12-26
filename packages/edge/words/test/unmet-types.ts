@@ -1286,6 +1286,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "WorkOrderRegistered"],
     between_packages: ["NotTheScheduler"],
   },
+  "slice/litigation-holds": {
+    between_packages: ["RemovedUnderHold"],
+    names: ["LitigationHoldsConsumer"],
+    starting: ["SourceTaken"],
+  },
   "slice/looks": {
     between_packages: [
       "EarlierTrace",

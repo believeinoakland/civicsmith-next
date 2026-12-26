@@ -54,6 +54,7 @@ import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
 import type * as ImportKeeping from "@civicsmith/slice-import-keeping";
 import type * as ImportLens from "@civicsmith/slice-import-lens";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
+import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
@@ -159,6 +160,7 @@ type OfOps =
   | RefusedBy<typeof ImportKeeping>
   | RefusedBy<typeof ImportLens>
   | RefusedBy<typeof Inquiry>
+  | RefusedBy<typeof LitigationHolds>
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
@@ -1096,6 +1098,10 @@ export const REFUSALS = {
     "Your team doesn't hold what is named here as a law or an order.",
     "Name a law or an order, or say that the day comes from a commitment, a report or a contract.",
   ],
+  no_hold_to_decline: [
+    "This isn't marked as a legal threat, or a litigation hold already stands for it.",
+    "Open it to see how it is marked. If a hold that stands isn't needed, release it.",
+  ],
   hold_not_found: ["There is no such hold on anything you can see.", "Go back to the list of holds."],
   pressure_unknown: ["There is no such pressure recorded that you can see.", "Go back to the list."],
   stage_refused: [
@@ -1782,10 +1788,7 @@ export const REFUSALS = {
   ],
   sides_over: ["You named more things than can be compared at once.", "Choose fewer."],
   determination_unknown: ["There is no such determination that you can see.", "Go back to the list."],
-  edition_not_standing: [
-    "This edition was withdrawn or deleted, or a newer one replaced it.",
-    "Begin from the current edition.",
-  ],
+  edition_not_standing: ["This edition was withdrawn, or a newer one replaced it.", "Begin from the current edition."],
   held_untold: [
     "A case your project has prepared holds this finding, and whether its check still holds can't be told now.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
@@ -3561,6 +3564,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
+  "litigation-holds": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
@@ -3791,6 +3797,7 @@ export const OWNERS_REFUSALS = {
   interpretation: OwnRefusals<typeof Interpretation>;
   judgments: OwnRefusals<typeof Judgments>;
   law: OwnRefusals<typeof Law>;
+  "litigation-holds": OwnRefusals<typeof LitigationHolds>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
   "money-sums": OwnRefusals<typeof MoneySums>;
