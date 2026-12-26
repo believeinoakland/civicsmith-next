@@ -15,8 +15,7 @@ import type * as C from "../contract.ts";
 import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
 import { tellCures } from "./cures.ts";
-import { tell } from "./feed.ts";
-import { pinPublished } from "./findings.ts";
+import { takeEditions, tell } from "./feed.ts";
 import { type DeterminationKept, determinationKept, latestLook, supersededBy } from "./kept.ts";
 import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
 import { mayBeKept } from "./norms.ts";
@@ -142,29 +141,6 @@ function begin(state: State): Round | null {
 }
 
 // ---- one determination ----
-
-/** Has each held finding whose case was published rest from then on on the edition, at every look, and tells it of a
- *  determination that rests on it now. */
-// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-function takeEditions(state: State, tx: Transaction, kept: DeterminationKept): void {
-  const look = latestLook(state, kept.determination).act;
-  let isTold = supersededBy(state, kept.determination) !== null;
-  for (const row of state.rows(
-    sql`SELECT act, place, pin FROM ${RESTS} WHERE determination = ${kept.determination} AND arm = 'held' ORDER BY act, place`,
-  )) {
-    const [act, place] = [String(row.act), Number(row.place)];
-    const now = pinPublished(state, String(row.pin) as C.FindingPin);
-    if (now === null) continue;
-    const { arm, work, finding } = now.named;
-    runIn(
-      tx,
-      sql`UPDATE ${RESTS} SET arm = ${arm}, work = ${work}, finding = ${finding}, pin = ${now.pin} WHERE act = ${act} AND place = ${place}`,
-    );
-    if (isTold || act !== look) continue;
-    tell(state, tx, kept, "republished");
-    isTold = true;
-  }
-}
 
 type Noted = "none" | "noted";
 /** The note of a fall, by how the determination stands: a fall is told once, with the note that a To-do is read from;
