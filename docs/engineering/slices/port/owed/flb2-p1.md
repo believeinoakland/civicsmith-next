@@ -44,3 +44,4 @@ Stands on [`flb2-k.md`](flb2-k.md) and lands with it.
 - `substrate/calendar` `ExpectedMeetings`, `expectedMeetings` -> `slice/watches`: it keeps a body's coming meetings from the whole team's sight, where `removed` is always empty; where it shows them to a member, ask `expectedMeetings` in that member's own sight, and say its `removed` beside them, by the sentence of `edge/words`. Until it does, those that a removed schedule gave are missing there with nothing told.
 - `substrate/calendar` * -> none: `DefinitionRead` is a `Definition` with one field more, which `ui/subjects` shows, here; the rest is comments.
 - `substrate/judgments` * -> none: `ProceedingFacet` has one field more, which `ui/subjects` shows, here; its other user asks only whether there is a facet.
+- `slice/case-evidence` * -> none: a comment of [`flb2-k.md`](flb2-k.md)'s, that no timestamp is asked for over the team's own copy of a letter.
