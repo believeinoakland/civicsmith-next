@@ -1096,8 +1096,8 @@ export type EvaluationSettings = {
  *  leave none out. An empty text is none.
  *  At most 1,000 `cells` are told, numbers before others, and `more` is how many there are besides. `untold` counts those
  *  of which the file holds no value, or a telephone number or a street address was left out. `allRead` is `false` where a
- *  formula could not be read, or it can't be told which cells one reads (`INDIRECT`, a table's column): a cell told may
- *  then be one that it reads. */
+ *  formula could not be read, or it can't be told which cells one reads (`INDIRECT`, a macro's function, a table's
+ *  column): a cell told may then be one that it reads. */
 // canon:fp4kz9 — What the case file holds
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 export type WorkbookForCase = {

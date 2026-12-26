@@ -2,12 +2,13 @@
 // the file writes them, a spreadsheet of Excel's (`Jan:Dec!B5`) or an OpenDocument one (`[$Jan.B5:.B9]`).
 import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import { type Envelope, type On, type Rect, referredTo } from "./sheet-cells.ts";
+import { readsItsArguments } from "./sheet-functions.ts";
 
 /** What one formula reads, or one name that formulas use: the rectangles it names itself; the names it uses, each by its
  *  place among all that read; whether these, through every name used, are certainly all; and whether a number is written
  *  in it. They aren't certainly all of a formula that could not be read, of one that works out as it runs which cells it
- *  reads (`INDIRECT`, `OFFSET`), and of one that names cells by what the workbook as held doesn't tell, such as a
- *  table's column. */
+ *  reads (`INDIRECT`, `OFFSET`), of one that calls a function of the workbook's own macros or of an add-in, and of one
+ *  that names cells by what the workbook as held doesn't tell, such as a table's column. */
 export type Reads = {
   readonly cells: readonly On[];
   readonly names: readonly number[];
@@ -36,8 +37,6 @@ const PLACED =
   /^(?:\$?('(?:[^']|'')+'|[^.'\s:]+))?\.(\$?[A-Z]+\$?\d+|\$?[A-Z]+|\$?\d+)(?::(?:\$?('(?:[^']|'')+'|[^.'\s:]+))?\.(\$?[A-Z]+\$?\d+|\$?[A-Z]+|\$?\d+))?$/;
 /** Such cells as a name refers to them, with no brackets around. */
 const PLACED_BARE = /^\$?(?:'(?:[^']|'')+'|[\p{L}_][^.'\s:!(]*)\.\$?[A-Z]+\$?\d+(?::\S*)?$/u;
-/** A function that works out which cells are read. */
-const WORKS_OUT = /(?:^|\.)(?:INDIRECT|OFFSET|EVALUATE|ANCHORARRAY)$/i;
 const NUMBER = /^\.?\d[\d.]*(?:E\d*)?$/i;
 /** A word that names no cells: a yes-or-no, or what a formula names within itself. */
 const NAMES_NONE = /^(?:TRUE|FALSE|_xlpm\..*)$/i;
@@ -185,7 +184,8 @@ export function readsOf(envelope: Envelope): readonly Reads[] {
       } else if (part.odd !== undefined) isAll = false;
       else if (word === undefined || NAMES_NONE.test(word)) continue;
       else if (opens === "[") isAll = false;
-      else if (opens === "(" && !names.has(word.toUpperCase())) isAll &&= !WORKS_OUT.test(word);
+      else if (opens === "(" && (sheets?.length === 0 || !names.has(word.toUpperCase())))
+        isAll &&= on === undefined && readsItsArguments(word);
       else if (on === undefined && NUMBER.test(word)) holdsNumber = true;
       else if (sheets === null) isAll = false;
       else if (sheets[0] !== undefined) {

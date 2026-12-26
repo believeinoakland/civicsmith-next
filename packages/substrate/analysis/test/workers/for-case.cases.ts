@@ -453,6 +453,10 @@ export const Cases = casesObject({
       });
       const past = [[gives('SUMIF(D1:D9,"x"&TEXT(1,"0"),E1)', "4")]];
       assert.deepEqual(await results(past), { cells: ["A1"], more: 0, untold: 0, allRead: false });
+      // A function of the workbook's own macros may read any cell, one added to the program since only those named.
+      const own = (formula: string) => results([[gives("SUM(D1:D5)", "10")], [gives(formula, "4")]]);
+      assert.equal((await own("NetOwed(D1)")).allRead, false);
+      assert.equal((await own("_xlfn.STDEV.S(D1:D5)")).allRead, true);
       const left = [[{ formula: 'C1&""', cached: { text: "Call 510-555-0123" } }], [gives("C1/2", "150.0000000000")]];
       assert.deepEqual(await results(left), { cells: ["A2"], more: 0, untold: 1, allRead: true });
       // A total read only by a formula with no value is the furthest one held.
