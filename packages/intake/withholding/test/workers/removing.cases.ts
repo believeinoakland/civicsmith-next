@@ -148,6 +148,11 @@ export const Cases = casesObject({
       const later = await w.bring("ann", "the same words");
       assert.deepEqual([...(gone(w, open).stillHeld ?? [])].sort(), [forDues, archive].sort());
       assert.deepEqual(gone(w, open).remains, { limitedTo: null, waits: [] });
+      // Nor of a file of the same bytes that comes to wait later, though an archive held them then.
+      const digest = sha256(bytesOf("the same words"));
+      value(await w.outside.put(digest, bytesOf("the same words")));
+      assert.deepEqual(gone(w, open).remains, { limitedTo: null, waits: [] });
+      value(await w.outside.drop(digest));
 
       await remove(w, "cy", forDues);
       assert.deepEqual(gone(w, open).stillHeld, [archive]);

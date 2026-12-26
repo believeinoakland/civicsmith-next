@@ -31,6 +31,7 @@ import type {
 } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
+import { COMPUTED_FIELDS } from "./own-checks.ts";
 import { onlyRemoves } from "./removal.ts";
 import {
   bundleRow,
@@ -105,18 +106,23 @@ export function expungeableUnseen(
   return accept(act);
 }
 
+/** A bundle's document without the fields that the record computes at every write. */
+const COMPUTED = new RegExp(`^(?:${COMPUTED_FIELDS.join("|")}):.*$`, "gmu");
+
 /** Whether a version goes with a file that gave way at that instant: one written by then does, and a later one where a
- *  file of it, but the document that every write changes, says anything that the live version doesn't. */
+ *  file of it says anything that the live version doesn't: a large one, whose words the record can't read, unless it is
+ *  the same. Of a deleted bundle every one goes. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function goesWith(reach: Reach, one: VersionRow, until: Instant, live: VersionRow | undefined): boolean {
-  if (Date.parse(one.at) <= Date.parse(until)) return true;
+  if (live === undefined || Date.parse(one.at) <= Date.parse(until)) return true;
   return one.files.some((file) => {
-    if (file.held !== "inline" || file.path === DOCUMENT) return false;
-    const now = live?.files.find(({ path }) => path === file.path);
-    if (now?.held !== "inline") return true;
-    if (now.sha256 === file.sha256) return false;
+    const now = live.files.find(({ path }) => path === file.path);
+    if (now?.sha256 === file.sha256) return false;
+    if (file.held !== "inline" || now?.held !== "inline") return true;
     const [said, left] = [textOf(reach, one.bundle, file.sha256), textOf(reach, one.bundle, now.sha256)];
-    return said === null || left === null || !onlyRemoves(said, left);
+    if (said === null || left === null) return true;
+    if (file.path !== DOCUMENT) return !onlyRemoves(said, left);
+    return !onlyRemoves(said.replace(COMPUTED, ""), left.replace(COMPUTED, ""));
   });
 }
 

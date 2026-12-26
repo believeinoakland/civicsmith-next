@@ -53,7 +53,7 @@ function toldOf(state: State, ctx: CallContext, document: Document): readonly To
   }));
 }
 /** Whether a call could see a document that was removed, by the projects it was limited to. */
-function sawRemoved({ sight }: CallContext, limitedTo: readonly Document[] | null): boolean {
+export function sawRemoved({ sight }: CallContext, limitedTo: readonly Document[] | null): boolean {
   if (limitedTo === null || sight.projects === "all") return true;
   const { projects, keptAway = [] } = sight;
   return keptAway.length === 0 && limitedTo.some((one) => projects.includes(one));

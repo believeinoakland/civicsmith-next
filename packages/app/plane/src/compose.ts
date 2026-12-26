@@ -91,6 +91,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
   registerPublishedReader,
@@ -189,6 +190,7 @@ import {
   readPassage,
   registerNewerDocumentsReader,
   registerPassageReader,
+  registerWentReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, provenanceLocked, startProvenance } from "@civicsmith/kernel-provenance";
@@ -1332,6 +1334,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPassageReader(record, passageReader(contents)));
+  kept(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
   const inbox = kept(
     startInbox({
       ...holds(INBOX_PACKAGE),

@@ -66,6 +66,7 @@ export const moneySumsExpunged = (state: SumsState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "money-sums-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     // What was found by a threshold that is no more is found anew.

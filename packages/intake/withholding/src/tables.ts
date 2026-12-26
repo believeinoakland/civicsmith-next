@@ -91,7 +91,7 @@ export const HELD = table("held", holding, { bundleColumn: "document", exportCla
 export const HELD_CONFIDED = table("held_confided", holding, { bundleColumn: "document", exportClass: "never" });
 /** What is kept beside a removal while anything holds the bytes: the projects the document was limited to, as a list, or
  *  null for none; and the digests, as a list, of its own bytes and of each file that gave way in it before (`untoldOf`)
- *  of which a file waited outside the record, or else of those that an archive held. */
+ *  of which a file waited outside the record. */
 export const REMAINS = table(
   "remains",
   (t) => [

@@ -48,6 +48,7 @@ export const entitiesExpunged = (state: EntitiesState, record: RecordHold): Cons
     producedBy: PRODUCED_BY,
     name: "entities-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     marks: (tx, _ctx, documents) => tell(state, tx, documents),

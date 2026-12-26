@@ -356,6 +356,7 @@ export const datasetsExpunged = (state: DatasetsState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "datasets-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, ctx, documents) => heldOf(state, tx, ctx, documents),
     // canon:tnxf4b — The removal of cited material is never silent

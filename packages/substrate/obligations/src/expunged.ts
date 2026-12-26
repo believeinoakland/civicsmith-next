@@ -229,6 +229,7 @@ export const obligationsExpunged = (state: ObligationsState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "obligations-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     marks: (tx, _ctx, documents) => tellGone(state, tx, documents),
