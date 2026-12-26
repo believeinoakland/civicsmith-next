@@ -12,9 +12,11 @@ import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
-/** What makes one of `phone_short_words` a sign only within parentheses or brackets, whatever words stand before it. It
- *  stands right after the word, so that it is asked of no other. */
-const WITHIN = R`(?<=[(\[][^()[\]\d\r\n]{0,55})`;
+/** What makes an abbreviation a sign only where it ends what it stands in, or digits follow it, and no file's ending. */
+const ENDS = R`(?!\d)(?<!\.[a-z]{1,9})(?:\.?\s+(?:is|was|at|on)\b|(?![^\S\r\n]{1,3}[a-z]))`;
+/** What makes one a sign only within parentheses or brackets, whatever words stand before it. It stands right after the
+ *  word, so that it is asked of no other. */
+const WITHIN = R`(?![a-z\d])(?<=[(\[][^()[\]\d\r\n]{0,55})`;
 /** A year with more after a dash, as a resolution's number has, right after a word and its colon or bracket; and right
  *  before the bracket of a word. */
 const NO_DOCKET = R`(?!\.?\s?[:)\]]{1,2}\s{0,3}(?:19|20)\d\d[–-]\d)`;
@@ -56,6 +58,7 @@ export const en: {
     "phone_after_words",
     "phone_side_words",
     "phone_short_words",
+    "phone_figure_words",
     "reference_words",
   ],
   words: {
@@ -801,8 +804,8 @@ export const en: {
       },
     ],
     // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)".
-    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|mob|[cfhmptw])` } }],
-    // What means other things too, a crowd, a reserve, a state, so that figures beside it are none.
+    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|[cfhmptw])` } }],
+    // Abbreviations and labels whose first meaning is a telephone's.
     phone_short_words: [
       {
         pattern: {
@@ -810,12 +813,8 @@ export const en: {
         },
       },
       // These end what they stand in, or digits follow them; "txt" is no file's ending.
-      {
-        pattern: {
-          re: R`(?:tele|teleph|phn|sms|txt|fx|facsimile|tty|tdd)(?!\d)(?<!\.[a-z]{1,9})(?:\.?\s+(?:is|was|at|on)\b|(?![^\S\r\n]{1,3}[a-z]))`,
-        },
-      },
-      { pattern: { re: R`(?:tele|teleph|phn|sms|txt|fx|facsimile|tty|tdd)(?![a-z\d])${WITHIN}` } },
+      { pattern: { re: R`(?:teleph|phn|sms|txt|facsimile|tty|tdd)${ENDS}` } },
+      { pattern: { re: R`(?:teleph|phn|sms|txt|facsimile|tty|tdd)${WITHIN}` } },
       // "Ph" after digits, but no phase, "Ph II". Before them it is one of `phone_words`.
       {
         pattern: {
@@ -823,22 +822,22 @@ export const en: {
         },
       },
       // With a colon, or in parentheses or brackets.
-      { pattern: { re: R`(?:hm|wk|ofc|hp|res(?:idence)?)(?=\.?\s?:)${NO_DOCKET}` } },
-      {
-        pattern: {
-          re: R`(?:hm|wk|ofc|hp|res(?:idence)?)(?![a-z\d])${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}`,
-        },
-      },
+      { pattern: { re: R`(?:hm|wk|ofc|residence)(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`(?:hm|wk|ofc|residence)${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
       // With a colon alone.
-      {
-        pattern: {
-          re: R`(?:cells|contacts?(?:\s{1,3}(?:details|info(?:rmation)?))?)(?=\.?\s?:)${NO_DOCKET}`,
-        },
-      },
-      // The office's and the direct number of a contact line, "D: 5512345" may be votes.
-      { pattern: { re: R`[do](?=\s?:[\s(]{0,3}(?:\d{2,5}\)?[\s.\/–-]\(?\d|\d{9,12}(?!\d)))${NO_DOCKET}` } },
+      { pattern: { re: R`contacts?(?:\s{1,3}(?:details|info(?:rmation)?))?(?=\.?\s?:)${NO_DOCKET}` } },
       // Not "one-off:".
       { pattern: { re: R`off(?=\.?\s?:)(?<=(?:^|[\r\n,;|(]|\d\s)\s{0,3}off)${NO_DOCKET}` } },
+    ],
+    // What names figures too: a budget's line, an exchange of money, a reserve, an engine's power, a jail's cells, votes,
+    // a state's count.
+    phone_figure_words: [
+      { pattern: { re: R`(?:tele|fx)${ENDS}` } },
+      { pattern: { re: R`(?:tele|fx)${WITHIN}` } },
+      { pattern: { re: R`(?:hp|res|cells)(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`(?:hp|res)${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
+      // The office's and the direct number of a contact line, "D: 5512345" may be votes.
+      { pattern: { re: R`[do](?=\s?:[\s(]{0,3}(?:\d{2,5}\)?[\s.\/–-]\(?\d|\d{9,12}(?!\d)))${NO_DOCKET}` } },
       // WhatsApp, or a state: eight digits or more, which seven run together don't begin, as a count of people does.
       { pattern: { re: R`wa(?=\s?:[\s(]{0,4}(?!\d{7}(?!\d))\d(?:[\s().\/·–-]{0,3}\d){7})${NO_DOCKET}` } },
     ],
