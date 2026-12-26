@@ -119,6 +119,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
 
   "office.office": "A finding against {office}",
   "office.criteria": "Criteria, what was to be done: {says}",
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  "office.criteria_none_cited":
+    "Criteria, what was to be done: this finding cites no rule or duty that the office had to meet.",
   "office.condition": "Condition, what was done: {says}",
   "office.cause": "Cause: {says}",
   // canon:nh6ewp — The published form of an obligation-against-act finding
