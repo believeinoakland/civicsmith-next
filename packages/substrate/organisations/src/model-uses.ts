@@ -79,7 +79,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("The proceeding.", { proceeding: text("The proceeding's entity id.") }),
   },
   sectors_of: {
-    purpose: "Read which sector an organization belongs to, and on what basis.",
+    purpose:
+      "Read which sector an organization belongs to, and on what basis. Read `sector_removed` too: what an answer rested on may have gone, and an older one stands in its place.",
     args: record("The organization.", { entity }),
   },
   sector_removed: {

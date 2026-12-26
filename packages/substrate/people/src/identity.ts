@@ -236,13 +236,24 @@ function statedIn(state: PeopleState, basis: ClaimBasis, records: readonly Entit
   return Object.fromEntries(stated.filter(([, documents]) => documents.length > 0));
 }
 
+/** What states the identifier now of a claim made before that was kept with it: of both its records where the claim is
+ *  graded above its maker's word, since only an identifier that both held earned that; else of those that hold it. */
+// canon:ff5qgg — What earns an identity claim's grade
+function statedUnkept(state: PeopleState, row: Row): StatedIn {
+  const basis = json<ClaimBasis>(row.basis);
+  const records = [text(row.a), text(row.b)] as EntityId[];
+  const now = statedIn(state, basis, records);
+  if (!("identifiers" in basis) || json<Grade>(row.grade).scale === "testimony") return now;
+  return Object.fromEntries(records.map((record) => [record, now[record] ?? []]));
+}
+
 /** What still states a claim's identifier, of each record that held it as the claim was made: what stated it then and
  *  stands, and what states it now, since a letter may state it in the copy again. Nothing of a record where all that
  *  stated it has gone: what the claim says was then read out of that alone. */
 // canon:2fvj3r — Expunging
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function statedStill(state: PeopleState, row: Row, stands: Standing): StatedIn {
-  if (row.stated_in === null) return {};
+  if (row.stated_in === null) return statedUnkept(state, row);
   const kept = json<StatedIn>(row.stated_in);
   const at = text(row.stated_at ?? row.made_at) as Instant;
   const left = Object.entries(kept).map(

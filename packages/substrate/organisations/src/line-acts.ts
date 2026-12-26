@@ -78,6 +78,7 @@ export async function recordLineRun(
       line: holdLine(
         state,
         tx,
+        ctx,
         { ...judged, from: { entity: judged.from }, attribution: null, machine: false },
         ctx.caller,
       ),
@@ -275,7 +276,8 @@ export async function importSourceLinesRun(
     const line = { ...judged, from: { entity: judged.from }, attribution: null, machine: true } as const;
     const standing = held !== undefined && withdrawal === null ? held : null;
     const written = inTransaction(state, ctx, (tx) => {
-      const id = standing === null ? holdLine(state, tx, line, by) : correctLine(state, tx, ctx, standing, line, by);
+      const id =
+        standing === null ? holdLine(state, tx, ctx, line, by) : correctLine(state, tx, ctx, standing, line, by);
       keepGiven(tx, mark, id, 1);
       return accept(id);
     });

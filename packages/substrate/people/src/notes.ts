@@ -80,8 +80,8 @@ export function linesUnder(
 }
 
 /** What a claim that no longer stands was read in, by its row: each document it cites that gave way, or the one by which
- *  its identifier was last stated of a record; and what else it takes to see it. Nothing for one that stands, and for one
- *  that a line alone corroborated which went, since the claim says nothing of what that was read in. */
+ *  its identifier was last stated of a record, and what a line was read in that corroborated it and went; and what else it
+ *  takes to see it. Nothing for one that stands. */
 function claimRead(state: PeopleState, row: Row, stands: Standing): readonly ReadThen[] {
   const cited = claimRests(row).documents;
   // An identifier was read when it was last found stated, and the rest as the claim was made.
@@ -97,15 +97,28 @@ function claimRead(state: PeopleState, row: Row, stands: Standing): readonly Rea
       .sort((one, other) => (goneAt(one) < goneAt(other) ? 1 : -1));
     gone.push(...lost.slice(0, 1));
   }
-  if (gone.length === 0) return [];
   const { lines, documents } = linesUnder(state, row, stands);
+  if (gone.length === 0 && documents.length === 0) return [];
   const readIn = [...new Set([...gone, ...documents])] as Id<string>[];
   const others = [...new Set([...cited, ...lines])].filter((one) => !(readIn as string[]).includes(one));
   return [{ readIn, seenBy: others as Id<string>[], at }];
 }
 
+/** Whether a claim, by its row, is hidden by a line that corroborated it and was read in the document: it names nothing of
+ *  that itself, and organisations keeps nothing of the line once its row goes. */
+export const isLineGone = (state: PeopleState, row: Row, document: string, stands: Standing): boolean =>
+  row.withdrawn_at === null && linesUnder(state, row, stands).documents.includes(document);
+
+/** Marks on both its records that a claim went with such a line, given its row, while the line's row still says what it
+ *  was read in. */
+export function keepClaimNote(state: PeopleState, tx: Transaction, row: Row, stands: Standing): void {
+  for (const record of [row.a, row.b])
+    keepRemovedNote(tx, keeps(state), noted(record, "identity"), claimRead(state, row, stands));
+}
+
 /** What the call is told went from the identity claims on records that are read together, each letter once, with the last
- *  day told of it. A claim's row stays with its documents and its time, so no mark is left of it. */
+ *  day told of it. A claim's row stays with its documents and its time, so no mark is left of it but where a line alone
+ *  took it (`keepClaimNote`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function claimsGone(state: PeopleState, ctx: CallContext, records: Iterable<string>): readonly RemovedNote[] {

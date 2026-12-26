@@ -9,7 +9,7 @@ import { exportTombstones, nameExporter, purge } from "@civicsmith/kernel-store"
 import { addIdentifier, type Page, type Removed } from "@civicsmith/substrate-entities";
 import { expunge, type RemovedForGood } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
+import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   claimIdentity,
   expungeOfPerson,
@@ -17,6 +17,7 @@ import {
   identityOf,
   linkSourceToPerson,
   peopleExpungedUnderHold,
+  peopleRebuild,
   personAt,
   personFactsOf,
   personFactsRemoved,
@@ -414,6 +415,94 @@ export const Cases = casesObject({
       const again = await world(s);
       putBack(kernelStore, again.database, BY, copy);
       assert.equal(await told(again), 0);
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a copy taken between the purge and the run tells nobody that the fact went, and of one read in a document still held it does":
+    async (s) => {
+      const w = await world(s);
+      const [limited, open] = [document(w, true), document(w)];
+      const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+      await fact(w, pat, "name", "Patricia Vane", limited);
+      await fact(w, kim, "name", "Kimberly Ray", open);
+      await expungeDocument(w, limited, { ground: "confidential" });
+      value(await purge(w.database, TEAM, { form: "bundle", bundle: limited as never }));
+      const copy = takeCopy(kernelStore, s, w.database, BY);
+      await s.storage.deleteAll();
+      const again = await world(s);
+      putBack(kernelStore, again.database, BY, copy);
+      rebuilt(peopleRebuild(again.people));
+      await fire(again.scheduler);
+      const told = async (person: string) =>
+        (await looked(again, removedOfPerson, { person, after: null, limit: 9 }, again.ctx.bo)).items.length;
+      assert.equal(await told(pat), 0);
+      await expungeDocument(again, open, { ground: "confidential" });
+      await fire(again.scheduler);
+      assert.equal(await told(kim), 1);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a claim that only a line read in a letter corroborated is told of on both its records as the line goes, before the run and after":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence, other] = [document(w), document(w), document(w)];
+      const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+      const office = await entity(w, "office", "Town Clerk");
+      const a = await line(w, pat, office, { basis: { passage: onPage(letter) } });
+      const fact = { a, b: await line(w, kim, office) };
+      await claimed(w, pat, kim, { corroborated: { a: onPage(other), b: onPage(other, 2), fact } });
+      const told = async (ctx: CallContext) => {
+        const of = async (person: string) => {
+          const read = await looked<unknown, IdentityCluster, string>(w, identityOf, { person }, ctx);
+          return [read.claims.length, ...read.removed.map((one) => one.document)];
+        };
+        return [await of(pat), await of(kim)];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [[1], [1]]);
+      await expungeDocument(w, confidence, { ground: "confidential" });
+      w.clock.advance(86_400_000);
+      await w.givesWay(letter, confidence);
+      const went = [
+        [0, letter],
+        [0, letter],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [went, [[0], [0]]]);
+      await fire(w.scheduler);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [went, [[0], [0]]]);
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a claim on an identifier made before it was kept what stated that goes with the letter's file, or the document, that alone stated it":
+    async (s) => {
+      for (const went of ["file", "document"]) {
+        const w = await world(s);
+        const [letter, gone] = [document(w), document(w)];
+        const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+        const identifiers = { space: "person", value: "P-12" };
+        const states = async (of: string, valid: unknown, basis: unknown) =>
+          value(await act(w, addIdentifier, { entity: of, ...identifiers, valid, basis }));
+        await states(pat, days(null, "2010-12-31"), null);
+        await states(kim, days("2011-01-01", null), onPage(letter));
+        const claim = { a: pat, b: kim, kind: "same_as", basis: { identifiers }, grade: "A", note: "One number." };
+        await wrote(w, claimIdentity, claim);
+        const [claims] = heldIn(s, "One number.");
+        s.storage.sql.exec(`UPDATE "${claims}" SET stated_in = NULL`);
+        const seen = async () => {
+          const read = await looked<unknown, IdentityCluster, string>(w, identityOf, { person: pat });
+          return [read.claims.length, read.removed.length];
+        };
+        assert.deepEqual(await seen(), [1, 0]);
+        await expungeDocument(w, went === "file" ? gone : letter, UNLAWFUL);
+        w.clock.advance(86_400_000);
+        if (went === "file") await w.givesWay(letter, gone);
+        assert.equal((await seen())[0], 0);
+        await fire(w.scheduler);
+        assert.deepEqual(heldIn(s, "One number."), []);
+        assert.deepEqual(await seen(), [0, went === "file" ? 1 : 0]);
+        await s.storage.deleteAll();
+      }
     },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member

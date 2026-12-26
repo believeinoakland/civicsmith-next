@@ -6,6 +6,7 @@
 // hidden since then by the reads themselves (`standing` of `OrgState`), and nothing is kept that tells by which act; what
 // was read in the copy stays. Where a line stood, a member is told that something read there went (`src/notes.ts`).
 import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
   type ExpungedDocument,
@@ -16,10 +17,10 @@ import {
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { expunge, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { PRODUCED_BY } from "./declare.ts";
-import { countWent, keepRemoved, moveLinesMark, withdrawalOf } from "./lines.ts";
+import { countWent, eventsWithin, keepRemoved, moveLinesMark, withdrawalOf } from "./lines.ts";
 import { keepLineNotes } from "./notes.ts";
 import { must } from "./outcome.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { EXPUNGED, LINE, LINE_GIVEN, PROPOSAL, SECTOR } from "./tables.ts";
 
@@ -38,8 +39,17 @@ const untilOf = (went: Went): string | null =>
 const linesWith = (went: Went): Statement =>
   sql`SELECT * FROM ${LINE} WHERE document = ${went.document} AND (${untilOf(went)} IS NULL OR made_at <= ${untilOf(went)}) ORDER BY seq`;
 
-/** Of what went, what organisations holds anything of. */
-function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
+/** Of what went, what organisations holds anything of. A line recorded before it was kept which of its events its
+ *  document states is given that first, where time still tells it. */
+function heldOf(state: OrgState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): readonly Went[] {
+  for (const row of runIn(
+    tx,
+    sql`SELECT id, document, from_event, to_event FROM ${LINE} WHERE events_within IS NULL AND document IS NOT NULL AND coalesce(from_event, to_event) IS NOT NULL`,
+  )) {
+    const events = [row.from_event, row.to_event].flatMap((event) => textOrNull(event) ?? []);
+    const within = eventsWithin(state, ctx, text(row.document), events);
+    if (within !== null) runIn(tx, sql`UPDATE ${LINE} SET events_within = ${within} WHERE id = ${text(row.id)}`);
+  }
   const named = canonicalJson(asked.map(({ document }) => document));
   // Each the document of what a row holds and when that was first read.
   const held = [
@@ -133,7 +143,7 @@ export const organisationsExpunged = (state: OrgState): ConsumerSpec =>
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     files: true,
     tables: EXPUNGED,
-    held: (tx, _ctx, went) => heldOf(tx, went),
+    held: (tx, ctx, went) => heldOf(state, tx, ctx, went),
     marks: (tx, _ctx, went) => tell(tx, went),
     remove: (tx, _ctx, went) => takeWords(tx, went),
     under: [],

@@ -173,6 +173,18 @@ const removedDocuments = (name: string, exportClass: ExportClass) =>
 export const PERSON_REMOVED = removedTable("person_removed", "administrators_only");
 export const PERSON_REMOVED_DOCUMENT = removedDocuments("person_removed_document", "administrators_only");
 
+/** Each document of a person fact's that a team's copy put back brought expunged, without anything that tells who could
+ *  see it: it may have been limited and then purged, which a copy doesn't say. It never leaves, since each copy finds its
+ *  own (`src/rebuild.ts`). */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const BROUGHT = table(
+  "brought",
+  "never",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY)`]),
+);
+
 /** What is kept of each contact removed: apart, since no row about a contact ever leaves, its tombstone included. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 export const CONTACT_REMOVED = removedTable("contact_removed", "never");
@@ -194,6 +206,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,
   CONTACT_REMOVED_DOCUMENT,
+  BROUGHT,
   EXPUNGED.read,
   GONE,
   EXPUNGED.gaveWay,

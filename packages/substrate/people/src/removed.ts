@@ -19,8 +19,9 @@ import { parseRemovedOfPerson, ROW_ID } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { json, pageLimit, text } from "./shapes.ts";
 import { personOf, type SeenBy, sawAll } from "./sight.ts";
-import type { PeopleState } from "./state.ts";
+import { type PeopleState, runIn } from "./state.ts";
 import {
+  BROUGHT,
   CONTACT,
   CONTACT_REMOVED,
   CONTACT_REMOVED_DOCUMENT,
@@ -54,10 +55,14 @@ export function keepRemoved(state: PeopleState, tx: Transaction, where: KeptIn, 
     append(tx, where.rows, { ...kept, id, documents: documents.length, events }),
     "what is kept of something removed",
   );
-  // Of one purged already none is kept, as where the purge comes after: a copy put back knows of no purge, and would take
-  // the document for one that everybody saw.
+  // Of one purged already none is kept, as where the purge comes after, nor of one that a copy put back brought so that
+  // nothing tells who could see it (`src/rebuild.ts`).
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-  for (const document of documents.filter((one) => !purgedBundle(state.record, one as Id<string>)))
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  const isUntold = (document: string): boolean =>
+    purgedBundle(state.record, document as Id<string>) ||
+    runIn(tx, sql`SELECT 1 AS untold FROM ${BROUGHT} WHERE document = ${document}`).length > 0;
+  for (const document of documents.filter((one) => !isUntold(one)))
     must(append(tx, where.documents, { kept: id, document }), "a document something removed was seen by");
 }
 

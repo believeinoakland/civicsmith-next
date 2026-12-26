@@ -4,8 +4,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { purge } from "@civicsmith/kernel-store";
 import type { EntityId, Removed } from "@civicsmith/substrate-entities";
+import { holdEvent, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
+import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   acceptOrganisationsProposal,
   careerOf,
@@ -22,12 +23,14 @@ import {
   linesOf,
   linesRemovedOf,
   openOrganisationsProposals,
+  organisationsRebuild,
   proceedingLinks,
   proposeToOrganisations,
   type RemovedForGood,
   readLine,
   type SectorHeld,
   sectorRemoved,
+  sectorRemovedFor,
   sectorsOf,
   setSector,
   staffingAt,
@@ -36,6 +39,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  dated,
   document,
   entity,
   expungeDocument,
@@ -51,6 +55,7 @@ import {
   type World,
   world,
   wrote,
+  ZONE,
 } from "./support.ts";
 
 type Page<T> = { readonly items: readonly T[]; readonly next: string | null };
@@ -320,6 +325,9 @@ export const Cases = casesObject({
     const [title, wait] = ["Third Clerk", w.meanwhile];
     await fireOnce(w);
     assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [Array(8).fill(day2), Array(8).fill(day2)]);
+    assert.equal(linesAboveMark(w.organisations, bureau), above.at(-1), "no mark tells that a hold let go");
+    const [sector] = sectorRemovedFor(w.organisations, w.ctx.ann, bureau as EntityId);
+    assert.equal(sector?.on, day2);
     const third = await reads(title);
     await fireOnce(w);
     assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [since(day2), since(day2)]);
@@ -372,6 +380,65 @@ export const Cases = casesObject({
       putBack(kernelStore, again.database, pkg("slice-export"), copy);
       assert.equal(await told(again), 0);
     },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a copy taken between the purge and the run tells nobody that the line went, and of one read in a document still held it does":
+    async (s) => {
+      const w = await world(s);
+      const [limited, open] = [document(w, true), document(w)];
+      const [{ pat }, { pat: kim }] = [
+        await post(w, { basis: { passage: onPage(limited) } }),
+        await post(w, { basis: { passage: onPage(open) } }),
+      ];
+      await expungeDocument(w, limited, { ground: "confidential" });
+      value(await purge(w.database, TEAM, { form: "bundle", bundle: limited as never }));
+      const copy = takeCopy(kernelStore, s, w.database, pkg("slice-export"));
+      await s.storage.deleteAll();
+      const again = await world(s);
+      putBack(kernelStore, again.database, pkg("slice-export"), copy);
+      rebuilt(organisationsRebuild(again.organisations));
+      await fireOnce(again);
+      const told = async (of: string) =>
+        (await looked(again, linesRemovedOf, { entity: of, after: null, limit: 9 }, again.ctx.bo)).items.length;
+      assert.equal(await told(pat), 0);
+      await expungeDocument(again, open, { ground: "confidential" });
+      await fireOnce(again);
+      assert.equal(await told(kim), 1);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a line bounded by an event that its own letter stated is told of though the event goes with it": async (s) => {
+    const w = await world(s);
+    const [letter, gone] = [document(w), document(w)];
+    const fact = await dated(w, letter, "2024-01-01");
+    const { id } = await wrote(w, holdEvent, {
+      ...{ kind: "appointment", status: "scheduled", where: null, concerns: [], within: null },
+      attestation: { datedFact: fact.id, passage: onPage(letter) },
+    });
+    const { pat, office } = await post(w, {
+      basis: { passage: onPage(letter) },
+      valid: { valid: { from: { event: id, edge: "start" }, to: null, precision: "day", zone: ZONE } },
+    });
+    const told = async () => {
+      const lines = { kinds: null, direction: "both", withdrawn: false, after: null, limit: 9 };
+      const of = await looked(w, linesOf, { entity: pat, ...lines });
+      const { removed } = await looked<unknown, HolderAt, string>(w, holderAt, { office, at: "2024-06-01" });
+      return [of.items.length, of.removed.length, removed.length];
+    };
+    assert.deepEqual(await told(), [1, 0, 0]);
+    await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+    w.clock.advance(86_400_000);
+    await w.givesWay(letter, gone);
+    // As time lets go of what it read in the file.
+    for (const { name } of s.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate_time%event%'")
+      .toArray())
+      s.storage.sql.exec(`DELETE FROM "${name}"`);
+    refusedWith(await act(w, readEvent, { event: id }), "event_unknown");
+    assert.deepEqual(await told(), [0, 1, 1]);
+    await fireOnce(w);
+    assert.deepEqual(await told(), [0, 1, 1]);
+  },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a purge of a line's document brings back no mark of the lines above a body": async (s) => {

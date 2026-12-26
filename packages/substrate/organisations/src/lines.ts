@@ -7,6 +7,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { cascade, purgedBundle } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
+import { eventDocuments } from "@civicsmith/substrate-time";
 import type {
   Attribution,
   Capacity,
@@ -25,6 +26,7 @@ import { aboutField, must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn, type Standing } from "./state.ts";
 import {
+  BROUGHT,
   LINE,
   LINE_REMOVED,
   LINE_REMOVED_DOCUMENT,
@@ -313,11 +315,28 @@ export type Holding = {
   readonly machine: boolean;
 };
 
+/** Which of the events that bound a line the line's own document states too, as JSON: whoever saw that document saw them.
+ *  `null` where time doesn't tell it of one. */
+export function eventsWithin(
+  state: OrgState,
+  ctx: CallContext,
+  document: string,
+  events: readonly string[],
+): string | null {
+  const within: string[] = [];
+  for (const event of new Set(events)) {
+    const stating = eventDocuments(state.time, ctx, event);
+    if (!stating.ok) return null;
+    if ((stating.value as readonly string[]).includes(document)) within.push(event);
+  }
+  return JSON.stringify(within);
+}
+
 /** Holds a line, in the transaction given, a member's declared tie among the ties and any other among the lines, and
  *  answers its id; the matching of ties is marked due by a tie, and the mark of the lines moved by any other. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:8wq35e — A line holds no amount; money given is a money fact
-export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Actor): LineId {
+export function holdLine(state: OrgState, tx: Transaction, ctx: CallContext, line: Holding, by: Actor): LineId {
   const id = must(allocateId(tx, LINE_ID, state.year(), null), "a line's id") as LineId;
   if ("member" in line.from) {
     runIn(
@@ -332,9 +351,12 @@ export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Ac
   const sourceKey =
     "sourceRow" in line.basis ? `${line.basis.sourceRow.system}\u0000${line.basis.sourceRow.key}` : null;
   const form = Object.keys(line.basis)[0] ?? "testimony";
+  const [from, to] = [bound(line.valid.valid.from), bound(line.valid.valid.to)];
+  const events = [from, to].filter((event) => event !== null);
+  const within = document === null || events.length === 0 ? null : eventsWithin(state, ctx, document, events);
   runIn(
     tx,
-    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.readAt(document)})`,
+    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at, events_within) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${from}, ${to}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.readAt(document)}, ${within})`,
   );
   moveLinesMark(tx);
   return id;
@@ -475,6 +497,14 @@ export function seenBy(row: Row): {
   return { documents: named(row.document), events: named(row.from_event, row.to_event) };
 }
 
+/** What it took to see a line that no longer stands, by its row: the same, but for an event that the line's document
+ *  stated too, which went with it and hid the line from nobody who saw that. */
+export function tookToSee(row: Row): ReturnType<typeof seenBy> {
+  const { documents, events } = seenBy(row);
+  const within = row.events_within === null ? [] : json<readonly string[]>(row.events_within);
+  return { documents, events: events.filter((event) => !within.includes(event)) };
+}
+
 /** The secret by which such rows are known, or `null` while none is held: then no line from one was ever expunged. */
 const secretHeld = (state: OrgState): string | null => {
   const [row] = state.rows(sql`SELECT secret FROM ${SOURCE_KEY}`);
@@ -514,7 +544,8 @@ export function removedFrom(state: OrgState, key: string): readonly Row[] {
 export function keepRemoved(state: OrgState, tx: Transaction, row: Row, along = false): void {
   if (isTie(row)) return;
   const id = must(allocateId(tx, ROW_ID, state.year(), null), "the id of what is kept");
-  const { documents, events } = seenBy(row);
+  // An event that the document stated goes with it, and hid the line from nobody.
+  const { documents, events } = along ? tookToSee(row) : seenBy(row);
   const line = text(row.id);
   const kept = {
     id,
@@ -526,10 +557,14 @@ export function keepRemoved(state: OrgState, tx: Transaction, row: Row, along = 
     along: along ? 1 : null,
   };
   must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");
-  // Of one purged already none is kept, as where the purge comes after: a copy put back knows of no purge, and would take
-  // the document for one that everybody saw.
+  // Of one purged already none is kept, as where the purge comes after, nor of one that a copy put back brought so that
+  // nothing tells who could see it (`src/rebuild.ts`).
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-  for (const document of documents.filter((one) => !purgedBundle(state.record, one)))
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  const isUntold = (document: Id<string>): boolean =>
+    purgedBundle(state.record, document) ||
+    runIn(tx, sql`SELECT 1 AS untold FROM ${BROUGHT} WHERE document = ${document}`).length > 0;
+  for (const document of documents.filter((one) => !isUntold(one)))
     must(append(tx, LINE_REMOVED_DOCUMENT, { line, document }), "the document of a line removed");
 }
 
@@ -569,7 +604,7 @@ export function correctLine(
   line: Holding,
   by: Actor,
 ): LineId {
-  const id = holdLine(state, tx, line, by);
+  const id = holdLine(state, tx, ctx, line, by);
   const before = text(held.id) as LineId;
   must(
     append(tx, LINE_WITHDRAWAL, {

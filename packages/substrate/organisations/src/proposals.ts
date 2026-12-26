@@ -299,6 +299,7 @@ export async function acceptOrganisationsProposalRun(
     const made = holdLine(
       state,
       tx,
+      ctx,
       { ...line, from: { entity: line.from }, attribution: null, machine: false },
       ctx.caller,
     );

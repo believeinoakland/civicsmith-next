@@ -39,6 +39,7 @@ import type {
   MeaningScope,
   OwnerLocked,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
@@ -108,6 +109,7 @@ import {
 import { personFactsListed as personFactsListedImpl } from "./src/listed.ts";
 import { peopleLocked as peopleLockedImpl } from "./src/locked.ts";
 import { PEOPLE_READINGS as PEOPLE_READINGSImpl } from "./src/readings.ts";
+import { peopleRebuild as peopleRebuildImpl } from "./src/rebuild.ts";
 import { peopleOutside as peopleOutsideImpl, peopleResting as peopleRestingImpl } from "./src/resting.ts";
 import { startPeople as startPeopleImpl } from "./src/start.ts";
 import { peopleExpungedUnderHold as peopleExpungedUnderHoldImpl } from "./src/under-hold.ts";
@@ -144,6 +146,10 @@ export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = PEOPLE_PACKAGEIm
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const PEOPLE_READINGS: OwnerReadings = PEOPLE_READINGSImpl;
+
+/** What is done once a team's copy is put back: it finds which person facts `removedOfPerson` tells nobody of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const peopleRebuild: (people: People) => OwnerRebuild = peopleRebuildImpl;
 
 /** This package's handle: given by the composition root to the packages that depend on it, and through which the
  *  slots below are filled. */
@@ -443,7 +449,8 @@ export const withdrawPersonFact: Op<
   "authored"
 > = withdrawPersonFactImpl;
 
-/** Takes a person, and answers their person facts, as the call's sight allows. */
+/** Takes a person, and answers their person facts, as the call's sight allows. Whether one went is told by
+ *  `personFactsRemoved`. */
 export const personFactsOf: Op<
   { readonly person: string },
   readonly PersonFact[],
@@ -592,7 +599,8 @@ export const expungeOfPerson: Op<
  *  see it if it still stood, as `substrate/organisations`' `linesRemovedOf` says of a line, whose answer stands
  *  beside this one on a person's page. The claim's other record is told nothing: told of at both, one removal would
  *  say that the two were linked. Of a source link nothing is told, to anyone: it would say that somebody was a
- *  source; and nothing here of what went with a file that gave way, the document staying. */
+ *  source; and nothing here of what went with a file that gave way, the document staying, nor of what was read in a
+ *  document that a copy put back brought expunged, its limits unknown. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility

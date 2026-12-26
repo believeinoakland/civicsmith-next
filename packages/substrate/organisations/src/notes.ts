@@ -17,7 +17,7 @@ import { originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Line } from "../contract.ts";
 import { PROCEEDING_LINKS } from "./declare.ts";
-import { lineStands, seenBy } from "./lines.ts";
+import { lineStands, tookToSee } from "./lines.ts";
 import { seesEvent } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
@@ -35,9 +35,9 @@ const keeps = (state: OrgState): KeepsNotes => ({
   sees: (ctx, event) => seesEvent(state, ctx, event),
 });
 
-/** What a line was read in, by its row, and when; nothing for one that cites no document. */
+/** What a line that went was read in, by its row, and when; nothing for one that cites no document. */
 function lineRead(row: Row): readonly ReadThen[] {
-  const { documents, events } = seenBy(row);
+  const { documents, events } = tookToSee(row);
   return documents.length === 0 ? [] : [{ readIn: documents, seenBy: events, at: text(row.made_at) as Instant }];
 }
 

@@ -3,10 +3,12 @@
 // told so. An identity claim that cites it, or whose identifier it alone stated of one of the two records, stays between
 // them, without what it said and with the id of the document, by which it is seen by nobody. All of it goes by the hold's
 // answer for the whole store, as what a member expunges here does. A claim that only a line read from it corroborated
-// says nothing of it, and organisations tells that the line is seen by nobody (`lineSeenBy`). Of a file, that goes which
+// says nothing of it, and organisations tells that the line is seen by nobody (`lineSeenBy`); it is marked on both its
+// records that one went so. Of a file, that goes which
 // was read up to when it gave way, hidden since then by the reads themselves (`standing` of `PeopleState`), and nothing is
 // kept that tells by which act; what was read in the copy stays.
 import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
   type ExpungedDocument,
@@ -19,11 +21,12 @@ import { expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-sto
 import type { People } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { claimRests, isStated, statedStill } from "./identity.ts";
-import { keepFactNote, linesUnder } from "./notes.ts";
+import { isLineGone, keepClaimNote, keepFactNote, linesUnder } from "./notes.ts";
 import { must } from "./outcome.ts";
 import { KEPT, KEPT_OF_CONTACT, keepRemoved } from "./removed.ts";
 import { json, text } from "./shapes.ts";
-import { PeopleState, runIn } from "./state.ts";
+import { entityAt } from "./sight.ts";
+import { PeopleState, runIn, type Standing } from "./state.ts";
 import { CONTACT, EXPUNGED, IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
 /** Before that of organisations, time and entities, beneath, and after that of every package that rests on people. */
@@ -45,8 +48,46 @@ const goesWith = (went: Went, at: string): boolean => {
   return until === null || at <= until;
 };
 
+/** Keeps with each claim made before it was kept what states its identifier, as with any other. Where nothing states it
+ *  any more of a record that held it, what stated it is among what went: a document expunged, or a letter by which the
+ *  record itself says that an identifier went. */
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+function keepStated(
+  state: PeopleState,
+  tx: Transaction,
+  ctx: CallContext,
+  asked: readonly Went[],
+  stands: Standing,
+): void {
+  for (const row of runIn(
+    tx,
+    sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE stated_in IS NULL AND json_type(basis, '$.identifiers') IS NOT NULL`,
+  )) {
+    const stated = Object.entries(statedStill(state, row, stands)).map(([record, documents]) => {
+      if (documents.length > 0) return [record, documents] as const;
+      const told = new Set<string>((entityAt(state, ctx, record)?.removed ?? []).map((one) => one.document));
+      const went = asked.filter((one) => one.went === "document" || told.has(one.document));
+      return [record, went.map((one): string => one.document)] as const;
+    });
+    if (stated.length === 0 || stated.some(([, documents]) => documents.length === 0)) continue;
+    const isLost = !isStated(statedStill(state, row, stands));
+    const at = isLost ? null : state.readAt(...stated.flatMap(([, documents]) => documents));
+    runIn(
+      tx,
+      sql`UPDATE ${IDENTITY_CLAIM} SET stated_in = ${canonicalJson(Object.fromEntries(stated))}, stated_at = ${at} WHERE id = ${text(row.id)}`,
+    );
+  }
+}
+
+/** The claims that a line alone may have taken. */
+const linedClaims = (tx: Transaction): readonly Row[] =>
+  runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE basis <> '{}' AND lines <> '[]' AND withdrawn_at IS NULL`);
+
 /** Of what went, what people holds anything of. */
-function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
+function heldOf(state: PeopleState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): readonly Went[] {
+  const stands = state.standing();
+  keepStated(state, tx, ctx, asked, stands);
+  const lined = linedClaims(tx);
   const named = canonicalJson(asked.map(({ document }) => document));
   // Each the document of what a row holds and when that was first read.
   const held = [
@@ -57,7 +98,12 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
     sql`SELECT d.value AS document, min(c.made_at) AS at FROM ${IDENTITY_CLAIM} c JOIN json_each(c.documents) d WHERE c.basis <> '{}' AND d.value IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
     sql`SELECT t.atom AS document, min(coalesce(c.stated_at, c.made_at)) AS at FROM ${IDENTITY_CLAIM} c JOIN json_tree(c.stated_in) t WHERE c.stated_in IS NOT NULL AND t.atom IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
   ].flatMap((statement) => runIn(tx, statement));
-  return asked.filter((went) => held.some((row) => row.document === went.document && goesWith(went, text(row.at))));
+  return asked.filter(
+    (went) =>
+      held.some((row) => row.document === went.document && goesWith(went, text(row.at))) ||
+      (went.went === "file" &&
+        lined.some((row) => goesWith(went, text(row.made_at)) && isLineGone(state, row, went.document, stands))),
+  );
 }
 
 /** Expunges each person fact that goes by the fact's own id, and keeps what is kept of one a member expunges, by which it is
@@ -100,6 +146,10 @@ function takeFacts(state: PeopleState, tx: Transaction, went: ExpungedDocument):
 function takeClaims(state: PeopleState, tx: Transaction, went: ExpungedDocument): void {
   const { document, ground, by, hold } = went;
   const stands = state.standing();
+  if (went.went === "file")
+    for (const row of linedClaims(tx))
+      if (goesWith(went, text(row.made_at)) && isLineGone(state, row, document, stands))
+        keepClaimNote(state, tx, row, stands);
   for (const row of runIn(
     tx,
     sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE basis <> '{}' AND EXISTS (SELECT 1 FROM json_tree(json_array(json(documents), json(stated_in))) o WHERE o.atom = ${document}) ORDER BY seq`,
@@ -149,7 +199,7 @@ const peopleExpunged = (state: PeopleState): ConsumerSpec =>
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     files: true,
     tables: EXPUNGED,
-    held: (tx, _ctx, went) => heldOf(tx, went),
+    held: (tx, ctx, went) => heldOf(state, tx, ctx, went),
     remove: () => {},
     under: [],
     stays: () => [],

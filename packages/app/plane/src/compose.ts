@@ -2656,6 +2656,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     randomness,
     provenance,
     time,
+    organisations,
+    people,
     calendar,
     looks,
     keeping,

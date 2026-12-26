@@ -19,7 +19,11 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
       "Read a person as of a date: the posts and facts that held then. `removed`, of the facts, and `linesRemoved`, of the posts, name a letter from which something read there was removed, and the day: say so.",
     args: record("The person and the date.", { person, at }),
   },
-  person_facts_of: { purpose: "Read the facts documents state of a person.", args: onePerson },
+  person_facts_of: {
+    purpose:
+      "Read the facts documents state of a person. Read `person_facts_removed` too: it tells whether one went that an answer lacks.",
+    args: onePerson,
+  },
   person_facts_removed: {
     purpose:
       "Read whether any fact read of a person went because a passage of a letter was removed: `removed` names the letter and the day, and is empty where nothing did.",

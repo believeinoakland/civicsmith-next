@@ -70,6 +70,7 @@ import type {
   HoldUnknown,
   MeaningScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -104,6 +105,7 @@ import {
   linesConcerning as linesConcerningImpl,
   linesMark as linesMarkImpl,
   peopleWithLines as peopleWithLinesImpl,
+  sectorRemovedFor as sectorRemovedForImpl,
   sectorsFor as sectorsForImpl,
 } from "./src/above.ts";
 import {
@@ -171,6 +173,7 @@ import {
 import { registerTieItems as registerTieItemsImpl, TIE_ITEMS as TIE_ITEMSImpl } from "./src/items.ts";
 import { linesListed as linesListedImpl } from "./src/listed.ts";
 import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
+import { organisationsRebuild as organisationsRebuildImpl } from "./src/rebuild.ts";
 import { linesExpungedUnderHold as linesExpungedUnderHoldImpl } from "./src/removed.ts";
 import { linesOutside as linesOutsideImpl, linesResting as linesRestingImpl } from "./src/resting.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
@@ -865,7 +868,7 @@ export const setSector: Op<
 
 /** Takes an organisation, and answers its sector acts as the call's sight allows (an act from a passage only where the
  *  call may see its document), latest first, every earlier one kept; the first governs for the call, and none is
- *  answered where none is set. */
+ *  answered where none is set. `sectorRemoved` tells whether a later one went. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const sectorsOf: Op<
@@ -1157,13 +1160,19 @@ export const peopleWithLines: (
   limit: number,
 ) => Outcome<Page<EntityId>, ArgumentsMalformed | PositionMalformed> = peopleWithLinesImpl;
 
-/** Takes the handle, the call's context and an organisation, and answers its sector acts as `sectorsOf` answers them to
- *  the call, latest first, each with the passage it rests on: the first governs for the call; none where the call may
- *  see none. */
+/** Takes the handle, the call's context and an organisation, and answers its sector acts as `sectorsOf` does. `sectorRemovedFor`
+ *  tells whether a later one went. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity: Id<string>) => readonly SectorHeld[] =
   sectorsForImpl;
+
+/** What `sectorRemoved` tells, read without waiting. */
+export const sectorRemovedFor: (
+  organisations: Organisations,
+  ctx: CallContext,
+  entity: Id<string>,
+) => Removed["removed"] = sectorRemovedForImpl;
 
 /** Takes the handle, and answers a mark of the lines and sectors held, opaque: another once a line was recorded,
  *  corrected, withdrawn or expunged, or a sector set, and the same while none was. No declared tie ever moves it. By
@@ -1522,8 +1531,9 @@ export type RemovedForGood = {
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the lines leading from it that were
  *  expunged, latest first, each to a call that might see the line if it still stood: one that sees each document and
  *  event it was seen by, a document since removed as it was limited when it went, and one purged seen by nobody. The
- *  entity a line led to is told nothing: told of at both, one removal would say that the two were joined. Of a
- *  member's declared tie, and of a line that went with a file that gave way, nothing is told here, to anyone, and what is withheld is neither counted nor hinted at by a
+ *  entity a line led to is told nothing: told of at both, one removal would say that the two were joined. Nobody is
+ *  told of a member's declared tie, of a line that went with a file that gave way, or of one whose document a
+ *  copy put back brought expunged, its limits unknown; and what is withheld is neither counted nor hinted at by a
  *  position. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1593,6 +1603,10 @@ export const EXPORT_CLASSES: Readonly<
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
+
+/** What is done once a team's copy is put back: it finds which lines `linesRemovedOf` tells nobody of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const organisationsRebuild: (organisations: Organisations) => OwnerRebuild = organisationsRebuildImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told
  *  what here rests on documents that are about to be limited to some projects, by no edge of the record. A line is

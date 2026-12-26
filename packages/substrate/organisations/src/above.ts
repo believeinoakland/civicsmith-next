@@ -1,13 +1,25 @@
 // What the packages above read here in the middle of their own work, where no op can be waited for: an entity's lines, the
 // people lines lead from, the sector that governs, the marks by which a package above knows that lines have changed, and
 // what a line is seen by.
-import { type Id, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type RemovedNote, readBefore } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { ENTITY_ID, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { LineKind, LineSeenBy, LinesConcerning, Organisations, SectorHeld } from "../contract.ts";
-import { bare, entityAt, isTie, lineRow, lineStands, linesAt, linesMarkOf, lineView, seenBy } from "./lines.ts";
-import { linesGone } from "./notes.ts";
+import {
+  bare,
+  entityAt,
+  isTie,
+  lineRow,
+  lineStands,
+  linesAt,
+  linesMarkOf,
+  lineView,
+  seenBy,
+  tookToSee,
+} from "./lines.ts";
+import { linesGone, sectorGone } from "./notes.ts";
 import { sectorsSeen } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
@@ -68,6 +80,12 @@ export const sectorsFor = (
   entity: Id<string>,
 ): readonly SectorHeld[] => [...sectorsSeen(OrgState.of(organisations).serve(), ctx, entity)];
 
+export const sectorRemovedFor = (
+  organisations: Organisations,
+  ctx: CallContext,
+  entity: Id<string>,
+): readonly RemovedNote[] => sectorGone(OrgState.of(organisations).serve(), ctx, entity);
+
 export const linesMark = (organisations: Organisations): string => linesMarkOf(OrgState.of(organisations));
 
 /** The kinds of line that put the body they lead from under another. */
@@ -76,8 +94,8 @@ const ABOVE = ["part_of", "acts_for"] as const satisfies readonly LineKind[];
 /** A digest of every line of those kinds that led from the body, each with whether it was withdrawn, of every line from it
  *  since expunged, of which no kind is kept, and of how many went with a file. No mark comes again: an expunging takes a
  *  line and its withdrawal away but adds to what is kept of those expunged, which only grows, and between two of them the
- *  lines and the withdrawals only grow. A line whose document is expunged, or whose file gave way, counts among those
- *  from that moment, though a hold keeps its row a while. */
+ *  lines and the withdrawals only grow. A line whose document is expunged, or whose file gave way, counts as it will once
+ *  its row is gone from that moment, so that no mark moves as a hold lets go of it. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function linesAboveMark(organisations: Organisations, body: Id<string>): string {
   const state = OrgState.of(organisations).serve();
@@ -91,10 +109,16 @@ export function linesAboveMark(organisations: Organisations, body: Id<string>): 
   const expunged = state
     .rows(sql`SELECT line FROM ${LINE_REMOVED} WHERE entity = ${body}`)
     .map((row) => text(row.line));
-  const hidden = held.filter((row) => !lineStands(row, stands)).map((row) => text(row.id));
-  const removed = [...new Set([...expunged, ...hidden])].sort();
-  const went = state.rows(sql`SELECT went FROM ${LINES_WENT} WHERE entity = ${body}`).map((row) => Number(row.went));
-  return sha256(JSON.stringify([body, lines, removed, ...went]));
+  const hidden = held.filter((row) => !lineStands(row, stands));
+  const ofFiles = hidden.filter((row) =>
+    readBefore(state.record, text(row.document) as Id<string>, text(row.made_at) as Instant),
+  );
+  const removed = [
+    ...new Set([...expunged, ...hidden.filter((row) => !ofFiles.includes(row)).map((row) => text(row.id))]),
+  ].sort();
+  const [counted] = state.rows(sql`SELECT went FROM ${LINES_WENT} WHERE entity = ${body}`);
+  const went = Number(counted?.went ?? 0) + ofFiles.length;
+  return sha256(JSON.stringify([body, lines, removed, ...(went === 0 ? [] : [went])]));
 }
 
 /** What a line is seen by, held or since expunged, or `null` for no line, for a declared tie, and for one of which nothing
@@ -106,7 +130,7 @@ export function lineSeenBy(organisations: Organisations, line: Id<string>): Line
   if (row !== null) {
     if (isTie(row)) return null;
     const isHeld = lineStands(row, state.standing());
-    return { held: isHeld, purged: !isHeld, ...seenBy(row) };
+    return { held: isHeld, purged: !isHeld, ...(isHeld ? seenBy(row) : tookToSee(row)) };
   }
   const [kept] = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE line = ${line}`);
   if (kept === undefined) return null;
