@@ -1,6 +1,4 @@
-# fl22-m: left for the next worker (branch claude/sm-22-m, e5bd15ab9, local, not pushed)
-1. `nh2xfqeqs` (substrate/analysis; read whole by `canon notices substrate/analysis`) is NOT begun, and is a known fault on a package this branch changes, so it blocks the merge (items 440, 525). `tableWhole` of datasets gives `membersOnly`; the five reads named must withhold, or refuse `not_a_session`. analysis' contract is 96,963 bytes and must not pass 97,016: words come out for what goes in. A new refusal needs its words in edge/words.
-2. origin/main has moved since the branch began (919, 922): merge it in before the first ci run.
-3. Unread by anyone but me: all of d7da4c3fb, 37647e539, 8698b6a53, e5bd15ab9. The checker also reads 6189da107 (J), L's commits up to 54b2d9d30 against te0cnm, b9f7806ae and ba1326916 (network). I read none of those.
-4. Close at the merge, each read first: n3j4w5ps3, n0yvv2abf, nskt0cra0, nkx9tt3h6; nnkv475yw, nh6ngtmtb, nbpt7z43f, nm0cjpkhb; nr991nqsq, nyf25jxyw, n9451g4j7; n8zddmx2v, npgyc4c6c, nhetxnjj6; nmsnp2n9k, np0cg8nfd. Not closed by it: n05sr445d, neghax7v9, nyadcsz8p (wait for slice/litigation-holds), neh36vsrc and n9kde17j9 (vkn739's new sentence; not looked at against the code), slice/determinations' own six.
-5. Descriptions: J, K, L parts in /tmp/claude-0/s/662179693925/scratchpad/p19/units/small-p22-{j,k,l}/*/pr.md; X's by `git show origin/claude/port-b2-scratch:scratch/port-b2/runs/HANDOVER-unit-x-pr.md`.
+# fl22-m: left (branch claude/sm-22-m, 8d68c4b45, pushed)
+All findings V1-V12, A1, A2 are dealt with; nothing known is open. To land: merge origin/main (937 and later), read 5f6583d06..8d68c4b45 first (unread by anyone but their writer).
+Close at the merge, each read first: n3j4w5ps3, n0yvv2abf, nh2xfqeqs, nskt0cra0, nkx9tt3h6; nnkv475yw, nh6ngtmtb, nbpt7z43f, nm0cjpkhb; nr991nqsq, nyf25jxyw, n9451g4j7; n8zddmx2v, npgyc4c6c, nhetxnjj6; nmsnp2n9k, np0cg8nfd. The six feeds under a hold are given to slice/litigation-holds: read n05sr445d, neghax7v9, nyadcsz8p, which waited for that.
+Not compared with the code: neh36vsrc, n9kde17j9 (vkn739's new sentence).
