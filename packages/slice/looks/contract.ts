@@ -27,7 +27,8 @@
 // run's own look at such a reference is told by itself alone, and moves neither how the reference stands nor a count:
 // else a run could learn whether words that it guessed stand there. A look under an extraction or a derivation from
 // such a document that names an entity, as its subject or as what it found of anything but a reference, is withheld
-// whole, since it tells whom the text names; no answer says so.
+// whole, since it tells whom the text names; no answer says so. An address isn't the text, and one that was taken from
+// such a document is told like any other.
 
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, InstantMalformed, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
