@@ -59,6 +59,7 @@ export const PEOPLE_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),

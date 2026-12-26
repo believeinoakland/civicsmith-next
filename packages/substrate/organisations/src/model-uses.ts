@@ -26,6 +26,7 @@ export type Lists = {
   readonly lineKinds: readonly string[];
   readonly structureKinds: readonly string[];
   readonly capacities: readonly string[];
+  readonly matchFields: readonly string[];
 };
 
 /** What each op tells a model, by the op's name, given organisations' closed lists. */
@@ -136,7 +137,14 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
         record("Two records that may be one person.", {
           match: record("The match.", {
             a: text("The person's entity id."),
-            candidate: json("The candidate, exactly as `same_person_candidates` answered it."),
+            candidate: record("The candidate, as `same_person_candidates` answered it.", {
+              person: text("The other person's entity id."),
+              fields: list(
+                "The names of the fields that speak for the match, without their values.",
+                word("A field.", lists.matchFields),
+              ),
+              earns: json("The grade it would earn, exactly as answered."),
+            }),
           }),
         }),
       ]),
