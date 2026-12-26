@@ -1,5 +1,5 @@
 {
- "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 661 (a session, under Bob's delegation). The docket's family, by its three contracts (pull request #626; bound by claude/w10-docket-pieces), second of two, folded right before the code of the three pieces lands: slice/docket-signing has an entry again, slice/docket says what it keeps, the entries that the one package implements are divided as the contracts hold them, and what was marked as not built and is built by this code is retired, or no longer said so. Where an entry named a contract's paper as its source, it names the contract. It takes the place of ck2gak7bn, which was backed out (c04h7h6m9) since it ran ahead of main. Technical (items 208 and 243).",
+ "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 661 (a session, under Bob's delegation). The docket's family, by its three contracts (pull request #626; bound and written by claude/w10-docket-family), second of two, folded right before the code of the three pieces lands: slice/docket-signing has an entry again, slice/docket says what it keeps, the entries that the one package implements are divided as the contracts hold them, and what was marked as not built and is built by this code is retired, or no longer said so. Where an entry named a contract's paper as its source, it names the contract. It takes the place of ck2gak7bn, which was backed out (c04h7h6m9) since it ran ahead of main. Technical (items 208 and 243).",
  "source": "docs/engineering/slices/port/owed/w10-docket-family.md",
  "ops": [
   {
@@ -131,7 +131,7 @@
    "key": "txae3x",
    "document": "docs/engineering/slices/splits/contracts/slice-docket-inbox.ts",
    "locator": "",
-   "note": "The paper is the package's own contract now, and has left splits/contracts (docs/engineering/slices/port/owed/w10-docket-family.md, For the canon): the row below takes its place."
+   "note": "The paper is the package's own contract now, and has left splits/contracts (docs/engineering/slices/port/owed/w10-docket-pieces.md, For the canon): the row below takes its place."
   },
   {
    "op": "source",
@@ -156,6 +156,18 @@
    "op": "retire",
    "key": "71d1gb",
    "note": "Items 529 and 661; the contracts of pull request #626: its three points are built by the code that lands with this fold: a member is asked by which arrival a response came, and members and the owner are told that its sender isn't recorded."
+  },
+  {
+   "op": "unlink",
+   "src": "e7r034",
+   "rel": "meets",
+   "dst": "0yrydr",
+   "note": "The entry it points to goes: the notice it calls not built is built by the code that lands with this fold."
+  },
+  {
+   "op": "retire",
+   "key": "0yrydr",
+   "note": "docs/engineering/slices/port/owed/w10-docket-family.md, For the canon: the owners' notice for a published case is built by slice/docket-signing (citationsMoved, the consumer docket-cited and its items), whose code lands with this fold. The rule itself, kmjrr7, stands, and that code cites it."
   }
  ]
 }
