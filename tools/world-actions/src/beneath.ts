@@ -15,7 +15,7 @@ import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice
 import { SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES, startSuccessRecords } from "@civicsmith/slice-success-records";
 import { starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { reviewingOf } from "@civicsmith/world/intake-capture";
+import { capturingOf, reviewingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionActsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -72,6 +72,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       organisations: organisationsOf(w),
       analysis: analysisOf(w),
       money: moneyOf(w),
+      capturing: capturingOf(w),
       held: {
         findings: (ctx, project, question) => prepared.held.findings(ctx, project, question),
         stands: (project, preparation) => prepared.held.stands(project, preparation),
