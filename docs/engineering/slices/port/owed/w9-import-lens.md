@@ -18,7 +18,7 @@ The paper of `slice/import-lens` has left `splits/contracts/`. Of `slice-import.
 
 ## Owes
 
-- `slice/import-arrivals`: takes the same `ImportHold`; brings `registerCaseWatched`, and gives `ImportSlotFilled` its second slot. The world of `slice/import-lens`'s tests keeps its editions through `slice/import-keeping`, and rests on nothing that will move.
+- `slice/import-arrivals`: takes the same `ImportHold`; brings `registerArrivals`, and gives `ImportSlotFilled` its second slot. The world of `slice/import-lens`'s tests keeps its editions through `slice/import-keeping`, and rests on nothing that will move.
 
 ## Decided
 

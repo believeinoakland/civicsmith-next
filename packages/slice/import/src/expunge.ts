@@ -1,6 +1,5 @@
-// Removing for good what may not be held of an imported case: an edition whole; what a member wrote on one; or what its
-// publisher said of itself, in an entry of its docket or for one; or one document. That it was done stays, by whom, when
-// and on what ground.
+// Removing for good what may not be held of an imported case: an edition whole; what a member wrote on one; what its
+// publisher said of itself; or one document. That it was done stays, by whom, when and on what ground.
 
 import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { DemandKindUnlisted } from "@civicsmith/intake-withholding";
@@ -20,25 +19,17 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import {
-  armImportsHeld,
-  filedFrom,
-  forgetMove,
-  forgetSaid,
-  removeDocument,
-  removeEdition,
-} from "@civicsmith/slice-import-keeping";
+import { armImportsHeld, filedFrom, forgetSaid, removeDocument, removeEdition } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
-import type { PageFacts } from "./bringings.ts";
 import { Eyes, flagRow } from "./flags.ts";
 import { type Edition, editionAsked, type Imported, importAsked } from "./held.ts";
 import { drawn } from "./ids.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
-import { ACCEPTED, BRINGING, DONE, ENTRY_SAYS, GONE_ENTRY, GONE_WORDS, OF_ONE, WORDS } from "./tables.ts";
+import { ACCEPTED, DONE, GONE_WORDS, OF_ONE, WORDS } from "./tables.ts";
 import { keepDone, keepUnderHold, moved, ofEdition, tell } from "./telling.ts";
 import { keepWords } from "./texts.ts";
-import { json, reasonKept, written } from "./values.ts";
+import { json, reasonKept } from "./values.ts";
 
 /** Why a ground is none the record knows. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -129,8 +120,10 @@ function foundAt(
     if (at.edition !== null) return refuse("nothing_there");
     const remove: Found["remove"] = (clearing) => {
       const { tx, on, by, hold } = clearing;
+      if (state.arrivals === null)
+        throw new TypeError("import: nothing removes a publisher's words from what is being brought in");
       clearing.beneath(forgetSaid(writing, tx, imported.imported, on, by, hold));
-      forgetPages(state, tx, imported);
+      if (clearing.refused === null) state.arrivals.forgets(tx, imported.imported);
     };
     return accept({ imported, edition: null, remove });
   }
@@ -196,19 +189,6 @@ function wholeEdition(clearing: Clearing, edition: Edition): void {
   if (clearing.refused !== null) return;
   clearing.beneath(removeEdition(state.given.writing, tx, id, on, by, hold));
   if (clearing.refused === null) tell(state, tx, ofEdition(edition), "expunged", null);
-}
-/** Drops what the publisher's page said from whatever is being brought in of a case, since the words expunged may be in
- *  it. What they need of that page beside stays, and what it says is asked for again before an edition is kept. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function forgetPages(state: ImportState, tx: Transaction, { team, case: its, editions }: Imported): void {
-  const ids = JSON.stringify(editions.map(({ id }) => id));
-  const rows = state.rows(
-    sql`SELECT bringing, page FROM ${BRINGING} WHERE page IS NOT NULL AND ((team = ${team} AND case_id = ${its}) OR for_edition IN (SELECT value FROM json_each(${ids})))`,
-  );
-  for (const { bringing = null, page = null } of rows) {
-    const facts: PageFacts = { ...json<PageFacts>(page), said: "to_read_again" };
-    runIn(tx, sql`UPDATE ${BRINGING} SET page = ${written(facts)} WHERE bringing = ${bringing}`);
-  }
 }
 /** The documents filed from an edition, or of one it states from any, that the team holds still. */
 function stillFiled(state: ImportState, edition: Edition, material: Sha256Hex | null): readonly InformationId[] {
@@ -301,70 +281,6 @@ export async function expungeRun(
       if (what.at === "acceptance" && edition !== null) moved(tx, edition.id);
       clearing.underHold(of);
       return accept({ expunged: what.at, stillFiled: filed });
-    }),
-  );
-  if (done.ok) await armImportsHeld(state.given.writing);
-  return done;
-}
-
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export async function expungeEntryRun(
-  state: ImportState,
-  ctx: CallContext,
-  args: {
-    readonly imported: string;
-    readonly entry: number;
-    readonly ground: ExpungeGround;
-    readonly reason: string;
-  },
-): Answer<
-  { readonly expunged: true },
-  | "not_a_session"
-  | "capability_missing"
-  | C.ImportUnknown
-  | C.NothingThere
-  | DemandKindUnlisted
-  | Held
-  | C.TextMalformed
-> {
-  type Done = Awaited<ReturnType<typeof expungeEntryRun>>;
-  const { entry } = args;
-  const judge = () => {
-    const refused = actRefused(state, ctx);
-    if (refused !== null) return refuse(refused);
-    const held = importAsked(state, args.imported);
-    if (!held.ok) return held;
-    const given = givenWith(state, ctx, args);
-    return given.ok ? accept({ of: held.value, imported: held.value.imported, reason: given.value }) : given;
-  };
-  const first = judge();
-  if (!first.ok) return first;
-  const done = await askHold(state.given.store, { form: "whole" }, (hold) =>
-    state.transact(ctx, (tx): Done => {
-      const again = judge();
-      if (!again.ok) return again;
-      const { imported, reason, of } = again.value;
-      const isSaid = state.has(
-        sql`SELECT 1 AS held FROM ${ENTRY_SAYS} WHERE imported = ${imported} AND entry = ${entry} LIMIT 1`,
-      );
-      const { caller: by } = ctx;
-      const clearing = new Clearing(state, tx, by, args.ground, hold);
-      clearing.rows(ENTRY_SAYS, { imported, entry });
-      const beneath = forgetMove(state.given.writing, tx, imported, entry, args.ground, by, hold);
-      if (beneath !== "nothing_said" || !isSaid) clearing.beneath(beneath);
-      if (clearing.refused !== null) return refuse(clearing.refused);
-      forgetPages(state, tx, of);
-      runIn(
-        tx,
-        sql`INSERT OR REPLACE INTO ${GONE_ENTRY} (imported, entry, by_actor, at, ground) VALUES (${imported}, ${entry}, ${by}, ${clearing.at}, ${clearing.ground})`,
-      );
-      const act = drawn(state.given.randomness);
-      keepWords(tx, imported, act, "reason", reason);
-      const said = { what: "docket_entry", ground: clearing.ground };
-      keepDone(tx, { imported, edition: null, number: null }, { did: "expunged", by, at: clearing.at, said, act });
-      clearing.underHold({ imported, entry });
-      return accept({ expunged: true });
     }),
   );
   if (done.ok) await armImportsHeld(state.given.writing);
