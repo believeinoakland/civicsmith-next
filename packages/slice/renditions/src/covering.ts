@@ -26,6 +26,7 @@ import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
+import { Unheaded } from "./figures.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
 import { bare, type Letters, mayHold } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -107,8 +108,10 @@ function apart(found: readonly Found[]): readonly Found[] {
  *  address is told, as its house number and its street stand in two cells. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const lookingBy =
-  (finder: ContactFinder) =>
-  (text: string, of: LookedAt = "passage", beside: CellBeside | null = null): readonly Found[] => {
+  (finder: ContactFinder, unheaded: { readonly in: Unheaded; readonly isPlain: boolean } | null = null) =>
+  (text: string, of: LookedAt = "passage", beside: CellBeside | null = null, at: Extent = WHOLE): readonly Found[] => {
+    if (unheaded !== null && (at.kind === "pdf-page" || (unheaded.isPlain && at.kind === "doc-para")))
+      unheaded.in.add(at, text);
     const found = contactsIn(finder, text);
     if (of === "row")
       return found.filter(({ what, from, to }) => what === "home_address" && text.slice(from, to).includes("\t"));
@@ -141,13 +144,17 @@ const TOO_LARGE: RedactRefusal = {
   place: null,
   shownAt: [],
 };
-/** Looks through a file. */
+/** Looks through a file, and gathers where it tells no headings, where that is asked. */
 const looked = async (
   finder: ContactFinder,
   file: Uint8Array | null,
   declaredType: string | null,
-): Promise<PlacesFound<Found> | RedactRefusal> =>
-  file === null ? TOO_LARGE : findPlaces(file, lookingBy(finder), { declaredType });
+  unheaded: Unheaded | null = null,
+): Promise<PlacesFound<Found> | RedactRefusal> => {
+  if (file === null) return TOO_LARGE;
+  const isPlain = /^text\/plain\b/i.test(declaredType ?? "");
+  return findPlaces(file, lookingBy(finder, unheaded && { in: unheaded, isPlain }), { declaredType });
+};
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */
 function readIn(
@@ -179,6 +186,7 @@ function gathered(
   document: Id<string>,
   finder: ContactFinder,
   { found, unread }: PlacesFound<Found>,
+  unheaded: Unheaded | null = null,
 ): { readonly details: ReadonlyMap<string, Detail>; readonly unread: C.PrintedDetails["unread"] } {
   const details = new Map<string, Detail>();
   const add = (what: HomeDetail, words: string, at: Extent, places: readonly Place[]): void => {
@@ -190,6 +198,7 @@ function gathered(
   for (const { of, words, at, places } of found) add(of.what, words, at, places);
   const pictures = unread.map((at) => {
     const { text, isAll } = readIn(state, ctx, document, at);
+    if (text !== null) unheaded?.add(at, text);
     for (const { from, to, what } of text === null ? [] : lookingBy(finder)(text)) {
       const words = (text ?? "").slice(from, to);
       const known = details.get(keyOfDetail(what, bare(words)));
@@ -213,13 +222,15 @@ export const printedDetails: typeof C.printedDetails = async (renditions, ctx, d
   const finder = finderOf(state);
   const { readsStreets } = finder;
   const { isPhoto, file } = opened.value;
-  if (isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }] });
-  const found = await looked(finder, file, usable.value.held.mediaType);
+  if (isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }], unheaded: [] });
+  const gathering = new Unheaded(finder);
+  const found = await looked(finder, file, usable.value.held.mediaType, gathering);
   const still = inUse(state, ctx, document);
   if (!still.ok) return still;
   if (!found.ok) return refuse("not_looked_through", { why: found.detail });
-  const { details, unread } = gathered(state, ctx, document, finder, found);
-  return accept({ details: [...details].map(([key, one]) => ({ key, ...one })), readsStreets, unread });
+  const { details, unread } = gathered(state, ctx, document, finder, found, gathering);
+  const unheaded = gathering.without([...details.values()].map(({ words }) => words));
+  return accept({ details: [...details].map(([key, one]) => ({ key, ...one })), readsStreets, unread, unheaded });
 };
 
 // ---- covering ----

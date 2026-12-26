@@ -646,6 +646,12 @@ export type Unit = {
   /** For a unit of several paragraphs (a slide, its notes, a text box, an OpenDocument note or header), the numbers its
    * lists show them with, which are not in `text`; absent where it has none, or none that is given. */
   readonly numbers?: readonly ListNumber[];
+  /** Where in `text` the cells of a table stand that the unit holds with other words, in their order: of a slide, its
+   * notes or a master, and of a text box, a note, a comment, a header or a footer of any office document; absent where it
+   * holds none that shows anything. A sheet's own cells are its lines', and a `table-cell` names its own. */
+  readonly cells?: readonly UnitCell[];
+  /** For a `table-row`, each of its cells that is over several columns or rows; absent where none is. */
+  readonly over?: readonly CellOver[];
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
@@ -670,6 +676,22 @@ export type Unit = {
 /** The number a list gives a paragraph within a unit's text (`3.`, `(a)`): the place in the text where the paragraph
  * begins, in UTF-16 units from zero, and the number. */
 export type ListNumber = { readonly at: number; readonly number: string };
+
+/** A cell of a table within a unit's text: the stretch its words take, in UTF-16 units from zero, its paragraphs a line
+ * each; a number that tells its table from the unit's others; and its row and its column there from one, by the table's
+ * grid, so that a cell over several columns stands in the first. An empty cell is not told. */
+export type UnitCell = {
+  readonly from: number;
+  readonly to: number;
+  readonly table: number;
+  readonly row: number;
+  readonly column: number;
+};
+
+/** A cell of a web page's table row that is over more than one column or row: which of the row's cells it is, from zero,
+ * as the tabs of the row's text tell them, a long row's through all its units; and over how many columns and rows, itself
+ * among them, 1,000 and 65,534 at most, as browsers take it. The row's text has no tab for the others. */
+export type CellOver = { readonly cell: number; readonly columns: number; readonly rows: number };
 
 /** A run of an element's text: its text, what stands before its seam, and the words it adds. */
 export type TextRun = { readonly text: string; readonly lead: string; readonly words: number };

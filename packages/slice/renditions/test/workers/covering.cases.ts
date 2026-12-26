@@ -221,6 +221,22 @@ export const Cases = casesObject({
       assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
     },
 
+  // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  "a page with figures that a heading there might name is told, and no page where they are settled or nothing could name them":
+    async (state, env) => {
+      const w = await world(state, env);
+      const untold = async (name: string, ...pages: readonly (readonly string[])[]) => {
+        const file = pdf(pages.map((text) => ({ text: [...text] })));
+        const document = await w.fetched("ann", name, file, "application/pdf");
+        return (await look(w, document)).unheaded.map(({ at, why }) => [at.ref, why]);
+      };
+      const settled = ["Phone 612 345 678", "Budget 1,200,300 45,000,000", "2023 2024 2025"];
+      assert.deepEqual(await untold("staff.pdf", ["Name Phone"], ["Ann Lee 612 345 679"], settled), [
+        ["page 2", "heading_unread"],
+      ]);
+      assert.deepEqual(await untold("wells.pdf", ["Well Depth Yield"], ["North 612 345 679"]), []);
+    },
+
   "a page's address goes by its letters' places, and what a machine read in a picture is found but has no place":
     async (state, env) => {
       const ocr = fakeOcr();

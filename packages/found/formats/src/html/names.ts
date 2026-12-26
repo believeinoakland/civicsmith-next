@@ -122,6 +122,21 @@ export function hrefOf(attributes: string, cut: boolean): string | null {
   return null;
 }
 
+/** Over how many columns and rows a cell's tag says that the cell is, as browsers take it; null for one of each. Every
+ * attribute is read in turn, as for a link's address. */
+export function spanOf(attributes: string): { readonly columns: number; readonly rows: number } | null {
+  if (!/span/i.test(attributes)) return null;
+  const spans = { colspan: 1, rowspan: 1 };
+  ATTRIBUTE.lastIndex = 0;
+  for (let one = ATTRIBUTE.exec(attributes); one !== null; one = ATTRIBUTE.exec(attributes)) {
+    const name = one[1]?.toLowerCase();
+    if (name !== "colspan" && name !== "rowspan") continue;
+    const stated = Number(/^\s*\+?(\d+)/.exec(one[2] ?? one[3] ?? one[4] ?? "")?.[1] ?? 1);
+    spans[name] = Math.min(Math.max(stated, 1), name === "colspan" ? 1000 : 65_534);
+  }
+  return spans.colspan === 1 && spans.rowspan === 1 ? null : { columns: spans.colspan, rows: spans.rowspan };
+}
+
 /** The attributes of a tag read in part that are whole: less the last, which may go on. */
 function wholeOf(attributes: string): string {
   let from = 0;

@@ -130,14 +130,54 @@ test("a cell is given its headings and its row's words in each format that has t
     changed(fixture(name), { [part]: (xml) => words.reduce((now, [was, is]) => now.replace(was, is), xml) });
   // A title, then headings in two rows, one of them over two columns; and what isn't a heading further down.
   const csv = `Staff list,,,\nName,Phone,,Fee\n,Home,Cell,\nAnn,,7,5\nBo,n/a,${number},5\n`;
-  const web = `<html><body><main><p>Staff</p><table><tr><th>Name</th><th>Phone</th></tr>
-<tr><td>Ann</td><td>${number}</td></tr></table></main></body></html>`;
+  // A cell over two rows and one over two columns move those after them, and a page's footer has a table too.
+  const rows = `<table><tr><th rowspan="2">Unit</th><th colspan="2">Staff</th><th rowspan="2">Phone</th></tr>
+<tr><th>First</th><th>Last</th></tr><tr><td>Parks</td><td>Ann</td><td>Lee</td><td>${number}</td></tr></table>`;
+  const web = `<html><body><main><p>Staff</p>${rows}</main></body></html>`;
+  const footer = `<html><body><main><p>Staff</p></main><footer>${rows}</footer></body></html>`;
+  const inCells = (tag: string, inner: (text: string) => string, ...cells: readonly string[]) =>
+    cells.map((one) => `<${tag}>${inner(one)}</${tag}>`).join("");
+  const grid = (tags: readonly [table: string, row: string, cell: string], inner: (text: string) => string) => {
+    const [first, second] = [
+      ["Name", "Phone"],
+      ["Peter Marsh", number],
+    ].map((cells) => `<${tags[1]}>${inCells(tags[2], inner, ...cells)}</${tags[1]}>`);
+    return `<${tags[0]}>${first}${second}</${tags[0]}>`;
+  };
+  const ofSlide = grid(["a:tbl", "a:tr", "a:tc"], (t) => `<a:txBody><a:p><a:r><a:t>${t}</a:t></a:r></a:p></a:txBody>`);
+  const inFrame = grid(["table:table", "table:table-row", "table:table-cell"], (t) => `<text:p>${t}</text:p>`);
+  const inHeader = grid(["w:tbl", "w:tr", "w:tc"], (t) => `<w:p><w:r><w:t>${t}</w:t></w:r></w:p>`);
   const named = ["Phone"];
   const marsh = { column: named, row: "Peter Marsh", before: "Peter Marsh", after: "" };
   const paid = { column: named, row: "Maria Gonzalez", before: "Maria Gonzalez\t125000", after: "" };
   const cases = [
     [utf8(csv), { column: ["Phone", "Cell", "Phone Cell"], row: "Bo", before: "n/a", after: "5" }, "text/csv"],
-    [utf8(web), { column: named, row: "Ann", before: "Ann", after: "" }],
+    [utf8(web), { column: named, row: "Parks", before: "Lee", after: "" }],
+    [
+      made("deck.pptx", "ppt/slides/slide1.xml", [
+        "</p:spTree>",
+        `<p:graphicFrame><a:graphic><a:graphicData>${ofSlide}</a:graphicData></a:graphic></p:graphicFrame></p:spTree>`,
+      ]),
+      marsh,
+    ],
+    [
+      made("deck.odp", "content.xml", [
+        "<presentation:notes",
+        `<draw:frame>${inFrame}</draw:frame><presentation:notes`,
+      ]),
+      marsh,
+    ],
+    [
+      utf8(`{"name": "Ann", "home_phone": ["1", "${number}"]}`),
+      { column: ["home_phone"], row: null, before: "", after: "" },
+      "application/json",
+    ],
+    [
+      utf8(`<?xml version="1.0"?><staff><name>Ann</name><who phone="${number}">Ann</who></staff>`),
+      { column: ["phone"], row: null, before: "", after: "" },
+      "application/xml",
+    ],
+    [made("report.docx", "word/header1.xml", ["</w:hdr>", `${inHeader}</w:hdr>`]), marsh],
     [made("report.docx", "word/document.xml", ["510-555-0147", number]), marsh],
     [made("report.odt", "content.xml", ["510-555-0147", number]), marsh],
     [made("payments.xlsx", "xl/sharedStrings.xml", [">Note<", ">Phone<"], [">first<", `>${number}<`]), paid],
@@ -152,9 +192,13 @@ test("a cell is given its headings and its row's words in each format that has t
     };
     const all = await findPlaces(file, look, { declaredType });
     assert.ok(all.ok);
-    assert.deepEqual(told, [beside]);
+    // A web page may be asked twice of the same cell.
+    assert.deepEqual(told, Array(Math.max(1, told.length)).fill(beside));
     assert.ok(!holds((await without(file, all, { declaredType })).bytes).includes(number));
   }
+  const told: unknown[] = [];
+  await findPlaces(utf8(footer), (text, _, said) => (text === number && said !== null && told.push(said.column), []));
+  assert.deepEqual(told, [named]);
 });
 
 test("a web page's footer is looked through too, though no place names it, and one that shows a picture is unread", async () => {

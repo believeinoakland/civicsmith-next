@@ -1,10 +1,13 @@
 // What a table says of each of its cells: the headings it stands under, and the words of its row. No format that has
 // cells marks which of them are headings, so they are told by where words and figures stand.
 
-import type { CellBeside } from "../contract.ts";
+import type { CellBeside, TableDown } from "../contract.ts";
 
-/** A row of a table, its cells from the first column on, with nothing for one that is empty or not there. */
-export type RowCells = readonly (string | null | undefined)[];
+/** The filled cells of a row, from the left, each with its column from 0. */
+export type RowCells = readonly (readonly [column: number, text: string])[];
+/** The filled cells of a row given by all its columns, with nothing for one that is empty or not there. */
+export const filledOf = (cells: readonly (string | null | undefined)[]): RowCells =>
+  cells.flatMap((cell, at) => (isFilled(cell) ? [[at, cell] as const] : []));
 
 /** The most headings kept of a column at each end of the table so far: the first ones, and the last. */
 const KEPT = 6;
@@ -25,13 +28,13 @@ type Column = {
 const isFilled = (cell: string | null | undefined): cell is string => typeof cell === "string" && /\S/.test(cell);
 const hasWords = (cell: string): boolean => /\p{L}/u.test(cell);
 
-/** Goes down a table once, row by row, and answers for each cell of a row what stands beside it, so that nothing of the
- *  table is held but its columns' headings. */
+/** Goes down a table once, row by row, and answers for each filled cell of a row what stands beside it, by its column, so
+ *  that nothing of the table is held but its columns' headings, and a cell far to the right costs no more than another. */
 export class Table {
-  readonly #columns: Column[] = [];
+  readonly #columns = new Map<number, Column>();
   #row = 0;
 
-  next(cells: RowCells): readonly CellBeside[] {
+  next(cells: RowCells): ReadonlyMap<number, CellBeside> {
     const said = this.#beside(cells);
     this.#learn(cells);
     this.#row++;
@@ -39,43 +42,39 @@ export class Table {
   }
 
   #column(at: number): Column {
-    this.#columns[at] ??= { headings: [], hasFigure: false, hasOwn: false, last: null };
-    return this.#columns[at];
+    let column = this.#columns.get(at);
+    if (column === undefined) {
+      column = { headings: [], hasFigure: false, hasOwn: false, last: null };
+      this.#columns.set(at, column);
+    }
+    return column;
   }
 
-  #beside(cells: RowCells): readonly CellBeside[] {
-    const line = cells.map((cell) => cell ?? "").join("\t");
-    const first = cells.findIndex(isFilled);
-    const head = cells[first] ?? "";
-    // For each cell the next one that is filled, told from the end of the row.
-    const after: string[] = [];
-    let next = "";
-    for (let at = cells.length - 1; at >= 0; at--) {
-      after[at] = next;
-      const cell = cells[at];
-      if (isFilled(cell)) next = cell;
-    }
-    let from = 0;
-    let words: { readonly at: number; readonly from: number } | null = null;
-    return Array.from(cells, (given, at) => {
-      const cell = given ?? "";
-      const isNear: boolean = words !== null && at - words.at <= REACH;
-      const beside: CellBeside = {
-        column: this.#columns[at]?.headings ?? [],
-        row: at > first && hasWords(head) ? head : null,
-        before: isNear ? line.slice(words?.from, from - 1) : "",
-        after: after[at] ?? "",
-      };
-      if (hasWords(cell)) words = { at, from };
-      from += cell.length + 1;
-      return beside;
-    });
+  #beside(cells: RowCells): ReadonlyMap<number, CellBeside> {
+    const [first = 0, head = ""] = cells[0] ?? [];
+    let words = Number.NEGATIVE_INFINITY;
+    // The row from the last cell with words up to the cell before, and that one's column.
+    let [line, last] = ["", first];
+    return new Map(
+      cells.map(([at, cell], i) => {
+        const isNear = at - words <= REACH;
+        if (isNear) line += "\t".repeat(Math.max(0, at - last - 1));
+        const beside: CellBeside = {
+          column: this.#columns.get(at)?.headings ?? [],
+          row: i > 0 && hasWords(head) ? head : null,
+          before: isNear ? line : "",
+          after: cells[i + 1]?.[1] ?? "",
+        };
+        if (hasWords(cell)) [words, line] = [at, cell];
+        else if (isNear) line += `\t${cell}`;
+        last = at;
+        return [at, beside] as const;
+      }),
+    );
   }
 
   #learn(cells: RowCells): void {
-    const filled = [...cells.entries()].flatMap(([at, cell]) =>
-      isFilled(cell) ? [{ at, cell, isFigure: /\p{Nd}/u.test(cell) && !hasWords(cell) }] : [],
-    );
+    const filled = cells.map(([at, cell]) => ({ at, cell, isFigure: /\p{Nd}/u.test(cell) && !hasWords(cell) }));
     const isOfWords = !filled.some(({ isFigure }) => isFigure);
     for (const [i, { at, cell, isFigure }] of filled.entries()) {
       const column = this.#column(at);
@@ -86,7 +85,7 @@ export class Table {
       }
       // One over several columns stands in the first of them; but alone in its row's first cell it is a title.
       if (!isOfWords || !hasWords(cell) || (at === 0 && filled.length === 1)) continue;
-      const end = Math.min(filled[i + 1]?.at ?? cells.length, at + 1 + REACH);
+      const end = Math.min(filled[i + 1]?.at ?? Number.POSITIVE_INFINITY, at + 1 + REACH);
       for (let over = at + 1; over < end; over++) {
         const beneath = this.#column(over);
         if (!beneath.hasOwn) this.#head(beneath, cell);
@@ -106,3 +105,8 @@ export class Table {
       column.headings = all.length > 2 * KEPT ? [...all.slice(0, KEPT), ...all.slice(-KEPT)] : all;
   }
 }
+
+export const tableDown = (): TableDown => {
+  const table = new Table();
+  return { next: (row) => table.next(row) };
+};

@@ -655,6 +655,25 @@ export const Cases = casesObject({
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a telephone number that only its column's heading or its row's words name is held nowhere, and a row's sum stays":
+    async (s) => {
+      const w = await world(s, { sheets: worker({}) });
+      const rows = [
+        [{ text: "Name" }, { text: "Phone" }, { text: "Code" }],
+        [{ text: "Ada Park" }, { text: "612 345 678" }, { text: "612 345 670" }],
+        [{ text: "Bo Lund" }, { formula: "B2", cached: { text: "612 345 678" } }, null],
+        [{ text: "Telephone" }, null, { text: "45000" }],
+        [{ text: "Telephone" }, null, { text: "612 345 679" }],
+      ];
+      await added(w, spreadsheet([{ name: "Model", rows }]));
+      const held = everyRow(s);
+      assert.deepEqual(
+        ["612 345 678", "612 345 679", "612 345 670", "45000"].map((one) => held.includes(one)),
+        [false, false, true, true],
+      );
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "sheets named by a telephone number are held under what is left of their names, each its own, and work as before":
     async (s) => {
       const [first, second, total] = ["Lee 510-555-0123", "Lee 510-555-0147", "510-555-0188"];

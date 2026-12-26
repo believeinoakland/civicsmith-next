@@ -98,6 +98,11 @@ test("a table's row is one paragraph, its cells told apart by a tab, an empty on
   ];
   for (const [rows, want] of cases) assert.deepEqual(await words(`<table>${rows}</table>`), want, rows);
   assert.deepEqual(await words(`<table>${row("a", "b")}</table>after`), ["a\tb", "after"]);
+  const wide = `<table><tr><td title="colspan=9">a<td colspan="3">b<td rowspan=2>c</table>`;
+  assert.deepEqual((await read(wide, "html")).units[0]?.over, [
+    { cell: 1, columns: 3, rows: 1 },
+    { cell: 2, columns: 1, rows: 2 },
+  ]);
 });
 
 test("references are read as their characters, and what is no character is left as written", async () => {

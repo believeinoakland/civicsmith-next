@@ -681,8 +681,9 @@ export const readCopy: (
  *  column (`CellBeside` of `found/redaction`). So a figure of that shape is found as well, "345 2500", and under a
  *  telephone's heading any figure of five digits or more, an amount or two years among them, until a member says that it
  *  is no telephone's. One written just as a figure is, with none of these, "612 345 678", is not found, nor one under
- *  "Number" alone, one that is divided among cells, or one that only a heading in a slide's table, or in one on a page of
- *  a PDF or in a picture, names. So some are missed, and stay readable until a member who looks covers them. Nor is a
+ *  "Number" alone, one that is divided among cells, or one that only a heading on a page of a PDF, in a picture or in a
+ *  plain text names (`PrintedDetails.unheaded`). So some are missed, and stay readable until a member who looks covers
+ *  them. Nor is a
  *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
  *  and says where the other stands (`CoverUnmade`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -697,13 +698,23 @@ export type PrintedDetail = {
 /** What was found in a document; whether streets could be looked for, which takes the words of the place's language;
  *  and where the document shows something that could not be looked through: a page with a picture, or a picture, and
  *  whether a machine has read all its words, in which case they were looked through too; what it read of the others
- *  was, and more may stand there. Somebody must look there before the document is published. */
+ *  was, and more may stand there. Somebody must look there before the document is published. `unheaded` is where a
+ *  number may be left that nothing told of: each place of `HeadingUnread`, once. */
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type PrintedDetails = {
   readonly details: readonly PrintedDetail[];
   readonly readsStreets: boolean;
   readonly unread: readonly { readonly at: Extent; readonly machineRead: boolean }[];
+  readonly unheaded: readonly HeadingUnread[];
 };
+
+/** Where a document shows figures that may be telephone numbers, though nothing beside them says so, because no reading
+ *  tells there which words are a table's headings: a page of a PDF, a picture whose words a machine read, or a paragraph
+ *  of a plain text. It is told only of a place with a figure that was not found, of 7 digits or more, run
+ *  together or parted by blanks alone, as a row's columns are too, and that is more than years; and only of a document that somewhere shows a word that would name a
+ *  telephone over a column, by `contactFinder`. A member looks there, and covers what is a number. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export type HeadingUnread = { readonly at: Extent; readonly why: "heading_unread" };
 
 /** The document can't be looked through: no copy can be made of a file of its kind, or it could not be read; the detail
  *  is `found/redaction`'s, and is left out of a register's kept file. Whether it may travel is then a member's to judge

@@ -37,6 +37,7 @@ import type {
   WorkbookForCase,
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
+import { type CellCutter, cellCutter } from "./cell-contacts.ts";
 import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
 import {
   CALCULATION_ID,
@@ -462,7 +463,7 @@ const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
   }));
 
 /** A workbook with the telephone numbers and street addresses left out of every text its file holds in a cell, constant
- *  or cached, a number kept as text among them, of each text written in a formula or in what a name refers to, and of the
+ *  or cached, a number kept as text among them, by what stands beside the cell too, of each text written in a formula or in what a name refers to, and of the
  *  names of its sheets and those it defines, each held alike wherever it stands. A number, a day, a yes-or-no and an
  *  error stay as they are, and so do the cells a formula reads. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -472,7 +473,9 @@ function withoutContacts(
   envelope: Envelope,
   texts: readonly boolean[],
 ): { readonly kept: Envelope; readonly sheetOf: (sheet: string) => string } {
-  const { cut } = contactCutter(state.jurisdiction().view);
+  const { view } = state.jurisdiction();
+  const { cut } = contactCutter(view);
+  const cutIn = cellCutter(view, file);
   const sheets = namesHeld(envelope.sheets, cut);
   const sheetOf = heldUnder(file, sheets);
   const renaming = renamingOf(file, sheets, cut);
@@ -483,9 +486,12 @@ function withoutContacts(
     formulas: envelope.formulas.map((one) => ({
       ...on(one),
       formula: formulaHeld(one.formula, cut, renaming),
-      cached: one.kind === "text" && one.cached !== null ? cut(one.cached) : one.cached,
+      cached: one.kind === "text" && one.cached !== null ? cutIn(one, one.cached) : one.cached,
     })),
-    constants: envelope.constants.map((one, i) => ({ ...on(one), value: texts[i] ? cut(one.value) : one.value })),
+    constants: envelope.constants.map((one, i) => ({
+      ...on(one),
+      value: texts[i] ? cutIn(one, one.value) : one.value,
+    })),
     hidden: envelope.hidden.map(on),
     names: envelope.names.map(({ name, sheet, refersTo }) => ({
       name: renaming.defined(name),
@@ -877,8 +883,8 @@ export async function workedOut(
     const code = file.code as ForeignCode;
     return { recompute: notHere("file_unread", code), unread: { code, of: CODES_OF.formats } };
   }
-  const { cut } = contactCutter(state.jurisdiction().view);
-  const found = compared(formulasOf(file), cells.value, cut, heldUnder(file, sheets));
+  const cutIn = cellCutter(state.jurisdiction().view, file);
+  const found = compared(formulasOf(file), cells.value, cutIn, heldUnder(file, sheets));
   const recompute = { ...found, why: null, engine, ...asked };
   return { recompute, unread: null };
 }
@@ -888,7 +894,7 @@ export async function workedOut(
 function compared(
   formulas: Envelope["formulas"],
   cells: readonly EngineCell[],
-  cut: (text: string) => string,
+  cutIn: CellCutter,
   sheetOf: (sheet: string) => string,
 ): Pick<Recompute, "outcome" | "counts" | "differing" | "cannotCompute" | "volatile"> {
   const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
@@ -930,8 +936,8 @@ function compared(
           sheet,
           cell,
           // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-          cached: formula.kind === "text" ? cut(cached) : cached,
-          computed: one.kind === "text" ? cut(one.value) : one.value,
+          cached: formula.kind === "text" ? cutIn(formula, cached) : cached,
+          computed: one.kind === "text" ? cutIn(formula, one.value) : one.value,
         });
     }
   }

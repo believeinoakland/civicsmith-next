@@ -21,6 +21,9 @@ export interface Piece {
   readonly place: Extent;
   readonly anchor: Extent | null;
   readonly cell: Unit["cell"];
+  /** The cells of tables among its text, and those of a web page's row that are over several, as `Unit` has them. */
+  readonly cells: NonNullable<Unit["cells"]>;
+  readonly over: NonNullable<Unit["over"]>;
   readonly runs: readonly { readonly place: Extent; readonly from: number; readonly to: number }[];
 }
 
@@ -65,7 +68,9 @@ export async function readWhole(
       if (last && u.seq === seq && u.kind === last.kind) {
         const from = last.text.length;
         const runs = [...last.runs, { place: u.place, from, to: from + u.text.length }];
-        pieces[pieces.length - 1] = { ...last, text: last.text + u.text, runs };
+        const cells = [...last.cells, ...(u.cells ?? []).map((c) => ({ ...c, from: c.from + from, to: c.to + from }))];
+        const over = [...last.over, ...(u.over ?? [])];
+        pieces[pieces.length - 1] = { ...last, text: last.text + u.text, cells, over, runs };
       } else
         pieces.push({
           kind: u.kind,
@@ -73,6 +78,8 @@ export async function readWhole(
           place: u.place,
           anchor: u.anchor,
           cell: u.cell,
+          cells: u.cells ?? [],
+          over: u.over ?? [],
           runs: [{ place: u.place, from: 0, to: u.text.length }],
         });
       seq = u.seq;

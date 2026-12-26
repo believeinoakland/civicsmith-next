@@ -1,7 +1,7 @@
 // A page's visible text as paragraphs, from any place one begins at. A block's tag ends a paragraph, two breaks in a
 // row do too, and a table's row is one, its cells told apart by a tab.
 
-import type { Unit, UnitKind, Unread } from "../../contract.ts";
+import type { CellOver, Unit, UnitKind, Unread } from "../../contract.ts";
 import { type CursorState, isCount } from "../cursor.ts";
 import { NO_SEAM, runsOf, runUnit, type Seam } from "../text/runs.ts";
 import { type TextView, WINDOW, type Window } from "../text/view.ts";
@@ -9,7 +9,7 @@ import { countWords, isVisible, paraPlace, stating } from "../units.ts";
 import { readable } from "./entities.ts";
 import type { Plan } from "./furniture.ts";
 import type { Links } from "./links.ts";
-import { headingOf, holdsPicture, isBlock, isCell, isRowPart, showsPicture } from "./names.ts";
+import { headingOf, holdsPicture, isBlock, isCell, isRowPart, showsPicture, spanOf } from "./names.ts";
 import { type Rest, Scan, type Tokens, textEnd } from "./scan.ts";
 
 /** Where a paragraph begins, and what must be known there: the cells of the row begun, how many are open, the heading
@@ -68,6 +68,10 @@ export class Paragraphs implements Tokens {
   private held = "";
   // Whether that text ends with a tab. The text is not asked: it grows by parts, and to look at it is to copy it.
   private tabbed = false;
+  // The tabs of the paragraph so far, by which a row's cells are counted; and those of its cells that are over more than
+  // one column or row, until a unit takes them along.
+  private tabs = 0;
+  private over: CellOver[] = [];
   private space = false;
   private lineEnded = false;
   private any = false;
@@ -230,13 +234,13 @@ export class Paragraphs implements Tokens {
       if (picture) this.besides++;
       return;
     }
-    this.opens(name, to);
+    this.opens(name, attributes, to);
     if (!picture) return;
     // A block's own tag stands before what the block holds, so a picture behind a block is in no paragraph.
     if (this.begins.at > from) this.shows(null, 1, from);
     else this.inHand++;
   }
-  private opens(name: string, to: number): void {
+  private opens(name: string, attributes: string, to: number): void {
     const level = headingOf(name);
     // What a heading does not hold ends one that was not closed.
     if (level > 0) this.level = level;
@@ -245,6 +249,8 @@ export class Paragraphs implements Tokens {
     if (isCell(name)) {
       this.open++;
       if (this.cells++ > 0) this.tab();
+      const span = spanOf(attributes);
+      if (span !== null) this.over.push({ cell: this.tabs, ...span });
     } else if (name === "br") this.line(to);
   }
   end(name: string, from: number, to: number): void {
@@ -293,6 +299,7 @@ export class Paragraphs implements Tokens {
   }
   private tab(): void {
     this.held += "\t";
+    this.tabs++;
     this.tabbed = true;
     this.space = false;
   }
@@ -313,8 +320,15 @@ export class Paragraphs implements Tokens {
       const unit = runUnit(run, number, { seq, para, kind, level: this.kindLevel });
       if (unit === null) return;
       this.words += unit.words;
-      if (this.made >= this.skip) this.ready.push({ unit, start: this.begins, given: this.made });
+      const over = kind === "table-row" ? this.over : [];
+      if (this.made >= this.skip)
+        this.ready.push({
+          unit: over.length === 0 ? unit : { ...unit, over },
+          start: this.begins,
+          given: this.made,
+        });
       this.made++;
+      this.over = [];
     });
     this.held = this.held.slice(used);
     this.seam = next;
@@ -342,7 +356,8 @@ export class Paragraphs implements Tokens {
     this.held = "";
     this.tabbed = this.space = this.lineEnded = this.any = this.shown = false;
     this.seam = NO_SEAM;
-    this.made = 0;
+    this.made = this.tabs = 0;
+    this.over = [];
     const { cells, open, level, para, lastShown: shown, seq, words, aside } = this;
     this.begins = { at, cells, open, level, para, shown, seq, words, aside };
   }
