@@ -21,7 +21,7 @@ import {
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
-import { adopts, day, determined, entity, event, finding, norm, placed, stating } from "./support.ts";
+import { adopts, day, determined, entity, event, finding, looked, norm, placed, stating } from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
@@ -89,9 +89,13 @@ export const Cases = casesObject({
     now = { is: "undetermined" };
     assert.deepEqual([await stands(w, id), breach(w, id)], ["check_unread", "undetermined"]);
     assert.equal(await judged(w, of), "held_untold");
+    const again = async () =>
+      (({ ok, ...rest }) => (ok ? "accepted" : "code" in rest && rest.code))(await looked(w, id));
+    assert.equal(await again(), "held_untold");
     now = { is: "void", why: ["ended"], findings: [] };
     assert.equal(await stands(w, id), "check_void");
     assert.equal(await judged(w, of), "not_held");
+    assert.equal(await again(), "not_held");
     now = { is: "held" };
     assert.equal(await stands(w, id), "live");
 

@@ -14,14 +14,25 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *`stirred` waits:* that something under a finding moved is told only by `causesOn` in the reader's own call. Where nothing that the call sees stands and something else does, it is told that something is withheld.
   - *An edition deleted falls as one withdrawn* (`edition_withdrawn`), as `e2accy` has it; an edition of which nothing can be read reads `check_unread`.
 
+- `slice/determinations`: `na7x9y2ym`, in `determine`: a norm with no row, or one found either way with no row that shows what was done, is `rows_missing`. `nm3wfs70r`: a finding kept is refused in `reevaluate` only by what would leave the determination undetermined.
+- *In judging, where nothing says it:*
+  - *A norm that the member can't see to have been out of force, or not to bind, is refused all the same,* by the code alone (`k1g17w`, `fn3v54`). *Tradeoff:* the code tells that something is withheld; made and at once undetermined, it would have told the same, and left the member something they can't settle.
+  - *A finding the member can't see stays pinned* when they name what it is to rest on from now, since they were told only that something is withheld. *Tradeoff:* one that fell is settled by a member who sees it.
+  - *A question given as evidence has an answer,* the project's own or the team's; any other is `question_unknown`, as the contract has no code of its own for it.
+  - *A question a determination asks* is opened about its office, so that passages about that office connect to it.
+  - *Too much for one record* (`too_many`) is refused before anything else that is stated, since each piece and finding has to be waited for.
+  - *That a row's `requires` lies in the norm's own text isn't judged:* the contract has no code for it (`rq3rct`). *Recommended:* it stays so, and a screen offers the norm's passages; a norm held without its text is quoted from where a member read it.
+
 - `tools/world-stances` gives `importingOf` beside `reevaluatingOf`, since this package's world needs both; what it started for `slice/import` alone, the standing acts, is out, as `slice/import` takes none since 827. `slice/project-stances`' own copy (`test/workers/reevaluating.ts`) still hands them over, which no longer compiles: that is `claude/w12-project-stances`'.
 
 ## Contract changed
 
 - `FindingAsked`: an accepted finding is named with the number of its edition (`edition`), as a leg names it. `acceptedWork` and the reader of accepted findings refuse one without the right number, and nothing in `slice/import` tells the number of an edition by its id.
+- `openComparisons` answers `ComparisonShown`, which is new, in place of `ComparisonProposal`: a row against a norm that doesn't bind was promised to read `below_benchmark` there too (`rq3rct`), and the type of a proposal has no such reading.
 
 ## Must act
 
 - `slice/determinations` `determinationsExpungedUnderHold` -> none: the comment names what `over` may be; its type is as it was, and nobody reads the feed yet.
 - `slice/determinations` `FindingAsked` -> none: `slice/filings` passes it on as it is, and has no code yet; `slice/success-records` doesn't use it.
+- `slice/determinations` `openComparisons`, `ComparisonShown` -> none: nobody uses them yet; their words are this unit's, in `edge/words`.
 - `slice/determinations` * -> none: the other items are bound to their code, and promise the same.

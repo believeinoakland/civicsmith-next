@@ -6,9 +6,9 @@ import { recordFact, sayWhetherSame, stateStanding, withdrawFact } from "@civics
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
-import { type FigureFrom, type FigurePin, figureNow } from "../../contract.ts";
-import { day, entity, ZONE } from "./support.ts";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { determine, type FigureFrom, type FigurePin, figureNow } from "../../contract.ts";
+import { day, entity, event, finding, norm, stating, ZONE } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
 type Sides = { readonly payer: string; readonly payee: string };
@@ -44,6 +44,7 @@ const now = async (w: World, from: FigureFrom, stood: FigurePin | null = null, w
 
 export const Cases = casesObject({
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  // canon:rq3rct — Measuring conduct against a norm
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
   "a figure says what stands behind it, and that it moved to whoever sees what did": async (state, env) => {
     const w = world(state, env);
@@ -79,6 +80,16 @@ export const Cases = casesObject({
     assert.deepEqual([named.moved, sum.moved], [false, false]);
     for (const unheld of [{ fact: "MNY-nothing" }, { calculation: "CALC-nothing" }])
       assert.equal((await now(w, unheld)).ok, false);
+
+    // What a calculation is out of has to be told for it to measure conduct.
+    const its = await norm(w, "LP 101");
+    const found = await finding(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const did = { did: { calculation: id as string }, reading: "aligns", note: null } as const;
+    const rows = [{ requires: await passage(w, its.document), ...did }];
+    const act = { event: await event(w, day("2024-06-03")), office: sides.payer, findings: [asked] };
+    const states = await stating(w, { ...act, norms: [{ ...its, outcome: "compliant", rows }] });
+    assert.equal(await w.refused("ann", determine, { project: TIPS, ...states }), "denominator_missing");
 
     // Another state of it, from a document that bo may not see, is told to ann alone.
     const later = await paid(w, "$4,250", sides, "final", DUES);

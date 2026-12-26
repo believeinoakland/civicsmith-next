@@ -16,6 +16,8 @@ import {
   type FindingAsked,
   type NormAsked,
   type RowAsked,
+  readDetermination,
+  reevaluate,
   supersede,
 } from "../../contract.ts";
 
@@ -135,3 +137,16 @@ export async function determined(w: World, its: Stating & { readonly inPlaceOf?:
   return determination as string;
 }
 export const says = (words: string) => ({ words, drafted: null });
+
+export const seenBy = async (w: World, id: string, who: Who = "ann") =>
+  (await w.done(who, readDetermination, { determination: id })).determination;
+/** Has a member look at one again, by how it read to them, and answers how it reads then, or why it is refused. */
+export async function looked(
+  w: World,
+  id: string,
+  findings: DeterminationAsked["findings"] | null = null,
+  who: Who = "ann",
+) {
+  const { seen } = await seenBy(w, id, who);
+  return w.ask(who, reevaluate, { determination: id, seen, findings, reason: says("It is as we found it.") });
+}
