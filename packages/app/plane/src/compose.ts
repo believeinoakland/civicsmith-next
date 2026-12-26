@@ -332,6 +332,7 @@ import {
   purposeWordsReader,
   QUESTION_READING_PACKAGE,
   questionCheck,
+  questionMarkable,
   startQuestionReading,
 } from "@civicsmith/slice-question-reading";
 import {
@@ -388,6 +389,7 @@ import {
 import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import {
   marksReader,
+  registerMarkable,
   registerStandingQuestions,
   startWatches,
   WATCHES_ITEMS,
@@ -1856,6 +1858,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ),
   );
   kept(registerStandingQuestions(watches, standingWatches(standing)));
+  kept(registerMarkable(watches, "question", questionMarkable(reading)));
   for (const text of [
     observationText(contents),
     biasSetText(bias),

@@ -16,6 +16,7 @@ import {
   QUESTION_READING_PACKAGE,
   questionCheck,
   questionHistory,
+  questionMarkable,
   questionReadingRebuild,
   questions,
   questionsNaming,
@@ -234,6 +235,15 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await basis("ann"), [cited?.at, by, [[kept.leg, true]]]);
     assert.deepEqual(await basis("bo"), [question.at, by, [[kept.leg, false]]]);
+
+    // Nor does what changed in a question that was marked tell of the leg withheld, or of an account written with it.
+    await t.account(id, "First", "Acme signed it.");
+    const { changes } = questionMarkable(t.w.reading);
+    const changed = async (who: CallerName, since: number) =>
+      changes(await t.w.as(who), id, at(since)).map(({ what }) => what);
+    assert.deepEqual(await changed("ann", 0), ["parts_changed", "words_changed", "parts_changed"]);
+    assert.deepEqual(await changed("bo", 0), ["words_changed"]);
+    assert.deepEqual(await changed("ann", t.w.clock.now()), []);
   },
 
   // canon:75741y — Severing an edge discharges support, never connection

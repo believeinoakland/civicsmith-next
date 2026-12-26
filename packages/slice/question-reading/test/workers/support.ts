@@ -349,7 +349,11 @@ export function using(w: World) {
       legLeftBehind: false,
       suggested: null,
     } as const satisfies HeldVersion;
-    await write(question, { versions: [...before.versions, version] }, { did: "version_written" });
+    await write(
+      question,
+      { versions: [...before.versions, version] },
+      { did: "version_written", said: { version: name } },
+    );
     return version;
   }
   /** Concludes a question on what its live basis holds now. */

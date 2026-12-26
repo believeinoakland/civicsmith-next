@@ -2,7 +2,7 @@
 // which `intake/review` keeps, read as one list.
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { AsideAct } from "@civicsmith/intake-review";
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { compareInstants, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import {
@@ -21,8 +21,9 @@ import type * as C from "../contract.ts";
 import { INQUIRY_PAGE_MAX } from "./declare.ts";
 import { readsThinking } from "./drawings.ts";
 import { asideActs, pageThrough } from "./listed.ts";
-import { pageOf, placeAfter, positionAt, type State } from "./state.ts";
-import { accept } from "./values.ts";
+import { legsSeen } from "./show.ts";
+import { pageOf, placeAfter, positionAt, State } from "./state.ts";
+import { accept, refuse } from "./values.ts";
 
 /** Whether the call sees an account that was suggested: while it is held whoever holds it says, and then the project that
  *  alone saw it, with to whom it was limited as it went. */
@@ -34,19 +35,30 @@ function suggestionSeen(state: State, ctx: CallContext, question: QuestionId, on
     : one.limited.every((limit) => limitSeen(ctx, limit));
 }
 
-/** The next acts after a place, newest first, that the call may see, with the place to go on from. An act on a leg goes
- *  by what the leg names, one on a suggestion by whether the call sees that. */
+/** Of acts on a question, those the call may see, in the order given. An act on a leg goes by what the leg names, one on
+ *  a suggestion by whether the call sees that. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-function actsSeen(state: State, ctx: CallContext, question: QuestionId, after: number | null, most: number) {
-  const acts = actsHeld(state.given.held, question, after, most);
+function seenAmong(
+  state: State,
+  ctx: CallContext,
+  question: QuestionId,
+  acts: readonly HeldActDone[],
+): readonly HeldActDone[] {
   const named = acts.flatMap(({ on }) => (on === null ? [] : [{ target: on.target, stood: on.stood }]));
   const seen = targetsSeen(state.given.held, ctx, named)[Symbol.iterator]();
-  const items = acts.filter(
+  return acts.filter(
     ({ on, suggestion }) =>
       (on === null || seen.next().value === "seen") &&
       (suggestion === null || suggestionSeen(state, ctx, question, suggestion)),
   );
-  return { items, next: acts.length < most ? null : (acts.at(-1)?.place ?? null) };
+}
+/** The next acts after a place, newest first, that the call may see, with the place to go on from. */
+function actsSeen(state: State, ctx: CallContext, question: QuestionId, after: number | null, most: number) {
+  const acts = actsHeld(state.given.held, question, after, most);
+  return {
+    items: seenAmong(state, ctx, question, acts),
+    next: acts.length < most ? null : (acts.at(-1)?.place ?? null),
+  };
 }
 
 /** Where a page ended in each of the two lists: the place of the last act of the question's own, and the last act on a
@@ -178,3 +190,71 @@ export function basisWritten(
 }
 const authorOf = ({ did, by }: HeldActDone): C.HunchHeld["by"] =>
   by === null || did === "surfaced" ? { by: "machine" } : { by: "member", member: by };
+
+// ---- what changed in a question that a member marked ----
+
+type Change = ReturnType<ReturnType<typeof C.questionMarkable>["changes"]>[number];
+const PARTS_CHANGED: readonly Change["what"][] = ["parts_changed"];
+
+/** What an act that the call may see is told as, by nothing where the history doesn't say what it concerns and that may
+ *  be withheld. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+function toldAs(state: State, ctx: CallContext, question: HeldQuestion, act: HeldActDone): readonly Change["what"][] {
+  const { did, by, at, version, words, removed } = act;
+  switch (did) {
+    case "taken_up":
+      return words === null ? ["state_moved"] : ["words_changed", "state_moved"];
+    case "made_team_question":
+    case "concluded":
+    case "reopened":
+    case "set_aside":
+    case "divided":
+      return ["state_moved"];
+    case "reworded":
+      return ["words_changed"];
+    case "subjects_tied":
+      return question.about.some((one) => one.seen && one.by === by && one.at === at) ? PARTS_CHANGED : [];
+    case "version_written":
+    case "suggestion_taken_up":
+    case "version_moved":
+      return isVersionSeen(state, ctx, question, version) ? PARTS_CHANGED : [];
+    default:
+      if (!ON_THE_BASIS.has(did)) return [];
+      // Once a name that stood in the line was removed, the act may have been on the version that went.
+      return (version === null ? !removed : isVersionSeen(state, ctx, question, version)) ? PARTS_CHANGED : [];
+  }
+}
+/** Whether a version is still held, and the call sees everything that its legs name. */
+function isVersionSeen(state: State, ctx: CallContext, { versions }: HeldQuestion, name: string | null): boolean {
+  const version = versions.find((one) => one.name === name);
+  return version !== undefined && legsSeen(state, ctx, version.legs).every((seen) => seen);
+}
+
+/** How many acts are read at once: a marked question is asked again and again, and little is new in it each time. */
+const ACTS_AT_ONCE = 20;
+// canon:yjtmcf — Watch mark
+export const questionMarkable: typeof C.questionMarkable = (reading) => {
+  const state = State.of(reading);
+  const { held } = state.given;
+  return {
+    titled: (ctx, id) => {
+      const known = heldQuestion(held, ctx, id);
+      return known.ok ? accept(known.value.words) : refuse("item_unknown");
+    },
+    changes: (ctx, id, since) => {
+      const known = heldQuestion(held, ctx, id);
+      if (!known.ok) return [];
+      const question = known.value;
+      const changes: Change[] = [];
+      for (let after: number | null = null; ; ) {
+        const acts: readonly HeldActDone[] = actsHeld(held, question.id, after, ACTS_AT_ONCE);
+        const old = acts.findIndex(({ at }) => compareInstants(at, since) <= 0);
+        for (const act of seenAmong(state, ctx, question.id, old < 0 ? acts : acts.slice(0, old)))
+          changes.push(...toldAs(state, ctx, question, act).map((what) => ({ at: act.at, what })));
+        if (old >= 0 || acts.length < ACTS_AT_ONCE) return changes.reverse();
+        after = acts.at(-1)?.place ?? null;
+      }
+    },
+  };
+};
