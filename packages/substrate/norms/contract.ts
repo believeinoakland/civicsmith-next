@@ -86,8 +86,8 @@ import {
 } from "./src/declare.ts";
 import { BODY_KINDS as BODY_KINDSImpl } from "./src/declare-norm.ts";
 import {
-  followExpunged as followExpungedImpl,
   normsExpungedUnderHold as normsExpungedUnderHoldImpl,
+  normsFollowExpunged as normsFollowExpungedImpl,
 } from "./src/expunged.ts";
 import { normsChangedAfter as normsChangedAfterImpl } from "./src/feed.ts";
 import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
@@ -220,10 +220,10 @@ export const startNorms: (
  *  expunged, what was read from it, which nobody is shown by then: its passages, the dates they state and each part of a
  *  detail resting on one. A portion so emptied is unknown, never one that requires nothing. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const followExpunged: (
+export const normsFollowExpunged: (
   norms: Norms,
   scheduler: SchedulerHold,
-) => Outcome<true, RegistrationRefused, { readonly kernelCode?: string }> = followExpungedImpl;
+) => Outcome<true, RegistrationRefused, { readonly kernelCode?: string }> = normsFollowExpungedImpl;
 
 /** A position in what `normsExpungedUnderHold` tells. */
 export type NormsUnderHold = Branded<number, "NormsUnderHold">;

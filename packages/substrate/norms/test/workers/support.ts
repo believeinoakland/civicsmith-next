@@ -111,7 +111,6 @@ import {
 import {
   type DetailPart,
   declareNorm,
-  followExpunged,
   forcesOf,
   holdPortion,
   type KindRegistration,
@@ -126,6 +125,7 @@ import {
   type Norms,
   type NormsStart,
   namedDetail,
+  normsFollowExpunged,
   openNorms,
   portionsOf,
   registerLayer,
@@ -559,7 +559,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const norms = value(startNorms(start));
-  value(followExpunged(norms, value(bindSchedulerPackage(scheduler, NORMS_PACKAGE))));
+  value(normsFollowExpunged(norms, value(bindSchedulerPackage(scheduler, NORMS_PACKAGE))));
   options.before?.(norms, start);
   let layers = {} as Layers;
   if (options.unopened !== true) {

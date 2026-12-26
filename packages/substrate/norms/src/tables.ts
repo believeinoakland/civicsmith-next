@@ -185,15 +185,20 @@ export const CHANGE = table(
 /** How norms follow the documents that are expunged. */
 export const EXPUNGED = declareExpungedTables();
 
-/** Each bundle written anew without what an expunged document said: a row that goes in the act that writes it, whose
- *  tombstone tells the package that keeps the holds what the hold on that bundle answered. */
+/** The bundles that are to be written anew without what they read from a document expunged. A row goes with the act that
+ *  does it, by what the hold on the bundle answers, and its tombstone tells that answer to the package that keeps the
+ *  holds. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const REWRITTEN = must(
+export const REWRITING = must(
   declareTable({
-    ...{ name: "rewritten", mode: "mutable", key: [], purge: "clear", exportClass: "exported", bundleColumn: "bundle" },
-    migrations: created((t) => [sql`CREATE TABLE ${t} (bundle TEXT NOT NULL)`]),
+    ...{ name: "rewriting", mode: "mutable", key: ["document"], purge: "clear", exportClass: "exported" },
+    bundleColumn: "bundle",
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (document TEXT NOT NULL, bundle TEXT NOT NULL, PRIMARY KEY (document, bundle))`,
+    ]),
   }),
-  "the table rewritten",
+  "the table rewriting",
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -210,5 +215,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGE,
   EXPUNGED.read,
   EXPUNGED.gone,
-  REWRITTEN,
+  REWRITING,
 ]);

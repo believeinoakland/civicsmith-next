@@ -3,7 +3,7 @@
 // organisations' lines and the judgments made in it read from the core.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, append, type Row, run, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type CitedPassage,
   type EntityId,
@@ -30,7 +30,7 @@ import {
 import { accept, refuse, whyOf } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
 import { calendarDate, isObject, memberReason, memberText, passage } from "./shapes.ts";
-import { isMember, JudgmentsState } from "./state.ts";
+import { isMember, JudgmentsState, placeOf, runIn } from "./state.ts";
 import { textTold } from "./told.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -49,9 +49,8 @@ function currentRow(state: JudgmentsState, proceeding: string): Row | null {
 
 /** The current version of a proceeding's facet as the transaction reads it, or `null`. */
 function currentRowIn(tx: Transaction, proceeding: string): Row | null {
-  const rows = run(tx, sql`SELECT * FROM ${FACET} WHERE proceeding = ${proceeding} ORDER BY version DESC LIMIT 1`);
-  if (!rows.ok) throw new TypeError(`judgments: a read was refused (${rows.code})`);
-  return rows.value[0] ?? null;
+  const [row] = runIn(tx, sql`SELECT * FROM ${FACET} WHERE proceeding = ${proceeding} ORDER BY version DESC LIMIT 1`);
+  return row ?? null;
 }
 
 /** A facet's row as the call reads it: its caption withheld where the call may not see its document, and its label
@@ -339,12 +338,12 @@ export async function proceedingsRun(
   if (limit < 1 || limit > PAGE_MAX) return refuse("arguments_malformed");
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT write_order FROM ${FACET} WHERE proceeding = ${after} AND version = 1`);
+    const [row] = state.rows(sql`SELECT place, write_order FROM ${FACET} WHERE proceeding = ${after} AND version = 1`);
     if (row === undefined) return refuse("position_malformed");
-    position = Number(row.write_order);
+    position = placeOf(row);
   }
   const rows = state.rows(
-    sql`SELECT f.*, first.write_order AS registered FROM ${FACET} first JOIN ${FACET} f ON f.proceeding = first.proceeding AND f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = first.proceeding) WHERE first.version = 1 AND first.write_order > ${position} AND (${forum} IS NULL OR f.forum = ${forum}) AND (${kind} IS NULL OR f.kind = ${kind}) ORDER BY first.write_order LIMIT ${limit + 1}`,
+    sql`SELECT f.* FROM ${FACET} first JOIN ${FACET} f ON f.proceeding = first.proceeding AND f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = first.proceeding) WHERE first.version = 1 AND coalesce(first.place, first.write_order) > ${position} AND (${forum} IS NULL OR f.forum = ${forum}) AND (${kind} IS NULL OR f.kind = ${kind}) ORDER BY coalesce(first.place, first.write_order) LIMIT ${limit + 1}`,
   );
   const items = rows.slice(0, limit).map((row) => facetFrom(state, ctx, row));
   const last = items.at(-1);

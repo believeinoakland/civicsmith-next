@@ -14,7 +14,7 @@ import {
   PLACE_UNDETERMINED,
   PORTION,
   RELATION,
-  REWRITTEN,
+  REWRITING,
   WITHDRAWAL,
 } from "./tables.ts";
 
@@ -34,7 +34,7 @@ export const NORMS_READINGS: OwnerReadings = Object.freeze({
     [PLACE_UNDETERMINED.name]: SAYS_NOTHING,
     [CHANGE.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
-    [REWRITTEN.name]: SAYS_NOTHING,
+    [REWRITING.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

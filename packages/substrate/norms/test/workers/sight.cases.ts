@@ -391,7 +391,11 @@ export const Cases = casesObject({
       const standing = (text: string) =>
         [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
           .map(({ name }) => String(name))
-          .filter((name) => !name.startsWith("_cf") && JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(text));
+          .filter(
+            (name) =>
+              !name.startsWith("_cf") &&
+              JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(text),
+          );
       const words = ["page 7", "2031-01-01", "2031-01-02", "2031-01-03"];
       const reads = async () => ({
         norm: await readOf(w, n.id),

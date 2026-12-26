@@ -6,14 +6,17 @@
 // It owns the proceeding's facet: the forum, number, kind and neutral description of an entity of kind `proceeding`,
 // whose parties are organisations' lines. Its reads answer whether a decision still stands on a date, and whether a
 // court citation is verified. An agency's rules of general application are law or standards, an Attorney General's
-// opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its one
-// table, the facet, is team-wide, in the meaning scope; everything else it writes is the core's.
+// opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its
+// facet is team-wide, in the meaning scope; everything else it writes is the core's.
 
 import type { CourtCitation } from "@civicsmith/found-court-citations";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { despiteHold } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -83,6 +86,10 @@ import {
   stillStanding as stillStandingImpl,
   TREATMENTS as TREATMENTSImpl,
 } from "./src/declare.ts";
+import {
+  judgmentsExpungedUnderHold as judgmentsExpungedUnderHoldImpl,
+  judgmentsFollowExpunged as judgmentsFollowExpungedImpl,
+} from "./src/expunged.ts";
 import { proceedingOf as proceedingOfImpl, proceedingsResting as proceedingsRestingImpl } from "./src/proceedings.ts";
 import { JUDGMENTS_READINGS as JUDGMENTS_READINGSImpl } from "./src/readings.ts";
 import { judgmentDetail as judgmentDetailImpl, judgmentKinds as judgmentKindsImpl } from "./src/reads.ts";
@@ -91,8 +98,8 @@ import { startJudgments as startJudgmentsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
-/** What judgments declares to the store and to ops: its name, the meaning scope, its one table (the proceeding's
- *  facet), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
+/** What judgments declares to the store and to ops: its name, the meaning scope, its tables (the proceeding's
+ *  facet, and those that follow a document expunged), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
  *  dependencies. */
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = JUDGMENTS_PACKAGEImpl;
 
@@ -122,7 +129,7 @@ export type JudgmentsStart = {
   readonly clock: Clock;
 };
 
-/** The registration with the core was refused; the detail carries the core's code. */
+/** The registration with the core, or with `kernel/scheduler`, was refused; the detail carries its code. */
 export type RegistrationRefused = "registration_refused";
 
 /** The kinds judgments registers, in this order: court, agency. Each reads undetermined for a body nothing puts it in
@@ -151,6 +158,27 @@ export const startJudgments: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
 > = startJudgmentsImpl;
+
+/** Takes the handle and judgments' holds on the record and the scheduler, and registers what takes the caption's passage
+ *  out of every version of a facet once its document is expunged, when nobody is shown it any more. The number and the
+ *  description stay, which a member entered. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const judgmentsFollowExpunged: (
+  judgments: Judgments,
+  record: RecordHold,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernelCode?: string }> = judgmentsFollowExpungedImpl;
+
+/** A position in what `judgmentsExpungedUnderHold` tells. */
+export type JudgmentsUnderHold = Branded<number, "JudgmentsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const judgmentsExpungedUnderHold: (
+  judgments: Judgments,
+  after: JudgmentsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<JudgmentsUnderHold>> = judgmentsExpungedUnderHoldImpl;
 
 // ---- a judgment's own detail ----
 

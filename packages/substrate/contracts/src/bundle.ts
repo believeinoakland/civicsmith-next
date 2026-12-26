@@ -111,7 +111,7 @@ function documentOf(contract: EntityId): string {
   );
 }
 
-const inline = (path: string, value: unknown): GivenFile => ({
+export const inline = (path: string, value: unknown): GivenFile => ({
   held: "inline",
   path,
   text: canonicalJson(value as JsonValue),
@@ -156,7 +156,7 @@ export function createRecord(
 }
 
 /** The live document, which a revision writes again as it is: the record keeps it current. */
-function documentText(state: ContractsState, ctx: CallContext, bundle: Id<string>): string {
+export function documentText(state: ContractsState, ctx: CallContext, bundle: Id<string>): string {
   const file = readFile(state.record, ctx, bundle, "bundle.md");
   if (!file.ok) throw new TypeError(`contracts: a contract's document is not readable (${file.code})`);
   return file.value.text;
@@ -239,11 +239,23 @@ export function clausesHeld(
   bundle: Id<string>,
   version: number,
 ): readonly { readonly clause: HeldClause; readonly by: Actor }[] {
-  const { clauses } = heldVersion(state, ctx, bundle, version);
-  const authors = clauses.every((one) => one.by !== undefined) ? [] : writersOf(state, ctx, bundle, termsPath(version));
-  return clauses.flatMap((clause, at) => {
+  return withHolders(state, ctx, bundle, heldVersion(state, ctx, bundle, version)).flatMap((clause) =>
+    clause.by === undefined ? [] : [{ clause, by: clause.by }],
+  );
+}
+
+/** Each clause of a version, naming who held it where that can be told. */
+export function withHolders(
+  state: ContractsState,
+  ctx: CallContext,
+  bundle: Id<string>,
+  { version, clauses }: HeldVersion,
+): readonly HeldClause[] {
+  if (clauses.every((one) => one.by !== undefined)) return clauses;
+  const authors = writersOf(state, ctx, bundle, termsPath(version));
+  return clauses.map((clause, at) => {
     const by = clause.by ?? authors[at + 1];
-    return by === undefined ? [] : [{ clause, by }];
+    return by === undefined ? clause : { ...clause, by };
   });
 }
 

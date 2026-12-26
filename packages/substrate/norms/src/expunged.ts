@@ -39,7 +39,7 @@ import {
   PLACE_UNDETERMINED,
   PORTION,
   RELATION,
-  REWRITTEN,
+  REWRITING,
 } from "./tables.ts";
 
 /** Before time's own (35), on which norms rest, and after that of every package that rests on norms. */
@@ -158,14 +158,21 @@ const HOLDERS: readonly Holder[] = [
   },
 ];
 
-/** Of the documents named, those that a row holds words of. A bundle holds none that its norm's row doesn't. */
-const heldOf = (tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] => [
-  ...new Set(
-    HOLDERS.flatMap(({ holding }) =>
-      runIn(tx, holding(canonicalJson(documents))).map((row) => text(row.document) as Id<string>),
-    ),
-  ),
-];
+/** Of the documents named, those that a row holds words of, each norm whose declaration does being noted, since its
+ *  bundle says the same and goes by a hold of its own. */
+function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] {
+  const held = new Set<Id<string>>();
+  for (const { table, holding } of HOLDERS)
+    for (const { key, document } of runIn(tx, holding(canonicalJson(documents)))) {
+      held.add(text(document) as Id<string>);
+      if (table !== NORM) continue;
+      runIn(
+        tx,
+        sql`INSERT INTO ${REWRITING} (document, bundle) VALUES (${text(document)}, ${text(key)}) ON CONFLICT DO NOTHING`,
+      );
+    }
+  return [...held];
+}
 
 /** The row without what it says of the document; the paths are those of its detail's parts that rest on it. */
 function without(row: Row, { columns }: Holder, document: string, parts: readonly C.DetailPath[]): Row {
@@ -235,8 +242,7 @@ function takeRows(tx: Transaction, { document, ground, by, hold }: ExpungedDocum
 // ---- the bundles ----
 
 /** Writes the norm's bundle anew without what it says of the document, by the core's own operation and in nobody's name,
- *  and takes every version before that out of its history. Its history leaves one tombstone of norms' own beside the
- *  record's, by which the package that keeps the holds is told of it. */
+ *  and takes every version before that out of its history. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 function takeFromBundle(
@@ -249,6 +255,7 @@ function takeFromBundle(
   const { record } = state;
   const held = must(readOwnFile(record, ctx, bundle, "norm.json"), "a norm's file").text;
   const now = canonicalJson(bared(json(held), document));
+  must(expunge(tx, REWRITING, { document, bundle }, ground, by, hold), "the mark of a norm to be written anew");
   if (now === held) return;
   const base = must(readBundle(record, ctx, bundle), "a norm's bundle").version;
   const cover = must(readFile(record, ctx, bundle, "bundle.md"), "a norm's document").text;
@@ -273,22 +280,18 @@ function takeFromBundle(
     after = page.next;
   }
   must(expungeHistory(record, tx, ctx, { bundle, versions, follows: document, hold }), "a norm's earlier versions");
-  runIn(tx, sql`INSERT INTO ${REWRITTEN} (bundle) VALUES (${bundle})`);
-  must(expunge(tx, REWRITTEN, { bundle }, ground, by, hold), "the mark of a norm written anew");
 }
 
-/** The norms whose declaration names the document, with words of it or without. */
-const namedBy = (state: NormsState, document: string): readonly Id<string>[] =>
+/** The norms' bundles still to be written anew without what the document said. */
+const rewriting = (state: NormsState, document: string): readonly Id<string>[] =>
   state
-    .rows(
-      sql`SELECT id FROM ${NORM} WHERE instr(held, ${document}) > 0 OR instr(copy, ${document}) > 0 OR instr(period, ${document}) > 0 OR instr(basis, ${document}) > 0`,
-    )
-    .map(({ id }) => text(id) as Id<string>);
+    .rows(sql`SELECT bundle FROM ${REWRITING} WHERE document = ${document} ORDER BY bundle`)
+    .map(({ bundle }) => text(bundle) as Id<string>);
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
-export function followExpunged(
+export function normsFollowExpunged(
   norms: C.Norms,
   scheduler: SchedulerHold,
 ): Outcome<true, C.RegistrationRefused, { readonly kernelCode?: string }> {
@@ -309,7 +312,7 @@ export function followExpunged(
       under: [],
       elsewhere: (document) => [
         { over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeRows(tx, expunged) },
-        ...namedBy(state, document).map((bundle) => ({
+        ...rewriting(state, document).map((bundle) => ({
           over: { form: "bundle", bundle } as const,
           remove: (tx: Transaction, ctx: CallContext, expunged: ExpungedDocument) =>
             takeFromBundle(state, tx, ctx, bundle, expunged),
@@ -329,7 +332,7 @@ export const normsExpungedUnderHold = (
   despiteHold(
     NormsState.of(norms).serve().given.store,
     PACKAGE_NAME,
-    [...HOLDERS.map(({ table }) => table), REWRITTEN],
+    [...HOLDERS.map(({ table }) => table), REWRITING],
     after,
     limit,
   );
