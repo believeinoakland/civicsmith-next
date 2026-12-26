@@ -4,7 +4,7 @@
 // the scheduler's own context, since a published case lets in a member whose sight doesn't hold the project: whoever
 // shows anything read here has first asked the gate (`eyes.ts`).
 
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { canonicalJson, type FrontMatterMap, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -12,6 +12,7 @@ import {
   changeState,
   type GivenFile,
   INLINE_MAX,
+  type Promoted,
   type Promotion,
   promote,
   readBundle,
@@ -101,14 +102,18 @@ export type Writing = {
 
 /** Writes one act in the caller's transaction: the act, the document's surface and edges made anew from all the acts
  *  there are now, and its row. It reads the bundle in that transaction, so it stands over whatever landed meanwhile, and
- *  writes back no text that was read before. It refuses what the record can't hold in one document. */
+ *  writes back no text that was read before. It refuses what the record can't hold in one document or in one project,
+ *  and, naming each, what the act names that no edge may be drawn to from here; a refusal is to end the transaction. */
 export function writeAct(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   project: Id<string>,
   { holds, bundle, body, wordless: gone }: Writing,
-): Outcome<{ readonly act: Act; readonly bundle: Id<string>; readonly acts: readonly Act[] }, "too_many"> {
+):
+  | Accepted<{ readonly act: Act; readonly bundle: Id<string>; readonly acts: readonly Act[] }>
+  | Refused<"too_many">
+  | Refused<"thing_unknown", { readonly items: readonly Id<string>[] }> {
   const before = bundle === null ? null : held(state, project, bundle);
   if (bundle !== null && before === null) throw new TypeError(`project-journal: ${bundle} is held no longer`);
   const act = {
@@ -128,6 +133,17 @@ export function writeAct(
         : { bundle: before.view.id, base: before.view.version },
     files,
   });
+  if (landed === "too_many") return refuse("too_many");
+  if (landed === "unlinked") {
+    // An edge severed cites nothing, so one that stands again is judged as a new one.
+    const had = new Set(
+      (before?.view.edges ?? []).flatMap(({ target, status }) => (status === "severed" ? [] : [target])),
+    );
+    const fresh = edgesOf(holds, acts).flatMap(({ target, status }) =>
+      status === "severed" || had.has(target) ? [] : [target],
+    );
+    return refuse("thing_unknown", { items: unlinkable(state, tx, ctx, project, fresh) });
+  }
   if (body.did === "withdrawn")
     must(
       changeState(state.record(project), tx, ctx, {
@@ -150,8 +166,20 @@ export function filesOf(
   before: BundleView | null,
   acts: readonly Act[],
 ): readonly GivenFile[] | null {
+  const document = documentOf(state, holds, before, edgesOf(holds, acts), surfaceOf(holds, acts));
+  if (bytesOf(document) > INLINE_MAX) return null;
+  return [inline(DOCUMENT, document), ...filesOfActs(acts).map(({ path, text }) => inline(path, text))];
+}
+const inline = (path: string, text: string): GivenFile => ({ held: "inline", path, text, sha256: null });
+function documentOf(
+  state: State,
+  holds: Holds,
+  before: BundleView | null,
+  edges: ReturnType<typeof edgesOf>,
+  surface: string,
+): string {
   const kinds = state.kinds();
-  const references = edgesOf(holds, acts).map(
+  const references = edges.map(
     ({ kind, target, status }) => ({ kind: kinds[kind], target, status, note: "" }) satisfies FrontMatterMap,
   );
   const now = state.instant();
@@ -172,10 +200,7 @@ export function filesOf(
     reeval_pending: null,
     visuals: [],
   };
-  const document = writeDocument({ ...fresh, ...(before?.fields ?? {}), references }, surfaceOf(holds, acts));
-  if (bytesOf(document) > INLINE_MAX) return null;
-  const inline = (path: string, text: string): GivenFile => ({ held: "inline", path, text, sha256: null });
-  return [inline(DOCUMENT, document), ...filesOfActs(acts).map(({ path, text }) => inline(path, text))];
+  return writeDocument({ ...fresh, ...(before?.fields ?? {}), references }, surface);
 }
 /** The acts in their files, each file named by the first of its acts. Where only the last act is new, so is only the
  *  last file. */
@@ -198,15 +223,69 @@ const TITLES: Readonly<Record<Holds, string>> = Object.freeze({
   project_account: "An account",
 });
 
+/** The codes by which the record's gate refuses an edge to a thing that this project's hold doesn't reach, as an account
+ *  of another project, or that was retired or deleted. */
+// canon:1zq178 — A retired object is not citable by any path
+const UNLINKED: ReadonlySet<string> = new Set(["edge_target_unresolved", "edge_target_retired", "edge_target_deleted"]);
+/** Writes a bundle, or answers why the gate refused what the act names; any other refusal is a defect here. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 function land(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   project: Id<string>,
   write: Pick<Promotion, "target" | "files">,
-) {
+): Promoted | "unlinked" | "too_many" {
   const landed = promote(state.record(project), tx, ctx, { ...write, writer: { writer: "authored" }, resolves: [] });
-  if (!landed.ok) throw new TypeError(`project-journal: a write was refused (${JSON.stringify(landed)})`);
+  if (!landed.ok) {
+    const codes = (landed.findings ?? []).flatMap(({ severity, code }) => (severity === "error" ? [String(code)] : []));
+    if (landed.code === "checks_failed" && codes.length > 0) {
+      if (codes.every((code) => UNLINKED.has(code))) return "unlinked";
+      if (codes.every((code) => code === "citations_over_bound" || UNLINKED.has(code))) return "too_many";
+    }
+    throw new TypeError(`project-journal: a write was refused (${JSON.stringify(landed)})`);
+  }
   if (landed.value.landed !== "promoted") throw new TypeError("project-journal: a write diverged");
   return landed.value;
+}
+/** How many things one such try names, far fewer than a document may. */
+const TRIED_AT_ONCE = 500;
+/** Which of these things no edge may be drawn to from this project. The gate says of a whole document that some may not,
+ *  so each is tried in one of its own, in a transaction that is undone after. */
+function unlinkable(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  project: Id<string>,
+  things: readonly Id<string>[],
+): readonly Id<string>[] {
+  const holds = "project_selection";
+  const target = { create: TYPE_OF[holds].name, year: Number(state.instant().slice(0, 4)), slug: null } as const;
+  const tried = (some: readonly Id<string>[]) => {
+    const edges = some.map((thing) => ({ kind: "selects", target: thing, status: "confirmed" }) as const);
+    const files = [inline(DOCUMENT, documentOf(state, holds, null, edges, ""))];
+    return land(state, tx, ctx, project, { target, files });
+  };
+  const all = [...new Set(things)];
+  const refused: Id<string>[] = [];
+  for (let from = 0; from < all.length; from += TRIED_AT_ONCE) {
+    const some = all.slice(from, from + TRIED_AT_ONCE);
+    if (typeof tried(some) === "string") refused.push(...some.filter((one) => tried([one]) === "unlinked"));
+  }
+  return refused;
+}
+/** The same, for whoever leaves such things out of what it writes, asked before its own transaction. */
+export function unlinkableNow(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  things: readonly Id<string>[],
+): ReadonlySet<Id<string>> {
+  const tried = state.transact(
+    project,
+    ctx,
+    (tx): Outcome<true, "tried", { readonly items: readonly Id<string>[] }> =>
+      refuse("tried", { items: unlinkable(state, tx, ctx, project, things) }),
+  );
+  return new Set(tried.ok ? [] : tried.items);
 }

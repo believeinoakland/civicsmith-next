@@ -163,6 +163,9 @@ export const Cases = casesObject({
       await w.refused("ann", C.keepInterview, answers(["what_happened", "Maria Ortega Reyes paid."])),
       "person_unacknowledged",
     );
+    // However long the text, and wherever in it the name is.
+    const lines = Array.from({ length: 2500 }, (_, i) => (i === 1250 ? "Maria Ortega Reyes" : `w${i}`)).join(" ");
+    assert.equal(await w.refused("ann", C.keepInterview, answers(["what_happened", lines])), "person_unacknowledged");
     const about = { project: TIPS, text: bare("She paid."), from: null, acknowledged: [] };
     assert.equal(await w.refused("ann", C.recordClaim, { ...about, body: person }), "person_unacknowledged");
     assert.equal(await w.refused("ann", C.recordClaim, { ...about, body: "ENT-2026-none" }), "entity_unknown");

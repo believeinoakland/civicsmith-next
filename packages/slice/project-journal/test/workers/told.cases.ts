@@ -7,7 +7,7 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { bare, change, claim, drawn, FIRST, interview, milestone, paper } from "./support.ts";
+import { bare, change, claim, drawn, FIRST, interview, milestone, milestonesFor, paper } from "./support.ts";
 import { comeBack, joiningOf, journalOf, leave, standing, world } from "./world.ts";
 
 type World = ReturnType<typeof world>;
@@ -45,6 +45,13 @@ export const Cases = casesObject({
     assert.deepEqual([await told(w, "dee"), await told(w, aiIn(TIPS))], [[], []]);
     const [one] = await w.items("bo", C.PROJECT_JOURNAL_PACKAGE);
     assert.deepEqual(one?.summary.values, { milestone: "Budget vote", day });
+    // Once its name was expunged it is told by other codes, whose words ask for none.
+    const named = (await milestonesFor(w, "ann")).find((each) => each.milestone === withheld)?.name.act;
+    const acts = named === undefined ? [] : [named];
+    const ctx = await w.as("ann");
+    await C.expungeJournalWords(joiningOf(w), ctx, TIPS, acts, { ground: "unlawful_to_hold" }, "It isn't ours.");
+    const unnamed = (await w.items("ann", C.PROJECT_JOURNAL_PACKAGE)).find(({ subject }) => subject.id === withheld);
+    assert.deepEqual(unnamed?.summary, { code: "overdue_unnamed", values: { day } });
     const [stance] = (await w.done("ann", stances, { project: TIPS, states: null, ...FIRST })).items.filter(
       (each) => each.question === question,
     );
@@ -204,7 +211,7 @@ export const Cases = casesObject({
           ? read.value.map(({ kind, lane: of, id }) => [kind, of, kind === "project_milestone" ? id : ""])
           : null;
       };
-      const set = ["project_milestone", "what_we_did", key];
+      const set = ["project_milestone", "what_we_did", `${MINE} ${key}`];
       assert.deepEqual(await lane("ann"), [["project_concluded", "what_we_did", ""], set]);
       assert.deepEqual(await lane("ann", "2027-02-01"), [set]);
       assert.deepEqual(await lane("bo"), []);

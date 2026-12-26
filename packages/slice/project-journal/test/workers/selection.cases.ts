@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { holdSelection } from "@civicsmith/slice-find";
+import { setStance, stances } from "@civicsmith/slice-project-stances";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { id, MINE, TIPS } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -195,6 +196,18 @@ export const Cases = casesObject({
     assert.deepEqual(first.items, [{ question, words: "Who took the tips?" }]);
     const rest = await w.done("dee", C.projectSkeleton, { project: TIPS, after: first.next, limit: 5 });
     assert.deepEqual(rest, { items: [{ document: a }], next: null });
+    // A question left between two pages moves no other out of the next.
+    const others = [await drawn(w, "Who else?"), await drawn(w, "Since when?")];
+    const [stance] = (await w.done("ann", stances, { project: TIPS, states: null, ...FIRST })).items.filter(
+      (one) => one.question === question,
+    );
+    const left = { project: TIPS, question, to: "left", reason: "Not ours.", was: stance?.act ?? "" } as const;
+    await w.done("ann", setStance, left);
+    const next = await w.done("dee", C.projectSkeleton, { project: TIPS, after: first.next, limit: 2 });
+    assert.deepEqual(
+      next.items.map((one) => ("question" in one ? one.question : null)),
+      others,
+    );
     assert.equal(await w.refused("dee", C.selection, { project: TIPS, ...FIRST }), "not_joined");
     assert.equal(
       await w.refused("cy", C.projectSkeleton, { project: id("PROJ-2026-none"), ...FIRST }),

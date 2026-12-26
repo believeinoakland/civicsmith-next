@@ -228,6 +228,34 @@ export const Cases = casesObject({
     assert.deepEqual([told.length, told[0]?.hold, next], [1, "in_place", told[0]?.position]);
   },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a claim quoted from an account after its words were asked for goes before them all the same": async (state, env) => {
+    const w = world(state, env);
+    const { interview: account, answers } = await interview(w, { what_happened: "Zanzibar kept the tips." });
+    const asked = await ask(w, "ann", { acts: [answers[0]?.answer.act as ActId] });
+    const { claim: later } = await claim(w, "Zanzibar kept", { from: account }, "bo");
+    const acts = asked.ok ? asked.value.held : [];
+    w.here.hold = later;
+    assert.deepEqual(await remove(w, "ann", acts, CONFIDENTIAL), {
+      ...{ ok: false, code: "hold_in_place" },
+      items: [later],
+    });
+    assert.equal((await remove(w, "ann", acts)).ok, true);
+    assert.deepEqual(w.keeps(RECORD_PACKAGE as PackageDeclaration, "Zanzibar"), []);
+  },
+
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  "why a milestone was taken off whole is told as `milestones` tells it": async (state, env) => {
+    const w = world(state, env);
+    const hidden = await drawn(w, "What do we know?", TIPS, MINE);
+    const { milestone: key, act: was } = await milestone(w, [{ question: hidden }]);
+    const off = { project: TIPS, milestone: key, item: null, reason: "Because of the hidden question.", was };
+    await w.done("ann", C.takeOffMilestone, off);
+    const told = async (who: Who) => (await words(w, who)).words.map(({ written }) => written.words);
+    assert.deepEqual([await told("ann"), await told("bo")], [[off.reason, "Budget vote"], ["Budget vote"]]);
+    assert.equal((await words(w, "bo")).withheld, true);
+  },
+
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   "words on what is withheld from a member name nothing to them, and those on what was purged are named by it": async (
     state,

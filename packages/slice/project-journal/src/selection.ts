@@ -9,8 +9,8 @@ import { selectionHeld, setMoved } from "@civicsmith/slice-find";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stancesNow, TEXT_MAX } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { type ActOf, isDid } from "./acts.ts";
-import { actsOf, bundleOf, held, writeAct } from "./documents.ts";
+import { type Act, type ActOf, isDid } from "./acts.ts";
+import { actsOf, bundleOf, held, unlinkableNow, writeAct } from "./documents.ts";
 import { actingIn, Eyes, eyesOf, gateOf, Left } from "./eyes.ts";
 import { type Chosen, keyOf, selectedFrom, thingOf } from "./folds.ts";
 import { type Entry, orderOf, pageOf } from "./pages.ts";
@@ -107,13 +107,21 @@ export function writeChange(
   const removed = body.remove.filter((one) => now.has(keyOf(one)));
   const added = body.add.filter((one) => !now.has(keyOf(one)));
   if (removed.length === 0 && added.length === 0) return accept(null);
-  if (now.size - removed.length + added.length > SELECTION_MAX.held) return tooMany(SELECTION_MAX.held);
+  if (seenIn(eyes, now) - removed.length + added.length > SELECTION_MAX.held) return tooMany(SELECTION_MAX.held);
   const written = writeAct(state, tx, eyes.ctx, project, {
     holds: "project_selection",
     bundle,
     body: { did: "selected", added, removed, why: body.why, undid: body.undid },
   });
-  return written.ok ? accept(written.value.act as ActOf<"selected">) : tooMany(SELECTION_MAX.held);
+  // A refusal for more than the record holds names no bound, since what is withheld from the caller counts there.
+  return written.ok ? accept(written.value.act as ActOf<"selected">) : written;
+}
+/** How many of the things in a selection the caller is shown, which its bound counts. */
+// canon:m3nb22 — A count is a disclosure
+export function seenIn(eyes: Eyes, now: ReadonlyMap<string, Chosen>): number {
+  const things = [...now.values()].map(({ selected }) => thingOf(selected));
+  eyes.look(things);
+  return things.filter((one) => eyes.shows(one)).length;
 }
 
 // canon:kft6m2 — A joined participant who holds contribute adds to and removes from a project's selection
@@ -181,21 +189,31 @@ export async function undoSelectionRun(
 ) {
   const before = actingIn(state, ctx, args.project);
   if (!before.ok) return before;
-  return state.transact(before.value.project, ctx, (tx) => {
+  const { project } = before.value;
+  const isUndone = ({ act }: Act) => act === args.change;
+  const back = actsOf(state, project, "project_selection").filter(isDid("selected")).find(isUndone)?.removed ?? [];
+  const seen = back.map(thingOf).filter((one) => before.value.of(one) === "seen");
+  const unlinked = unlinkableNow(state, ctx, project, seen);
+  return state.transact(project, ctx, (tx) => {
     const again = actingIn(state, ctx, args.project);
     if (!again.ok) return again;
     const eyes = again.value;
     const acts = actsOf(state, eyes.project, "project_selection").filter(isDid("selected"));
-    const undone = acts.find(({ act }) => act === args.change);
+    const undone = acts.find(isUndone);
     if (undone === undefined) return refuse("nothing_to_undo");
     const { last } = selectedFrom(acts);
     // Only what nobody changed since, and only of what the caller may see: the rest stays as it is.
     const still = (one: C.Selected) => last.get(keyOf(one)) === undone.act;
     const remove = undone.added.filter((one) => still(one) && eyes.shows(thingOf(one)));
-    const add = undone.removed.filter((one) => still(one) && eyes.of(thingOf(one)) === "seen");
+    const add = undone.removed.filter(
+      (one) => still(one) && eyes.of(thingOf(one)) === "seen" && !unlinked.has(thingOf(one)),
+    );
     if (remove.length === 0 && add.length === 0) return refuse("nothing_to_undo");
     const change = writeChange(state, tx, eyes, { add, remove, why: null, undid: undone.act });
-    if (!change.ok) return change;
+    if (!change.ok) {
+      if (change.code === "too_many") return change;
+      throw new TypeError("project-journal: what an undoing puts back can't be named, though it was asked");
+    }
     if (change.value === null) throw new TypeError("project-journal: what a change made last isn't as it left it");
     return accept({ change: changeShown(eyes, change.value, new Left()) });
   });
@@ -281,9 +299,11 @@ export async function projectSkeletonRun(state: State, ctx: CallContext, args: P
   // An invited member has no reading of the project's own that `gate` would answer, so they are shown nothing but what
   // the shared record lets them see, of two kinds of thing.
   const eyes = new Eyes(state, ctx, { project, reads: "sees", acts: { may: false, why: "not_joined" } });
-  const drawn = stancesNow(state.given.stances, project, null).filter(({ state: stands }) => stands !== "left");
-  const questions = drawn.flatMap(({ question }, order) => {
-    const read = eyes.of(question) === "seen" ? questionOf(state.given.inquiries, ctx, question) : null;
+  // Each has its place among all the project ever drew on, so that one left between two pages moves no other.
+  const drawn = stancesNow(state.given.stances, project, null);
+  const questions = drawn.flatMap(({ question, state: stands }, order) => {
+    const read =
+      stands !== "left" && eyes.of(question) === "seen" ? questionOf(state.given.inquiries, ctx, question) : null;
     return read?.ok === true ? [{ order, make: () => ({ question, words: read.value.words }) }] : [];
   });
   const documents = new Map<Id<string>, number>();

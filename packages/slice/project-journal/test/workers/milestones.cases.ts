@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { withdrawConclusion } from "@civicsmith/slice-project-stances";
+import { openQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
+import { drawOn, withdrawConclusion } from "@civicsmith/slice-project-stances";
 import { deleteStep, endStep, setStepAside } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DAY, MINE, TIPS } from "@civicsmith/world";
@@ -112,6 +113,25 @@ export const Cases = casesObject({
     const [off] = await milestonesFor(w, "ann");
     assert.deepEqual([off?.stands, off?.waitsFor.length, off?.takenOff.length], ["taken_off", 0, 4]);
   },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  // canon:1zq178 — A retired object is not citable by any path
+  "a question dismissed for the team by a member who can't know that the project draws on it is refused, not thrown":
+    async (state, env) => {
+      const w = world(state, env);
+      const { question, seen } = await w.done("bo", openQuestion, {
+        ...{ question: "Who took the tips?", project: null, about: [], requirement: null },
+        ...{ acknowledged: [], drafted: null },
+      });
+      await w.done("ann", drawOn, { project: MINE, question });
+      await w.done("bo", setQuestionAside, { question, seen, to: "dismissed", reason: "Not now." });
+      const given = { project: MINE, milestone: null, name: bare("Vote"), day: "2027-02-01", reason: null, was: null };
+      assert.deepEqual(await w.ask("ann", C.setMilestone, { ...given, waitsFor: [{ question }] }), {
+        ok: false,
+        code: "question_unknown",
+        items: [question],
+      });
+    },
 
   // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
   "a step deleted since is told of to whoever could see it where it was taken, and a milestone taken off comes last":

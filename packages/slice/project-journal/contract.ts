@@ -300,12 +300,16 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | NotForY
 // ---- the selection ----
 
 /** Something a project selected: a document, a finding or question, an entry of the registry, a fact or any other thing
- *  the record holds, by its id; or a passage. */
+ *  the record holds, by its id; or a passage. What another project alone keeps, or was retired, can be named by nothing
+ *  new, here or in a report or a claim, and is refused as unknown. */
+// canon:1zq178 — A retired object is not citable by any path
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
 export type Selected = { readonly record: Id<string> } | { readonly piece: PieceNamed };
 /** A thing selected as an op is given it, unchecked. */
 export type SelectedAsked = { readonly record: string } | { readonly piece: PieceAsked };
-/** The most things one selection holds, and the most one act adds or removes. */
+/** The most things one selection holds, of what whoever adds to it may see, and the most one act adds or removes. Where
+ *  the record itself holds no more, `too_many` comes without a bound. */
+// canon:m3nb22 — A count is a disclosure
 export const SELECTION_MAX: { readonly held: 5000; readonly atOnce: 500 } = SELECTION_MAXImpl;
 /** A held set of `slice/find`'s changed since the member saw it, or that cannot be told, and they did not say to go on.
  *  Nothing is selected. */
@@ -475,7 +479,8 @@ export type MilestoneUnknown = "milestone_unknown";
 export type WaitsForNothing = "waits_for_nothing";
 /** Takes a project, a milestone it revises or `null` for a new one, what to call it, its day, what it waits for, why,
  *  `null` only for a new one, and the act they saw last on it; and sets it. It waits for questions the project draws on
- *  and steps the member may see. Whatever it waited for that the new list leaves out is taken off, on the record, with
+ *  and steps the member may see; one that was dismissed for the team meanwhile is refused as `question_unknown`, unless
+ *  it was waited for already. Whatever it waited for that the new list leaves out is taken off, on the record, with
  *  that reason (`takenOff`), as `takeOffMilestone` does; what is withheld from the member stays, and the answer says
  *  that something is, and the bound counts only what they give. Rung: reversible. */
 // canon:twv1mv — Milestone
@@ -933,8 +938,11 @@ export const ifTheyLeave: Op<
 
 /** What an item about a milestone says: that its day has passed with something still to do; that something it waits for
  *  is stuck besides; or that it is the reminder the member asked for. With each come `milestone`, what the project calls
- *  it, `null` once that was expunged, and its `day`. */
-export type MilestoneCode = "overdue" | "overdue_and_stuck" | "reminder";
+ *  it, and its `day`; once the name was expunged each is said by its code that ends in `_unnamed`, with the day alone. */
+export type MilestoneCode =
+  "overdue" | "overdue_and_stuck" | "overdue_unnamed" | "overdue_and_stuck_unnamed" | ReminderCode;
+/** Those of a reminder. */
+export type ReminderCode = "reminder" | "reminder_unnamed";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is told
  *  only to members who have joined the project, in their own queue. It is worked out under its reader's own sight when
@@ -953,8 +961,8 @@ export type MilestoneCode = "overdue" | "overdue_and_stuck" | "reminder";
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 // canon:m3nb22 — A count is a disclosure
 export const PROJECT_JOURNAL_ITEMS: readonly [
-  milestoneOverdue: ItemKind<Exclude<MilestoneCode, "reminder">>,
-  milestoneReminder: ItemKind<Extract<MilestoneCode, "reminder">>,
+  milestoneOverdue: ItemKind<Exclude<MilestoneCode, ReminderCode>>,
+  milestoneReminder: ItemKind<ReminderCode>,
 ] = PROJECT_JOURNAL_ITEMSImpl;
 
 // ---- one act and one page of three packages, for `slice/projects` alone ----

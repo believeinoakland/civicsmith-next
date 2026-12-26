@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
+import { openQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { TEXT_MAX } from "@civicsmith/slice-project-stances";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, TIPS, type Who } from "@civicsmith/world";
+import { DUES, MINE, TIPS, type Who } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { aboveOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
-import { bare, change, drawn, FIRST, milestone, paper } from "./support.ts";
-import { world } from "./world.ts";
+import { bare, change, chosen, claim, drawn, FIRST, milestone, paper } from "./support.ts";
+import { joiningOf, world } from "./world.ts";
 
 type World = ReturnType<typeof world>;
 type Given = Partial<{ question: string | null; rests: readonly string[]; corrects: string | null }>;
@@ -24,6 +25,48 @@ const listed = (w: World, who: Who, question: string | null = null) =>
   w.done(who, C.reports, { project: TIPS, question, ...FIRST });
 
 export const Cases = casesObject({
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  // canon:1zq178 — A retired object is not citable by any path
+  "what no edge may be drawn to from the project is refused as unknown, and passed over by what is brought": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const a = await paper(w, "one");
+    // An account is its own project's, and a question the team dismissed is retired; ann sees both.
+    const { claim: ours } = await claim(w, "They kept the tips.");
+    const { question: dismissed, seen } = await w.done("ann", openQuestion, {
+      ...{ question: "Who took the tips?", project: null, about: [], requirement: null },
+      ...{ acknowledged: [], drafted: null },
+    });
+    await change(w, [a, ours, dismissed]);
+    const out = await change(w, [], [a, dismissed]);
+    const text = bare("All is in.");
+    const { claim: theirs } = (
+      await w.done("ann", C.recordClaim, { project: DUES, text, from: null, body: null, acknowledged: [] })
+    ).claim;
+    // The claim was tied to the question once, and no longer is.
+    for (const found of [{ record: dismissed }, null])
+      await w.done("ann", C.tieToClaim, { project: DUES, claim: theirs, tie: { found } });
+    await w.done("ann", setQuestionAside, { question: dismissed, seen, to: "dismissed", reason: "Not now." });
+    const unknown = (item: string) => ({ ok: false, code: "thing_unknown", items: [item] });
+    for (const one of [ours, dismissed]) {
+      const add = [{ record: a }, { record: one }];
+      const selecting = { project: DUES, add, remove: [], why: null };
+      assert.deepEqual(await w.ask("ann", C.changeSelection, selecting), unknown(one));
+      const resting = { project: DUES, question: null, text, rests: [a, one], corrects: null };
+      assert.deepEqual(await w.ask("ann", C.keepReport, resting), unknown(one));
+      const tying = { project: DUES, claim: theirs, tie: { found: { record: one } } };
+      assert.deepEqual(await w.ask("ann", C.tieToClaim, tying), unknown(one));
+    }
+    // Of what an undoing puts back, what was retired since stays out.
+    const back = await w.done("ann", C.undoSelection, { project: TIPS, change: out?.act ?? "" });
+    assert.deepEqual(back.change.added, [{ record: a }]);
+    const brought = await C.bringJournal(joiningOf(w), await w.as("ann"), DUES, TIPS, "The same matter.");
+    assert.deepEqual(brought, { ok: true, value: { withheld: false, noRoom: false } });
+    assert.deepEqual((await chosen(w, "ann", DUES)).ids, [a]);
+  },
+
   // canon:e2q1k0 — Status report
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   "a report stays as it was kept beside the one that corrects it, and one on a question withheld is left out": async (
