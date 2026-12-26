@@ -21,7 +21,7 @@ import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
 import { adopts, day, determined, entity, event, finding, norm, placed } from "./support.ts";
-import { aboveOf, determinationsOf, world } from "./world.ts";
+import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
   value(determinationOf(determinationsOf(w), await w.as(who), id));
@@ -68,7 +68,7 @@ export const Cases = casesObject({
       role: "finding",
       checkedAt,
     } as unknown as HeldFinding;
-    aboveOf(w).held = {
+    preparedOf(w).held = {
       findings: (_ctx, project) => ({
         held: project === TIPS && now.is === "held" ? [one] : [],
         untold: now.is === "undetermined",

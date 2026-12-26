@@ -5798,9 +5798,6 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
-      '@civicsmith/slice-standing-acts':
-        specifier: workspace:*
-        version: link:../standing-acts
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
@@ -5828,6 +5825,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-stances':
+        specifier: workspace:*
+        version: link:../../../tools/world-stances
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1

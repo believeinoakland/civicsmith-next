@@ -14,6 +14,8 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *`stirred` waits:* that something under a finding moved is told only by `causesOn` in the reader's own call. Where nothing that the call sees stands and something else does, it is told that something is withheld.
   - *An edition deleted falls as one withdrawn* (`edition_withdrawn`), as `e2accy` has it; an edition of which nothing can be read reads `check_unread`.
 
+- `tools/world-stances` gives `importingOf` beside `reevaluatingOf`, since this package's world needs both; what it started for `slice/import` alone, the standing acts, is out, as `slice/import` takes none since 827. `slice/project-stances`' own copy (`test/workers/reevaluating.ts`) still hands them over, which no longer compiles: that is `claude/w12-project-stances`'.
+
 ## Contract changed
 
 - `FindingAsked`: an accepted finding is named with the number of its edition (`edition`), as a leg names it. `acceptedWork` and the reader of accepted findings refuse one without the right number, and nothing in `slice/import` tells the number of an edition by its id.

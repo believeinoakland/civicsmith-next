@@ -1,21 +1,13 @@
 // `slice/reevaluation` in a world of `tools/world`, with the docket, other teams' cases and the steps that
 // it reads. `tools/world` starts none of them, so they are started here by hand.
-import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
-import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import type { BundleType } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { DOCKET_ITEMS, DOCKET_PACKAGE, RESPONSE_WORK, startDocket } from "@civicsmith/slice-docket";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@civicsmith/slice-reevaluation";
-import {
-  OPERATIONS_BUNDLES,
-  STANDING_ACTS_ITEMS,
-  STANDING_ACTS_PACKAGE,
-  startStandingActs,
-} from "@civicsmith/slice-standing-acts";
 import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/slice-steps";
-import { actor, at, starter, value, type World } from "@civicsmith/world";
+import { at, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
@@ -32,25 +24,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 
-/** Fetch with nobody yet asked whether a request made unattended is allowed, which the standing acts answer: in
- *  `tools/world` that is answered already. It has a kernel of its own, and nothing is fetched through it. */
-function ungated(w: World) {
-  const { contribute, activeMember, memberContributes } = w.authority;
-  return value(
-    startFetch({
-      store: w.holds(FETCH_PACKAGE).store,
-      ops: value(bindOpsPackage(createOps(w.clock), FETCH_PACKAGE)),
-      ...{ contribute, activeMember, memberContributes, clock: w.clock, randomness: w.randomness },
-      ownHosts: () => [],
-      locale: () => null,
-      ownNetwork: {} as never,
-      browser: {} as never,
-      settings: { appetitePerMinute: 60 },
-    }),
-  );
-}
-
-export const reevaluatingOf = starter("slice-reevaluation", (w) => {
+const started = starter("slice-reevaluation", (w) => {
   const { authority, clock, randomness, demandKinds, demandKnown, jurisdiction, team } = w;
   const { contribute, position, owners, hidden, counselMatter, activeMember, joined, fence } = authority;
   const own = (of: PackageDeclaration, types: readonly BundleType[] = []) => {
@@ -88,15 +62,6 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       today: () => at(clock.now()).slice(0, 10),
     }),
   );
-  const acts = value(
-    startStandingActs({
-      ...gives,
-      ...own(STANDING_ACTS_PACKAGE, OPERATIONS_BUNDLES),
-      items: w.holds(STANDING_ACTS_PACKAGE).items(STANDING_ACTS_ITEMS),
-      fetching: ungated(w),
-      custody: () => ({ administrators: [actor("ann")], founder: null }),
-    }),
-  );
   const { held, writing } = value(
     startImportKeeping({ ...gives, ...own(IMPORT_KEEPING_PACKAGE), files: w.files("imported") }),
   );
@@ -106,7 +71,6 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       ...own(IMPORT_PACKAGE),
       held,
       writing,
-      acts,
     }),
   );
   const steps = value(
@@ -117,7 +81,7 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
     }),
   );
-  return value(
+  const reevaluating = value(
     startReevaluation({
       ...gives,
       ...own(REEVALUATION_PACKAGE),
@@ -131,4 +95,8 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       analysis: analysisOf(w),
     }),
   );
+  return { reevaluating, importing: importing.importing };
 });
+export const reevaluatingOf = (w: World) => started(w).reevaluating;
+/** Other teams' cases, and how this team stands to each. */
+export const importingOf = (w: World) => started(w).importing;
