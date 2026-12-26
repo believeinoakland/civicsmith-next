@@ -174,6 +174,49 @@ export const Cases = casesObject({
     assert.equal(await sumOf([other, change]), "7.00");
   },
 
+  // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  "an adjustment named with the withdrawn amount it adjusts waits for which of the amounts left counts, and goes by it":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      const paid = (amount: string, adjusts: string | null = null) =>
+        payment(w, town, vendor, amount, false, { adjusts });
+      const [read, again, late] = [await paid("$1,000.00"), await paid("$1,000.00"), await paid("$1,200.00")];
+      await wrote(w, sayWhetherSame, { facts: [read, again, late], same: true, reason: "One invoice." });
+      const change = await paid("$50.00", read);
+      await wrote(w, withdrawFact, { fact: read, reason: "Its page was read badly." });
+      const made = (figures: unknown) => act(w, createCalculation, args({ moneyFacts: [read, change] }, figures));
+      const waits = await made({});
+      refusedWith(waits, "figures_wait");
+      assert.deepEqual([facts(waits)?.[0], facts(waits)?.includes(late)], ["choice_needed", true]);
+      const refused = await made({ named: [late] });
+      refusedWith(refused, "recipe_refused");
+      assert.deepEqual(facts(refused)?.slice(3), [change, "2025-03-01", "adjusted_left_out"]);
+      const counts = await wrote(w, createCalculation, args({ moneyFacts: [read, change] }, { named: [again] }));
+      assert.deepEqual([digits(counts), counts.results.figures?.[0]?.leftOut.count], ["50.00", 0]);
+    },
+
+  // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
+  "an adjustment waits while the amount it adjusts, which the input doesn't name, may be one payment with one that it does":
+    async (s) => {
+      const w = await world(s);
+      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+      const paid = (amount: string, adjusts: string | null = null) =>
+        payment(w, town, vendor, amount, false, { adjusts });
+      const [early, late] = [await paid("$1,000.00"), await paid("$1,200.00")];
+      const change = await paid("$50.00", early);
+      const given = args({ moneyFacts: [late, change] }, {});
+      const waits = await act(w, createCalculation, given);
+      refusedWith(waits, "figures_wait");
+      const told = facts(waits) ?? [];
+      assert.deepEqual(
+        [told[0], [early, late, change].map((one) => told.includes(one))],
+        ["one_or_two_unsaid", [true, true, false]],
+      );
+      await wrote(w, sayWhetherSame, { facts: [early, late], same: false, reason: "Two invoices." });
+      assert.equal(digits(await wrote(w, createCalculation, given)), "1250.00");
+    },
+
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
   "a period chosen that the answer doesn't rest on is refused, though an unused step combines over it": async (s) => {
     const w = await world(s);
