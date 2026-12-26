@@ -1,0 +1,159 @@
+// The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
+// so that nothing in its own row names them: that of a clause, those of a norm's text, those of money facts, and those a day was read from. They
+// are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
+import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { bundleHeld } from "@civicsmith/kernel-record";
+import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
+import { factOf } from "@civicsmith/substrate-money";
+import { normOf, portionOf } from "@civicsmith/substrate-norms";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
+import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
+import type { ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
+import { itemOf } from "./named.ts";
+import type { Rests } from "./rests.ts";
+import { isObject } from "./shapes.ts";
+import type { ObligationsState } from "./state.ts";
+
+/** A document behind a version: the text it was adopted from (`text`), a clause's or that of a norm it names, which
+ *  leaves it as it was adopted, with whom the document was limited to once it is expunged; or that of a money fact
+ *  (`fact`). `named` is what names it there: the clause's reference (`clauseKey`) or the fact's id. A proposal's clause, or
+ *  the text of the norm still proposed that is its source, is a `source`, without which nobody sees the proposal. */
+export type Behind = {
+  readonly version: number;
+  readonly document: string;
+  readonly by: "source" | "text" | "fact";
+  readonly named?: string;
+  readonly limitedTo?: LimitedTo;
+};
+
+/** A clause's reference as one key. */
+export const clauseKey = (ref: ClauseRef): string => canonicalJson(ref as unknown as JsonValue);
+
+const clauseIn = (state: ObligationsState, ctx: CallContext, ref: ClauseRef): readonly string[] => {
+  const found = clauseAt(state.contracts, ctx, ref);
+  return found.ok ? [found.value.clause.passage.document] : [];
+};
+
+/** The document of the clause that a source is, none for another source. */
+export const clauseBehind = (state: ObligationsState, ctx: CallContext, source: ProposedSource): readonly string[] =>
+  source.kind === "clause" ? clauseIn(state, ctx, source.clause) : [];
+
+/** Every document of the text of the contract that a source's clause is of, its amendments with it, none for another
+ *  source. */
+// canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+export async function contractTexts(
+  state: ObligationsState,
+  ctx: CallContext,
+  { source }: ObligationFields,
+): Promise<readonly string[]> {
+  if (source.kind !== "clause") return [];
+  const read: Outcome<ContractRead, string, object> = await call(state.ops, ctx, readContract, {
+    contract: source.contract,
+  });
+  const versions = read.ok ? (read.value.terms?.versions ?? []) : [];
+  return versions.flatMap(({ text, amendedBy, clauses }) => [
+    ...text.map(({ document }) => document),
+    ...clauses.map(({ passage }) => passage.document),
+    ...(amendedBy === null || amendedBy === "withheld" ? [] : [amendedBy]),
+  ]);
+}
+
+/** The documents that stand in the record of the text of each norm the fields name: that of their source and those
+ *  beside it, as the law that states the due date. */
+function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFields): readonly string[] {
+  const { source } = fields;
+  const own = source.kind === "norm" || source.kind === "court" ? source : null;
+  const portion = own === null || own.path === null ? null : portionOf(state.norms, ctx, own.norm, own.path);
+  const texts = [...(own === null ? [] : [own.norm]), ...namedIn(fields).normsBeside].flatMap((id) => {
+    const norm = normOf(state.norms, ctx, id);
+    return norm.ok ? norm.value.passages.map(({ passage }) => passage.document) : [];
+  });
+  return [...(portion?.ok ? [portion.value.passage.document] : []), ...texts].filter((document) =>
+    bundleHeld(state.record, document as Id<string>),
+  );
+}
+
+/** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
+ *  `substrate/datasets` knows. */
+function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
+  const read = factOf(state.money, ctx, id);
+  if (!read.ok) return [];
+  const { source } = read.value;
+  if ("passage" in source) return [source.passage.document];
+  return "fact" in source ? factIn(state, ctx, source.fact) : [];
+}
+
+/** The documents behind a version's clause, with those of its contract's text (`contractTexts`), the norms it names and its
+ *  money facts, each once for each it is behind. */
+export function behindOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  { fields, texts }: { readonly fields: ObligationFields; readonly texts: readonly string[] },
+  version: number,
+): readonly Behind[] {
+  const { source, performance } = fields;
+  const clause = source.kind === "clause" ? { named: clauseKey(source.clause) } : {};
+  return [
+    ...clauseBehind(state, ctx, source).map((document) => ({ version, document, by: "text" as const, ...clause })),
+    ...[...new Set([...texts, ...normsIn(state, ctx, fields)])].map((document) => ({
+      version,
+      document,
+      by: "text" as const,
+    })),
+    ...[...new Set(performance.moneyFacts)].flatMap((named) =>
+      factIn(state, ctx, named).map((document) => ({ version, document, by: "fact" as const, named })),
+    ),
+  ];
+}
+
+/** The documents of the passages that a value names, wherever in it they stand. */
+export function documentsIn(value: unknown): readonly string[] {
+  if (Array.isArray(value)) return value.flatMap(documentsIn);
+  if (!isObject(value)) return [];
+  const own = typeof value.document === "string" ? [value.document] : [];
+  return [...own, ...Object.values(value).flatMap(documentsIn)];
+}
+
+/** The documents that attest what an attestation of the event states: its dated fact's, and that of the passage. */
+function attestedIn(
+  state: ObligationsState,
+  ctx: CallContext,
+  event: string,
+  attestation: AttestationId,
+): readonly string[] {
+  const read = eventOf(state.time, ctx, event);
+  const by = read.ok ? read.value.attestations.find(({ id }) => id === attestation)?.by : undefined;
+  if (by === undefined || !("datedFact" in by)) return [];
+  const fact = datedFactOf(state.time, ctx, by.datedFact);
+  return [fact, by].flatMap((one) => (one?.passage == null ? [] : [one.passage.document]));
+}
+
+/** The documents that the days told in an occurrence's derivation were read from, beside those that the obligation itself
+ *  names: that of its event's day, or those that a trigger source names for its item; and, of whether its source is in force, those of the norm's bounds, of the day it is
+ *  known through, and of the clauses that state the contract's period. */
+export function daysFrom(
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  { source }: ObligationFields,
+  { trigger, derivation }: Pick<Occurrence, "trigger" | "derivation">,
+  { governing, triggerSource }: Pick<Rests, "governing" | "triggerSource">,
+): readonly Id<string>[] {
+  const from: string[] = [];
+  if (trigger.kind === "event" && governing != null) from.push(...attestedIn(state, ctx, trigger.ref, governing));
+  if (trigger.kind === "source" && triggerSource !== null)
+    from.push(...(itemOf(state, ctx, obligation, triggerSource, trigger.ref).item?.documents ?? []));
+  const { sourceInForce } = derivation;
+  if ("answer" in sourceInForce) {
+    from.push(...documentsIn(sourceInForce.answer.reason));
+    if ("pastCurrentThrough" in sourceInForce.answer.reason && "norm" in source) {
+      const norm = normOf(state.norms, ctx, source.norm);
+      if (norm.ok) from.push(...documentsIn(norm.value.copy.currentThrough));
+    }
+  }
+  if (sourceInForce.source === "clause" && sourceInForce.period !== null)
+    for (const bound of [sourceInForce.period.start, sourceInForce.period.end, sourceInForce.period.longestExtension])
+      if (bound.stated === true) from.push(...clauseIn(state, ctx, bound.cites));
+  return [...new Set(from)].sort() as Id<string>[];
+}

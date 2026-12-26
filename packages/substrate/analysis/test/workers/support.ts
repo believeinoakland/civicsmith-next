@@ -52,11 +52,14 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -70,15 +73,18 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
@@ -370,6 +376,8 @@ export type World = {
   readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** Purges one document. */
+  readonly purged: (document: string) => Promise<void>;
   /** Puts another profile in the place of Port Ellery's, as one that has changed. */
   readonly reprofile: (profile: Profile) => void;
   readonly ctx: Contexts;
@@ -547,6 +555,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -643,6 +652,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
       scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
+      money,
+      randomness,
     }),
   );
   const start: AnalysisStart = {
@@ -718,6 +729,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     reader,
     scheduler,
     intake: { store: intakeStore, hold: intakeHold },
+    purged: async (document) => {
+      value(
+        await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document as Id<string> }),
+      );
+    },
     reprofile: (profile: Profile) => {
       current = jurisdiction(profile);
     },
@@ -837,6 +853,22 @@ function bundled(
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const base = value(readBundle(record, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(record, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
 }
 
 /** A passage of one page of the document, counted from zero. */

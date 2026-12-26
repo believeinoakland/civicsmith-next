@@ -1,6 +1,7 @@
 // The acts on lines and their plain reads: a member's record and withdrawal, the rows a source system holds, one line
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
@@ -490,6 +491,9 @@ export const Cases = casesObject({
       assert.deepEqual(await importing({}), refused, "what the one expunged said");
       await gone(corrected);
       for (const fields of [ended, {}]) assert.deepEqual(await importing(fields), refused);
+      const kept = s.storage.sql.exec("SELECT source FROM meaning__substrate_organisations__line_removed").toArray();
+      const tried = String(sha256("person\u0000row-1"));
+      assert.ok(kept.length === 2 && kept.every(({ source }) => source !== null && source !== tried));
       await importing({ key: "row-2" });
       await gone((await importing({ key: "row-2", ...ended })).corrected);
       assert.deepEqual(

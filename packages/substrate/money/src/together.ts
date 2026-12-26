@@ -90,8 +90,8 @@ function periodsNow(state: MoneyState, whole: () => CallContext): readonly Accou
   return held.map((row) => periodNow(state, ctx, { period: json(row.period), start: null, end: null }).period);
 }
 
-/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded or withdrawn, an
- *  act on a fact in a set, and what was said of facts; with the periods held undetermined, as they are read now. */
+/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn or gone
+ *  with its expunged document, an act on a fact in a set, and what was said of facts; with the periods held undetermined, as they are read now. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function moneyMoved(money: Money, whole: () => CallContext): string {
   const state = MoneyState.of(money).serve();
