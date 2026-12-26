@@ -203,7 +203,7 @@ export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, 
     if (!compared.ok) return compared;
     const { act, norms: named } = compared.value;
     const rows = allOf(norms, ({ norm, rows: all }) => {
-      const held = normText(state, norm);
+      const held = normText(eyes, norm);
       return allOf(all, (one) => judgeRow(eyes, pieces, held, one));
     });
     if (!rows.ok) return rows;
