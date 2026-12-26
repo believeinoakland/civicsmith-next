@@ -30,6 +30,7 @@ import {
 import { choosing } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { asText, line, orNull, space, turning } from "./parts.ts";
+import { removingWords, wordsRemoved } from "./registers-removing.ts";
 import {
   type FoundFile,
   figureSaid,
@@ -45,7 +46,8 @@ const KINDS = ["campaign_finance", "economic_interests", "lobbyists", "licenses"
 const ACCESS = ["open", "account", "fee"] as const;
 
 /** One register: where it comes from, how big it is, and what is told of it. */
-function listedRow({ remember }: RegistersView, one: Register): View {
+function listedRow(view: RegistersView, one: Register): View {
+  const { remember } = view;
   const id = asText(one.register);
   const byMember = one.listed.from === "member";
   const unsaid = one.columns.every(({ keeps }) => !keeps);
@@ -96,6 +98,7 @@ function listedRow({ remember }: RegistersView, one: Register): View {
             })
           : null,
       ),
+      byMember ? removingWords(view, id) : null,
     ),
   });
 }
@@ -484,6 +487,7 @@ export function listed(view: RegistersView): View {
           ),
         ),
       ),
+      wordsRemoved(view),
       memory.named === null
         ? null
         : layout("note", said({ key: "screen.registers.named", values: { name: memory.named } })),

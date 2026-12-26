@@ -26,7 +26,8 @@ import {
 import { OPS } from "./ops.ts";
 import { asked, asText, cited, line, questionField, roleField, space, turning } from "./parts.ts";
 import { type Cell, cellsListed, readAs, rowNamed } from "./registers-cells.ts";
-import { cameSaid, coversSaid, datedSaid, standingSaid } from "./registers-files.ts";
+import { citedSo, citeIt } from "./registers-citing.ts";
+import { cameSaid, coversMarked, datedSaid, placeSaid, standingSaid } from "./registers-files.ts";
 import { limitOf } from "./registers-listed.ts";
 import type { Between, HeldFile, RegistersView } from "./registers-seen.ts";
 
@@ -43,13 +44,13 @@ const side = (file: HeldFile, is: "first" | "second", stands: Between["stands"])
     words: [
       strong(said(is === "first" ? "screen.registers.first-file" : "screen.registers.second-file")),
       called(": "),
-      coversSaid(file.data.covers),
+      coversMarked(file.data.covers, file.confirmed),
       space,
       stands === "undetermined"
         ? null
         : tag(codeWord("registers.between", is === "first" ? stands : other), { as: "plain" }),
     ],
-    beneath: line(datedSaid(file.dated), standingSaid(file.standing), cameSaid(file)),
+    beneath: line(datedSaid(file.dated), placeSaid(file), standingSaid(file.standing), cameSaid(file)),
   });
 };
 
@@ -80,6 +81,13 @@ function rowBetween(view: RegistersView, one: RowBetween, pair: NonNullable<Regi
   const key = `${pair.first}-${pair.second}-${id}`;
   // A file that has the row and of which no version is given lost it with an expunged document.
   const isExpunged = (before === null && did !== "added") || (after === null && (did === "added" || did === "changed"));
+  // Until the difference can be cited, the row can be as either file has it.
+  const alone = (is: "first" | "second", version: Version | null): View | null => {
+    if (version === null || citable) return null;
+    const one = { key: `${key}-${is}`, row: id, version, document: asText(version.document) };
+    const label = is === "first" ? "screen.registers.cite-first" : "screen.registers.cite-second";
+    return together(layout("acts", citeIt(view, one, label)), citedSo(view, one));
+  };
   const whole = (is: "first" | "second", version: Version | null): View | null =>
     version === null || version.heldFrom !== null
       ? null
@@ -99,7 +107,9 @@ function rowBetween(view: RegistersView, one: RowBetween, pair: NonNullable<Regi
       before === null || after === null || isHeld ? null : changed(before, after),
       limitOf(held.useLimit),
       whole("first", before),
+      alone("first", before),
       whole("second", after),
+      alone("second", after),
       !citable
         ? layout(
             "note",

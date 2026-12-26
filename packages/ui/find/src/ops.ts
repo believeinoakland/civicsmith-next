@@ -59,6 +59,7 @@ type Owned = Pick<
     | "askForAlert"
     | "connectAlerts"
     | "disconnectAlerts"
+    | "expungeRegisterWords"
     | "identifierSubject"
     | "importRegister"
     | "imports"
@@ -70,6 +71,7 @@ type Owned = Pick<
     | "stopAlert"
     | "stopCounting"
     | "stopReading"
+    | "takeOverStanding"
   > &
   Pick<typeof registerList, "correctRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"> &
   Pick<
@@ -79,6 +81,7 @@ type Owned = Pick<
     | "filesOfRegister"
     | "matchRow"
     | "readRow"
+    | "removeRow"
     | "rowsBetween"
     | "searchRegisters"
     | "settleFile"
@@ -115,6 +118,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareTable: opRef("declare_table"),
   disconnectAlerts: opRef("disconnect_register_alerts"),
   explore: opRef("explore"),
+  expungeRegisterWords: opRef("expunge_register_words"),
   filesOfRegister: opRef("files_of_register"),
   findInThis: opRef("find_in_this"),
   flagSecondLook: opRef("flag_second_look"),
@@ -150,6 +154,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   recordPersonFact: opRef("record_person_fact"),
   registers: opRef("registers"),
   releaseSelection: opRef("release_selection"),
+  removeRow: opRef("remove_row"),
   rowsBetween: opRef("rows_between"),
   search: opRef("search"),
   searchRegisters: opRef("search_registers"),
@@ -162,6 +167,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stopFollow: opRef("stop_follow"),
   stopReading: opRef("stop_register_reading"),
   stopStanding: opRef("stop_standing"),
+  takeOverStanding: opRef("take_over_register_standing"),
   teamZone: opRef("team_zone"),
   themes: opRef("themes"),
   verifyChain: opRef("verify_chain"),

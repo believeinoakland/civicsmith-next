@@ -12,6 +12,7 @@
 - `slice/register-imports`, of [`w8-following-family.md`](w8-following-family.md) and `npy8e4dhw`: each interest gives its addresses, one instant has one answer, and a turn that meets a member's own reading is that reading.
 - `ui/find`: before a register comes in, what each file covers is confirmed or corrected, its day stated with a reason where none is known, and the reason for a file asked beside a better one. A reading that ended since its file says another period asks for that period and is begun again.
 - `ui/find`: the files of a register by part and period, in order, those out of order apart, with the mark that nobody confirmed one, its standing in its source's words, and the reason or its lack, asked again there; a row's versions with the day and the file of each, and the rows of the same entry; two files side by side, and citing one row's difference.
+- `ui/find`: a member says how final a file's source calls it, with its words and where they stand; the reason for a lesser file is asked under the import that brought it too, and can be given as one is read again; a version that isn't the latest is cited (`cite_row`, `document`); what paused since its member left is taken over; and a row, or a register's older words, is removed for good. Right after a row is removed the rows left in that file show no cells until file safety has judged the copy, which the screen says.
 - `ui/find`: `lastRead` that is `null`, `since` of an address, the register's name beside its kept file, an address told no more, `unsearched`, and an alert's reasons under `slice/register-imports`. No screen offered to remove a whole import.
 
 ## Owed by others
@@ -29,8 +30,7 @@
 
 - `slice/register-imports`, in place of `slice/registers` in the row "Check CourtListener's answers with a real free key" of [`OWED.md`](../OWED.md): they are untried with a key. The code is `src/courtlistener.ts` there: `docket-entries` by docket, `order_by=-id`, twenty to a page with `next`, and the bounds of a free key (125 a day, 5 a minute). A register of millions of rows on Cloudflare is owed by both packages, as that row has it.
 - `slice/register-list`, `slice/registers`, `slice/register-imports`: the assisted part stays held back by `REGISTERS_WAIT`, on purpose.
-- `ui/find`: what no screen asks yet: the earlier readings of an import and the rows of one (`register_import_readings`, `register_reading_rows`); another last day and taking over (`set_register_standing_end`, `take_over_register_standing`); removing a row or a register's older words (`remove_row`, `expunge_register_words`, each with the password; right after the first, the rows left in that file show no cells until file safety has judged the copy, which a search says); a member's own word on how final a file is (`settle_file`, `standing`); citing a version of a row that isn't the latest (`cite_row`, `document`); and naming a register of several files, or with two names in parts.
-- `ui/find`: reading an import again asks for no reason beforehand (`read_register_import_again`, `reason`), since it isn't known there whether a better file is held. The file then says that none was given, and asks.
+- `ui/find`: what no screen asks yet: the earlier readings of an import and the rows of one (`register_import_readings`, `register_reading_rows`); another last day (`set_register_standing_end`); and naming a register of several files, or with two names in parts.
 
 ## For the canon
 

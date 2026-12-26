@@ -29,14 +29,16 @@ import { asked, asText, documentAt, line, orNull, sentences, space, turning } fr
 import {
   alike,
   cameSaid,
+  coversMarked,
   coversSaid,
   datedSaid,
   type FileAsked,
   fieldsAsked,
+  placeSaid,
   standingSaid,
   statedOf,
 } from "./registers-files.ts";
-import { type HeldFile, missing, type RegistersView, registerIn } from "./registers-seen.ts";
+import { type HeldFile, missing, type RegistersView, registerIn, settlingAt } from "./registers-seen.ts";
 
 const TAKEN_BACK = "withdrawn";
 
@@ -50,6 +52,7 @@ const askedOf = ({ file, data, confirmed }: HeldFile): FileAsked => ({
   name: `held-${asText(file)}`,
   part: data.part,
   said: null,
+  opened: true,
   covers: data.covers,
   before: confirmed === null ? null : { part: data.part, covers: data.covers, date: null, standing: null },
 });
@@ -63,23 +66,38 @@ function settled(view: RegistersView, given: Given, file: HeldFile) {
   if (stated === null) return missing("screen.registers.what-covers-needed");
   const reason = orNull(given.typed(`${name}-why`));
   const isTakenBack = given.ticked(`${name}-back`).includes(TAKEN_BACK);
-  const isSilent = view.memory.covering[name] === undefined && stated.date === null && reason === null && !isTakenBack;
+  const isSilent =
+    view.memory.covering[name] === undefined &&
+    stated.date === null &&
+    stated.standing === null &&
+    reason === null &&
+    !isTakenBack;
   if (isSilent) return missing("screen.registers.settle-needed") satisfies Missing;
   return {
     file: asText(file.file),
-    said: { covers: stated.covers, date: stated.date ?? (isTakenBack ? TAKEN_BACK : null), standing: null } as const,
+    said: {
+      covers: stated.covers,
+      date: stated.date ?? (isTakenBack ? TAKEN_BACK : null),
+      standing: stated.standing,
+    } as const,
     reason,
   };
 }
 
-/** Saying what a file covers, dating it, and why it came in beside a better one, where that is asked. */
+/** Saying what a file covers, dating it, how final its source calls it, and why it came in beside a better one, where that
+ *  is asked. */
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 function settling(view: RegistersView, file: HeldFile): View {
+  const { memory, remember } = view;
   const { name, covers } = askedOf(file);
   return layout(
     "box",
-    fieldsAsked(view, { name, covers }, file.dated.dated === "undetermined"),
+    fieldsAsked(
+      view,
+      { name, covers },
+      { undated: file.dated.dated === "undetermined", isSaid: file.standing.by !== null },
+    ),
     file.dated.dated !== "member"
       ? null
       : field({
@@ -103,10 +121,60 @@ function settling(view: RegistersView, file: HeldFile): View {
         key: name,
         label: "screen.registers.settle",
         args: (given) => settled(view, given, file),
-        then: () => view.remember({ settling: null, covering: {} }),
+        then: ({ written: now }) =>
+          remember({
+            ...{ settling: null, covering: {}, passages: {} },
+            // What it is set beside goes by what it covers now.
+            first: memory.first?.file === now.file ? now : memory.first,
+            ...(isPaired(memory.pair, now) && !ofSameData(file, now) && { pair: null, pairOn: [] }),
+          }),
       }),
     ),
   );
+}
+
+const isPaired = (pair: RegistersView["memory"]["pair"], { file }: HeldFile): boolean =>
+  pair !== null && (pair.first === file || pair.second === file);
+
+/** Whether the form on a file stands open at a place, and the press that opens and closes it. */
+const formOpen = ({ memory }: RegistersView, { file }: HeldFile, under: string | null): boolean =>
+  memory.settling === settlingAt(asText(file), under);
+const formAt = (view: RegistersView, file: HeldFile, under: string | null): View => {
+  const at = settlingAt(asText(file.file), under);
+  const isOpen = formOpen(view, file, under);
+  return press({
+    key: at,
+    label: file.why === "none_given" ? "screen.registers.say-why" : "screen.registers.say-of-file",
+    means: "screen.registers.say-of-file-means",
+    tone: "quiet",
+    on: isOpen,
+    does: () => view.remember({ settling: isOpen ? null : at, covering: {}, passages: {} }),
+  });
+};
+/** The files of an import's last reading that came in beside a better one with no reason given, each with the question for
+ *  it. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export function reasonsLacking(view: RegistersView, under: string, files: readonly HeldFile[]): View | null {
+  const lacking = files.filter(({ why }) => why === "none_given");
+  return lacking.length === 0
+    ? null
+    : layout(
+        "sheet",
+        ...lacking.map((file) =>
+          row({
+            key: settlingAt(asText(file.file), under),
+            mark: withIcon("document"),
+            words: strong(coversMarked(file.data.covers, file.confirmed)),
+            beneath: line(datedSaid(file.dated), placeSaid(file), standingSaid(file.standing), cameSaid(file)),
+            says: layout(
+              "stack",
+              whySaid(file),
+              layout("acts", formAt(view, file, under)),
+              formOpen(view, file, under) ? settling(view, file) : null,
+            ),
+          }),
+        ),
+      );
 }
 
 /** Why a file came in beside a better one, or that nobody has said; nothing where none is needed. */
@@ -132,11 +200,11 @@ const whySaid = ({ why }: HeldFile): View | null =>
  *  with it. */
 function fileHeld(view: RegistersView, file: HeldFile, all: readonly HeldFile[], hasMore: boolean): View {
   const { memory, remember } = view;
-  const { first } = memory;
+  // The one chosen is taken as the list has it now, since another member may have settled it meanwhile.
+  const first = all.find((one) => one.file === memory.first?.file) ?? memory.first;
   const id = asText(file.file);
-  const isOpen = memory.settling === id;
   const isFirst = first !== null && first.file === file.file;
-  const isPaired = first !== null && !isFirst && ofSameData(first, file);
+  const canPair = first !== null && !isFirst && ofSameData(first, file);
   const hasOthers = hasMore || all.some((other) => other.file !== file.file && ofSameData(other, file));
   return row({
     key: id,
@@ -150,6 +218,7 @@ function fileHeld(view: RegistersView, file: HeldFile, all: readonly HeldFile[],
     ],
     beneath: line(
       datedSaid(file.dated),
+      placeSaid(file),
       standingSaid(file.standing),
       cameSaid(file),
       file.inside === null ? null : identifier(file.inside),
@@ -171,17 +240,10 @@ function fileHeld(view: RegistersView, file: HeldFile, all: readonly HeldFile[],
       whySaid(file),
       layout(
         "acts",
-        press({
-          key: id,
-          label: file.why === "none_given" ? "screen.registers.say-why" : "screen.registers.say-of-file",
-          means: "screen.registers.say-of-file-means",
-          tone: "quiet",
-          on: isOpen,
-          does: () => remember({ settling: isOpen ? null : id, covering: {} }),
-        }),
+        formAt(view, file, null),
         !hasOthers
           ? null
-          : isPaired
+          : canPair
             ? press({
                 key: id,
                 label: "screen.registers.set-beside-it",
@@ -198,7 +260,7 @@ function fileHeld(view: RegistersView, file: HeldFile, all: readonly HeldFile[],
               }),
       ),
       isFirst ? layout("note", said("screen.registers.choose-other")) : null,
-      isOpen ? settling(view, file) : null,
+      formOpen(view, file, null) ? settling(view, file) : null,
     ),
   });
 }

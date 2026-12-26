@@ -268,7 +268,9 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
   const n = numberDrawn(state);
   const isBy = file.dated.dated === "member";
   const standingBy = file.standing.by === null ? null : jsonOf(file.standing);
-  if (from.document !== null && isAddressCut(state, from.document)) setCutTold(tx, from.document, true);
+  // Of the first file of a document there is nothing to tell; what is still to be told of an earlier one stays so.
+  if (from.document !== null && filesFrom(state, from.document).length === 0 && isAddressCut(state, from.document))
+    setCutTold(tx, from.document, true);
   runIn(
     tx,
     sql`INSERT INTO ${FILE_ALONE} (n, file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole, cut)

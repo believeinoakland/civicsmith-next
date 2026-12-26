@@ -1519,6 +1519,7 @@ export const SCREEN_WORDS = {
   "screen.registers.amended-by": { en: "Rows held that amend it: {count}." },
   "screen.registers.amends-it": { en: "an amendment of it" },
   "screen.registers.amounts": { en: "Amounts" },
+  "screen.registers.as-of": { en: "The last file that speaks of it." },
   "screen.registers.ask-across": { en: "Ask across the registers" },
   "screen.registers.ask-across-why": {
     en: "Asking in plain words, and having matches and watches proposed, needs the assistant. It comes once several AI providers have been tested with it.",
@@ -1535,6 +1536,7 @@ export const SCREEN_WORDS = {
   "screen.registers.better-held": {
     en: "Your team holds a better file that covers the same: a later one, or one that its source calls more final.",
   },
+  "screen.registers.better-if": { en: "If your team holds a better file, say why this one is read" },
   "screen.registers.better-why": { en: "Why this file is brought in too" },
   "screen.registers.better-why-help": {
     en: "Whoever reads this file reads your reason. You can leave it out, and say it later.",
@@ -1550,6 +1552,7 @@ export const SCREEN_WORDS = {
   "screen.registers.brought-in": { en: "read on" },
   "screen.registers.brought-in-for": { en: "Why it was brought in though a better file is held:" },
   "screen.registers.by": { en: "by" },
+  "screen.registers.by-nobody": { en: "confirmed by nobody" },
   "screen.registers.bytes": { en: "size in bytes" },
   "screen.registers.bytes-asked": { en: "bytes asked of its site" },
   "screen.registers.bytes-kept": { en: "bytes kept" },
@@ -1564,7 +1567,10 @@ export const SCREEN_WORDS = {
   "screen.registers.choose-other": { en: "This file is chosen. Now choose another that covers the same." },
   "screen.registers.cite": { en: "Cite this row" },
   "screen.registers.cite-difference": { en: "Cite this difference" },
+  "screen.registers.cite-first": { en: "Cite the row as the first file has it" },
   "screen.registers.cite-in": { en: "Cite in the question" },
+  "screen.registers.cite-second": { en: "Cite the row as the second file has it" },
+  "screen.registers.cite-version": { en: "Cite the row as this file has it" },
   "screen.registers.closed-says": { en: "A member has to get its file and bring it in as a document first." },
   "screen.registers.column-day": { en: "A date, in an order you can't tell" },
   "screen.registers.column-day_month_year": { en: "A date: day, month, year" },
@@ -1619,7 +1625,6 @@ export const SCREEN_WORDS = {
   "screen.registers.covers-as-means": { en: "For a list that is of no period, such as the licenses in force." },
   "screen.registers.covers-period": { en: "Another period" },
   "screen.registers.covers-period-means": { en: "You give its first and its last day." },
-  "screen.registers.covers-so": { en: "What stands above" },
   "screen.registers.covers-so-means": { en: "You confirm it." },
   "screen.registers.currency": { en: "The currency of its amounts" },
   "screen.registers.currency-help": { en: "Its three letters, such as USD. Needed only where a column holds amounts." },
@@ -1643,7 +1648,7 @@ export const SCREEN_WORDS = {
     en: "It is cited as each of the two files has the row, and names both. The files themselves are at their source.",
   },
   "screen.registers.difference-untold": {
-    en: "This difference can't be cited yet: one of the two files was read only for a project that not everyone can see.",
+    en: "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
   },
   "screen.registers.disconnect": { en: "Disconnect this service" },
   "screen.registers.docket": { en: "The docket's number at the service" },
@@ -1665,7 +1670,7 @@ export const SCREEN_WORDS = {
   "screen.registers.file-covers": { en: "It covers:" },
   "screen.registers.file-dated": { en: "From:" },
   "screen.registers.file-goes-by-none": {
-    en: "It was read only for a project that not everyone can see, and changed nothing. Others are not told of it, and nothing goes by its date.",
+    en: "It was read for a project that not everyone could see then, and changed nothing. Only those who can see a project it was read for are told of it, and nothing goes by its date.",
   },
   "screen.registers.file-help": {
     en: "The file its rows are in. Without it the register is listed, and its rows can be described later.",
@@ -1678,7 +1683,10 @@ export const SCREEN_WORDS = {
   "screen.registers.file-pages": {
     en: "Where an address answers a page at a time, only the page it gives is read, and not the ones after it.",
   },
-  "screen.registers.file-untold": { en: "because neither its headings, its name nor its address says it" },
+  "screen.registers.file-untold": { en: "because neither its headings, its name nor its address says it clearly" },
+  "screen.registers.file-untold-unopened": {
+    en: "because neither its name nor its address says it clearly, and the file wasn't opened",
+  },
   "screen.registers.files": { en: "The files of this register" },
   "screen.registers.files-apart": { en: "Beside them, since their dates can't be set against the others:" },
   "screen.registers.files-cover": { en: "What each file covers" },
@@ -1688,7 +1696,7 @@ export const SCREEN_WORDS = {
   "screen.registers.files-none": { en: "No file of it is held yet." },
   "screen.registers.files-none-here": { en: "No file on this page." },
   "screen.registers.files-says": {
-    en: "Files of different periods stand side by side. Those that cover the same stand in the order of their own dates, whichever came in first.",
+    en: "Files of different periods stand side by side. Those that cover the same stand in the order of their own dates, whichever came in first. A file read at its register's own address goes by the day its source gave it, though another day is written in it.",
   },
   "screen.registers.files-show": { en: "Show its files" },
   "screen.registers.files-show-means": {
@@ -1705,6 +1713,7 @@ export const SCREEN_WORDS = {
   "screen.registers.for-a-project": { en: "for a project" },
   "screen.registers.for-project": { en: "for {project}" },
   "screen.registers.from": { en: "From" },
+  "screen.registers.goes-by-served": { en: "Its place goes by the day its source gave it:" },
   "screen.registers.held": { en: "Registers your team holds" },
   "screen.registers.held-none": { en: "Your team holds no register yet. Bring one in below." },
   "screen.registers.held-none-here": { en: "Your team holds none of the registers on this page of the list." },
@@ -1789,6 +1798,7 @@ export const SCREEN_WORDS = {
   "screen.registers.none": { en: "No row your team holds matches." },
   "screen.registers.none-by-number": { en: "No register that is listed can be asked for one number." },
   "screen.registers.none-here": { en: "No row on this page." },
+  "screen.registers.none-known": { en: "No row is known to match, but not every row your team holds could be judged." },
   "screen.registers.none-says": { en: "That says nothing of rows your team doesn't hold." },
   "screen.registers.not-listed": { en: "A register that is not listed" },
   "screen.registers.not-read-yet": { en: "not read yet" },
@@ -1832,6 +1842,7 @@ export const SCREEN_WORDS = {
   "screen.registers.project-unread": {
     en: "What the project is about could not be read just now, so nothing was filled in.",
   },
+  "screen.registers.published-at": { en: "said to be published at" },
   "screen.registers.publisher": { en: "Who publishes it" },
   "screen.registers.purpose": {
     en: "Bring in the registers that public offices keep, search them, and cite and watch what they say.",
@@ -1849,10 +1860,20 @@ export const SCREEN_WORDS = {
   "screen.registers.read-on": { en: "last read" },
   "screen.registers.reads-address": { en: "reads as a street address" },
   "screen.registers.relied-on": { en: "Other work relies on it, so it can't be stopped here." },
+  "screen.registers.remove-row": { en: "Remove this row for good" },
+  "screen.registers.remove-row-says": {
+    en: "This is for what your team must not hold at all. The row goes from every file kept of this register, and no later reading brings it in again. The other rows of those files show no words until their new copies have been checked.",
+  },
+  "screen.registers.remove-words": { en: "Remove older words said of it for good" },
+  "screen.registers.remove-words-says": {
+    en: "What members said of this register before goes for good. What is said of it now stays, so correct that first if it has to go.",
+  },
   "screen.registers.row-held": { en: "The file it stands in is being held back, so its words are not shown." },
   "screen.registers.row-in-first": { en: "The row in the first file" },
   "screen.registers.row-in-second": { en: "The row in the second file" },
+  "screen.registers.row-removed": { en: "The row was removed for good." },
   "screen.registers.row-says": { en: "A row is what the register says, and not a fact your team has recorded." },
+  "screen.registers.row-still-in": { en: "These documents still hold it, and stay as they are:" },
   "screen.registers.rows": { en: "rows" },
   "screen.registers.rows-added": { en: "New rows: {count}." },
   "screen.registers.rows-are-the-teams": {
@@ -1876,8 +1897,11 @@ export const SCREEN_WORDS = {
   "screen.registers.said-elsewhere": {
     en: "Only its headings, its name and its address were looked at. Where a title, a note or its rows say more, say it here.",
   },
+  "screen.registers.said-elsewhere-unopened": {
+    en: "This file wasn't opened, so only its name and its address were looked at. Where its headings, a title, a note or its rows say more, say it here.",
+  },
   "screen.registers.same-rows": { en: "rows you hold as they are" },
-  "screen.registers.say-of-file": { en: "Say what it covers, or what day it is from" },
+  "screen.registers.say-of-file": { en: "Say what it covers, its day or how final it is" },
   "screen.registers.say-of-file-means": {
     en: "Opens what a member can say of this file. What was said before stays in its history.",
   },
@@ -1896,6 +1920,10 @@ export const SCREEN_WORDS = {
   },
   "screen.registers.searched": { en: "What was searched" },
   "screen.registers.second-file": { en: "The second file" },
+  "screen.registers.served-on": { en: "given by its source on" },
+  "screen.registers.served-order": {
+    en: "They stand in the order of their files' dates. A file read at its register's own address goes by the day its source gave it, though another day is written in it.",
+  },
   "screen.registers.serves": { en: "Dockets it can watch for your team at once: {count}." },
   "screen.registers.service-key": { en: "Your team's key for this service" },
   "screen.registers.service-key-help": {
@@ -1925,6 +1953,24 @@ export const SCREEN_WORDS = {
   "screen.registers.sides-away-means": { en: "Closes the two files." },
   "screen.registers.since": { en: "From this date" },
   "screen.registers.since-when": { en: "Since" },
+  "screen.registers.standing-asked": { en: "How final does its source call its figures?" },
+  "screen.registers.standing-asked-help": {
+    en: "Only what the source itself says. Leave this out if you haven't looked.",
+  },
+  "screen.registers.standing-back": { en: "Take back what a member said of it" },
+  "screen.registers.standing-in": { en: "Where those words stand" },
+  "screen.registers.standing-in-needed": { en: "Choose where the source's words for how final it is stand." },
+  "screen.registers.standing-line": { en: "Which line of the file" },
+  "screen.registers.standing-line-help": { en: "Only for words on a line of the file. Its number, counted from 1." },
+  "screen.registers.standing-line-needed": { en: "Give the number of the line the words stand on." },
+  "screen.registers.standing-needed": { en: "Choose how final the source calls it, or take its words out." },
+  "screen.registers.standing-otherwise": { en: "Say how final its source calls it" },
+  "screen.registers.standing-passage": { en: "The passage in a document" },
+  "screen.registers.standing-passage-help": {
+    en: "Only for words in a document your team holds, such as the page that offers the file.",
+  },
+  "screen.registers.standing-passage-needed": { en: "Choose the passage that has the words first." },
+  "screen.registers.standing-words-needed": { en: "Copy the words with which the source says how final it is." },
   "screen.registers.stands-untold": { en: "because the day that one of them is from can't be set against the other's" },
   "screen.registers.stood": { en: "It was brought in before, and is being read again." },
   "screen.registers.stood-docket": {
@@ -1955,8 +2001,14 @@ export const SCREEN_WORDS = {
   "screen.registers.unread-words-lacking": {
     en: "because the words to read it by are not set for the places your team works in",
   },
+  "screen.registers.unsearched-of": {
+    en: "Some rows were not searched, since their file is being checked or held back, or can't be searched yet. They are held of:",
+  },
   "screen.registers.until": { en: "Up to this date" },
   "screen.registers.use-limit": { en: "Limit on use:" },
+  "screen.registers.version-unordered": {
+    en: "Its file's date can't be set in order, so nothing tells whether this is its latest state.",
+  },
   "screen.registers.versions": { en: "Versions held: {count}" },
   "screen.registers.versions-apart": {
     en: "Beside them, since the dates of their files can't be set against the others:",
@@ -1967,6 +2019,9 @@ export const SCREEN_WORDS = {
     en: "Opens what each file says of this row, with the day it is from, and the rows of the same entry.",
   },
   "screen.registers.versions-title": { en: "What each file says of it" },
+  "screen.registers.versions-unordered": {
+    en: "None of its files can be set in order by date, so nothing tells which is its latest state. The one shown was read first.",
+  },
   "screen.registers.watch": { en: "Watched filers, licenses and dockets" },
   "screen.registers.watch-again": { en: "Watch it" },
   "screen.registers.watch-docket": { en: "Watch this docket" },
@@ -2007,10 +2062,12 @@ export const SCREEN_WORDS = {
   "screen.registers.without": {
     en: "People or organizations of the project that this register can't be asked for together with the rest: {count}.",
   },
+  "screen.registers.words-removed": { en: "The older words were removed for good." },
   "screen.registers.work-out": { en: "Work out what it would add" },
   "screen.registers.would-add": { en: "What bringing it in would do" },
   "screen.registers.you-date": { en: "You date it:" },
   "screen.registers.you-say-covers": { en: "You say that it covers:" },
+  "screen.registers.you-say-standing": { en: "You say that its source calls it:" },
   "screen.intake.alike": { en: "What makes these alike, and which you looked at" },
   "screen.intake.alike-help": {
     en: "To vouch for several at once, say in your own words that they can be trusted alike, and which of them you opened and checked.",

@@ -3063,7 +3063,7 @@ export const REFUSALS = {
   no_difference: ["This row doesn't differ between the two files.", "Cite the row itself, or choose other files."],
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   difference_untold: [
-    "This difference can't be cited yet: one of the two files was read only for a project that not everyone can see.",
+    "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
     "Bring in that file for the whole team first. Until then you can cite the row as it stands in each file.",
   ],
   file_damaged: [

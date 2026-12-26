@@ -24,6 +24,7 @@ import {
   removeRow,
   rowPlaces,
   rowsBetween,
+  rowsMovedAfter,
   rowsNamed,
   rowsRemovedUnderHold,
   searchRegisters,
@@ -68,6 +69,20 @@ const search = (
     ...over,
   });
 const names = (rows: readonly RegisterRow[]) => rows.map(({ latest }) => written(latest, 0));
+/** Has a document's address cut back as a paid result's. */
+async function cutBack(w: World, document: Awaited<ReturnType<typeof brought>>): Promise<void> {
+  const { capturing, withholding } = captureOf(w);
+  const ctx = await w.as("ann");
+  const [arrived] = arrivalsOf(capturing, document);
+  value(
+    await askHold(readerStore(w), { form: "whole" }, (hold) => ({
+      ok: true as const,
+      value: inOne(w, (tx) =>
+        value(cutPaidAddress(withholding, tx, hold, ctx, document, arrived?.at ?? ("" as never), null)),
+      ),
+    })),
+  );
+}
 const documentOf = ({ kept }: Reading): string => String(kept?.document);
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const remove = (row: string, ground: { readonly ground: "unlawful_to_hold" | "confidential" } = UNLAWFUL) => ({
@@ -467,17 +482,7 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await stated(), [address, address]);
     assert.deepEqual(told(w), []);
-    const { capturing, withholding } = captureOf(w);
-    const ctx = await w.as("ann");
-    const [arrived] = arrivalsOf(capturing, document);
-    value(
-      await askHold(readerStore(w), { form: "whole" }, (hold) => ({
-        ok: true as const,
-        value: inOne(w, (tx) =>
-          value(cutPaidAddress(withholding, tx, hold, ctx, document, arrived?.at ?? ("" as never), null)),
-        ),
-      })),
-    );
+    await cutBack(w, document);
     assert.deepEqual(await stated(), [null, null]);
     await w.settle();
     await w.pass(HOUR);
@@ -487,6 +492,21 @@ export const Cases = casesObject({
     assert.deepEqual(await stated(), [null, null]);
     assert.deepEqual(told(w), ["origin_changed", "origin_changed", "not_read"]);
     assert.equal((await rowNamed(w, first, "Ada Lane")).row, ada.row);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "an address cut back is told of a register though another reads the same document first": async (state, env) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const document = await brought(w, csv(ADA), null, { address: "https://records.example.com/list?name=J+Doe" });
+    await reads(w, read, csv(ADA), { document, on: "2024-02-01" });
+    await cutBack(w, document);
+    const other = await named(w, {}, "campaign-too");
+    await reads(w, other, csv(ADA), { document, on: "2024-02-01" });
+    await w.settle();
+    await w.pass(HOUR);
+    const moved = rowsMovedAfter(registersOf(w), null, 20).moved.filter(({ did }) => did === "origin_changed");
+    assert.ok(moved.some(({ register }) => register === read.register));
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -660,6 +660,7 @@ test("what was found can be kept asked, and one that ended can be cleared but no
   assert.deepEqual(asking({ state: "ended", at: AT, by: "last_day" }), ["ask_standing", "clear_standing"]);
 });
 
+const OVER = "take_over_register_standing";
 const FIGURE = { figure: 3, how: "stated", at: AT };
 const register = (over: object = {}) => ({
   register: "fec",
@@ -707,7 +708,7 @@ const version = (id: string, over: object = {}) => ({
   then: { name: "Donations", source: "", address: "" },
   document: `INFO-${id}`,
   place: { kind: "sheet-range", ref: "A2" },
-  source: { origin: { came: "given", at: AT, published: null }, sha256: "a" },
+  source: { file: id, confirmed: null, origin: { came: "given", at: AT, published: null }, sha256: "a" },
   line: 2,
   from: { file: id, dated: DATED, origin: ORIGIN },
   order: "last",
@@ -724,6 +725,7 @@ const heldRow = (over: object = {}) => ({
   versions: 1,
   beside: 0,
   standing: { standing: "stands" },
+  asOf: { file: "FILE-1", dated: DATED, origin: ORIGIN },
   amendment: { of: null, by: [] },
   matches: [],
   useLimit: null,
@@ -765,7 +767,10 @@ test("a register comes in once a member confirmed what its files cover, and a re
   };
   const zone = yes({ zone: "America/Los_Angeles" });
   const args = (covering: object, typed: Readonly<Record<string, string>>, op = "import_register") =>
-    sentBy(held({}, { plan, covering }, { zone }).view, op, { typed: (name: string) => typed[name] ?? "" });
+    sentBy(held({}, { plan, covering }, { zone }).view, op, {
+      typed: (name: string) => typed[name] ?? "",
+      chosen: () => null,
+    });
   const file = "file-PLAN-1-a";
   assert.deepEqual(args({}, {}), { missing: "screen.registers.what-covers-needed" });
   assert.deepEqual(args({ [file]: "so" }, {}), {
@@ -802,6 +807,14 @@ test("a register comes in once a member confirmed what its files cover, and a re
   const shown = held({}, { plan }, { zone });
   for (const key of ["better-held", "better-why-help", "address-untold", "date-it"])
     assert.ok(shown.says(`screen.registers.${key}`), key);
+  // Of a file that the plan didn't open, nothing is said of its headings.
+  const unopened = {
+    ...plan,
+    files: [{ part: "a", said: { ...says, covers: null }, covers: null, opened: false, better: null }],
+  };
+  const closed = held({}, { plan: unopened }, { zone });
+  assert.ok(closed.says("screen.registers.said-elsewhere-unopened"));
+  for (const key of ["file-untold", "said-elsewhere"]) assert.ok(!closed.says(`screen.registers.${key}`), key);
   // A reading that ended since its file says another period is begun again once that period is confirmed.
   const ended = {
     import: "RIMP-1",
@@ -814,6 +827,8 @@ test("a register comes in once a member confirmed what its files cover, and a re
     watched: { watched: false, why: "no_project" },
     until: null,
     last: {
+      reading: "READ-1",
+      files: [heldFile("FILE-9", { why: "none_given" })],
       began: AT,
       ended: AT,
       doing: "cut",
@@ -822,33 +837,133 @@ test("a register comes in once a member confirmed what its files cover, and a re
       unsaid: [],
     },
   };
-  const again = (covering: object) =>
-    sentBy(
-      held({}, { covering }, { zone, imports: yes({ given: { items: [ended], next: null }, each: [] }) }).view,
-      "read_register_import_again",
-      { typed: () => "" },
-    );
+  const brought = (one: object, memory: object = {}) =>
+    held({}, memory, { zone, imports: yes({ given: { items: [one], next: null }, each: [] }) });
+  const again = (covering: object, why = "") =>
+    sentBy(brought(ended, { covering }).view, "read_register_import_again", {
+      typed: (name: string) => (name === "why-RIMP-1-READ-1" ? why : ""),
+      chosen: () => null,
+    });
   assert.deepEqual(again({}), { missing: "screen.registers.what-covers-needed" });
-  assert.deepEqual(again({ "file-RIMP-1-a": "so" }), {
+  assert.deepEqual(again({ "file-RIMP-1-a": "so" }, "To compare"), {
     import: "RIMP-1",
     from: { at: "source" },
     stated: [{ part: "a", covers: YEAR, date: null, standing: null }],
-    reason: null,
+    reason: "To compare",
   });
+  // A file that came in beside a better one with no reason is asked about under the import that brought it.
+  assert.ok(brought(ended).says(codeWord("registers", "none_given")));
+  assert.ok(brought(ended, { settling: "RIMP-1/FILE-9" }).acts.includes("settle_file"));
 });
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 test("a row shows the limit on its use, and that nothing was found is said of the rows held alone", () => {
   const row = heldRow({ useLimit: { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." } });
-  const found = (items: readonly object[]) =>
+  const found = (items: readonly object[], searched: readonly object[] = []) =>
     held(
       {},
       { sought: { registers: null, filter: {}, order: "latest" } },
-      { found: yes({ given: { items, next: null, searched: [], cannot: [], undetermined: false }, each: [] }) },
+      { found: yes({ given: { items, next: null, searched, cannot: [], undetermined: false }, each: [] }) },
     );
   assert.ok(found([row]).says("screen.registers.use-limit"));
   assert.ok(found([row]).acts.includes("cite_row"));
   assert.ok(found([]).says("screen.registers.none") && found([]).says("screen.registers.none-says"));
+  // Where some rows were not searched, that none matches isn't known.
+  const part = found([], [{ register: "fec", lastRead: AT, by: [], others: "not_told", unsearched: true }]);
+  assert.ok(!part.says("screen.registers.none"));
+  assert.ok(part.says("screen.registers.none-known") && part.says("screen.registers.unsearched-of"));
+});
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+test("a row is removed for good on a ground the member chose, and a demand is named", () => {
+  const { view } = held(
+    {},
+    { sought: { registers: null, filter: {}, order: "latest" } },
+    {
+      found: yes({
+        given: { items: [heldRow()], next: null, searched: [], cannot: [], undetermined: false },
+        each: [],
+      }),
+    },
+  );
+  const sent = (ground: string | null, typed: Readonly<Record<string, string>> = {}) =>
+    sentBy(view, "remove_row", {
+      chosen: (name: string) => (name === "ROW-1-ground" ? ground : null),
+      typed: (name: string) => typed[name] ?? "",
+      reason: "Not ours to hold",
+    });
+  assert.deepEqual(sent(null), { missing: "screen.intake.ground-needed" });
+  assert.deepEqual(sent("lawful_demand", { "ROW-1-kind": "deletion" }), { missing: "screen.intake.ground-more" });
+  assert.deepEqual(sent("lawful_demand", { "ROW-1-kind": "deletion", "ROW-1-demand": "Letter of May 2" }), {
+    row: "ROW-1",
+    ground: { ground: "lawful_demand", demandKind: "deletion", demand: "Letter of May 2" },
+    reason: "Not ours to hold",
+  });
+});
+
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+test("what paused since its member left can be taken over", () => {
+  const paused = { runs: false, next: null, why: ["member_gone"] };
+  const alert = {
+    alert: "RALERT-1",
+    service: "courtlistener",
+    identifier: "1",
+    project: null,
+    behind: { member: "bo", since: AT, active: false },
+    running: { runs: true },
+    until: null,
+    asked: AT,
+    told: null,
+  };
+  const standing = (running: object) =>
+    sentBy(held({}, {}, { alerts: yes({ items: [{ ...alert, running }], next: null }) }).view, OVER, {});
+  assert.deepEqual(standing(paused), { standing: "RALERT-1" });
+  assert.equal(standing({ runs: true }), undefined);
+  const watched = (turn: object) =>
+    sentBy(
+      held(
+        {},
+        {},
+        {
+          imports: yes({
+            given: {
+              items: [
+                {
+                  import: "RIMP-1",
+                  register: "fec",
+                  parts: null,
+                  filter: {},
+                  covers: [],
+                  for: "team",
+                  behind: { member: "bo", since: AT, active: false },
+                  watched: { watched: true, turn },
+                  until: null,
+                  last: {
+                    ...{ reading: "READ-1", files: [], began: AT, ended: AT, doing: "done", cut: null, unsaid: [] },
+                    rows: {
+                      added: 0,
+                      changed: 0,
+                      behind: 0,
+                      gone: 0,
+                      notFound: 0,
+                      held: 0,
+                      undetermined: 0,
+                      passedOver: 0,
+                    },
+                  },
+                },
+              ],
+              next: null,
+            },
+            each: [],
+          }),
+        },
+      ).view,
+      OVER,
+      {},
+    );
+  assert.deepEqual(watched(paused), { standing: "RIMP-1" });
+  assert.equal(watched({ runs: true, next: null }), undefined);
 });
 
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
@@ -872,9 +987,15 @@ test("the files of a register stand by period and in order, what nobody said of 
   ])
     assert.ok(all.says(key), key);
   // A reason alone doesn't confirm a period that nobody had confirmed: that is chosen too.
-  const settled = (covering: object, typed: Readonly<Record<string, string>>, id = "FILE-1") =>
+  const settled = (
+    covering: object,
+    typed: Readonly<Record<string, string>>,
+    id = "FILE-1",
+    chosen: Readonly<Record<string, string>> = {},
+  ) =>
     sentBy(shown({ settling: id, covering }).view, "settle_file", {
       typed: (name: string) => typed[name] ?? "",
+      chosen: (name: string) => chosen[name] ?? null,
       ticked: () => [],
     });
   const why = { "held-FILE-1-why": "To show how it changed" };
@@ -885,6 +1006,23 @@ test("the files of a register stand by period and in order, what nobody said of 
     reason: "To show how it changed",
   });
   assert.deepEqual(settled({}, {}, "FILE-2"), { missing: "screen.registers.settle-needed" });
+  // How final its source calls a file is said with the source's words and where they stand.
+  const calls = { "held-FILE-2-standing": "preliminary", "held-FILE-2-standing-in": "line" };
+  const note = { "held-FILE-2-standing-words": "Subject to change", "held-FILE-2-standing-line": "3" };
+  assert.deepEqual(settled({}, {}, "FILE-2", calls), { missing: "screen.registers.standing-words-needed" });
+  assert.deepEqual(settled({}, note, "FILE-2", calls), {
+    file: "FILE-2",
+    said: {
+      covers: YEAR,
+      date: null,
+      standing: { standing: "preliminary", words: "Subject to change", passage: { in: "line", line: 3 } },
+    },
+    reason: null,
+  });
+  // A file chosen to be set beside another is paired by what it covers now, and not by what it did when it was chosen.
+  const other = { covers: "period", period: { unit: "year", start: "2025-01-01", end: "2025-12-31" } };
+  const chosen = heldFile("FILE-1", { data: { part: "a", covers: other } });
+  assert.ok(shown({ first: chosen }).says("screen.registers.set-beside-it"));
 
   const row = heldRow({ versions: 3, beside: 1, amendment: { of: "ROW-0", by: [] } });
   const versions = [
@@ -932,6 +1070,8 @@ test("a row that differs between two files is cited with both, and one that can'
   const untold = shown(false);
   assert.ok(!untold.acts.includes("cite_difference"));
   assert.ok(untold.says("screen.registers.difference-untold") && untold.says("screen.registers.read-for-all"));
+  // Until then the row can be cited as either file has it.
+  assert.deepEqual(sentBy(untold.view, "cite_row", {}), { row: "ROW-1", document: "INFO-FILE-1" });
   const legs = everyBy(shown(true, { differs: ["FILE-1-FILE-2-ROW-1"] }).view, "cite_leg", {
     chosen: (name: string) => (name.endsWith("-role") ? "supports" : "QUES-1"),
   });
