@@ -50,6 +50,7 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *The person named in one part and in the one that took its place* is named by two acts, and goes with each.
   - *In a copy put back, what moved since a look is counted by when it did,* since a place in the feed of the record's cascades reads there no more. *Tradeoff:* what moved in the very millisecond of a look counts as before it.
   - *Which field a refusal is about is told as a code,* with its words in `edge/words`.
+  - *To link or to end a cure alone changes no bundle,* so the weekly list of what a project's members worked on (`slice/network`) doesn't show it, as it shows every other act here. *Tradeoff:* a cure would else have to be an edge or stand in the breach's document, and tell who sees the one project of the other.
 - `app/plane` starts it, with its package, readings, rebuild, team texts, work and items; `edge/words` has its words.
 
 - `tools/world-stances` gives `importingOf` beside `reevaluatingOf`, since this package's world needs both; what it started for `slice/import` alone, the standing acts, is out, as `slice/import` takes none since 827. `slice/project-stances`' own copy (`test/workers/reevaluating.ts`) still hands them over, which no longer compiles: that is `claude/w12-project-stances`'.
