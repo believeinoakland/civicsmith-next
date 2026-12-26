@@ -1,0 +1,189 @@
+// Writing a version of a text, its first or a next one. What a text states is judged here, at once but for what its
+// sentences cite and what other teams' findings claim, which is waited for; and once more in the transaction that
+// writes, where all of it must read as it was judged, or it is judged again from the start.
+import { isLocale } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import type { Wording } from "@civicsmith/slice-action";
+import { type ClockId, clockOf } from "@civicsmith/slice-action-dates";
+import type * as C from "../contract.ts";
+import { basisNow, mayPrepare } from "./basis.ts";
+import { blanksGiven, claimsRead } from "./blanks.ts";
+import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
+import type { ClaimsRead } from "./given.ts";
+import { fillsHeld, said, type TextHeld, type VersionHeld } from "./held.ts";
+import { Library } from "./library.ts";
+import { latestOf, nowShown, seenNow } from "./outgoing.ts";
+import { citesStand, marksJudged } from "./sentences.ts";
+import { actOnAction, actOnText, type Eyes } from "./sight.ts";
+import { sentNow } from "./standing.ts";
+import type { State } from "./state.ts";
+import { blanksRefused, wordingOf } from "./templates.ts";
+import { accept, asJson, blanksIn, filled, refuse, spelled, wordsOf } from "./values.ts";
+import { type BlankKept, keepVersion, makeText, type VersionKept } from "./write.ts";
+
+const WORDS = { most: FILINGS_MAX.words, in: "bytes" } as const;
+
+/** The text that a version is written to, `null` for one that begins, and what it is for. */
+type Place = {
+  readonly eyes: Eyes;
+  readonly purpose: C.TextPurpose;
+  readonly before: { readonly text: TextHeld; readonly version: VersionHeld } | null;
+};
+
+/** The words a version starts from: the member's own, or those of a version of a template that is offered for it. */
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
+  const { state, action } = eyes;
+  if (action === null) throw new TypeError("filings: a text is prepared for an action");
+  if ("words" in words) {
+    const own = wordingOf(words, "words", WORDS);
+    return own.ok ? accept({ words: own.value as Wording, template: null, starterBorn: false }) : own;
+  }
+  const library = new Library(state);
+  const found = library.version(words.template, words.version);
+  if (found === null) return refuse("template_unknown");
+  const { of, version } = found;
+  const refused = library.refusedFor(of, version, { use: "send", kind: action.kind, purpose: purpose.for });
+  if (refused !== null) return refuse(refused);
+  const drafted = version.held === null ? null : (said(state, version.held.act, "words")?.drafted ?? null);
+  return accept({
+    words: { words: spelled(version.words ?? ""), drafted } as Wording,
+    ...{ template: version.named, starterBorn: library.starterBorn(version.named) },
+  });
+}
+/** What fills the blanks that stand in the words: the member's own words, else what the record gives. A value that the
+ *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readonly string[], claims: ClaimsRead) {
+  const given = new Map<string, BlankKept>(
+    blanksGiven(eyes, claims).flatMap((one) =>
+      one.value === null ? [] : [[one.name, { ...one, value: spelled(one.value) }] as const],
+    ),
+  );
+  const earlier = new Map<string, ReturnType<typeof fillsHeld>[number]>(
+    (before === null ? [] : fillsHeld(eyes.state, before.version)).map((one) => [one.blank, one] as const),
+  );
+  const fills: BlankKept[] = [];
+  for (const blank of names) {
+    const name = blank as C.BlankName;
+    const mine = stated.fills[name];
+    const recorded = given.get(name);
+    if (mine === undefined) {
+      if (recorded !== undefined) fills.push(recorded);
+      continue;
+    }
+    const words = wordsOf(mine, "fills", WORDS);
+    if (!words.ok) return { ...words, facts: [...words.facts, { name: "blank", value: name } satisfies RefusalFact] };
+    const value = words.value.trim();
+    const was = earlier.get(name);
+    if (was?.value === value) fills.push({ name, value, from: was.from, acts: was.acts });
+    else fills.push(recorded?.value === value ? recorded : { name, value, from: "member", acts: [] });
+  }
+  return accept(fills);
+}
+/** The date of the action by which an answer is asked for. */
+function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {
+  if (answerBy === null) return accept(null);
+  const held = clockOf(eyes.state.given.dates, eyes.ctx, answerBy);
+  if (!held.ok || held.value.action !== eyes.action?.action) return refuse("clock_unknown");
+  return accept(held.value.clock as ClockId);
+}
+/** All that a text states but its marks, as it is kept, judged at once. */
+function statedNow(place: Place, asked: C.TextAsked, claims: ClaimsRead) {
+  const from = wordsStated(place, asked);
+  if (!from.ok) return from;
+  const { words } = from.value.words;
+  const known = blanksRefused(words);
+  if (!known.ok) return known;
+  if (!isLocale(asked.language)) return refuse("language_malformed");
+  const fills = fillsStated(place, asked, blanksIn(words), claims);
+  if (!fills.ok) return fills;
+  const whole = wordsOf(filled(words, new Map(fills.value.map((one) => [one.name, one.value]))), "words", WORDS);
+  if (!whole.ok) return whole;
+  const answerBy = answerStated(place, asked);
+  if (!answerBy.ok) return answerBy;
+  const { language, namesBallot } = asked;
+  return accept({ ...from.value, language, namesBallot, answerBy: answerBy.value, fills: fills.value } satisfies Omit<
+    VersionKept,
+    "marks" | "basis"
+  >);
+}
+
+/** Writes a version where `place` answers that it may be, which is asked again in the transaction. */
+async function versionWritten<K extends string>(
+  state: State,
+  ctx: CallContext,
+  asked: C.TextAsked,
+  place: () => Outcome<Place, K, OffendingItems>,
+) {
+  for (;;) {
+    const may = place();
+    if (!may.ok) return may;
+    const { eyes, before } = may.value;
+    const claims = await claimsRead(eyes);
+    const stated = statedNow(may.value, asked, claims);
+    if (!stated.ok) return stated;
+    const marks = await marksJudged(eyes, asked.marks, {
+      ...{ text: before?.text.text ?? null, stated: stated.value.words.words, language: asked.language },
+      fills: new Map(stated.value.fills.map((one) => [one.name, one.value] as const)),
+      ...{ before: before?.version ?? null, project: eyes.action?.project ?? null },
+    });
+    if (!marks.ok) return marks;
+    const kept = state.transact(ctx, (tx) => {
+      const now = place();
+      if (!now.ok) return now;
+      const { action } = now.value.eyes;
+      if (action === null) throw new TypeError("filings: a text is prepared for an action");
+      const again = statedNow(now.value, asked, claims);
+      if (!again.ok) return again;
+      const same = canonicalJson(asJson(again.value)) === canonicalJson(asJson(stated.value));
+      if (!same || !citesStand(state, marks.value.judged)) return refuse("judged_otherwise");
+      const { purpose } = now.value;
+      const text =
+        now.value.before?.text.text ??
+        makeText(state, tx, ctx, { action: action.action, project: action.project, purpose });
+      const { answerBy } = again.value;
+      const cites = marks.value.marks.flatMap((one) => one.cites);
+      const basis = basisNow(state, { action: action.action, cites, answerBy });
+      const version = keepVersion(state, tx, ctx, text, { ...again.value, marks: marks.value.marks, basis });
+      return accept({ text, version });
+    });
+    if (kept.ok) return accept({ text: await nowShown(state, ctx, kept.value.text, kept.value.version) });
+    if (kept.code !== "judged_otherwise") return kept as Exclude<typeof kept, { readonly code: "judged_otherwise" }>;
+  }
+}
+const firstRefused = (eyes: Eyes, purpose: C.TextPurpose) => mayPrepare(eyes, purpose)[0] ?? null;
+
+// canon:5azazj — Communication
+// canon:extqfz — Filing
+export const prepareTextRun = (state: State, ctx: CallContext, args: ArgsOf<typeof C.prepareText>) =>
+  versionWritten(state, ctx, args.states, () => {
+    const may = actOnAction(state, ctx, args.action, "action_unknown");
+    if (!may.ok) return may;
+    const refused = firstRefused(may.value, args.purpose);
+    return refused === null ? accept({ eyes: may.value, purpose: args.purpose, before: null }) : refuse(refused);
+  });
+
+/** The latest version of a text not sent, as the member read it, or why it isn't that any more. */
+// canon:343836 — A write over a stale base is never silently applied
+export function asRead(state: State, ctx: CallContext, id: string, seen: string) {
+  const may = actOnText(state, ctx, id);
+  if (!may.ok) return may;
+  const { text, eyes } = may.value;
+  if (sentNow(state, text.text) !== null) return refuse("text_sent");
+  const latest = latestOf(state, text);
+  return seenNow(eyes, latest) === seen ? accept({ eyes, latest }) : refuse("text_moved");
+}
+export function reviseTextRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.reviseText>) {
+  // Asked before a transaction is open, since it may write.
+  state.secret();
+  return versionWritten(state, ctx, args.states, () => {
+    const read = asRead(state, ctx, args.text, args.seen);
+    if (!read.ok) return read;
+    const { eyes, latest } = read.value;
+    const { purpose } = latest.text;
+    const refused = firstRefused(eyes, purpose);
+    return refused === null ? accept({ eyes, purpose, before: latest }) : refuse(refused);
+  });
+}

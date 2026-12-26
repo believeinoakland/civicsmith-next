@@ -107,6 +107,7 @@ import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-d
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FILINGS_PACKAGE, FILINGS_READINGS, type Filings, filingsRebuild } from "@civicsmith/slice-filings";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
   FOLLOW_READINGS_PACKAGE,
@@ -357,6 +358,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
+  FILINGS_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -460,6 +462,7 @@ export const READINGS: readonly OwnerReadings[] = [
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
+  FILINGS_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -501,6 +504,7 @@ export const RESTING: readonly Declared[] = [
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
+  FILINGS_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -578,6 +582,7 @@ export const rebuildsOf = (made: {
   readonly preparing: Preparing;
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
+  readonly filings: Filings;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -626,6 +631,7 @@ export const rebuildsOf = (made: {
   casePreparationRebuild(made.preparing),
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
+  filingsRebuild(made.filings),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
