@@ -237,7 +237,7 @@ function endHeld({ state, held }: At, tx: Transaction, edition: Edition): void {
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 async function takeKeys(at: At): Promise<void> {
   const { state, held } = at;
-  const then: Step = held.what === "check" ? "recheck" : held.address === null ? "unpack" : "manifest";
+  const then: Step = held.what === "check" ? "recheck" : held.address === null ? "keep" : "manifest";
   if (held.publisher === null) return next(at, then);
   const copy = copyOf(held.publisher);
   if (!copy.ok) return next(at, then);
@@ -535,7 +535,7 @@ async function openSent(at: At): Promise<void> {
         sql`UPDATE ${BRINGING} SET manifest = NULL, team = ${edition.team}, case_id = ${edition.case}, number = ${edition.edition}, publisher = coalesce(publisher, ${edition.address}), given_by = coalesce(given_by, 'case') WHERE bringing = ${held.id}`,
       );
       listFiles(state, tx, held, null, () => null);
-      goOn(state, tx, held.id, "keys");
+      goOn(state, tx, held.id, "unpack");
     });
   }
   const trouble = new Trouble();
@@ -561,7 +561,7 @@ async function openSent(at: At): Promise<void> {
       );
       keepPut(state, tx, held.id, [{ sha256: manifestSha256, path: MANIFEST_PATH }]);
       listFiles(state, tx, held, listing, () => null);
-      goOn(state, tx, held.id, "keys");
+      goOn(state, tx, held.id, "unpack");
     },
     [manifestSha256],
   );
@@ -578,7 +578,9 @@ async function unpack(at: At): Promise<void> {
     state.row(
       sql`SELECT * FROM ${COMING} WHERE bringing = ${held.id} AND held IS NULL AND cause IS NULL ORDER BY n LIMIT 1`,
     );
-  const after: Step = held.address === null ? "keep" : "files";
+  // What a member sent is taken out of its archives before a page is waited for, so that a document expunged meanwhile
+  // goes alone, and not the archive with all else that is in it.
+  const after: Step = held.address === null ? "keys" : "files";
   let opened: Awaited<ReturnType<typeof caseIn>> | undefined;
   if (files.some(({ isLooked }) => !isLooked)) {
     opened = await caseIn(state, held, files, trouble);

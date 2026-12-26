@@ -22,7 +22,7 @@ import { BRINGING, COMING, GIVEN, GIVEN_PIECE } from "./tables.ts";
 import { bit, jsonOrNull, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** Where a bringing in stands on its way. From an address: `page`, `keys`, `manifest`, `archives`, `unpack`, `files`,
- *  `keep`. From files: `hash`, `open`, `keys`, `unpack`, `keep`. To check again with the keys a page lists now: `keys`,
+ *  `keep`. From files: `hash`, `open`, `unpack`, `keys`, `keep`. To check again with the keys a page lists now: `keys`,
  *  `recheck`. */
 export type Step =
   "page" | "keys" | "manifest" | "archives" | "unpack" | "files" | "keep" | "hash" | "open" | "recheck";

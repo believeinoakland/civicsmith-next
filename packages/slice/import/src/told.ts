@@ -1,7 +1,7 @@
 // What follows here of a change to what is held, in the commit that makes it: the case's history and the feed say so, an
 // act that judges an edition reached has it read again, and an acceptance a check no longer supports is suspended.
 
-import type { Transaction } from "@civicsmith/kernel-store";
+import { joinTransaction, type Transaction } from "@civicsmith/kernel-store";
 import {
   findingsInHand,
   type ImportedEditionId,
@@ -23,7 +23,8 @@ function reached(state: ImportState, id: ImportedEditionId): Edition {
 
 export const told =
   (state: ImportState): ImportsHeldTold =>
-  (tx, change) => {
+  (its, change) => {
+    const tx = joinTransaction(its, state.given.store);
     switch (change.happened) {
       case "publisher_moved":
         return publisherMoved(state, tx, change);

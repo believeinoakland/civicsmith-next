@@ -150,6 +150,7 @@ export const Cases = casesObject({
       [DREDGED]: "did_not_recreate",
       "INQ-2026-0003-gate-locked": "recreated",
     });
+    assert.deepEqual(await w.said(), [["bringing_ended", "some_did_not"]]);
     const [, held] = await w.materials(at);
     assert.deepEqual(held?.held, { state: "not_come", cause: { why: "not_sent" } });
 
@@ -276,7 +277,7 @@ export const Cases = casesObject({
     // A removal of the same bytes was stopped part way.
     const now = w.clock.now();
     state.storage.sql.exec(
-      `INSERT INTO "${w.tableOf("slice_import", "drop_file")}" (sha, going, due) VALUES (?, ?, ?)`,
+      `INSERT INTO "${w.tableOf("slice_import_keeping", "drop_file")}" (sha, going, due) VALUES (?, ?, ?)`,
       LEASE,
       now,
       now + DAY,

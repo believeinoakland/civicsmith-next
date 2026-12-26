@@ -1,10 +1,9 @@
 // Bringing a case in from its publisher's own page: what comes, what does not and why, and where it goes.
 import assert from "node:assert/strict";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { publishOurs } from "./ours.ts";
 import {
   type CasesEnv,
   caseOf,
@@ -23,12 +22,13 @@ import {
   Publisher,
   pack,
   pathOf,
+  publishOurs,
   survey,
   type World,
   world,
 } from "./support.ts";
 
-const order = { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 1 } as const;
+const order = { case: "CASE-2026-4k7m2p9qa3xtn6bw" } as const;
 type Failed = Extract<C.Bringing, { state: "failed" }>;
 const why = (given: C.Bringing): string => (given.state === "failed" ? given.why : given.state);
 const failed = (given: C.Bringing): Failed =>
@@ -138,10 +138,10 @@ export const Cases = casesObject({
     w.editionIn(await w.bringing(begun.bringing));
   },
 
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-  "a file an order withholds there, one that never comes and one that is gone are each said, with why": async (
+  "a file its publisher deleted, one that never comes and one that is gone are each said, with why": async (
     state,
     env: CasesEnv,
   ) => {
@@ -150,7 +150,16 @@ export const Cases = casesObject({
     const packed = await pack(caseOf(), theirs.key);
     theirs.publish(packed, {
       archives: "being_written",
-      withheld: [{ part: { part: "material", material: LEASE }, at: null, effect: "seal", by: order }] as never,
+      stamps: [
+        {
+          at: "2026-12-10T10:00:00.000Z" as Instant,
+          is: "document_deleted",
+          material: LEASE,
+          ground: "unlawful_to_hold",
+          entry: 1,
+          reason: "It names a child.",
+        },
+      ],
     });
     const minutes = packed.document.materials[0]?.sha256 ?? assert.fail();
     w.pages.set(theirs.fileAt(minutes), { status: 404 });
@@ -159,10 +168,10 @@ export const Cases = casesObject({
       (await w.materials(at)).map(({ held }) => held),
       [
         { state: "not_come", cause: { why: "source_refused" } },
-        { state: "not_come", cause: { why: "withheld_there", by: order } },
+        { state: "not_come", cause: { why: "deleted_there", by: { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 1 } } },
       ],
     );
-    // Nothing withheld was asked for.
+    // Nothing deleted was asked for.
     assert.ok(!w.asked.includes(theirs.fileAt(LEASE)));
     const edition = await w.shown(at);
     assert.deepEqual([edition.marks.recreated, edition.marks.recreated_in_part], [0, 3]);
@@ -192,14 +201,6 @@ export const Cases = casesObject({
     const unread = failed(await w.bring(theirs.casePage()));
     assert.deepEqual([unread.why, unread.opening?.code], ["case_format_unknown", "case_format_unknown"]);
     assert.ok(!w.asked.slice(asked).some((address) => address.includes("/files/")));
-    const edition = { ...sound };
-    theirs.editions[0] = edition;
-    edition.withheldBy = order as never;
-    theirs.refresh();
-    assert.equal(why(await w.bring(theirs.casePage())), "withheld_there");
-    edition.deletedBy = order as never;
-    theirs.refresh();
-    assert.equal(why(await w.bring(theirs.casePage())), "not_published_there");
     const silent = await w.bring("https://gone.example.org/public/cases/CASE-2026-4k7m2p9qa3xtn6bw");
     assert.ok(silent.state === "coming" && silent.waits?.why === "source_failed" && silent.waits.until !== null);
     await wearOut(w);

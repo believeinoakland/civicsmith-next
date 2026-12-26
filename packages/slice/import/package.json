@@ -10,7 +10,10 @@
     "test": "node ../../../tools/build-cache/src/suite.ts",
     "test:accepting": "node ../../../tools/build-cache/src/suite.ts accepting",
     "test:bringing": "node ../../../tools/build-cache/src/suite.ts bringing",
-    "test:docket": "node ../../../tools/build-cache/src/suite.ts docket"
+    "test:checking": "node ../../../tools/build-cache/src/suite.ts checking",
+    "test:docket": "node ../../../tools/build-cache/src/suite.ts docket",
+    "test:files": "node ../../../tools/build-cache/src/suite.ts files",
+    "test:filing": "node ../../../tools/build-cache/src/suite.ts filing"
   },
   "dependencies": {
     "@civicsmith/found-signatures": "workspace:*",
@@ -71,15 +74,7 @@
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
-    "@civicsmith/world-acquisition": "workspace:*",
-    "@civicsmith/world-analysis": "workspace:*",
-    "@civicsmith/world-capture": "workspace:*",
     "@civicsmith/world-imported": "workspace:*",
-    "@civicsmith/world-norms": "workspace:*",
-    "@civicsmith/world-published": "workspace:*",
-    "@civicsmith/world-questions": "workspace:*",
-    "@civicsmith/world-sources": "workspace:*",
-    "@civicsmith/world-standing-acts": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"

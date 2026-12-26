@@ -136,8 +136,10 @@ export const Cases = casesObject({
       effect,
       reason: "Jo Park wrote it.",
     });
-    assert.equal(await go({ at: "applied", application }, "bo"), "nothing_there");
-    assert.equal(await go({ at: "applied", application }), "accepted");
+    const { ground, reason: why } = expunging(at, { at: "edition" });
+    const goes = (who: "ann" | "bo") => w.refused(who, C.expungeAppliedWords, { application, ground, reason: why });
+    assert.equal(await goes("bo"), "application_unknown");
+    assert.equal(await goes("ann"), "accepted");
     const [applied] = (await own()).own?.applied ?? [];
     assert.ok(typeof applied?.reason === "object" && applied.bears === "now");
     assert.deepEqual(await told("ann"), ["acceptance"]);
@@ -158,9 +160,12 @@ export const Cases = casesObject({
     const beside = { imported: at.imported, edition: null };
     const go = (what: C.ExpungedPlace, over: object = {}) =>
       w.refused("ann", C.expungeImported, expunging(at, what, { at: beside, ...over }));
-    assert.equal(await go({ at: "docket_entry", entry: 4 }), "nothing_there");
-    assert.equal(await go({ at: "docket_entry", entry: 1 }, { at }), "nothing_there");
-    assert.equal(await go({ at: "docket_entry", entry: 1 }), "accepted");
+    const { ground, reason: why } = expunging(at, { at: "edition" });
+    const goes = (entry: number) =>
+      w.refused("ann", C.expungeDocketEntry, { imported: at.imported, entry, ground, reason: why });
+    assert.equal(await goes(4), "nothing_there");
+    assert.equal(await goes(1), "accepted");
+    assert.equal(await goes(1), "nothing_there");
     const [entry] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
     assert.ok(entry?.is === "expunged" && entry.kind === "withdrawal" && entry.ground === "unlawful_to_hold");
     const { withdrawn } = (await w.shown(at)).publisher;
@@ -259,5 +264,79 @@ export const Cases = casesObject({
     await go();
     await readNow();
     assert.equal((await w.shown(at)).says, null);
+  },
+
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+  "one document goes alone, and the edition it came with stays, is told by the document and says what went": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { at } = await brought(w);
+    await w.accepts(at);
+    const [first] = await w.materials(at);
+    assert.ok(first?.held.state === "filed");
+    const { document } = first.held;
+    const page = { document, after: null, limit: 5 };
+    const { items } = await w.done("ann", C.editionsOfDocument, page);
+    assert.deepEqual(
+      items.map(({ team, edition, acceptedBy }) => [team, edition.edition, acceptedBy]),
+      [["harbor-watch", at.edition, ["ann"]]],
+    );
+    assert.equal(
+      await w.refused("ann", C.editionsOfDocument, { ...page, document: "INFO-2026-0000000000000000" }),
+      "document_unknown",
+    );
+    w.here.hold = true;
+    const what = { at: "document", material: first.sha256 } as const;
+    const went = await w.done("ann", C.expungeImported, expunging(at, what));
+    assert.deepEqual(went, { expunged: "document", stillFiled: [document] });
+    assert.equal(await w.refused("ann", C.expungeImported, expunging(at, what)), "nothing_there");
+    const { expunged } = C.importsExpungedUnderHold(w.importing, null, 10);
+    assert.deepEqual(
+      expunged.map((one) => [one.at.edition, one.hold]),
+      [[at.edition, "in_place"]],
+    );
+    const [last] = await w.history(at);
+    assert.ok(last?.did === "expunged" && last.what === "document" && last.by === "ann");
+    await w.settle();
+    assert.equal((await w.materials(at))[0]?.held.state, "removed");
+    assert.ok((await w.findings(at)).some(({ acceptance }) => (acceptance?.unstated ?? []).length > 0));
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "the words of a statement taken off go by its id, under a hold on its own project alone": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { at } = await brought(w);
+    await w.declares("Read it as our own project does.", "the Port", MINE);
+    const own = await w.done("ann", C.weighImported, { at, lens: "own", under: MINE });
+    const { application } = await w.done("ann", C.applyOwnStatement, {
+      at,
+      under: MINE,
+      finding: DREDGED,
+      leg: 0,
+      by: { of: "reader", statement: own.own?.statements[0]?.id ?? "" },
+      effect: { did: "excluded" },
+      reason: "Jo Park wrote it.",
+    });
+    await w.done("ann", C.takeOffStatement, { application, reason: "Jo Park asked us to." });
+    w.here.hold = true;
+    const { ground, reason } = expunging(at, { at: "edition" });
+    await w.done("ann", C.expungeAppliedWords, { application, ground, reason });
+    const { expunged } = C.appliedExpungedUnderHold(w.importing, null, 10);
+    assert.deepEqual(
+      expunged.map((one) => [one.application, one.over, one.hold]),
+      [[application, MINE, "in_place"]],
+    );
+    assert.deepEqual(C.importsExpungedUnderHold(w.importing, null, 10).expunged, []);
+    const table = w.tableOf("slice_import", "applied_words");
+    const kinds = state.storage.sql.exec(`SELECT kind FROM "${table}"`).toArray();
+    assert.deepEqual(kinds, [{ kind: "expunged" }]);
   },
 });

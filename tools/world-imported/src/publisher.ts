@@ -148,6 +148,13 @@ export class Publisher {
             archives === "being_written"
               ? { state: archives }
               : { state: archives, parts: pack.parts.map((its) => ({ sha256: sha256(its), bytes: its.length })) },
+          filesDeleted: one.stamps.flatMap((stamp) =>
+            stamp.is === "document_deleted"
+              ? [...pack.files.keys()]
+                  .filter((path) => path.includes(stamp.material))
+                  .map((path) => ({ path, by: { case: CASE, entry: stamp.entry } }))
+              : [],
+          ),
         },
         docketEntries: this.entries.length,
       };

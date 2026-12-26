@@ -6039,33 +6039,9 @@ importers:
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
-      '@civicsmith/world-acquisition':
-        specifier: workspace:*
-        version: link:../../../tools/world-acquisition
-      '@civicsmith/world-analysis':
-        specifier: workspace:*
-        version: link:../../../tools/world-analysis
-      '@civicsmith/world-capture':
-        specifier: workspace:*
-        version: link:../../../tools/world-capture
       '@civicsmith/world-imported':
         specifier: workspace:*
         version: link:../../../tools/world-imported
-      '@civicsmith/world-norms':
-        specifier: workspace:*
-        version: link:../../../tools/world-norms
-      '@civicsmith/world-published':
-        specifier: workspace:*
-        version: link:../../../tools/world-published
-      '@civicsmith/world-questions':
-        specifier: workspace:*
-        version: link:../../../tools/world-questions
-      '@civicsmith/world-sources':
-        specifier: workspace:*
-        version: link:../../../tools/world-sources
-      '@civicsmith/world-standing-acts':
-        specifier: workspace:*
-        version: link:../../../tools/world-standing-acts
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
