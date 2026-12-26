@@ -62,3 +62,8 @@
   - unit R, on claude/six-success-records once O returns: merge claude/sm-22-b, claude/w13-case-checks (final 37101bb12) or main with it, then nhycx3q0h by its way (a) with src/for-cases.ts of claude/w14-litigation-holds; check blind; then success-records lands (after case-checks).
 - O done (7dba5165a). STARTED small-p22-r on claude/six-success-records (merges sm-22-b, case-checks; nhycx3q0h; blind check also reads 2c6a943b5; lands after case-checks). n3bnaecag closes with it.
 - STARTED small-p22-l (main with claude/sm-22-b).
+- Arch 16:48: success-records does NOT wait for 883. When R returns: say (one line, for nn1h913mj, Port B mends it after) where dt-1/sm-22-b tells a reader that an office, stake or binding moved since the last look, as eventMovedSeen does; do not mend it.
+- 887 read, sound; merged.sh runs. STARTED land-w13-case-checks.
+- J done (6e2a7ee8e), waits for M. nmsnp2n9k (entities, keptFrom) and n6zrg9fhd (organisations RosterNotReadCode): offered to Port B, from claude/sm-22-j. M starts once K and L are checked and success-records is on main.
+- Agreed: Port B mends those two on a branch from claude/sm-22-j (S and V in); Arch gives its name; M takes it in.
+- 887 (slice/projects) MERGED, 31 closed. WAVE 12 COMPLETE. Unit still to make: n3nxbtj6b (feed of stages in substrate/calendar + project-moves of slice/projects).

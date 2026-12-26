@@ -1,36 +1,44 @@
-WAITS: for the code of slice/case-preparation (claude/w13-case-preparation is a contract alone), and for claude/w10-docket-family and claude/w13-case-checks joined to app/plane. Until then app/plane can't start this package and the tests of edge/words can't load it. The cases that need it: all 12 of signing.cases.ts and all of beside.cases.ts but the table of files; they pass over a stand-in for slice/case-preparation and slice/projects. What is left, step by step, with the lines for app/plane: left.md.
-
-Branch claude/six-case-signing, pushed; worktree /home/user/six-case-signing. No pull request. Lands after claude/w13-case-preparation (WAITS TO LAND).
+slice/case-signing: written whole, started in app/plane, and tried over the real packages beneath it. Branch claude/six-case-signing, pushed; worktree /home/user/six-case-signing. No pull request opened. It lands after claude/w13-case-preparation and claude/w12-projects, both merged in here (e2f289213, a84d03b13), with origin/main at PR 885.
 
 DONE
 - Part 1: the tables of every part, the act (whatToSign, signCase, goOnPublishing), files, the one road to publishEdition, case-publishing, what follows publishing, the rebuild, registerOpenRequests.
-- Part 2: signings, askToSign, judgeThinking, thinkingJudged, CASE_SIGNING_ITEMS with their producer, the consumer held-references, and registerOpened of slice/project-stances, filled by the start. Nothing in contract.ts is `declare` any more.
-- edge/words: acts, items, refusals, facts, codes; they add no type error, and say.test.ts passes. bound.test.ts was not run to its end: it loads the contract. types.test.ts was not run again after the words were added.
-- slice/restore: its test names no table of this family, so nothing was changed.
-- tools/world-stances: `leaveOpened`, for the world of the package that fills registerOpened itself.
-- Merged in: main at 853, w13-case-checks at 746e7b9d4, w12-projects at 44480b67e (unchecked). Not the docket family: it conflicts with w13-case-checks and still gets mends.
-- `pnpm check packages/slice/case-signing`: its own suite passes. The command ends FAILED by two type-checks beneath it, slice/docket-signing and slice/import-keeping (`deletedBy` of EditionStanding), which come of the docket not being whole here.
+- Part 2: signings, askToSign, judgeThinking, thinkingJudged, the items and their producer, the consumer held-references, registerOpened of slice/project-stances (filled by the start).
+- app/plane: startCaseSigning with stances, projects, preparing, publication, reading; its package, readings and rebuild in src/own.ts. publishEdition is called by nothing else.
+- edge/words: its acts, items, refusals, facts and codes. Where slice/case-preparation has the same refusal, its words stand and this package's own differ only where the advice does (case_not_ready, case_too_large, not_held, signature_refused).
+- The stand-ins are gone. The tests run over slice/case-evidence, case-checks, case-preparation and projects, started by their own starts in test/workers/world.ts; each case is prepared, signed and published by a member's acts. Two slots of case-checks are filled by hand there, and the stake is the test's. Three files: signing (7 cases), publishing (5), beside (8). No code of the package had to change for it.
+- slice/restore's test: names no table of this family, nothing to change. tools/world-stances: leaveOpened.
 
-CONTRACT CHANGES (users: none, "Must act" none)
+CONTRACT CHANGES, against the paper (users: none; "Must act": none)
 - CASE_SIGNING_PACKAGE: why a signing was stopped travels for administrators only.
-- askToSign: an asking whose draft is set aside is told to nobody, and stands again when the draft is taken up. The paper had it ended for good; slice/case-drafts says only whether a draft is set aside now, so one set aside and taken up between two looks could not be known. To be read by the coordinator. The other way: DraftHeld says when a draft was last set aside.
+- askToSign: an asking whose draft is set aside is told to nobody and stands again when the draft is taken up (accepted by the coordinator).
+- PUBLISHING_TRIED_HOURS: "being destroyed with a document deleted from what is published" (n3ktxn40b).
 
-NOTICES taken, to close with the pull request
+NOTICES to close with the pull request
 nczn60sdx nfkf51p9g n83t174zr ndjefycm8 nnkqn7m54 n9wn4akjs ntnnz63wk n3ktxn40b
+
+LEFT FOR OTHERS
+- registerOpenRequests: slice/action-dates has no code on main, so the slot is empty in app/plane; whichever lands second fills it (the line is on the unit's page). Until then ToSign.requests is null, "can't be read".
+- No case can be prepared in the program until slice/success-records fills registerDeterminations of slice/case-checks (case-preparation's page), so none can be signed either.
 
 DECISIONS, technical, each with its tradeoff (docs/engineering/slices/port/owed/six-case-signing.md, "Decided")
 - 10 minutes of carrying a call, a claim of 15: a slow store costs one more call with the password.
 - A refusal after a wait gives way to another press's signing: none known.
 - The last day of an unnamed source by hour_told's days: a later hop may put the day later than needed.
 - A lost file is carried by the next call: one more password, hardly ever.
-- An id in the record's form is a record, an entity's excepted (new dependency substrate/entities, for ENTITY_ID), since the record tells no package its kinds: another id of that form that the record doesn't hold could never be cleared, and stays back. None is named today.
+- An id in the record's form is a record, an entity's excepted: another id of that form that the record doesn't hold stays back.
 - A thing is judged at its bundle's version: a question only cited to is judged again.
-- A held reference links to the edition in which the other question first came out: a reader may meet an edition that has later ones, which it says.
-- What is judged is an id of at most 200 characters without a space, and each once a call: none known.
+- A held reference links to the edition in which the other question first came out.
+- What is judged is an id of at most 200 characters without a space, and each once a call.
+- New: a divided question is closed for good and can be in no case after (slice/citing), so what is held of the question a finding was divided from is, as things stand, never linked; the findings beside it are, and the tests show those. A row more is looked at after each edition.
+- New: a call cut off between the edition and the note of it is found by its signer's next call at once and by case-publishing within the hour.
 
 FOR THE BLIND CHECK
 - "tells_of_none" adds up over cases only while the words are the same version.
-- A thing hidden from the caller has the same stamp as one that isn't there, so a thing that became hidden after it was read answers thinking_moved, and then not_judged.
-- held-references checks everything a project holds after each edition published; a firing makes at most 100 links and reads at most 200 moves a project.
+- A thing hidden from the caller has the same stamp as one that isn't there.
+- heldStateOf tells a void once a look has written it: the consumer of slice/case-preparation runs in the phase before case-publishing, so a cause no act wrote is found at the hourly firing.
+- Merge: packages/app/plane/src/{compose,own}.ts take both branches' lines; packages/edge/words/src/words/refusals.ts keeps case-preparation's words for shared codes.
+
+CHECKS
+@@CHECKS@@
 
 QUESTIONS FOR BOB: none.
