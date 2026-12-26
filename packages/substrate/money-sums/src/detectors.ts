@@ -10,7 +10,7 @@ import { type AsJson, entityOf } from "@civicsmith/substrate-entities";
 import { type CitationRefused, hypothesisNamed } from "@civicsmith/substrate-money";
 import type { CheckParameter, Detector, DetectorId, Population } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citesSeen, documentsInUse, type HeldCites, isStated, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, isStated, parameterRemoved, readCites } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -63,7 +63,7 @@ export function switchedOn(state: SumsState, detector: string, project: string):
 }
 
 /** A parameter as a version's row holds it. */
-export type HeldParameter = Omit<CheckParameter, "cites"> & { readonly cites: HeldCites };
+export type HeldParameter = Omit<CheckParameter, "cites" | "removed"> & { readonly cites: HeldCites };
 
 /** Whether each parameter of a version still states what it did. One that doesn't leaves the version no threshold, and
  *  what was noticed by it nothing to rest on. */
@@ -83,6 +83,7 @@ const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector =>
     ...one,
     value: isStated(state, one) ? one.value : null,
     cites: citesSeen(state, ctx, one),
+    removed: parameterRemoved(state, ctx, text(row.detector), one),
   })),
   denominator: text(row.denominator),
   derivation: text(row.derivation),

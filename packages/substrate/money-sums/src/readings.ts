@@ -22,6 +22,7 @@ export const MONEY_SUMS_READINGS: OwnerReadings = Object.freeze({
     [DETECTOR_GATE.name]: SAYS_NOTHING,
     [DETECTOR_RESULT.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

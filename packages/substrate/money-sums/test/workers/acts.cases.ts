@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type CheckParameter,
   contractChecks,
   defineDetector,
   detectorNoticedBy,
@@ -187,20 +188,23 @@ export const Cases = casesObject({
         w.clock.advance(1000);
         return made;
       };
-      /** The share as the detector and as a check of each contract has it, and how much of what was noticed is shown. */
+      const lettersOf = (notes: CheckParameter["removed"] = []) => notes.map(({ document: from }) => from);
+      /** The share as the detector and as a check of each contract has it, each with the letters that it is told to have
+       *  gone with, and how much of what was noticed is shown. */
       const states = async () => {
         const [found] = await looked(w, detectors, {});
         const [parameter] = found?.parameters ?? [];
         const checked = async (contract: string) => {
           const all = await looked(w, contractChecks, { contract, chosen: null });
           const one = all.find((of) => of.check === check);
-          return [one !== undefined && "undetermined" in one && one.undetermined, one?.shareSourceGone];
+          const why = one !== undefined && "undetermined" in one && one.undetermined;
+          return [why, one?.shareSourceGone, lettersOf(one?.shareRemoved)];
         };
         const page = { project: PROJECT_A, after: null, limit: 10 };
         const { items, undetermined } = await looked(w, detectorResults, page);
         const by = { ...page, detector: found?.id as never, version: found?.version ?? 0 };
         return {
-          parameter: [valueOf(parameter?.value ?? null), parameter?.cites],
+          parameter: [valueOf(parameter?.value ?? null), parameter?.cites, lettersOf(parameter?.removed)],
           checks: [await checked(paving), await checked(lighting)],
           noticed: [items.length, value(detectorNoticedBy(w.sums, w.ctx.ann, by)).items.length],
           undetermined,
@@ -214,11 +218,11 @@ export const Cases = casesObject({
       const resting = () =>
         [...(parametersResting(w.sums, () => w.ctx.scheduler)([letter as never], [PROJECT_A], [PROJECT_A]) ?? [])]
           .length;
-      const stated = ["no_award_held", undefined];
-      const unstated = ["no_threshold_stated", undefined];
-      const hidden = { parameter: [null, null], checks: [unstated, unstated], noticed: [0, 0] };
+      const stated: readonly unknown[] = ["no_award_held", undefined, []];
+      const unstated = ["no_threshold_stated", undefined, [letter]];
+      const hidden = { parameter: [null, null, [letter]], checks: [unstated, unstated], noticed: [0, 0] };
       const shows = (amount: string, own = stated) => ({
-        ...{ parameter: [amount, cites], checks: [own, stated], noticed: [1, 1], undetermined: 0 },
+        ...{ parameter: [amount, cites, []], checks: [own, stated], noticed: [1, 1], undetermined: 0 },
       });
 
       await share("0.4711", paving);
@@ -270,8 +274,8 @@ export const Cases = casesObject({
       // Once the letter itself is deleted, whatever was read in it, in any of its files, says that its source is gone.
       await read("0.4713", id);
       await expunged(w, letter, { ground: "unlawful_to_hold" });
-      const source = ["no_threshold_stated", true];
-      const gone = { parameter: [null, { sourceGone: true }], checks: [source, source], noticed: [0, 0] };
+      const source = ["no_threshold_stated", true, []];
+      const gone = { parameter: [null, { sourceGone: true }, []], checks: [source, source], noticed: [0, 0] };
       const { undetermined: _, ...told } = await states();
       assert.deepEqual([told, kept("0.4713")], [gone, true]);
       await fireOnce(w);

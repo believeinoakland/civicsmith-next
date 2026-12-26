@@ -2,7 +2,7 @@
 // that the passage lies inside it.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { readPassage } from "@civicsmith/kernel-passages";
+import { type RemovedNote, readPassage, removedNotes } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { heldAndVisible, purgedBundle, type RecordHold, type VersionKey } from "@civicsmith/kernel-record";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
@@ -13,6 +13,7 @@ import type { CheckParameter } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre, memberText, passage as passageOf } from "./shapes.ts";
 import type { SumsState } from "./state.ts";
+import { EXPUNGED } from "./tables.ts";
 import { field, tells } from "./told.ts";
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
@@ -107,6 +108,20 @@ export function citesSeen(
   if (passage.extent === undefined || !state.stands(passage, at)) return null;
   return heldAndVisible(state.record, ctx, document).ok ? { passage } : null;
 }
+
+/** What the call is told went from a parameter of a check or a detector, `of` its code: that it was read in a letter whose
+ *  file gave way since, and the day. The row keeps its document and its instant once the passage is taken out. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const parameterRemoved = (
+  { store, record }: SumsState,
+  ctx: CallContext,
+  of: string,
+  { cites, at }: { readonly cites: HeldCites; readonly at: Instant },
+): readonly RemovedNote[] => {
+  const rests = "passage" in cites ? [{ readIn: [cites.passage.document as Id<string>], seenBy: [], at }] : [];
+  const place = { of: of as Id<string>, field: "value" };
+  return removedNotes({ store, record, tables: EXPUNGED }, ctx, place, { holds: "one", rests, about: "other" });
+};
 
 /** What an act is given to cite, judged: as it is held; and whether the document has still the version it was judged
  *  by, which the act asks in the turn in which it writes, and begins again where it isn't so: the same place may hold
