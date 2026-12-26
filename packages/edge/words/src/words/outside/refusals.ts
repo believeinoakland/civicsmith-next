@@ -361,6 +361,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.entry": "Entry of the docket",
   "refusal.fact.finding": "Finding",
   "refusal.fact.proposal": "Proposal",
+  "refusal.fact.milestone": "Milestone, by its own id",
   "refusal.fact.register": "Register",
   "refusal.fact.name": "Name",
   "refusal.fact.reads": "It reads as",

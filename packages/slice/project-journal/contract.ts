@@ -46,6 +46,7 @@ import type {
   EveryProjectReader,
   JoinedReader,
   JoinedSinceReader,
+  LastJoinedReader,
   NotAnOwner,
   NotAParticipant,
   NotASession,
@@ -68,6 +69,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -88,7 +90,6 @@ import type {
   ActId,
   CauseWithheld,
   DayMalformed,
-  DemandKindReader,
   FlagStands,
   KeptWords,
   Moved,
@@ -114,6 +115,68 @@ import type { StepId, StepState, Steps, StepUnknown } from "@civicsmith/slice-st
 import type { Understanding } from "@civicsmith/slice-understanding";
 import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { TimelineSource } from "@civicsmith/substrate-time";
+import { bringJournal as bringJournalImpl } from "./src/bringing.ts";
+import {
+  PROJECT_JOURNAL_READINGS as PROJECT_JOURNAL_READINGSImpl,
+  projectJournalRebuild as projectJournalRebuildImpl,
+} from "./src/copy.ts";
+import {
+  ACCOUNT_ID as ACCOUNT_IDImpl,
+  accounts as accountsImpl,
+  changeSelection as changeSelectionImpl,
+  INTERVIEW_QUESTIONS as INTERVIEW_QUESTIONSImpl,
+  ifTheyLeave as ifTheyLeaveImpl,
+  keepInterview as keepInterviewImpl,
+  keepOwnWords as keepOwnWordsImpl,
+  keepReport as keepReportImpl,
+  milestones as milestonesImpl,
+  ownWords as ownWordsImpl,
+  PROJECT_JOURNAL_PACKAGE as PROJECT_JOURNAL_PACKAGEImpl,
+  PROJECT_JOURNAL_TYPES as PROJECT_JOURNAL_TYPESImpl,
+  PROJECT_MILESTONES_ID as PROJECT_MILESTONES_IDImpl,
+  PROJECT_SELECTION_ID as PROJECT_SELECTION_IDImpl,
+  projectSkeleton as projectSkeletonImpl,
+  recordClaim as recordClaimImpl,
+  remindMeOfMilestone as remindMeOfMilestoneImpl,
+  reports as reportsImpl,
+  selectionHistory as selectionHistoryImpl,
+  selection as selectionImpl,
+  setMilestone as setMilestoneImpl,
+  shareNote as shareNoteImpl,
+  takeOffMilestone as takeOffMilestoneImpl,
+  tieToClaim as tieToClaimImpl,
+  undoSelection as undoSelectionImpl,
+  withdrawAccount as withdrawAccountImpl,
+} from "./src/declare.ts";
+import { PROJECT_JOURNAL_ITEMS as PROJECT_JOURNAL_ITEMSImpl } from "./src/items.ts";
+import { milestonesNow as milestonesNowImpl, selectedNow as selectedNowImpl } from "./src/joined.ts";
+import {
+  MILESTONE_NEARS_DAYS as MILESTONE_NEARS_DAYSImpl,
+  MILESTONES_MAX as MILESTONES_MAXImpl,
+} from "./src/milestones.ts";
+import { remindersLeft as remindersLeftImpl } from "./src/reminders.ts";
+import { SELECTION_MAX as SELECTION_MAXImpl } from "./src/selection.ts";
+import {
+  journalFlags as journalFlagsImpl,
+  lookAtJournalFlag as lookAtJournalFlagImpl,
+  registerConfidential as registerConfidentialImpl,
+  registerOwnWordsChecker as registerOwnWordsCheckerImpl,
+  startProjectJournal as startProjectJournalImpl,
+} from "./src/start.ts";
+import {
+  journalChangedAfter as journalChangedAfterImpl,
+  journalChangedSince as journalChangedSinceImpl,
+  journalEmpty as journalEmptyImpl,
+  journalExpungedUnderHold as journalExpungedUnderHoldImpl,
+  lastReport as lastReportImpl,
+  PROJECT_JOURNAL_TEAM_TEXTS as PROJECT_JOURNAL_TEAM_TEXTSImpl,
+  projectsTimeline as projectsTimelineImpl,
+} from "./src/told.ts";
+import {
+  askJournalWords as askJournalWordsImpl,
+  expungeJournalWords as expungeJournalWordsImpl,
+  journalWords as journalWordsImpl,
+} from "./src/words.ts";
 
 // ---- binding ----
 
@@ -124,25 +187,25 @@ import type { TimelineSource } from "@civicsmith/substrate-time";
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-export declare const PROJECT_JOURNAL_PACKAGE: PackageDeclaration<ProjectScope>;
+export const PROJECT_JOURNAL_PACKAGE: PackageDeclaration<ProjectScope> = PROJECT_JOURNAL_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Milestones and accounts go with a copy of either kind, with the
  *  record's own tables, a withdrawn account's words among them. Of this package's none leaves: a member's own words
  *  that were checked, reminders and positions. That the first are left behind is said in every copy alike, by the
  *  table's name. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PROJECT_JOURNAL_READINGS: OwnerReadings;
+export const PROJECT_JOURNAL_READINGS: OwnerReadings = PROJECT_JOURNAL_READINGSImpl;
 
 /** The id kinds of its three bundle types: `PMILE`, a project's milestones; `PSEL`, its selection; `PACCT`, an account
  *  a member gave. Each is opaque, and none is a kind a leg may name. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:t21bmk — What a member recalls of what others said or did is narrative, kept in the member's words and never evidence
-export declare const PROJECT_MILESTONES_ID: IdKind<"PMILE">;
+export const PROJECT_MILESTONES_ID: IdKind<"PMILE"> = PROJECT_MILESTONES_IDImpl;
 /** As `PROJECT_MILESTONES_ID` says. */
-export declare const PROJECT_SELECTION_ID: IdKind<"PSEL">;
+export const PROJECT_SELECTION_ID: IdKind<"PSEL"> = PROJECT_SELECTION_IDImpl;
 /** As `PROJECT_MILESTONES_ID` says. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
-export declare const ACCOUNT_ID: IdKind<"PACCT">;
+export const ACCOUNT_ID: IdKind<"PACCT"> = ACCOUNT_IDImpl;
 /** An account's id: a status report's, an interview's, a shared note's or a claim's. */
 export type AccountId = Id<"PACCT">;
 
@@ -155,7 +218,7 @@ export type AccountId = Id<"PACCT">;
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:97q32s — A member authors every transition that binds
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
-export declare const PROJECT_JOURNAL_TYPES: readonly BundleType[];
+export const PROJECT_JOURNAL_TYPES: readonly BundleType[] = PROJECT_JOURNAL_TYPESImpl;
 
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type ProjectJournal = Branded<object, "ProjectJournal">;
@@ -165,15 +228,18 @@ export type ProjectJournal = Branded<object, "ProjectJournal">;
 export type JournalForProjects = Branded<object, "JournalForProjects">;
 
 /** What this package is given at startup: its store handle and its hold on the record, neither of which names a project
- *  yet; its holds on ops and items, bound with `PROJECT_JOURNAL_ITEMS`; the handles of the packages it reads;
- *  authority's readers, by which it is told who has joined and since when, and whether a project is a member's own
- *  matter; the team's jurisdiction, in whose zone a day is read; the kinds of lawful demand; the clock and the
- *  randomness. */
+ *  yet; its holds on ops, the scheduler and items, bound with `PROJECT_JOURNAL_ITEMS`; the handles of the packages it reads;
+ *  authority's readers, by which it is told who has joined and since when, or had as they left, and whether a project is a member's own
+ *  matter; the team's jurisdiction, in whose zone a day is read; the clock and the
+ *  randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
+ *  started, by which this package reads its own documents, whose showing `gate` judges, and every place of a step that
+ *  a milestone waits for, which is shown to nobody. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ProjectJournalStart = {
   readonly store: ProjectScopes;
   readonly ops: PackageOps;
   readonly record: RecordHold;
+  readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
@@ -186,23 +252,38 @@ export type ProjectJournalStart = {
   readonly contribute: ContributeReader;
   readonly joined: JoinedReader;
   readonly joinedSince: JoinedSinceReader;
+  readonly lastJoined: LastJoinedReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
   readonly ownMatter: OwnMatterReader;
   readonly everyProject: EveryProjectReader;
   readonly jurisdiction: () => Jurisdiction;
-  readonly demandKinds: DemandKindReader;
   readonly clock: Clock;
   readonly randomness: Randomness;
+  readonly whole: () => CallContext;
 };
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; registers with the record the kinds of edge below; registers its producer of
- *  items; provides every op below; and returns the handle, with the hold for `slice/projects`, or refuses. Called once
- *  by the composition root, at startup, after `slice/project-stances` and before `slice/projects`. It registers no
- *  consumer: whatever it tells is worked out when it is asked.
+/** What this package registers with the scheduler. It goes through the projects, hidden ones included, a bounded batch a
+ *  firing, what has waited longest first, and wants no wake while no flag stands. It asks no outside host and no AI.
+ *  What it reads with sight of everything reaches no member. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+// canon:aqe6nw — What a consumer costs a team
+export type ProjectJournalConsumer =
+  /** Once a day it reads the record's flags on what this package keeps. Where nothing is left under one but events that
+   *  a look settled and those that nobody can be told of any more, as once what they were on was purged, or the flag is
+   *  on a report whose question was purged, it clears the flag by a re-evaluation that says so, since no
+   *  member is shown it and none could look. */
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "project-journal-flags";
+
+/** Takes what this package is given; registers with the record the kinds of edge below; registers its
+ *  consumer and its producer of items; provides every op below; and returns the handle, with the hold for `slice/projects`, or refuses. Called once
+ *  by the composition root, at startup, after `slice/project-stances` and before `slice/projects`. Whatever it
+ *  tells is worked out when it is asked.
  *
  *  Every op that looks admits whoever the gate lets read, but for those said to admit a session alone. Every authored
  *  op admits whom the gate lets act and who holds contribute, but for `remindMeOfMilestone` and `withdrawAccount`,
@@ -217,32 +298,36 @@ export type RegistrationRefused = "registration_refused";
 // canon:r615w4 — An op declares which classes of caller may call it; the assistant's class reaches only ops that look or propose
 // canon:75741y — Severing an edge discharges support, never connection
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
-export declare const startProjectJournal: (
+export const startProjectJournal: (
   start: ProjectJournalStart,
 ) => Outcome<
   { readonly journal: ProjectJournal; readonly joining: JournalForProjects },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startProjectJournalImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: the feed
  *  below goes on past its last position. Reminders and a member's own words don't come back, and nothing says for whom
  *  there were any. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const projectJournalRebuild: (journal: ProjectJournal) => OwnerRebuild;
+export const projectJournalRebuild: (journal: ProjectJournal) => OwnerRebuild = projectJournalRebuildImpl;
 /** What a refusal of a joined member's act begins with. */
 type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | NotForYou;
 
 // ---- the selection ----
 
 /** Something a project selected: a document, a finding or question, an entry of the registry, a fact or any other thing
- *  the record holds, by its id; or a passage. */
+ *  the record holds, by its id; or a passage. What another project alone keeps, or was retired, can be named by nothing
+ *  new, here or in a report or a claim, and is refused as unknown. */
+// canon:1zq178 — A retired object is not citable by any path
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
 export type Selected = { readonly record: Id<string> } | { readonly piece: PieceNamed };
 /** A thing selected as an op is given it, unchecked. */
 export type SelectedAsked = { readonly record: string } | { readonly piece: PieceAsked };
-/** The most things one selection holds, and the most one act adds or removes. */
-export declare const SELECTION_MAX: { readonly held: 5000; readonly atOnce: 500 };
+/** The most things one selection holds, of what whoever adds to it may see, and the most one act adds or removes. Where
+ *  the record itself holds no more, `too_many` comes without a bound. */
+// canon:m3nb22 — A count is a disclosure
+export const SELECTION_MAX: { readonly held: 5000; readonly atOnce: 500 } = SELECTION_MAXImpl;
 /** A held set of `slice/find`'s changed since the member saw it, or that cannot be told, and they did not say to go on.
  *  Nothing is selected. */
 export type SetMoved = "set_moved";
@@ -267,7 +352,7 @@ export type SelectionChange = {
 // canon:jgrw4q — Content is team-wide; a project holds the content that bears on its objective by reference
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
-export declare const changeSelection: Op<
+export const changeSelection: Op<
   {
     readonly project: string;
     readonly add: readonly SelectedAsked[] | { readonly held: string; readonly thoughMoved: boolean };
@@ -277,22 +362,22 @@ export declare const changeSelection: Op<
   { readonly change: SelectionChange | null },
   ActRefused | ThingUnknown | SelectionUnknown | SetMoved | TooMany | TextMalformed,
   "authored"
->;
+> = changeSelectionImpl;
 /** There is no such change, or nothing of it is left to undo. */
 export type NothingToUndo = "nothing_to_undo";
 /** Takes a project and a change of its selection, and undoes it by a change of its own: what it added goes and what it
  *  removed comes back, as far as nobody changed the same thing since. Rung: reversible. */
 // canon:kft6m2 — A joined participant who holds contribute adds to and removes from a project's selection
-export declare const undoSelection: Op<
+export const undoSelection: Op<
   { readonly project: string; readonly change: string },
   { readonly change: SelectionChange },
   ActRefused | NothingToUndo | TooMany,
   "authored"
->;
+> = undoSelectionImpl;
 /** Takes a project, a position (or `null`) and a limit, and answers what it selected, the newest first, with who chose
  *  each and when. A thing the record holds no longer is given with `gone`. */
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
-export declare const selection: Op<
+export const selection: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ProjectsPage<{
     readonly selected: Selected;
@@ -302,15 +387,15 @@ export declare const selection: Op<
   }>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = selectionImpl;
 /** Takes a project, a position (or `null`) and a limit, and answers each change of its selection, newest first. */
 // canon:kft6m2 — A joined participant who holds contribute adds to and removes from a project's selection
-export declare const selectionHistory: Op<
+export const selectionHistory: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ProjectsPage<SelectionChange>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = selectionHistoryImpl;
 
 /** Takes a project the caller was invited to and has not joined, or sees in full, a position (or `null`) and a limit,
  *  and answers what an invited member may see of it here: the questions it draws on, by their words, and the documents
@@ -321,7 +406,7 @@ export declare const selectionHistory: Op<
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
-export declare const projectSkeleton: Op<
+export const projectSkeleton: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   {
     readonly items: readonly (
@@ -332,7 +417,7 @@ export declare const projectSkeleton: Op<
   },
   ArgumentsMalformed | NotASession | ProjectAbsent | NotAParticipant | PositionMalformed,
   "look"
->;
+> = projectSkeletonImpl;
 
 // ---- milestones ----
 
@@ -346,8 +431,9 @@ export declare const projectSkeleton: Op<
 //   a step set aside or deleted     stuck
 //   withheld from the reader        not given   `undetermined`, where nothing shown is stuck
 //
-// Every change of it is an act (`setMilestone`, `takeOffMilestone`), and nothing leads back from "taken off". A step's
-// place is kept beside it, so that a step deleted is still told to whoever could see it there, and to nobody else.
+// One taken off whole waits for nothing and reads `taken_off`, whatever it had waited for. Every change of it is an act
+// (`setMilestone`, `takeOffMilestone`), and nothing leads back from "taken off". A step's place is kept beside it, so
+// that a step deleted is still told to whoever could see it there, and to nobody else.
 //
 // A reminder is set for a day; it is due once, from that day; and it ends when its member sets another or none, or
 // leaves the project. It is kept with since when they had then been in the project without a break, so that it has
@@ -361,9 +447,9 @@ export type WaitsFor = { readonly question: QuestionId } | { readonly step: Step
 /** Something a milestone waits for, unchecked. */
 export type WaitsForAsked = { readonly question: string } | { readonly step: string };
 /** The most milestones of a project that stand at once, and the most things one waits for. */
-export declare const MILESTONES_MAX: { readonly standing: 100; readonly items: 100 };
+export const MILESTONES_MAX: { readonly standing: 100; readonly items: 100 } = MILESTONES_MAXImpl;
 /** How many local days before its day a milestone reads `nearing`. */
-export declare const MILESTONE_NEARS_DAYS: 7;
+export const MILESTONE_NEARS_DAYS: 7 = MILESTONE_NEARS_DAYSImpl;
 /** How one thing waited for stands: done; not yet; or stuck, since the project deferred, dismissed or left the
  *  question, or the step was set aside or deleted, which is told of one to whoever could see it where it was taken. A
  *  question is done once this project stands concluded on it, and a step once it has ended, whatever came of it. */
@@ -377,7 +463,9 @@ export type WaitsForShown = WaitsFor & { readonly stands: "done" | "not_yet" | "
  *  waits for, or that was taken off, is withheld from the caller. It is `stuck` where anything shown is; else
  *  `undetermined` where something is withheld, however that stands; else `met` when all is done, and `open` when not.
  *  Its day reads `overdue` only while something shown is not done, and `looks` is `null` once it is met, or its day is
- *  past and nothing shown is left to do. It is the project's own date and says nothing of any public body. */
+ *  past and nothing shown is left to do. One taken off whole is `taken_off`, whatever it waited for, waits for nothing,
+ *  and has no `looks`; what it waited for is in what was taken off it. It is the project's own date and says nothing of
+ *  any public body. */
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 // canon:twv1mv — Milestone
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
@@ -389,7 +477,7 @@ export type Milestone = {
   readonly name: Written;
   readonly day: string;
   readonly waitsFor: readonly WaitsForShown[];
-  readonly stands: "met" | "open" | "stuck" | "undetermined";
+  readonly stands: "met" | "open" | "stuck" | "undetermined" | "taken_off";
   readonly looks: "ahead" | "nearing" | "overdue" | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -408,14 +496,15 @@ export type MilestoneUnknown = "milestone_unknown";
 export type WaitsForNothing = "waits_for_nothing";
 /** Takes a project, a milestone it revises or `null` for a new one, what to call it, its day, what it waits for, why,
  *  `null` only for a new one, and the act they saw last on it; and sets it. It waits for questions the project draws on
- *  and steps the member may see. Whatever it waited for that the new list leaves out is taken off, on the record, with
+ *  and steps the member may see; one that was dismissed for the team meanwhile is refused as `question_unknown`, unless
+ *  it was waited for already. Whatever it waited for that the new list leaves out is taken off, on the record, with
  *  that reason (`takenOff`), as `takeOffMilestone` does; what is withheld from the member stays, and the answer says
  *  that something is, and the bound counts only what they give. Rung: reversible. */
 // canon:twv1mv — Milestone
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
-export declare const setMilestone: Op<
+export const setMilestone: Op<
   {
     readonly project: string;
     readonly milestone: string | null;
@@ -438,14 +527,14 @@ export declare const setMilestone: Op<
   | DayMalformed
   | TextMalformed,
   "authored"
->;
+> = setMilestoneImpl;
 /** Takes a project, a milestone, something it waits for, or `null` for the whole milestone, why, and the act they saw
  *  last on it; and takes it off, on the record. What is left decides how the milestone stands, and what was taken off
  *  stays beside it, so that one met without it says so. Its last item is not taken off but with the milestone. Rung:
  *  reasoned. */
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
-export declare const takeOffMilestone: Op<
+export const takeOffMilestone: Op<
   {
     readonly project: string;
     readonly milestone: string;
@@ -456,25 +545,25 @@ export declare const takeOffMilestone: Op<
   { readonly milestone: Milestone | null },
   ActRefused | MilestoneUnknown | Moved | ThingUnknown | WaitsForNothing | TextMalformed,
   "authored"
->;
+> = takeOffMilestoneImpl;
 /** Takes a project, a milestone and the day on which the caller would be reminded of it, or `null` for none. It is seen
  *  by them alone while they are in the project, and ends when they leave it: the owners are then told once which
  *  milestones had one (`remindersLeft`). It needs no capability. */
-export declare const remindMeOfMilestone: Op<
+export const remindMeOfMilestone: Op<
   { readonly project: string; readonly milestone: string; readonly on: string | null },
   { readonly milestone: Milestone },
   ArgumentsMalformed | NotASession | NotForYou | MilestoneUnknown | DayMalformed,
   "authored"
->;
+> = remindMeOfMilestoneImpl;
 /** Takes a project, a position (or `null`) and a limit, and answers its milestones, those that stand first and by their
  *  day, then those taken off. */
 // canon:twv1mv — Milestone
-export declare const milestones: Op<
+export const milestones: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ProjectsPage<Milestone>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = milestonesImpl;
 
 // ---- status reports ----
 
@@ -504,7 +593,7 @@ export type AccountUnknown = "account_unknown";
  *  reversible. */
 // canon:e2q1k0 — Status report
 // canon:8c4vng — A status report is never published, carries no figures about individual members, and is never required on a schedule
-export declare const keepReport: Op<
+export const keepReport: Op<
   {
     readonly project: string;
     readonly question: string | null;
@@ -515,11 +604,11 @@ export declare const keepReport: Op<
   { readonly report: StatusReport },
   ActRefused | QuestionUnknown | NotDrawnOn | AccountUnknown | ThingUnknown | TooMany | TextMalformed,
   "authored"
->;
+> = keepReportImpl;
 /** Takes a project, a question or `null` for all, a position (or `null`) and a limit, and answers the reports kept,
  *  newest first. */
 // canon:e2q1k0 — Status report
-export declare const reports: Op<
+export const reports: Op<
   {
     readonly project: string;
     readonly question: string | null;
@@ -529,7 +618,7 @@ export declare const reports: Op<
   ProjectsPage<StatusReport>,
   ArgumentsMalformed | NotForYou | QuestionUnknown | PositionMalformed,
   "look"
->;
+> = reportsImpl;
 
 // ---- what members recall: the interview, claims to find, shared notes ----
 
@@ -544,14 +633,14 @@ export declare const reports: Op<
  *  promised or expected, and by whom; what the member already has; and what they want to come of it. A member who fills
  *  in the page and one who speaks with the assistant are asked these and no others. */
 // canon:1kymdt — The intake interview asks the same questions with or without the assistant
-export declare const INTERVIEW_QUESTIONS: readonly [
+export const INTERVIEW_QUESTIONS: readonly [
   "what_happened",
   "which_body_and_where",
   "since_when",
   "what_was_promised",
   "what_you_have",
   "what_you_want",
-];
+] = INTERVIEW_QUESTIONSImpl;
 /** One of them. */
 export type InterviewQuestion = (typeof INTERVIEW_QUESTIONS)[number];
 /** An interview as a member kept it: their answers, each in their own words, one not given left out; the step it was
@@ -581,7 +670,7 @@ export type Interview = {
 // canon:1kymdt — The intake interview asks the same questions with or without the assistant
 // canon:t21bmk — What a member recalls of what others said or did is narrative, kept in the member's words and never evidence
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export declare const keepInterview: Op<
+export const keepInterview: Op<
   {
     readonly project: string;
     readonly answers: readonly { readonly to: InterviewQuestion; readonly answer: Wording }[];
@@ -592,7 +681,7 @@ export declare const keepInterview: Op<
   { readonly interview: Interview },
   ActRefused | StepUnknown | AccountUnknown | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = keepInterviewImpl;
 
 /** A private note a member shared with the project: its words as they were then, `null` once withdrawn or expunged; that
  *  it is narrative; who shared it and when; and who withdrew it and when, or `null`. A change of the author's own note
@@ -614,12 +703,12 @@ export type NoteUnknown = "note_unknown";
  *  note itself stays as private as it was. Rung: reversible. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
-export declare const shareNote: Op<
+export const shareNote: Op<
   { readonly project: string; readonly note: string; readonly acknowledged: readonly string[] },
   { readonly shared: SharedNote },
   ActRefused | NoteUnknown | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = shareNoteImpl;
 /** The account is another member's, who alone may withdraw it, still here or not; or is of a kind nobody withdraws. */
 export type NotYoursToWithdraw = "not_yours_to_withdraw";
 /** The account was withdrawn already. */
@@ -633,12 +722,12 @@ export type WithdrawnAlready = "withdrawn_already";
  */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
-export declare const withdrawAccount: Op<
+export const withdrawAccount: Op<
   { readonly project: string; readonly account: string },
   { readonly withdrawn: { readonly by: Actor; readonly at: Instant } },
   ArgumentsMalformed | NotASession | NotForYou | AccountUnknown | NotYoursToWithdraw | WithdrawnAlready,
   "authored"
->;
+> = withdrawAccountImpl;
 
 /** A claim in what a member recalls, about what a public body said or did: its words, in the member's own; the
  *  interview or shared note it is quoted from, or `null`, whose words they then stay, gone when those go; which body,
@@ -673,7 +762,7 @@ export type NotInAccount = "not_in_account";
  *  account are given with it, and stay under its author's say (`withdrawAccount`). Rung: reversible. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
-export declare const recordClaim: Op<
+export const recordClaim: Op<
   {
     readonly project: string;
     readonly text: Wording;
@@ -684,11 +773,11 @@ export declare const recordClaim: Op<
   { readonly claim: RecalledClaim },
   ActRefused | AccountUnknown | NotInAccount | EntityUnknown | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = recordClaimImpl;
 /** Takes a project, a claim, and a step taken to find it, or what was found, or `null` to say that it is not found after
  *  all; and ties it. It judges nothing of the claim and makes nothing evidence. Rung: reversible. */
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
-export declare const tieToClaim: Op<
+export const tieToClaim: Op<
   {
     readonly project: string;
     readonly claim: string;
@@ -697,12 +786,12 @@ export declare const tieToClaim: Op<
   { readonly claim: RecalledClaim },
   ActRefused | AccountUnknown | StepUnknown | ThingUnknown,
   "authored"
->;
+> = tieToClaimImpl;
 /** Takes a project, the kinds asked for or `null` for all, a position (or `null`) and a limit, and answers what its
  *  members recalled and shared, newest first, one withdrawn without its words. */
 // canon:t21bmk — What a member recalls of what others said or did is narrative, kept in the member's words and never evidence
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
-export declare const accounts: Op<
+export const accounts: Op<
   {
     readonly project: string;
     readonly kinds: readonly ("interview" | "shared_note" | "claim")[] | null;
@@ -712,7 +801,7 @@ export declare const accounts: Op<
   ProjectsPage<Interview | SharedNote | RecalledClaim>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = accountsImpl;
 
 // ---- a member's own words, checked and kept for them alone ----
 
@@ -770,7 +859,7 @@ export type OwnWords = {
  *  `expungeFromProject` of `slice/projects`, at their writer's own act alone. Rung: reversible: it commits nobody to
  *  anything. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
-export declare const keepOwnWords: Op<
+export const keepOwnWords: Op<
   {
     readonly project: string;
     readonly words: string;
@@ -780,17 +869,17 @@ export declare const keepOwnWords: Op<
   { readonly own: OwnWords },
   ActRefused | NotOwnHidden | OwnWordsUnchecked | TextMalformed | ForeignCode,
   "authored"
->;
+> = keepOwnWordsImpl;
 /** Takes a project, a position (or `null`) and a limit, and answers the caller's own words kept there, newest first.
  *  That somebody else kept any is told to nobody. A caller the gate lets in who takes no part in the project, a writer
  *  who has left it among them, is answered none. Admitted to a session alone. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
-export declare const ownWords: Op<
+export const ownWords: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   { readonly items: readonly OwnWords[]; readonly next: string | null },
   ArgumentsMalformed | NotASession | NotForYou | PositionMalformed,
   "look"
->;
+> = ownWordsImpl;
 
 /** Checks words a member wrote, for the project given, by the rules `slice/filings`' `checkOwnWords` has, and answers
  *  every sentence of them in order; or refuses, `not_own_hidden` or a code of its own. */
@@ -807,10 +896,8 @@ export type OwnWordsChecker = (
 /** Takes the handle and the checker `slice/filings` offers, and registers it; there is one. Until it is, no member's own
  *  words are kept. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
-export declare const registerOwnWordsChecker: (
-  journal: ProjectJournal,
-  checker: OwnWordsChecker,
-) => Outcome<true, SlotFilled>;
+export const registerOwnWordsChecker: (journal: ProjectJournal, checker: OwnWordsChecker) => Outcome<true, SlotFilled> =
+  registerOwnWordsCheckerImpl;
 
 // ---- when a member leaves ----
 
@@ -821,10 +908,8 @@ export type ConfidentialReader = (project: Id<string>, member: Actor) => number 
 /** Takes the handle and the reader of the package that keeps who limited what, and registers it; there is one. Until it
  *  is, `ifTheyLeave` says that the count cannot be told. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
-export declare const registerConfidential: (
-  journal: ProjectJournal,
-  reader: ConfidentialReader,
-) => Outcome<true, SlotFilled>;
+export const registerConfidential: (journal: ProjectJournal, reader: ConfidentialReader) => Outcome<true, SlotFilled> =
+  registerConfidentialImpl;
 
 /** What a project is left with if a member goes, from it or from the team: whether they are its only active owner; how
  *  many accounts of theirs still stand that they alone may withdraw, and nobody could once they are gone, their own
@@ -859,18 +944,22 @@ export type MemberNotJoined = "member_not_joined";
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:r8gy5z — Only an owner removes a participant
-export declare const ifTheyLeave: Op<
+export const ifTheyLeave: Op<
   { readonly project: string; readonly member: string | null },
   IfTheyLeave,
   ArgumentsMalformed | NotASession | NotForYou | NotAnOwner | MemberNotJoined,
   "look"
->;
+> = ifTheyLeaveImpl;
 
 // ---- what members are told ----
 
 /** What an item about a milestone says: that its day has passed with something still to do; that something it waits for
- *  is stuck besides; or that it is the reminder the member asked for. */
-export type MilestoneCode = "overdue" | "overdue_and_stuck" | "reminder";
+ *  is stuck besides; or that it is the reminder the member asked for. With each come `milestone`, what the project calls
+ *  it, and its `day`; once the name was expunged each is said by its code that ends in `_unnamed`, with the day alone. */
+export type MilestoneCode =
+  "overdue" | "overdue_and_stuck" | "overdue_unnamed" | "overdue_and_stuck_unnamed" | ReminderCode;
+/** Those of a reminder. */
+export type ReminderCode = "reminder" | "reminder_unnamed";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is told
  *  only to members who have joined the project, in their own queue. It is worked out under its reader's own sight when
@@ -888,10 +977,10 @@ export type MilestoneCode = "overdue" | "overdue_and_stuck" | "reminder";
 // canon:rj5yxh — Civicsmith sends no email
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 // canon:m3nb22 — A count is a disclosure
-export declare const PROJECT_JOURNAL_ITEMS: readonly [
-  milestoneOverdue: ItemKind<Exclude<MilestoneCode, "reminder">>,
-  milestoneReminder: ItemKind<Extract<MilestoneCode, "reminder">>,
-];
+export const PROJECT_JOURNAL_ITEMS: readonly [
+  milestoneOverdue: ItemKind<Exclude<MilestoneCode, ReminderCode>>,
+  milestoneReminder: ItemKind<ReminderCode>,
+] = PROJECT_JOURNAL_ITEMSImpl;
 
 // ---- one act and one page of three packages, for `slice/projects` alone ----
 
@@ -899,37 +988,38 @@ export declare const PROJECT_JOURNAL_ITEMS: readonly [
  *  what the project selected, of what is held and the call may see, the newest first, and nothing of what was passed
  *  over. */
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
-export declare const selectedNow: (
+export const selectedNow: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
   after: string | null,
   limit: number,
-) => { readonly selected: readonly Selected[]; readonly next: string | null };
+) => { readonly selected: readonly Selected[]; readonly next: string | null } = selectedNowImpl;
 
 /** Takes the hold, the call's context and a project the caller may read, and returns its milestones that stand, as
  *  `milestones` reads them for that caller, by their day, and whether anything is withheld: for the draft of a report.
  */
-export declare const milestonesNow: (
+export const milestonesNow: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
-) => Promise<{ readonly milestones: readonly Milestone[]; readonly withheld: boolean }>;
+) => Promise<{ readonly milestones: readonly Milestone[]; readonly withheld: boolean }> = milestonesNowImpl;
 
 /** Takes the hold, a project and one of its questions, or `null` for all its work, and returns when the last report was
  *  kept on just that, or `null` where none was. */
-export declare const lastReport: (
+export const lastReport: (
   joining: JournalForProjects,
   project: Id<string>,
   question: Id<string> | null,
-) => Instant | null;
+) => Instant | null = lastReportImpl;
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
- *  the flags on what this package keeps: on the selection, on the milestones, and on each account. One whose every
- *  cause is withheld from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a
- *  source, as `stanceFlags` of `slice/project-stances` answers. */
+ *  the flags on what this package keeps: on the selection, on the milestones, and on each account. Of each,
+ *  what nobody looked at yet. One whose every cause is withheld from the caller is left out, and `withheld` says so, or
+ *  `sourceWithheld` where it would tell of a source, as `stanceFlags` of `slice/project-stances` answers. One under
+ *  which only acts stand that the caller may not be told of (`flagEventsSeen` there) is left out unsaid. */
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const journalFlags: (
+export const journalFlags: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
@@ -940,13 +1030,15 @@ export declare const journalFlags: (
   readonly next: string | null;
   readonly withheld: boolean;
   readonly sourceWithheld: boolean;
-};
+} = journalFlagsImpl;
 
-/** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the last
- *  instant they were shown, and records it, as `lookedAtFlag` of `slice/projects` promises of this package's, clearing
- *  no other package's flag. The record's own note is a fixed sentence and never the member's words. */
+/** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the stamp
+ *  they were shown (`FlagStands`), and records it, as `lookedAtFlag` of `slice/projects` promises of this package's,
+ *  clearing no other package's flag; or refuses, `moved`, where they would be told now of anything that is not in that
+ *  stamp. What they were shown is told no more, and the record's flag is cleared once everything under it was looked at
+ *  so or can be told to nobody any more: `cleared` says the first alone. The record's own note is a fixed sentence and never the member's words. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export declare const lookAtJournalFlag: (
+export const lookAtJournalFlag: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
@@ -957,15 +1049,17 @@ export declare const lookAtJournalFlag: (
   { readonly cleared: true },
   NotForYou | NotASession | CapabilityMissing | NotFlaggedHere | CauseWithheld | Moved | TextMalformed,
   OffendingItems
->;
+> = lookAtJournalFlagImpl;
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  every text members wrote in what this package keeps for the project, those replaced among them, newest first. A
  *  withdrawn account's words are not given, and can still be expunged by its act. A text on a question that is withheld
- *  from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a source. Of a
- *  member's own words that were checked it tells nothing. */
+ *  from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a source. What
+ *  was written on looking at a flag is left out unsaid where they may be told of nothing that was looked at
+ *  (`flagLookSeen` and `thingsSeen` of `slice/project-stances`), and so from everybody once all of that was purged.
+ *  Of a member's own words that were checked it tells nothing. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const journalWords: (
+export const journalWords: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
@@ -978,7 +1072,7 @@ export declare const journalWords: (
   readonly next: string | null;
   readonly withheld: boolean;
   readonly sourceWithheld: boolean;
-};
+} = journalWordsImpl;
 
 /** Takes the hold, the context of a member's own act, a project, which words and a ground, and answers which of them
  *  this package holds, or held, having asked the litigation hold of each bundle that has them, every claim quoted from
@@ -986,13 +1080,13 @@ export declare const journalWords: (
  *  answered too, any hold in the team being asked of it, since it is of no bundle; that of another member's is in
  *  neither list, as one that names nothing. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const askJournalWords: (
+export const askJournalWords: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
   words: WordsNamed,
   ground: ExpungeGround,
-) => Promise<Outcome<WordsAsked, HoldInPlace | HoldUnknown, OffendingItems>>;
+) => Promise<Outcome<WordsAsked, HoldInPlace | HoldUnknown, OffendingItems>> = askJournalWordsImpl;
 
 /** Takes the same with why, and the acts answered as held, and removes their words, as `expungeStanceWords` of
  *  `slice/project-stances` does of its own: a claim quoted from an account goes before the account, so that a stop
@@ -1000,22 +1094,23 @@ export declare const askJournalWords: (
  *  tombstone, and told only as `journalExpungedUnderHold` says. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const expungeJournalWords: (
+export const expungeJournalWords: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
   acts: readonly ActId[],
   ground: ExpungeGround,
   reason: string,
-) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>>;
+) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>> = expungeJournalWordsImpl;
 
 /** Takes the hold and a project, and answers whether nothing was ever written for it in what this package keeps. A
  *  reminder, and a member's own words that were checked, are not counted. */
-export declare const journalEmpty: (joining: JournalForProjects, project: Id<string>) => boolean;
+export const journalEmpty: (joining: JournalForProjects, project: Id<string>) => boolean = journalEmptyImpl;
 
-/** Takes the hold, a project and an instant, and answers whether an act was done here after it, those two not counted.
- */
-export declare const journalChangedSince: (joining: JournalForProjects, project: Id<string>, since: Instant) => boolean;
+/** Takes the hold, a project and an instant, and answers whether an act was done here after it, those two and a look
+ *  at a flag, of which not everybody may be told, not counted. */
+export const journalChangedSince: (joining: JournalForProjects, project: Id<string>, since: Instant) => boolean =
+  journalChangedSinceImpl;
 
 /** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
  *  second into the first, each in one commit, its selection, and the milestones that stand there, with their names and
@@ -1027,13 +1122,13 @@ export declare const journalChangedSince: (joining: JournalForProjects, project:
  *  bring again. */
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
-export declare const bringJournal: (
+export const bringJournal: (
   joining: JournalForProjects,
   ctx: CallContext,
   project: Id<string>,
   from: Id<string>,
   reason: string,
-) => Promise<Outcome<NotBrought, NotForYou | NotAnOwner | NotASession, OffendingItems>>;
+) => Promise<Outcome<NotBrought, NotForYou | NotAnOwner | NotASession, OffendingItems>> = bringJournalImpl;
 
 // ---- for the packages below ----
 
@@ -1045,7 +1140,7 @@ export declare const bringJournal: (
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export declare const PROJECT_JOURNAL_TEAM_TEXTS: readonly TeamText[];
+export const PROJECT_JOURNAL_TEAM_TEXTS: readonly TeamText[] = PROJECT_JOURNAL_TEAM_TEXTSImpl;
 /** Takes the handle, and returns the projects' lane of the timeline (`substrate/time`'s `registerTimelineSource`): for
  *  entities, each conclusion on a question about one of them, one taken back or replaced since among them, and each
  *  milestone of a project about one, on its day, among what the team did, for a call that the gate lets read the
@@ -1053,20 +1148,18 @@ export declare const PROJECT_JOURNAL_TEAM_TEXTS: readonly TeamText[];
  *  (`StanceNow.everConcluded`). A milestone's day is never beside a public body's own. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:d36gem — A milestone, like every date of the team's own, is never a finding about government
-export declare const projectsTimeline: (journal: ProjectJournal) => TimelineSource;
+export const projectsTimeline: (journal: ProjectJournal) => TimelineSource = projectsTimelineImpl;
 
 // ---- for the packages above ----
 
 /** Takes the handle, a project and a member who has left it, or the team, and returns the milestones of which they had
  *  asked to be reminded when they left, for `slice/plans`, which tells the project's owners once which dated items
- *  routed their to-dos to somebody who left. It is empty for one who is still there, whose reminders are theirs alone,
- *  and for one who left and is back, for whom none of before stands. Internal: it applies no sight. */
+ *  routed their to-dos to somebody who left. It is empty for one who is still there, whose reminders are theirs alone.
+ *  For one who left the project and is back none of before stands, nor is told of when they leave again; one who left the
+ *  team alone and is back has theirs as before, and they are told of when their member next leaves. Internal: it applies no sight. */
 // canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
-export declare const remindersLeft: (
-  journal: ProjectJournal,
-  project: Id<string>,
-  member: Actor,
-) => readonly MilestoneKey[];
+export const remindersLeft: (journal: ProjectJournal, project: Id<string>, member: Actor) => readonly MilestoneKey[] =
+  remindersLeftImpl;
 
 /** A position in one project's feed of what was done here. Positions only increase. */
 export type JournalPosition = Branded<number, "JournalPosition">;
@@ -1092,12 +1185,12 @@ export type JournalChanged = {
  *  here in it since, in order: for a package above whose work rests on it, as a plan on a milestone's day. Internal: it
  *  applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const journalChangedAfter: (
+export const journalChangedAfter: (
   journal: ProjectJournal,
   project: Id<string>,
   after: JournalPosition | null,
   limit: number,
-) => { readonly changes: readonly JournalChanged[]; readonly next: JournalPosition | null };
+) => { readonly changes: readonly JournalChanged[]; readonly next: JournalPosition | null } = journalChangedAfterImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  of words kept here in it that went on while a litigation hold covered them, or could not be asked, in order, for the
@@ -1107,7 +1200,7 @@ export declare const journalChangedAfter: (
  *  they were such words; on any other ground the hold's answer stands on the store's tombstone alone. Internal: it
  *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const journalExpungedUnderHold: (
+export const journalExpungedUnderHold: (
   journal: ProjectJournal,
   project: Id<string>,
   after: JournalPosition | null,
@@ -1122,4 +1215,4 @@ export declare const journalExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: JournalPosition | null;
-};
+} = journalExpungedUnderHoldImpl;
