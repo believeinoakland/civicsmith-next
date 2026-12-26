@@ -178,6 +178,9 @@
       "path": "../../slice/action-dates"
     },
     {
+      "path": "../../slice/action-keeping"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -301,10 +304,10 @@
       "path": "../../slice/question-reading"
     },
     {
-      "path": "../../slice/register-imports"
+      "path": "../../slice/reevaluation"
     },
     {
-      "path": "../../slice/reevaluation"
+      "path": "../../slice/register-imports"
     },
     {
       "path": "../../slice/register-list"

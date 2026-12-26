@@ -1108,6 +1108,27 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Ungrounded",
     ],
   },
+  "slice/action": {
+    starting: ["SlotFilled"],
+    names: ["ActionConsumer"],
+    // Which part a change is of, which the act that makes it names.
+    shape: ["ActionChange", "ChangeIn", "ReasonedChange"],
+    // `slice/action-dates`, whose act expunges, declares its own.
+    between_packages: ["DemandKindUnlisted"],
+  },
+  "slice/action-keeping": {
+    starting: ["RegistrationRefused"],
+    // Each is met with the page and the history of an action, which are `slice/action-dates`'.
+    between_packages: [
+      "ActionDeed",
+      "ActionField",
+      "ActionSays",
+      "ActionWrite",
+      "ExpungedInAction",
+      "NothingThere",
+      "OwnActionKind",
+    ],
+  },
   "slice/ai-accounts": {
     between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],
     starting: ["UseRegistered"],

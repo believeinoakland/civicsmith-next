@@ -1131,6 +1131,17 @@ test("A venue's channel facts: cutoff {time, citation, status, basis}, outages [
         `${V}.receipt.rule`,
       ),
     );
+  for (const fact of ["cutoff", "receipt"])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          delete venue(p)[fact].set_by;
+        }),
+        "channel_invalid",
+        `${V}.${fact}.set_by`,
+      ),
+      "whether the law sets it or the body is always said",
+    );
   assert.ok(
     hasError(
       breakT((p: any) => {
@@ -1139,6 +1150,27 @@ test("A venue's channel facts: cutoff {time, citation, status, basis}, outages [
       "channel_invalid",
       `${V}.receipt.citation`,
     ),
+  );
+  for (const bad of ["nowhere", undefined] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          venue(p).receipt.closures = bad;
+        }),
+        "closures_unknown",
+        `${V}.receipt.closures`,
+      ),
+      "on whose closed days a request waits is always said",
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete venue(p).receipt;
+      }),
+      "channel_invalid",
+      `${V}.receipt`,
+    ),
+    "a cutoff says nothing of the next open day without a receipt rule",
   );
   assert.ok(
     breakT((p: any) => {
@@ -1778,6 +1810,8 @@ test("A deadline whose law changes names the day, what then reads otherwise, and
     [{ from: undefined }, ".from", "value_invalid"],
     [{ amount: 0 }, ".amount", "value_invalid"],
     [{ count: "working" }, ".count", "count_unknown"],
+    [{ business_days: "judicial" }, ".business_days", "value_invalid"],
+    [{ business_days: "unstated", count: "calendar" }, ".business_days", "value_invalid"],
     [{ extension: { ...good.extension, days: 0 } }, ".extension.days", "value_invalid"],
     [{ citation: "" }, ".citation", "value_invalid"],
     [{ basis: undefined }, ".basis", "basis_missing"],
