@@ -32,7 +32,7 @@ import {
   oneOf,
   own,
   type Raw,
-  refersBack,
+  readsAlike,
   rulingRef,
   templateIdRe,
 } from "./checks.ts";
@@ -716,8 +716,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           if (!entry(ea, e)) return;
           fields(ea, e, ["pattern", "value", "basis"]);
           pattern(`${ea}.pattern`, e.pattern);
-          // A reader composes the word into a pattern of its own, where the reference would name another group.
-          if (!kind.endsWith("_phrases") && compile(e.pattern) && refersBack(e.pattern.re))
+          // A reader composes the word into a pattern of its own, whose flags are the reader's.
+          if (!kind.endsWith("_phrases") && compile(e.pattern) && !readsAlike(e.pattern.re))
             err(`${ea}.pattern`, "pattern_invalid");
           if (!wordValueOk(kind, e.value)) err(`${ea}.value`, "value_invalid");
           if (seen.has(wordKey(e))) err(ea, "duplicate_word");

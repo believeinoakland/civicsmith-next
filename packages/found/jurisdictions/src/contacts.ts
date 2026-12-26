@@ -80,8 +80,6 @@ const ANOTHER = `(?:/\\d{2,4}(?![\\d${DASHES}]|[.\\s]\\d))*`;
 
 /** A blank that ends no line. */
 const BLANK = "[^\\S\\r\\n]";
-const ENDS_IN_LETTER = /\p{L}$/u;
-const ENDS_IN_WORD = /[\p{L}\p{N}]$/u;
 /** A text's digits made blank, each character in its place. */
 const hidden = (one: string): string => one.replace(/\d/g, "_");
 /** The parcels' numbers that no word names. */
@@ -93,22 +91,34 @@ function parcelsHider(view: View): (text: string) => string {
   const parcel = `\\d{3}${PARCEL_AFTER}(?!${JOIN}?\\d)`;
   const and = `(?:&|${wordPiece(view, "conjunctions")})${BLANK}+`;
   const next = `(?:${BLANK}*[,;]${BLANK}*(?:${and})?|${BLANK}+${and})`;
-  const named = new RegExp(`${wordPiece(view, "parcel_words")}(?:${BLANK}|[:#])*${parcel}(?:${next}${parcel})*`, "gi");
-  return (text) =>
-    text.replace(named, (one, ...rest) => {
-      // The word is a whole one, or the end of a longer name.
-      const at = rest.find((each) => typeof each === "number") as number;
-      return ENDS_IN_WORD.test(text.slice(Math.max(0, at - 2), at)) ? one : hidden(one);
-    });
+  // The word is a whole one, or the end of a longer name.
+  const named = new RegExp(
+    `(?<![\\p{L}\\p{N}])${wordPiece(view, "parcel_words")}(?:${BLANK}|[:#])*${parcel}(?:${next}${parcel})*`,
+    "giu",
+  );
+  return (text) => text.replace(named, hidden);
 }
 
+/** What a sign joins to digits before it and is no house number, though a street may follow: what a 0 begins, as in
+ *  "10:05" and "9.04"; the minutes of a time that says which half of the day; the year of a whole date; and the end of an
+ *  amount. Any other may be one: "Unit 4:12 Quay Street". */
+const NO_HOUSE = [
+  "\\d[.,/:](?=0)",
+  "(?<!\\d)\\d{1,2}:(?=[0-5]\\d\\s?(?:[ap]\\.?m|[AP]\\.?M)(?!\\p{L}))",
+  "(?<!\\d)\\d{1,2}/\\d{1,2}/(?=(?:19|20)\\d{2}(?!\\d))",
+  "\\$\\d{1,12}(?:,\\d{3}){0,4}(?:,(?=\\d{3}(?!\\d))|\\.(?=\\d{2}(?!\\d)))",
+].join("|");
+
 /** A house number, with the second of a range, its letter or its fraction, where a word follows it. One that a dash
- *  joins to digits before it counts, and what is a parcel's is made blank before this is asked. */
+ *  joins to digits before it counts, one of thousands may have its comma, and what is a parcel's is made blank before this
+ *  is asked. */
 const HOUSE = new RegExp(
-  `(?<![\\p{L}\\p{N}$])(?<!\\d[./:])(?<!\\d,(?=\\d{3}(?!\\d)))\\d{1,6}(?:\\s?[${DASHES}]\\s?\\d{1,6})?(?:[${DASHES}]?[A-Za-z])?(?:\\s+\\d/\\d|\\s?[\u00bc-\u00be])?(?=\\s+[\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}$])(?<!${NO_HOUSE})(?:\\d{1,3},\\d{3}|\\d{1,6})(?:\\s?[${DASHES}]\\s?\\d{1,6})?(?:[${DASHES}]?[A-Za-z])?(?:\\s+\\d/\\d|\\s?[\u00bc-\u00be])?(?=\\s+[\\p{L}\\p{N}])`,
   "gu",
 );
 const WORD = /\s+([\p{L}\p{N}][\p{L}\p{M}\p{N}'’.&-]*)/uy;
+/** A word of a name, with a capital. */
+const NAME_WORD = /\s+[A-Z0-9][\w&.'’-]*/y;
 /** The most words of a street's name before its street word. */
 const NAME_WORDS = 4;
 /** How much before a house number is read for what it numbers. */
@@ -127,20 +137,28 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
   );
   const organization = wordPiece(view, "organization_words");
   // What the number numbers is an office or a court, or the address is part of an organization's name.
-  const unitBefore = new RegExp(`${wordPiece(view, "unit_words")}\\.?\\s+$`, "i");
-  const isNumbered = (before: string): boolean => {
-    const at = unitBefore.exec(before)?.index;
-    return at !== undefined && !ENDS_IN_LETTER.test(before.slice(0, at));
-  };
+  const isNumbered = new RegExp(`(?<!\\p{L})${wordPiece(view, "unit_words")}\\.?\\s+$`, "iu");
   const isNamedBy = new RegExp(`\\s${organization}$`, "i");
-  const isNameOf = new RegExp(`(?:\\s+[A-Z0-9][\\w&.'’-]*){0,3},?\\s+(?:${anyCase(organization)})(?!\\w)`, "y");
+  const nameEnd = new RegExp(`,?\\s+${organization}(?!\\w)`, "iy");
+  /** Whether a name goes on from an address to an organization's word, up to three words with a capital between. */
+  const isNameOf = (text: string, to: number): boolean => {
+    let at = to;
+    for (let between = 0; ; between++) {
+      nameEnd.lastIndex = at;
+      if (nameEnd.test(text)) return true;
+      NAME_WORD.lastIndex = at;
+      if (between === 3 || !NAME_WORD.test(text)) return false;
+      at = NAME_WORD.lastIndex;
+    }
+  };
 
   return (text) => {
     const found: ContactPlace[] = [];
     let past = 0;
     for (const m of text.matchAll(HOUSE)) {
       const from = m.index;
-      if (from < past || (/^\d{1,2}$/.test(m[0]) && isNumbered(text.slice(Math.max(0, from - BEFORE), from)))) continue;
+      if (from < past || (/^\d{1,2}$/.test(m[0]) && isNumbered.test(text.slice(Math.max(0, from - BEFORE), from))))
+        continue;
       const words: { readonly word: string; readonly to: number }[] = [];
       for (let at = from + m[0].length; words.length <= NAME_WORDS; ) {
         WORD.lastIndex = at;
@@ -161,8 +179,7 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
           /^\s*(?:$|[,;\n])/.test(text.slice(last.to, last.to + BEFORE));
         const isSmall = n <= 3 && !named.some(({ word }) => small.test(word));
         if (!isTitled && !isAlone && !isSmall) continue;
-        isNameOf.lastIndex = last.to;
-        if (isNamedBy.test(text.slice(from, last.to)) || isNameOf.test(text)) break;
+        if (isNamedBy.test(text.slice(from, last.to)) || isNameOf(text, last.to)) break;
         unit.lastIndex = last.to;
         unit.exec(text);
         past = Math.max(last.to, unit.lastIndex);
@@ -173,12 +190,6 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
     return found;
   };
 }
-
-/** A pattern's letters in either case, its escapes and its classes as they are. */
-const anyCase = (source: string): string =>
-  source.replace(/\\.|\[[^\]]*\]|[A-Za-z]/g, (one) =>
-    one.length > 1 ? one : `[${one.toUpperCase()}${one.toLowerCase()}]`,
-  );
 
 export function contactFinder(view: View): ContactFinder {
   const phone = new RegExp(PHONE, "g");

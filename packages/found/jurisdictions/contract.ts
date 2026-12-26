@@ -81,8 +81,8 @@ export type ProfileFaultCode =
   | "basis_missing"
   /** A basis is not a dated reading or ruling of the form its fact requires, or its status disagrees with it. */
   | "basis_invalid"
-  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`, or a word of a language that refers back to
-   *  a group (`LanguageWord`). */
+  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`, or is a language's word
+   *  that no other pattern can take in (`LanguageWord`). */
   | "pattern_invalid"
   /** A normal form's parts or its cleaning are malformed, or name a group the pattern lacks. */
   | "normal_invalid"
@@ -284,7 +284,8 @@ export interface ConflictValue {
   readonly [field: string]: JsonValue;
 }
 
-/** A fact withheld from the view: its section, its path (such as `deadlines[rule/kind].units`) and each giver's value. */
+/** A fact withheld from the view: its section, its path (such as `deadlines[rule/kind].units`) and each giver's value.
+ *  */
 export interface Conflict {
   readonly code: ConflictCode;
   readonly at: string;
@@ -299,9 +300,8 @@ export type Combination =
 /**
  * A memo of combinations for one request, given by the caller as the clock and randomness are, and dropped when the
  * request ends. `combine` consults it only for a list of held profile ids, finds an entry by that list (two lists with
- * the same ids in the same order are one entry), and keeps there a frozen copy of each answer it makes. The reason is
- * measured: one page open combined the same profiles 598 times from many packages, about a third of its CPU, and
- * serving repeats from a memo cut that work from 1,936 ms to 206 ms. A module-level memo would outlive the request.
+ * the same ids in the same order are one entry), and keeps there a frozen copy of each answer it makes. A module-level
+ * memo would outlive the request.
  */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export interface CombineMemo {
@@ -328,7 +328,7 @@ export const validate: (profile: unknown) => Validation = validateImpl;
  * Combines held profiles and validated profile objects, in order, into one view, which is the caller's own copy. Lists
  * are unioned in order; a fact holding one value is kept only when every profile giving it agrees, and is otherwise
  * withheld and reported, never chosen. Given a memo, a list of held ids is answered from it when an answer is kept
- * there, and otherwise combined and kept; with no memo, every call combines afresh. Throws only what the memo throws.
+ * there, and otherwise combined and kept. Throws only what the memo throws.
  */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
@@ -367,29 +367,28 @@ export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
  * Whether a template of a profile or a view still carries the label that it needs competent review before filing. It
  * does until a lawyer (`kind: "lawyer"`) has reviewed the whole of the version it now has (`whole: true`) and found no
  * concerns. A lawyer who then raises a concern or asks for changes on that version, of the whole or a part, brings the
- * label back, until a later review of the whole finds none; one of the same day leaves it on. A member's review, another
- * professional's, a lawyer's of a part or of an earlier version, and an approval leave the label on. What is no template
+ * label back, until a later review of the whole finds none; one of the same day leaves it on. A member's or another
+ * professional's review, a lawyer's of a part or an earlier version, and an approval leave it on. What is no template
  * carries it too. Never throws.
  *
- * A view holds its templates in `action_kinds`. Each kind there has its name, `kind`; its `label`, which joins those of
- * the profiles that differ by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
- * another word in small letters such as `account` or `chance_to_fix`. A profile may give a kind one template alone, as
- * `template`, with no `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the
- * profiles disagree on is left out of both, so `templates` may be empty or missing.
+ * A view holds its templates in `action_kinds`. Each kind there has its name, `kind`; its `label`, unlike ones of
+ * several profiles joined by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`,
+ * or another word in small letters such as `chance_to_fix`. A profile may give one alone, as `template`, with no
+ * `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the profiles disagree on is
+ * left out of both, so `templates` may be empty or missing.
  *
- * A template has an `id`, which no other of its profile has; its `version`, a whole number from 1; its `use`, `file`
- * for a text that is sent or filed and `brief` for a briefing of counsel, which isn't; a `name`, which may be missing
- * from one given alone; its `text`, with the blanks of `templateBlanks`; `notes` on it, which may be empty; and
- * `contributors`, the names of whoever else had a hand in it, which may be none. In a view its `bases` name each
- * profile that gave it, `{profile, basis}`, and `profile` the first of them.
+ * A template has an `id`, its own in its profile; its `version`, a whole number from 1; its `use`, `file` for a text
+ * that is sent or filed and `brief` for a briefing of counsel; a `name`, which one given alone may lack; its `text`,
+ * with the blanks of `templateBlanks`; `notes`, which may be empty; and `contributors`, whoever else had a hand in it,
+ * perhaps none. In a view its `bases` name each profile that gave it, `{profile, basis}`, and `profile` the first of
+ * them.
  *
- * It names who wrote it in `authored_by`, which is "Civicsmith" where no person did; in `sources` each source it rests
- * on, `{citation, basis}`, the basis saying where and on what day it was read; in `reviews` each review, `{reviewer,
- * kind, version, scope, whole, outcome, at}` with an `organisation` and a `credential` where stated, `kind` being
- * `member`, `professional` or `lawyer`, `scope` saying what was looked at, `whole` whether that is all of it, and
- * `outcome` being `no_concerns`, `concerns` or `changes_requested`; and in `approved_by` and `approved_at` who approved
- * it and when, both left out where nobody has. Who reviews or approves is a person other than its author, so never
- * "Civicsmith".
+ * It names who wrote it in `authored_by`, "Civicsmith" where no person did; in `sources` each source it rests on,
+ * `{citation, basis}`, the basis saying where and on what day it was read; in `reviews` each review, `{reviewer, kind,
+ * version, scope, whole, outcome, at}` with an `organisation` and a `credential` where stated: `kind` is `member`,
+ * `professional` or `lawyer`, `scope` what was looked at, `whole` whether that is all of it, `outcome` `no_concerns`,
+ * `concerns` or `changes_requested`; and in `approved_by` and `approved_at` who approved it and when, neither where
+ * nobody has. Who reviews or approves is a person other than its author, so never "Civicsmith".
  */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export const needsLawyerReview: (template: JsonValue) => boolean = needsLawyerReviewImpl;
@@ -421,12 +420,11 @@ export const standardSourceKinds = lists.standardSourceKinds;
 /** A kind of source a standard comes from. */
 export type StandardSourceKind = (typeof standardSourceKinds)[number];
 
-/** The kinds a `standard_sources` entry may have: every kind of source a standard comes from, and `contract`, a
- *  source of contracts whose citation pattern composes a contract's instrument key. A contract is never a norm, so
- *  `contract` is not a `StandardSourceKind`; like a policy, its source has a level or a sector. A `contract` entry
- *  alone may carry `publication: { published, basis }`, whether its body publishes its contract or purchase order
- *  numbers (`published: false` where it does not); on any other kind it is `value_invalid`. Where the profiles
- *  combined disagree on it, the combined view leaves it out and names the conflict. */
+/** The kinds a `standard_sources` entry may have: every kind of source a standard comes from, and `contract`, a source
+ *  of contracts whose citation pattern composes a contract's instrument key. A contract is never a norm, so `contract`
+ *  is no `StandardSourceKind`; like a policy, its source has a level or a sector. It alone may carry `publication`,
+ *  `{published, basis}`: whether its body publishes its contract or purchase order numbers. On any other kind that is
+ *  `value_invalid`. Where the profiles combined disagree on it, the view leaves it out and names the conflict. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:0cqtb8 — An instrument's key is composed only from profile data and the instrument's own number or section path
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
@@ -484,10 +482,10 @@ export const legalFactTriggers = lists.legalFactTriggers;
 /** A moment a legal fact is shown at. */
 export type LegalFactTrigger = (typeof legalFactTriggers)[number];
 
-/** How a kind of action of a combined view stands to its procedure guide, which the view says of each in the `guide` of
- *  its `action_kinds` entry: the view holds one (`held`); its profiles disagree on it, or on whether the kind follows a
- *  procedure at all, so it is withheld and the conflict reported (`withheld`); the kind follows a procedure and no profile holds a guide for it yet (`missing`); or
- *  it follows none and needs no guide (`none`), which a profile says of a kind by `procedure: "none"`. A kind of which
+/** How a kind of action of a combined view stands to its procedure guide, as the `guide` of its `action_kinds` entry
+ *  says: the view holds one (`held`); its profiles disagree on it, or on whether the kind follows a procedure at all,
+ *  so it is withheld and the conflict reported (`withheld`); the kind follows one and no profile holds a guide for it
+ *  yet (`missing`); or it follows none (`none`), which a profile says of it by `procedure: "none"`. A kind of which
  *  nothing is said follows one, so a guide nobody wrote is never taken for one nobody needs. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 export const guideStates = lists.guideStates;
@@ -498,43 +496,43 @@ export type GuideState = (typeof guideStates)[number];
  *  mark a document or its parts, each with the uses an entry `{use, pattern, basis}` names (a `register_words` entry
  *  may also name the `system` printing it). A reader asked for a use the view lacks answers its own stated code, never
  *  a word of its own. Of `register_words`, `entry_filing`, `entry_order` and `entry_hearing` say what an entry of a
- *  register is, tested on the kind the register writes for it, or on its text where it writes none; an entry none of
- *  them fits is of no kind the profiles tell. */
+ *  register is, tested on the kind the register writes for it, else on its text; one that none of them fits is of no
+ *  kind the profiles tell. */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 export const documentWordUses = lists.documentWordUses;
 /** A document-word key. */
 export type DocumentWordKey = keyof typeof documentWordUses;
 
 /** The kinds of word in a language's shared list: the words of the language itself (month and weekday names, number
- *  words, function words, unit, scale and street words, currency signs and names), never a place's. Five are phrases, by which a
- *  sentence about sources is read: it states a verdict on a source or speaker (`verdict_phrases`), sets how much
- *  support is enough (`threshold_phrases`), says what does not follow (`inference_block_phrases`), asks that something
- *  be checked (`scrutiny_phrases`) or claims a habit (`pattern_phrases`). A phrase found says the plain form is there
- *  and nothing of what was meant; none found says nothing. One sentence may hold several kinds, and which counts first
- *  is the reader's to say.
+ *  words, function words, unit, scale and street words, currency signs and names), never a place's. Five are phrases,
+ *  by which a sentence about sources is read: it states a verdict on a source or speaker (`verdict_phrases`), sets how
+ *  much support is enough (`threshold_phrases`), says what does not follow (`inference_block_phrases`), asks that
+ *  something be checked (`scrutiny_phrases`) or claims a habit (`pattern_phrases`). A phrase found says the plain form
+ *  is there and nothing of what was meant; none found says nothing. A sentence may hold several kinds; the reader says
+ *  which counts first.
  *
- *  Amounts, dates, periods and requirements are read by thirteen more, which were measured on no documents and carry the
- *  basis `UNMEASURED`: the number words that `numbers` lacks, which its
- *  other readers were not measured with (`other_numbers`); a power of ten after a number (`magnitudes`); a currency's
- *  name and its hundredth part's (`currency_words`, `currency_hundredths`); what makes an amount approximate
- *  (`amount_qualifiers`); what joins the two ends of a range (`range_words`); what follows a day's number ("3rd",
- *  `ordinal_suffixes`) and joins it to its month (`date_joiners`); what says that somebody shall or must do
- *  something (`requirement_words`); what opens a range that "and" joins ("between", `range_openers`); and, beside the
- *  kinds other readers were measured with, the article that stands for one before a magnitude ("a million",
- *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
- *  time (`other_time_limits`).
+ *  Amounts, dates, periods and requirements are read by thirteen more, measured on no documents, so of the basis
+ *  `UNMEASURED`: the number words that `numbers` lacks (`other_numbers`); a power of ten after a number (`magnitudes`);
+ *  a currency's name and its hundredth part's (`currency_words`, `currency_hundredths`); what makes an amount
+ *  approximate (`amount_qualifiers`); what joins the two ends of a range (`range_words`); what follows a day's number
+ *  ("3rd", `ordinal_suffixes`) and joins it to its month (`date_joiners`); what says that somebody shall or must do
+ *  something (`requirement_words`); what opens a range that "and" joins ("between", `range_openers`); and, beside kinds
+ *  that were measured, the article that stands for one before a magnitude ("a million", `other_articles`),
+ *  abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of time
+ *  (`other_time_limits`).
  *
- *  Five are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
- *  street (`address_heading_words`), what names a telephone number (`phone_heading_words`), what stands beside an
- *  address and says which part or fact of one the column holds (`address_part_heading_words`), what makes an
- *  address one of another kind, as "email" does (`other_address_heading_words`), and what says that the column counts
- *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
- *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
- *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
- *  pattern writes them. To a word of counting `#` and `%` are words too.
+ *  Five are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a street
+ *  (`address_heading_words`) or a telephone number (`phone_heading_words`), what says which part or fact of an address
+ *  beside it the column holds (`address_part_heading_words`), what makes an address one of another kind, as "email"
+ *  does (`other_address_heading_words`), and what says that the column counts or measures them and holds none
+ *  (`counting_heading_words`). A pattern of these five is matched against whole words of a heading in small letters,
+ *  one word or several together, as the heading has them or with one blank between them; it takes the fewest words it
+ *  fits. A letter and its mark are one character, however either writes them. To a word of counting `#` and `%` are
+ *  words too.
  *
- *  One more, `UNMEASURED` too, is what names a parcel of land's number right before it, "APN" or "parcel no."
- *  (`parcel_words`): by it `contactFinder` tells such a number from a telephone's. */
+ *  One more, `UNMEASURED` too, names a parcel of land's number right before it, as "APN" does (`parcel_words`): by it
+ *  `contactFinder` tells such a number from a telephone's.
+ */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -544,10 +542,11 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
 
 /** One word of a language: its pattern, its value where its kind carries one, and its basis.
  *
- *  A reader composes the pattern into its own, and its flags apply where it is tested alone. The pattern of a phrase
- *  (the kinds ending in `_phrases`) is never composed: it carries its own word boundaries and flags, and is tested as it
- *  is against one whole sentence. Any other never refers back to a group (`\1`, `\k<name>`), which would name another
- *  group once composed; `validate` refuses one that does as `pattern_invalid`.
+ *  The pattern of a phrase (the kinds ending in `_phrases`) carries its own word boundaries and flags, and is tested as
+ *  it is against one whole sentence. A reader composes any other into a pattern of its own, with the flag `u` or
+ *  without; the word's flags apply only where it is tested alone. `validate` refuses it as `pattern_invalid` unless it
+ *  compiles both ways and reads alike in both: no `\p{…}` or `\u{…}`, no character past U+FFFF in a class or repeated,
+ *  no named group, no reference back to one (`\1`), no fit to an empty text. `é`, `[À-ÿ]` and `\u00e9` are sound.
  *
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a
@@ -557,10 +556,10 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  as in "address count".
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
- *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
- *  date a blank stands for (`any`, `day`, `month`, `year`), the power of ten a magnitude is (2 for a hundred), or the
- *  sign of the currency a name or a hundredth's name belongs to (`$`, `€`, `£`, `¥`). The basis is the shared list's for a word of the list,
- *  and the profile's for a word a profile adds. */
+ *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of
+ *  a date a blank stands for (`any`, `day`, `month`, `year`), the power of ten a magnitude is (2 for a hundred), or the
+ *  sign of the currency a name or a hundredth's name belongs to (`$`, `€`, `£`, `¥`). The basis is the shared list's,
+ *  or the profile's for a word that a profile adds. */
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 export interface LanguageWord {
@@ -590,9 +589,9 @@ export type LanguageWordsResult =
 
 /**
  * The words of the view's language: one shared list per language, held once here beside the profiles, with what the
- * view's profiles add to it (`language_words`, each entry with its basis; a word the list or the profile already holds
- * is refused as `duplicate_word`). A profile names its language in `language` (`{value, basis}`, a primary language
- * subtag). Never throws.
+ * view's profiles add to it in `language_words`, each entry with its basis; a word already held is refused as
+ * `duplicate_word`. A profile names its language in `language` (`{value, basis}`, a primary language subtag). Never
+ * throws.
  */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
@@ -613,10 +612,10 @@ export interface IssuedScheme {
   readonly form: string | null;
 }
 
-/** How the bodies of one legislative system are addressed: the system's origin in the profile; the interface that serves
- *  its records; the name by which that interface knows this publisher among its clients; and the identifier schemes the
- *  system issues. A body is asked for by its identifier in a scheme whose `entityKinds` hold `body`; where there is none,
- *  no body of it can be. */
+/** How the bodies of one legislative system are addressed: the system's origin in the profile; the interface that
+ *  serves its records; the name by which that interface knows this publisher among its clients; and the identifier
+ *  schemes the system issues. A body is asked for by its identifier in a scheme whose `entityKinds` hold `body`; where
+ *  there is none, no body of it can be. */
 export interface LegislativeSystem {
   readonly origin: string;
   readonly interface: LegislativeInterface;
@@ -627,9 +626,9 @@ export interface LegislativeSystem {
 /**
  * The legislative systems of a view whose bodies' records can be asked for, in the view's order, one for each origin. A
  * profile says it on an entry of `systems`, as `legislative: {interface, client, basis}`: a client is one part of an
- * address (letters, digits, `.`, `_`, `-`), and two entries of one origin say the same. An origin whose profiles
- * disagree is left out, and `combine` reports it. An origin that says nothing is left out too: the client is never
- * worked out from a host. Never throws.
+ * address (letters, digits, `.`, `_`, `-`), and two entries of one origin say the same. An origin that says nothing is
+ * left out, the client being never worked out from a host, and so is one whose profiles disagree, which `combine`
+ * reports. Never throws.
  */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 // canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
@@ -681,9 +680,9 @@ export type AreaRead =
   | { readonly name: string; readonly map: AreaMap; readonly basis: readonly string[] }
   | { readonly undetermined: AreaUntold };
 
-/** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
- *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
- *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
+/** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the
+ *  postal code, as much of it as the form of the place says names no house; `null` for either the address does not
+ *  give; and the neighborhood and the council district it stands in. Never the house number, the unit or the street. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type Locality = {
   readonly town: string | null;
@@ -693,32 +692,32 @@ export type Locality = {
 };
 
 /**
- * Takes a view, and returns what tells of an address where it is. It is made once and asked of many addresses. It
- * works from the view alone and asks nothing outside. A town the view does not hold is told where the source gives it as
- * the town, or where a state, a country or a postal code follows it; words that name a unit, a part of a building or a
- * street are never one, nor are any with a digit or a mark such as "@" in them. An address written whole where its
- * street or its town goes is read as one. A text of more than 1,000 characters is read as no address.
+ * Takes a view, and returns what tells of an address where it is, made once and asked of many. It works from the view
+ * alone. A town the view does not hold is told where the source gives it as the town, or where a state, a country or a
+ * postal code follows it; words that name a unit, a part of a building or a street are never one, nor are any with a
+ * digit or a mark such as "@". An address written whole where its street or its town goes is read as one. A text of
+ * more than 1,000 characters is read as no address.
  *
  * A profile says in `address_form` how addresses are written: `postal_code`, a pattern whose one group is the part that
  * is kept; `region`, the place's own state and country, and its county, as they may follow a town; `other_region`, any
- * other, each pattern matched at the end of what is left, `^` standing for the comma before it; `same_words`, lists of words that are one,
- * in small letters and without points (`["street", "st"]`); and its basis. With none, no postal code is read; and
- * with none, or no words of the view's language, nor is any town the view does not hold. A state or country given apart
- * that is not the place's own by `region` is another.
+ * other, each pattern matched at the end of what is left, `^` standing for the comma before it; `same_words`, lists of
+ * words that are one, in small letters and without points (`["street", "st"]`); and its basis. With none, no postal
+ * code is read, nor, as with no words of the view's language, any town the view does not hold. A state or country given
+ * apart that is not the place's own by `region` is another.
  *
- * It says in `localities`, for each town, once: `town`, its name; `also`, other names addresses give it; `neighborhoods`
- * and `districts`, each `{areas: [{name, rings}], basis}`, a ring being its corners as `longitude latitude`, commas
- * between, and a ring within a ring a hole; and `points`, `{streets: [{name, at}], basis}`, `at` being the street's
- * addresses as `number longitude latitude`, semicolons between; and its basis. Longitude and latitude are in decimal
- * degrees. Each of the three says whose it is: `title`, `publisher` and `license`, `null` where none is stated.
+ * It says in `localities`, for each town, once: `town`, its name; `also`, other names addresses give it;
+ * `neighborhoods` and `districts`, each `{areas: [{name, rings}], basis}`, a ring being its corners as `longitude
+ * latitude` in decimal degrees, commas between, and a ring within a ring a hole; `points`, `{streets: [{name, at}],
+ * basis}`, `at` being the street's addresses as `number longitude latitude`, semicolons between; and its basis. Each of
+ * the three says whose it is: `title`, `publisher` and `license`, `null` where none is stated.
  *
- * A town's points may be too many for a profile, which is copied with every view. Such a town names a `table`, one this
- * package holds of the town's addresses with their areas already told, and its three facts say whose they are and hold
- * no `areas` and no `streets`. A table is one town's, made from sources of its own: a profile that names it for a town
- * of another name, or gives a fact another title or publisher than the table's, is refused. An address is found in a
- * table as among points, and one a few meters from a line of the map is told as neither side's. A name, letter case, points and `same_words` aside, is one town's: a profile that gives it to two is refused,
- * and profiles that differ on a town, or on whose a name is, leave it out of the view, and `combine` reports it. Never
- * throws.
+ * A town whose points are too many for a profile names a `table`, one this package holds of the town's addresses with
+ * their areas already told, and its three facts say whose they are and hold no `areas` and no `streets`. A table is one
+ * town's, made from sources of its own: a profile that names it for a town of another name, or gives a fact another
+ * title or publisher than the table's, is refused. An address is found in it as among points, and one a few meters from
+ * a line of the map is told as neither side's. A name, letter case, points and `same_words` aside, is one town's: a
+ * profile that gives it to two is refused, and profiles that differ on a town, or on whose a name is, leave it out of
+ * the view, and `combine` reports it. Never throws.
  */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
@@ -732,9 +731,9 @@ export type ContactPlace = {
   readonly to: number;
 };
 
-/** What finds telephone numbers and street addresses in a text: whether it can tell a street, which takes the words of
- *  the view's language, so that whoever shows what was left out says that streets were not looked for; and the
- *  stretches it finds, in order and apart. */
+/** What finds telephone numbers and street addresses in a text: whether it can tell a street, which takes words of the
+ *  view's language, and else whoever shows what was left out says that streets were not looked for; and the stretches
+ *  it finds, in order and apart. */
 export type ContactFinder = {
   readonly readsStreets: boolean;
   readonly in: (text: string) => readonly ContactPlace[];
@@ -742,51 +741,54 @@ export type ContactFinder = {
 
 /**
  * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
- * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
- * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that
- * is written as a telephone number is taken for one, and a few words that only look like a street are taken for one.
- * Ten digits with no country code that can't be a North American number are none, where nothing more is joined to them:
- * those run together or with the area code in parentheses whose area code or exchange would begin with 0 or 1, those
- * parted 3-3-4 whose exchange would, and those that blanks alone part 3-4-3, the first of them 0 or 1. But where only
- * the first three can't be an area code, as in "Suite 100-555-0100", or a blank parts seven of them, written 3-4, from
- * the other three, the two may be two things. Then they are found: whole where a dash or a point joins them, else the
- * seven, `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a
- * point joins are judged together. Those of a parcel's shape, 3-4-3, 3-4-2 or 3-4-3-2 parted by one and the same sign,
- * are none in two cases alone. One is that the first of them is 0 or 1, as in `024-0481-012`, with which no North
- * American number begins. The other is that the text says they are a parcel's: a word of the language for one
- * (`parcel_words`) stands right before them on their line, with nothing but blanks, ":" or "#" between, as in "APN
- * 555-0481-012", or before the first of a list of them on that line, parted by commas, semicolons, "&" or the
- * language's words for "and" and "or"; what a list has on its next line is not told so. In doubt they are a number: a parcel's that nothing names so is found too, one that only a column's
- * heading names among them, since the finder is given no heading, and any in a view without such words. Where all that
- * is so joined is whole numbers, as in "555-0100-555-0101", each of them is found, also where a blank parts the last:
- * "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted, are found whole,
- * with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in "555-0100-0107", the two or
- * three digits of "555-0100-12"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An
- * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
- * court ("Division 3 Appellate Court"). Never throws.
+ * from a source leaves them behind. It goes by shape and says nothing of whose they are; in doubt it finds. Never
+ * throws.
+ *
+ * A street is a house number, one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post
+ * office box, and a few words that only look like a street are. A number after a digit and ":", "/", "." or "," may be
+ * a house's ("Unit 4:12 Quay Street"), so "at 10:30 Oak Street" loses "30 Oak Street", and a ratio, a decimal or a
+ * section of a law its last digits before a street's name. None is one that begins with 0 there ("10:05"), a time's
+ * minutes before "am" or "pm", the year of a date such as 12/26/2026, or the end of an amount after "$". An address
+ * that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a court
+ * ("Division 3 Appellate Court").
+ *
+ * What is written as a telephone number is taken for one. Ten digits with no country code that can't be a North
+ * American number are none, where nothing more is joined to them: those run together or with the area code in
+ * parentheses whose area code or exchange would begin with 0 or 1, those parted 3-3-4 whose exchange would, and those
+ * that blanks alone part 3-4-3, the first of them 0 or 1. But where only the first three can't be an area code, or a
+ * blank parts seven of them, written 3-4, from the other three, the two may be two things, and are found: whole where a
+ * dash or a point joins them ("Suite 100-555-0100"), else the seven, `555-0100` in "Suite 100 555-0100", `555 0100` in
+ * "555 0100 123 copies".
+ *
+ * Digits that a dash or a point joins are judged together. Those of a parcel's shape, 3-4-3, 3-4-2 or 3-4-3-2 parted by
+ * one sign throughout, are none in two cases alone: the first of them is 0 or 1, with which no North American number
+ * begins (`024-0481-012`); or a word for a parcel (`parcel_words`) stands right before them on their line, with nothing
+ * but blanks, ":" or "#" between ("APN 555-0481-012"), or before the first of a list of them on that line, parted by
+ * commas, semicolons, "&" or the language's words for "and" and "or". So a parcel's that nothing names so is found too:
+ * one on a list's next line, one that only a column's heading names, any in a view without such words. Where all that
+ * is so joined is whole numbers, as in "555-0100-555-0101", each is found, also where a blank parts the last:
+ * "555-0100-510 555-0101". Any other digits that hold a telephone number, run together or parted, are found whole, with
+ * what is joined to it, as in "555-0100.12", "555-0100-12" and "555-0100-0107"; but ten digits that are a decimal's
+ * fraction ("0.5105550100") are none.
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
 
 /** What stands in a text in place of a telephone number that was left out of it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
 
 /** What stands in a text in place of a street address that was left out of it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
 
 /** What takes telephone numbers and street addresses out of a text: `readsStreets`, as `ContactFinder` has it; and
- *  `cut`, which answers the text with each stretch that `contactFinder` finds in it replaced by `PHONE_LEFT_OUT` or
- *  `ADDRESS_LEFT_OUT`, and the words around it as they were. Nothing that `contactFinder` finds is left in an answer. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+ *  `cut`, which puts `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` in place of each stretch that `contactFinder` finds, until
+ *  it finds none, and leaves the words around it as they were. */
 export type ContactCutter = {
   readonly readsStreets: boolean;
   readonly cut: (text: string) => string;
 };
 
-/** Takes a view, and returns what takes contacts out of a text. It is made once and asked of many texts, and cuts the
- *  same text under the same view alike. Never throws. */
+/** Takes a view, and returns what takes contacts out of a text. It is made once and asked of many. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
 
@@ -812,9 +814,9 @@ export type RegisterUseLimit = {
 /** One word, in small letters, that the names and addresses of public registers' files are written with, and what it
  *  says there: how settled the source says the file's figures are (`partial`, `preliminary`, `final`, `amended`);
  *  `quarter`, beside a number from 1 to 4 ("q"); `year`, beside a calendar year or asking for one ("year=2024"); or
- *  `plain`, nothing of a period, a date or a standing. Whoever writes a profile answers for its words, which nothing here
- *  can judge: one given as `plain` says that it turns neither a standing nor a year round, as "not", "since", "over"
- *  and "fiscal" do, since a reader tells what a text says only where it knows every word of it. */
+ *  `plain`, nothing of a period, a date or a standing. Whoever writes a profile answers for its words: one given as
+ *  `plain` says that it turns neither a standing nor a year round, as "not", "since", "over" and "fiscal" do, since a
+ *  reader tells what a text says only where it knows every word of it. */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export type RegisterFileWord = {
@@ -824,19 +826,17 @@ export type RegisterFileWord = {
 
 /**
  * What a view says of public registers: the limits on their use, and the words their files are named with, each in the
- * view's order. One limit is told of every view, before the others, whatever its profiles say and where they say nothing
- * or a malformed thing: the federal law's on the use of campaign finance reports, `federal_campaign_finance`. A profile
- * that states it by that key adds to it, as below, and never takes its place. Any other limit, and every word, is told
- * only where a profile states it.
+ * view's order. One limit is told of every view, first, whatever its profiles say or leave unsaid: the federal law's on
+ * the use of campaign finance reports, `federal_campaign_finance`. A profile that states it by that key adds to it, as
+ * below, and never takes its place. Any other limit, and every word, is told only where a profile states it.
  *
  * A profile says it in `public_registers`, as `limits`, each `{limit, law, words, hosts, headings, basis}`, and
- * `words`, each `{word, is, basis}`; each entry of the view carries its bases. The federal limit that the
- * package itself holds is in no view, and `federalLimitBasis` is its basis. A limit names a host or a heading, or is
- * refused; so is a limit or a word that one profile gives twice. A limit that several profiles state is told as each of
- * them states it: its `law` and its `words` hold every one that differs, one after another in the view's order, and its
- * `hosts` are those of all; where they name different sets of headings, it stands once for each set, alike in all else.
- * What a word says holds one value: profiles that differ on it leave it out of the view, and `combine` reports it.
- * Never throws.
+ * `words`, each `{word, is, basis}`; each entry of the view carries its bases. The federal limit that the package holds
+ * is in no view, and `federalLimitBasis` is its basis. A limit that names no host and no heading is refused, and so is
+ * a limit or a word that one profile gives twice. A limit that several profiles state is told as each of them states
+ * it: its `law` and its `words` hold every one that differs, one after another in the view's order, and its `hosts` are
+ * those of all; where they name different sets of headings, it stands once for each set, alike in all else. Profiles
+ * that differ on what a word says leave it out of the view, and `combine` reports it. Never throws.
  */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code

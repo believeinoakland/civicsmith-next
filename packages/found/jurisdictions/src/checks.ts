@@ -130,14 +130,24 @@ export function compile(p: unknown): RegExp | null {
   }
 }
 
-/** Whether a pattern's source refers back to a group, by number or by name, outside its other escapes and its classes. */
-export const refersBack = (re: string): boolean =>
-  (re.match(/\\[^]|\[(?:\\[^]|[^\]\\])*\]/g) ?? []).some((one) => /^\\[1-9k]$/.test(one));
-
 // An alternation with the empty string matches "" and so reports every group the pattern has.
 const emptyMatch = (re: RegExp): RegExpExecArray => new RegExp(`${re.source}|`, re.flags).exec("") as RegExpExecArray;
 export const groupCount = (re: RegExp): number => emptyMatch(re).length - 1;
 export const groupNames = (re: RegExp): string[] => Object.keys(emptyMatch(re).groups ?? {});
+
+/** Whether a language's word reads alike in any reader's pattern, with the flag `u` or without: it compiles both ways,
+ *  names no group and refers back to none, holds nothing that means another thing in one of the two, and fits no empty
+ *  text. */
+export function readsAlike(re: string): boolean {
+  const plain = compile({ re });
+  if (plain === null || compile({ re, flags: "u" }) === null || groupNames(plain).length > 0) return false;
+  if (new RegExp(`^(?:${re})$`).test("")) return false;
+  // `\1` refers back; without `u`, `\p{L}` and `\u{61}` are other letters, and a surrogate stands alone.
+  const escapes = re.match(/\\(?:u(?:\{|d[89a-f])|[^])/gi) ?? [];
+  if (escapes.some((one) => /^\\(?:[1-9p]|u.)/i.test(one))) return false;
+  // A character past U+FFFF is two without `u`: in a class either of them would fit, and a count would be the second's.
+  return !/\[[^\]]*[\ud800-\udfff]|[\udc00-\udfff][*+?{]/.test(re.replace(/\\[^]/g, "_"));
+}
 
 /** A value read in a form: cleaned, matched against the form's pattern, and rebuilt from the normal form's parts. */
 export function applyForm(form: Raw, raw: unknown, prefixes: readonly unknown[] = []): string | null {

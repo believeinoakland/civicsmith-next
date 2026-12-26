@@ -85,18 +85,11 @@ function wordsRead(form: Raw): (written: string) => readonly string[] {
       .map((w) => one.get(w) ?? w);
 }
 
-/** A group's name in a pattern, past its escapes and classes. */
-const NAMED_GROUP = /\\[^]|\[(?:\\[^]|[^\]\\])*\]|\(\?<(?![=!])[^>]*>/g;
-
-/** The words of the kinds given of the view's language as one group, or one that never matches. A word's groups lose
- *  their names, which may stand but once in a pattern. A profile's word is checked without the flag `u`, which refuses
- *  escapes that are sound without it, so what is composed of this never carries that flag. */
+/** The words of the kinds given of the view's language as one group, or one that never matches. `validate` passes only
+ *  words that read alike with the flag `u` and without, so either may be composed of this. */
 export function wordPiece(view: View, ...kinds: readonly LanguageWordKind[]): string {
   const r = languageWords(view);
-  const unnamed = (re: string): string => re.replace(NAMED_GROUP, (one) => (one.startsWith("(") ? "(" : one));
-  const sources = r.ok
-    ? kinds.flatMap((kind) => r.words.words[kind].map(({ pattern }) => `(?:${unnamed(pattern.re)})`))
-    : [];
+  const sources = r.ok ? kinds.flatMap((kind) => r.words.words[kind].map(({ pattern }) => `(?:${pattern.re})`)) : [];
   return sources.length ? `(?:${sources.join("|")})` : "(?!)";
 }
 
