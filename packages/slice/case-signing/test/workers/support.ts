@@ -149,7 +149,8 @@ export type Its = {
   readonly opens?: "closed" | "team" | "public";
 };
 /** A prepared case, as its test knows it. */
-export type Case = Pick<PreparedShown, "preparation" | "draft" | "as" | "sha256"> & {
+export type Case = Pick<PreparedShown, "preparation" | "draft" | "as"> & {
+  readonly sha256: Sha256Hex;
   readonly project: Id<string>;
   readonly by: string;
   readonly document: CaseDocument;

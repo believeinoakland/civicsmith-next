@@ -37,9 +37,9 @@
 //   | `publishing` | otherwise | the two above |
 //
 // What moves it to `stopped` is in `StoppedBy`. With the stop, in one transaction: why; the signatures cleared, with
-// the digest of the case's text, what the case withholds and what is held to be linked; its files marked to be dropped; its To-do. Once its hours are
-// over nothing of it is carried or published, though it reads `publishing` still: whoever comes to it first, an act or
-// `case-publishing`, writes the stop.
+// the digest of the case's text, what the case withholds and what is held to be linked; its files marked to be dropped;
+// its To-do. Once its hours are over nothing of it is carried or published, though it reads `publishing` still: whoever
+// comes to it first, an act or `case-publishing`, writes the stop.
 //
 // Rule: from the signature to the public edition. `signCase` asks, in this order:
 //   1. Who calls: the signer. Then the signing that this `SigningRef` names, if one was made. With the same signatures

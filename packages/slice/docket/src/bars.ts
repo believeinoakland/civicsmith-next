@@ -1,10 +1,11 @@
 // What of a filing, or of its document, keeps it from being published whole. Which copy of a document would go is asked
-// first, since that may wait (`copiesFor`); all else is judged in one turn, after the last wait (`barsOf`).
+// first, since that may wait (`copiesFor`); all else is judged in one turn, after the last wait (`barsOf`), what stands
+// in the documents of a standard that is sold among it, asked once for all that are judged together (`textsIn`).
 import { type Attestations, attestationsOf } from "@civicsmith/intake-attestations";
 import { arrivalsOf, documentFacts, gradeOf, type InformationId, transportOf } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
-import type { GradeLetter } from "@civicsmith/kernel-grammar";
+import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Carried, carry } from "@civicsmith/slice-renditions";
@@ -29,13 +30,14 @@ export async function copyOf(state: State, ctx: CallContext, document: Informati
   return carried;
 }
 /** Selects filings, and asks which copy of each one's document would go. What is selected may be another once that was
- *  waited for, so it is selected again until there is nothing left to ask: the last is of the turn this answers in. */
+ *  waited for, so it is selected again until there is nothing left to ask: the last is of the turn this answers in, and
+ *  so is what stands in their documents. */
 export async function copiesFor<T>(
   state: State,
   ctx: CallContext,
   select: () => T,
   among: (selected: T) => readonly Held[],
-): Promise<{ readonly selected: T; readonly copies: Copies }> {
+): Promise<{ readonly selected: T; readonly known: Known }> {
   const copies = new Map<string, Carried | null>();
   for (;;) {
     const selected = select();
@@ -44,7 +46,7 @@ export async function copiesFor<T>(
         document !== null && goesAsCarried(kind) && !copies.has(document) ? [document] : [],
       ),
     );
-    if (asked.size === 0) return { selected, copies };
+    if (asked.size === 0) return { selected, known: { copies, texts: textsIn(state, copies, among(selected)) } };
     await Promise.all([...asked].map(async (one) => copies.set(one, await copyOf(state, ctx, one))));
   }
 }
@@ -64,6 +66,79 @@ const COPY_BARS: { readonly [K in Carried["as"]]: (carried: Extract<Carried, { a
 /** Of a document that is held, `null` says that nothing of it was ever captured. */
 const copyBar = (carried: Carried | null): C.PlacingBar | null =>
   carried === null ? "copy_impossible" : (COPY_BARS[carried.as] as (one: Carried) => C.PlacingBar | null)(carried);
+
+// ---- a standard that is sold ----
+
+/** What a filing of each kind is asked of what its document holds of a standard whose text isn't known to be free, and
+ *  what bars it where that is so. A quotation in what others sent goes as they sent it, and what the team adds is held to
+ *  the judgment of a case. Of a reaction nothing goes, so nothing is asked. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+const TEXT_RULE: Readonly<
+  Record<C.FilingKind, { readonly asks: keyof C.SoldTextKnown; readonly bar: C.PlacingBar } | null>
+> = {
+  response: { asks: "whole", bar: "holds_whole_standard" },
+  statement: { asks: "whole", bar: "holds_whole_standard" },
+  outcome: { asks: "heldBack", bar: "holds_unfree_text" },
+  disclosure: { asks: "heldBack", bar: "holds_unfree_text" },
+  reaction: null,
+};
+/** What is known of the texts in documents, by each document and whether its own file goes. */
+type Texts = ReadonlyMap<string, C.SoldTextKnown>;
+/** What was asked of documents before the filings on them are judged. */
+export type Known = { readonly copies: Copies; readonly texts: Texts };
+/** A document as it is judged for a filing of that kind. */
+type OnDocument = Pick<Held, "kind"> & { readonly stated: Pick<Held["stated"], "document"> };
+
+/** The ways in which another file goes than the document's own, or is to. */
+const COPIED: ReadonlySet<Carried["as"]> = new Set(["photo_copy", "cleaned_copy", "covered_copy", "waiting"]);
+const isOwnFile = (kind: C.FilingKind, document: string, copies: Copies): boolean => {
+  const as = goesAsCarried(kind) ? copies.get(document)?.as : undefined;
+  return as === undefined || !COPIED.has(as);
+};
+const textKey = (document: string, itself: boolean): string => `${itself} ${document}`;
+/** What stands of such a text in the documents of filings, as things are now: asked once for all of them, and of none
+ *  that is no longer held. */
+export function textsIn(state: State, copies: Copies, among: readonly OnDocument[]): Texts {
+  const asked = new Map<string, Parameters<C.SoldTextReader>[0][number]>();
+  for (const { kind, stated } of among) {
+    const { document } = stated;
+    if (document === null || TEXT_RULE[kind] === null || !bundleHeld(state.given.record, document)) continue;
+    const itself = isOwnFile(kind, document, copies);
+    asked.set(textKey(document, itself), { document: document as Id<string>, itself });
+  }
+  const told = asked.size === 0 ? [] : (state.soldText?.([...asked.values()]) ?? []);
+  return new Map([...asked.keys()].flatMap((key, at) => (told[at] === undefined ? [] : [[key, told[at]] as const])));
+}
+/** Whether what bars a filing of that kind for a text in its document is so, by the rule of its kind; `null` where that
+ *  can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const isTextIn = (
+  kind: C.FilingKind,
+  document: InformationId,
+  { copies, texts }: Known,
+  asks: keyof C.SoldTextKnown,
+): boolean | null => texts.get(textKey(document, isOwnFile(kind, document, copies)))?.[asks] ?? null;
+/** What such a text in a document bars a filing of that kind by. */
+function textBar(kind: C.FilingKind, document: InformationId, known: Known): C.PlacingBar | null {
+  const rule = TEXT_RULE[kind];
+  const is = rule === null ? false : isTextIn(kind, document, known, rule.asks);
+  return is === null ? "standard_not_looked_for" : is && rule !== null ? rule.bar : null;
+}
+/** Whether a receipt is for a filing: it says that it names a private person or tells of anyone's home, or a whole copy
+ *  of such a standard is in its document, `isWhole`, `null` where that can't be told; the answer is then `null` too where
+ *  the filing says neither. */
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+export function receiptFor(says: C.FilingStated, isWhole: boolean | null): boolean | null {
+  if ("namesPrivatePerson" in says && says.namesPrivatePerson) return true;
+  if ("homeDetails" in says && says.homeDetails === "not_to_show") return true;
+  return TEXT_RULE[says.kind]?.asks === "whole" ? isWhole : false;
+}
+/** Whether a whole copy of such a standard is in the document of a filing, `null` where that can't be told. */
+export const isWholeIn = (kind: C.FilingKind, document: InformationId, known: Known): boolean | null =>
+  isTextIn(kind, document, known, "whole");
 
 // ---- a document's capture ----
 
@@ -93,8 +168,9 @@ export function gradeNow(state: State, ctx: CallContext, document: InformationId
 
 // ---- what bars it ----
 
-/** What of a document keeps a filing of that kind on it from being published whole. Of one that `copies` doesn't have, no
- *  copy was asked for, and what bars that isn't told: whoever judges it says so (`publishing.ts`). */
+/** What of a document keeps a filing of that kind on it from being published whole. Of one whose copy wasn't asked for,
+ *  what bars that isn't told: whoever judges it says so (`publishing.ts`). Nobody is asked to look in a file that is out
+ *  of use, or of which nothing can go. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -105,7 +181,7 @@ export function documentBars(
   ctx: CallContext,
   kind: C.FilingKind,
   document: InformationId,
-  copies: Copies,
+  known: Known,
 ): readonly C.PlacingBar[] {
   const { record, safety, sources } = state.given;
   if (!bundleHeld(record, document)) return ["document_gone"];
@@ -118,9 +194,12 @@ export function documentBars(
     const shows = rests.ok && (rests.value === "no_source" || rests.value === "named");
     if (!shows || withdrawalsWaiting(sources, [document]).length > 0) bars.push("source_protected");
   }
-  const carried = goesAsCarried(kind) ? copies.get(document) : undefined;
+  const carried = goesAsCarried(kind) ? known.copies.get(document) : undefined;
   const copy = carried === undefined ? null : copyBar(carried);
   if (copy !== null) bars.push(copy);
+  const text = textBar(kind, document, known);
+  const isClosed = bars.includes("document_not_in_use") || bars.includes("copy_impossible");
+  if (text !== null && !(isClosed && text === "standard_not_looked_for")) bars.push(text);
   if (kind === "reaction" && archivedAt(state, ctx, document) === null) bars.push("archive_copy_missing");
   return bars;
 }
@@ -148,13 +227,13 @@ export function printedBar(
 export const originMissing = (state: State, document: InformationId, origin: string | null): boolean =>
   origin === null && (documentFacts(state.given.capturing, [document])[0]?.address ?? null) === null;
 
-/** Everything that keeps a filing from being published whole now, each once; `copies` as `copiesFor` answered it. */
+/** Everything that keeps a filing from being published whole now, each once; `known` as `copiesFor` answered it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
-export function barsOf(state: State, ctx: CallContext, held: Held, copies: Copies): readonly C.PlacingBar[] {
+export function barsOf(state: State, ctx: CallContext, held: Held, known: Known): readonly C.PlacingBar[] {
   const { kind } = held;
   const { document } = held.stated;
-  const bars = new Set<C.PlacingBar>(document === null ? [] : documentBars(state, ctx, kind, document, copies));
+  const bars = new Set<C.PlacingBar>(document === null ? [] : documentBars(state, ctx, kind, document, known));
   const withdrawn = withdrawalOf(state, ctx, held)?.bar ?? null;
   if (withdrawn !== null) bars.add(withdrawn);
   const says = statedTo(state, ctx, held);
@@ -163,7 +242,7 @@ export function barsOf(state: State, ctx: CallContext, held: Held, copies: Copie
   if ("homeDetails" in says && says.homeDetails === "not_to_show") bars.add("tells_home_details");
   if (says.kind === "reaction" && says.summary === null) bars.add("summary_missing");
   if (document === null || bars.has("document_gone")) return [...bars];
-  const printed = "printed" in says ? printedBar(state, document, says.printed, copies) : null;
+  const printed = "printed" in says ? printedBar(state, document, says.printed, known.copies) : null;
   if (printed !== null) bars.add(printed);
   if (originMissing(state, document, says.origin)) bars.add("origin_missing");
   return [...bars];

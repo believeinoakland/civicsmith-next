@@ -18,11 +18,12 @@ The contract is the paper of [`six-case-signing-contracts.md`](six-case-signing-
 - *Harvest map item [925](../../../../harvest/rulings/925.md), the rule `qx9bnd`:* what a case withholds the source of, with a signing and with a judgment, was kept by the record's plain digest, for good. It is kept by a mark now, that digest keyed by a secret of the project's (`src/marks.ts`). The secret goes wherever the marks go, for administrators alone (item [936](../../../../harvest/rulings/936.md)), and no answer gives it. What a public edition states keeps its own fingerprints.
 - *A text that is sold never travels whole* (item [940](../../../../harvest/rulings/940.md)): nothing to add here. This package carries only the files that the prepared text states, which `slice/case-checks` holds to the passages; and a case prepared before such a text was known is void by `standard_changed`, which `recheck` and `lastLook` find before the signing is recorded and again in the turn that publishes. Files carried until then are dropped.
 - *A finding against an office that cites no rule* (`none_cited`, item [938](../../../../harvest/rulings/938.md)): nothing to add here. The statement a key signs over a finding is made by `writeFinding` of `slice/case-document`, which writes it.
+- *A case held back for an answer on an office* (`office_answered`, [`fl23-b3.md`](fl23-b3.md)), *or for a file that a member has to open* (`sold_text_check`, [`flb2-docket.md`](flb2-docket.md)): nothing to add here. `recheck` finds what is missing before the signing is recorded and before the edition is made ready; `lastLook` finds an answer given again or removed, an office corrected, and a member's word on a file that changed or no longer holds, in the turn that records it and in the turn that publishes. The signing is stopped by it, and its files are dropped.
 - *The tests* run over `slice/case-evidence`, `slice/case-checks`, `slice/case-preparation` and `slice/projects` for real, so a case is prepared, signed and published in them by the acts a member makes.
 
 ## Owed by others
 
-- `slice/case-preparation`, `preparedWithheld`: it keeps the same plain digests of what a case withholds for good, of a void case too, against `qx9bnd`. Notice: `nwkk4nxer`, mended on `claude/sm-24-c`.
+- `slice/case-preparation`, `preparedWithheld`: it kept the same plain digests of what a case withholds for good, of a void case too, against `qx9bnd`. Notice: `nwkk4nxer`, met on `main` by [`fl24-c.md`](fl24-c.md).
 
 ## Owes
 

@@ -84,6 +84,8 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   credit_asked: "Somebody has to be asked again how the case names them.",
   photo_check: "A member has to look at this photo and mark what is to be covered.",
   home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
+  sold_text_check:
+    "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
   cover: "What is to be covered in this document can't be.",
   copy: "The copy of this document is still being made.",
   other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",

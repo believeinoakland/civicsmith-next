@@ -465,6 +465,10 @@ export const ACTS = {
     "Take back my account",
     "Its words stay readable, marked as taken back. Nothing new can cite it.",
   ],
+  say_sold_text: [
+    "Say what is in this file",
+    "Your word stands beside the document, under your name, that you opened it and everything attached to it. By it a case or a docket may carry the file, or holds it back.",
+  ],
   mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
   withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
   ask_for_judgments: ["Ask to have these compared", "Members see your request among the work to be done."],

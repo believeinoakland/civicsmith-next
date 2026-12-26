@@ -766,9 +766,8 @@ export type RestrictionRefused = "restriction_refused";
  *  norm superseding the old. When its text is held, a norm superseding a cited or not-found entry holds it from then
  *  on.
  *
- *  * `corrects` is `true` for a correction of the norm superseded, which opens the passages of that one it keeps no
- *  more (`keptTexts`), and `false` for a later edition or a newer copy, which opens nothing. It is said where that norm
- *  holds a text kept inside the team, and only there (`CorrectionRefused`); left out, it is `null`. */
+ *  * `corrects` is `true` for a correction of the norm superseded and `false` for a later edition or a newer copy;
+ *  `keptTexts` says what each opens, and `CorrectionRefused` where it is said. Left out, it is `null`. */
 // canon:81e72d — A declaration names a citation, a kind and an issuer, each required
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
@@ -1278,9 +1277,8 @@ export type VersionInForce = {
 
 /** Takes the handle, the context, a norm and a date, and answers whether that version, the whole of it, was in force,
  *  read alone as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
- *  too leaves the answer as it is, where `inForce` is undetermined. A known-through record from a text kept inside the
- *  team is read in the scheduler's call as in a member's (`portionOf`). For a package that keeps an answer resting on
- *  it, and shows that only to who may see what states it. */
+ *  too leaves the answer as it is, where `inForce` is undetermined. A text kept inside the team is read as `inForce`
+ *  reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:7twzkr — The in-force read writes nothing
@@ -1290,7 +1288,7 @@ export const versionInForce: (
   ask: { readonly norm: NormId; readonly date: string },
 ) => Outcome<VersionInForce, NormUnknown | DateMalformed> = inforce.versionInForce;
 
-/** Takes a norm or an instrument's key, a portion's path or `null`, and a date, and answers what was in force. */
+/** Answers as `inForce` does, of a norm or an instrument. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 export const inForceAt: Op<
   {
@@ -1408,13 +1406,16 @@ export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent
  *  the same citation, kind and issuer names a document whole, or is free. `kept`: whether the text is kept inside the
  *  team, `null` where nobody knows. `stands` is `false` where a later norm answers for what lies there: one that
  *  corrects it, whatever was expunged since, or, of a text not known to be kept, one of its line that holds the same
- *  passages, which can't be told of one that is gone. */
+ *  passages, which can't be told of one that is gone. `whole`, to the scheduler's call alone: whether the words
+ *  read of the document have nearly all of the norm's text; `false` below half; `null` between, of a norm of passages,
+ *  by an address or origin alone, and once its own document is gone. Of a free norm: whether it names all of this. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
   readonly by: "document" | "text" | "likeness" | "address" | "undetermined";
   readonly kept: boolean | null;
   readonly stands: boolean;
+  readonly whole: boolean | null;
 };
 
 /** Takes the handle, the context, and documents or files by their digests, and answers every norm whose text each

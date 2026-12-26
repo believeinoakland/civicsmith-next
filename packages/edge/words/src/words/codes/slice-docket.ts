@@ -79,6 +79,12 @@ export const docket = vocabulary<Met>()({
   photo_unchecked: "Nobody has checked this photo for areas to cover.",
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
+  holds_whole_standard:
+    "A whole copy of a standard that is sold is in it, so it can only be listed as received, without its text.",
+  holds_unfree_text:
+    "Text of a standard that isn't free to publish stands in this document, or may. Bring another file, or list this without one.",
+  standard_not_looked_for:
+    "Civicsmith can't tell whether text of a standard that is sold is in this file or attached to it. A member has to open it and say.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",

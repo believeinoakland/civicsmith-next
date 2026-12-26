@@ -591,10 +591,13 @@ export type FilingBarred = "filing_barred";
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type DocumentBarred = "document_barred";
 
-/** A receipt is for a filing that names a private person, or whose `HomeDetails` are not to be shown, and this one is
- *  said to do neither. */
+/** A receipt is for a filing that names a private person, whose `HomeDetails` are not to be shown, or in whose document a
+ *  whole copy of a standard is whose text isn't known to be free (`receiptFits` of `slice/docket`), and this one is said
+ *  to do neither and isn't known to hold one. Where that can't be told until a member has looked, the fact `bar` says so
+ *  (`standard_not_looked_for` of its `PlacingBar`). */
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 // canon:yq4kcs — Only the submitter redacts its own material
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 export type ReceiptNotFitting = "receipt_not_fitting";
 
 /** What the entry is to answer is not owed, or no longer. */

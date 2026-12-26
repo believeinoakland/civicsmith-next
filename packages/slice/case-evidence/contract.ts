@@ -401,7 +401,8 @@ export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsk
 
 /** Takes the handle and a document or an observation, and answers what stands behind it, as `reachOf` does of one that a
  *  case reaches (`MaterialReached.behind`), one expunged since included. Internal: it applies no sight, and what it
- *  tells is shown to nobody. For `slice/case-checks`, which is asked of a document in no case. */
+ *  tells is shown to nobody. For `slice/case-checks`, which answers `slice/docket` of a document in no case
+ *  (`registerSoldTexts`). */
 export const materialBehind: (evidencing: Evidencing, material: Id<string>) => readonly Id<string>[] =
   materialBehindImpl;
 

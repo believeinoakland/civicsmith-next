@@ -18,6 +18,8 @@ import {
   type HomeDetailsPrinted,
   type MayPublish,
   mayPublish,
+  type PlacingBar,
+  receiptFits,
   type ToPublish,
   type WeighedToPublish,
   weigh,
@@ -206,6 +208,8 @@ const entryFacts = (named: EntryRef, of: Id<"CASE">): readonly RefusalFact[] => 
   fact("entry", named.entry),
 ];
 
+/** A bar of the docket's, by its code. */
+const barFact = (bar: PlacingBar): RefusalFact => ({ name: "bar", code: bar, owner: DOCKET_PACKAGE.name });
 /** What an entry brings, as the docket lets it go now, or why it may not. */
 function published(
   state: State,
@@ -220,7 +224,7 @@ function published(
     "filing" in what ? "filing_barred" : "document_barred";
   for (const one of may.why) {
     if ("weighAgain" in one) return { ok: false, code: "gather_again" };
-    if ("bar" in one) facts.push({ name: "bar", code: one.bar, owner: DOCKET_PACKAGE.name });
+    if ("bar" in one) facts.push(barFact(one.bar));
     else {
       code = "material_unlawful";
       facts.push(...entryFacts(one.unlawful, of));
@@ -308,20 +312,19 @@ function ofFiling(
 ): Result<{ readonly said: Said; readonly shown: Published }> | GatherAgain {
   const { edition, states } = filing;
   const items = [filing.filing];
+  if (brings === null) throw new TypeError("docket-signing: a filing was gathered and not weighed");
   let reason = "";
   if (asked.place === "receipt") {
     // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
     // canon:yq4kcs — Only the submitter redacts its own material
-    const isFitting =
-      states === null ||
-      ("namesPrivatePerson" in states && states.namesPrivatePerson) ||
-      ("homeDetails" in states && states.homeDetails === "not_to_show");
+    // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+    const isFitting = states === null || receiptFits(state.given.docket, ctx, brings.weighed);
+    if (isFitting === null) return refuseWith("receipt_not_fitting", [barFact("standard_not_looked_for")], items);
     if (!isFitting) return refuse("receipt_not_fitting", { items });
     const why = reasonGiven(asked.reason);
     if (!why.ok) return why;
     reason = why.value;
   }
-  if (brings === null) throw new TypeError("docket-signing: a filing was gathered and not weighed");
   const shown = published(state, ctx, filing.case, brings);
   if (!shown.ok) return shown;
   if (asked.place === "filing")

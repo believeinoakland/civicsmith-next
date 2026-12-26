@@ -12,6 +12,7 @@ import {
 } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { recordDisclosure } from "@civicsmith/intake-sources";
+import { unreadOf } from "@civicsmith/intake-text";
 import {
   approveRedaction,
   expungeDocument,
@@ -23,7 +24,7 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { conclude, drawOn } from "@civicsmith/slice-project-stances";
 import { readQuestion } from "@civicsmith/slice-question-reading";
-import { markPhoto } from "@civicsmith/slice-renditions";
+import { markPhoto, type SoldText, saySoldText, soldTextSaid } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
@@ -32,7 +33,6 @@ import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
-import { heldToPassages } from "../../contract.ts";
 import {
   calculated,
   column,
@@ -46,9 +46,10 @@ import {
   rowFrom,
   sheet,
   standard,
+  textsKnown,
   wants,
 } from "./support.ts";
-import { checksOf, world } from "./world.ts";
+import { world } from "./world.ts";
 
 /** A picture of one point. */
 const PIXEL = Uint8Array.from(
@@ -59,6 +60,46 @@ const PIXEL = Uint8Array.from(
 function documentOf(made: Awaited<ReturnType<typeof composed>>) {
   const [one] = made.evidence.facts.materials ?? assert.fail(`no material: ${wants(made).join(", ")}`);
   return one === undefined || one.is === "observation" ? assert.fail("no document") : one;
+}
+
+const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
+/** A PDF of one page that says this, with a file embedded in it, or, for `null`, a link to a place that it doesn't have. */
+function pdfWith(says: string, embedded: string | null): Uint8Array {
+  const stream = (text: string, more = "") => `<< ${more} /Length ${text.length} >>\nstream\n${text}\nendstream`;
+  const objects = [
+    `<< /Type /Catalog /Pages 2 0 R ${embedded === null ? "" : "/Names << /EmbeddedFiles << /Names [(code.txt) 6 0 R] >> >>"} >>`,
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R ${embedded === null ? "/Annots [<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /Dest (gone) >>]" : ""} /Resources << /Font << /F1 5 0 R >> >> >>`,
+    stream(`BT /F1 12 Tf 72 700 Td (${says}) Tj ET`),
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 8 0 R >>",
+    embedded === null ? "null" : "<< /Type /Filespec /F (code.txt) /EF << /F 7 0 R >> >>",
+    embedded === null ? "null" : stream(embedded, "/Type /EmbeddedFile"),
+    stream(
+      "begincmap 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange endcmap",
+    ),
+  ];
+  let file = "%PDF-1.4\n";
+  const places = objects.map((object, at) => {
+    const place = file.length;
+    file += `${at + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(place).padStart(10, "0")} 00000 n \n`;
+  });
+  const table = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${places.join("")}`;
+  return bytesOf(
+    `${file}${table}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${file.length}\n%%EOF\n`,
+  );
+}
+/** Has a member capture what an address serves. */
+async function fetched(w: World, address: string, type: string, body: Uint8Array): Promise<Id<string>> {
+  pagesOf(w).set(address, { type, body });
+  const ended = await w.done("ann", captureAddress, {
+    ...{ address, page: "as_served", archiveSave: "declined", signIn: null },
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+  });
+  if (ended.outcome !== "captured") assert.fail(ended.outcome);
+  await w.settle();
+  return ended.document;
 }
 
 /** A TAR archive of these texts, each under its name. */
@@ -81,16 +122,8 @@ function tarred(files: Readonly<Record<string, string>>): Uint8Array {
 }
 /** Has a member capture an archive, and answers the documents its files are held as, in their order. */
 async function unpacked(w: World, files: Readonly<Record<string, string>>): Promise<readonly Id<string>[]> {
-  const address = "https://port.example.gov/files.tar";
-  pagesOf(w).set(address, { type: "application/x-tar", body: tarred(files) });
-  const ended = await w.done("ann", captureAddress, {
-    ...{ address, page: "as_served", archiveSave: "declined", signIn: null },
-    weighing: { classification: "fact", criticality: "supporting" },
-    purpose: { question: null, project: null },
-  });
-  if (ended.outcome !== "captured") assert.fail(ended.outcome);
-  await w.settle();
-  const { entries } = value(filesInArchive(gatheringOf(w), ended.document, null, 10));
+  const archive = await fetched(w, "https://port.example.gov/files.tar", "application/x-tar", tarred(files));
+  const { entries } = value(filesInArchive(gatheringOf(w), archive, null, 10));
   return entries.items.map(({ state }) =>
     "document" in state ? (state.document as Id<string>) : assert.fail("not cut"),
   );
@@ -199,8 +232,7 @@ export const Cases = casesObject({
       assert.ok(archive !== undefined && !JSON.stringify(before.made.pins).includes(String(archive)));
       const { cutFrom } = await w.done("ann", heldDocument, { document: cover });
       const asked = [earlier, copy, paid.document, cover, cutFrom ?? assert.fail("cut from an archive")];
-      const ctx = await w.as("ann");
-      const mayNot = () => Promise.all(asked.map((one) => heldToPassages(checksOf(w), ctx, one)));
+      const mayNot = async () => textsKnown(w, asked).map(([heldBack]) => heldBack);
       assert.deepEqual(await mayNot(), [false, false, false, false, false]);
 
       const norm = await normIn(w, code, standard());
@@ -365,13 +397,12 @@ export const Cases = casesObject({
       const { cutFrom } = await w.done("ann", heldDocument, { document: inside[0] ?? assert.fail("it is empty") });
       const archive = cutFrom ?? assert.fail("cut from no archive");
       const draft = await drafted(w, [await finding(w, [archive])], [archive, ...inside]);
-      const ctx = await w.as("ann");
       const travelling = async () => {
         const made = await composed(w, draft);
         const { travels, sha256: stated } = documentOf(made);
         const { texts } = made.pins as unknown as { readonly texts: string };
         const files = made.files.flatMap(({ is }) => (is === "attestation" ? [] : [is]));
-        return { travels, stated, texts, files, mayNot: await heldToPassages(checksOf(w), ctx, archive) };
+        return { travels, stated, texts, files, mayNot: textsKnown(w, [archive])[0]?.[0] };
       };
       const before = await travelling();
       assert.deepEqual([before.travels.as, before.files, before.mayNot], ["whole", ["original"], false]);
@@ -383,6 +414,117 @@ export const Cases = casesObject({
       assert.deepEqual([now.travels.access, now.travels.citedAs], ["undetermined", now.stated]);
       assert.deepEqual([now.files, now.mayNot], [[], true]);
       assert.notEqual(now.texts, before.texts);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a file with others in it, or whose words nobody read, waits for the word of a member who opened it, only where the team holds a standard that is sold, and again once another is declared":
+    async (state, env) => {
+      const w = world(state, env);
+      const mail = (body: string) =>
+        ["From: a@port.example", "To: b@port.example", "Subject: The code", "MIME-Version: 1.0", "", body].join("\r\n");
+      const port = "https://port.example.gov";
+      const [held, letter] = [
+        await fetched(w, `${port}/notice.pdf`, "application/pdf", pdfWith("The pier is closed.", "Every pier")),
+        await fetched(w, `${port}/letter.eml`, "message/rfc822", bytesOf(mail("Here it is."))),
+      ];
+      const page = "<!doctype html><title>Piers</title><p>The pier is closed.</p><img src='/pier.png' alt=''>";
+      const web = await fetched(w, `${port}/page`, "text/html", bytesOf(page));
+      const files = await unpacked(w, { "a-cover.txt": "The Board's papers on piers.", "b.eml": mail("And there.") });
+      const inside = files[1] ?? assert.fail("the archive is empty");
+      const { cutFrom } = await w.done("ann", heldDocument, { document: inside });
+      const archive = cutFrom ?? assert.fail("cut from no archive");
+      const documents = [held, letter, archive, web];
+      const draft = await drafted(w, [await finding(w, documents)], [...documents, ...files]);
+      const standing = async () => {
+        const made = await composed(w, draft);
+        const how = (made.evidence.facts.materials ?? []).map(({ document, travels }) => [document, travels.as]);
+        const open = made.wants.flatMap((one) => (one.want === "sold_text_check" ? [[one.document, one.told]] : []));
+        const { texts } = made.pins as unknown as { readonly texts: string };
+        return { how: documents.map((document) => how.find(([one]) => one === document)?.[1]), open, texts };
+      };
+      const before = await standing();
+      assert.deepEqual([before.how, before.open], [["whole", "whole", "whole", "whole"], []]);
+      // All that the PDF says itself is read.
+      const { items: unread } = await w.done("ann", unreadOf, { document: held, after: null, limit: 9 });
+      assert.deepEqual(unread, []);
+      const nothing = [false, false];
+      assert.deepEqual(textsKnown(w, documents), [nothing, nothing, nothing, nothing]);
+
+      const { document: code } = await capture(w, "https://institute.example/pc-7", "Pier Code 7.\n\nAll.\n\nEnd.");
+      await normIn(w, code, standard());
+      await w.pass(SECOND);
+      const wanted = [held, letter, inside].map((document) => [document, "members"]);
+      const now = await standing();
+      assert.deepEqual([now.open, now.texts === before.texts], [wanted, false]);
+      const untold = [null, null];
+      assert.deepEqual(textsKnown(w, documents), [untold, untold, untold, nothing]);
+      const say = async (document: string, says: SoldText) => {
+        const { capture: looked } = await w.done("ann", soldTextSaid, { document });
+        await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
+      };
+      // Whoever opened the archive opened what is in it.
+      for (const [document, says] of [
+        [held, "none"],
+        [letter, "quoted"],
+        [archive, "none"],
+      ] as const)
+        await say(document, says);
+      const opened = await standing();
+      assert.deepEqual([opened.how, opened.open], [["whole", "passages_only", "whole", "whole"], []]);
+      assert.notEqual(opened.texts, now.texts);
+      assert.deepEqual(textsKnown(w, documents), [nothing, [true, false], nothing, nothing]);
+      await say(held, "whole");
+      assert.deepEqual(textsKnown(w, [held])[0], [true, true]);
+
+      await w.pass(SECOND);
+      const { document: next } = await capture(w, "https://institute.example/lc-3", "Lamp Code 3.\n\nAll.\n\nEnd.");
+      await normIn(w, next, { ...standard("reading_room"), citation: "LC 3-2021" });
+      const after = await standing();
+      assert.deepEqual([after.open, after.texts === opened.texts], [wanted, false]);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "what a member found in a file whose words are all read holds it back, whatever is declared since; that they found nothing answers no more though that standard is gone; and a link that leads nowhere is no file":
+    async (state, env) => {
+      const w = world(state, env);
+      const port = "https://port.example.gov";
+      const pdf = (name: string, body: Uint8Array) => fetched(w, `${port}/${name}.pdf`, "application/pdf", body);
+      const holding = await pdf("holding", pdfWith("The pier is closed.", "Every pier"));
+      const linking = await pdf("linking", pdfWith("The pier is open.", null));
+      const xml = await fetched(
+        w,
+        `${port}/pier.xml`,
+        "application/xml",
+        bytesOf("<pier><say>It is closed.</say></pier>"),
+      );
+      const { document: read } = await capture(w, `${port}/note`, "The pier is closed.\n\nBy the Board.");
+      const documents = [holding, linking, xml, read];
+      const { document: code } = await capture(w, "https://institute.example/pc-7", "Pier Code 7.\n\nAll.\n\nEnd.");
+      await normIn(w, code, standard());
+      await w.pass(SECOND);
+      const [nothing, untold] = [
+        [false, false],
+        [null, null],
+      ];
+      assert.deepEqual(textsKnown(w, documents), [untold, nothing, untold, nothing]);
+      for (const [document, says] of [
+        [holding, "none"],
+        [read, "quoted"],
+      ] as const) {
+        const { capture: looked } = await w.done("ann", soldTextSaid, { document });
+        await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
+      }
+      assert.deepEqual(textsKnown(w, documents), [nothing, nothing, untold, [true, false]]);
+      const made = await composed(w, await drafted(w, [await finding(w, [read])], [read]));
+      assert.equal(documentOf(made).travels.as, "passages_only");
+
+      await w.pass(SECOND);
+      const { document: next } = await capture(w, "https://institute.example/lc-3", "Lamp Code 3.\n\nAll.\n\nEnd.");
+      await w.purge(await normIn(w, next, { ...standard("reading_room"), citation: "LC 3-2021" }));
+      assert.deepEqual(textsKnown(w, documents), [untold, nothing, untold, [true, false]]);
     },
 
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -406,7 +548,7 @@ export const Cases = casesObject({
       const { document } = await w.done("ann", fileOnItsOwn, { page: page.document, part, weighing });
       const mayNot = async () => {
         const [held] = [await w.done("bo", heldDocument, { document })];
-        return [held.servedWith, await heldToPassages(checksOf(w), await w.as("bo"), document)];
+        return [held.servedWith, textsKnown(w, [document])[0]?.[0]];
       };
       assert.deepEqual(await mayNot(), [page.document, false]);
       await normIn(w, page.document, standard(), 2);

@@ -2,6 +2,7 @@
 // undone.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { describeOp, type Op } from "@civicsmith/kernel-ops";
 import * as contract from "../contract.ts";
 
@@ -23,6 +24,9 @@ test("what waits to be made and the record of copies never leave, and every tabl
     Object.keys(RENDITIONS_READINGS.tables).sort(),
     namesOf(({ exportClass }) => exportClass !== "never"),
   );
+  const capture = sha256("the file a member opened");
+  const said = RENDITIONS_READINGS.tables.sold_text_word?.read({ capture }, "corpus");
+  assert.deepEqual(said?.names, [{ held: "file", files: "captured", sha256: capture, size: null }]);
 });
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -52,6 +56,7 @@ test("every op is a member's in session, and each act has its rung, a translatio
     .map(({ name, weight }) => [String(name), weight?.rung, weight?.effectOutside, weight?.neverUndone]);
   assert.deepEqual(weighed.sort(), [
     ["mark_photo", "reversible", false, false],
+    ["say_sold_text", "reversible", false, false],
     ["translate_content", "reversible", true, false],
     ["withdraw_photo_mark", "reasoned", false, false],
   ]);

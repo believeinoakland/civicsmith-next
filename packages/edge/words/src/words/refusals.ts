@@ -1973,6 +1973,10 @@ export const REFUSALS = {
     "The assistant cited a place and gave none of its words.",
     "Set the proposal aside, or cite the place yourself.",
   ],
+  file_replaced: [
+    "This document has another file now than the one you opened.",
+    "Open it again, then say what is in it.",
+  ],
   staff_reason_missing: [
     "You asked to cover the faces of staff at work and gave no reason.",
     "Say why, or leave them uncovered.",
@@ -3661,8 +3665,8 @@ export const REFUSALS = {
     "Prepare it again; the words are taken from the edition.",
   ],
   receipt_not_fitting: [
-    "Nobody has said that this names a private person, or gives a person's home address or phone number, so it is listed with its text.",
-    "List it as it is. If it does name one or give one, say so first in what is filed.",
+    "Nobody has said that this names a private person, gives a person's home address or phone number, or has a whole copy of a standard that is sold in it, so nothing calls for listing it without its text.",
+    "List it as it is. If it does name one or give one, say so first in what is filed. If its file still has to be opened for a standard that is sold, open it and say what is in it.",
   ],
   signer_not_owner: [
     "Whoever signed this does not own the case's project, so it can't be published under that signature.",

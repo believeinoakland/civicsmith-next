@@ -5,7 +5,7 @@
 import { arrivalsOf, arrivalsUntold, documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type HeldFile, readBundle } from "@civicsmith/kernel-record";
+import { bundleHeld, type HeldFile, readBundle } from "@civicsmith/kernel-record";
 import { type EntryCapture, unlawfulOver } from "@civicsmith/slice-public-docket";
 import { whereStands } from "@civicsmith/slice-publication";
 import { type Carried, carriageLapsed, originalSeal, printedDetails } from "@civicsmith/slice-renditions";
@@ -18,8 +18,12 @@ import {
   documentBars,
   goesAsCarried,
   gradeNow,
+  isWholeIn,
+  type Known,
   originMissing,
   printedBar,
+  receiptFor,
+  textsIn,
 } from "./bars.ts";
 import { filingSeen, type Held, holdsDocument, statedTo } from "./held.ts";
 import { unknownFiling } from "./judge.ts";
@@ -66,17 +70,25 @@ async function leavesOut(state: State, ctx: CallContext, document: InformationId
 /** What a filing states and rests on, as it changes with every restating. */
 const statedNow = ({ stated: { act, document } }: Held): string => `${act}/${document}`;
 
-/** The document to be published, and as what kind of filing it is judged; `null` for a document where none goes. */
-type Going = { readonly held: Held | null; readonly kind: C.FilingKind; readonly document: InformationId | null };
+/** The document to be published, and as what kind of filing it is judged; `null` for a document where none goes; and the
+ *  one that what is published is judged by, though a receipt shows nothing of it. */
+type Going = {
+  readonly held: Held | null;
+  readonly kind: C.FilingKind;
+  readonly document: InformationId | null;
+  readonly judgedBy: InformationId | null;
+};
 function going(state: State, ctx: CallContext, what: C.ToPublish): Going | null {
   // What an owner brings is a disclosure.
   if ("document" in what)
     return holdsDocument(state, ctx, what.document)
-      ? { held: null, kind: "disclosure", document: what.document }
+      ? { held: null, kind: "disclosure", document: what.document, judgedBy: what.document }
       : null;
   const held = filingSeen(state, ctx, what.filing);
   if (held === null) return null;
-  return { held, kind: held.kind, document: what.as === "whole" ? held.stated.document : null };
+  const { document } = held.stated;
+  const [goes, by] = [what.as === "whole" ? document : null, what.as === "withdrawn" ? null : document];
+  return { held, kind: held.kind, document: goes, judgedBy: by };
 }
 
 export const weigh: typeof C.weigh = async (docket, ctx, what) => {
@@ -91,9 +103,9 @@ export const weigh: typeof C.weigh = async (docket, ctx, what) => {
       return "document" in what
         ? refuse("document_unknown", { items: [what.document as Id<string>] })
         : unknownFiling(what.filing);
-    const { held, kind, document } = its;
-    if (document !== null && goesAsCarried(kind) && !copies.has(document)) {
-      copies.set(document, await copyOf(state, ctx, document));
+    const { held, kind, document, judgedBy } = its;
+    if (judgedBy !== null && goesAsCarried(kind) && !copies.has(judgedBy)) {
+      copies.set(judgedBy, await copyOf(state, ctx, judgedBy));
       continue;
     }
     if (document !== null && kind === "reaction" && !sealing.has(document)) {
@@ -261,18 +273,40 @@ function againstDocument(
   return [...barred(bars), ...(unlawful === null ? [] : [{ unlawful }]), ...(again ? [AGAIN] : [])];
 }
 
+/** What was weighed, as `weigh` made it. */
+function weighedOf(given: C.WeighedToPublish): OfWeighed {
+  if (!(given instanceof Weighed)) throw new TypeError("docket: what may be published is judged of what was weighed");
+  return given.of;
+}
+/** What is known now of the document that something weighed is judged by. */
+const knownOf = (state: State, { copies }: OfWeighed, on: Parameters<typeof textsIn>[2][number]): Known => ({
+  copies,
+  texts: textsIn(state, copies, [on]),
+});
+
+export const receiptFits: typeof C.receiptFits = (docket, ctx, given) => {
+  const state = State.of(docket);
+  const weighed = weighedOf(given);
+  const held = "filing" in weighed.what ? filingSeen(state, ctx, weighed.what.filing) : null;
+  const says = held === null ? null : statedTo(state, ctx, held);
+  if (held === null || says === null) return false;
+  const { document } = held.stated;
+  const isHeld = document !== null && bundleHeld(state.given.record, document);
+  return receiptFor(says, isHeld ? isWholeIn(held.kind, document, knownOf(state, weighed, held)) : false);
+};
+
 export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
   const state = State.of(docket);
-  if (!(given instanceof Weighed)) throw new TypeError("docket: what may be published is judged of what was weighed");
-  const weighed = given.of;
+  const weighed = weighedOf(given);
   const { what, copies } = weighed;
   if ("document" in what) {
     const { document } = what;
     if (!holdsDocument(state, ctx, document)) return answer([{ bar: "document_gone" }], () => null);
     const origin = what.origin === null || textRefused("origin", what.origin) !== null ? null : what.origin;
     const printed = printedBar(state, document, what.printed, copies);
+    const known = knownOf(state, weighed, { kind: "disclosure", stated: { document } });
     const bars = [
-      ...documentBars(state, ctx, "disclosure", document, copies),
+      ...documentBars(state, ctx, "disclosure", document, known),
       ...(printed === null ? [] : [printed]),
       ...(originMissing(state, document, origin) ? (["origin_missing"] as const) : []),
     ];
@@ -289,7 +323,7 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     senderUntold: withdrawalOf(state, ctx, held)?.untold ?? false,
     withdrawnOnce: withdrawnOnce(state, ctx, held),
   };
-  const all = barsOf(state, ctx, held, copies);
+  const all = barsOf(state, ctx, held, knownOf(state, weighed, held));
   if (what.as === "receipt") {
     const bars = barred(all.filter((bar) => RECEIPT_BARS.has(bar)));
     return answer(changed ? [...bars, AGAIN] : bars, () => NOTHING_GOES, told);
@@ -302,4 +336,11 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     () => (says === null ? null : goes(state, ctx, weighed, held.kind, document, says.origin)),
     told,
   );
+};
+
+export const registerSoldTexts: typeof C.registerSoldTexts = (docket, reads) => {
+  const state = State.of(docket);
+  if (state.soldText !== null) return refuse("sold_texts_registered");
+  state.soldText = reads;
+  return accept(true);
 };

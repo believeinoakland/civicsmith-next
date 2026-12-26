@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { fileToDocket, type HomeDetailsPrinted } from "@civicsmith/slice-docket";
+import { fileToDocket, type HomeDetailsPrinted, readFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";
@@ -80,6 +80,30 @@ export const Cases = casesObject({
       reason,
     });
     assert.equal(receipt.told.copy, null);
+    await placedAlone(w, receipt);
+  },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  "a response with a whole standard that is sold in it goes as a receipt alone, once a member has looked": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const { filing } = await letterFiled(w, of);
+    const document = (await w.done("ann", readFiling, { filing })).document ?? assert.fail("it rests on nothing");
+    const asked = { place: "receipt", filing, reason: "A standard that is sold came with it." } as const;
+    w.sold.set(document, { heldBack: null, whole: null });
+    const tells = [["bar", "standard_not_looked_for"]];
+    assert.deepEqual(await unprepared(w, { place: "filing", filing }), { code: "filing_barred", tells });
+    assert.deepEqual(await unprepared(w, asked), { code: "receipt_not_fitting", tells });
+    w.sold.set(document, { heldBack: true, whole: true });
+    assert.deepEqual(await unprepared(w, { place: "filing", filing }), {
+      code: "filing_barred",
+      tells: [["bar", "holds_whole_standard"]],
+    });
+    const receipt = await prepared(w, asked);
+    assert.equal(bodyOf(receipt, "receipt").reason, asked.reason);
     await placedAlone(w, receipt);
   },
 
