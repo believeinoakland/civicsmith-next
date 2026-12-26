@@ -3,6 +3,10 @@ import { type ArgumentShape, shapes } from "@civicsmith/kernel-ops";
 
 const { either: one, flag, json, list, orNull: or, record, text: said, word } = shapes;
 
+const STARTS = said(
+  "What it is the start of, by the rule's own word, as a date that wants a start names it: `received`.",
+);
+
 const DRAFTED = or(
   record("Which draft it began as, or null.", {
     draft: said("The draft's id."),
@@ -73,9 +77,9 @@ export const ACTION_ASKED = record("What the action would state.", {
     forStep: or(said("The id of the step it is started for, or null.")),
   }),
   countedFrom: or(
-    one("What the law's time counts from, or null.", [
-      record("A day.", { at: DATE }),
-      record("An event.", { event: said("The event's id.") }),
+    one("When something was that the law's time counts from, or null. Only rules that count from that are counted.", [
+      record("A day.", { starts: STARTS, at: DATE }),
+      record("An event.", { starts: STARTS, event: said("The event's id.") }),
     ]),
   ),
 });
