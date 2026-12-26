@@ -44,7 +44,7 @@ export const VERSION = table(
   { key: ["packet", "version"], bundleColumn: "packet" },
 );
 /** What a version pins: why (`why`), in which place of its list, under which statement or norm (`under`), the thing by
- *  its id, what names it, whose it was then and how it stood. */
+ *  its id, what names it, whose it was then and how it stood, part by part (`stood.ts`). */
 export const PIN = table(
   "pin",
   (t) => [

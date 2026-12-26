@@ -3,14 +3,18 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
 import { changeAction } from "@civicsmith/slice-action";
 import { readAction } from "@civicsmith/slice-action-dates";
+import { determine } from "@civicsmith/slice-determinations";
+import { expungeFromFilings, readTemplate, writeTemplate } from "@civicsmith/slice-filings";
 import { markRecordedPressure, recordPressure } from "@civicsmith/slice-litigation-holds";
+import { attest, chooseGoverning, recordDatedFacts } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, DUES, id, TIPS } from "@civicsmith/world";
+import { bytesOf, DUES, id, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, concluded, opened } from "@civicsmith/world/slice-inquiry";
-import { aboveOf } from "@civicsmith/world-actions";
-import { oneOfEach } from "@civicsmith/world-actions/cases";
+import { aboveOf, preparedOf } from "@civicsmith/world-actions";
+import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   actionOfPacket,
   assemblePacket,
@@ -23,6 +27,37 @@ import {
 } from "../../contract.ts";
 import { acting, asking, assembled, holdsOf, LAWYER, next, theory, wrote } from "./saying.ts";
 import { packetsOf, world } from "./world.ts";
+
+const HELD = { preparation: "PREP-2026-aaaaaaaaaaaaaaaa" };
+/** A finding held by a prepared case of TIPS whose question is limited to DUES, and a determination of TIPS that rests
+ *  on it. */
+async function hiddenFinding(w: World, one: OneOfEach) {
+  const dues = w.here.projects.get(DUES);
+  assert.ok(dues !== undefined);
+  dues.ownMatter = true;
+  const { question } = await concluded(w, "Who hid the lease?", "It did.", one.document, { project: DUES });
+  const { held } = preparedOf(w);
+  preparedOf(w).held = {
+    ...held,
+    findings: (ctx, project, asked) => {
+      const found = held.findings(ctx, project, asked);
+      return { ...found, held: found.held.map((finding) => ({ ...finding, finding: asked as never })) };
+    },
+  };
+  const says = await passage(w, one.document, 0);
+  const did = await passage(w, one.document, 1);
+  const { determination } = await w.done("ann", determine, {
+    ...{ project: TIPS, act: { event: one.event, office: one.office, shownBy: [did] }, cause: null, comparison: null },
+    findings: [{ from: "held", ...HELD, finding: question }],
+    norms: [
+      {
+        ...{ norm: one.norm, portion: null, outcome: "noncompliant", questions: [] },
+        rows: [{ requires: says, did: { piece: did }, reading: "diverges", note: null }],
+      },
+    ],
+  });
+  return { finding: question, determination };
+}
 
 const EVERY = { action: null, project: null, after: null, limit: 50 };
 export const Cases = casesObject({
@@ -146,6 +181,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", assemblePacket, asking({ action, about })), "counsel_missing");
     const packet = await assembled(w, { action, about, counsel: LAWYER, brief });
     assert.deepEqual([packet.action, packet.project, packet.tier], [action, TIPS, "not_without_counsel"]);
+    const { packet: unmoved } = await w.done("bo", readPacket, { packet: packet.packet, version: 1 });
+    assert.deepEqual([packet.moved, unmoved.moved], [false, false]);
     const holds = holdsOf(packet);
     assert.ok(holds.brief !== null && "template" in holds.brief && holds.brief.words !== null);
     assert.ok(holds.brief.blanks.length > 0);
@@ -202,7 +239,7 @@ export const Cases = casesObject({
           const credit = { level: "team" } as const;
           const told = "what_leaves_cannot_be_revoked";
           assert.equal(await w.refused(who, exportPacket, { packet, version: 1, credit, told }), "packet_unknown");
-          assert.equal(await w.refused(who, assemblePacket, asking({ packet, seen: 2 })), "packet_unknown");
+          assert.equal(await w.refused(who, assemblePacket, asking({ packet, seen: second.seen })), "packet_unknown");
         }
         const what = [{ act: first.why.act }];
         const ground = { ground: "confidential" } as const;
@@ -298,7 +335,7 @@ export const Cases = casesObject({
       [{ about, challenged: [{ statement: wrote("It hid it."), findings: [] }] }, "packet_malformed", "challenged"],
       [{ about: [...about, ...about] }, "too_many", "about"],
       [{ about, reason: wrote(" ") }, "text_malformed", "reason"],
-      [{ about, theories: [theory(long)] }, "text_malformed", "theory"],
+      [{ about, theories: [theory(long)] }, "text_malformed", "says"],
       [{ about: [{ question: "INQ-2026-aaaaaaaaaaaaaaaa" }] }, "question_unknown"],
       [{ about: [{ determination: "DETR-2026-aaaaaaaaaaaaaaaa" }] }, "determination_unknown"],
       [{ about, theories: [theory("A writ.", { norms: ["STD-2026-aaaaaaaaaaaaaaaa"] })] }, "norm_unknown"],
@@ -308,15 +345,16 @@ export const Cases = casesObject({
       [{ about, for: "defense", pressure: [{ pressure: "PRSR-2026-aaaaaaaaaaaaaaaa" }] }, "pressure_unknown"],
       [{ about, project: DUES }, "accepted"],
       [{ about, project: "PROJ-2026-dddddddddddddddd" }, "project_absent"],
-      [{ about, packet: first.packet, seen: 1 }, "packet_malformed", "project"],
-      [{ about, packet: first.packet, seen: 2, project: TIPS }, "packet_moved"],
-      [{ about, packet: null, seen: 1 }, "arguments_malformed"],
+      [{ about, packet: first.packet, seen: first.seen }, "packet_malformed", "project"],
+      [{ about, packet: first.packet, seen: "2", project: TIPS }, "packet_moved"],
+      [{ about, packet: null, seen: first.seen }, "arguments_malformed"],
     ];
     for (const [over, code, field] of refusals) {
       const answer = await w.ask("ann", assemblePacket, asking({ reason: wrote("Why."), ...over }));
       assert.equal(answer.ok ? "accepted" : answer.code, code, JSON.stringify(over).slice(0, 200));
+      if (code.endsWith("_unknown")) assert.equal(!answer.ok && answer.items?.length, 1, `${code} names what it is of`);
       if (field !== undefined)
-        assert.equal(!answer.ok && answer.facts?.find(({ name }) => name === "field")?.value, field);
+        assert.equal(!answer.ok && answer.facts?.find(({ name }) => name === "field")?.code, field);
     }
     assert.equal(await w.refused("bo", assemblePacket, asking({ project: DUES, about })), "not_a_participant");
     const both = await Promise.all(
@@ -335,4 +373,106 @@ export const Cases = casesObject({
       const { packet } = await w.done("dee", readPacket, { packet: open.packet, version: 1 });
       assert.deepEqual([packet.moved, packet.holds?.gone, packet.holds?.matters], [true, true, []]);
     },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+  "a finding held is known by its question: hidden it hides the packet that challenges it, and purged it is gone":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const about = [{ determination: one.determination }];
+      const { finding: hidden, determination } = await hiddenFinding(w, one);
+      const defense = (finding: string) => ({
+        ...{ project: TIPS, for: "defense" as const, about },
+        challenged: [
+          { statement: wrote("The office hid it."), findings: [{ from: "held" as const, ...HELD, finding }] },
+        ],
+      });
+      const kept = await assembled(w, defense(hidden));
+      assert.equal(holdsOf(kept).challenged[0]?.findings.length, 1);
+      assert.equal(await w.refused("bo", readPacket, { packet: kept.packet, version: 1 }), "packet_unknown");
+
+      // Whoever sees all that a version pins reads it whole, and is told that something it must disclose is withheld.
+      const told = "what_leaves_cannot_be_revoked";
+      const file = { version: 1, credit: { level: "team" }, told } as const;
+      const made = await assembled(w, { project: TIPS, about: [{ determination }] }, "bo");
+      assert.equal(holdsOf(made).withheld, true);
+      assert.equal(await w.refused("bo", exportPacket, { ...file, packet: made.packet }), "packet_withheld");
+      const { packet: whole } = await w.done("ann", readPacket, { packet: made.packet, version: 1 });
+      assert.equal(holdsOf(whole).withheld, false);
+      assert.equal(await w.refused("ann", exportPacket, { ...file, packet: made.packet }), "accepted");
+
+      const shown = await assembled(w, { ...defense(one.question), about: [] });
+      const under = await assembled(w, { project: TIPS, about });
+      await w.purge(one.question);
+      for (const who of ["ann", "bo"]) {
+        const { packet } = await w.done(who, readPacket, { packet: shown.packet, version: 1 });
+        const { gone, withheld, challenged } = holdsOf(packet);
+        assert.deepEqual([packet.moved, gone, withheld, challenged[0]?.findings], [true, true, false, []], who);
+        const { packet: judged } = await w.done(who, readPacket, { packet: under.packet, version: 1 });
+        assert.deepEqual([holdsOf(judged).gone, holdsOf(judged).discloses], [true, []]);
+      }
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  "a day moved by a document that is hidden from a member moves no packet for them": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const { packet } = await assembled(w, { project: TIPS, about: [{ determination: one.determination }] });
+    const governed = async (says: string, day: string, limitedTo?: readonly [typeof DUES]) => {
+      const { document } = await bring(w, says, limitedTo === undefined ? {} : { limitedTo });
+      const asked = await opened(w, says);
+      await cited(w, asked, { document, place: null }, { limited: limitedTo !== undefined });
+      const [fact] = await w.done("ann", recordDatedFacts, {
+        ...{ document, requestedBy: asked },
+        facts: [
+          {
+            ...{ passage: { document, extent: paragraph(0) }, kind: "issued", method: "as printed", grade: "B" },
+            value: { value: day, precision: "day", zone: "America/Halifax" },
+          },
+        ],
+      });
+      assert.ok(fact !== undefined);
+      const attestation = { datedFact: fact.id, passage: null };
+      const { attestations } = await w.done("ann", attest, { event: one.event, attestation });
+      const last = attestations.at(-1)?.id ?? "";
+      await w.done("ann", chooseGoverning, { event: one.event, attestation: last, reason: "It says so." });
+    };
+    const movedFor = async (who: string, version = 1) =>
+      (await w.done(who, readPacket, { packet, version })).packet.moved;
+    await governed("It was done on 2 May 2026.", "2026-05-02", [DUES]);
+    assert.deepEqual([await movedFor("bo"), await movedFor("ann")], [false, true]);
+    // A version made while the hidden day governs is not said to have moved either, and one that all may see moves both.
+    const { packet: first } = await w.done("ann", readPacket, { packet, version: 1 });
+    const about = [{ determination: one.determination }];
+    await w.done("ann", assemblePacket, next(first, { about }));
+    assert.deepEqual([await movedFor("bo", 2), await movedFor("ann", 2)], [false, false]);
+    await governed("It was done on 3 May 2026.", "2026-05-03");
+    assert.deepEqual([await movedFor("bo"), await movedFor("ann", 2)], [true, true]);
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a briefing whose template's words were removed is said to be gone, and the packet to have moved": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const { office, question } = await oneOfEach(w);
+    const action = await acting(w, { kind: "taxpayer_action", office });
+    const { template, version } = await w.done("ann", writeTemplate, {
+      of: { title: "For a lawyer", kind: "taxpayer_action", use: "brief", purpose: null, profiles: null },
+      ...{ words: wrote("Please read this."), notes: null, from: null, inUse: true },
+    });
+    const made = { action, about: [{ question }], counsel: LAWYER, brief: { template, version } };
+    const { packet } = await assembled(w, made);
+    const { versions } = await w.done("ann", readTemplate, { template });
+    const words = versions[0]?.words;
+    const act = words !== undefined && "act" in words ? words.act : "";
+    w.here.hold = false;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeFromFilings, { what: [{ act }], ground, reason: "It may not be held." });
+    const { packet: later } = await w.done("bo", readPacket, { packet, version: 1 });
+    const { brief, gone } = holdsOf(later);
+    assert.deepEqual([later.moved, gone, brief !== null && "template" in brief && brief.words], [true, true, null]);
+  },
 });

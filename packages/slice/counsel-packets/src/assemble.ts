@@ -1,7 +1,7 @@
 // Assembling a packet: what it states is judged, what it rests on is waited for, and in the transaction that writes
 // all of it is judged again. Then its version, what that pins, and its bundle land together.
 import { type Id, writeDocument } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { CITES, heldAndVisible, promote, readBundle } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
@@ -26,7 +26,7 @@ import { shownOf } from "./show.ts";
 import { runIn, type State } from "./state.ts";
 import { PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
 import { takeProposals } from "./theories.ts";
-import { accept, keyOf, must, type Refusal, refuse } from "./values.ts";
+import { accept, keyOf, must, type Refusal, refuseAt } from "./values.ts";
 
 type Challenged = { readonly pin: FindingPin; readonly asked: FindingAsked; readonly rests: RestsOn };
 
@@ -164,9 +164,12 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
     if (!again.ok) return again;
     const moved = challenged
       .flat()
-      .find(({ pin }) => findingStands(state.given.determinations, pin).because.length > 0);
-    if (moved !== undefined)
-      return refuse(fallen(moved), { items: [moved.asked.finding as Id<string>] } satisfies OffendingItems);
+      .find(
+        ({ pin, asked: finding }) =>
+          findingStands(state.given.determinations, pin).because.length > 0 ||
+          now.sees({ named: { is: "finding", pin, asked: finding }, was: "untold" }, false) !== "seen",
+      );
+    if (moved !== undefined) return refuseAt(fallen(moved), moved.asked.finding);
     // What the member may no longer see since it was gathered is left out.
     return accept(
       write(
@@ -181,9 +184,10 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
   });
   if (!written.ok) return written;
   const eyes = new Eyes(state, ctx);
-  const shown = eyes.packet(written.value.packet);
-  if (shown === null) return refuse("packet_unknown");
-  return accept({ packet: must(await shownOf(eyes, shown, written.value.version), "the version just made") });
+  const { packet, version } = written.value;
+  const known = eyes.packet(packet);
+  const shown = known === null ? null : await shownOf(eyes, known, version);
+  return shown === null ? refuseAt("packet_unknown", packet) : accept({ packet: shown });
 }
 const sameFinding = (rests: RestsOn) =>
   rests.from === "published"
@@ -218,7 +222,7 @@ function write(
   for (const [n, { why, under, thing, named, was, stood }] of pins.entries())
     runIn(
       tx,
-      sql`INSERT INTO ${PIN} (packet, version, n, why, under, thing, named, was, stood) VALUES (${packet}, ${version}, ${n}, ${why}, ${under}, ${thing}, ${keyOf(named)}, ${keyOf(was)}, ${stood})`,
+      sql`INSERT INTO ${PIN} (packet, version, n, why, under, thing, named, was, stood) VALUES (${packet}, ${version}, ${n}, ${why}, ${under}, ${thing}, ${keyOf(named)}, ${keyOf(was)}, ${keyOf(stood)})`,
     );
   for (const [n, { by, machine, proposal, uptake, norms }] of given.theories.entries())
     runIn(

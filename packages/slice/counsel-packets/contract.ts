@@ -19,7 +19,7 @@
 // |---|---|
 // | does not see its project or its action, or a matter that any version is about, a finding on which a statement challenged in any version rests, or pressure any version names | nothing: `packet_unknown` |
 // | sees all of those, and something else that the version asked pins it may not see | its head, `holds` being `null` |
-// | sees all that the version pins | the version whole |
+// | sees all that the version pins | the version whole, with `withheld` where its file must disclose what the call may not see |
 //
 // Rule: what a version holds. It pins, by id, what its maker could see; its action and project are those of the first
 // version for good, while counsel, and whether it is for a claim or a defense, may change. The words of others, a
@@ -27,8 +27,9 @@
 // no longer is left out and said to be (`gone`). Whoever could see a thing as it went still knows of the packet
 // (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
-// a version of the packet. `moved` compares how each thing pinned stood when the version was assembled with how it
-// stands now, by readers that ask no caller, and is told of what the call may see alone.
+// a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
+// assembled, whoever may see it, with how the call reads it now. It is told of what the call may see alone: a part of it
+// that something hidden from the call told of, then or now, is passed over.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is held once, by the act that assembled that version, and is expunged with it. It then reads `null`, and never as
@@ -300,8 +301,12 @@ export type TheoryAsked = {
   readonly norms: readonly string[];
   readonly proposal: string | null;
 };
-/** What a packet states, unchecked: the packet a new version is of, or `null`, and the version of it that the member
- *  read (`seen`), `null` for a new packet; the action it briefs counsel for, or `null`; else the project, or `null`,
+/** How a packet read when a member looked at one version of it, opaque, and given back with the next version. It changes
+ *  with a version made since, and once words of the packet, or of a theory it took, are expunged. */
+// canon:343836 — A write over a stale base is never silently applied
+export type PacketSeen = Branded<string, "PacketSeen">;
+/** What a packet states, unchecked: the packet a new version is of, or `null`, and how that read when the member
+ *  looked (`seen`), `null` for a new packet; the action it briefs counsel for, or `null`; else the project, or `null`,
  *  which for a next version are the packet's own; whether it is for a claim or for the team's own defense; what it is
  *  about; for a defense, each statement challenged with the findings it rests on, and the pressure received, wherever
  *  it came; counsel, or `null`; the theories; a briefing in the member's own words, kept as written, or by a template's
@@ -310,7 +315,7 @@ export type TheoryAsked = {
 // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
 export type PacketAsked = {
   readonly packet: string | null;
-  readonly seen: number | null;
+  readonly seen: string | null;
   readonly action: string | null;
   readonly project: string | null;
   readonly for: "claim" | "defense";
@@ -335,8 +340,8 @@ export type PacketMalformed = "packet_malformed";
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export type PacketUnknown = "packet_unknown";
-/** Another version was made since the one the member read, or `seen` names none it has. Nothing is written: they read
- *  the latest again, with the theories a colleague put there. */
+/** Another version was made since the member read the packet, or words of it were expunged, or `seen` is no such
+ *  reading. Nothing is written: they read the latest again, with the theories a colleague put there. */
 // canon:343836 — A write over a stale base is never silently applied
 export type PacketMoved = "packet_moved";
 
@@ -363,7 +368,8 @@ export type PacketMatter =
 export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "not_for_filing", ..."privileged"[]];
 /** One version of a counsel packet, with its marks. Its head: the packet and version; its action and project; whether
  *  it is for a claim or a defense; the risk of its action, `undetermined` for none; counsel; why it was made, by whom
- *  and when; and whether something it draws on, that the call may see, moved since (rule: what a version holds).
+ *  and when; and whether something it draws on, that the call may see, moved since (rule: what a version holds). Beside
+ *  it, how it read (`seen`).
  *
  *  What it holds: the matters; the statements challenged and the pressure; the chronology, what others did and what the
  *  team did kept apart, read over the offices and events of its matters and whom its action speaks to, with whether
@@ -371,8 +377,9 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *  theories, each labeled a candidate, by whom, and whether the machine proposed it; the deadlines; the stake its
  *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a
  *  template's with each blank as it reads now; the profile's legal organizations that take such matters, as facts, each
- *  with whether anybody has read its entry again at its source; and whether something it pinned is held no longer. It
- *  never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
+ *  with whether anybody has read its entry again at its source; whether something it pinned, or that a determination it
+ *  is about names, is held no longer; and whether something its file must disclose, or an exhibit, is withheld from the
+ *  call. It never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
  *
  *  The deadlines are those the profile holds for a claim, or, for a defense, those it marks as one's; and, where its
  *  action's kind has any that the team itself owes, those too. One whose time runs from the act is counted from the
@@ -399,6 +406,7 @@ export type PacketShown = {
   readonly by: Actor;
   readonly at: Instant;
   readonly moved: boolean;
+  readonly seen: PacketSeen;
   readonly holds: {
     readonly matters: readonly PacketMatter[];
     readonly challenged: readonly { readonly statement: Written; readonly findings: readonly RestsOn[] }[];
@@ -437,6 +445,7 @@ export type PacketShown = {
       readonly reread: boolean;
     }[];
     readonly gone: boolean;
+    readonly withheld: boolean;
   } | null;
 };
 /** Takes what a packet states and assembles it, or its next version. It is made of what the member may see alone. It
@@ -482,7 +491,7 @@ export const packets: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  FilingsPage<Omit<PacketShown, "holds">>,
+  FilingsPage<Omit<PacketShown, "holds" | "seen">>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = packetsImpl;
@@ -490,9 +499,9 @@ export const packets: Op<
  *  take out. */
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
- *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it, and
- *  the stamp over its bytes (`stampFor` of `slice/filings`), with the bar and the stake of its project. It keeps
- *  nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
+ *  and answers its file, for one who may see that version whole: the canonical JSON of the packet but for `seen`, its
+ *  marks in it, and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar and the stake of its project.
+ *  It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can

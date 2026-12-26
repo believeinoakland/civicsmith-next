@@ -7,15 +7,18 @@
 // |---|---|
 // | may this call know of this packet, and read this version whole | `Eyes.packet` and `Eyes.whole` (`eyes.ts`) |
 // | how a thing pinned stands to the call: seen, gone, withheld | `Eyes.sees`, which asks the thing's owner |
-// | how a thing pinned stood, and stands | `stoodOf` (`eyes.ts`), of readers that ask no caller |
+// | how a thing pinned stood | the pin's `stood`, made by `Eyes.stood`, whoever may see it |
+// | how it stands, and whether it moved for the call | `standingOf` and `hasMoved` (`stood.ts`), by `Eyes.moved` |
+// | how a template stands that a version is briefed by | `Eyes.briefing` |
 // | whose a thing was when it was pinned | the pin's `was` |
-// | what a member wrote, and whether it is gone | `WORDS`, by the act; `writtenOf` |
+// | what a member wrote, and whether it is gone | `WORDS`, by the act; read as `writtenAt` (`show.ts`) has it |
+// | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |
 // | who proposed a theory first, and whether the machine did | the proposal while it is open; then `THEORY` |
 // | how a proposed theory stands | `PROPOSAL.state`, moved by `THEORY_MOVES` alone |
 // | what is disclosed, an exhibit's worth, the stamp, a briefing's blanks | `slice/filings` |
 //
 // A packet has one state and only gains versions. Its version is the latest until the next is made over it, by
-// whoever read it (`seen`); no version is ever changed, but that the words of its act may be expunged.
+// whoever read it as it is (`seen`); no version is ever changed, but that the words of its act may be expunged.
 import { type Id, type Instant, instantAt, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -32,8 +35,8 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PACKET_ID, PRODUCED_BY } from "./declare.ts";
-import { KEPT, PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
-import { accept, must, refuse } from "./values.ts";
+import { KEPT, PACKET, PIN, PROPOSAL, PROPOSAL_WORDS, THEORY, VERSION, WORDS } from "./tables.ts";
+import { accept, keyOf, must, refuse } from "./values.ts";
 
 /** How a proposed theory stands, and what moves it on. Taken, it may be named again by the packet that took it, and
  *  by no other; set aside, nothing moves it. */
@@ -141,6 +144,24 @@ export class State {
   /** Every version of a packet, oldest first. */
   versions(packet: C.PacketId): readonly VersionRow[] {
     return this.rows(sql`SELECT * FROM ${VERSION} WHERE packet = ${packet} ORDER BY version`).map(versionOf);
+  }
+  /** How a packet reads at one version, opaque: every version until that one, and of these, and of the theories the
+   *  packet took, those whose words are gone. So what a member wrote over words they read before these were expunged
+   *  is refused, and writes none of them back. */
+  // canon:343836 — A write over a stale base is never silently applied
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  readAs(packet: C.PacketId, version: number): C.PacketSeen {
+    const acts = this.rows(
+      sql`SELECT act, EXISTS (SELECT 1 FROM ${WORDS} w WHERE w.act = v.act) AS held FROM ${VERSION} v WHERE packet = ${packet} AND version <= ${version} ORDER BY version`,
+    );
+    const gone = this.rows(
+      sql`SELECT proposal FROM ${PROPOSAL} p WHERE packet = ${packet} AND NOT EXISTS (SELECT 1 FROM ${PROPOSAL_WORDS} w WHERE w.proposal = p.proposal AND w.slot = 'proposal') ORDER BY n`,
+    );
+    const read = [
+      acts.map(({ act, held }) => [String(act), Number(held)]),
+      gone.map(({ proposal }) => String(proposal)),
+    ];
+    return sha256(keyOf(read)) as string as C.PacketSeen;
   }
   versionOfAct(act: string): VersionRow | null {
     const [row] = this.rows(sql`SELECT * FROM ${VERSION} WHERE act = ${act}`);

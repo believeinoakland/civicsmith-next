@@ -3,8 +3,9 @@ import * as store from "@civicsmith/kernel-store";
 import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
-import { aiIn, TIPS, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
+import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   askForTheories,
   assemblePacket,
@@ -211,5 +212,53 @@ export const Cases = casesObject({
       after.removed.map(({ over }) => over),
       [packet.packet],
     );
+  },
+
+  // canon:343836 — A write over a stale base is never silently applied
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a version made over words expunged since is refused, and one made over the packet as it is now is kept": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await opened(w, "Was the lease published?");
+    const about = [{ question }];
+    const proposal = await proposed(w, AI, question, "Zanzibar owes it.");
+    const stated = { about, reason: wrote("Zanzibar."), theories: [theory("Zanzibar owes it.", { proposal })] };
+    const read = await assembled(w, { project: TIPS, ...stated });
+    w.here.hold = false;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const what = [{ act: read.why.act }, { proposal }];
+    await w.done("bo", expungeFromPackets, { what, ground, reason: "It may not be held." });
+    assert.equal(await w.refused("ann", assemblePacket, next(read, stated)), "packet_moved");
+    assert.deepEqual(w.keeps(COUNSEL_PACKETS_PACKAGE, "Zanzibar"), []);
+    const { packet: now } = await w.done("ann", readPacket, { packet: read.packet, version: null });
+    const { packet: second } = await w.done("ann", assemblePacket, next(now, { about }));
+    assert.equal(second.version, 2);
+  },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a theory taken on other norms than proposed is kept as edited, and one hidden is no place to read on from": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { question, norm } = await oneOfEach(w);
+    const hidden = await proposed(w, "ann", question, "A claim.", { project: DUES });
+    const [one, two] = [
+      await proposed(w, AI, question, "A writ.", { norms: [norm] }),
+      await proposed(w, "bo", question, "A petition.", { project: null }),
+    ];
+    const after = async (proposal: string) =>
+      (await w.done("bo", openTheories, { ...EVERY, after: proposal })).map(({ id }) => id);
+    assert.deepEqual([await after(hidden), await after(one)], [[], [two]]);
+    const taking = (proposal: string, norms: readonly string[]) => ({
+      ...{ project: TIPS, about: [{ question }], theories: [theory("A writ.", { proposal, norms })] },
+    });
+    const first = await assembled(w, taking(one, []));
+    const kept = (how: string) => w.keeps(COUNSEL_PACKETS_PACKAGE, how).length > 0;
+    assert.deepEqual([kept("as_proposed"), kept("edited")], [false, true]);
+    assert.equal(holdsOf(first).theories[0]?.machine, true);
   },
 });

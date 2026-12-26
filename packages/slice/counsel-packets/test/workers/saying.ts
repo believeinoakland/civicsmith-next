@@ -14,7 +14,7 @@ export const asking = (over: Partial<PacketAsked>): PacketAsked => ({
 });
 /** The next version of a packet, over the one that was read. */
 export const next = (of: PacketShown, over: Partial<PacketAsked>): PacketAsked =>
-  asking({ packet: of.packet, seen: of.version, action: of.action, project: of.project, for: of.for, ...over });
+  asking({ packet: of.packet, seen: of.seen, action: of.action, project: of.project, for: of.for, ...over });
 export const assembled = async (w: World, over: Partial<PacketAsked>, who: Who = "ann"): Promise<PacketShown> =>
   (await w.done(who, assemblePacket, asking(over))).packet;
 /** What a version holds, for a call that sees it whole. */

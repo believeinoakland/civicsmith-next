@@ -11,7 +11,7 @@ import type * as C from "../contract.ts";
 import type { Eyes, Named } from "./eyes.ts";
 import { inSession, type PacketRow, SLOTS, type State, type TheoryRow, type VersionRow } from "./state.ts";
 import { proposalFor } from "./theories.ts";
-import { accept, keyOf, type Refusal, refuse, refuseOf, spelled, wordingOf } from "./values.ts";
+import { accept, type Field, keyOf, type Refusal, refuse, refuseAt, refuseOf, spelled, wordingOf } from "./values.ts";
 
 export const PACKET_MAX: typeof C.PACKET_MAX = Object.freeze({
   matters: 50,
@@ -44,7 +44,7 @@ export function actsIn(state: State, ctx: CallContext, project: Id<string> | nul
   return may.value.acts.may ? null : may.value.acts.why;
 }
 /** The first of a list that is there twice, or that is past its bound. */
-export function overOf(field: string, keys: readonly string[], bound: number) {
+export function overOf(field: Field, keys: readonly string[], bound: number) {
   if (keys.length > bound) return refuseOf("too_many", field, { size: keys.length, bound });
   return new Set(keys).size < keys.length ? refuseOf("too_many", field) : null;
 }
@@ -55,11 +55,11 @@ export function mattersOf(eyes: Eyes, about: readonly C.PacketMatterAsked[]) {
   for (const one of about) {
     if ("determination" in one) {
       const held = eyes.determination(one.determination);
-      if (held === null) return refuse("determination_unknown", { items: [one.determination as Id<string>] });
+      if (held === null) return refuseAt("determination_unknown", one.determination);
       matters.push({ is: "determination", determination: held.determination, project: held.project });
     } else {
       const held = eyes.question(one.question);
-      if (held === null) return refuse("question_unknown", { items: [one.question as Id<string>] });
+      if (held === null) return refuseAt("question_unknown", one.question);
       matters.push({ is: "question", question: held.id });
     }
   }
@@ -68,10 +68,9 @@ export function mattersOf(eyes: Eyes, about: readonly C.PacketMatterAsked[]) {
 export function normsOf(state: State, ctx: CallContext, norms: readonly string[]) {
   const twice = overOf("norms", norms, PACKET_MAX.named);
   if (twice !== null) return twice;
-  const unknown = norms.find((norm) => !normOf(state.given.norms, ctx, norm as NormId).ok);
-  return unknown === undefined
-    ? accept(norms as readonly NormId[])
-    : refuse("norm_unknown", { items: [unknown as Id<string>] });
+  for (const norm of norms)
+    if (!normOf(state.given.norms, ctx, norm as NormId).ok) return refuseAt("norm_unknown", norm);
+  return accept(norms as readonly NormId[]);
 }
 
 /** Judges what a packet states, but for the findings it names and what they rest on, which have to be waited for. What
@@ -81,10 +80,10 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
   const { state, ctx } = eyes;
   if (!inSession(ctx)) return refuse("not_a_session");
   const known = asked.packet === null ? null : eyes.packet(asked.packet);
-  if (asked.packet !== null && known === null) return refuse("packet_unknown");
+  if (asked.packet !== null && known === null) return refuseAt("packet_unknown", asked.packet);
   const packet = known?.packet ?? null;
   const action = asked.action === null ? null : eyes.action(asked.action as ActionHeld["action"]);
-  if (asked.action !== null && action === null) return refuse("action_unknown");
+  if (asked.action !== null && action === null) return refuseAt("action_unknown", asked.action);
   // Whoever names a project they may not see is told what they would be of an id that names none.
   const project = action === null ? (asked.project as Id<string> | null) : action.project;
   for (const named of new Set([project, asked.project as Id<string> | null, packet?.project ?? null])) {
@@ -99,7 +98,8 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
   if (packet !== null && packet.project !== project) return refuseOf("packet_malformed", "project");
   // canon:343836 — A write over a stale base is never silently applied
   const latest = known?.versions.at(-1) ?? null;
-  if (latest !== null && latest.version !== asked.seen) return refuse("packet_moved");
+  if (packet !== null && latest !== null && state.readAs(packet.packet, latest.version) !== asked.seen)
+    return refuseAt("packet_moved", packet.packet);
 
   if (asked.for === "claim") {
     if (asked.challenged.length > 0) return refuseOf("packet_malformed", "challenged");
@@ -136,7 +136,7 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
   const pressure: { from: HoldFromAsked; project: PressureListed["project"] }[] = [];
   for (const from of asked.pressure) {
     const held = pressureSeen(state.given.holds, ctx, from);
-    if (!held.ok) return refuse("pressure_unknown", { items: [Object.values(from)[0] as Id<string>] });
+    if (!held.ok) return refuseAt("pressure_unknown", ...Object.values(from).map(String));
     pressure.push({ from, project: held.value.project });
   }
   const theories: Theory[] = [];
@@ -145,21 +145,21 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
     if (!norms.ok) return norms;
     const says = words.value.get(SLOTS.theory(n))?.words ?? "";
     const from = proposalFor(eyes, packet, {
-      ...theory,
-      says,
+      ...{ proposal: theory.proposal, norms: norms.value, says },
       remedy: words.value.get(SLOTS.remedy(n))?.words ?? null,
     });
     if (!from.ok) return from;
     theories.push({ ...from.value, norms: norms.value });
   }
   // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
-  if (action?.tier.governs === "not_without_counsel" && asked.counsel === null) return refuse("counsel_missing");
+  if (action?.tier.governs === "not_without_counsel" && asked.counsel === null)
+    return refuseAt("counsel_missing", action.action);
   const template = asked.brief !== null && "template" in asked.brief ? asked.brief : null;
   if (template !== null) {
     const { filings } = state.given;
     const briefing = briefingOf(filings, ctx, template.template, template.version, action?.action ?? null);
-    if (!briefing.ok) return refuse(briefing.code);
-    if (briefing.value.refusedFor !== null) return refuse(briefing.value.refusedFor);
+    if (!briefing.ok) return refuseAt(briefing.code, template.template);
+    if (briefing.value.refusedFor !== null) return refuseAt(briefing.value.refusedFor, template.template);
   }
   return accept({
     ...{ packet, latest, project, action, about: about.value, pressure, theories, template },
@@ -191,7 +191,7 @@ function wordsOf(asked: C.PacketAsked) {
   for (const [n, { statement }] of asked.challenged.entries())
     put(SLOTS.statement(n), wordingOf(statement, "statement", long));
   for (const [n, { says, remedy }] of asked.theories.entries()) {
-    put(SLOTS.theory(n), wordingOf(says, "theory", long));
+    put(SLOTS.theory(n), wordingOf(says, "says", long));
     if (remedy !== null) put(SLOTS.remedy(n), wordingOf(remedy, "remedy", long));
   }
   if (asked.brief !== null && "words" in asked.brief)

@@ -18,7 +18,11 @@
 - `slice/counsel-packets`, contract: a deadline is counted from the act only where its time runs from the act (`starts` of the profile). One whose time runs from service, a filing or the day something became known is said with no day. Counted from the act, as the comment had it, a lawyer would read a wrong date as the law's (`zxxqde`, `3c0nw4`). *Tradeoff:* most of a profile's deadlines for a claim show no day.
 - `slice/counsel-packets`, contract: its start takes `publication`, by which the version is found that an edition published a finding at, and so the pieces that finding rests on (`84v8v9`). *Tradeoff:* one handle more.
 - `slice/counsel-packets`: a defense may be about challenged statements or pressure alone; only a packet with none of the three is about nothing.
-- `slice/counsel-packets`: a version whose file would have to disclose something withheld from the call is read by its head alone, its maker's too, since what it holds has no place to say that a disclosure is missing. *Tradeoff:* a member who may not see all that the action rests on can prepare a packet and not read it back.
+- `slice/counsel-packets`, contract: what a version holds says by `withheld` that its file must disclose something the call may not see. Whoever sees all that a version pins so reads it whole, its maker among them, and only the file is refused. What a determination rests on is judged whole for this, whoever looks, so that a finding hidden from a member is no disclosure left out in silence (`mdja54`). *Tradeoff:* one field more.
+- `slice/counsel-packets`, contract: a next version gives back how the packet read (`seen`, opaque) in place of the version's number. By the number alone, a member who had read words that were expunged since could write them back (`343836`, `2tmbhk`). *Tradeoff:* an expunging in any version of the packet makes a colleague who is writing the next one read it again.
+- `slice/counsel-packets`, contract: `moved` is told part by part: each part of how a thing stood is kept with what tells of it, and compared only for a call that may see that, with how the call itself reads the thing now. *Tradeoff:* where a member may not see what told of a part when the version was made, a later change of that part is not told to them.
+- `slice/counsel-packets`: a packet has moved, too, once the template of its briefing is offered for one no more: retired, or that version taken out of use.
+- `slice/counsel-packets`: a finding of a held case is seen by whoever sees its question; one published, or another team's, by every member.
 - `slice/counsel-packets`: the chronology is read at each look over the offices and events of the matters, what the questions are about and whom the action speaks to, and not pinned. *Tradeoff:* a later look at one version may show an event recorded since.
 - `slice/counsel-packets`: a lane of the chronology shows at most 499 items, since `timeline` answers 500 at most and does not say whether there are more; a lane that comes full is said to be cut.
 - `slice/counsel-packets`: exhibits, and the pieces of a norm relied on, are pinned as the version is made: those a determination names of the act, its rows and its cause, and those that the version of a question or a finding rests on itself, hunches left out. Of another team's finding there are none.
@@ -34,4 +38,5 @@
 
 ## Must act
 
+- `slice/counsel-packets` `PacketAsked`, `PacketShown`, `PacketSeen`, `PacketMoved`, `packets`, `exportPacket` -> none: no package but `app/plane` and `edge/words` uses this one, `app/plane` only starts it, and `edge/words` has the words in this merge.
 - `slice/counsel-packets` * -> none: `app/plane` starts it in this merge, and `edge/words` is brought into step; nobody else takes anything of it.

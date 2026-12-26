@@ -29,7 +29,7 @@ import {
   theoryMoved,
 } from "./state.ts";
 import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
-import { accept, keyOf, refuse, spelled } from "./values.ts";
+import { accept, keyOf, refuse, refuseAt, spelled } from "./values.ts";
 
 export type HeldProposal = {
   readonly n: number;
@@ -57,15 +57,12 @@ const heldOf = (row: Row): HeldProposal =>
     at: row.at,
   }) as unknown as HeldProposal;
 
-/** What a proposal says, `null` once expunged, and why it was set aside. */
+/** What a proposal says, or `null` once that is expunged. */
 const saidBy = (state: State, proposal: string) => {
-  const words = new Map(
-    state
-      .rows(sql`SELECT slot, words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal}`)
-      .map(({ slot, words: said }) => [String(slot), String(said)]),
+  const [sent] = state.rows(
+    sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE proposal = ${proposal} AND slot = 'proposal'`,
   );
-  const sent = words.get("proposal");
-  return sent === undefined ? null : (JSON.parse(sent) as C.TheoryProposal);
+  return sent === undefined ? null : (JSON.parse(String(sent.words)) as C.TheoryProposal);
 };
 /** A proposal the call may see: its project by its own sight, and all it names; `null` for any other. */
 export function proposalSeen(eyes: Eyes, proposal: string): HeldProposal | null {
@@ -90,40 +87,53 @@ function seen(eyes: Eyes, held: HeldProposal): HeldProposal | null {
 export function proposalFor(
   eyes: Eyes,
   packet: PacketRow | null,
-  asked: { readonly says: string; readonly remedy: string | null; readonly proposal: string | null },
+  asked: {
+    readonly says: string;
+    readonly remedy: string | null;
+    readonly norms: readonly string[];
+    readonly proposal: string | null;
+  },
 ) {
   type From = Pick<TheoryRow, "by" | "machine" | "proposal" | "uptake">;
   const { state } = eyes;
-  const same = (says: string | undefined, remedy: string | null | undefined) =>
-    says === asked.says && (remedy ?? null) === asked.remedy;
+  const saysSame = (one: string | undefined, remedy: string | null | undefined) =>
+    one === asked.says && (remedy ?? null) === asked.remedy;
+  const onSame = (norms: readonly string[]) => keyOf([...norms].sort()) === keyOf([...asked.norms].sort());
   const earlier = packet === null ? [] : state.theories(packet.packet, null);
   const acts = new Map(packet === null ? [] : state.versions(packet.packet).map(({ version, act }) => [version, act]));
   const isSame = ({ version, n }: TheoryRow) => {
     const act = acts.get(version);
     const words = act === undefined ? undefined : state.words(act);
-    return same(words?.get(SLOTS.theory(n))?.words, words?.get(SLOTS.remedy(n))?.words);
+    return saysSame(words?.get(SLOTS.theory(n))?.words, words?.get(SLOTS.remedy(n))?.words);
   };
-  const from = (theory: TheoryRow, uptake: TheoryRow["uptake"]): From => ({
-    ...{ by: theory.by, machine: theory.machine, proposal: theory.proposal, uptake },
-  });
+  // Taken again as an earlier version has it, it was taken up as it was there; else it is edited, if it was proposed.
+  const from = ({ by, machine, proposal }: TheoryRow, again: TheoryRow | undefined): From => {
+    const uptake = again !== undefined && onSame(again.norms) ? again.uptake : proposal === null ? null : "edited";
+    return { by, machine, proposal, uptake };
+  };
   if (asked.proposal === null) {
-    const before = earlier.find(isSame);
+    const same = earlier.filter(isSame);
+    const before = same.find(({ norms }) => onSame(norms)) ?? same[0];
     return accept(
       before === undefined
         ? ({ by: eyes.ctx.caller, machine: false, proposal: null, uptake: null } satisfies From)
-        : from(before, before.uptake),
+        : from(before, before),
     );
   }
   const taken = earlier.filter(({ proposal }) => proposal === asked.proposal);
   const [last] = taken;
   if (last !== undefined) {
-    const again = taken.find(isSame);
-    return accept(from(last, again === undefined ? "edited" : again.uptake));
+    return accept(
+      from(
+        last,
+        taken.find((theory) => isSame(theory) && onSame(theory.norms)),
+      ),
+    );
   }
   const held = proposalSeen(eyes, asked.proposal);
   const sent = held === null || theoryMoved(held.state, "take") === null ? null : saidBy(state, held.proposal);
-  if (held === null || sent === null) return refuse("proposal_unknown", { items: [asked.proposal as Id<string>] });
-  const uptake = same(sent.says, sent.remedy) ? "as_proposed" : "edited";
+  if (held === null || sent === null) return refuseAt("proposal_unknown", asked.proposal);
+  const uptake = saysSame(sent.says, sent.remedy) && onSame(sent.norms) ? "as_proposed" : "edited";
   return accept({ by: held.by, machine: held.machine, proposal: held.proposal, uptake } satisfies From);
 }
 /** Marks the proposals a version took as taken by its packet, those it had taken before left as they are. */
@@ -182,7 +192,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   if (!about.ok) return about;
   const norms = normsOf(state, ctx, asked.norms);
   if (!norms.ok) return norms;
-  const says = spelled(asked.says, "theory", long);
+  const says = spelled(asked.says, "says", long);
   if (!says.ok) return says;
   const remedy = asked.remedy === null ? null : spelled(asked.remedy, "remedy", long);
   if (remedy !== null && !remedy.ok) return remedy;
@@ -206,13 +216,14 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
 
 export async function openRun(state: State, ctx: CallContext, asked: OpenProposalsAsked) {
   const eyes = new Eyes(state, ctx);
-  const [from] = asked.after === null ? [] : state.rows(sql`SELECT n FROM ${PROPOSAL} WHERE proposal = ${asked.after}`);
-  // Read after one that is held no longer, nothing follows.
-  if (asked.after !== null && from === undefined) return accept([]);
+  const from = asked.after === null ? null : proposalSeen(eyes, asked.after);
+  // After one that isn't held, nothing follows, nor after one the call may not see, which so answers alike.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  if (asked.after !== null && from === null) return accept([]);
   const open: TheoryState = "open";
   const found: OpenProposal<C.TheoryProposal>[] = [];
   for (const row of state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE state = ${open} AND n > ${Number(from?.n ?? 0)} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE state = ${open} AND n > ${from?.n ?? 0} AND (${asked.request} IS NULL OR request = ${asked.request}) ORDER BY n`,
   )) {
     const held = seen(eyes, heldOf(row));
     const proposal = held === null ? null : saidBy(state, held.proposal);
@@ -230,7 +241,8 @@ export async function asideRun(state: State, ctx: CallContext, asked: SettingAsi
     const held = proposalSeen(new Eyes(state, ctx), asked.proposal);
     if (held !== null && !state.given.contribute(ctx)) return refuse("capability_missing");
     const to = held === null || saidBy(state, held.proposal) === null ? null : theoryMoved(held.state, "set_aside");
-    if (held === null || to === null || actsIn(state, ctx, held.project) !== null) return refuse("proposal_unknown");
+    if (held === null || to === null || actsIn(state, ctx, held.project) !== null)
+      return refuseAt("proposal_unknown", asked.proposal);
     const at = state.instant();
     runIn(
       tx,

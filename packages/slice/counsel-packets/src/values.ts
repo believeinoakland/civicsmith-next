@@ -1,5 +1,12 @@
 // Makers of the shared result shapes, readers of values from outside, and the one spelling of a text. Pure.
-import { type Accepted, canonicalJson, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+import {
+  type Accepted,
+  canonicalJson,
+  type Id,
+  type JsonValue,
+  type Outcome,
+  type Refused,
+} from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { parseDraftMark } from "@civicsmith/kernel-work";
 import type { Wording } from "@civicsmith/slice-action";
@@ -12,9 +19,29 @@ export function refuse(code: string, detail: object = {}): Refused<string, objec
 }
 /** A refusal as an act makes one: its code, with what it concerns. */
 export type Refusal<C extends string> = Refused<C, OffendingItems>;
+/** A refusal that names what it concerns, by the id that was given. */
+export const refuseAt = <C extends string>(code: C, ...things: readonly string[]) =>
+  refuse(code, { items: things as readonly Id<string>[] });
+/** The argument at fault, or the part of one, as a refusal tells it. */
+export type Field =
+  | "project"
+  | "action"
+  | "about"
+  | "challenged"
+  | "statement"
+  | "findings"
+  | "pressure"
+  | "counsel"
+  | "theories"
+  | "says"
+  | "remedy"
+  | "norms"
+  | "brief"
+  | "reason"
+  | "why";
 /** A refusal that tells of a field, and of a bound passed with the size given. */
-export const refuseOf = <C extends string>(code: C, field: string, over?: { size: number; bound: number }) => {
-  const facts: RefusalFact[] = [{ name: "field", value: field }];
+export const refuseOf = <C extends string>(code: C, field: Field, over?: { size: number; bound: number }) => {
+  const facts: RefusalFact[] = [{ name: "field", code: field }];
   if (over !== undefined) facts.push({ name: "size", value: over.size }, { name: "bound", value: over.bound });
   return refuse(code, { facts });
 };
@@ -80,13 +107,13 @@ export const utf8 = (said: string): Uint8Array => new TextEncoder().encode(said)
 const SHOWS = /[^\s\p{Cc}\p{Cf}]/u;
 const CARRIED_BY_NO_DOCUMENT = /(?![\n\t])\p{Cc}/u;
 /** A member's text in its one spelling, the space around it dropped; or why it can't be kept, which facts tell of. */
-export function spelled(value: string, field: string, most: number, counted: "characters" | "bytes" = "characters") {
+export function spelled(value: string, field: Field, most: number, counted: "characters" | "bytes" = "characters") {
   const said = value.replace(/\r\n?/g, "\n").normalize("NFC").trim();
   if (!SHOWS.test(said) || CARRIED_BY_NO_DOCUMENT.test(said)) return refuseOf("text_malformed", field);
   const size = counted === "bytes" ? utf8(said).length : [...said].length;
   return size > most ? refuseOf("text_malformed", field, { size, bound: most }) : accept(said);
 }
-export const wordingOf = (given: Wording, field: string, most: number, counted?: "characters" | "bytes") => {
+export const wordingOf = (given: Wording, field: Field, most: number, counted?: "characters" | "bytes") => {
   const words = spelled(given.words, field, most, counted);
   return words.ok ? accept({ words: words.value, drafted: given.drafted }) : words;
 };

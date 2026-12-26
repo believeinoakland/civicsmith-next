@@ -138,7 +138,7 @@ const finding = either(
 const asked = parser<C.PacketAsked>(
   record({
     packet: orNull(text),
-    seen: orNull(number),
+    seen: orNull(text),
     action: orNull(text),
     project: orNull(text),
     for: word("claim", "defense"),

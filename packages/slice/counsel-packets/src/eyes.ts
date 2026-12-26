@@ -1,12 +1,12 @@
 // What a packet pins, and what one call may know of it. Every read, list, act and refusal asks `Eyes`, made once for a
 // call, and judges nothing again: it asks the owner of each thing, and keeps each answer for as long as the call lasts.
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type ActionHeld, type ActionId, actionOf, sightOf } from "@civicsmith/slice-action";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
-import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import type { PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationHeld,
   type DeterminationId,
@@ -15,14 +15,16 @@ import {
   type FindingPin,
   findingStands,
 } from "@civicsmith/slice-determinations";
+import { briefingOf } from "@civicsmith/slice-filings";
 import { type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type HoldFromAsked, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { gate, openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import { strengthOf } from "@civicsmith/slice-question-reading";
-import { type NormId, normHeld, normOf } from "@civicsmith/substrate-norms";
-import { eventDateHeld, eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import { type NormId, normOf } from "@civicsmith/substrate-norms";
+import { eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
+import { hasMoved, type Part, standingOf } from "./stood.ts";
 import { PIN } from "./tables.ts";
 import { keyOf, must } from "./values.ts";
 
@@ -50,7 +52,8 @@ export type Pin = {
   readonly thing: Id<string>;
   readonly named: Named;
   readonly was: Was;
-  readonly stood: string;
+  /** How it stood, whoever may see it (`stood.ts`). */
+  readonly stood: readonly Part[];
 };
 export type Stands = "seen" | "gone" | "withheld";
 
@@ -61,14 +64,14 @@ export const pinOf = (row: Row): Pin =>
     thing: String(row.thing),
     named: JSON.parse(String(row.named)),
     was: JSON.parse(String(row.was)),
-    stood: String(row.stood),
+    stood: JSON.parse(String(row.stood)),
   }) as Pin;
 
 /** What any version of a packet is about, each once: of a packet not made yet, nothing. */
 export const barsOf = (state: State, packet: C.PacketId | null): readonly Pin[] =>
   state
     .rows(
-      sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '' AS stood FROM ${PIN} WHERE packet = ${packet} AND why IN (${BARS[0]}, ${BARS[1]}, ${BARS[2]}, ${BARS[3]})`,
+      sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '[]' AS stood FROM ${PIN} WHERE packet = ${packet} AND why IN (${BARS[0]}, ${BARS[1]}, ${BARS[2]}, ${BARS[3]})`,
     )
     .map(pinOf);
 
@@ -103,7 +106,9 @@ export function projectsOf(state: State, named: Named): readonly Id<string>[] | 
 export function wasOf(state: State, named: Named): Was {
   const projects = projectsOf(state, named);
   if (projects !== null) return projects;
-  if (named.is === "action" || named.is === "pressure" || named.is === "finding") return "open";
+  const isOpen = named.is === "action" || named.is === "pressure";
+  // A finding published, or another team's, is every member's to read; one held is as open as its question.
+  if (isOpen || (named.is === "finding" && named.asked.from !== "held")) return "open";
   const { stances, time, whole } = state.given;
   if (named.is !== "event") return openToAll(stances, thingOf(named)) ? "open" : "untold";
   // An event is a row, seen by the documents that attest it.
@@ -168,9 +173,12 @@ export class Eyes {
         return this.determination(named.determination) === null ? null : "seen";
       case "question":
         return this.question(named.question) === null ? null : "seen";
-      // One published or another team's is open to every member, and one held is of the packet's own project.
-      case "finding":
-        return "seen";
+      // One published or another team's is every member's to read; one held is seen by whoever sees its question.
+      case "finding": {
+        const isHeld =
+          named.asked.from === "held" && findingStands(given.determinations, named.pin).rests.from === "held";
+        return isHeld && this.question(named.asked.finding) === null ? null : "seen";
+      }
       case "pressure": {
         if (pressureSeen(given.holds, this.ctx, named.from).ok) return "seen";
         // The reply is there and nobody calls it pressure any more.
@@ -230,64 +238,39 @@ export class Eyes {
     });
   }
 
-  /** Whether something pinned that the call may see stands otherwise than it did. */
+  /** Whether something pinned stands otherwise than it did, as far as the call may know. */
   async moved(pins: readonly Pin[], made: boolean): Promise<boolean> {
     for (const pin of pins) {
       const stands = this.sees(pin, made);
       if (stands === "gone") return true;
-      if (stands === "seen" && (await this.stood(pin.named)) !== pin.stood) return true;
+      if (stands !== "seen") continue;
+      const now = await this.#once(`stands ${keyOf(pin.named)}`, () => standingOf(this, this.ctx, pin.named));
+      if (hasMoved(pin.stood, now, (thing) => this.#couldSee(thing))) return true;
     }
     return false;
   }
-  stood(named: Named): Promise<string> {
-    return this.#once(`stood ${keyOf(named)}`, async () => sha256(keyOf(await this.#standing(named))));
+  #couldSee(thing: Id<string>): boolean {
+    return this.#once(`could see ${thing}`, () => {
+      const [stands] = thingsSeen(this.state.given.stances, this.ctx, [thing]);
+      return stands === "seen" || stands === "gone";
+    });
   }
-  /** How a thing stands, by readers that ask no caller; a strength is one for whoever asks it. Nothing in it is a
-   *  member's words, but at most the act that wrote them. */
-  async #standing(named: Named): Promise<unknown> {
-    const { given } = this.state;
-    const whole = given.whole();
-    switch (named.is) {
-      case "action": {
-        const held = actionOf(given.actions, whole, named.action);
-        if (!held.ok) return null;
-        const { tier, to, claimsBreach, laws, rests, stake } = held.value;
-        return {
-          tier: tier.governs,
-          to: "office" in to ? to.office : "outlet" in to ? to.outlet : "of" in to ? to.of : to.is,
-          claimsBreach,
-          laws: laws.map(({ law, level, norm }) => [law, level, norm]),
-          rests: rests.map(({ on, as }) => [on, as]),
-          stake: stake?.act ?? null,
-        };
-      }
-      case "determination": {
-        const held = determinationOf(given.determinations, whole, named.determination);
-        if (!held.ok) return null;
-        const { standing, norms, curedBy } = held.value;
-        return { standing, norms: norms.map(({ norm, outcome }) => [norm, outcome]), cures: curedBy.length };
-      }
-      case "question": {
-        const held = questionOf(given.inquiries, whole, named.question);
-        if (!held.ok) return null;
-        const { state, conclusion } = held.value;
-        return { state, stands: conclusion?.digest ?? null, strength: await this.strength(named.question) };
-      }
-      case "finding":
-        return findingStands(given.determinations, named.pin);
-      case "pressure": {
-        const held = pressureSeen(given.holds, whole, named.from);
-        return held.ok ? held.value.kind : null;
-      }
-      case "event":
-        return eventDateHeld(given.time, named.event);
-      case "norm":
-        return normHeld(given.norms, named.norm, this.state.instant().slice(0, 10));
-      case "piece": {
-        const [content] = contentNamed(given.contents, whole, [named.piece]);
-        return content == null ? null : [content.stale, content.current, content.withdrawn];
-      }
-    }
+  /** How a thing stands now, whoever may see it, to be kept with its pin and never shown. */
+  async stood(named: Named): Promise<readonly Part[]> {
+    return (await standingOf(this, this.state.given.whole(), named))?.parts ?? [];
+  }
+  /** The template a version is briefed by, read anew: its words, `null` once they are gone, its blanks as the call reads
+   *  them, and whether it is held or offered otherwise than when the version was made. */
+  briefing(packet: PacketRow, { brief, template, templateVersion }: VersionRow) {
+    if (brief !== "template" || template === null) return null;
+    return this.#once(`briefing ${template} ${templateVersion}`, () => {
+      const action = packet.action === null ? null : (this.action(packet.action)?.action ?? null);
+      const now = briefingOf(this.state.given.filings, this.ctx, template, templateVersion, action);
+      const words = now.ok ? now.value.words : null;
+      const isGone = words === null;
+      const moved = isGone || !now.ok || now.value.refusedFor !== null;
+      return { template, version: templateVersion, words, blanks: now.ok ? now.value.blanks : [], isGone, moved };
+    });
   }
   /** What a question is worth now, one letter on each axis: at the version its own conclusion stands on, else as its
    *  evidence stands. */

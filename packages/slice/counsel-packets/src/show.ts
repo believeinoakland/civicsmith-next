@@ -5,13 +5,14 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import {
   type DeterminationShown,
+  determinationOf,
   determinationWhole,
   findingStands,
   judgeFinding,
   type RestsOn,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
-import { briefingOf, disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
+import { disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
 import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { timeline } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -20,11 +21,11 @@ import { actsIn, PACKET_MAX } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
 import { PACKET, VERSION } from "./tables.ts";
-import { accept, limitOf, must, refuse, utf8 } from "./values.ts";
+import { accept, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
 
 type Known = { readonly packet: PacketRow; readonly versions: readonly VersionRow[] };
 type Holds = NonNullable<C.PacketShown["holds"]>;
-type Head = Omit<C.PacketShown, "holds">;
+type Head = Omit<C.PacketShown, "holds" | "seen">;
 type Words = ReturnType<State["words"]>;
 
 /** What a member wrote in one place of an act, `null` once it was expunged with it. */
@@ -50,27 +51,26 @@ async function headOf(eyes: Eyes, known: Known, one: VersionRow, pins: readonly 
     why: writtenAt(one.act, words, SLOTS.reason),
     by: one.by,
     at: one.at,
-    moved: await eyes.moved(pins, made),
+    moved: eyes.briefing(packet, one)?.moved === true || (await eyes.moved(pins, made)),
   };
 }
 
 /** One version of a packet the call knows of, or `null` where it has none such: its head, and all it holds where the
  *  call may see all of that (rule: who sees a packet). */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export async function shownOf(
-  eyes: Eyes,
-  known: Known,
-  version: number,
-): Promise<{ ok: true; value: C.PacketShown } | { ok: false; code: string }> {
+export async function shownOf(eyes: Eyes, known: Known, version: number): Promise<C.PacketShown | null> {
   const one = known.versions.find((held) => held.version === version);
-  if (one === undefined) return refuse("packet_unknown");
+  if (one === undefined) return null;
   const pins = eyes.state.pins(known.packet.packet, version).map(pinOf);
   const words = eyes.state.words(one.act);
+  // Taken with the words it is of, before anything is waited for.
+  const seen = eyes.state.readAs(known.packet.packet, version);
   const holds = eyes.whole(pins, eyes.made(known.versions)) ? await holdsOf(eyes, known, one, pins, words) : null;
-  return accept({ ...(await headOf(eyes, known, one, pins, words)), holds });
+  return { ...(await headOf(eyes, known, one, pins, words)), seen, holds };
 }
 
-/** What a version holds, or `null` where its file would have to disclose something the call may not see. */
+/** What a version holds, for a call that sees all it pins. What it must disclose and the call may not see is said to be
+ *  withheld. */
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 // canon:svd9p8 — A packet never says "you have a claim", nor whether a protection applies
 async function holdsOf(
@@ -90,12 +90,16 @@ async function holdsOf(
   const action = packet.action === null ? null : eyes.action(packet.action);
 
   const determinations: DeterminationShown[] = [];
+  const disclosing: RestsOnHeld[] = [];
   const matters: C.PacketMatter[] = [];
   for (const { named } of of("matter")) {
     if (named.is === "determination") {
       const shown = await determinationWhole(given.determinations, ctx, named.determination);
       if (!shown.ok) return null;
       determinations.push(shown.value);
+      const under = restsUnder(eyes, named.determination);
+      disclosing.push(...under.rests);
+      if (under.isGone) isGone = true;
       const { determination, standing, rests, norms } = shown.value;
       matters.push({ determination, standing, rests, norms: norms.map(({ norm }) => norm) });
     } else if (named.is === "question") {
@@ -106,14 +110,13 @@ async function holdsOf(
     }
   }
 
-  const rests: RestsOnHeld[] = determinations.flatMap((shown) => shown.rests);
   const challenged: Holds["challenged"][number][] = [];
   for (let n = 0; n < one.challenged; n += 1) {
     const findings: RestsOn[] = [];
     for (const { named, under } of of("challenged")) {
       if (named.is !== "finding" || under !== String(n)) continue;
       const now = findingStands(given.determinations, named.pin).rests;
-      rests.push(now);
+      disclosing.push(now);
       findings.push(await findingShown(state, ctx, packet, named.asked, now));
     }
     challenged.push({ statement: writtenAt(one.act, words, SLOTS.statement(n)), findings });
@@ -133,8 +136,7 @@ async function holdsOf(
     withheld: isExhibitWithheld,
   } = exhibitsFor(given.filings, ctx, action?.kind ?? null, pieces);
   // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-  const { discloses, withheld } = disclosuresFor(given.filings, ctx, action?.action ?? null, rests);
-  if (withheld || isExhibitWithheld) return null;
+  const { discloses, withheld } = disclosuresFor(given.filings, ctx, action?.action ?? null, disclosing);
 
   const relied = of("relied");
   const norms = of("norm").flatMap(({ named }) => (named.is === "norm" ? [named.norm] : []));
@@ -147,13 +149,11 @@ async function holdsOf(
   }));
 
   let brief: Holds["brief"] = one.brief === "own" ? writtenAt(one.act, words, SLOTS.brief) : null;
-  if (one.brief === "template" && one.template !== null) {
-    const now = briefingOf(given.filings, ctx, one.template, one.templateVersion, action?.action ?? null);
-    if (!now.ok) isGone = true;
-    brief = {
-      ...{ template: one.template, version: one.templateVersion },
-      ...{ words: now.ok ? now.value.words : null, blanks: now.ok ? now.value.blanks : [] },
-    };
+  const briefing = eyes.briefing(packet, one);
+  if (briefing !== null) {
+    const { template, version, words: says, blanks } = briefing;
+    if (briefing.isGone) isGone = true;
+    brief = { template, version, words: says, blanks };
   }
 
   return {
@@ -165,8 +165,20 @@ async function holdsOf(
     ...{ theories, deadlines: deadlinesOf(state, ctx, one.side, action?.kind ?? null, determinations) },
     ...{ stake: action?.stake ?? null, discloses, brief },
     organizations: organizationsOf(state, one.side, action?.kind ?? null),
-    gone: isGone,
+    ...{ gone: isGone, withheld: withheld || isExhibitWithheld },
   } as Holds;
+}
+
+/** All that a determination rests on, whoever may see it, by which it is judged what must be disclosed, so that what the
+ *  call may not see of it is not left out unsaid; and whether something it names is held no longer, which its owner
+ *  withholds from every reader alike. */
+// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+function restsUnder(
+  { state }: Eyes,
+  determination: DeterminationShown["determination"],
+): { readonly rests: readonly RestsOnHeld[]; readonly isGone: boolean } {
+  const held = determinationOf(state.given.determinations, state.given.whole(), determination);
+  return held.ok ? { rests: held.value.rests, isGone: held.value.withheld } : { rests: [], isGone: true };
 }
 
 /** A finding challenged, as it is now: of another team's, with whose it is where it is still one to rest on. */
@@ -227,9 +239,10 @@ export async function readRun(
 ) {
   const eyes = new EyesOf(state, ctx);
   const known = eyes.packet(asked.packet);
-  if (known === null) return refuse("packet_unknown");
-  const shown = await shownOf(eyes, known, asked.version ?? known.versions.length);
-  return shown.ok ? accept({ packet: shown.value, versions: known.versions.length }) : refuse("packet_unknown");
+  const shown = known === null ? null : await shownOf(eyes, known, asked.version ?? known.versions.length);
+  return known === null || shown === null
+    ? refuseAt("packet_unknown", asked.packet)
+    : accept({ packet: shown, versions: known.versions.length });
 }
 
 /** A page is filled past what the call may not know of, so that its length tells nothing of that. */
@@ -289,17 +302,21 @@ export async function exportRun(
   const eyes = new EyesOf(state, ctx);
   const known = eyes.packet(asked.packet);
   if (known === null || !known.versions.some(({ version }) => version === asked.version))
-    return refuse("packet_unknown");
+    return refuseAt("packet_unknown", asked.packet);
   const joined = actsIn(state, ctx, known.packet.project);
   if (joined !== null) return refuse(joined);
-  const shown = must(await shownOf(eyes, known, asked.version), "a version held");
-  if (shown.holds === null) return refuse("packet_withheld");
+  const shown = await shownOf(eyes, known, asked.version);
+  if (shown === null) return refuseAt("packet_unknown", asked.packet);
+  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+  if (shown.holds === null || shown.holds.withheld) return refuseAt("packet_withheld", asked.packet);
   // What was waited for may have let the caller's place change.
   const still = new EyesOf(state, ctx);
-  if (still.packet(asked.packet) === null) return refuse("packet_unknown");
+  if (still.packet(asked.packet) === null) return refuseAt("packet_unknown", asked.packet);
   const place = actsIn(state, ctx, known.packet.project);
   if (place !== null) return refuse(place);
-  const text = canonicalJson(shown as unknown as JsonValue);
+  // How it read is for an act over it, and nothing to a lawyer.
+  const { seen: _, ...told } = shown;
+  const text = canonicalJson(told as unknown as JsonValue);
   const stamp = stampFor(state.given.filings, ctx, known.packet.project, utf8(text), asked.credit);
   return stamp.ok ? accept({ text, stamp: stamp.value }) : stamp;
 }
