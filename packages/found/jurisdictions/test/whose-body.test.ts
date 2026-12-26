@@ -134,6 +134,30 @@ test("A law, a venue or a deadline that is for another body than its kind's laws
   assert.deepEqual(practice(undefined), [["deadlines.observed.bodies", "value_invalid"]]);
   assert.deepEqual(practice(["federal"]), [["deadlines.observed.bodies", "value_invalid"]]);
   assert.deepEqual(practice(undefined, "foia_response"), []);
+  // Whose own closed days move a last day: of a level the deadline is for, once each, and only a last day that rolls.
+  const closing = (change: (d: any) => void) => faults((p) => change(rule(p, "records_response")));
+  assert.deepEqual(
+    closing((d) => {
+      d.office_closures[0].bodies = ["federal"];
+    }),
+    [["deadlines.office_closures.bodies", "value_invalid"]],
+  );
+  assert.deepEqual(
+    closing((d) => d.office_closures.push({ ...d.office_closures[0] })),
+    [["deadlines.office_closures.bodies", "value_invalid"]],
+  );
+  assert.deepEqual(
+    closing((d) => {
+      d.office_closures[0].closures = "nowhere";
+    }),
+    [["deadlines.office_closures.closures", "closures_unknown"]],
+  );
+  assert.deepEqual(
+    closing((d) => {
+      delete d.roll;
+    }),
+    [["deadlines.office_closures", "value_invalid"]],
+  );
   // Three laws, each two of which bind a body in common, and no body all three.
   const three = (levels: string[][]) =>
     faults((p) => {

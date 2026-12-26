@@ -17,6 +17,7 @@ export const governingZone = (
   zone: unknown,
   memo: contract.CombineMemo | undefined = undefined,
 ): string | null => contract.governingZone(ids as contract.ProfileId[], zone as string | null, memo);
+export const bodyLevel = contract.bodyLevel;
 export const isLocale = contract.isLocale;
 
 const rx = (p: any) => new RegExp(p.re, p.flags || "");

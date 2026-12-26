@@ -270,8 +270,9 @@ export type World = {
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
   readonly inside: Map<string, boolean | null>;
-  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
-  readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
+  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. Another
+   *  profile may be active beside it. */
+  readonly reprofile: (edit: (town: typeof HARBOR) => object, beside?: (town: typeof HARBOR) => object) => void;
 };
 
 export type Options = {
@@ -487,8 +488,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     heldFor,
     inside,
-    reprofile: (edit) => {
-      current = jurisdiction(edit(HARBOR));
+    reprofile: (edit, beside) => {
+      current = jurisdiction(edit(HARBOR), ...(beside === undefined ? [] : [beside(HARBOR)]));
     },
   };
 }
