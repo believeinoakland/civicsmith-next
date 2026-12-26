@@ -1041,7 +1041,13 @@ const FACTS = { facts: yes({ ...page(), read: { sources: 1, refused: [] } }) };
 // canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
 test("a due date says its rule, what was counted and why the day moved, and where two days are possible gives both", () => {
   const worked = (due: object, ...notes: readonly string[]) => {
-    const trace = { ...TRACE, notes: notes.map((code) => ({ code, fills: { day: "31", from: "", to: "" } })) };
+    const receipt = { rule: "next_business_day", citation: null, from: "2026-10-02", to: "2026-10-05" };
+    const moved = notes.includes("receipt_rule_open") ? { receipt } : {};
+    const trace = {
+      ...TRACE,
+      ...moved,
+      notes: notes.map((code) => ({ code, fills: { day: "31", from: "", to: "" } })),
+    };
     return drawn(dueDate, { readings: { ...FACTS, worked: yes({ due, trace, basisKind: "rule", lawSet: true }) } });
   };
   const { keys, text } = worked(day("2026-10-13"));
@@ -1054,6 +1060,12 @@ test("a due date says its rule, what was counted and why the day moved, and wher
   assert.ok(open.text.includes("2026-10-13") && open.text.includes("2026-10-26"));
   const span = worked(two, "anchor_spans_days").keys;
   assert.ok(span.includes("screen.due-date.uncertain-span") && !span.includes("screen.due-date.uncertain"));
+  const received = worked(two, "receipt_rule_open").keys;
+  assert.ok(
+    received.includes("screen.due-date.uncertain-receipt") && received.includes("screen.due-date.received-later"),
+  );
+  assert.ok(!received.includes("civil-time.next_business_day"));
+  assert.ok(worked(two, "rule_amended_open", "receipt_rule_open").keys.includes("screen.due-date.uncertain-other"));
 });
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets

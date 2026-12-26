@@ -75,6 +75,12 @@ export const civilTime = vocabulary<Met>()({
   extension_start_open: "The rule does not say from which day the extra days are counted, so both readings are kept.",
   rule_amended_open:
     "The rule changed while the time was running, and it is not settled which text governs. Both readings are kept.",
+  receipt_rule_open:
+    "Some offices may count what comes to them on {from} as received later, on {to}. It isn't known at which level of government this office is, so it isn't known whether it does. Both readings are kept.",
+  receipt_closures_open:
+    "What comes in on a closed day counts as received on the next business day. It isn't said whose closed days those are: by one list it was received on {from}, by another on {to}. Both readings are kept.",
+  start_may_be_later:
+    "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",
   calendar_corrected: "It was counted by the calendar for {year} as your team corrected it.",
   correction_governs: "It was counted by your team's correction of the calendar for {year}.",
@@ -142,7 +148,10 @@ export const civilTime = vocabulary<Met>()({
   rule_applies_on: "because the rule does not say on which weekdays it applies",
   rule_extension_days: "because the rule does not say how many days it is extended by",
   rule_extension_count: "because the rule does not say how the extra days are counted",
+  rule_start_delay: "because it isn't clear how much later the rule lets the time start",
   rule_amended: "because the rule's later text does not say from when it holds",
+  receipt_withheld: "because the places your team works in disagree on when this office counts something as received",
+  practice_unstated: "because it isn't known what this office usually does",
   rule_receipt: "because it isn't known from when this office counts something as received",
   rule_computation: "because the days are counted there in a way Civicsmith can't work out",
   unmeasured: "because nobody has measured how long this usually takes",

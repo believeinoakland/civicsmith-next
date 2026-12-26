@@ -419,7 +419,7 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
           direction: "forward",
         };
   const jurisdiction = jurisdictionGoverned(state);
-  const counted = evaluateRule({ rule, anchor: from, jurisdiction, factOf: factReader(state) });
+  const counted = evaluateRule({ rule, anchor: from, jurisdiction, level: "unknown", factOf: factReader(state) });
   return "due" in counted ? counted.due : null;
 }
 
