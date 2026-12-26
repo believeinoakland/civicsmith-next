@@ -1,6 +1,6 @@
 # `six-filings-contracts`: the contracts of `slice/filings` and `slice/counsel-packets`, on paper
 
-The papers are [`slice-filings.ts`](../../splits/contracts/slice-filings.ts) and [`slice-counsel-packets.ts`](../../splits/contracts/slice-counsel-packets.ts), made from the contract of `slice/filings` as `main` had it at `4cdde6ff3`; the drawing of the cut is [`filings.md`](../../splits/filings.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-filings.ts`](../../../../../packages/slice/filings/contract.ts) and [`slice-counsel-packets.ts`](../../../../../packages/slice/counsel-packets/contract.ts), made from the contract of `slice/filings` as `main` had it at `4cdde6ff3`; the drawing of the cut is [`filings.md`](../../splits/filings.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | | Formatted | Bound |
 |---|---|---|

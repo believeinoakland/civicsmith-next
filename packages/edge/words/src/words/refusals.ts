@@ -35,6 +35,7 @@ import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
 import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
+import type * as Packets from "@civicsmith/slice-counsel-packets";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
@@ -125,6 +126,7 @@ type OfOps =
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
+  | RefusedBy<typeof Packets>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
@@ -1721,17 +1723,17 @@ export const REFUSALS = {
     "Say what it rests on first.",
   ],
   packet_malformed: [
-    "The packet is about nothing, or holds something only a defense packet does.",
-    "Choose what it is about, and check what is in it.",
+    "The packet is about nothing, holds something only a defense packet does, or names another action or project than its own.",
+    "Choose what it is about, and check what is in it. For another action or project, make a new packet.",
+  ],
+  packet_moved: [
+    "Another version of the packet was made since the one you read.",
+    "Read it again as it now stands, then decide.",
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
     "The packet holds something you can't see, so you can't take it out.",
     "Ask a member who can see it.",
-  ],
-  pointing_stands: [
-    "This points at a sentence, so it is answered on the letter and never just set aside.",
-    "Open the letter and deal with the sentence.",
   ],
   risk_unstated: [
     "Nobody has said how much harm a wrong filing could do, and this action says that a rule was broken.",
@@ -1750,7 +1752,7 @@ export const REFUSALS = {
     "Change it, or say why it stands. Each is named here.",
   ],
   template_not_offered: [
-    "This template is for another kind of action, is not in use, or is a briefing.",
+    "This template is for another kind of action or another purpose, is not in use, or is a briefing.",
     "Choose one of the templates offered.",
   ],
   template_retired: ["This template has been retired.", "Choose another, or write a new one."],
@@ -1768,6 +1770,11 @@ export const REFUSALS = {
     "There is no such letter, or no such version of it, that you can see.",
     "Open the action to see its letters.",
   ],
+  text_withheld: [
+    "The letter rests on something you can't see, so it can't be checked for you, nor say all that it must.",
+    "Ask a member who can see it to approve and send it.",
+  ],
+  words_removed: ["The words of this version were removed for good.", "Write a new version."],
   title_taken: ["Another template of this kind has that title.", "Choose another title."],
   field_uncounted: ["What is found can't be sorted by that.", "Choose one of those offered."],
   focus_unreadable: [

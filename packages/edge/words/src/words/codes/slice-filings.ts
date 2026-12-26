@@ -1,5 +1,6 @@
-// The words of `slice/filings`'s codes.
+// The words of the codes of `slice/filings`, and of `slice/counsel-packets` above it.
 
+import type * as Packets from "@civicsmith/slice-counsel-packets";
 import type * as Filings from "@civicsmith/slice-filings";
 import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
@@ -16,17 +17,15 @@ type Met = Codes<
   | At<Filings.Exhibit, "atVenue">
   | At<Filings.TextNotice, "notice">
   | Filings.StatedAs
-  | At<Filings.TextShown, "template.since">
+  | At<Filings.OutgoingShown, "template.since">
   | At<Filings.TextListed, "is">
   | At<Filings.TextListed, "sent.asApproved">
   | At<Filings.PointedOut, "for">
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
-  | At<Filings.PacketAsked, "for">
-  | At<Filings.PacketShown, "for">
-  | Filings.PacketMarks
-  | At<Filings.FilingsAsk, "propose">
-  | At<Filings.FilingsProposal, "propose">
+  | At<Packets.PacketAsked, "for">
+  | At<Packets.PacketShown, "for">
+  | Packets.PacketMarks
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -55,6 +54,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   not_recorded: "It isn't recorded.",
   undetermined: "Undetermined",
   withheld: "It is withheld.",
+  not_for_all: "Not everyone who can read this letter may see it.",
+  expunged: "Words were removed for good.",
   yours_to_fill: "This is yours to fill in.",
   act: "What was done",
   norm: "The rule",
@@ -91,8 +92,6 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   no_legal_advice: "This is not legal advice.",
   not_for_filing: "Not for filing",
   privileged: "Between a lawyer and a client",
-  pointing: "Sentences to look at again",
-  theories: "Ways the law might apply",
 });
 
 export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({
@@ -102,6 +101,7 @@ export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "
 });
 
 export const filingsFaceLineLine = vocabulary<Codes<At<Filings.FaceLine, "line">>>()({
+  stake: "The team's own stake in this matter",
   contestable: "The other side may contest this evidence.",
   advice: "This is not legal advice.",
   discloses: "What the team has to disclose",

@@ -371,9 +371,9 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ...publishedFamilyRebuilds(family),
       questionKeepingRebuild(held),
     ],
-    /** Keeps a document that the members of some projects alone may see, or everybody. */
-    async document(limited: readonly Id<string>[] | null): Promise<Id<string>> {
-      const ann = await as("ann");
+    /** Keeps a document that the members of some projects alone may see, whoever brings it in among them, or everybody. */
+    async document(limited: readonly Id<string>[] | null, by = "ann"): Promise<Id<string>> {
+      const member = await as(by);
       const fields = {
         id: "INFO-2026-0000000000000000",
         object_type: "information",
@@ -393,7 +393,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       };
       const landed = value(
         transact(beneath, attributed, (tx) =>
-          promote(hold, tx, ann, {
+          promote(hold, tx, member, {
             target: {
               create: DOCUMENT,
               year: 2026,
