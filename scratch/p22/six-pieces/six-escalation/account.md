@@ -2,9 +2,9 @@
 
 **Done.** Every item of the contract is bound and the package is started by the root. Part 1: the record (opening, declining to, waiting, stopping, the two endings, lists, history, expunging). Part 2: the stages (attaching, judging, moving, the table of edges). Part 3: `readEscalation`, `ESCALATION_ITEMS`, `escalationsOf`, `escalationActs` with `movedAfter` and `sees`, `escalationTimeline`, the feed of removals.
 **Joined:** app/plane starts it after slice/action-dates and slice/litigation-holds, with `whole` from `common`; src/escalating.ts fills the source of outward acts and the timeline's lane, src/holds.ts the feed; package and readings in src/own.ts; no rebuild, nothing in `RESTING`. edge/words has every act, item, refusal, code and fact. slice/restore's test needs nothing for this package: it rebuilds nothing, and every row comes back.
-**Branch:** 083e51788, pushed. It holds claude/w14-litigation-holds e4c45c293, claude/w14-action-dates e92ec835f (both after their blind checks) and main at 893. It lands after action-dates.
+**Branch:** 42bb2e9bb, pushed. It holds claude/w14-litigation-holds e4c45c293, claude/w14-action-dates e92ec835f (both after their blind checks) and main at 893. It lands after action-dates.
 
-**Passed at the end, by `pnpm check`:** slice/escalation, app/plane, edge/words, slice/restore. biome on these. The key lists are what the canon says.
+**Passed at the end, by `pnpm check`:** slice/escalation, app/plane (again after its last line), edge/words, slice/restore; after the first, third and fourth only words for the assistant in slice/action-dates came in. biome on these. The key lists are what the canon says.
 
 **Also changed by the merges, outside the four packages:** packages/slice/projects/test/workers/world.ts, one line: main's slice/projects met slice/network's `preparations` here first, and no longer type-checked. And in app/plane the feed of slice/projects among those a litigation hold is told of, which litigation-holds' page asks of whoever starts both; and slice/action-keeping's `noneExistsReader` in slice/projects' slot, by action-keeping's page.
 

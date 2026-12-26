@@ -30,15 +30,19 @@ DECISIONS, technical, each with its tradeoff (docs/engineering/slices/port/owed/
 - A held reference links to the edition in which the other question first came out.
 - What is judged is an id of at most 200 characters without a space, and each once a call.
 - New: a divided question is closed for good and can be in no case after (slice/citing), so what is held of the question a finding was divided from is, as things stand, never linked; the findings beside it are, and the tests show those. A row more is looked at after each edition.
-- New: a call cut off between the edition and the note of it is found by its signer's next call at once and by case-publishing within the hour.
+- New: a call cut off between the edition and the note of it is found by its signer's next goOnPublishing at once and by case-publishing within the hour.
 
 FOR THE BLIND CHECK
+- Two things the stand-ins could bring about and the real packages can't here are tried no more: a link to the divided question itself (above), and `preparedWithheld` answering `withheld: null`, which refuses as `not_held`.
+- In the tests' world slice/projects is given nothing for the journal, understanding and aspirations, which it doesn't ask there.
 - "tells_of_none" adds up over cases only while the words are the same version.
 - A thing hidden from the caller has the same stamp as one that isn't there.
 - heldStateOf tells a void once a look has written it: the consumer of slice/case-preparation runs in the phase before case-publishing, so a cause no act wrote is found at the hourly firing.
 - Merge: packages/app/plane/src/{compose,own}.ts take both branches' lines; packages/edge/words/src/words/refusals.ts keeps case-preparation's words for shared codes.
 
 CHECKS
-@@CHECKS@@
+- `pnpm check` passed: slice/case-signing (after the last change), edge/words, app/plane. Biome ended by itself on every changed file. The case-signing suite took 7 minutes on the loaded machine, so it runs in three parts: test, test:beside, test:publishing (turbo.json).
+- slice/projects: one line of its tests' world, which lacked `worked.preparations` of slice/network once the two branches were joined; its type check passes, its own tests were not run again (`ci` does).
+- slice/restore's test was not run: nothing it rests on names this package. origin/main has moved since (to 896, which has slice/case-checks): merge it once before the first `ci`.
 
 QUESTIONS FOR BOB: none.

@@ -1,33 +1,31 @@
-# six-success-records: the account (both parts)
+# six-success-records: the last pieces before it lands (26 December 2026)
 
-Branch claude/six-success-records, pushed; worktree /home/user/six-success-records. Begun from claude/six-determinations, whose later mend (2875b6b88) is merged in; origin/main after that isn't. Every item of slice/success-records is bound to code, none declared. The unit's page: docs/engineering/slices/port/owed/six-success-records.md (decisions with their tradeoffs, all there); how it is built: the package's CLAUDE.md, the head of src/state.ts, and the table in the head of src/moved.ts.
+Branch claude/six-success-records, /home/user/six-success-records, at abc1a219c, committed and not pushed. All four steps are done. left.md has what the lander does, pr.md the description, account-before-w13.md the account of the writers before.
 
-**Done.** Part 1: records of success, outcomes carried, the slot for own acts, expunging. Part 2: `determinationsForCases` (src/for-cases.ts, stating.ts, said.ts), what moved (src/moved.ts), `outcomesPublished`, `successesExpungedUnderHold`, readings and rebuild; `startSuccessRecords` in app/plane with package, readings, rebuild and team texts; its acts, refusals and codes in edge/words.
+**Done**
+1. Merged: claude/sm-22-b (7dba5165a, a fast-forward), claude/w13-case-checks (37101bb12), then origin/main (400f99df0). One conflict, in tools/world-stances/src/reevaluating.ts: the starters stand apart as w13 has them, with `keepingImportsOf` of sm-22-b beside.
+2. From claude/w14-litigation-holds: `sees` of src/for-cases.ts, and the line of app/plane that fills `registerDeterminations`. It had no test cases of its own for them. Its `movedAfter: () => null` stayed out: `nscep1k0p` is met. Not taken as it stood: `sees` for `null`, which 3 replaces, and a cure found in another project, which it answered no though a case states it.
+   That branch still conflicts with this one in five files; left.md says how each is settled.
+3. `nhycx3q0h`, by its way (a): `restsOn` of the slot, in the new src/rests.ts; `mayShowCited` judges it as any other cite.
+4. Slots: `registerDeterminations` is filled. `registerOwnActs` and `registerRemovedUnderHold` wait: slice/action-keeping and slice/litigation-holds have no code on main.
+5. Beyond the four: `SlotMoved.expunged`, which claude/w13-case-checks asks of this package. Without it the merge doesn't compile.
 
-**Not here, and why.** slice/case-checks, slice/action-keeping and slice/litigation-holds have no code on this ground, so three slots in app/plane are filled by whichever lands second: `registerDeterminations`, `registerOwnActs`, `registerRemovedUnderHold` with `over` (page, "Owes"). slice/restore's test is unchanged: it starts only packages that rebuild a table, as six-determinations found.
+**Checks,** all after the last code change and with main in: `pnpm check` passed for slice/success-records, slice/case-checks, edge/words and app/plane, one after the other. slice/determinations and slice/reevaluation, whose tests' world changed, were type-checked alone; ci runs their tests. Biome ended by itself, clean. Key lists are right. `canon merged --dry-run` raises no notice.
 
-**Contract changes (step 5), users none but app/plane, brought into step here:**
-- `SuccessRecordsStart`: `importing` and `editionAddress`. A case states the claim, publisher and stake of another team's finding and the address of an edition; nothing given at startup told them.
-- `OutcomeCarried`: `withheld`, which the head's rule promises. Part 1 had reported this gap and left it; it is decided here, not by the coordinator, and should be read before the merge.
+**What no test shows:** both packages together. The case asked for is in two halves: here, what a determination and each kind of outcome rests on; in slice/case-checks (test/workers/after.cases.ts), over a stand-in slot, that a sentence is shown while that may go outside, and covered on a limited document, on one from an unnamed source, and where it can't be told. The tests' world of slice/case-checks can't start this package: it lies beneath it.
+**No separate session has read** the new code of 2, 3 and 5.
 
-**Notices to close at the landing** (they stand on slice/determinations): `nvw7c5mk3`; the upper halves of `na7x9y2ym`, `njqy49t7d`, `nep6pe2ba`; `nxkdzv5js`. The lower halves are six-determinations'.
+**Contract changes**
+- slice/case-checks `DeterminationsForCases`: `sees` takes a call alone, `restsOn` is new. Its one user is this package, brought into step. By hand on branches: the slot in the tests' world of slice/case-preparation. contract.ts grew by 390 bytes, to 94,684; it was 94,294 on claude/w13-case-checks and not some 91,000 as the task has it.
+- slice/case-checks `registerDeterminations`, `tellOutcomes`, comments alone: they name slice/success-records as what fills the slot.
 
-**Flaw raised beneath, open:** on `determinationsOnFindings` of slice/determinations (package key sevvc7): nothing there tells that a live determination reads otherwise, as when its act was placed at another day. Until it is mended, `movedAfter` says that nothing moved, and a held case could be signed with a day the record gives no more (`4v8k5m`). It follows from the contracts; no test here shows it. With a mark beside each standing, src/moved.ts takes it in one line.
+**Notices:** met, to close with the pull request's number: nhycx3q0h. The rest as pr.md says.
 
-**Decisions of part 2, each with its tradeoff on the page:** a determination on a version that only another case published is left to that case; an act is named by its event's kind; passages are quoted only from documents the case carries; a calculation's result isn't said again; a cause that nothing carried shows reads "not established"; what is withheld from the preparer is left out and told as `unseen`. One of them can stop a case: a quoted passage that no leg of the case quotes is refused by the case's own check until one does.
+**Technical decisions, each with its tradeoff** (in the unit's page and pr.md too)
+- What puts a norm in force for the office counts among what a determination rests on. Where the record's answer was made under an id of the office since corrected, that can't be told, and the sentence is covered. *Tradeoff:* until somebody records the adoption for the office as it is now.
+- The size of a harm and whom it reached don't count for an outcome, since no case says them. *Tradeoff:* a sentence of a draft that says them of its own is judged by its other cites.
+- A copy's evidence stands where a determination rests on a document that the case itself states with its source withheld; a sentence that cites it is covered. *Tradeoff:* two answers for one document, by what is asked. Without it one unnamed source's letter leaves a copy with no evidence.
+- An outcome whose words were expunged is shown to nobody outside. A determination whose cause was expunged still is. *Tradeoff:* a draft's sentence that repeats the cause in its own words has to be expunged in the draft.
+- A position of `movedAfter` keeps the ids of the determinations a case was given, so that words expunged of one since superseded are told. *Tradeoff:* any words of a determination count, those of its harm too, so a void case's text may be held back where it needn't be.
 
-**Decisions of part 1:** on the page, under "Where nothing says it".
-
-**Tests.** Five files: successes, outcomes, removing, for-cases, moved.
-`pnpm check` passed for slice/success-records with edge/words, and for app/plane with slice/restore (the last from the cache, its inputs being the same); biome is clean and the key lists are right. app/plane and edge/words ran before one last commit, which changed a citation's words alone; slice/success-records ran again after it.
-
-**Not shown by any test:**
-- a determination on another team's (accepted) finding, as a case is given it: the world of tests brings none in. That path (`workOf` in src/stating.ts) is type-checked alone.
-- that the feeds go on past the last position in a copy put back; it rests on places being made of the clock.
-- the slot over the real slice/case-checks: test/workers/given.ts stands in for how a case states things.
-
-**What was read outside the package:** the rule is a contract's items alone. I opened source of slice/determinations (moves.ts, rebuild.ts, parts of its tests), slice/case-judging (determined.ts, lines of checks.ts), slice/case-document (determinations.ts, lines of evidence.ts), and on claude/w13-case-checks slots.ts, its page and lines of others. The mapping to a case's form was shaped by determined.ts, and the tests hold it by `checkCaseDocument`.
-
-**Questions for Bob:** none. Technical, for whoever lands: the two contract changes above, and the flaw.
-
-**For the lander:** WAITS TO LAND until claude/six-determinations is on main (no pull request of it when last looked). Then merge origin/main and that branch, see whether the three slots can be filled, and close the notices.
+**For Bob:** no question. **Canon:** nothing to fold.

@@ -74,3 +74,6 @@
 - 17:20 BOB asks for a refresh: Port #23 starts while this session finishes what runs. START NOTHING NEW HERE.
 - 896 = the handoff to Port #23. Hand over each branch here by a line "HANDED OVER: <branch>" and save.sh.
 - HANDED OVER: claude/w14-action-dates (2ed6f2ae1; checked, 15 mended). Lands after litigation-holds: SAY="$(cat say-w14-dates-land.txt)" python3 land.py wave14-pieces-5-action-dates w14-action-dates land. A flaw on found/jurisdictions (FOIA lacks in `laws` of records_request) raised: Port B's, by Arch.
+- K+Q done (8a1d6b39a); a worker reads its last mends and opens its PR, ahead of 888; then merged.sh with nk29qkpb8,n6x6sw42v,nmk948zbq,ng4zddcz1,nqfe2g4ne,nfmzvtbd3,n6nye132s.
+- Arch: substrate/norms contract would be 100,346 bytes with all in: K brings it down some 1,850 (told its worker). TELL Port #23 if success-records passes to it.
+- 903 (case-preparation) auto-merges; merged.sh runs.

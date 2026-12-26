@@ -9,3 +9,5 @@ Left:
 4. Look at the open pull requests' files again (mine.txt has this branch's); 883 and 886 were open at 16:10.
 5. Open the pull request with description.md (fill the two passages in brackets), unsubscribe from its notices.
    883 (claude/sm-22-g2) changes tools/world/src/substrate-policies.ts, which this branch changes too: it holds this unit back until merged.
+
+Landing: pull request 903 is open from 98753420d, main to 898 merged in. The workflow merges it. Nothing else is left but closing its notices.
