@@ -180,11 +180,11 @@ function changesAfter<T, P>(
 }
 
 /** What happened to the determinations since: the place of each as it was made, and as a case it rests on was published;
- *  and when each came to read settled again. */
+ *  and how often each was told settled, which every look of a member's is, and a coming back by itself too. */
 type Since = {
   readonly made: ReadonlyMap<string, number>;
   readonly cameOut: ReadonlyMap<string, number>;
-  readonly settled: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly settled: ReadonlyMap<string, number>;
 };
 /** Whether an escalation, public or not at the start, was the other for a while since. A determination that was made on a
  *  finding not yet published says so for good, in that the edition it moved to keeps when it was checked. What one rested
@@ -198,7 +198,7 @@ function wavered(one: Held, wasOpen: boolean, { made, cameOut, settled }: Since)
     if (at < stood) continue;
     const { determination, rests, lookedAgain } = held;
     const next = line[at + 1];
-    const looks = lookedAgain.filter((look) => settled.get(determination)?.has(look.at)).length;
+    const looks = Math.min(settled.get(determination) ?? 0, lookedAgain.length);
     if (looks > 1 || (looks === 1 && (made.has(determination) || next !== undefined))) return true;
     const out = cameOut.get(determination);
     if (made.has(determination))
@@ -280,9 +280,9 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const next: Place = { ...at, told: markOf(told), open };
   const placed = (did: string) =>
     new Map(ofLines.flatMap((one) => (one.did === did ? [[one.determination, one.position] as const] : [])));
-  const settled = new Map<string, Set<string>>();
-  for (const { did, determination, at: when } of ofLines)
-    if (did === "settled") settled.set(determination, (settled.get(determination) ?? new Set()).add(when));
+  const settled = new Map<string, number>();
+  for (const { did, determination } of ofLines)
+    if (did === "settled") settled.set(determination, (settled.get(determination) ?? 0) + 1);
   const since: Since = { made: placed("made"), cameOut: placed("republished"), settled };
   const count = (action: string) => ofActions.filter((one) => one.action === action).length;
   const moved =

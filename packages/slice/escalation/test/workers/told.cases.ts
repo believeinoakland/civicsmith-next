@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import * as store from "@civicsmith/kernel-store";
+import { readDetermination, reevaluate } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { DAY, MINE, project, TIPS, type Who, type World } from "@civicsmith/world";
@@ -16,7 +17,7 @@ import {
   takeUpEscalation,
 } from "../../contract.ts";
 import { answered, attached, breathe, judged, recorded, said, started, takenBack } from "./actions.ts";
-import { breach, changed, ended, harmless, judgedAnew, open } from "./breaches.ts";
+import { breach, changed, ended, harmless, judgedAnew, open, wrote } from "./breaches.ts";
 import { escalationsOf, world } from "./world.ts";
 
 /** The case that the held finding is of is published, or a check of it is held once more. */
@@ -62,6 +63,17 @@ export const Cases = casesObject({
 
       let at = await answered(w, await open(w, one.determination), "notification");
       assert.deepEqual([told(), isMoved()], [[], false]);
+      // What it rested on between two looks at the breach can't be told, so that counts as a move; one look doesn't.
+      const looked = async () => {
+        const { determination } = one;
+        const { seen } = (await w.done("ann", readDetermination, { determination })).determination;
+        await w.done("ann", reevaluate, { determination, seen, findings: null, reason: wrote("It still stands.") });
+      };
+      await looked();
+      assert.equal(isMoved(), false);
+      await looked();
+      await looked();
+      assert.deepEqual([told(), isMoved(), isMoved()], [[], true, false]);
       await cameOut(w, places);
       const two = [
         ["escalation", "2026-12-22"],
