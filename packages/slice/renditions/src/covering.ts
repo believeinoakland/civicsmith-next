@@ -26,7 +26,7 @@ import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
-import { bare, type Letters, mayHold } from "./letters.ts";
+import { bare, type Letters, mayHold, placesOf } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { COVERED } from "./tables.ts";
@@ -46,47 +46,63 @@ const AS: Readonly<Record<"phone" | "street_address", HomeDetail>> = {
   street_address: "home_address",
 };
 
-/** An area code and a number, each of the three parted by a point, a stroke or one blank. */
-const PARTED = /\d{3}(?: ?[./] ?| )\d{3}(?: ?[./] ?| )\d{4}/u;
-
-/** A number without its area code, parted by a point or a stroke. It is written as a decimal is, so it is one only where
- *  a number can begin so: none does with 0 or 1, and so "122.2711" is a place on a map. */
-const SHORT = /(?<!\d)[2-9]\d{2} ?[./] ?\d{4}(?!\d)/u;
-/** What a figure has beside it and a number has not: a sign of money before it, or of a share after it. */
-const isFigure = (before: string, after: string): boolean =>
-  /\p{Sc} ?$/u.test(before) || /^ ?(?:%|percent)/u.test(after);
-
-/** Whether a run of figures is written as a telephone number is, and not as the figures of a table are, which stand apart
- *  by white space or are a code whose digits run together. The number may stand anywhere in the run, since what was found
- *  holds whatever is joined to it; and a line may end once within it, where three figures under each other are a
- *  column. */
-const isWrittenAsNumber = (text: string, from: number, to: number): boolean => {
-  const words = text.slice(from, to);
-  const plain = words.replace("\n", " ").replace(/[^\S\t\n]/gu, " ");
-  if (/[+(\p{Pd}]/u.test(words) || PARTED.test(plain)) return true;
-  return SHORT.test(plain) && !isFigure(text.slice(Math.max(0, from - 2), from), text.slice(to, to + 9));
+/** The letters of each telephone number that stands in a run of figures, without what is joined to it, such as a
+ *  country's code, a footnote's figure or the end of a range; and of one that a country's code is parted from, as it is
+ *  written within its country too, with a 0 before it or none. */
+const numbersWithin = (words: string): readonly string[] => {
+  const northAmerican = /(?<!\d)(?:\d{3}[^\d\t]{0,3})?\d{3}[^\d\t]{0,3}\d{4}(?!\d)|(?<=(?<!\d)1?)\d{10}(?!\d)/gu;
+  const own = bare(/^\(?(?:\+|00|011)\D?\d{1,3}(?!\d)(?<own>.*)$/su.exec(words)?.groups?.own ?? "").replace(/^0/u, "");
+  return [...[...words.matchAll(northAmerican)].map(([one]) => bare(one)), ...(own === "" ? [] : [own, `0${own}`])];
 };
 
-/** The letters of each telephone number that stands in a run of figures, without what is joined to it, such as a
- *  country's code, a footnote's figure or the end of a range. */
-const numbersWithin = (words: string): readonly string[] =>
-  [...words.matchAll(/(?<!\d)(?:\d{3}[^\d\t]{1,3})?\d{3}[^\d\t]{1,3}\d{4}(?!\d)|(?<=(?<!\d)1?)\d{10}(?!\d)/gu)].map(
-    ([one]) => bare(one),
-  );
+const contactsIn = (finder: ContactFinder, text: string): readonly Found[] =>
+  finder.in(text).map(({ is, from, to }) => ({
+    from,
+    // The point after a whole word ends the sentence, and is no abbreviation's.
+    to: /\p{L}{5}\.$/u.test(text.slice(from, to)) ? to - 1 : to,
+    what: AS[is],
+  }));
 
-/** What looks for both in a text. Of a table's row only an address is told across its cells, as its house number and its
- *  street stand in two, since any two figures beside each other would make a number. */
+/** The numbers of a table that a word in another cell of their row says are a telephone's, by the words of the cell they
+ *  stand in: the letters of each. */
+type ToldByRow = Map<string, Set<string>>;
+const cellKey = (text: string): string => text.trim().replace(/\s+/gu, " ");
+
+/** Adds to `told` what a row tells of its cells. Each is looked at with the words before it in the row, from the nearest
+ *  cell that has any, and with the next cell. What is found must stand in the one cell, since any two figures beside
+ *  each other would make a number. */
+function tellByRow(finder: ContactFinder, row: string, told: ToldByRow): void {
+  const cells = row.split("\t");
+  for (const [i, cell] of cells.entries()) {
+    if (!/\d/u.test(cell)) continue;
+    const word = cells.findLastIndex((one, at) => at < i && /\p{L}/u.test(one));
+    const before = word < 0 ? "" : `${cells.slice(word, i).join("\t")}\t`;
+    const after = cells.find((one, at) => at > i && one.trim() !== "");
+    for (const [text, start] of [
+      [before + cell, before.length],
+      [`${cell}\t${after ?? ""}`, 0],
+    ] as const)
+      for (const { from, to, what } of contactsIn(finder, text))
+        if (what === "phone_number" && from >= start && to <= start + cell.length)
+          told.set(cellKey(cell), (told.get(cellKey(cell)) ?? new Set()).add(bare(text.slice(from, to))));
+  }
+}
+
+/** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a cell
+ *  what its row tells. Of a table's row itself only an address is told, as its house number and its street stand in two
+ *  cells. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const lookingBy =
-  (finder: ContactFinder) =>
-  (text: string, of: LookedAt = "passage"): readonly Found[] =>
-    finder.in(text).flatMap(({ is, from, to }): Found[] => {
-      const words = text.slice(from, to);
-      if (of === "row" && (is === "phone" || !words.includes("\t"))) return [];
-      if (is === "phone" && !isWrittenAsNumber(text, from, to)) return [];
-      // The point after a whole word ends the sentence, and is no abbreviation's.
-      return [{ from, to: /\p{L}{5}\.$/u.test(words) ? to - 1 : to, what: AS[is] }];
-    });
+  (finder: ContactFinder, told: ToldByRow = new Map()) =>
+  (text: string, of: LookedAt = "passage"): readonly Found[] => {
+    const found = contactsIn(finder, text);
+    if (of === "row")
+      return found.filter(({ what, from, to }) => what === "home_address" && text.slice(from, to).includes("\t"));
+    const byRow = placesOf(text, [...(told.get(cellKey(text)) ?? [])])
+      .filter((one) => !found.some(({ from, to }) => one.from < to && from < one.to))
+      .map((one): Found => ({ ...one, what: "phone_number" }));
+    return [...found, ...byRow];
+  };
 
 const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
 
@@ -114,10 +130,26 @@ const TOO_LARGE: RedactRefusal = {
   place: null,
   shownAt: [],
 };
-const looked = (finder: ContactFinder, file: Uint8Array | null, declaredType: string | null) =>
-  file === null
-    ? Promise.resolve<PlacesFound<Found> | RedactRefusal>(TOO_LARGE)
-    : findPlaces(file, lookingBy(finder), { declaredType });
+/** Looks through a file; and once more where a row told of a number in one of its cells, since a row is looked at after
+ *  its cells. */
+async function looked(
+  finder: ContactFinder,
+  file: Uint8Array | null,
+  declaredType: string | null,
+): Promise<PlacesFound<Found> | RedactRefusal> {
+  if (file === null) return TOO_LARGE;
+  const told: ToldByRow = new Map();
+  const look = lookingBy(finder);
+  const found = await findPlaces(
+    file,
+    (text, of) => {
+      if (of === "row") tellByRow(finder, text, told);
+      return look(text, of);
+    },
+    { declaredType },
+  );
+  return found.ok && told.size > 0 ? findPlaces(file, lookingBy(finder, told), { declaredType }) : found;
+}
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */
 function readIn(
