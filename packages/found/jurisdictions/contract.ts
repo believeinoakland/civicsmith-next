@@ -533,10 +533,11 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
  *  pattern writes them. To a word of counting `#` and `%` are words too.
  *
- *  Three more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
+ *  Four more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
  *  it or, in parentheses, right before, "tel", "mobile", "call", or "reach her at", its other words among it
- *  (`phone_words`); and what names a number of another kind right before it, as a case's, an account's or a permit's
+ *  (`phone_words`); what says so right after digits with no parentheses, "612 345 678 mobile" (`phone_after_words`); and
+ *  what names a number of another kind right before it, as a case's, an account's or a permit's
  *  (`reference_words`), "case no." or "permit number". */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
@@ -764,31 +765,39 @@ export type ContactFinder = {
  * points, slashes or parentheses; and so is each of 7 digits or more that follows in one list on that line, or after
  * "/", a blank or a line's end. Where such unlike numbers have only blanks between, where one ends is a guess. Where a
  * parcel's word is the nearer before them, they are the parcel's. None is a whole date or a range of dates, a time, or
- * an amount with commas. A number ends at a sentence's point, at a line's end after nine digits run together, and
- * before a date, a time, a street or a North American number.
+ * an amount with commas. Such a word is also one letter of a contact line, T, M, C, H, W, P or F, with a colon, a point
+ * or a blank after it and 7 digits or more, "M 612 345 678"; but with no colon it is none right after "-", an initial
+ * ("P.C."), a figure of one to four digits, or what a letter names one of ("Lot C", "Section C"), nor where years, a
+ * section's decimals ("7920.545"), a range of sections or pages, or a court's docket ("22-01234") follow. And it is
+ * "no." or "number" before 7 digits or more, where a line, a comma, a colon, a parenthesis or a word such as "her" or
+ * "new" stands before it: "Pat Lee, no. 612 345 678". Right after 7 digits or more, on their line, with a blank or one
+ * sign between, a word of `phone_after_words` makes them a number, "612 345 678 mobile", unless digits follow it, which
+ * it then speaks for, or the digits are two years or named as another kind's. A number ends at a sentence's point, at a
+ * line's end after nine digits run together, and before a date, a time, a street or a North American number.
  *
  * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
- * "020 7946 0958", "(0)20 7946 0958", "0171/1234567" and "0 532 123 45 67", with what a dash or a point joins to them;
- * "00" or "011", a country's code and the rest, 11 digits or more and 15 at most after the "00" or "011"; and with no 0
- * before them, where no other digits stand beside them, "91 123 45 67", "612 34 56 78", "532 123 45 67" (an 8 or a 7
- * before it or not), "138 1234 5678", "55 1234 5678" but where a four may be a year, and a code of two digits in
- * parentheses with 7 to 10 digits run together or as in "(11) 91234-5678", "(11) 9 1234-5678", "(91) 98765 43210",
- * "(91) 123 45 67" and "(84) 912-345-678". What blanks part from one that begins with 0 is of it too, up to 14 digits
- * in all, but for one digit alone, and but after digits run together or five twos. Of those that begin with 0, these
- * are none: what begins with a date or a range of dates or months; two times or two days of a month, as "09.30 10.15";
- * a postal code with four digits more, or with a number after it, which is found alone; what goes on past those digits
- * by dashes or points; 3-4-3 or 3-4-2 digits parted by one sign or by blanks throughout, a parcel's shape; "000"; what
- * goes on in hexadecimal digits; and what stands right after a sign of an amount, "#", "§", capitals and a dash, or a
- * word for a parcel's number or one of another kind (`reference_words`), with those written alike that follow it in a
- * list.
+ * "020 7946 0958", "(0)20 7946 0958", "030 1234 567", "0171/1234567", "(0)6 12 34 56 78", "06·12·34·56·78", "0 30 / 12
+ * 34 56 78", "(0 30) 12 34 56 78" and "0 532 123 45 67", with what a dash or a point joins to them; "00" or "011", a
+ * country's code and the rest, 11 digits or more and 15 at most after the "00" or "011"; and with no 0 before them,
+ * where no other digits stand beside them, "91 123 45 67", "612 34 56 78", "532 123 45 67" (an 8 or a 7 before it or
+ * not), "138 1234 5678", "55 1234 5678" but where a four may be a year, and a code of two digits in parentheses with 7
+ * to 10 digits run together or as in "(11) 91234-5678", "(11) 9 1234-5678", "(91) 98765 43210", "(91) 123 45 67" and
+ * "(84) 912-345-678". What blanks part from one that begins with 0 is of it too, up to 14 digits in all, but for one
+ * digit alone, and but after digits run together or five twos. Of those that begin with 0, these are none: what begins
+ * with a date or a range of dates or months; two times or two days of a month, as "09.30 10.15"; a postal code with
+ * four digits more, or with a number after it, which is found alone; what goes on past those digits by dashes or
+ * points; 3-4-3 or 3-4-2 digits parted by one sign throughout, "024-0481-012", a parcel's shape; "000"; what goes on in
+ * hexadecimal digits; and what stands right after a sign of an amount, "#", "§", capitals and a dash, or a word for a
+ * parcel's number or one of another kind (`reference_words`), with those written alike that follow it in a list.
  *
  * So these are not found with neither a word nor a country's code: with no 0 before them "612 345 678", "12 34 56 78",
  * "9123 4567", "98765 43210", "(84) 912 345 678" and "(33) 6 12 34 56 78", which figures, years or postal codes may be;
  * "55-1234-5678" and "11 91234-5678"; the second of "(11) 91234-5678 / 91234-5679"; any other run together that is no
  * North American number; any of eight digits or fewer that isn't grouped 3-4; a 0 that a blank parts from the rest, but
- * as above ("0 30 / 12 34 56 78", "(0 30) 12 34 56 78"); groups parted by another sign, "06·12·34·56·78"; digits right
- * after a letter, "M0612345678"; and those named above as none. Nor is a word one that stands after the digits with no
- * parentheses, a letter with no colon ("M 612 345 678"), or one with more between than the language's words allow.
+ * as above ("0 6 12 34 56 78", "0 171 1234567"); groups parted by a sign not named here, "06_12_34_56_78"; digits right
+ * after a letter, "M0612345678"; and those named above as none. Nor are these words for a telephone: one after the
+ * digits that isn't in `phone_after_words`, "612 345 678 home"; a letter after them; "no." or "number" after any other
+ * word, "Pat Lee no. 612 345 678"; or one with more between than the language's words allow.
  *
  * Ten digits with no 0 before them, no country code and no word that can't be a North American number are none,
  * where nothing more is joined to them: those run together or with the area code in parentheses whose area code

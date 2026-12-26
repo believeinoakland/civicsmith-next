@@ -45,6 +45,7 @@ export const en: {
     "counting_heading_words",
     "parcel_words",
     "phone_words",
+    "phone_after_words",
     "reference_words",
   ],
   words: {
@@ -760,6 +761,30 @@ export const en: {
       },
       // The letter of a signature or a card, "M: 612 345 678".
       { pattern: { re: R`[cfhmptw](?=\s?:[\s(]*\d(?:[\s().\/-]{0,3}\d){6})` } },
+      // The same with no colon, "M 612 345 678", "T. 612 345 678". It is none right after an initial, as in "P.C.",
+      // after what a letter names one of, or after a figure that is no number; nor where years, a section with its
+      // point, a range of sections or of pages, or a federal docket's number follows.
+      {
+        pattern: {
+          re: R`(?=[cfhmptw][.\s])(?<![-–]|[a-z]\.\s{0,3}|\b(?:apn|parcel|lot|block|tract|area|zone|district|case|docket|file|permit|license|no|nos|number|section|sections|sec|part|chapter|article|title|code|civil|civ|penal|pen|gov|government|vehicle|veh|item|exhibit|appendix|attachment|schedule|form|table|figure|column|row|class|type|group|phase|plan|series|unit|suite|room|building|bldg)[.\s]{1,3})(?:(?<=\d(?:[ ().\/-]{0,3}\d){6}\s{1,3})|(?<!(?<![\d-])\d{1,4}\s{1,3}))[cfhmptw](?=(?:\.[^\S\r\n]{0,3}|[^\S\r\n]{1,3})\(?(?!(?:19|20)\d\d[\s\/–-]{1,3}(?:19|20)\d\d(?!\d)|\d{3,5}\.\d{1,3}(?!\d|[\s.\/-]\d)|\d{5}\s?[–-]\s?\d{5}(?!\d)|([12])\d{3}\s?[–-]\s?(?:1|2)\d{3}(?!\d)|\d\d-\d{4,5}(?!\d|[\s-]\d)|\d-\d{1,2}\s|\d{5,}(?!x\d)[a-z])\d(?:[ ().\/·-]{0,3}\d){6})`,
+        },
+      },
+      // "Pat Lee, no. 612 345 678", "her number is 612 345 678": nothing says what else the number is of. It is none
+      // where a court's docket or a year begins it.
+      {
+        pattern: {
+          re: R`(?=n)(?<=(?:^|[\r\n,;:(\[|"“]|\b(?:my|his|her|their|our|your|whose|new|old|other|direct|main|private|personal|same|correct|right|at|on|is|and|or))[^\S\r\n]{0,3})(?:nos?(?=\.)|numbers?)(?:\s+(?:is|was)\b)?(?=[\s.:#]{0,4}\(?(?!\d\d-\d{4,5}(?!\d|[\s-]\d)|(?:19|20)\d\d-?\d{3,8}(?!\d)|\d{5,}(?!x\d)[a-z])\d(?:[\s().\/·-]{0,3}\d){6})`,
+        },
+      },
+    ],
+    // Right after a number, with no parentheses: "612 345 678 mobile". What is counted is none: "1 234 567 phones".
+    phone_after_words: [
+      {
+        pattern: {
+          re: R`(?:telephone|(?:cell)?phone|tel|mobile|cell|cellular|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
+        },
+      },
+      { pattern: { re: R`(?:text|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` } },
     ],
     reference_words: [
       {
@@ -769,11 +794,10 @@ export const en: {
       },
       {
         pattern: {
-          re: R`(?:account|acct|case|check|claim|contract|docket|file|id|invoice|licen[cs]e|loan|order|ordinance|permit|receipt|resolution|routing|social\s+security)\s+(?:id|no|nos|num|number|numbers)`,
+          re: R`(?:account|acct|agenda|agreement|application|asset|assessor|badge|bates|batch|bid|bill|bond|case|cert|certificate|check|citation|claim|clearinghouse|complaint|contract|control|corp|corporate|corporation|customer|docket|document|employee|entity|facility|file|filing|form|grant|id|identification|incident|index|instrument|inventory|invoice|item|lic|licen[cs]e|loan|lot|matter|member|membership|model|motion|order|ordinance|page|part|patent|permit|plan|policy|project|property|purchase|receipt|record|recording|ref|reference|reg|registration|report|request|resolution|routing|sequence|serial|series|social\s+security|specification|statement|system|tax|ticket|tracking|transaction|vendor|voucher|warrant)\.?\s+(?:id|no|nos|num|number|numbers)`,
         },
       },
       { pattern: { re: R`(?:check|claim|contract|file|id|order)(?=\s*#)` } },
-      { pattern: { re: R`nos?(?=\.)` } },
     ],
     ...enPhrases,
   },

@@ -7,11 +7,15 @@ import { DASHES, wordPiece } from "./localities.ts";
  *  what parts it from the group before. */
 type Group = { readonly open: number; readonly from: number; readonly to: number; readonly gap: string };
 type Run = readonly Group[];
+/** The number that a word makes of digits; where another begins right after it; and whether that one stopped its reading. */
+type Worded = { readonly place: ContactPlace; readonly next: number | null; readonly isCut: boolean };
 
+/** The dots at half height that may join digits, with no blank: "06\u00b712\u00b734\u00b756\u00b778". Between blanks they part a line's items. */
+const DOTS = "\u00b7\u2022\u2219\u22c5";
 /** What stands between two groups of one number, and the second. */
-const NEXT = new RegExp(`(?=\\D)(\\)?\\s{0,3}[${DASHES}./]?\\s{0,3})(\\(?)(\\d+)`, "y");
+const NEXT = new RegExp(`(?=\\D)(\\)?\\s{0,3}[${DASHES}./]?\\s{0,3}|[${DOTS}])(\\(?)(\\d+)`, "y");
 /** A sign that joins digits, with no blank. */
-const JOIN = `[${DASHES}./]`;
+const JOIN = `[${DASHES}./${DOTS}]`;
 /** A blank that ends no line. */
 export const BLANK = "[^\\S\\r\\n]";
 /** The most digits a number has, its country code with it, but for what is dialled before that. */
@@ -36,6 +40,8 @@ const tests = (pattern: RegExp, text: string, at: number): boolean => {
 
 const YEAR = "(?:19|20)\\d{2}";
 const MONTH = "(?:0?[1-9]|1[0-2])";
+/** Two years, a range of them or a table's. */
+const YEARS = new RegExp(`^${YEAR}\\D{1,3}${YEAR}$`);
 const DAY = "(?:0?[1-9]|[12]\\d|3[01])";
 /** What parts the two ends of a range. */
 const TO = `\\s{0,3}[${DASHES}/]\\s{0,3}`;
@@ -84,7 +90,7 @@ const SHAPED = new RegExp(
 /** Where a number may begin with a zero, in parentheses or not: neither a time's minutes nor the end of an amount, nor
  *  what a dash joins to capitals. What a sign joins to digits is asked apart, since those may be a number too. */
 const ZERO = new RegExp(
-  `(?<!${NO_START}|\\d:(?=\\d{2}(?!\\d))|[A-Z][${DASHES}]|(?<!\\d)\\d{1,3}(?:,\\d{3}){0,3},(?=\\d{3}(?!\\d|\\s\\d{4}\\s\\d{4}(?!\\d))))\\(?0(?=[\\d)]|\\s?\\(|\\s\\d{3}\\s)`,
+  `(?<!${NO_START}|\\d:(?=\\d{2}(?!\\d))|[A-Z][${DASHES}]|(?<!\\d)\\d{1,3}(?:,\\d{3}){0,3},(?=\\d{3}(?!\\d|\\s\\d{4}\\s\\d{4}(?!\\d))))\\(?0(?=[\\d)${DOTS}]|\\s?\\(|\\s\\d{3}\\s|\\s\\d{2,4}(?:\\s?/|\\)))`,
   "gu",
 );
 /** The fewest digits of a number that begins with a zero, and the most, but for an extension that a sign joins: run
@@ -101,11 +107,11 @@ const GOES_ON = new RegExp(`[${DASHES}.]\\d`, "y");
 /** What goes on as a number in hexadecimal digits does, "0853110449d70418". */
 const HEXADECIMAL = /(?:[\da-f]{2,}|[\dA-F]{2,})(?!\p{L})/uy;
 /** Digits that begin with a zero and are something else by their shape: a postal code with its four digits more; those
- *  of a parcel's number, parted by one sign or by blanks; and two times or two days of a month, "09.30 10.15". */
+ *  of a parcel's number, parted by one sign; and two times or two days of a month, "09.30 10.15". */
 const NAMED_BY_SHAPE = new RegExp(
   [
     `^\\d{5}[${DASHES}]\\d{4}$`,
-    `^\\d{3}(\\s?[${DASHES}.]\\s?|\\s)\\d{4}\\1(?:\\d{2}|\\d{3}(?:\\1\\d{2})?)$`,
+    `^\\d{3}(\\s?[${DASHES}.]\\s?)\\d{4}\\1(?:\\d{2}|\\d{3}(?:\\1\\d{2})?)$`,
     `^\\d{2}([${DASHES}./])\\d{2}(?:\\s|\\s?[${DASHES}]\\s?)\\d{2}\\2\\d{2}(?!\\2)`,
   ].join("|"),
 );
@@ -117,12 +123,15 @@ function isSizedAsZero(run: Run): boolean {
   const count = digitsOf(run);
   if (count < LEAST_ZERO || (count > MOST_ZERO && !isJoined)) return false;
   if (rest.length === 0) return count <= MOST_TOGETHER;
-  // The zero stands alone: "0 532 123 45 67", or before a code in parentheses.
-  if (head === 1 && run[0]?.open === run[0]?.from && run[1]?.open === run[1]?.from) return rest.join() === "3,3,2,2";
+  // The zero stands alone: "0 532 123 45 67", or before a code in parentheses or before a slash, "0 30 / 12 34 56 78".
+  const isCode = run[0]?.open !== run[0]?.from || run[1]?.open !== run[1]?.from || run[2]?.gap.includes("/");
+  if (head === 1 && !isCode) return rest.join() === "3,3,2,2";
   // A postal code, and seven digits after it.
   if (head === POSTAL && rest.join() === "3,4") return false;
   return (
-    head <= 5 + (rest.length === 1 ? 1 : 0) && rest.every((size, n) => size > 1 || (isJoined && n === rest.length - 1))
+    head <= 5 + (rest.length === 1 ? 1 : 0) &&
+    // "(0)6 12 34 56 78" has one digit alone.
+    rest.every((size, n) => size > 1 || (isJoined && n === rest.length - 1) || (n === 0 && run[1]?.gap === ")"))
   );
 }
 
@@ -137,6 +146,11 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
   const other = "[^\\s()/\\d]{1,20}";
   const after = new RegExp(
     `\\(\\s?(?:${other}[\\s/]){0,2}${word}(?!\\p{L})\\.?(?=\\s?[),;/&]|\\s${other}\\s?\\))`,
+    "giu",
+  );
+  // What stands right before digits is of those, "94612-1234 phone 555-0100".
+  const bare = new RegExp(
+    `(?<=\\d\\)?)(?:${BLANK}{1,3}|${BLANK}{0,3}[${DASHES},;:/|]${BLANK}{0,3})${wordPiece(view, "phone_after_words")}(?!\\p{L})(?!\\.?[${DASHES}\\s:.#=*]{0,6}\\(?\\d)`,
     "giu",
   );
   const and = `(?:&|${wordPiece(view, "conjunctions")})${BLANK}+`;
@@ -217,10 +231,22 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       const parts = whole.find((n) => isAlike(n) || run[n]?.gap.includes("/"));
       return parts ?? (digitsOf(run) > most ? whole[0] : undefined) ?? run.length;
     };
+    /** Where a whole North American number begins that blanks alone part, within and from the digits before it: of
+     *  numbers in a row, "7123 4567 612 345 679 7123 4568", it may be the middle of several. */
+    const blankAt = (to: number): number | null => {
+      const from = to + (/^\s{1,3}/.exec(text.slice(to, to + 3))?.[0].length ?? 0);
+      const known = from > to ? begins.get(from) : undefined;
+      return known?.is === "phone" && isWhole(known) && /^[\d\s]+$/.test(text.slice(from, known.to)) ? from : null;
+    };
     /** The number that a word makes of the digits at a place, and where another begins right after it; or null. */
-    const wordedAt = (open: number, fewest: number): { place: ContactPlace; next: number | null } | null => {
+    const wordedAt = (open: number, fewest: number, isCut: boolean): Worded | null => {
       const there = begins.get(open) ?? begins.get(open + 1);
-      if (there && isWhole(there)) return there.is === "phone" ? { place: there, next: null } : null;
+      if (there && isWhole(there)) {
+        if (there.is !== "phone") return null;
+        // Read on, for its last digits may be the first of one more.
+        const place = isCut ? placeOf(runAt(open, FEWEST_NEXT, MOST, () => false)) : there;
+        return { place: place.to > there.to ? place : there, next: null, isCut: false };
+      }
       const most = mostAt(open);
       // Read as far as a second number may go, so that none is cut.
       const read = runAt(open, FEWEST_NEXT, 2 * MOST, (so, { gap }) => {
@@ -229,20 +255,28 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       const first = firstOf(read, most);
       const run = first < read.length ? read.slice(0, first) : upTo(read, most);
       if (digitsOf(run) < fewest) return null;
-      return { place: placeOf(run), next: read[run.length]?.open ?? null };
+      const place = placeOf(run);
+      const next = read[run.length]?.open ?? null;
+      const cut = next === null ? blankAt(place.to) : null;
+      return { place, next: next ?? cut, isCut: cut !== null };
     };
-    /** The longest that ends where a word in parentheses follows, or null. */
-    const wordedBefore = (end: number): ContactPlace | null => {
+    /** The longest that ends where a word follows, in parentheses or bare, or null. Before a bare one it has a number's
+     *  length, isn't two years, and nothing right before it names it as another kind's. */
+    const wordedBefore = (end: number, isBare: boolean): ContactPlace | null => {
       const from = Math.max(0, end - BACK);
-      if (wholeEnds.has(from + text.slice(from, end).trimEnd().length)) return null;
+      const ends = from + text.slice(from, end).trimEnd().length;
+      if (wholeEnds.has(ends) || (isBare && within.has(ends - 1))) return null;
+      const fewest = isBare ? FEWEST_NEXT : FEWEST;
       let past = 0;
       for (const m of text.slice(from, end).matchAll(/\(?\d+/g)) {
         const open = from + m.index;
         if (open < past || within.has(open) || /[\d$]/.test(text.charAt(open - 1))) continue;
         past = dateEnd(text, open);
         const run = runAt(open, FEWEST, mostAt(open), () => false);
-        if (digitsOf(run) >= FEWEST && /^\)?\s*$/.test(text.slice(placeOf(run).to, end)))
-          return parcel.test(text.slice(Math.max(0, open - BACK), open)) ? null : placeOf(run);
+        if (digitsOf(run) < fewest || !/^\)?\s*$/.test(text.slice(placeOf(run).to, end))) continue;
+        const names = isBare ? reference : parcel;
+        const isNone = names.test(text.slice(Math.max(0, open - BACK), open)) || (isBare && YEARS.test(written(run)));
+        return isNone ? null : placeOf(run);
       }
       return null;
     };
@@ -296,9 +330,11 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       let open = m.index + m[0].length;
       if (open < past) continue;
       // The numbers of a list that the word begins.
+      let isCut = false;
       for (let fewest = FEWEST; ; fewest = FEWEST_NEXT) {
-        const one = wordedAt(open, fewest);
+        const one = wordedAt(open, fewest, isCut);
         if (one === null) break;
+        isCut = one.isCut;
         found.push(one.place);
         past = one.place.to;
         if (one.next !== null) {
@@ -311,7 +347,11 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       }
     }
     for (const m of text.matchAll(after)) {
-      const place = wordedBefore(m.index);
+      const place = wordedBefore(m.index, false);
+      if (place) found.push(place);
+    }
+    for (const m of text.matchAll(bare)) {
+      const place = wordedBefore(m.index, true);
       if (place) found.push(place);
     }
     past = 0;
