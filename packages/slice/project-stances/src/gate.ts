@@ -116,6 +116,8 @@ export type Eyes = {
   readonly ctx: CallContext;
   readonly project: Id<string>;
   readonly reads: C.ProjectGate["reads"];
+  /** Whether what is read goes to the public, so that nothing limited to anybody is told. */
+  readonly everybodys: boolean;
   /** Whether anything is kept from this reader for a source's sake at all. */
   readonly keepsSources: boolean;
   /** Whether an act's words, or a thing the record holds, are kept from this reader for a source's sake. */
@@ -127,7 +129,7 @@ export function eyesOf(state: State, ctx: CallContext, project: unknown): Outcom
   const { project: named, reads } = judged.value;
   const keepsSources = reads === "opened";
   return accept({
-    ...{ ctx, project: named, reads, keepsSources },
+    ...{ ctx, project: named, reads, everybodys: false, keepsSources },
     tells: (what) => keepsSources && tells(state, named, what, []),
   });
 }

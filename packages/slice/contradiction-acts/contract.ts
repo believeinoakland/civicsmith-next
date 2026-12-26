@@ -61,11 +61,12 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { FalsifierMalformed, FalsifierUnaccounted } from "@civicsmith/slice-basis";
+import type { FalsifierMalformed, FalsifierUnaccounted, OfficeAnswer } from "@civicsmith/slice-basis";
 import type {
   Citing,
   ClaimMissing,
   HunchUncleared,
+  OfficeAnswerRefused,
   QuestionOpener,
   VersionLegless,
   VersionNotAccepted,
@@ -945,9 +946,10 @@ export type LegShowsNothing = "leg_shows_nothing";
 export type KindUnfit = "kind_unfit";
 
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
- *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means to
- *  name and whether something limited to a project is cited knowingly, neither said where it is left out, and what the
- *  conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
+ *  that nothing is stated, the mark of a machine's draft of that, whether it is a finding against an office,
+ *  or `null` where that isn't asked (`againstOffice` of `slice/citing`), the persons in no public role the member means
+ *  to name and whether something limited to a project is cited knowingly, neither said where it is left out, and what
+ *  the conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
  *  at all. Every obligation of a conclusion holds. No project's stance resolves a conflict, and no conclusion here does
  *  without its kind.
  *
@@ -968,6 +970,7 @@ export type KindUnfit = "kind_unfit";
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export const concludeCandidate: Op<
   {
     readonly question: string;
@@ -975,6 +978,7 @@ export const concludeCandidate: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
     readonly turnedOut: TurnedOut;
@@ -1002,6 +1006,7 @@ export const concludeCandidate: Op<
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | OfficeAnswerRefused
   | QuestionOver
   | TextMalformed,
   "authored"
