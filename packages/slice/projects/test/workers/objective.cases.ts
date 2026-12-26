@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { dependentsOf, onProject } from "@civicsmith/kernel-record";
+import { setQuestionAside } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value, type World } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
@@ -178,5 +180,18 @@ export const Cases = casesObject({
       [forAnn.condition.needs.map((need) => need.needs === "evidence" && need.question), forAnn.condition.withheld],
       [[hidden], false],
     );
+  },
+
+  "a question that the team dismissed can't be named by a condition": async (state, env) => {
+    const w = world(state, env);
+    const [kept, over] = [await opened(w, "Who took the tips?"), await opened(w, "Who kept them?")];
+    const { seen } = await w.done("ann", readQuestion, { question: over });
+    const aside = { question: over, seen, to: "dismissed", reason: "It is settled." } as never;
+    await w.done("ann", setQuestionAside, aside);
+    await stated(w, "Whether the tips were shared.");
+    assert.deepEqual(await why(w.ask("ann", C.setCondition, condition([evidence(kept), evidence(over)]))), [
+      "question_unknown",
+      [over],
+    ]);
   },
 });

@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
+import { flagOn, onProject } from "@civicsmith/kernel-record";
 import { readWatch } from "@civicsmith/slice-operations";
 import { setStance, stancesNow } from "@civicsmith/slice-project-stances";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
+import { DAY, MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { cited } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf, stancesOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
-import { bare, condition, drawn, evidence, FIRST, flow, purchase, stated } from "./support.ts";
+import { bare, condition, drawn, evidence, FIRST, flow, purchase, stated, workOf } from "./support.ts";
 import { world } from "./world.ts";
 
 const SITE = "https://harbor.example.gov";
@@ -133,6 +134,28 @@ export const Cases = casesObject({
     const looks = async (who: Who) =>
       (await w.done(who, C.wordsKept, { project: TIPS, ...FIRST })).items.filter((one) => one.on === "flag").length;
     assert.deepEqual([await looks("ann"), await looks("bo")], [2, 1]);
+  },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a flag under which a purge left nothing that anybody could look at is gone within a day": async (state, env) => {
+    const w = world(state, env);
+    const question = await drawn(w, "Who took the tips?");
+    await stated(w, "Whether the tips were shared.");
+    await w.done("ann", C.setCondition, condition([evidence(question)]));
+    await w.pass(MINUTE);
+    const letter = await paper(w, "a");
+    await cited(w, question, whole(letter));
+    await w.settle();
+    const record = onProject(w.holds(C.PROJECTS_PACKAGE).record(C.PROJECTS_TYPES), TIPS);
+    const flag = () => flagOn(record, w.whole(), workOf(w, TIPS));
+    assert.notDeepEqual(flag(), { ok: true, value: null });
+    await w.purge(letter);
+    assert.equal(
+      (await flags(w)).items.find((one) => one.on === "work"),
+      undefined,
+    );
+    await w.pass(DAY + MINUTE);
+    assert.deepEqual(flag(), { ok: true, value: null });
   },
 
   // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands

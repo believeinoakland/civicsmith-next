@@ -15,6 +15,12 @@
 //   which steps are the project's, and what goes on   `stepsSeen`, `workNow` (work.ts)
 //   the stage                                         `stageRead` (stage.ts)
 //   may a call read, act, see a thing, read words     `eyesOf`, `actingIn`, `Eyes` (eyes.ts), by `gate` and `thingsSeen`
+//   what the record's flag on the work tells a reader `workFlag`; the flags of all three packages `flagsShown` (flags.ts)
+//   which texts an act has, and what is left of it    `textsOf`, `wordless` (texts.ts)
+//   the project this one was begun from               `begunFrom` (begin.ts)
+//   one page of three packages, and its position      `joinedPage` (joined.ts)
+//   what a project is about, for packages beneath     readers.ts
+//   what members are told                             items.ts, by the functions of the page
 //   where the project stands on a question            `stancesNow` of `slice/project-stances`
 //   has it published                                  `slice/publication`
 //   the bar                                           `slice/project-stances`
@@ -29,7 +35,8 @@
 //   another          is under way only the same project goes on
 //   a quiet spell    none; quiet since an instant, which is its name; set aside. A step or a wait begun ends it, and
 //                    the next is another. A project in which no step was ever taken has none; a closed one is not told
-//   a flag           set by the record; cleared by a look that names the last instant it stood with
+//   a flag           set by the record, an event at a time; each event settled by name by a member who was shown it, or
+//                    told to nobody any more; cleared once no other is left, by that look or by `project-moves`
 //   words            as written; expunged, for good, in every version of the file
 //
 // The bundle's state is what was last written here of the life, closed or open, and is asked by nothing: it is the
