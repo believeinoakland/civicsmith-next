@@ -2,7 +2,7 @@
 // all it rests on, and, made in a hidden project, only by whoever sees that project; so a record of those documents
 // alone goes with them, and one of theirs and of something besides is lost to whoever sees the rest.
 import type { HiddenReader } from "@civicsmith/kernel-authority";
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import {
   type KeptOnDocuments,
   type LimitAsked,
@@ -22,7 +22,7 @@ import { inputsHeld } from "./inputs.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState } from "./state.ts";
-import type { Rests } from "./stated.ts";
+import { type Rests, restStands } from "./stated.ts";
 import { CALC_EVIDENCE, CALCULATION, WORKBOOK, WORKBOOK_BINDING } from "./tables.ts";
 
 /** How one thing stands, `null` where that can't be told. */
@@ -82,17 +82,21 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
+  /** How what was read of an id at an instant stands: seen by nobody once it stands no more. */
+  readonly #read =
+    (at: unknown) =>
+    (id: string): Told =>
+      restStands(this.#state, id, text(at) as Instant) ? this.id(id) : "hidden";
+
   /** What values told rest on, each seen by any one of its statements; kept without it, they are seen by nobody. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  #stated(rests: Rests | undefined): readonly Told[] {
-    return (
-      rests?.map((statements) => byAny(statements.map((ids) => together(ids.map(this.id))))) ?? (["hidden"] as const)
-    );
+  #stated(rests: Rests | undefined, how: (id: string) => Told): readonly Told[] {
+    return rests?.map((statements) => byAny(statements.map((ids) => together(ids.map(how))))) ?? (["hidden"] as const);
   }
 
-  #ref(ref: InputRef): readonly Told[] {
+  #ref(ref: InputRef, how: (id: string) => Told): readonly Told[] {
     if ("moneyFacts" in ref) return ref.moneyFacts.map(this.id);
-    if ("figure" in ref) return [this.id(ref.cites.document)];
+    if ("figure" in ref) return [how(ref.cites.document)];
     if ("calculation" in ref) return [this.id(ref.calculation)];
     return this.#counted(ref);
   }
@@ -106,23 +110,30 @@ class Outside {
   computed(row: Row): readonly Told[] {
     const id = text(row.id);
     const read = heldOrNone<EvaluationRead>(this.#state, heldAs.read(id));
-    const on = inputsHeld(this.#state, id).flatMap((input) => this.#ref(input.ref));
-    for (const one of [...Object.values(read?.judged?.beside ?? {}).flat(), ...(read?.judged?.saidIn ?? [])])
-      on.push(this.id(one));
+    const how = this.#read(row.made_at);
+    const on = inputsHeld(this.#state, id).flatMap((input) => this.#ref(input.ref, how));
+    on.push(
+      ...Object.values(read?.judged?.beside ?? {})
+        .flat()
+        .map(this.id),
+      ...(read?.judged?.saidIn ?? []).map(how),
+    );
     if (row.threshold !== null) {
       const threshold = json<Threshold>(row.threshold);
-      on.push(this.id("value" in threshold ? (threshold.cites as CitedPassage).document : threshold.norm));
+      on.push("value" in threshold ? how((threshold.cites as CitedPassage).document) : this.id(threshold.norm));
       // A norm released is seen by whoever may not read its text, and a calculation resting on its target is not.
       on.push(...(read?.normText ?? []).map(this.id));
     }
-    if (row.target !== null) on.push(...this.#stated(read?.binding));
+    if (row.target !== null) on.push(...this.#stated(read?.binding, how));
     if (row.workbook !== null) {
       for (const held of this.#state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${id}`))
-        on.push(this.id(text(held.document)));
-      for (const bound of this.#state.rows(sql`SELECT source FROM ${WORKBOOK_BINDING} WHERE calculation = ${id}`)) {
+        on.push(how(text(held.document)));
+      for (const bound of this.#state.rows(
+        sql`SELECT source, made_at FROM ${WORKBOOK_BINDING} WHERE calculation = ${id}`,
+      )) {
         const source = json<{ readonly table?: TableKey; readonly cites?: CitedPassage }>(bound.source);
         if (source.table !== undefined) on.push(...this.#counted({ table: source.table }));
-        else if (source.cites !== undefined) on.push(this.id(source.cites.document));
+        else if (source.cites !== undefined) on.push(this.#read(bound.made_at)(source.cites.document));
       }
     }
     return [...on, ...this.#madeIn(row.focus)];

@@ -269,8 +269,10 @@ export type RegistrationRefused = "registration_refused";
  *  it whole. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its own write
  *  sites: no input or threshold names a hypothesis. It registers two
  *  consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each calculation whose input changed, once;
- *  and `analysis-expunged`: what rests on an expunged document stays absent to all, and what was read there goes. It provides
- *  every op below and returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
+ *  and `analysis-expunged`: what rests on a document since deleted, or on what was read in a file of one that has given
+ *  way since to a copy without a passage (`readBefore` of `kernel/passages`), is absent to all from the commit in which
+ *  it was, and what was read there goes; what is made of the copy counts as any other. It provides every op below and
+ *  returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
 // canon:2fvj3r — Expunging
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -1163,7 +1165,8 @@ export type Staled = { readonly calculation: CalculationId; readonly input: stri
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
  *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
- *  lifted; and once more each that went with an expunged document, to whoever could see all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
+ *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
+ *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
  *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
  *  within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */

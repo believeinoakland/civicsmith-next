@@ -32,7 +32,7 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.now()}, taken_reason = ${taking.reason}, made = ${made === null ? null : notedBy(state, made)} WHERE id = ${taking.id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET taken_by = ${ctx.caller}, taken_at = ${state.nowOf(taking.behind ?? [])}, taken_reason = ${taking.reason}, made = ${made === null ? null : notedBy(state, made)} WHERE id = ${taking.id} AND taken_at IS NULL AND set_aside IS NULL RETURNING id`,
   );
   if (marked.length === 0) return refuse("proposal_unknown");
   hold(tx, heldAs.uptake(taking.id), taking.uptake);

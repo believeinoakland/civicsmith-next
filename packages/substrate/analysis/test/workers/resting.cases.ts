@@ -14,7 +14,7 @@ import {
   tableStandIn,
 } from "@civicsmith/substrate-datasets";
 import { factsOutside } from "@civicsmith/substrate-money";
-import { dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
+import { declareObligation, dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -28,6 +28,7 @@ import {
   createCalculation,
   gradeFactsOf,
   noteLint,
+  openAnalysisProposals,
   proposeToAnalysis,
   readCalculation,
   readWorkbook,
@@ -46,6 +47,7 @@ import {
   event,
   expungeDocument,
   fireOnce,
+  givesWay,
   heldUses,
   later,
   looked,
@@ -53,6 +55,7 @@ import {
   PROJECT_A,
   page,
   payment,
+  RULE,
   refusedWith,
   requestId,
   spreadsheet,
@@ -766,6 +769,164 @@ export const Cases = casesObject({
       assert.deepEqual([told(w.ctx.scheduler, silent), left(silent)], [0, []]);
       assert.ok(every("staleness_cursor").length === 1);
       assert.deepEqual(every("gone_document"), []);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:2fvj3r — Expunging
+  "what was made of a letter's file that gave way is shown to nobody from then on, is told of once and goes once no hold keeps it, while what is made of the copy stands":
+    async (s) => {
+      const w = await world(s);
+      w.fakes.suggesting.add("ann");
+      const rows = (name: string) =>
+        s.storage.sql.exec(`SELECT * FROM "meaning__substrate_analysis__${name}"`).toArray();
+      const gone = async (ground: "confidential" | "unlawful_to_hold") => {
+        const other = captured(w);
+        await expungeDocument(w, other, { ground });
+        return other;
+      };
+      const file = (n: number) =>
+        spreadsheet([{ name: "Moorings", rows: [[{ number: String(n) }], [{ text: "7" }], [{ number: "3" }]] }]);
+      const documentOf = (address: string) => w.fakes.captures.get(address)?.document as string;
+      const outside = await held(w, 1);
+      const [letter, sheet] = [captured(w, true), capture(w, file(1))];
+      const enclosed = documentOf(sheet);
+
+      // What is made of a letter that only Ann may see, and of a spreadsheet the team sent with one.
+      const figure = (value: string, document: string) => ({
+        figure: { value, sign: "+", precision: "exact" },
+        cites: page(document),
+      });
+      const less = (one: string, over: Record<string, unknown> = {}) =>
+        count(w, [figure("4217", one), figure("3", outside.document)], { kind: "difference", recipe: null, ...over });
+      const { figure: value3, cites } = figure("3", letter);
+      const book = async (capture: string) =>
+        act(w, addWorkbook, { capture, question: "What of it?", period: YEAR, focus: null });
+      const bound = async (calculation: string, source: unknown) =>
+        wrote(w, bindWorkbookInput, { calculation, sheet: "Moorings", range: "A1", source });
+      const standing = { standing: "preliminary", words: "an estimate", passage: page(letter) };
+      const settled = await held(w, 2, { said: { standing, resolution: null, sourceDate: null } });
+      const own = value(await book(sheet)).written.calculation;
+      const [found] = (await looked(w, readWorkbook, { calculation: own })).lint;
+      const { kind, sheet: name, cell } = found ?? {};
+      await wrote(w, noteLint, { calculation: own, kind, sheet: name, cell, note: "Typed so." });
+      const tied = value(await book(capture(w, file(9)))).written.calculation;
+      const tie = await bound(tied, figure("9", letter));
+      const inputs = new Map<string, string>([
+        [await less(letter), "n0"],
+        [await less(outside.document, { threshold: { value: value3, cites } }), "threshold"],
+        [await counted(w, { table: settled.key }), "n0"],
+        [tied, tie.id],
+      ]);
+      const mixed = await less(enclosed);
+      const open = new Map<string, string>([
+        [mixed, "n0"],
+        [own, "workbook"],
+      ]);
+      const made = [...inputs.keys(), ...open.keys()];
+      const { obligation } = await wrote(w, declareObligation, {
+        fields: {
+          ...{ modality: "duty", obligor: await entity(w), obligee: null, actingFor: null },
+          ...{ performance: { act: "reply", moneyFacts: [], reaches: [] }, commitsTo: null },
+          ...{ source: { kind: "recommendation", cites: page(letter), by: null } },
+          ...{ trigger: { kind: "date", date: day("2026-02-02") }, due: { basis: "rule", rule: RULE, office: null } },
+          ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
+          ...{ reviews: null, focus: null },
+        },
+        clause: "It asks for a reply.",
+      });
+      const occurrence = await occurrenceOf(w, obligation);
+      const measured = await counted(w, { table: outside.key }, { evidenceOf: [{ obligation, occurrence }] });
+      const extent = { sheet: "Moorings", range: null };
+      const structure = { capture: sheet, extent, header: ["n"] };
+      value(await act(w, proposeToAnalysis, { request: requestId(1), proposal: { structure } } as never));
+
+      const seen = async (ids: readonly string[]) => {
+        const read = await Promise.all(ids.map((calculation) => act(w, readCalculation, { calculation })));
+        return read.filter((one) => one.ok).length;
+      };
+      const proposed = async () =>
+        (await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 })).items.length;
+      const told = (ctx: typeof w.ctx.ann) =>
+        value(staleSince(w.analysis, ctx, null, 100))
+          .items.map(({ calculation, input }) => [calculation as string, input])
+          .toSorted();
+      const evidence = async () => (await looked(w, readCalculation, { calculation: measured })).evidenceOf.length;
+      const fired = async () => {
+        later(w, 1);
+        assert.deepEqual((await fireOnce(w)).threw, []);
+      };
+      const of = (...some: readonly ReadonlyMap<string, string>[]) => some.flatMap((one) => [...one]).toSorted();
+      assert.deepEqual([await seen(made), await proposed(), await evidence()], [made.length, 1, 1]);
+      assert.ok(resting(w, outside.document)?.includes(mixed as Id<string>));
+
+      // Both give way, and a hold keeps what was made of them.
+      later(w, 1);
+      const follows = await gone("confidential");
+      await givesWay(w, letter, follows, "the letter without a passage");
+      const second = await givesWay(w, enclosed, follows, file(2));
+      w.litigation.stands = true;
+      const isHidden = async () => {
+        assert.deepEqual([await seen(made), await proposed(), await evidence()], [0, 0, 0]);
+        assert.ok(!resting(w, outside.document)?.includes(mixed as Id<string>));
+      };
+      await isHidden();
+      assert.deepEqual(told(w.ctx.ann), []);
+      await fired();
+      await isHidden();
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [of(inputs, open), of(open)]);
+      assert.equal(rows("gave_way").length, 2);
+      assert.ok(JSON.stringify(rows("held_json")).includes("4217"));
+
+      // The copy is read as any document, a passage of it again where it gave way as it was judged.
+      later(w, 1);
+      const anew = value(await book(second)).written.calculation;
+      const unlawful = await gone("unlawful_to_hold");
+      w.meanwhile.run = async () => void (await givesWay(w, letter, unlawful, "the letter without another"));
+      const again = await less(letter);
+      assert.equal(await seen([anew, again]), 2);
+
+      // With the hold away all of the old goes, and nothing of the copy; and none of it is told again.
+      w.litigation.stands = false;
+      later(w, 24 * 60);
+      await fired();
+      assert.deepEqual([rows("gave_way"), rows("proposal")], [[], []]);
+      assert.equal(await seen([anew, again, measured]), 3);
+      const holders = new Set(rows("held_json").map(({ holder }) => String(holder).split(" ")[0]));
+      assert.deepEqual([made.filter((id) => holders.has(id)), holders.has(anew), holders.has(again)], [[], true, true]);
+      assert.deepEqual(
+        rows("workbook")
+          .map(({ calculation }) => calculation)
+          .toSorted(),
+        [tied, anew].toSorted(),
+      );
+      assert.deepEqual(
+        [rows("calc_evidence").map((one) => one.occurrence), rows("workbook_note").map((one) => one.content)],
+        [["gone 1"], [JSON.stringify({ note: "Typed so." })]],
+      );
+      assert.deepEqual(
+        rows("workbook_binding").map(({ source }) => source),
+        ["{}"],
+      );
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [of(inputs, open), of(open)]);
+
+      // A second time takes what was made of the first copy.
+      await givesWay(w, enclosed, follows, file(3));
+      assert.equal(await seen([anew]), 0);
+      await fired();
+      open.set(anew, "workbook");
+      assert.deepEqual([told(w.ctx.bo), rows("gave_way")], [of(open), []]);
+
+      // A document deleted shows nothing more before anything of it is taken.
+      await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
+      assert.equal(await seen([again]), 0);
+      assert.equal(told(w.ctx.ann).length, inputs.size + open.size);
+      await fired();
+      inputs.set(again, "n0");
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [of(inputs, open), of(open)]);
+      assert.deepEqual([rows("gone_document"), rows("gave_way")], [[], []]);
+      assert.ok(!JSON.stringify(rows("held_json")).includes("4217"));
     },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

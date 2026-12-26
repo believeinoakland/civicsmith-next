@@ -38,8 +38,9 @@ const tableOf = (
  *  threshold, method and method note; its result key, target reading (as JSON) and when its results were computed; its
  *  status as last recomputed, whether it is stale being its stalings' to say; its acceptance, with, for a workbook, the
  *  number of the recompute kept with it; its focus; who made it and when; and, once a document it rests on is expunged,
- *  by which staling that was told (`gone`, empty where it was told to nobody), from when it is seen by nobody. Its inputs, recipe, results, grade facts, the
- *  passages it cites that could not be placed, and what its evaluation read besides its inputs are in `HELD_JSON`. */
+ *  or the file of one that it was read in gave way, by which staling that was told (`gone`, empty where it was told to
+ *  nobody), from when it is seen by nobody. Its inputs, recipe, results, grade facts, the passages it cites that could
+ *  not be placed, and what its evaluation read besides its inputs are in `HELD_JSON`. */
 // canon:9kdg28 — Calculation
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
 export const CALCULATION = table(
@@ -73,7 +74,7 @@ export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "re
  *  deleted: the documents of its facts, events, duties and norms; and each table by its stand-in, and each set, draw and calculation by its key or
  *  id, whose own documents are read as they stand. An empty name says that it was looked for. A document that is deleted
  *  names itself, with whom it was limited to (as JSON), by which what went with it is told to nobody more; and an id that
- *  is answered to nobody any more names the documents that were deleted as it went. */
+ *  is answered to nobody any more names the documents that were deleted, or whose file gave way, as it went. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const BEHIND = table("behind", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (holder TEXT NOT NULL, ref TEXT NOT NULL, limited_to TEXT, PRIMARY KEY (holder, ref))`,
@@ -156,7 +157,8 @@ export const HELD_JSON = table("held_json", "mutable", [], (t) => [
   sql`CREATE TABLE ${t} (holder TEXT NOT NULL, seq INTEGER NOT NULL, run TEXT NOT NULL, PRIMARY KEY (holder, seq))`,
 ]);
 
-/** How far analysis has read the record's feed of what is expunged, and each expunged document it holds something of. */
+/** How far analysis has read the record's feed of what is expunged, and each expunged document, and each file of one
+ *  that gave way, that it holds something of. */
 export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -175,4 +177,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HELD_JSON,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
 ]);
