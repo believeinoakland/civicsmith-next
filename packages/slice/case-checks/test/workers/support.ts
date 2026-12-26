@@ -1,0 +1,81 @@
+// What the cases do again and again: a finding a project concluded on; a draft whose case rests on it, with what a
+// member does before a case has a text; and that case composed.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
+import { draftFor } from "@civicsmith/slice-review-copies";
+import { at, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
+import { draftOn, reviewCopiesOf } from "@civicsmith/world-drafts";
+import { concludedFor } from "@civicsmith/world-stances/cases";
+import * as C from "../../contract.ts";
+import { checksOf } from "./world.ts";
+
+/** Ends one storage operation, which the platform allows thirty seconds, as requests in production are apart. */
+export const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** What a leg rests on, as a citation names it; a document alone is cited whole. */
+export type Rests = string | Parameters<typeof cited>[2];
+
+/** A question that rests on what is named, on which the project draws and concludes. */
+export async function finding(
+  w: World,
+  rests: readonly Rests[],
+  words = "Was the lease put to a vote?",
+  claim = "The lease was approved without a vote",
+): Promise<string> {
+  await pause();
+  const question = await opened(w, words);
+  for (const one of rests) await cited(w, question, typeof one === "string" ? { document: one, place: null } : one);
+  await accepted(w, question, claim);
+  await pause();
+  await concludedFor(w, TIPS, question);
+  await w.settle();
+  return question;
+}
+/** A draft over these findings, each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through. */
+export async function drafted(
+  w: World,
+  questions: readonly string[],
+  documents: readonly string[],
+  { role = "supporting", who = "ann" }: { readonly role?: "relied_on" | "supporting"; readonly who?: Who } = {},
+): Promise<string> {
+  const draft = await draftOn(
+    w,
+    questions.map((question) => ({ question, role })),
+    null,
+    who,
+  );
+  const on = { project: TIPS, draft };
+  for (const document of documents) {
+    await pause();
+    const { shown, found } = await w.done(who, homeDetails, { ...on, document });
+    const notPersonal = found.map(({ key }) => key);
+    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked: [] });
+  }
+  const credit = { level: "team" } as const;
+  await w.done(who, chooseCredit, { on: { ...on, for: "publishing" }, credit, reason: "It is the team's." });
+  await w.settle();
+  await pause();
+  return draft;
+}
+/** The case of a draft, composed in a member's sight. */
+export async function composed(w: World, draft: string, over: Partial<C.CaseAsked> = {}, who: Who = "ann") {
+  const ctx = await w.as(who);
+  const { draft: whole } = value(draftFor(reviewCopiesOf(w), ctx, TIPS, draft)) as {
+    readonly draft: C.CaseAsked["draft"];
+  };
+  return value(
+    await C.composeCase(checksOf(w), ctx, {
+      draft: whole,
+      opens: "closed",
+      as: null,
+      attested: null,
+      at: at(w.clock.now()) as Instant,
+      ...over,
+    }),
+  );
+}
+/** What a case still wants, by name; of a part that couldn't be read, which. */
+export const wants = (one: C.CaseComposed): readonly string[] =>
+  one.wants.map((want) => (want.want === "readable" ? `readable ${want.part}` : want.want)).sort();
+export type { Id };

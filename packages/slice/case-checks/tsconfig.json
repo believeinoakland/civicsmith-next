@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/civil-time"
     },
     {
@@ -17,6 +20,9 @@
     },
     {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/review"
     },
     {
       "path": "../../intake/sources"
@@ -34,10 +40,43 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norm-binding"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/standards"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../basis"
@@ -64,10 +103,10 @@
       "path": "../content"
     },
     {
-      "path": "../docket-signing"
+      "path": "../contradiction"
     },
     {
-      "path": "../contradiction"
+      "path": "../docket-signing"
     },
     {
       "path": "../import"
@@ -104,36 +143,6 @@
     },
     {
       "path": "../review-copies"
-    },
-    {
-      "path": "../../substrate/analysis"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/money"
-    },
-    {
-      "path": "../../substrate/norm-binding"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/obligations"
-    },
-    {
-      "path": "../../substrate/organisations"
-    },
-    {
-      "path": "../../substrate/standards"
-    },
-    {
-      "path": "../../substrate/ties"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }

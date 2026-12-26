@@ -9,7 +9,7 @@ import { acceptedStated } from "./accepted.ts";
 import type { ChainMade } from "./chain.ts";
 import { findingKey } from "./chain.ts";
 import type { OfCase } from "./feeds.ts";
-import type { Making } from "./making.ts";
+import { citeKey, type Making } from "./making.ts";
 
 type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
 export type SlotsRead = Readonly<
@@ -29,6 +29,9 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   const { outwardActs, determinations } = making.state;
   const acts = await making.part("actions", () => outwardActs?.read(making.ctx, making.project, of) ?? null);
   if (acts === null) making.unread("risk");
+  acts?.acts.forEach(({ action }, item) => {
+    making.places.set(citeKey({ to: "action", action }), { to: "action", item });
+  });
   const read = await making.part(
     "determinations",
     () => determinations?.read(making.ctx, making.project, of, statedIn(making, chain)) ?? null,
@@ -46,7 +49,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   });
   return {
     risk: acts?.risk ?? null,
-    actions: acts?.acts ?? null,
+    actions: acts?.acts.map(({ act }) => act) ?? null,
     determinations: read?.determinations ?? null,
     outcomes: read?.outcomes ?? null,
     stated: read?.determinations.map(({ determination }) => determination) ?? [],

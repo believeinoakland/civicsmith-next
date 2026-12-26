@@ -1,5 +1,6 @@
 // One case being composed: what every part of it goes by, and what it gathers. A part states what it can, wants what
 // it can't yet say, and names itself unread where something of it could not be read; it never fills a gap by a guess.
+import type { ContentAddress, Extent } from "@civicsmith/found-passages";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
@@ -11,10 +12,11 @@ import {
   type CreditHeld,
   creditOf,
   type DaysKept,
+  type FileBehind,
   type MaterialHere,
   momentOf,
 } from "@civicsmith/slice-case-evidence";
-import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
+import type { CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import { limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -68,8 +70,15 @@ export class Making {
     editions: [],
     people: [],
   };
+  /** The files the case would carry, each put here with the part that states it. */
+  readonly files: FileBehind[] = [];
   /** The places the parts give what a sentence may cite, by what the draft calls it (`citeKey`). */
   readonly places = new Map<string, Cite>();
+  /** The pieces that legs cite of each document, by their address in the record, each with its place there. */
+  readonly cited = new Map<string, Map<ContentAddress, { readonly address: ContentAddress; readonly place: Extent }>>();
+  /** The documents that hold the text of a standard not free to publish, and how each travels. */
+  // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
+  readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;

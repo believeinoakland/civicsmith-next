@@ -187,6 +187,66 @@
     },
     {
       "path": "../../packages/slice/reevaluation"
+    },
+    {
+      "path": "../../packages/found/civil-time"
+    },
+    {
+      "path": "../../packages/found/redaction"
+    },
+    {
+      "path": "../../packages/intake/gathering"
+    },
+    {
+      "path": "../../packages/intake/inbox"
+    },
+    {
+      "path": "../../packages/intake/interpretation"
+    },
+    {
+      "path": "../../packages/intake/review"
+    },
+    {
+      "path": "../../packages/intake/text"
+    },
+    {
+      "path": "../../packages/kernel/members"
+    },
+    {
+      "path": "../../packages/slice/case-drafts"
+    },
+    {
+      "path": "../../packages/slice/case-facts"
+    },
+    {
+      "path": "../../packages/slice/case-judging"
+    },
+    {
+      "path": "../../packages/slice/network"
+    },
+    {
+      "path": "../../packages/slice/public-docket"
+    },
+    {
+      "path": "../../packages/slice/public-read"
+    },
+    {
+      "path": "../../packages/slice/question-reading"
+    },
+    {
+      "path": "../../packages/slice/registers"
+    },
+    {
+      "path": "../../packages/slice/renditions"
+    },
+    {
+      "path": "../../packages/slice/review-copies"
+    },
+    {
+      "path": "../../packages/slice/standing-acts"
+    },
+    {
+      "path": "../world-drafts"
     }
   ]
 }

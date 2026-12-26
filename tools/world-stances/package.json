@@ -20,7 +20,8 @@
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
-    "@civicsmith/world": "workspace:*"
+    "@civicsmith/world": "workspace:*",
+    "@civicsmith/world-drafts": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/workers-test": "workspace:*",

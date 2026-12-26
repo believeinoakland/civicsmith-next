@@ -22,9 +22,10 @@ import type * as C from "../contract.ts";
 import { chainStated } from "./chain.ts";
 import { headsOf } from "./feeds.ts";
 import { Making } from "./making.ts";
+import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
 import { type Pins, pinned } from "./pins.ts";
-import { calculationsStated, contradictionsStated, materialsStated, searchedStated, timelineStated } from "./record.ts";
+import { calculationsStated, contradictionsStated, searchedStated, timelineStated } from "./record.ts";
 import { type SlotsRead, slotsStated } from "./slots.ts";
 import { isSession, State } from "./state.ts";
 import { barStated, lensStated, peopleStated, previousStated, stakesStated, teamStated } from "./team.ts";
@@ -184,7 +185,7 @@ async function composedOnce(
     absent,
     wants: making.wants,
     withheld,
-    files: told.materials.flatMap((one) => making.stated(one.material)?.files ?? []),
+    files: making.files,
     notes: [],
     pins: pinned(pins),
     evidencePins,

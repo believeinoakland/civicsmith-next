@@ -37,6 +37,8 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     const material = making.stated(target.document);
     const [piece] = contentNamed(making.state.given.contents, making.ctx, [target]);
     if (material === null || piece == null || piece.text.words === null) return null;
+    const cited = making.cited.get(target.document) ?? new Map();
+    making.cited.set(target.document, cited.set(target.address, { address: target.address, place: piece.place }));
     // Of a copy that covers something the words are the copy's, which `passages.ts` is to read; until then such a leg
     // can't be stated.
     if (material.travels.as === "covered_copy") return null;

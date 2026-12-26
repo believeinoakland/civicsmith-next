@@ -495,7 +495,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
 
   async function firing(): Promise<void> {
     const report = await fire(scheduler);
-    assert.deepEqual(report.threw, [], "a consumer threw");
+    assert.deepEqual(report.threw, [], `a consumer threw ${JSON.stringify(report.threw)}`);
   }
   /** Runs what is due, firing after firing, until nothing is due or the clock would have to move. */
   async function settle(firings = 80): Promise<void> {

@@ -8,7 +8,6 @@ import type { ChainMade } from "./chain.ts";
 import type { Making } from "./making.ts";
 
 type Made<Part extends keyof CaseDocument> = Promise<CaseDocument[Part] | null>;
-export const materialsStated = async (_: Making): Made<"materials"> => null;
 export const calculationsStated = async (_: Making): Made<"calculations"> => null;
 export const contradictionsStated = async (_: Making, _chain: ChainMade): Made<"contradictions"> => null;
 export const timelineStated = async (_: Making): Made<"timeline"> => null;

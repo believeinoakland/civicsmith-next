@@ -106,6 +106,7 @@ import type {
   CaseDay,
   CaseMoment,
   Credit,
+  EarlierTimestamp,
   HowTheyKnow,
   Material,
 } from "@civicsmith/slice-case-facts";
@@ -353,7 +354,8 @@ export type MaterialReached = {
 
 /** What the case of a draft reaches: its findings and those beneath them; the chain of each the draft names, by its
  *  question's id, read as the project stands and at the levels of credit in force; its material, its calculations and
- *  what members contributed; `withheld`, whether the call may not see some of it; and `unread`, the parts of a case
+ *  what members contributed, with the document a word is for in `attests`, `null` of anything else; `withheld`, whether
+ *  the call may not see some of it; and `unread`, the parts of a case
  *  that something here belongs to and that could not be read, so that what is missing is never taken for none.
  *  Everything reached is in it, each part saying whether the call may see it: whoever answers a caller by it leaves out
  *  what is not `seen`, but for `withheld`. */
@@ -365,7 +367,12 @@ export type CaseReach = {
   readonly chains: ReadonlyMap<string, Chain>;
   readonly materials: readonly MaterialReached[];
   readonly calculations: readonly { readonly calculation: Id<"CALC">; readonly seen: boolean }[];
-  readonly contributions: readonly { readonly of: ContributionIn; readonly by: Actor; readonly seen: boolean }[];
+  readonly contributions: readonly {
+    readonly of: ContributionIn;
+    readonly by: Actor;
+    readonly seen: boolean;
+    readonly attests: Id<string> | null;
+  }[];
   readonly withheld: boolean;
   readonly unread: readonly EvidencePart[];
 };
@@ -427,9 +434,10 @@ export type SourceHere = Omit<Attribution, "sources"> & {
 };
 
 /** What confirms the capture of a document in this case: what the case may show, in its own form, by the fingerprint it
- *  states; each signed account of the capture, whose, and whether the case shows it; what is lacking; whether a
- *  timestamp waits for a day to end, and when it is due, `null` for none owed; and when it was last asked for again for
- *  this draft, `null` for never. */
+ *  states; each signed account of the capture, whose, and whether the case shows it; what is lacking; what a case says
+ *  of an earlier timestamp than it shows where the source is withheld, else `null`; whether a timestamp waits for a day
+ *  to end, and when it is due, `null` for none owed; and when it was last asked for again for this draft, `null` for
+ *  never. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type ConfirmedHere = {
@@ -442,6 +450,7 @@ export type ConfirmedHere = {
     readonly inTheCase: boolean;
   }[];
   readonly lacking: readonly Lacking[];
+  readonly earlier: EarlierTimestamp | null;
   readonly waits: boolean;
   readonly due: Instant | null;
   readonly askedAgain: Instant | null;

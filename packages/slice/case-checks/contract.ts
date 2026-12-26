@@ -63,6 +63,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { TeamReader } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -189,9 +190,10 @@ export type Checking = Branded<object, "Checking">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its hold on ops; the handle of
  *  `slice/case-evidence`; those of the packages a case is composed from and judged by; authority's readers; the team's
- *  slug; the team's jurisdiction, by whose calendar and zone the days of the world are read (a period of a calculation,
- *  an event's day, a meeting's); the kinds of lawful demand; the clock and the randomness. An instant that would tell
- *  of an unnamed source is never read in that zone (`momentOf` of `slice/case-evidence`). */
+ *  slug; provenance, by which a document's custody and author are stated; the team's jurisdiction, by whose calendar and
+ *  zone the days of the world are read (a period of a calculation, an event's day, a meeting's); the kinds of lawful
+ *  demand; the clock and the randomness. An instant that would tell of an unnamed source is never read in that zone
+ *  (`momentOf` of `slice/case-evidence`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CaseChecksStart = {
   readonly store: ProjectScopes;
@@ -217,6 +219,7 @@ export type CaseChecksStart = {
   readonly withholding: WithholdingActs;
   readonly safety: FileSafety;
   readonly sources: Sources;
+  readonly provenance: Provenance;
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly ties: Ties;
@@ -1242,7 +1245,7 @@ export declare const acknowledgedAfter: (
 // prepared: the parts it would give can't be read, and are wanted as such.
 
 /** What `slice/action-dates` says of a project's outward acts for its case: each act the case's record of actions is to
- *  hold, in the case document's own form, none of it confidential, weighed inside or a counsel matter's; and how much
+ *  hold, by its id, which a draft cites, and in the case document's own form, none of it confidential, weighed inside or a counsel matter's; and how much
  *  harm a wrong filing on this evidence could do, as a member stated it. `null` where it cannot be read. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
@@ -1252,7 +1255,10 @@ export type OutwardActsReader = (
   ctx: CallContext,
   project: Id<string>,
   of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
-) => { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier } | null;
+) => {
+  readonly acts: readonly { readonly action: Id<string>; readonly act: OutwardAct }[];
+  readonly risk: RiskTier;
+} | null;
 
 /** Whether what a slot gives of a case may have changed after a position of the package that fills it, though it was
  *  changed back, and the position to ask from next; `null` where that can't be told, when no case is told as held. */

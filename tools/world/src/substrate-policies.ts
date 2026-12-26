@@ -1,5 +1,6 @@
 import { type KindRegistration, openNorms, registerLayer } from "@civicsmith/substrate-norms";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
+import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import { startNormsFamily } from "@civicsmith/world-norms";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
@@ -22,7 +23,7 @@ const layer = (words: string, kinds: readonly KindRegistration[]) => ({
   detail: {},
 });
 
-/** Norms, whom they bind, and policies start together, since norms open only once every layer is registered. The layers
+/** Norms, whom they bind, standards and policies start together, since norms open only once every layer is registered. The layers
  *  of law and of judgments are stood in for by their kinds alone: `laws` is law's hold, by which a law's own detail is
  *  written. */
 const started = starter("substrate-policies", (w) => {
@@ -45,11 +46,13 @@ const started = starter("substrate-policies", (w) => {
   const policies = value(
     startPolicies(w.holds(POLICIES_PACKAGE).ops, norms, w.jurisdiction, entitiesOf(w), w.authority.sees),
   );
+  const standards = value(startStandards(w.holds(STANDARDS_PACKAGE).ops, norms, bindings));
   value(openNorms(norms));
-  return { norms, bindings, laws, policies };
+  return { norms, bindings, laws, policies, standards };
 });
 export const normsOf = (w: World) => started(w).norms;
 /** Whom a norm binds, and what is proposed of norms. */
 export const bindingsOf = (w: World) => started(w).bindings;
 export const lawsOf = (w: World) => started(w).laws;
 export const policiesOf = (w: World) => started(w).policies;
+export const standardsOf = (w: World) => started(w).standards;

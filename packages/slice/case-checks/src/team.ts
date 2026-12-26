@@ -26,13 +26,11 @@ export function teamStated(making: Making): CaseDocument["team"] | null {
 
 /** The team's own stake, and its stake in this matter beyond that. */
 export function stakesStated(making: Making): Stakes | null {
-  const { stake } = making.state.given;
-  const declared = stake(making.project);
-  const says = teamIdentityOf(making.state.given.publicRead).stake;
-  // The team's stake is given with no day (the unit's page, "Owed by others"): one declared can't be stated whole.
-  if (says !== null || declared === null) return null;
+  const declared = making.state.given.stake(making.project);
+  if (declared === null) return null;
+  const { stake: team } = teamIdentityOf(making.state.given.publicRead);
   return {
-    team: null,
+    team: team === null ? null : { says: team.says, since: making.moment(team.since) },
     matter:
       declared.stake === null || declared.since === null
         ? null
