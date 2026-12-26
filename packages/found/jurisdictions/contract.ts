@@ -39,8 +39,8 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a
  * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold
  * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another
- * entry says it. A kind that names a records law always has all of this said, that law's `binds` included; elsewhere an
- * entry that says nothing doesn't tell whose it is.
+ * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included.
+ * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is.
  *
  * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds,
  * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and
