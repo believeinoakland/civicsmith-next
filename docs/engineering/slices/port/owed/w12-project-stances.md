@@ -1,6 +1,6 @@
 # `w12-project-stances`: `slice/project-stances` with its code
 
-The package whole, its start in `app/plane`, its words in `edge/words`, and `tools/world-stances`. It rests on `claude/w11-reevaluation`, whose merge it waits for.
+The package whole, its start in `app/plane`, its words in `edge/words`, and `tools/world-stances`. It rests on `slice/reevaluation` with its code.
 
 ## Met
 
@@ -10,12 +10,12 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `slice/project-stances`, of [`w9-import-lens.md`](w9-import-lens.md): `importReader` fills `registerProjects`.
 - `slice/project-stances`, of [`w14-action-contracts.md`](w14-action-contracts.md): `tellsOfSource` takes the id of any act, whoever keeps it.
 - `slice/inquiry`, `Question` (its flaw notice `nt8wx8g3m`): it says by `concludedBy` which package alone concludes a question, until that one hands it back; so `conclude` refuses `concluded_elsewhere`.
+- `slice/project-journal`: `journalFlags` and `journalWords` answer `sourceWithheld` beside `withheld`, as the two here and `ProjectsPage` do.
 - `slice/restore` needs no line: its test lists what never leaves of the packages that its own world starts, and that world starts none of the question family. That the rebuild puts back every act in its place, and has every drawing told anew, is shown here (`test/workers/told.cases.ts`).
 
 ## Owed by others
 
 - `slice/question-keeping`, `QuestionChanged` (its flaw notice `nhz76abt1` stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
-- `slice/project-journal`, before `slice/projects` is written: its answers beside `stanceFlags` and `stanceWords` say `withheld` alone, and `ProjectsPage` of `flagsOn` and `wordsKept` has `sourceWithheld` beside it. *Recommended:* they take `sourceWithheld`, as the two here have it.
 
 ## Decided
 
@@ -59,3 +59,4 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `slice/project-stances` `stanceFlags`, `stanceWords` -> none: each answers `sourceWithheld` beside `withheld`, as `registerOpened` promises; `slice/projects`, which will join them, has no code yet.
 - `slice/project-stances` `ProjectStancesStart`, `openToAll` -> none: the comment of the start's `whole` says all that is read under it; `openToAll` says of a row held what it said of one gone, and nobody has code that calls it.
 - `slice/inquiry` `Question` -> none: a new field, `concludedBy`; those who read a question and conclude nothing need nothing of it.
+- `slice/project-journal` `journalFlags`, `journalWords` -> none: `sourceWithheld` beside `withheld`; whoever writes the package fills it, and `slice/projects`, which joins them, has no code yet.

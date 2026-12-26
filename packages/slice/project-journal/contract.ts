@@ -926,7 +926,8 @@ export declare const lastReport: (
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  the flags on what this package keeps: on the selection, on the milestones, and on each account. One whose every
- *  cause is withheld from the caller is left out, and `withheld` says so. */
+ *  cause is withheld from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a
+ *  source, as `stanceFlags` of `slice/project-stances` answers. */
 // canon:tnxf4b — The removal of cited material is never silent
 export declare const journalFlags: (
   joining: JournalForProjects,
@@ -938,6 +939,7 @@ export declare const journalFlags: (
   readonly flags: readonly (FlagStands & { readonly on: "selection" | "milestones" | AccountId })[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 };
 
 /** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the last
@@ -960,7 +962,8 @@ export declare const lookAtJournalFlag: (
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  every text members wrote in what this package keeps for the project, those replaced among them, newest first. A
  *  withdrawn account's words are not given, and can still be expunged by its act. A text on a question that is withheld
- *  from the caller is left out, and `withheld` says so. Of a member's own words that were checked it tells nothing. */
+ *  from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a source. Of a
+ *  member's own words that were checked it tells nothing. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export declare const journalWords: (
   joining: JournalForProjects,
@@ -974,6 +977,7 @@ export declare const journalWords: (
   >[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 };
 
 /** Takes the hold, the context of a member's own act, a project, which words and a ground, and answers which of them
