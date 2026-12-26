@@ -4,7 +4,8 @@
 // A document is written from the tables and never the other way, so it is no second holder of anything: whoever expunges
 // a text takes it out of `words`, has the document written anew, and expunges the versions before it. Its body holds
 // words alone. Beside what everyone who sees the project sees, it holds nothing of a row that names something fewer may
-// see, since a search is given no caller to ask for.
+// see, or a document in which a text kept inside the team lies, since a search is given no caller to ask for. A text may
+// come to be kept, or be so no more, after the document was written: the consumer has it written anew then.
 import {
   canonicalJson,
   type FrontMatterValue,
@@ -42,6 +43,7 @@ import {
   restsAt,
   statementsOn,
 } from "./kept.ts";
+import { notesKept } from "./noted.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
 import { ACT, WORDS } from "./tables.ts";
@@ -172,6 +174,9 @@ export function determinationDocument(
   wordsAt: WordsAt,
 ): Document {
   const isOpen = (thing: string): boolean => openToAll(state.given.stances, idOf(thing));
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = notesKept(state, state.given.whole(), "anyone");
+  const isForAll = (row: RowKept): boolean => rowNames(row).every(isOpen) && !isKept(row);
   return {
     type: DETERMINATION_TYPE,
     act,
@@ -203,7 +208,7 @@ export function determinationDocument(
       ...shownAs("cause", wordsAt("cause")),
       ...stated.norms.flatMap(({ norm, place, rows }) =>
         rows.flatMap((row, at) =>
-          row.noted && [norm, ...rowNames(row)].every(isOpen) ? shownAs("note", wordsAt(noteSlot(place, at))) : [],
+          row.noted && isOpen(norm) && isForAll(row) ? shownAs("note", wordsAt(noteSlot(place, at))) : [],
         ),
       ),
     ],
@@ -308,9 +313,10 @@ export function makeBundle(
   });
   return must(made, `the bundle of a ${says.type}`).bundle;
 }
-/** Writes a record's document anew from the tables, by the member's act, unless it reads so already. The version before
- *  it stays in the record's history, so whoever expunges a text expunges every earlier version as well. */
-export function renewBundle(state: State, tx: Transaction, ctx: CallContext, bundle: string): void {
+/** Writes a record's document anew from the tables, by the member's act, or by none where the consumer does it (`null`),
+ *  unless it reads so already. The version before it stays in the record's history, so whoever expunges a text expunges
+ *  every earlier version as well. */
+export function renewBundle(state: State, tx: Transaction, ctx: CallContext | null, bundle: string): void {
   const { record, whole } = state.given;
   const held = must(readBundle(record, whole(), idOf(bundle)), "a record's bundle");
   const says = documentNow(state, bundle);
@@ -318,9 +324,9 @@ export function renewBundle(state: State, tx: Transaction, ctx: CallContext, bun
   const isSame =
     canonicalJson(references as JsonValue) === canonicalJson((held.fields.references ?? null) as JsonValue);
   if (isSame && held.body === bodyOf(PARTS[says.type] ?? [], says.shown)) return;
-  const landed = promote(record, tx, ctx, {
+  const landed = promote(record, tx, ctx ?? whole(), {
     target: { bundle: idOf(bundle), base: held.version },
-    writer: { writer: "authored" },
+    writer: ctx === null ? { writer: "mechanical", operation: state.renewing } : { writer: "authored" },
     files: fileOf({ ...held.fields, references } as Parameters<typeof writeDocument>[0], says),
     resolves: [],
   });

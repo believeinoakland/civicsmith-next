@@ -1,13 +1,12 @@
 // What members change of an action, and where they move it.
 import assert from "node:assert/strict";
-import { declareProgression } from "@civicsmith/substrate-calendar";
 import { recordLine } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { actionKinds, changeAction, suggestOffices } from "../../contract.ts";
-import { change, changeFor, code, move, shown, started, words, world } from "./world.ts";
+import { change, changeFor, code, declareMeeting, move, shown, started, words, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:343836 — A write over a stale base is never silently applied
@@ -43,20 +42,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master");
     const body = await entity(w, "body", "The Port Board");
-    await w.done("ann", declareProgression, {
-      ...{ key: "port-meeting", name: "A meeting of the port", follows: ["body"], basis: null, revises: null },
-      stages: [
-        {
-          key: "agenda",
-          name: "agenda",
-          after: [],
-          holds: "any",
-          timing: null,
-          required: "sometimes",
-          nature: "temporal",
-        },
-      ],
-    });
+    await declareMeeting(w);
     const { action } = await started(w, office);
     const seek = async (progression: string, stage: string, of = body) =>
       code(await change(w, action, { set: "seeks", seeks: [{ progression, of, stage }] }));

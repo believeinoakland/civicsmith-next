@@ -106,10 +106,20 @@ const STARTS: Readonly<Record<string, WordKey>> = {
 
 /** What a note of the count says already. */
 const NOTED: readonly string[] = ["unconfirmed", "corrected"];
+/** The notes by which the day of receipt is one of two. */
+const RECEIPTS: readonly string[] = ["receipt_rule_open", "receipt_rule_own"];
+/** A move of the day of receipt that may not hold, so it is told as one reading and never as what was counted. */
+const receivedLater = ({ from, to }: { readonly from: string; readonly to: string }): View =>
+  together(said("screen.due-date.received-later"), gapless, dayTold(from), called(" → "), dayTold(to));
+/** Each once: two closure lists of one year are told in the same words. */
+const once = <T>(given: readonly T[], same: (one: T) => string): readonly T[] => [
+  ...new Map(given.map((one) => [same(one), one])).values(),
+];
 function ruleSteps(trace: Trace): readonly ViewPart[] {
   const { rule, citation, anchor, starts, amount, units, count, direction, receipt, cutoff, extension, calendar } =
     trace;
   const cites = textOf(citation);
+  const isReceiptOpen = trace.notes.some(({ code }) => RECEIPTS.includes(code));
   return [
     together(
       said("screen.due-date.basis"),
@@ -120,16 +130,20 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
     together(said(STARTS[textOf(starts) ?? ""] ?? "screen.due-date.counted-from"), gapless, dayTold(anchor)),
     receipt === undefined
       ? null
-      : together(said(codeWord("civil-time", receipt.rule)), called(": "), dayTold(receipt.to)),
+      : isReceiptOpen
+        ? receivedLater(receipt)
+        : together(said(codeWord("civil-time", receipt.rule)), called(": "), dayTold(receipt.to)),
     cutoff === undefined
       ? null
-      : together(
-          said({ key: "screen.due-date.cutoff", values: { time: cutoff.time } }),
-          gapless,
-          dayTold(cutoff.from),
-          called(" → "),
-          dayTold(cutoff.to),
-        ),
+      : isReceiptOpen
+        ? receivedLater(cutoff)
+        : together(
+            said({ key: "screen.due-date.cutoff", values: { time: cutoff.time } }),
+            gapless,
+            dayTold(cutoff.from),
+            called(" → "),
+            dayTold(cutoff.to),
+          ),
     together(
       said(direction === "backward" ? "screen.due-date.counted-back" : "screen.due-date.counted"),
       gapless,
@@ -140,7 +154,7 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
     ...passedOver(trace),
     ...trace.notes.map(withFills),
     // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
-    ...(calendar?.entries ?? [])
+    ...once(calendar?.entries ?? [], ({ year, status }) => `${year} ${status}`)
       .filter(({ status }) => !NOTED.includes(status))
       .map(({ year, status }) =>
         together(
@@ -149,7 +163,7 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
           said(codeWord("civil-time", status)),
         ),
       ),
-    ...(calendar?.notes ?? []).map(withFills),
+    ...once(calendar?.notes ?? [], ({ code, fills }) => `${code} ${fills.year}`).map(withFills),
     extension === undefined
       ? null
       : "undetermined" in extension
@@ -170,23 +184,28 @@ function ruleSteps(trace: Trace): readonly ViewPart[] {
 
 /** What was noted while it was counted, where anything was. */
 const notesOf = (told: DueTold): Trace["notes"] => ("trace" in told && "notes" in told.trace ? told.trace.notes : []);
-/** The notes by which a rule itself can be read two ways, each reading giving a day. */
-const READINGS: readonly string[] = ["month_day_missing", "extension_start_open", "rule_amended_open"];
-/** The day it is due, or, where that is left open, both days given for it, and why: a rule that can be read two ways gives
- *  one day or the other; a count from something not known to the day may fall anywhere from the first to the last. */
+/** The notes by which there are two readings, each giving a day: of the rule itself, or of the day of receipt. */
+const READINGS: readonly string[] = ["month_day_missing", "extension_start_open", "rule_amended_open", ...RECEIPTS];
+/** The notes by which the day may be any between the first and the last. */
+const RANGES: readonly string[] = ["start_may_be_later", "business_days_open"];
+/** The day it is due, or, where that is left open, both days given for it, and why: one thing that can be read two ways
+ *  gives one day or the other; several at once, or a count from something not known to the day, may give a day between
+ *  the first and the last. */
 // canon:2nbjma — Where the law leaves the day uncertain, the member sees "Undetermined" with both candidate dates
 export function dueSaid(due: Settled["due"], notes: Trace["notes"]): View {
   if (!("candidates" in due)) return dayTold(due);
   const codes = notes.map(({ code }) => code as string);
   const isSpan = codes.includes("anchor_spans_days");
-  const isReadTwoWays = codes.some((code) => READINGS.includes(code));
-  const isEither = isReadTwoWays && !isSpan;
+  const open = [...new Set(codes.filter((code) => READINGS.includes(code) || RANGES.includes(code)))];
+  const isEither = open.length === 1 && !RANGES.includes(open[0] ?? "") && !isSpan;
   const days = due.candidates.flatMap((one, nth) =>
     nth === 0 ? [dayTold(one)] : [called(isEither ? " · " : " – "), dayTold(one)],
   );
   const why = isEither
-    ? "screen.due-date.uncertain"
-    : isSpan && !isReadTwoWays
+    ? RECEIPTS.includes(open[0] ?? "")
+      ? "screen.due-date.uncertain-receipt"
+      : "screen.due-date.uncertain"
+    : isSpan && open.length === 0
       ? "screen.due-date.uncertain-span"
       : "screen.due-date.uncertain-other";
   return together(undetermined(said(why)), gapless, ...days);
@@ -204,6 +223,10 @@ export const basisSaid = (told: DueTold): View =>
         ? "screen.due-date.set-by-law"
         : "screen.due-date.set-by-dependency",
   );
+
+/** What was noted while an extended date was counted: of the date it extends, then of the extension. */
+const extendedNotes = ({ notes, extension }: Trace): Trace["notes"] =>
+  extension === undefined || "undetermined" in extension ? notes : [...notes, ...extension.notes];
 
 /** How it was worked out, whichever way it was; `cited` is the passage that states a stated day. */
 export function workedOut(told: DueTold, cited: ViewPart = null): View {
@@ -241,7 +264,7 @@ export function workedOut(told: DueTold, cited: ViewPart = null): View {
     list([basis, ...ruleSteps(trace), due], { numbered: true }),
     extension === undefined
       ? null
-      : layout("note", said("screen.due-date.extended-due"), gapless, dueSaid(extension.due, trace.notes)),
+      : layout("note", said("screen.due-date.extended-due"), gapless, dueSaid(extension.due, extendedNotes(trace))),
     trace.amended === undefined
       ? null
       : fold("amended", "screen.due-date.amended", list(ruleSteps(trace.amended), { numbered: true })),

@@ -22,7 +22,7 @@ import type {
   RecordHold,
   TypeNotOwned,
 } from "../contract.ts";
-import { expungeableUnseen, expungeRows } from "./expunge.ts";
+import { expungeableUnseen, expungeRows, ownAct } from "./expunge.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { bundleRow, DOCUMENT, deletedType, edgesIn, query, type Reach, textOf, versionRows } from "./rows.ts";
@@ -125,7 +125,7 @@ export function cutEdgeNotes(
       "record: a cut of notes reaches bundles it does not name, so the hold is asked of the whole store",
     );
   }
-  const admitted = expungeableUnseen(hold, reach, ctx, bundle, CONFIDENTIAL);
+  const admitted = expungeableUnseen(hold, reach, bundle, ownAct(ctx, CONFIDENTIAL));
   if (!admitted.ok) return admitted;
   // Judged before anything is looked for, so that a refusal never tells that there was an edge.
   if (answer.stands !== false) return refuse(answer.stands === null ? "hold_unknown" : "hold_in_place");
@@ -153,7 +153,7 @@ function cutIn(
   answer: EdgeNotesCut["hold"],
 ): void {
   const remove = (table: typeof VERSIONS, key: Row): void => {
-    const removed = expungeRows(reach, table, key, CONFIDENTIAL, answer, ctx);
+    const removed = expungeRows(reach, table, key, { ground: CONFIDENTIAL, by: ctx.caller }, answer);
     // A refusal here would leave some versions cut and others not.
     if (!removed.ok) throw new Error(`record: a cut is refused midway (${removed.code})`);
   };

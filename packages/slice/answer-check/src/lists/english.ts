@@ -1,6 +1,7 @@
 // The lists of words for English.
 
 import { plainly, wordsOf } from "../form.ts";
+import { around } from "./english-around.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
 import { alike, apart, less } from "./english-less.ts";
 import { isEnglish } from "./guide-words.ts";
@@ -317,6 +318,7 @@ export const ENGLISH: WordLists = {
   language: "en",
   grammar: ENGLISH_GRAMMAR,
   less,
+  around,
   alike,
   apart,
   breaksOff,

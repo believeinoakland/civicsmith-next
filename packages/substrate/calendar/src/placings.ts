@@ -9,6 +9,7 @@ import { eventListed } from "@civicsmith/substrate-time";
 import type { Instance, ProgressionKey, StagePlacing } from "../contract.ts";
 import { entityHeld, inTransaction, isMember, limitOk } from "./acts.ts";
 import { parsePlacingsIn, parsePlacingsOf, parseTakeOut } from "./declare.ts";
+import { tell } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { definition, eventByAct, instanceOf, standsAs } from "./progressions.ts";
 import { endCounted } from "./scan.ts";
@@ -67,6 +68,7 @@ export async function takeOutOfStageRun(
     moveOut(tx, out, ctx.caller, at, reason);
     runIn(tx, sql`DELETE FROM ${SETTLED} WHERE progression = ${def.key} AND entity = ${entity}`);
     end(tx);
+    tell(tx, at, def.key, { did: "taken_out", entity, stage: args.value.stage });
     return accept(true);
   });
   if (!done.ok) return done;

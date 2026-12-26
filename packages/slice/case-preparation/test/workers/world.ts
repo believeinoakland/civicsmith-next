@@ -15,6 +15,7 @@ import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@
 import { registerRowPlaces } from "@civicsmith/slice-content";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { bindingResolver } from "@civicsmith/substrate-datasets";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value, type World } from "@civicsmith/world";
@@ -24,6 +25,7 @@ import { capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmit
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
+import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -31,7 +33,7 @@ import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
-import { analysisOf } from "@civicsmith/world/substrate-analysis";
+import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -81,6 +83,10 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
       norms: normsOf(w),
       obligations: obligationsOf(w),
       ties: tiesOf(w),
+      time: timeOf(w),
+      money: moneyOf(w),
+      dimensions: everyDimension(w),
+      bindingOf: bindingResolver(datasetsOf(w)),
       contribute: authority.contribute,
       position: authority.position,
       activeMember: authority.activeMember,
@@ -197,6 +203,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     startCaseChecks({
+      cover: authority.cover,
       store: own.store,
       ops: own.ops,
       evidencing: evidenceOf(w),
@@ -253,13 +260,14 @@ export const checksOf = starter("slice-case-checks", (w) => {
   const movedAfter = (which: keyof Slots["moved"]) => (_project: string, _of: object, after: string | null) =>
     Number.isNaN(slots.moved[which])
       ? null
-      : { moved: Number(after ?? 0) < slots.moved[which], next: String(slots.moved[which]) };
+      : { moved: Number(after ?? 0) < slots.moved[which], expunged: false, next: String(slots.moved[which]) };
   const seen = (_ctx: unknown, _project: string, named: readonly unknown[]) => named.map(() => true);
   value(registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     registerDeterminations(checking, {
       read: async () => slots.determined,
       sees: seen,
+      restsOn: (_project, named) => named.map(() => []),
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);

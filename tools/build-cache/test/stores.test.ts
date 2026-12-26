@@ -77,7 +77,7 @@ test("a cache that is down costs a run nothing: it finds nothing, keeps nothing,
   await relay.stop();
 });
 
-test("a cache that fails now and then, or answers slowly, is left alone too, and the run says why", async () => {
+test("a cache that fails now and then, or leaves lookups unanswered, is left alone too, and the run says why; one that answers late is not, nor asked twice for what it lacks", async () => {
   const ask = async (shared: Store, now: () => number, times: number) => {
     const relay = await startRelay(storeIn(new Map()), shared, FREE, now);
     const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
@@ -97,66 +97,52 @@ test("a cache that fails now and then, or answers slowly, is left alone too, and
 
   let now = 0;
   asked = 0;
-  const slow = async () => {
+  const unanswered = async () => {
+    asked += 1;
+    now += 20_000;
+    throw new Error("the time ran out");
+  };
+  const waiting = await ask({ name: "unanswered", read: unanswered, keep: async () => {} }, () => now, 30);
+  assert.equal(asked, 3);
+  assert.match(waiting.trouble() ?? "", /unanswered for too long/);
+
+  asked = 0;
+  const late = async () => {
     asked += 1;
     now += 19_000;
     return null;
   };
-  const waiting = await ask({ name: "slow", read: slow, keep: async () => {} }, () => now, 30);
-  assert.equal(asked, 4);
-  assert.match(waiting.trouble() ?? "", /too slowly/);
+  const busy = await ask({ name: "late", read: late, keep: async () => {} }, () => now, 30);
+  assert.deepEqual([asked, busy.trouble()], [30, null]);
+  const relay = await startRelay(storeIn(new Map()), { name: "late", read: late, keep: async () => {} }, FREE);
+  const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
+  assert.equal(await relay.holds(HASH), false);
+  assert.equal((await fetch(`${relay.env.TURBO_API}/v8/artifacts/${HASH}`, { headers })).status, 404);
+  assert.equal(asked, 31);
+  await relay.stop();
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-test("waits for the shared cache that overlap count once, and what it was not given is offered to it once more at the end, within a bounded time", async (t) => {
-  let now = 0;
-  let slow = true;
-  let waiting: (() => void)[] = [];
-  let asked = 0;
-  let gather = () => {};
+test("what a cache that was left alone was not given is offered to it once more at the end, within a bounded time", async (t) => {
   const held = new Map<string, Uint8Array<ArrayBuffer>>();
-  const answered = () =>
-    new Promise<void>((done) => {
-      waiting.push(done);
-      gather();
-    });
   const shared: Store = {
-    name: "slow",
+    name: "down for a while",
     read: async () => {
-      asked += 1;
-      await answered();
-      return null;
+      throw new Error("it answered 500");
     },
     keep: async (hash, body, within) => {
-      if (slow) await answered();
-      else if (hash.endsWith("f"))
+      if (hash.endsWith("f"))
         await new Promise((_, fail) => within?.addEventListener("abort", () => fail(new Error("ended"))));
       held.set(hash, body);
     },
   };
-  const relay = await startRelay(storeIn(new Map()), shared, FREE, () => now);
+  const relay = await startRelay(storeIn(new Map()), shared, FREE);
   const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
   const at = `${relay.env.TURBO_API}/v8/artifacts/00000000000000`;
-  /** Eight lookups at once, all answered after 12 seconds. */
-  const lookups = async () => {
-    const all = new Promise<void>((done) => (gather = () => waiting.length === 8 && done()));
-    const answers = Array.from({ length: 8 }, (_, n) => fetch(`${at}a${n}`, { headers }));
-    await all;
-    now += 12_000;
-    for (const done of waiting) done();
-    waiting = [];
-    await Promise.all(answers);
-  };
-  for (let n = 1; n <= 6; n++) {
-    assert.equal(relay.trouble(), null, "ten seconds overdue each time, however many waited");
-    await lookups();
-    assert.equal(asked, 8 * n);
-  }
-  assert.match(relay.trouble() ?? "", /too slowly/);
+  for (let n = 0; n < 5; n++) await fetch(`${at}a${n}`, { headers });
   for (const name of ["b0", "b1", "bf"]) await fetch(at + name, { method: "PUT", headers, body: "x" });
   assert.equal(held.size, 0, "it is left alone");
 
-  slow = false;
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const stopped = relay.stop();
   while (held.size < 2) await new Promise((done) => setImmediate(done));
@@ -164,6 +150,51 @@ test("waits for the shared cache that overlap count once, and what it was not gi
   await stopped;
   assert.deepEqual([...held.keys()], ["00000000000000b0", "00000000000000b1"]);
   assert.equal(relay.counts.kept, 2);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a run waits for no pass on its way to the shared cache, and one that failed at the end is offered again before the run says what was lost", async () => {
+  let now = 0;
+  const under = new Map<string, { done: () => void; fail: (error: Error) => void }>();
+  const offered: string[] = [];
+  const shared: Store = {
+    name: "slow to keep",
+    read: async () => {
+      now += 1_000;
+      return null;
+    },
+    keep: (hash) =>
+      new Promise((done, fail) => {
+        offered.push(hash);
+        under.set(hash, { done, fail });
+      }),
+  };
+  const relay = await startRelay(storeIn(new Map()), shared, FREE, () => now);
+  const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
+  const at = `${relay.env.TURBO_API}/v8/artifacts/`;
+  const broke = () => new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+  const [a, b, c] = ["00000000000000aa", "00000000000000bb", "00000000000000cc"];
+  for (const hash of [a, b, c])
+    assert.equal((await fetch(at + hash, { method: "PUT", headers, body: "x" })).status, 202, "answered meanwhile");
+  now += 600_000;
+  under.get(a)?.done();
+  await fetch(at + HASH, { headers });
+  assert.deepEqual([relay.counts.kept, relay.trouble(), now], [1, null, 601_000], "a slow write uses up no patience");
+
+  const fail = async (hashes: readonly string[]) => {
+    const next = offered.length + hashes.length;
+    for (const hash of hashes) under.get(hash)?.fail(broke());
+    while (offered.length < next) await new Promise((done) => setImmediate(done));
+  };
+  const stopped = relay.stop();
+  await fail([b, c]);
+  await fail([b, c]);
+  under.get(b)?.done();
+  under.get(c)?.fail(broke());
+  await stopped;
+  assert.deepEqual(offered, [a, b, c, b, c, b, c]);
+  assert.equal(relay.counts.kept, 2);
+  assert.equal(relay.trouble(), "fetch failed, ECONNRESET; new passes it still lacks: 1");
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes

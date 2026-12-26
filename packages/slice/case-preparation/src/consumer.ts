@@ -5,12 +5,13 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
-import { clearText, close, tellOwed, writeVoid } from "./ending.ts";
+import { close, tellOwed } from "./ending.ts";
 import { type Held, heldBy, stateOf } from "./held.ts";
 import { deal } from "./settling.ts";
 import type { State } from "./state.ts";
 import { DEALT, ENDED } from "./tables.ts";
 import { accept, must } from "./values.ts";
+import { clearText, writeVoid } from "./voiding.ts";
 
 /** The most cases one firing looks at: each is held against every feed, and against the published record whole. */
 const BATCH = 10;
@@ -23,8 +24,8 @@ const AT_A_FIRING = 10 * MINUTE;
 const OF_ITS_OWN = 24 * 60 * MINUTE;
 
 type Waiting = { readonly project: string; readonly preparation: string; readonly from: number };
-/** Every case still gone over, with the instant from which it is looked at, the longest unseen first. One that is void
- *  and has its text under a hold is looked at once a day alone. */
+/** Every case still gone over, with the instant from which it is looked at, the longest unseen first. One that was void
+ *  already when it was last looked at has its text under a hold, and is looked at once a day alone. */
 const waiting = (state: State, wait: number): readonly Waiting[] =>
   state.given
     .everyProject()
@@ -32,12 +33,12 @@ const waiting = (state: State, wait: number): readonly Waiting[] =>
       state
         .rows(
           project,
-          sql`SELECT d.preparation, d.looked, (SELECT count(*) FROM ${ENDED} e WHERE e.project = d.project AND e.preparation = d.preparation) AS ended FROM ${DEALT} d WHERE d.project = ${project} ORDER BY d.looked`,
+          sql`SELECT d.preparation, d.looked, EXISTS (SELECT 1 FROM ${ENDED} e WHERE e.project = d.project AND e.preparation = d.preparation AND e.at < d.looked) AS is_kept FROM ${DEALT} d WHERE d.project = ${project} ORDER BY d.looked`,
         )
         .map((row) => ({
           project,
           preparation: String(row.preparation),
-          from: Date.parse(String(row.looked)) + (Number(row.ended) > 0 ? OF_ITS_OWN : wait),
+          from: Date.parse(String(row.looked)) + (Number(row.is_kept) > 0 ? OF_ITS_OWN : wait),
         })),
     )
     .sort((a, b) => a.from - b.from);

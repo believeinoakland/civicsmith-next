@@ -125,6 +125,15 @@ test("A law, a venue or a deadline that is for another body than its kind's laws
     [["deadlines.bodies", "laws_apart"]],
     "the City's own window is the City's, though the State's law of the same kind binds the State",
   );
+  // Whose practice stands beside a deadline: said where it is for more levels than one, and always of one of them.
+  const practice = (bodies: string[] | undefined, name = "records_response") =>
+    faults((p) => {
+      rule(p, name).observed.bodies = bodies;
+      if (bodies === undefined) delete rule(p, name).observed.bodies;
+    });
+  assert.deepEqual(practice(undefined), [["deadlines.observed.bodies", "value_invalid"]]);
+  assert.deepEqual(practice(["federal"]), [["deadlines.observed.bodies", "value_invalid"]]);
+  assert.deepEqual(practice(undefined, "foia_response"), []);
   // Three laws, each two of which bind a body in common, and no body all three.
   const three = (levels: string[][]) =>
     faults((p) => {
@@ -161,7 +170,9 @@ test("Where profiles read together give a kind laws that bind no body in common,
   const asks = other.action_kinds.find((k: any) => k.kind === "records_request");
   asks.laws = [other.records_laws[0].name];
   asks.venue.bodies = ["federal"];
-  other.deadlines.find((d: any) => d.applies_to === "records_request").bodies = ["federal"];
+  const answer = other.deadlines.find((d: any) => d.applies_to === "records_request");
+  answer.bodies = ["federal"];
+  answer.observed.bodies = ["federal"];
   const read: any = combine([FIRST, other]);
   assert.equal(read.ok, true);
   assert.equal(read.view.action_kinds.find((k: any) => k.kind === "records_request").laws, undefined);

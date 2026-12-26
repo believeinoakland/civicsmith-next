@@ -4,25 +4,50 @@ import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type BesideItem,
+  beginBody,
   besideOf,
   besideText,
+  endBody,
+  landPiece,
   linesOf,
+  passageText,
   readText,
   textsHeld,
   type UnitShown,
   unitsNamed,
 } from "../../contract.ts";
-import { pdfOf, readFile, workbookOf } from "./files.ts";
+import { pdfOf, readFile, workbookOf, zipOf } from "./files.ts";
 import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { FILE, one, readOf, runs } from "./one.ts";
 import { OTHER, PLACE, painted, pictures, read } from "./pictures.ts";
 import { MAIN, OCR, PROFILE, reading } from "./pieces.ts";
-import { codeOf, value } from "./world.ts";
+import { codeOf, value, world } from "./world.ts";
 
 const json = (place: object): JsonValue => ({ ...place, ref: "a place" }) as unknown as JsonValue;
 const texts = (items: readonly Pick<UnitShown, "text">[]) => items.map(({ text }) => text);
 const line = (text: string, rect: readonly number[], space = "user") =>
   ({ text, confidence: 0.9, source: { kind: "pdf-page", page: 0, rect, space } }) as never;
+
+/** A world of two projects, with what reads a document to its end, two pages with a word on each, and what a caller is
+ *  then given of it. */
+async function copies(...given: Parameters<typeof one>) {
+  const [project, other] = ["a", "b"].map((letter) => `PROJ-2026-${letter.repeat(16)}`) as [Id<"PROJ">, Id<"PROJ">];
+  const w = await world(...given, { projects: [project, other] });
+  const scheduler = await w.as("scheduler");
+  const readWhole = (document: Id<string>, words = FILE) => {
+    const begun = { reads: "first", capture: w.digestOf(words), build: "b1", asked: null, again: null } as const;
+    const id = value(w.inTx((tx) => beginBody(w.landing, tx, scheduler, document, begun)));
+    const ladder = reading(2);
+    const piece = ladder.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] } });
+    value(w.inTx((tx) => landPiece(w.landing, tx, scheduler, document, id, piece)));
+    value(w.inTx((tx) => endBody(w.landing, tx, scheduler, document, id, ladder.finished(), null)));
+  };
+  const readBy = async (who: "ann" | "assistant", document: Id<string>) => {
+    const answer = await w.ask(who, readText, { document, from: null, limit: 9 });
+    return answer.ok ? [...texts(answer.value.items), answer.value.membersOnly ?? false] : answer.code;
+  };
+  return { w, project, other, readWhole, readBy };
+}
 
 export const Cases = casesObject({
   // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
@@ -139,29 +164,138 @@ export const Cases = casesObject({
   },
 
   // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
-  "the assistant is given a few pages at once, and no answer more text than it may carry": async (state, env) => {
-    const r = await readOf(
-      state,
-      env,
-      Array.from({ length: 12 }, (_, page) => (page === 0 ? { words: runs(0, 60) } : `page ${page}`)),
-    );
-    const { w, document, begin, whole, end } = r;
-    const all = { document, from: null, limit: 200 };
-    assert.equal((await w.done("ann", readText, all)).items.length, 71);
-    const few = await w.done("assistant", readText, all);
-    assert.deepEqual([few.items.length, few.items.at(-1)?.text], [64, "page 4"]);
-    const more = await w.done("assistant", readText, { ...all, from: { after: String(few.next) } });
-    assert.deepEqual([more.items[0]?.text, more.items.length], ["page 5", 5]);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "the assistant is given a few pages at once, none of a text kept inside the team, and no answer more text than it may carry":
+    async (state, env) => {
+      const r = await readOf(
+        state,
+        env,
+        Array.from({ length: 12 }, (_, page) => (page === 0 ? { words: runs(0, 60) } : `page ${page}`)),
+      );
+      const { w, document, begin, whole, end } = r;
+      const all = { document, from: null, limit: 200 };
+      assert.equal((await w.done("ann", readText, all)).items.length, 71);
+      const few = await w.done("assistant", readText, all);
+      assert.deepEqual([few.items.length, few.items.at(-1)?.text], [64, "page 4"]);
+      const more = await w.done("assistant", readText, { ...all, from: { after: String(few.next) } });
+      assert.deepEqual([more.items[0]?.text, more.items.length], ["page 5", 5]);
 
-    const id = value(begin("whole"));
-    const ladder = reading(12);
-    const long = "é".repeat(300_000);
-    whole(id, ladder.piece(Object.fromEntries(Array.from({ length: 12 }, (_, page) => [page, { words: [long] }]))));
-    value(end(id, ladder.finished()));
-    // Two bytes a character: the second page would take the answer past a mebibyte.
-    assert.equal((await w.done("ann", readText, all)).items.length, 1);
-    assert.equal((await w.done("assistant", readText, all)).items.length, 1);
+      // Page 1 holds a text kept inside the team.
+      w.here.kept.set(document, (place) => place.kind !== "pdf-page" || place.page === 1);
+      const { items, membersOnly } = await w.done("assistant", readText, { ...all, limit: 62 });
+      assert.deepEqual([membersOnly, texts(items).slice(-2)], [true, ["page 2", "page 3"]]);
+      const later = await w.done("assistant", readText, { ...all, from: { after: String(few.next) } });
+      assert.deepEqual([later.membersOnly, later.items.length], [undefined, 5]);
+      const held = await w.done("ann", readText, all);
+      assert.deepEqual([held.membersOnly, held.items.length], [undefined, 71]);
+      const second = { kind: "pdf-page", ref: "p. 2", page: 1 } as const;
+      const there = async (who: "away" | "assistant") => {
+        const read = passageText(w.text, await w.as(who), document as Id<string>, second);
+        return read.ok ? read.value.parts.map(({ text }) => text) : read.code;
+      };
+      assert.deepEqual([await there("away"), await there("assistant")], [["page 1"], "not_a_session"]);
+      assert.equal(
+        codeOf(await w.ask("assistant", linesOf, { document, of: { page: 1 }, after: null, limit: 5 })),
+        "not_a_session",
+      );
+      // A part of a page is given the whole page's words, so a text kept somewhere on that page keeps them too.
+      const beside = { ...second, rect: [0, 0, 9, 9] } as const;
+      w.here.kept.set(document, (place) => place.kind !== "pdf-page" || place.rect === undefined);
+      const wider = passageText(w.text, await w.as("assistant"), document as Id<string>, beside);
+      assert.equal(wider.ok || wider.code, "not_a_session");
+      w.here.kept.set(document, () => true);
+      assert.equal(codeOf(await w.ask("assistant", readText, all)), "not_a_session");
+      w.here.kept.clear();
+
+      const id = value(begin("whole"));
+      const ladder = reading(12);
+      const long = "é".repeat(300_000);
+      whole(id, ladder.piece(Object.fromEntries(Array.from({ length: 12 }, (_, page) => [page, { words: [long] }]))));
+      value(end(id, ladder.finished()));
+      // Two bytes a character: the second page would take the answer past a mebibyte.
+      assert.equal((await w.done("ann", readText, all)).items.length, 1);
+      assert.equal((await w.done("assistant", readText, all)).items.length, 1);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  "a text kept inside the team is kept in every copy of its file once its own document is expunged": async (
+    state,
+    env,
+  ) => {
+    const { w, project, readWhole, readBy } = await copies(state, env);
+    // A copy limited to a project and one open to the team are two documents; the other way round they would be one.
+    const second = await w.brought(FILE, "ann", [project]);
+    const declared = await w.brought(FILE);
+    assert.notEqual(second, declared);
+    readWhole(declared);
+    readWhole(second);
+    w.here.kept.set(declared, (place) => place.kind !== "pdf-page" || place.page === 0);
+    await w.expunged(declared);
+    assert.deepEqual(
+      [await readBy("assistant", second), await readBy("ann", second)],
+      [
+        ["one", true],
+        ["zero", "one", false],
+      ],
+    );
+    const later = await w.brought(FILE);
+    assert.notEqual(later, second);
+    readWhole(later);
+    assert.deepEqual(await readBy("assistant", later), ["one", true]);
+
+    // The entry is corrected, and keeps nothing of the document any more.
+    w.here.kept.delete(declared);
+    for (const copy of [second, later]) assert.deepEqual(await readBy("assistant", copy), ["zero", "one", false]);
+
+    // What names a passage of a document since expunged knows no place in it.
+    w.here.kept.set(declared, () => true);
+    await w.expunged(second);
+    assert.deepEqual(
+      [await readBy("assistant", later), await readBy("ann", later)],
+      ["not_a_session", ["zero", "one", false]],
+    );
+    const marks = w.tombstones().filter(({ table }) => table.startsWith("kept_copy"));
+    assert.deepEqual(
+      marks.map(({ table, key }) => [table, key]),
+      ["kept_copy", "kept_copy_of"].map((table) => [table, { document: second }]),
+    );
+
+    // In a team's copy put back, which carries no row of this table, nobody can tell whose text it is.
+    state.storage.sql.exec("DELETE FROM corpus__intake_text__kept_copy_of");
+    w.here.kept.clear();
+    assert.equal(await readBy("assistant", later), "not_a_session");
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a text stays kept in the other copies of a file though those expunged were never read, and in nothing else of an archive":
+    async (state, env) => {
+      const { w, project, other, readWhole, readBy } = await copies(state, env);
+      const read = await w.brought(FILE, "ann", [project]);
+      const unread = await w.brought(FILE, "ann", [other]);
+      const declared = await w.brought(FILE);
+      readWhole(read);
+      w.here.kept.set(declared, () => true);
+      await w.expunged(declared);
+      assert.equal(await readBy("assistant", read), "not_a_session");
+      // The one copy left that is known to hold the text was never read either.
+      await w.expunged(read);
+      const later = await w.brought(FILE);
+      assert.notEqual(later, unread);
+      readWhole(later);
+      await w.expunged(unread);
+      assert.equal(await readBy("assistant", later), "not_a_session");
+
+      const [paid, open] = ["the standard's own words", "the minutes of a meeting"];
+      const [standard, minutes] = [await w.brought(paid), await w.brought(open)];
+      await w.brought(zipOf({ "a.txt": paid, "b.txt": open }));
+      await w.pass(60 * 60 * 1000);
+      readWhole(standard, paid);
+      readWhole(minutes, open);
+      w.here.kept.set(standard, () => true);
+      await w.expunged(standard);
+      assert.deepEqual(await readBy("assistant", minutes), ["zero", "one", false]);
+    },
 
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   "the units a search names are given while they stand, and while a first reading lands": async (state, env) => {

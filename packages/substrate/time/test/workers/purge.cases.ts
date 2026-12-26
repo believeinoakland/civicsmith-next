@@ -255,6 +255,7 @@ export const Cases = casesObject({
       w.holds.clear();
       await fireOnce(w);
       assert.notDeepEqual(standsIn("page 8"), [], "it is tried again a day later");
+      await w.purgeBundle(words);
       w.clock.advance(DAY);
       await fireOnce(w);
       for (const text of ["Canal Room", "page 8", "page 9", "2026-11-07"]) assert.deepEqual(standsIn(text), [], text);
@@ -331,11 +332,49 @@ export const Cases = casesObject({
         .slice(before)
         .map(([, event]) => event);
     await wrote(w, attest, { event: byFact, attestation: testimony("So was I.") });
-    assert.deepEqual(told().toSorted(), [byFact, byPassage].toSorted());
+    assert.deepEqual(told().toSorted(), [byFact, byPassage, byWords].toSorted());
     await wrote(w, attest, { event: byWords, attestation: testimony("So was I.") });
     await fireOnce(w);
     assert.deepEqual(told().toSorted(), [byFact, byPassage, byWords].toSorted(), "each is told once");
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "in a copy, a purge that nothing had told of yet is told of once, and one told of before is not told of again":
+    async (s) => {
+      const old = await world(s);
+      const heldFrom = async (fact: string, passage: string | null) => {
+        const { id } = await wrote(old, holdEvent, {
+          ...{ kind: "meeting", status: "scheduled", concerns: [], within: null, where: null },
+          attestation: {
+            datedFact: (await datedFact(old, fact, "2026-11-05")).id,
+            passage: passage === null ? null : whole(passage),
+          },
+        });
+        await wrote(old, attest, { event: id, attestation: testimony("I was there.", "2026-11-02") });
+        return id;
+      };
+      const [stands, ...purged] = [document(old), document(old), document(old), document(old), document(old)];
+      const [toldFact, toldWords, newFact, newWords] = purged as [string, string, string, string];
+      const before = [await heldFrom(toldFact, null), await heldFrom(stands, toldWords)];
+      const since = [await heldFrom(newFact, null), await heldFrom(stands, newWords)];
+      for (const one of [toldFact, toldWords]) await old.purgeBundle(one);
+      await fireOnce(old);
+      for (const one of [newFact, newWords]) await old.purgeBundle(one);
+      const copy = takeCopy(kernelStore, s, old.store, TIME_PACKAGE.name);
+      await s.storage.deleteAll();
+      const w = await world(s);
+      putBack(kernelStore, w.store, TIME_PACKAGE.name, copy);
+      rebuilt(timeRebuild(w.time));
+
+      const fed = cascadesFed(w).length;
+      for (const event of before) await wrote(w, attest, { event, attestation: testimony("So was I.") });
+      assert.deepEqual(cascadesFed(w).slice(fed), [], "it was told of before the copy was taken");
+      await fireOnce(w);
+      await fireOnce(w);
+      const told = cascadesFed(w).slice(fed);
+      assert.deepEqual(told.map(([, event]) => event).toSorted(), since.toSorted());
+      for (const event of since) assert.equal(eventDateHeld(w.time, event)?.value, "2026-11-02");
+    },
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:p80hn5 — A fact from a public document follows that document's visibility

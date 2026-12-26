@@ -555,8 +555,8 @@ export type ClockProposed = {
  *  waived, counted from what its correspondence holds: of each request the team sent, or, where the rule is on the
  *  decision of an appeal, of each that asked to have an answer reconsidered. One whose start is not recorded is
  *  undetermined, and says which start it wants; so is one that counts from what no letter of the team's tells, as what
- *  was served on the team, or of which can't be told what it is about. A rule for the bodies of other levels alone than
- *  the addressed office's gives none; and one of which that can't be told says so. It needs no AI and writes nothing. */
+ *  was served on the team, or of which can't be told what it is about. A rule for other bodies than the
+ *  one the action is judged by (`ruleForOffice` of `slice/action`) gives none; one of which that can't be told says so. It needs no AI and writes nothing. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:8mwfn6 — State a deadline with its legal basis
@@ -587,7 +587,8 @@ export const remindMe: Op<
  *  commitment; what a report recommends or a contract states, never as the law's; what it must come before; the
  *  team's own window; or the day the other side stated, never as the law's. One counted in business days says
  *  whether a member confirmed the calendar. An uncertain one stands over every day it may fall on, and says that it
- *  is uncertain and why, as where the law lets its time start later than the receipt it is counted from. It is a file the member saves: there is no address to subscribe to. */
+ *  is uncertain and why, as where the law lets its time start later than the receipt it is counted from. It is a file
+ *  the member saves: there is no address to subscribe to. */
 // canon:hjf749 — A member may download a one-off file of their own deadlines; a subscription feed is rejected
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
@@ -778,8 +779,8 @@ export const courseOf: (
 /** Takes what an action states, and a day or an event with what it is the start of (`starts`), by the profile's word
  *  for what a rule counts from, as the `due` of a date that wants one names it, or `null` where the member names none;
  *  and answers what starting it would do, before anything is written, as `judgeStated` of `slice/action` judges it:
- *  every code it would be refused with, not the first alone; its kind, as it is offered for that office; each date a profile's rule would propose,
- *  counted from there where the rule counts from that start and else undetermined, which for a claim of a breach with
+ *  every code it would be refused with, not the first alone; its kind, as it is offered for that office; each date a
+ *  profile's rule would propose, counted from there where the rule counts from that start and else undetermined, which for a claim of a breach with
  *  no determination shows how long the law leaves, beside the quick way to one; how each thing it rests on stands;
  *  what everything prepared from it would disclose; and the open actions with the same office. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
@@ -1114,7 +1115,8 @@ export const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower
  *  where they can't be read. `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be
  *  told of each such id, and no for one that isn't its own. `movedAfter` tells, after a position of
  *  its own (`null` for the start), whether anything `read` would give of the project has changed, though it was
- *  changed back, and the position to ask from next; or `null` where that can't be told, which is taken as moved. */
+ *  changed back; whether any words it gave were removed for good since (`expunged`); and the position to ask from
+ *  next; or `null` where that can't be told, which is taken as moved. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type OutwardActSource = {
@@ -1126,7 +1128,7 @@ export type OutwardActSource = {
   readonly movedAfter: (
     project: Id<string>,
     after: string | null,
-  ) => { readonly moved: boolean; readonly next: string } | null;
+  ) => { readonly moved: boolean; readonly expunged: boolean; readonly next: string } | null;
 };
 
 /** Takes the handle, a name and a source, and registers it: `slice/escalation`'s, whose openings, moves, attachments,
@@ -1152,7 +1154,8 @@ export const registerOutwardActSource: (
  *  the action, or a source's own thing, by the id a draft cites it by; or, for `null`, whether a reader outside the
  *  team may be told of it, which is of one that `read` gives an act of. `movedAfter` tells, as
  *  `OutwardActSource` does, whether anything `read` would give has changed, the risk and every source registered
- *  among it, by which the check of a held case is void. Asked again of a project while it is answering, as by a
+ *  among it, by which the check of a held case is void. This family gives no words that a member wrote, so `expunged` is a
+ *  source's alone. Asked again of a project while it is answering, as by a
  *  prepared case that an action rests on by a determination, it can't tell, and answers `null`; nothing told here goes
  *  by what follows from that. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
@@ -1178,7 +1181,7 @@ export const outwardActs: (dates: ActionDates) => {
     project: Id<string>,
     of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
     after: string | null,
-  ) => { readonly moved: boolean; readonly next: string } | null;
+  ) => { readonly moved: boolean; readonly expunged: boolean; readonly next: string } | null;
 } = outwardActsImpl;
 
 /** A request for comment still open, as the signer of a case is shown it, once: whom the team asked and when; when

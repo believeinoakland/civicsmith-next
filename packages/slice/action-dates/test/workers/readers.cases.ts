@@ -140,13 +140,14 @@ export const Cases = casesObject({
   "that the record of actions moved is told, though it was changed back": async (state, env) => {
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master", "ann");
-    const theirs = { acts: [] as { action: Id<string>; act: OutwardAct }[], at: 1 };
+    const theirs = { acts: [] as { action: Id<string>; act: OutwardAct }[], at: 1, expunged: false };
     const source = {
       read: () => theirs.acts,
       sees: (_ctx: unknown, _project: unknown, asked: readonly Id<string>[]) =>
         asked.map((one) => theirs.acts.some(({ action }) => action === one)),
       movedAfter: (_project: unknown, after: string | null) => ({
         moved: Number(after ?? 0) < theirs.at,
+        expunged: theirs.expunged,
         next: String(theirs.at),
       }),
     };
@@ -187,6 +188,8 @@ export const Cases = casesObject({
     assert.deepEqual([isMoved(), isMoved()], [true, false]);
     assert.equal(read(await w.as("ann"), TIPS, OF)?.acts[0]?.act.what, "We opened it.");
     assert.deepEqual(sees(null, TIPS, [escalation]), [true]);
+    theirs.expunged = true;
+    assert.equal(movedAfter(TIPS, OF, after)?.expunged, true);
     assert.equal(movedAfter(TIPS, OF, "nowhere"), null);
   },
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
@@ -206,7 +209,7 @@ export const Cases = casesObject({
       return moved === null ? { is: "undetermined" as const } : { is: "held" as const };
     };
     preparedOf(w).held = { ...(held ?? assert.fail()), stands };
-    assert.deepEqual(movedAfter(TIPS, OF, next), { moved: false, next });
+    assert.deepEqual(movedAfter(TIPS, OF, next), { moved: false, expunged: false, next });
     assert.ok(within.length > 0 && within.every((one) => one === null));
     // Nothing held says whether two changes of the risk changed it and changed it back.
     for (const tier of ["file_with_caution", "undetermined"] as const) await changed(w, action, { set: "tier", tier });
@@ -227,7 +230,7 @@ export const Cases = casesObject({
       await again.settle();
       return outwardActs(datesOf(again)).movedAfter(TIPS, OF, next);
     };
-    assert.deepEqual(await released("test-port-ellery"), { moved: false, next });
+    assert.deepEqual(await released("test-port-ellery"), { moved: false, expunged: false, next });
     assert.equal((await released("oakland-alameda"))?.moved, true);
     assert.equal(await released("test-port-ellery"), null);
   },

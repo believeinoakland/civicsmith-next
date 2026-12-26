@@ -22,6 +22,7 @@ import {
   citedOver,
   detail,
   entity,
+  expunged,
   facetArgs,
   jurisdiction,
   looked,
@@ -415,4 +416,41 @@ export const Cases = casesObject({
     const again = { ...facetArgs(held, forum, { caption }), reason: "The caption was read again." };
     assert.deepEqual((await wrote(w, correctProceeding, again)).placeUndetermined, [{ ...caption, ...UNCHECKED }]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a caption goes from every version of its facet once its document is expunged, with the number and the description read there, and the proceedings stand in their order":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const { proceeding: held, forum } = await proceeding(w);
+      const later = await entity(w, "proceeding", "Port Ellery v. Harbour Trust");
+      await wrote(w, registerProceeding, facetArgs(later, forum));
+      w.passages.holds = null;
+      const read = { number: "Sealed 7", description: "The harbour pilot's sealed suit" };
+      for (const at of [6, 7])
+        await wrote(w, correctProceeding, facetArgs(held, forum, { ...read, caption: page(doc, at) }));
+      const first = await entity(w, "proceeding", "In re the dredging");
+      await wrote(w, registerProceeding, facetArgs(first, forum, { ...read, caption: page(doc, 8) }));
+      await wrote(w, registerProceeding, facetArgs(await entity(w, "proceeding", "In re the quay"), forum));
+      const listed = async () =>
+        value(await act(w, proceedings, { forum: null, kind: null, after: null, limit: 10 })).items;
+      const rows = () => {
+        const [table] = s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%proceeding_facet'");
+        return [...s.storage.sql.exec(`SELECT * FROM "${table?.name}" ORDER BY proceeding, version`)];
+      };
+      const kept = () =>
+        rows().map(({ version, forum, reason, author, made_at }) => [version, forum, reason, author, made_at]);
+      await expunged(w, doc);
+      const [before, versions] = [await listed(), kept()];
+      assert.ok(JSON.stringify(rows()).includes("page 7"));
+      await w.fireOnce();
+      for (const text of [doc, "page 7", "page 8", "page 9", "not_held", ...Object.values(read)])
+        assert.ok(!JSON.stringify(rows()).includes(text), text);
+      const gone = { number: "", description: "", label: "Marlow County Court" };
+      assert.deepEqual(
+        await listed(),
+        before.map((one) => (one.number === read.number ? { ...one, ...gone } : one)),
+      );
+      assert.deepEqual(kept(), versions, "who recorded each version, what and why");
+    },
 });

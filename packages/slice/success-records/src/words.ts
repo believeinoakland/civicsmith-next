@@ -52,3 +52,10 @@ export function writtenIn(state: State, act: string, tells = false): (slot: Slot
     return { act: act as C.SuccessActId, words: gone === null ? held : null, gone, drafted };
   };
 }
+
+/** Whether words that a member wrote in a bundle, whichever, were expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const wordsGone = (state: State, bundle: string): boolean =>
+  state.rows(
+    sql`SELECT 1 AS one FROM ${WRITTEN} a LEFT JOIN ${WORDS} w ON w.act = a.act AND w.slot = a.slot WHERE a.bundle = ${bundle} AND w.act IS NULL LIMIT 1`,
+  ).length > 0;

@@ -1,6 +1,6 @@
 // The contract of `kernel/passages`: whether a passage of a document can be cited. What a passage names, whether it is
-// held and may be seen, and whether a newer document holds it; the two readers that answer it; and what rests on
-// documents that are about to be limited to projects.
+// held and may be seen, and whether a newer document holds it; the two readers that answer it; what rests on documents
+// that are about to be limited to projects; and how a package removes what it read out of a document that is expunged.
 //
 // The bundle, its versions, who cites it and every write are `kernel/record`'s, which this package reads through and is
 // never a way around. It keeps no table and is not started: its two readers are registered with the record kernel, and
@@ -9,7 +9,7 @@
 // is an item of `kernel/record`.
 
 import type { ExtentBounds } from "@civicsmith/found-passages";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type {
   HeldFile,
@@ -20,6 +20,24 @@ import type {
   UsesUnreadable,
   VersionKey,
 } from "@civicsmith/kernel-record-declared";
+import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
+import type {
+  Attribution,
+  Clock,
+  ExpungeGround,
+  HoldAnswer,
+  OneBundle,
+  PackageName,
+  PackageStore,
+  TableDeclaration,
+  Transaction,
+  WholeStore,
+} from "@civicsmith/kernel-store";
+import {
+  declareExpungedTables as declareExpungedTablesImpl,
+  despiteHold as despiteHoldImpl,
+  whenExpunged as whenExpungedImpl,
+} from "./src/expunged.ts";
 import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
 import {
   documentOutside as documentOutsideImpl,
@@ -267,3 +285,115 @@ export const restingOutside: (
   asked: LimitAsked,
   kept: readonly KeptOnDocuments[],
 ) => readonly Id<string>[] = restingOutsideImpl;
+
+// ---- what is kept beside the record, and was read out of what is expunged ----
+
+/** The two tables of its own by which a package follows the documents that are expunged: `read`, how far it has read the
+ *  record's feed of cascades, which never leaves in an export, so that a copy put back reads the feed from its start;
+ *  and `gone`, each document it holds something of that the record holds no more, in the column `document`, its bundle
+ *  column, with when removing that is next tried (`again_at`) and by which act it was expunged. A mark goes as the last
+ *  of what is held of its document, so what rests on a document marked counts for nobody. No purge clears `gone`: a
+ *  document purged after it was expunged leaves what was read out of it elsewhere, which still has to go. */
+export type ExpungedTables = { readonly read: TableDeclaration; readonly gone: TableDeclaration };
+
+/** Declares the two tables, named `deletions_read` and `gone_document`. The package takes them among its own tables, and
+ *  states in its readings (`OwnerReadings` of `kernel/store`) that `gone` says nothing. */
+export const declareExpungedTables: () => ExpungedTables = declareExpungedTablesImpl;
+
+/** A document expunged, as its removal in a package is done: the ground and the member that the record's history of it
+ *  states, by which the package expunges its own rows; and what the hold answered of what is being removed. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type ExpungedDocument = {
+  readonly document: Id<string>;
+  readonly ground: ExpungeGround;
+  readonly by: Attribution["actor"];
+  readonly hold: HoldAnswer;
+};
+
+/** What a package gives to follow the documents that are expunged: its store, its hold on the record, its clock, what its
+ *  writes are attributed to, its consumer's name and phase, its two tables, and what it alone knows.
+ *  - `held` answers which of the documents named it holds anything of, in rows, columns or proposals; one marked already
+ *    is not asked of.
+ *  - `marks`, if anything is to be done, runs in the transaction that marks the documents, before the marks are written:
+ *    it tells what the removal moves for a reader, once, and notes what of the package's own rests on what a package
+ *    beneath will remove, whose rows may have gone already. It isn't asked of a document purged by then: what that
+ *    moves is told as for any purge.
+ *  - `remove` takes out of rows that stay whatever was read out of the document or states what it says, where that
+ *    stood, and each id that is a digest of it; it leaves who did what and when, a member's own reason, and what keeps a
+ *    row unshown that nobody is shown any more. It is given the hold's answer of the document, or, once that is purged,
+ *    of the whole store.
+ *  - `under` is each of its tables whose bundle column names the document: their rows of it are expunged after `remove`.
+ *  - `elsewhere`, if anything goes by another hold: for each, what the hold is asked of (the whole store, for rows of no
+ *    bundle, or a bundle of the package's own) and what then removes it, by an expunging, a row that must stay being
+ *    added again without what was read. The document's own expunging, and what is told of it, says nothing of that hold:
+ *    a package that gives any owes the package that keeps the holds a feed of them (`despiteHold`).
+ *
+ *  None of them waits. Each removal is run again until all of them have been let through, so it finds nothing where it
+ *  has run. A tombstone's key never holds what the document said. */
+// canon:2fvj3r — Expunging
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:tnxf4b — The removal of cited material is never silent
+export type OnceExpunged = {
+  readonly store: PackageStore;
+  readonly record: RecordHold;
+  readonly clock: Clock;
+  readonly producedBy: Attribution["producedBy"];
+  readonly name: ConsumerSpec["name"];
+  readonly phase: ConsumerSpec["phase"];
+  readonly tables: ExpungedTables;
+  readonly held: (tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]) => readonly Id<string>[];
+  readonly marks?: (tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]) => void;
+  readonly remove: (tx: Transaction, ctx: CallContext, expunged: ExpungedDocument) => void;
+  readonly under: readonly TableDeclaration[];
+  readonly elsewhere?: (document: Id<string>) => readonly {
+    readonly over: WholeStore | OneBundle;
+    readonly remove: (tx: Transaction, ctx: CallContext, expunged: ExpungedDocument) => void;
+  }[];
+};
+
+/** Takes what a package gives, and makes the consumer by which it removes what it read out of each document that is
+ *  expunged; the package registers it with `kernel/scheduler` at its start. A package whose rows lie in another scope
+ *  than the document can't join the transaction that removes it. So at every firing the consumer reads on in the
+ *  record's feed of cascades in the corpus (`cascadesSetOff`), marks each document deleted since of which the package
+ *  holds anything, one purged after that too, and removes what is held of it by an expunging of the package's own, on the
+ *  same ground and by the same member, the mark last: so each document it held anything of leaves a tombstone. What a
+ *  litigation hold stops, and all of it while the record doesn't tell the ground yet, stays marked and is tried again a
+ *  day later. The ground and the member are those of `wholeExpunging`, so a purge of the document since takes neither. A
+ *  document expunged before the consumer was registered is taken at its first run.
+ *
+ *  The name is held once in the whole program, so it says whose it is. The phase is below 40, at which what a purge left
+ *  stale is rebuilt, and lower than that of every package beneath it that has such a consumer, so that a package finds
+ *  the rows beneath it still there in an ordinary run; it never rests on that, since a hold or an earlier run may have
+ *  let them go first. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export const whenExpunged: (given: OnceExpunged) => ConsumerSpec = whenExpungedImpl;
+
+/** One of a package's expungings that went on while a hold stood, or could not be asked: its position in the package's
+ *  feed, what the hold was asked of (`null` for the whole store), the ground, by whom, when, and what was answered. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type DespiteHold<P extends number> = {
+  readonly position: P;
+  readonly over: Id<string> | null;
+  readonly ground: ExpungeGround["ground"];
+  readonly by: Attribution["actor"];
+  readonly at: Instant;
+  readonly hold: "in_place" | "unknown";
+};
+
+/** Takes a package's store and name, those of its tables whose rows go by a hold of their own (`elsewhere`), a position
+ *  to read after (`null` for the start) and a limit (1 to 1,000), and returns the expungings of their rows that went on
+ *  under a hold, in order, one for each tombstone, for the feed that the package gives the package that keeps the
+ *  holds. `next` is the position to read after, the one given where none is returned. What went by the hold on the
+ *  document is told of with the document, and its tables are not named here. `P` is a type of the package's own, so that
+ *  a position of another's feed is never taken for one. A copy put back holds no answer of the hold's, so in it each
+ *  made before reads `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const despiteHold: <P extends number>(
+  store: PackageStore,
+  owner: PackageName,
+  tables: readonly TableDeclaration[],
+  after: P | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<P>[]; readonly next: P | null } = despiteHoldImpl;

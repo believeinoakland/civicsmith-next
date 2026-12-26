@@ -2,11 +2,13 @@
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { newDraftId } from "@civicsmith/kernel-work";
-import { determine, expungeFromDeterminations, readDetermination } from "@civicsmith/slice-determinations";
+import { determine, expungeFromDeterminations, readDetermination, supersede } from "@civicsmith/slice-determinations";
+import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
-import { passage } from "@civicsmith/world/slice-content";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import {
   carryOutcome,
   expungeFromSuccessRecords,
@@ -23,6 +25,7 @@ import {
   day,
   event,
   foundPublished,
+  governs,
   harm,
   piece,
   putRight,
@@ -226,6 +229,7 @@ export const Cases = casesObject({
       }),
     };
     given.moved();
+    assert.equal(given.slot.restsOn(TIPS, [{ determination: "DTM-none" as Id<string> }])[0], null);
     const held = await its.determined("noncompliant", await event(w, day("2024-07-01")), [
       { from: "held", preparation, finding: its.found.question },
     ]);
@@ -236,6 +240,8 @@ export const Cases = casesObject({
     assert.equal(given.moved(), false);
     const read = await given.read();
     assert.deepEqual(read?.waiting, [{ determination: held }, { carried }]);
+    const both = [{ determination: held as Id<string> }, { carried }];
+    assert.deepEqual(given.slot.restsOn(TIPS, both), [null, null], "nothing of a held case may go outside");
     assert.deepEqual([read?.carried, read?.ended, read?.unseen], [[], [], false]);
     assert.deepEqual(
       read?.determinations.map(({ determination }) => determination),
@@ -279,5 +285,123 @@ export const Cases = casesObject({
         [[shown.given], true],
       ],
     );
+    const { slot } = given;
+    const all = [{ carried: waits.carried[0]?.carried ?? "" }, { carried: carried.carried }] as const;
+    const told = async (who: "ann" | "bo" | "dee") =>
+      slot.sees(await w.as(who), TIPS, [...all, { determination: its.id as Id<string> }]);
+    assert.deepEqual(
+      [await told("ann"), await told("bo"), await told("dee")],
+      [
+        [true, true, true],
+        [true, false, true],
+        [false, false, false],
+      ],
+    );
+  },
+
+  // canon:fef1ad — The outside reviewer
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  "what a determination or an outcome rests on is told whole, by which a reader outside may be told of it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { slot } = caseOf(w, its.found);
+    const rests = (...named: Parameters<typeof slot.restsOn>[1]) =>
+      slot
+        .restsOn(TIPS, named)
+        .map((all) => all?.map((one) => ("document" in one ? one.document : JSON.stringify(one))).sort() ?? null);
+    const { edition, question } = its.found;
+    const { documents, adopting } = its.shown;
+    const norms = [its.norm, adopting].map((norm) => JSON.stringify({ kind: "standard", norm, portion: null }));
+    const found = JSON.stringify({ kind: "published_case", ...edition, finding: question });
+    const broken = [...documents, ...norms, found].sort();
+    assert.deepEqual(rests({ determination: its.id as Id<string> }), [broken]);
+
+    // A day that a document gives rests on that one too.
+    const { document } = await bring(w, "The lease was signed on 5 June 2024.");
+    const on = { document, extent: paragraph(0) };
+    const dated = { passage: on, kind: "meeting", value: day("2024-06-05"), method: "read" };
+    const { id: datedFact } = await w.done("ann", askForDate, dated);
+    await governs(w, its.act, { datedFact, passage: on });
+    const now = [...broken, document as string].sort();
+    assert.deepEqual(rests({ determination: its.id as Id<string> }), [now]);
+
+    const shown = await piece(w, "The minutes: the lease was put to a vote.");
+    const { success, says: told } = await recorded(w, stating({ determination: its.id }, [shown.given]));
+    const part = await harm(w, its);
+    await putRight(w, its, part);
+    const cure = await cured(w, its, await its.kept());
+    const carried: { carried: string }[] = [];
+    for (const what of [{ success }, { addressed: part }, { cure }])
+      carried.push({ carried: (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried });
+    assert.deepEqual(rests(...carried), [[shown.document], now, now]);
+    assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried), [null, null, null]);
+    // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const reason = "It named a witness.";
+    await w.done("ann", expungeFromSuccessRecords, { acts: [told.act], ground, reason });
+    const removed = [shown.document as string, JSON.stringify({ removed: true })].sort();
+    assert.deepEqual(rests(...carried), [removed, now, now], "a sentence may repeat the success's own words");
+    const acts = carried.slice(0, 1).map((one) => one.carried);
+    await w.done("ann", expungeFromSuccessRecords, { acts, ground, reason });
+    assert.deepEqual(rests(...carried), [null, now, now]);
+
+    // canon:fef1ad — The outside reviewer
+    // A determination whose cause was removed, and an outcome of it, may be repeated in a sentence.
+    const cause = { says: says("The clerk was away."), shownBy: [shown.given] };
+    const { determination } = await w.done("ann", determine, {
+      project: TIPS,
+      ...{ ...(await its.asked("noncompliant")), cause },
+    });
+    const isRemoved = () =>
+      slot.restsOn(TIPS, [{ determination }])[0]?.some((one) => "removed" in one && one.removed) === true;
+    assert.equal(isRemoved(), false);
+    const { act = "" } = (await w.done("ann", readDetermination, { determination })).determination.cause?.says ?? {};
+    await w.done("ann", expungeFromDeterminations, letting(act));
+    assert.equal(isRemoved(), true);
+  },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what says when a norm was in force is among what a determination rests on, and is told to nobody who may not see it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document: gazette } = await bring(w, "The gazette: the rule is in force from 2000 to 2030.");
+      const its = await breach(w, gazette);
+      const { slot, read } = caseOf(w, its.found);
+      const named = [{ determination: its.id as Id<string> }];
+      const bo = await w.as("bo");
+      assert.ok(slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette));
+      assert.deepEqual(slot.sees(bo, TIPS, named), [true]);
+      await limit(w, gazette, [DUES]);
+      const given = await read("bo");
+      assert.deepEqual([given?.determinations.length, given?.unseen, slot.sees(bo, TIPS, named)], [0, true, [false]]);
+      assert.deepEqual(slot.sees(await w.as("ann"), TIPS, named), [true]);
+    },
+
+  "an outcome rests on what showed its cure, though a later judgment of that act finds otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { slot } = caseOf(w, its.found);
+    const minutes = await piece(w, "The later minutes: a vote was held.");
+    const later = await event(w, day("2024-09-10"));
+    const { act, ...asked } = await its.asked("compliant", later);
+    const { determination: by } = await w.done("ann", determine, {
+      project: TIPS,
+      ...{ ...asked, act: { ...act, shownBy: [minutes.given.piece] } },
+    });
+    const cure = await cured(w, its, by);
+    const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;
+    const isAsked = () =>
+      slot.restsOn(TIPS, [{ carried }])[0]?.some((one) => "document" in one && one.document === minutes.document);
+    assert.equal(isAsked(), true);
+    const otherwise = await its.asked("noncompliant", later);
+    await w.done("ann", supersede, { determination: by, by: otherwise, reason: says("It was misread.") });
+    assert.equal(isAsked(), true);
   },
 });

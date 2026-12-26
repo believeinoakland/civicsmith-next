@@ -4,9 +4,10 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { judgeCase, seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
-import { draftMoved, type Held, heldBefore, heldBy, isOpen, keptOf, stateOf } from "./held.ts";
+import { draftMoved, type Held, heldBefore, heldBy, isOpen, keptOf } from "./held.ts";
 import { actBefore, isSession, positionAt, positionIn, type State } from "./state.ts";
 import { accept, limitOf, refuse } from "./values.ts";
+import { toldOf } from "./voiding.ts";
 
 export type Named = { readonly project: string; readonly preparation: string };
 /** The one door by which a member comes to a prepared case, asked at each call and again after whatever waited, in the
@@ -46,7 +47,7 @@ export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedS
   const { preparation, draft, as, by, at, sha256, opens } = held;
   const seen = seenOfCase(state.given.checking, ctx, held.pins);
   const isSeen = new Set<string>(seen.findings);
-  const { stands } = stateOf(state, held);
+  const { stands } = toldOf(state, held);
   return {
     preparation,
     draft: draft.draft,

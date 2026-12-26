@@ -29,6 +29,7 @@ import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civi
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
 import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
+import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
 import type { PublishedPosition } from "@civicsmith/slice-public-docket";
 import { type Publication, publishedCases, publishedRemovedUnderHold } from "@civicsmith/slice-publication";
 import { reevaluationExpungedUnderHold } from "@civicsmith/slice-reevaluation";
@@ -40,6 +41,10 @@ import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
 import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
 import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
+import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
+import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
+import { judgmentsExpungedUnderHold } from "@civicsmith/substrate-judgments";
+import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
 
@@ -150,6 +155,10 @@ export type HoldFeedsGiven = {
   readonly withholding: First<typeof documentsExpungedUnderHold>;
   readonly inbox: First<typeof inboxExpungedUnderHold>;
   readonly sources: First<typeof detailsExpungedUnderHold>;
+  readonly calendar: First<typeof calendarExpungedUnderHold>;
+  readonly contracts: First<typeof contractsExpungedUnderHold>;
+  readonly judgments: First<typeof judgmentsExpungedUnderHold>;
+  readonly norms: First<typeof normsExpungedUnderHold>;
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
   readonly contents: First<typeof observationsExpungedUnderHold>;
@@ -172,6 +181,7 @@ export type HoldFeedsGiven = {
   readonly signing: First<typeof signingExpungedUnderHold>;
   readonly reevaluating: First<typeof reevaluationExpungedUnderHold>;
   readonly stances: First<typeof projectsExpungedUnderHold>;
+  readonly pursued: First<typeof projectWorkExpungedUnderHold>;
   readonly determining: First<typeof determinationsExpungedUnderHold>;
   readonly successes: First<typeof successesExpungedUnderHold>;
   readonly copies: First<typeof draftsExpungedUnderHold>;
@@ -195,6 +205,10 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "intake/withholding": source(documentsExpungedUnderHold, given.withholding, ({ document }) => document),
   "intake/inbox": source(inboxExpungedUnderHold, given.inbox),
   "intake/sources": source(detailsExpungedUnderHold, given.sources),
+  "substrate/calendar": source(calendarExpungedUnderHold, given.calendar),
+  "substrate/contracts": source(contractsExpungedUnderHold, given.contracts),
+  "substrate/judgments": source(judgmentsExpungedUnderHold, given.judgments),
+  "substrate/norms": source(normsExpungedUnderHold, given.norms),
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
@@ -217,6 +231,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/docket-signing": source(signingExpungedUnderHold, given.signing),
   "slice/reevaluation": source(reevaluationExpungedUnderHold, given.reevaluating),
   "slice/project-stances": byProject(projectsExpungedUnderHold, given.stances, given.projects),
+  "slice/projects": byProject(projectWorkExpungedUnderHold, given.pursued, given.projects),
   "slice/determinations": source(determinationsExpungedUnderHold, given.determining),
   "slice/success-records": source(successesExpungedUnderHold, given.successes),
   "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),

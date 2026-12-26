@@ -19,6 +19,7 @@ import type { Definition, OverdueDerivation, OverduePosition, OverdueRaised, Pro
 import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
 import { zoneGoverned } from "./local-facts.ts";
 import {
+  apart,
   foundFor,
   holds,
   type Observed,
@@ -36,6 +37,7 @@ import { json, text } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, RAISED, SCANNED, SETTLED } from "./tables.ts";
 import { eventIdOf } from "./time.ts";
+import { settleUntold } from "./untold.ts";
 
 /** How many of what was raised a read takes from storage at once while it fills a page with those the call may see. */
 const BATCH = 200;
@@ -88,10 +90,11 @@ function hold(state: CalendarState, tx: Transaction, day: string, finding: Findi
   const { progression, entity, stage, observed } = finding;
   const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
   const first = observed.anchors.find((one) => !wasOff(one, () => true));
-  const overdue = first?.passed === true && observed.held.length === 0 && !observed.excused;
-  const derivation = overdue
-    ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }
-    : null;
+  const overdue = first?.passed === true && first.norm === undefined && observed.held.length === 0 && !observed.excused;
+  const derivation =
+    overdue && first.when !== null
+      ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }
+      : null;
   runIn(
     tx,
     sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation, observed) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${id}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}, ${canonicalJson(observed as unknown as JsonValue)})`,
@@ -173,7 +176,8 @@ export function scanOnce(state: CalendarState, ctx: CallContext, day: string): v
     for (const stage of def.stages) {
       const last = foundFor(state, progression, entity, stage.key).at(-1)?.observed ?? null;
       const observed = observe(state, ctx, team, def, entity, stage, placed, last);
-      if (observed !== null) findings.push({ progression, entity, stage: stage.key, observed });
+      if (observed === null) continue;
+      for (const one of apart(last, observed)) findings.push({ progression, entity, stage: stage.key, observed: one });
     }
     for (const stage of settledStages(state, team, def, entity))
       settled.push({ progression, entity, stage, version: Number(def.version) });
@@ -218,7 +222,9 @@ export function overdueScan(state: CalendarState): ConsumerSpec {
     run: async (ctx, began) => {
       if (anyUnnamed(state)) nameRaised(state, ctx);
       const at = zoned(began);
-      if (at !== null && at.day !== null) scanOnce(state, ctx, at.day);
+      if (at === null || at.day === null) return { endedRows: false };
+      await settleUntold(state, ctx);
+      scanOnce(state, ctx, at.day);
       return { endedRows: false };
     },
     holdsItself: false,

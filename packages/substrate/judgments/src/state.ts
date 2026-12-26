@@ -2,7 +2,7 @@
 // from storage, so nothing outlives a request.
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, read, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { LayerHold } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
@@ -53,6 +53,16 @@ export class JudgmentsState {
     return this.given.documents(ctx, document as Parameters<C.JudgmentsStart["documents"]>[1]);
   }
 }
+
+/** The rows a statement run in a transaction answers; a refusal of judgments' own statement is a defect. */
+export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
+  const out = run(tx, statement);
+  if (!out.ok) throw new TypeError(`judgments: a statement was refused (${out.code})`);
+  return out.value;
+}
+
+/** The place in which a facet's version was written, one added again since included (`src/expunged.ts`). */
+export const placeOf = (row: Row): number => Number(row.place ?? row.write_order);
 
 /** Whether the call is a member acting in their own session. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends

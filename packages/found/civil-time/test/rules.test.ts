@@ -34,7 +34,7 @@ const custom = (over: any) => ({
   ...over,
 });
 const run = (j: any, rule: any, anchor: any, extra: any = {}) =>
-  evaluateRule({ rule, anchor, jurisdiction: j, ...extra });
+  evaluateRule({ rule, anchor, jurisdiction: j, level: "city", ...extra });
 const pick = (r: any) => {
   assert.ok(r && Number.isInteger(r.min), JSON.stringify(r));
   assert.ok(r.trace);
@@ -188,7 +188,7 @@ test("business hours count only the hours of days not closed, forward and backwa
 // canon:z3v9ry — Rules count the law's way
 test("an extension counts from the original due as the rule counts, and where its start is left open gives both candidates", () => {
   const v = first();
-  assert.equal(ev(v, "foia_response", day("2026-10-05", LA)).extension.due.value, "2026-11-18");
+  assert.equal(ev(v, "foia_appeal_response", day("2026-10-05", LA)).extension.due.value, "2026-11-18");
   // Day 10 is 09-25 (Native American Day), rolled to 09-28; 14 more from either is 10-09 or 10-12.
   const r = ev(v, "records_response", day("2026-09-15", LA));
   assert.deepEqual(
@@ -265,7 +265,11 @@ test("the anchor counts from its local day in the governing zone; after a channe
   // 2026-10-06T05:00Z is 22:00 on 10-05 in the jurisdiction's zone.
   assert.equal(ev(v, "records_response", "2026-10-06T05:00:00Z").due.value, "2026-10-15");
   const sun = ev(v, "records_response", day("2026-10-04", LA));
-  assert.equal(sun.due.value, "2026-10-15");
+  assert.deepEqual(
+    sun.due.candidates.map((c: any) => c.value),
+    ["2026-10-14", "2026-10-15"],
+    "the City's receipt rule is its own, and the law counts from receipt",
+  );
   assert.equal(sun.trace.receipt.to, "2026-10-05");
   const t = port();
   assert.equal(ev(t, "records_answer", minute("2026-03-12T16:29", HFX)).due.value, "2026-03-19");
@@ -274,6 +278,13 @@ test("the anchor counts from its local day in the governing zone; after a channe
   assert.deepEqual([late.trace.cutoff.from, late.trace.cutoff.to], ["2026-03-12", "2026-03-13"]);
   assert.equal(ev(t, "records_answer", day("2026-03-15", HFX)).due.value, "2026-03-23");
   assert.equal(ev(t, "records_answer", day("2026-03-17", HFX)).due.value, "2026-03-24");
+  const unsaid = port();
+  delete unsaid.view.action_kinds.find((k: any) => k.kind === "records_request").venue.bodies;
+  assert.deepEqual(
+    ev(unsaid, "records_answer", day("2026-03-17", HFX)).due.candidates.map((c: any) => c.value),
+    ["2026-03-23", "2026-03-24"],
+    "a venue that doesn't say whom it is for leaves both days",
+  );
   assert.equal(
     val(run(t, custom({ units: "days", amount: 1, count: "calendar" }), minute("2026-03-14T23:00", HFX))),
     "2026-03-15",
@@ -294,17 +305,18 @@ test("a disputed or unreadable calendar entry makes the count undetermined, and 
   const st =
     (status: string, extra: any = {}) =>
     () => ({ status, ...extra });
+  // Every list is so read here, and the City's, by which its day of receipt is told, is the first that is needed.
   const dis = ev(v, "records_response", day("2026-10-01", LA), { factOf: st("disputed") });
   assert.equal(dis.code, "fact_disputed");
-  assert.deepEqual(dis.why, { code: "list_disputed", fills: { list: "judicial", year: "2026", offices: "" } });
+  assert.deepEqual(dis.why, { code: "list_disputed", fills: { list: "city", year: "2026", offices: "" } });
   const abs = ev(v, "records_response", day("2026-10-01", LA), { factOf: st("absent", { why: "read_failed" }) });
   assert.equal(abs.code, "fact_absent");
   assert.deepEqual(abs.why, {
     code: "list_cannot_read_why",
-    fills: { list: "judicial", year: "2026", offices: "", why: "read_failed" },
+    fills: { list: "city", year: "2026", offices: "", why: "read_failed" },
   });
   const bare = ev(v, "records_response", day("2026-10-01", LA), { factOf: st("absent") });
-  assert.deepEqual(bare.why, { code: "list_cannot_read", fills: { list: "judicial", year: "2026", offices: "" } });
+  assert.deepEqual(bare.why, { code: "list_cannot_read", fills: { list: "city", year: "2026", offices: "" } });
   assert.equal(ev(v, "records_response", day("2026-10-01", LA), { factOf: () => null }).code, "fact_absent");
   const fixed = [{ date: "2026-10-12", name: "corrected in" }];
   const cor = ev(v, "records_response", day("2026-09-30", LA), {
@@ -366,7 +378,7 @@ test("a rule whose text changes is counted by the text its time starts under, an
     count: "calendar",
     closures: "town",
     extension: { days: 4, count: "calendar", when: "by notice" },
-    observed: { closures: "court", status: "researched", basis: "TEST" },
+    observed: { closures: "court", bodies: ["city"], status: "researched", basis: "TEST" },
   });
   const later = { count: "business", extension: { days: 4, count: "business", when: "by notice" }, citation: "later" };
   const rule = { ...base, amended: { from: "2026-03-16", ...later } };
@@ -495,6 +507,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-10-05", LA),
     jurisdiction: v,
+    level: "city",
   });
   assert.deepEqual([rule.due.value, rule.basisKind, rule.lawSet], ["2026-10-15", "rule", true]);
   assert.ok(rule.trace);
@@ -529,6 +542,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-12-28", LA),
     jurisdiction: firstUncovered2027(),
+    level: "city",
   });
   assert.deepEqual([undet.undetermined, undet.basisKind, undet.lawSet], [true, "rule", true]);
 });
@@ -687,7 +701,8 @@ test("a trace names the rule and its citation, the anchor, each skipped and roll
   assert.equal(tr.anchorDay, "2026-09-04");
   assert.equal(r.due.value, "2026-09-14");
   assert.equal(tr.closures, "judicial");
-  assert.ok(tr.calendar.entries.every((e: any) => e.status === "unconfirmed" && e.list === "judicial"));
+  assert.ok(tr.calendar.entries.every((e: any) => e.status === "unconfirmed"));
+  assert.deepEqual([...new Set(tr.calendar.entries.map((e: any) => e.list))], ["judicial", "city"]);
   assert.equal(tr.extension.citation, ruleOf(v, "records_response").extension.citation);
   assert.equal(tr.runtime.tz, process.versions.tz || "unknown");
   assert.equal(tr.runtime.icu, process.versions.icu || "unknown");

@@ -49,7 +49,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -110,6 +110,8 @@ import {
   takeOutOfStage as takeOutOfStageImpl,
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
+import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
+import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
@@ -119,6 +121,7 @@ import {
   registerGoverningLines as registerGoverningLinesImpl,
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
+  registerOfficeReader as registerOfficeReaderImpl,
   stageKinds as stageKindsImpl,
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
@@ -170,10 +173,14 @@ export type CalendarStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what calendar is given; registers its relationship kind (`stageKinds`), its read and what it answers to a
- *  search (`CalendarRecordType`, `CalendarField`) with `kernel/dimension`, and the consumer `overdue-scan` with
+ *  search (`CalendarRecordType`, `CalendarField`) with `kernel/dimension`, and the consumers `overdue-scan` with
  *  `kernel/scheduler` (it raises, once each, the stages and expected documents that came overdue on the local day since
- *  its last firing, idempotently); provides every op below; and returns the handle, or refuses. Called once, at
- *  startup, after `substrate/time`'s `startTime`. */
+ *  its last firing, idempotently) and `calendar-expunged` (it removes what was read here out of a document that is
+ *  expunged: a stage it excuses stays excused, and what was raised by a day that it alone gave is left out of
+ *  `overdueRaised`, while a position given before still reads on);
+ *  provides every op below; and returns the handle, or refuses. Called once, at startup, after `substrate/time`'s
+ *  `startTime`. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startCalendar: (
   start: CalendarStart,
@@ -213,11 +220,29 @@ export const registerInForceResolver: (calendar: Calendar, resolver: InForceReso
 /** Takes the handle and the relationship kinds an office's governing calendar is found through (an office part of a
  *  body, a body part of another), and registers them; there is one set. Filled once at startup by the composition root
  *  with `substrate/organisations`' `part_of` kind. Calendar walks them upward through traverse, as of the date counted,
- *  to the nearest body whose calendar facts the profiles hold; until filled, an office's own calendar alone is read. */
+ *  to the nearest that was made from an entry of the profiles; until filled, an office's own calendar alone is read. */
 export const registerGoverningLines: (
   calendar: Calendar,
   kinds: readonly RelationshipKindName[],
 ) => Outcome<true, SlotClosed> = registerGoverningLinesImpl;
+
+/** An office as whoever holds the offices reads it: the office to read in its place, itself where it was not corrected to
+ *  another, and the profile's entry that one was made from, written `counterparties/<role>/<body>`, with the profile, or
+ *  `null` where it was made from none. */
+export type OfficeRead = {
+  readonly office: EntityId;
+  readonly rule: { readonly profile: string; readonly entry: string } | null;
+};
+
+/** The read of an office: takes the call's context and an office, and answers at once. */
+export type OfficeReader = (ctx: CallContext, office: EntityId) => OfficeRead;
+
+/** Takes the handle and the read of an office, and registers it; there is one. Filled once at startup by the
+ *  composition root from `substrate/organisations`' `officeReadAs` and `seededOffice`. `dueDate` asks it which of the
+ *  profiles' offices the one it is asked for is; until it is filled, no office is known as one of theirs. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export const registerOfficeReader: (calendar: Calendar, reader: OfficeReader) => Outcome<true, SlotClosed> =
+  registerOfficeReaderImpl;
 
 /** One live deadline as its owner holds it: its id or key (the owner's, held opaque, such as an occurrence's key) and
  *  what its due date is counted from. */
@@ -315,13 +340,18 @@ export type Stage = {
 };
 
 /** A definition's basis: the member's statement of where the declared flow comes from, and a citation; `null` as not
- *  stated on a first version, and read "not recorded" on a definition declared before versions were kept. */
+ *  stated on a first version, and read "not recorded" on a definition declared before versions were kept. `withheld`
+ *  says that there is a basis and nothing of it, its statement included, since it cites a document or a norm that the
+ *  call may not see, or that is held no more. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:42r0e0 — A first version is not refused for lacking a basis, and an unversioned definition reads as version 1
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DefinitionBasis =
   | ({ readonly statement: string; readonly cites: CitedPassage | { readonly norm: Id<string> } } & Unchecked)
   | { readonly notStated: true }
-  | { readonly notRecorded: true };
+  | { readonly notRecorded: true }
+  | { readonly withheld: true };
 
 /** One version of a progression's definition: the team's authored claim of the declared flow. Its key, name, the
  *  entity kinds an instance follows, its stages (two for a connection rule), its version number, its basis, who wrote
@@ -360,8 +390,9 @@ export type VersionNotCurrent = "version_not_current";
 /** Takes a key, a name, the entity kinds an instance follows, the stages (each as `Stage`, `obligation` and `relation`
  *  absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or `{ norm }`;
  *  `null`, on a first version only) and the version it revises (`null` for a first), and writes the next version as the
- *  member's act. A re-definition that changes nothing writes nothing. Rung: reasoned: the basis's statement is the
- *  reason, which a first version alone may leave out. */
+ *  member's act. A re-definition that changes nothing writes nothing, and is answered the definition that stands, as
+ *  `readProgression` answers it. Rung: reasoned: the basis's statement is the reason, which a first version alone may
+ *  leave out. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
 // canon:v82hmg — The kinds of connection to look for are data members can view and edit
@@ -386,7 +417,9 @@ export const declareProgression: Op<
   "authored"
 > = declareProgressionImpl;
 
-/** Takes a key and a version (or `null` for the current), and answers that version of the definition. */
+/** Takes a key and a version (or `null` for the current), and answers that version of the definition. The flow and its
+ *  stages are known to the whole team; its basis is withheld where it cites what the call may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const readProgression: Op<
   { readonly key: string; readonly version: number | null },
   Definition,
@@ -394,20 +427,21 @@ export const readProgression: Op<
   "look"
 > = readProgressionImpl;
 
-/** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses: the
- *  very answer `readProgression` gives for that key and the version `null`. What is no key names no progression, and is
- *  refused the same. It waits for nothing, and may be asked within an open transaction of the meaning scope, which it
- *  sees as written so far. Internal: it applies no sight, as `readProgression` applies none, so whoever shows its
- *  answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
- *  limited to some projects, whoever shows the basis first asks the record whether the call may see that document. */
+/** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses, as
+ *  `readProgression` does for that key and the version `null`, but for the basis, which it never withholds from a call.
+ *  What is no key names no progression, and is refused the same. It waits for nothing, and may be asked within an open
+ *  transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, so whoever shows
+ *  its answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
+ *  limited to some projects, whoever shows the basis reads it by `readProgression`. */
 export const progressionOf: (calendar: Calendar, key: string) => Outcome<Definition, ProgressionUnknown> =
   progressionOfImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
  *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off and its new
  *  day is not known (`Event.putOff` of `substrate/time`), so nothing is overdue for it; `calendar_undetermined`, the
- *  count on the calendar is undetermined; `basis_undetermined`, the definition's basis names a norm whose force is
- *  undetermined. Codes, whose words are bound at the edge. */
+ *  count on the calendar is undetermined; `basis_undetermined`, the definition's basis names a norm that the call
+ *  may see, and whose force is undetermined; of one it may not see nothing is told, and the stage reads as with no norm
+ *  named. Codes, whose words are bound at the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -667,6 +701,40 @@ export const progressionsHolding: (
   item: Id<string>,
 ) => readonly ProgressionKey[] = progressionsHoldingImpl;
 
+/** A position in the feed of what was done to stages. Positions only increase, and a team's copy put back goes on past
+ *  every position read before. */
+export type StagePosition = Branded<number, "StagePosition">;
+
+/** What was done to a stage of an instance, of which flow, following which entity, and when: an item was placed in it, or
+ *  taken out of it again; or its skip was discharged by an exception document. Or a version of the flow itself was
+ *  declared, which every instance of it is read against from then on: that names no entity and no stage. */
+export type StageChanged = {
+  readonly position: StagePosition;
+  readonly progression: ProgressionKey;
+  readonly at: Instant;
+} & (
+  | { readonly did: "placed" | "taken_out" | "discharged"; readonly entity: EntityId; readonly stage: string }
+  | { readonly did: "declared"; readonly entity: null; readonly stage: null }
+);
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order each thing done here by which an instance's stages come to read otherwise, once for each act that changed
+ *  something; and `next`, the position to read after: the one given where nothing followed. What was done before there
+ *  was a feed is not told. So who begins to follow it reads the feed to its end first and keeps that position, then
+ *  reads the instances (`instancesFor`), then what comes after the position: what is done while the instances are read
+ *  is told then, and none is lost.
+ *
+ *  Nothing else that moves a reading is told here: not what `substrate/time` tells of an event placed, its day, its
+ *  being canceled or put off, or that it was merged; not a connection's letter, nor what became of a document in the
+ *  record; not the local calendar or a norm's force; and not that a day passed. Nor is a decision on a question told,
+ *  which moves no stage. Internal: it names no item, applies no sight, and is for packages alone, never for a caller. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export const stagesChangedAfter: (
+  calendar: Calendar,
+  after: StagePosition | null,
+  limit: number,
+) => { readonly changes: readonly StageChanged[]; readonly next: StagePosition | null } = stagesChangedAfterImpl;
+
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
  *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded
  *  as the item is (`substrate/time`'s `eventGrade`; undetermined for a document), with a hub bound of 1,000, the
@@ -817,7 +885,11 @@ export type DueDate = DueAnswer | NothingOwed;
  *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
  *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
  *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
- *  (`Event.putOff` of `substrate/time`). Derived on every read and never stored: the owner of the duty or the clock
+ *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
+ *  (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule
+ *  is counted for the level that the profiles give that office, or for the one level that the venue asked at is for.
+ *  Where neither tells it, an office's rule on when it counts something as received may not hold, and a date that it
+ *  would move is uncertain between the two. Derived on every read and never stored: the owner of the duty or the clock
  *  adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
@@ -1112,6 +1184,33 @@ export const overdueRaised: (
   limit: number,
 ) => Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, PositionMalformed> =
   overdueRaisedImpl;
+
+// ---- what was removed under a hold ----
+
+/** A position in the feed of what calendar expunged under a litigation hold, of a type of its own, so that one of
+ *  another package's feed is never taken for it. Positions only increase, and are no count. */
+export type CalendarUnderHoldPosition = Branded<number, "CalendarUnderHoldPosition">;
+
+/** One version of a definition whose basis was expunged while a hold stood, or could not be asked (`DespiteHold` of
+ *  `kernel/passages`). `over` is `null`, the whole store: a definition belongs to no document. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type CalendarExpungedDespiteHold = DespiteHold<CalendarUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of the
+ *  bases expunged with their document (`calendar-expunged`) that went on under a hold, in order, for the package that
+ *  keeps the holds, which alone can tell the hold's placer and the administrators. What else calendar read out of the
+ *  document goes by the hold on the document, and is told of with it. `next` is the position to read after, the one given
+ *  where none is returned. A copy put back holds no answer of the hold's, so in it each made before reads `unknown`.
+ *  Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const calendarExpungedUnderHold: (
+  calendar: Calendar,
+  after: CalendarUnderHoldPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly CalendarExpungedDespiteHold[];
+  readonly next: CalendarUnderHoldPosition | null;
+} = calendarExpungedUnderHoldImpl;
 
 /** What an item about a stage overdue says: that a required stage has not appeared by its due date; the latest instance
  *  to come overdue with its due day, how many are overdue, the level searched and the decision made on the question; and

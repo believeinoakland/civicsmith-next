@@ -2,6 +2,7 @@
 // cases, whose package has no code yet, are stood in for here by what a test sets.
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionActsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
@@ -52,6 +53,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       stances: stancesOf(w),
       importing: importingOf(w),
       contents: contentsOf(w),
+      text: textKeepingOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
       time: timeOf(w),

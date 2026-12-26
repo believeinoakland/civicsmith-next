@@ -383,7 +383,7 @@ function relayedStated(making: Making, one: Stated) {
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 function selfAttestedOf(making: Making, one: Stated): SelfAttested | null {
-  const { lacking, askedAgain, waits } = one.confirmed;
+  const { lacking, askedAgain, waits, archiveUnasked } = one.confirmed;
   const { material } = one;
   const { state, project, prepared } = making;
   const { draft } = making.asked.draft;
@@ -397,7 +397,9 @@ function selfAttestedOf(making: Making, one: Stated): SelfAttested | null {
     return stated(making, one, act);
   }
   if (lacking.length === 0) return null;
-  making.acknowledgeable.set(thingKey(of), { ...how, asked: askedAgain !== null || waits });
+  // An archive's copy that nobody had asked for isn't asked for again, so it holds no acknowledgment back.
+  const isOnlyUnasked = archiveUnasked && !lacking.includes("timestamp");
+  making.acknowledgeable.set(thingKey(of), { ...how, asked: askedAgain !== null || waits || isOnlyUnasked });
   const standing = standingOf(state, project, draft, of, how);
   if (standing.is !== "stands" || standing.of.reason === null) {
     making.want({ want: "self_attested_acknowledged", document: material, lacking, askedAgain, shown: how.shown });

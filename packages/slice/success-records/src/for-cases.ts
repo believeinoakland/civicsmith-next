@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { readsProject, Showing } from "./eyes.ts";
-import { type MovedOf, movedSince } from "./moved.ts";
+import { movedSince } from "./moved.ts";
 import {
   type Carried,
   carriedHeld,
@@ -26,12 +26,14 @@ import {
   waitingFor,
 } from "./outcomes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
+import { determinationRests, outcomeRests } from "./rests.ts";
 import { State } from "./state.ts";
-import { causeStated, determinationStated, isOfCase, type Work, workKey, workOf } from "./stating.ts";
+import { causeStated, determinationStated, isOfCase, isReadWhole, type Work, workKey, workOf } from "./stating.ts";
 import { must } from "./values.ts";
 import { writtenIn } from "./words.ts";
 
 type Read = NonNullable<Awaited<ReturnType<DeterminationsForCases["read"]>>>;
+type OfCase = Parameters<DeterminationsForCases["read"]>[2];
 type Drafted = { readonly edited: boolean } | null;
 
 /** What was waited for: what shows each success, by its id, and each of another team's findings. */
@@ -42,7 +44,7 @@ class Answering {
   readonly state: State;
   readonly ctx: CallContext;
   readonly project: Id<string>;
-  readonly of: MovedOf;
+  readonly of: OfCase;
   readonly stated: StatedInCase;
   readonly waited: Waited;
   /** What lacks still, each to be waited for. */
@@ -61,7 +63,7 @@ class Answering {
   readonly #waiting: Read["waiting"][number][] = [];
   readonly #drafts: { readonly part: "determinations" | "outcomes"; readonly edited: boolean }[] = [];
 
-  constructor(state: State, ctx: CallContext, project: Id<string>, of: MovedOf, stated: StatedInCase, waited: Waited) {
+  constructor(state: State, ctx: CallContext, project: Id<string>, of: OfCase, stated: StatedInCase, waited: Waited) {
     this.state = state;
     this.ctx = ctx;
     this.project = project;
@@ -95,7 +97,10 @@ class Answering {
       this.lacks.push(async () => waited.works.set(workKey(ref), await workOf(state, ctx, stated, ref)));
     if (lacking.length > 0) return null;
     const made = determinationStated(state, ctx, stated, held.value, waited.works);
-    if (made === "unseen") this.unseen = true;
+    // What a call was given otherwise than the whole record reads could change with nothing to tell that, since what
+    // moved is told by how the whole record reads.
+    // canon:4v8k5m — A held check is void as soon as anything it covered changes
+    if (made === "unseen" || (made !== "unread" && !isReadWhole(state, ctx, id))) this.unseen = true;
     else if (made === "unread") this.unread = true;
     else {
       if (causeStated(stated, held.value) !== null) this.#began("determinations", held.value.cause?.says.drafted);
@@ -155,13 +160,8 @@ class Answering {
     if (!cure.ok) return null;
     const { norm, portion } = cure.value;
     const breach = this.#judged(cure.value.breach, norm, portion);
-    const curedBy = this.#judged(this.#newest(cure.value.by), norm, portion);
+    const curedBy = this.#judged(cure.value.by, norm, portion);
     return breach === null || curedBy === null ? null : ({ is: "cure", breach, curedBy } as const);
-  }
-  /** The last of the determinations that took one another's place, by which a cure stands. */
-  #newest(id: Id<string>): Id<string> {
-    const held = determinationOf(this.state.given.determinations, this.ctx, id);
-    return held.ok && held.value.standing.is === "superseded" ? this.#newest(held.value.standing.by) : id;
   }
 
   /** The outcomes carried to the case. */
@@ -230,10 +230,11 @@ class Answering {
   }
 }
 
-/** Whether the call may be told of a determination of the project, with all that it rests on. */
-const isDeterminationTold = (state: State, ctx: CallContext, project: Id<string>, id: string): boolean => {
+/** Whether the call may be told of a determination, one of the project named or, for `null`, of any, with all that it
+ *  rests on. */
+const isDeterminationTold = (state: State, ctx: CallContext, project: Id<string> | null, id: string): boolean => {
   const held = determinationOf(state.given.determinations, ctx, id);
-  return held.ok && held.value.project === project && !held.value.withheld;
+  return held.ok && (project === null || held.value.project === project) && isReadWhole(state, ctx, id);
 };
 /** The same of an outcome, by the act that carried it. */
 function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carried: string): boolean {
@@ -249,7 +250,9 @@ function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carr
     return part.ok && isDeterminationTold(state, ctx, project, part.value.determination);
   }
   const cure = cureOf(determinations, ctx, one.of.id);
-  return cure.ok && [cure.value.breach, cure.value.by].every((id) => isDeterminationTold(state, ctx, project, id));
+  if (!cure.ok || !isDeterminationTold(state, ctx, project, cure.value.breach)) return false;
+  // What cured a breach may have been found in another project.
+  return isDeterminationTold(state, ctx, null, cure.value.by);
 }
 
 export const determinationsForCases: typeof C.determinationsForCases = (successes) => {
@@ -267,14 +270,18 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
         for (const wait of answering.lacks) await wait();
       }
     },
-    // Whether each document beneath may go to a reader outside is asked nowhere here, so none is told of anything.
-    // canon:877fx6 — Consent is obtained for any source identity a case would reveal
     sees: (ctx, project, named) =>
-      named.map((one) => {
-        if (ctx === null) return false;
-        if ("determination" in one) return isDeterminationTold(state, ctx, project, one.determination);
-        return isOutcomeTold(state, ctx, project, one.carried);
-      }),
+      named.map((one) =>
+        "determination" in one
+          ? isDeterminationTold(state, ctx, project, one.determination)
+          : isOutcomeTold(state, ctx, project, one.carried),
+      ),
+    restsOn: (project, named) =>
+      named.map((one) =>
+        "determination" in one
+          ? determinationRests(state, project, one.determination)
+          : outcomeRests(state, project, carriedHeld(state, one.carried)),
+      ),
     published(project, carried, as) {
       // Whoever tells of an edition does so again until this returned, so a refusal may not pass for that.
       must(publishedIn(state, project, carried as readonly C.SuccessActId[], as), "what an edition states");

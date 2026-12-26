@@ -392,7 +392,8 @@ export function dueOf(
       // The profiles no longer hold the rule: civil time is asked to count a rule with none of its fields, and answers
       // what it cannot count, in its own words.
       const anchor = "at" in ask.anchor ? ask.anchor.at : (trigger.when ?? "");
-      const bare = civilDue({ basis: "rule", rule: { rule: ask.rule }, anchor, jurisdiction: state.jurisdiction() });
+      const jurisdiction = state.jurisdiction();
+      const bare = civilDue({ basis: "rule", rule: { rule: ask.rule }, anchor, jurisdiction, level: "unknown" });
       return { due: bare, reason: "deadline_not_held" };
     }
     return { due: uncounted(basis), reason: "due_not_computed" };

@@ -23,7 +23,7 @@ const dueOf = (r: any): string => {
   return r.due.value;
 };
 const run = (rule: any, anchor: any, extra: any = {}) =>
-  evaluateRule({ rule, anchor, jurisdiction: first(), ...extra });
+  evaluateRule({ rule, anchor, jurisdiction: first(), level: "city", ...extra });
 function row(name: string, rule: any, anchor: any, expected: string, negative?: string): any {
   const r = run(rule, anchor);
   const got = dueOf(r);
@@ -149,23 +149,105 @@ test("received Tue 2026-09-15, the law answers Mon 2026-09-28, and the City's pr
   assert.equal(r.observed[0].due.value, "2026-09-25");
 });
 
-const foia = () => ruleOf(first(), "foia_response");
+const candidates = (d: any): string[] => (d.candidates ?? [d]).map((c: any) => c.value);
+const foia = (received: string) => run(ruleOf(first(), "foia_response"), day(received, Z), { level: "federal" });
 
+// The time starts on the day of receipt, or up to ten days later (5 U.S.C. § 552(a)(6)(A)).
 // canon:z3v9ry — Rules count the law's way
-test("FOIA's 20 working days from Mon 2026-10-05, Columbus Day not counted, is Tue 2026-11-03", () => {
-  row("FOIA 20 days", foia(), day("2026-10-05", Z), "2026-11-03", "2026-11-02");
+test("FOIA's 20 working days from Mon 2026-10-05, Columbus Day not counted, is Tue 2026-11-03, or up to Fri 11-13 where the time started later", () => {
+  assert.deepEqual(candidates(foia("2026-10-05").due), ["2026-11-03", "2026-11-13"]);
 });
 
 // canon:z3v9ry — Rules count the law's way
-test("FOIA's 10-working-day extension, Veterans Day not counted, is Wed 2026-11-18", () => {
-  const r = run(foia(), day("2026-10-05", Z));
-  assert.equal(r.extension.due.value, "2026-11-18");
-  assert.notEqual(r.extension.due.value, "2026-11-17");
+test("FOIA's 10-working-day extension, Veterans Day not counted, is Wed 2026-11-18, or up to Mon 11-30, its own start being no open question", () => {
+  const r = foia("2026-10-05");
+  assert.deepEqual(candidates(r.extension.due), ["2026-11-18", "2026-11-30"]);
+  assert.deepEqual(r.trace.extension.notes, []);
 });
 
 // canon:z3v9ry — Rules count the law's way
-test("FOIA from Wed 2026-11-04, Veterans Day and Thanksgiving not counted, is Fri 2026-12-04", () => {
-  row("FOIA across holidays", foia(), day("2026-11-04", Z), "2026-12-04", "2026-12-03");
+test("FOIA from Wed 2026-11-04, Veterans Day and Thanksgiving not counted, is Fri 2026-12-04, or up to Mon 12-14", () => {
+  assert.deepEqual(candidates(foia("2026-11-04").due), ["2026-12-04", "2026-12-14"]);
+});
+
+// Fri 2026-09-25 closes the courts and not the City, whose own closed days alone its receipt rule goes by.
+// Sat 2026-08-01 is a day that the City's receipt rule moves, to Mon 08-03, and that Monday is one that it doesn't. That
+// rule is the City's own, and the law counts from receipt. From 2027 the law counts business days and doesn't say whose:
+// Fri 2027-02-12 closes the courts and not the City, and no list of the County's is held.
+const asked: [string, string, string, string[], string[]][] = [
+  ["city", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_own"]],
+  ["city", "records_response", "2026-08-03", ["2026-08-13"], []],
+  ["city", "records_response", "2026-09-25", ["2026-10-05"], []],
+  ["county", "records_response", "2026-08-01", ["2026-08-11"], []],
+  ["county", "records_response", "2026-08-03", ["2026-08-13"], []],
+  ["county", "records_response", "2026-09-25", ["2026-10-05"], []],
+  ["city", "records_response", "2027-02-01", ["2027-02-16", "2027-02-17"], ["business_days_open"]],
+  ["county", "records_response", "2027-02-01", ["2027-02-16", "2027-02-17"], ["business_days_open"]],
+  ["state", "records_response", "2026-08-01", ["2026-08-11"], []],
+  ["state", "records_response", "2026-08-03", ["2026-08-13"], []],
+  ["unknown", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_open"]],
+  ["unknown", "records_response", "2026-08-03", ["2026-08-13"], []],
+  ["federal", "foia_response", "2026-08-01", ["2026-08-28", "2026-09-09"], ["start_may_be_later"]],
+  ["federal", "foia_response", "2026-08-03", ["2026-08-31", "2026-09-11"], ["start_may_be_later"]],
+];
+for (const [level, rule, received, expected, notes] of asked) {
+  // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  test(`a request received ${received} by an office whose level is ${level} is due ${expected.join(" to ")}, by ${rule}`, () => {
+    const given = ruleOf(first(), rule);
+    const r = run(given, day(received, Z), { level });
+    assert.deepEqual(candidates(r.due), expected);
+    assert.deepEqual(
+      r.trace.notes.map((n: any) => n.code),
+      notes,
+    );
+    assert.deepEqual(
+      [r.trace.level, r.trace.startDelay?.when, r.trace.startDelay?.citation],
+      [level, given.start_delay?.when, given.start_delay?.citation],
+    );
+  });
+}
+
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+test("the practice held beside the records rule is the City's, so the County has none, and for an office of unknown level it is undetermined", () => {
+  for (const [level, practices] of [
+    ["county", []],
+    ["unknown", [["city", undefined, "practice_unstated"]]],
+  ]) {
+    const r = run(cpra(), day("2026-09-15", Z), { level });
+    assert.deepEqual(candidates(r.due), ["2026-09-28"]);
+    assert.deepEqual(
+      (r.observed ?? []).map((o: any) => [o.closures, o.due, o.why.code]),
+      practices,
+    );
+  }
+  const practice = (rule: string, received: string, level: string) =>
+    run(ruleOf(first(), rule), day(received, Z), { level }).observed.map((o: any) => [o.closures, candidates(o.due)]);
+  assert.deepEqual(practice("records_response", "2026-08-01", "city"), [["city", ["2026-08-13"]]]);
+  assert.deepEqual(
+    practice("foia_appeal_response", "2026-08-03", "unknown"),
+    practice("foia_appeal_response", "2026-08-03", "federal"),
+    "the kind's law binds federal bodies alone, so the office is one",
+  );
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a practice that the profiles disagree on is undetermined for each office it may be of, and none is told for another", () => {
+  const j: any = first();
+  const { observed, ...rule } = cpra();
+  const values = [observed, { ...observed, bodies: ["city", "county"] }].map((value) => ({ profile: "p", value }));
+  j.conflicts = [{ code: "x", at: "deadlines[records_response/records_request].observed", values }];
+  for (const [level, told] of [
+    ["city", [["city", "practice_withheld"]]],
+    ["state", undefined],
+  ]) {
+    const r: any = evaluateRule({ rule, anchor: day("2026-09-15", Z), jurisdiction: j, level } as any);
+    assert.deepEqual(candidates(r.due), ["2026-09-28"]);
+    assert.deepEqual(
+      r.observed?.map((o: any) => [o.closures, o.why.code]),
+      told,
+    );
+  }
 });
 
 // canon:z3v9ry — Rules count the law's way

@@ -101,6 +101,7 @@ export const CONTRACTS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-dimension"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/substrate-entities"),
   ]),
 }) as PackageDeclaration<MeaningScope>;

@@ -141,7 +141,7 @@ export function partsOf(path: string): FactParts | null {
 }
 
 /** Whether a fact of the combined view was given by the profile. */
-function givenBy(fact: Loose, profile: string): boolean {
+export function givenBy(fact: Loose, profile: string): boolean {
   if (fact.profile === profile) return true;
   return Array.isArray(fact.bases) && fact.bases.some((b) => isObject(b) && b.profile === profile);
 }
@@ -266,6 +266,7 @@ function daysAfter(state: CalendarState, day: string, zone: string, amount: numb
     rule: { units: "days", amount, count: "calendar", direction: "forward" },
     anchor: { value: day, precision: "day", zone },
     jurisdiction: jurisdictionGoverned(state),
+    level: "unknown",
   });
   return "due" in counted && "value" in counted.due ? counted.due.value : null;
 }

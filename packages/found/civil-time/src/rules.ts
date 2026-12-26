@@ -12,6 +12,7 @@ import type {
   ExtensionTrace,
   FactOf,
   Jurisdiction,
+  LevelGiven,
   Note,
   Observed,
   Office,
@@ -45,7 +46,7 @@ import {
   refuse,
   undetermined,
 } from "./answers.ts";
-import { type Calendar, calendar, calendarStated, missing } from "./calendar.ts";
+import { type Calendar, calendar, calendarStated, missing, weekendsOf } from "./calendar.ts";
 import { addMonths, civil, daySeconds, dayText, pad, parseDay, weekdayOf } from "./days.ts";
 import { type Span, type SpanRefusal, spanOf, viewZone, zoneRefusal } from "./values.ts";
 import { instantText, newZones, parseInstant, runtimeVersions, type Zones } from "./zone.ts";
@@ -61,6 +62,7 @@ interface ReadRule {
   readonly count: "calendar" | "business" | null;
   readonly roll: boolean;
   readonly closures: string | null;
+  readonly startDelay: { readonly days: number; readonly count: "calendar" | "business"; readonly said: Obj } | null;
 }
 
 const ruleInvalid = (field: string, code: Parameters<typeof reason>[0], fills: Record<string, string> = {}) =>
@@ -104,6 +106,8 @@ function readRule(rule: TimeRule): ReadRule | Undetermined<"rule_invalid"> {
     if (ext.count !== undefined && ext.count !== "calendar" && ext.count !== "business")
       return ruleInvalid("extension", "rule_extension_count", { count: String(ext.count) });
   }
+  const delay = readStartDelay(rule, units as Units);
+  if (delay !== null && "undetermined" in delay) return delay;
   return {
     units: units as Units,
     amount,
@@ -111,7 +115,25 @@ function readRule(rule: TimeRule): ReadRule | Undetermined<"rule_invalid"> {
     count: units === "days" ? (count as "calendar" | "business") : null,
     roll: rule.roll === true,
     closures: typeof rule.closures === "string" ? rule.closures : null,
+    startDelay: delay,
   };
+}
+
+// By how many days a rule's time may start after the receipt it is counted from, or null where it starts then.
+function readStartDelay(rule: TimeRule, units: Units): ReadRule["startDelay"] | Undetermined<"rule_invalid"> {
+  const said = rule.start_delay;
+  if (said === undefined || said === null) return null;
+  const isOfHours = units === "hours" || units === "business_hours";
+  if (isOfHours || !isObj(said)) return ruleInvalid("start_delay", "rule_start_delay");
+  const { days, count } = said;
+  if (
+    typeof days !== "number" ||
+    !Number.isInteger(days) ||
+    days <= 0 ||
+    (count !== "calendar" && count !== "business")
+  )
+    return ruleInvalid("start_delay", "rule_start_delay");
+  return { days, count, said };
 }
 
 type Tolled = Map<number, TolledSpan>;
@@ -210,10 +232,72 @@ function officeHours(j: Jurisdiction, office: Office | null): Obj | null {
   return k && isObj(k.venue) && isObj(k.venue.hours) ? k.venue.hours : null;
 }
 
-// The venue of the action kind the rule applies to, with its channel facts.
-function venueOf(j: Jurisdiction, rule: TimeRule): Obj | null {
-  const k = find(j.view.action_kinds, (x) => x.kind === rule.applies_to);
-  return k && isObj(k.venue) ? k.venue : null;
+// The action kind the rule applies to.
+const kindOf = (j: Jurisdiction, rule: TimeRule): Obj | null =>
+  find(j.view.action_kinds, (x) => x.kind === rule.applies_to);
+
+type Holds = "yes" | "no" | "open";
+
+// Whether a fact for the bodies of those levels holds for an office of that level: `open` where whose it is isn't said,
+// or where the level isn't known and the fact isn't for every body that the kind's records laws bind.
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+function holdsFor(j: Jurisdiction, kind: Obj | null, given: unknown, level: LevelGiven): Holds {
+  if (!Array.isArray(given)) return "open";
+  const bodies: readonly unknown[] = given;
+  if (level !== "unknown") return bodies.includes(level) ? "yes" : "no";
+  const laws = arr(kind?.laws).map((name) => find(j.view.records_laws, (law) => law.name === name));
+  const isForAll = (law: Obj | null): boolean =>
+    law !== null &&
+    isObj(law.binds) &&
+    Array.isArray(law.binds.levels) &&
+    law.binds.levels.every((one: unknown) => bodies.includes(one));
+  return laws.length > 0 && laws.every(isForAll) ? "yes" : "open";
+}
+
+// Whether a rule's own practice calendar is the practice of an office of that level. A rule for the bodies of one level
+// says by that whose it is.
+function practiceHolds(j: Jurisdiction, rule: TimeRule, observed: Obj, level: LevelGiven): Holds {
+  const own = arr(rule.bodies);
+  return holdsFor(j, kindOf(j, rule), observed.bodies ?? (own.length === 1 ? own : null), level);
+}
+
+// The practice calendars that the profiles give the rule and disagree on, where one may be that of an office of that
+// level: each list once, undetermined.
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function practicesWithheld(j: Jurisdiction, rule: TimeRule, level: LevelGiven): Observed[] {
+  const at = `deadlines[${String(rule.rule)}/${String(rule.applies_to)}].observed`;
+  const lists = j.conflicts
+    .filter((c) => c.at === at)
+    .flatMap((c) => c.values.map(({ value }) => value))
+    .flatMap((one) =>
+      isObj(one) && typeof one.closures === "string" && practiceHolds(j, rule, one, level) !== "no"
+        ? [one.closures]
+        : [],
+    );
+  const why = undetermined("fact_withheld", reason("practice_withheld", { at }));
+  return [...new Set(lists)].map((closures) => ({ label: "observed_practice", closures, ...why }));
+}
+
+// The closure list by which the kind's venue tells its closed days, or null where the rule has no venue that names one.
+function venueList(j: Jurisdiction, rule: TimeRule): string | null {
+  const venue = kindOf(j, rule)?.venue;
+  const receipt = isObj(venue) ? venue.receipt : null;
+  return isObj(receipt) && typeof receipt.closures === "string" ? receipt.closures : null;
+}
+
+// Why the day of receipt can't be told: the profiles disagree on the venue, or on its cutoff or receipt rule, and one of
+// them has a venue for an office of that level.
+function receiptWithheld(j: Jurisdiction, kind: Obj, level: LevelGiven): Undetermined | null {
+  const at = `action_kinds[${String(kind.kind)}].venue`;
+  const isFor = (venue: unknown): boolean =>
+    isObj(venue) && (level === "unknown" || !Array.isArray(venue.bodies) || venue.bodies.includes(level));
+  const about = j.conflicts.filter((c) =>
+    c.at === at
+      ? c.values.some(({ value }) => isFor(value))
+      : (c.at === `${at}.cutoff` || c.at === `${at}.receipt`) && isFor(kind.venue),
+  );
+  if (about.length === 0) return null;
+  return undetermined("fact_withheld", reason("receipt_withheld", { at: about.map((c) => c.at).join(", ") }));
 }
 
 const dayDt = (n: number, zone: string): DateTime => ({ value: dayText(n), precision: "day", zone });
@@ -268,84 +352,145 @@ interface FullTrace extends Trace {
   anchorDay?: string | readonly [string, string];
   cutoff?: NonNullable<RuleTrace["cutoff"]>;
   receipt?: NonNullable<RuleTrace["receipt"]>;
+  startDelay?: NonNullable<RuleTrace["startDelay"]>;
 }
 
 type Counted = Undetermined | SpanRefusal;
 
-// The anchor's first and last local day in the governing zone, after the channel's cutoff and the receipt rule.
-// canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
-function anchorDays(
+interface AnchorDays {
+  readonly first: number;
+  readonly last: number;
+}
+
+// The days of receipt as the kind's venue moves them: past its cutoff, then by its receipt rule, each to the next day
+// that is open by the closure list which that rule names (`cal`; null where it names none).
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+function movedByVenue(
   zs: Zones,
-  anchor: When,
+  s: Span & { readonly lo: number },
+  given: AnchorDays,
   zone: string,
-  rule: TimeRule,
-  j: Jurisdiction,
-  cal: Calendar,
+  venue: Obj,
+  cal: Calendar | null,
   trace: FullTrace,
-): { first: number; last: number; span: Span } | Counted {
-  const s = spanOf(zs, anchor);
-  if (isRefusal(s)) return s;
-  if (s.lo === null || s.hi === null)
-    return undetermined("anchor_undetermined", reason("anchor_open_end", { value: s.dt.value }));
-  let first: number;
-  let last: number;
-  if (s.dt.precision === "day") first = last = parseDay(s.dt.value) ?? 0;
-  else {
-    first = zs.localDayNumber(s.lo, zone);
-    last = zs.localDayNumber(s.hi - 1, zone);
-  }
-  if (first !== last) trace.notes.push(note("anchor_spans_days", { from: dayText(first), to: dayText(last) }));
-  if (rule.starts !== "received") return { first, last, span: s };
-  const v = venueOf(j, rule);
-  if ((s.dt.precision === "minute" || s.dt.precision === "second") && v && isObj(v.cutoff)) {
-    const time = v.cutoff.time;
+): AnchorDays | Undetermined {
+  let { first, last } = given;
+  const receipt = isObj(venue.receipt) ? venue.receipt : null;
+  if (receipt === null && !isObj(venue.cutoff)) return given;
+  if (cal === null || receipt?.rule !== "next_business_day")
+    return ruleInvalid("venue receipt", "rule_receipt", { rule: String(receipt?.rule ?? "") });
+  if ((s.dt.precision === "minute" || s.dt.precision === "second") && isObj(venue.cutoff)) {
+    const time = venue.cutoff.time;
     if (typeof time === "string") {
       const [h, m] = time.split(":").map(Number);
       const wall = zs.wallOf(s.lo, zone) - first * daySeconds;
       if (wall > (h ?? 0) * 3600 + (m ?? 0) * 60) {
         const r = rollDay(first + 1, 1, cal, []);
         if ("undetermined" in r) return r;
-        trace.cutoff = { time, citation: json(v.cutoff.citation), from: dayText(first), to: dayText(r.day) };
+        trace.cutoff = { time, citation: json(venue.cutoff.citation), from: dayText(first), to: dayText(r.day) };
         first = last = r.day;
       }
     }
   }
-  const receipt = v && isObj(v.receipt) ? v.receipt : null;
-  if (receipt && receipt.rule === "next_business_day") {
-    const out: number[] = [];
-    for (const n of [first, last]) {
-      const r = rollDay(n, 1, cal, []);
-      if ("undetermined" in r) return r;
-      out.push(r.day);
+  const f = rollDay(first, 1, cal, []);
+  if ("undetermined" in f) return f;
+  const l = rollDay(last, 1, cal, []);
+  if ("undetermined" in l) return l;
+  if (f.day !== first || l.day !== last)
+    trace.receipt = {
+      rule: "next_business_day",
+      citation: json(receipt.citation),
+      from: dayText(first),
+      to: dayText(f.day),
+    };
+  return { first: f.day, last: l.day };
+}
+
+// Whether the law itself makes the move of the day of receipt that was traced, and not the office by a rule of its own.
+const isMovedByLaw = (venue: Obj, trace: FullTrace): boolean =>
+  [trace.cutoff && venue.cutoff, trace.receipt && venue.receipt].every((one) => !isObj(one) || one.set_by === "law");
+
+// The first and last local day, in the governing zone, that the rule's time may be counted from: the anchor's own; those
+// the venue moves them to, where it holds for the office and the law makes the move, or where the office's own practice
+// is counted; both, where that isn't known, or where the move is the office's own; and then on to the last day the law
+// lets the time start.
+// canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
+// canon:8ghvb1 — Undetermined is a first-class answer
+function anchorDays(
+  zs: Zones,
+  anchor: When,
+  zone: string,
+  rule: TimeRule,
+  delay: ReadRule["startDelay"],
+  j: Jurisdiction,
+  level: LevelGiven,
+  cal: Calendar,
+  venueCal: Calendar | null,
+  trace: FullTrace,
+  isPractice = false,
+): AnchorDays | Counted {
+  const s = spanOf(zs, anchor);
+  if (isRefusal(s)) return s;
+  const { lo } = s;
+  if (lo === null || s.hi === null)
+    return undetermined("anchor_undetermined", reason("anchor_open_end", { value: s.dt.value }));
+  let days: AnchorDays;
+  if (s.dt.precision === "day") {
+    const n = parseDay(s.dt.value) ?? 0;
+    days = { first: n, last: n };
+  } else days = { first: zs.localDayNumber(lo, zone), last: zs.localDayNumber(s.hi - 1, zone) };
+  if (days.first !== days.last)
+    trace.notes.push(note("anchor_spans_days", { from: dayText(days.first), to: dayText(days.last) }));
+  const kind = rule.starts === "received" ? kindOf(j, rule) : null;
+  const withheld = kind && receiptWithheld(j, kind, level);
+  if (withheld) return withheld;
+  const venue = kind && isObj(kind.venue) ? kind.venue : null;
+  const holds = kind && venue ? holdsFor(j, kind, venue.bodies, level) : "no";
+  if (venue && holds !== "no") {
+    const moved = movedByVenue(zs, { ...s, lo }, days, zone, venue, venueCal, trace);
+    if ("undetermined" in moved) return moved;
+    if (holds === "yes" && (isPractice || isMovedByLaw(venue, trace))) days = moved;
+    else if (moved.first !== days.first || moved.last !== days.last) {
+      trace.notes.push(
+        note(holds === "yes" ? "receipt_rule_own" : "receipt_rule_open", {
+          from: dayText(days.first),
+          to: dayText(moved.last),
+        }),
+      );
+      days = { first: days.first, last: moved.last };
     }
-    const [f2 = first, l2 = last] = out;
-    if (f2 !== first || l2 !== last)
-      trace.receipt = {
-        rule: "next_business_day",
-        citation: json(receipt.citation),
-        from: dayText(first),
-        to: dayText(f2),
-      };
-    first = f2;
-    last = l2;
-  } else if (receipt && receipt.rule !== undefined)
-    return ruleInvalid("venue receipt", "rule_receipt", { rule: String(receipt.rule) });
-  return { first, last, span: s };
+  }
+  if (delay === null) return days;
+  const latest = countDays(days.last, delay.days, 1, delay.count === "business", cal, new Map(), []);
+  if ("undetermined" in latest) return latest;
+  const { days: many, count, said } = delay;
+  const to = dayText(latest.day);
+  trace.startDelay = {
+    days: many,
+    count,
+    when: json(said.when),
+    citation: json(said.citation),
+    from: dayText(days.first),
+    to,
+  };
+  trace.notes.push(note("start_may_be_later", { to, when: typeof said.when === "string" ? said.when : "" }));
+  return { first: days.first, last: latest.day };
 }
 
 type DueDay = { unrolled: number; day: number };
 
-// A day rule's due day from anchor day `a` (exclusive), before any extension.
+// A day rule's due day from anchor day `a` (exclusive), before any extension: business days by `days`, the roll by `cal`.
 function dueDay(
   r: ReadRule,
   a: number,
   cal: Calendar,
+  days: Calendar,
   tolled: Tolled,
   trace: Trace,
 ): DueDay | { candidates: DueDay[] } | Undetermined {
   const dir = r.direction === "backward" ? -1 : 1;
   if (r.units === "days") {
-    const c = countDays(a, r.amount, dir, r.count === "business", cal, tolled, trace.skipped);
+    const c = countDays(a, r.amount, dir, r.count === "business", days, tolled, trace.skipped);
     if ("undetermined" in c) return c;
     const rolled = rollIfAsked(r, c.day, dir, cal, trace);
     if ("undetermined" in rolled) return rolled;
@@ -437,14 +582,20 @@ function preconditions(rule: TimeRule, j: Jurisdiction): Undetermined | null {
   return null;
 }
 
+// Each once, in the order met: two counts of one rule pass over the same days.
+const once = <T>(list: readonly T[]): T[] => [...new Map(list.map((one) => [JSON.stringify(one), one])).values()];
+
 interface Base {
   due: Due;
   trace: FullTrace & { calendar: ReturnType<typeof calendarStated> };
   results?: DueDay[];
   cal: Calendar;
+  days: Calendar;
 }
 
-// One evaluation of a read rule against one closure list.
+// One evaluation of a read rule against one closure list, the day of receipt being moved on the venue's own. `by` says
+// what is counted beside the rule itself: the office's own practice, or the rule with its business days told by another
+// calendar, the last day still rolling on the list.
 function evaluateOn(
   zs: Zones,
   r: ReadRule,
@@ -452,13 +603,16 @@ function evaluateOn(
   anchor: When,
   j: Jurisdiction,
   office: Office | null,
+  level: LevelGiven,
   tolled: Tolled,
   factOf: FactOf | null,
   list: string | null,
   zone: string,
+  by: { readonly isPractice?: boolean; readonly days?: Calendar } = {},
 ): Base | Counted {
   const trace: FullTrace = { closures: list, skipped: [], roll: [], notes: [] };
   const cal = calendar(j, list, office, factOf);
+  const counting = by.days ?? cal;
   const needsCal = r.units === "business_hours" || r.count === "business" || r.roll;
   if (needsCal && !(isObj(j.view.weekend) && Array.isArray(j.view.weekend.days)))
     return missing(j, "weekend", "weekend_counting");
@@ -481,9 +635,11 @@ function evaluateOn(
       out.push(minuteDt(zs, h.t, zone));
     }
     const due: Due = out.length > 1 ? { candidates: out } : (out[0] as DateTime);
-    return { due, trace: { ...trace, calendar: calendarStated(cal) }, cal };
+    return { due, trace: { ...trace, calendar: calendarStated(cal) }, cal, days: counting };
   }
-  const a = anchorDays(zs, anchor, zone, rule, j, cal, trace);
+  const waits = venueList(j, rule);
+  const venueCal = waits === null ? null : waits === list ? cal : calendar(j, waits, office, factOf);
+  const a = anchorDays(zs, anchor, zone, rule, r.startDelay, j, level, cal, venueCal, trace, by.isPractice);
   if (isNo(a)) return a;
   if (Array.isArray(rule.applies_on)) {
     const wd = weekdayOf(a.first);
@@ -495,12 +651,17 @@ function evaluateOn(
   trace.anchorDay = a.first === a.last ? dayText(a.first) : [dayText(a.first), dayText(a.last)];
   const results: DueDay[] = [];
   for (const n of a.first === a.last ? [a.first] : [a.first, a.last]) {
-    const d = dueDay(r, n, cal, tolled, trace);
+    const d = dueDay(r, n, cal, counting, tolled, trace);
     if ("undetermined" in d) return d;
     if ("candidates" in d) results.push(...d.candidates);
     else results.push(d);
   }
-  const stated = calendarStated(cal);
+  trace.skipped = once(trace.skipped);
+  trace.roll = once(trace.roll);
+  const stated = calendarStated({
+    ...cal,
+    read: [...new Set([...cal.read, ...counting.read, ...(venueCal?.read ?? [])])],
+  });
   const days = results.map((x) => x.day).sort((x, y) => x - y);
   const lo = days[0] ?? 0;
   const hi = days[days.length - 1] ?? lo;
@@ -513,7 +674,7 @@ function evaluateOn(
             dueAtTime(zs, rule, hi, zone, j, office, trace),
           ],
         };
-  return { due, trace: { ...trace, calendar: stated }, results, cal };
+  return { due, trace: { ...trace, calendar: stated }, results, cal, days: counting };
 }
 
 // The extension counted from the original due as the rule counts; the sources leave open whether it starts from the
@@ -534,19 +695,22 @@ function extend(
   const days = Number(ext.days);
   const dir = r.direction === "backward" ? -1 : 1;
   const t: Trace = { skipped: [], roll: [], notes: [] };
-  const out: number[] = [];
-  const starts = new Set((base.results ?? []).flatMap((x) => [x.unrolled, x.day]));
-  for (const s of starts) {
-    const c = countDays(s, days, dir, count === "business", base.cal, tolled, t.skipped);
+  const results = base.results ?? [];
+  const from = new Map<number, number>();
+  for (const s of new Set(results.flatMap((x) => [x.unrolled, x.day]))) {
+    const c = countDays(s, days, dir, count === "business", base.days, tolled, t.skipped);
     if ("undetermined" in c) return c;
     const rolled = rollIfAsked(r, c.day, dir, base.cal, t);
     if ("undetermined" in rolled) return rolled;
-    out.push(rolled.day);
+    from.set(s, rolled.day);
   }
-  out.sort((x, y) => x - y);
+  t.skipped = once(t.skipped);
+  t.roll = once(t.roll);
+  const out = [...from.values()].sort((x, y) => x - y);
   const lo = out[0] ?? 0;
   const hi = out[out.length - 1] ?? lo;
-  if (lo !== hi) t.notes.push(note("extension_start_open"));
+  // An uncertain due day leaves the extension's uncertain too, and that is no silence of the rule on where it starts.
+  if (results.some((x) => from.get(x.unrolled) !== from.get(x.day))) t.notes.push(note("extension_start_open"));
   const trace: ExtensionTrace = { days, count, when: json(ext.when), citation: json(ext.citation), ...t };
   const due: Due =
     lo === hi ? dueAtTime(zs, rule, lo, zone, j, office, t) : { candidates: [dayDt(lo, zone), dayDt(hi, zone)] };
@@ -565,6 +729,37 @@ function either(a: Due, b: Due): Due {
   return lo.value === hi.value ? lo : { candidates: [lo, hi] };
 }
 
+const spanned = (d: Due): { from: string; to: string } => {
+  const all = datesOf(d).map((x) => x.value.slice(0, 10));
+  return { from: all[0] ?? "", to: all[all.length - 1] ?? "" };
+};
+
+// A count with a second one beside it: both days where they differ, and the note that says why.
+function besideOther<T extends { readonly due: Due; readonly trace: { readonly notes: readonly Note[] } }>(
+  one: T,
+  other: Due,
+): T {
+  const due = either(one.due, other);
+  const [was, is] = [spanned(one.due), spanned(due)];
+  if (was.from === is.from && was.to === is.to) return one;
+  const notes = [...one.trace.notes, note("business_days_open", is)];
+  return { ...one, due, trace: { ...one.trace, notes } };
+}
+
+// A count that tells of the calendar entries which a second one read too.
+function readBoth(one: Base, other: Base): Base {
+  const [a, b] = [one.trace.calendar, other.trace.calendar];
+  const stated = { ...a, entries: once([...a.entries, ...b.entries]), notes: once([...a.notes, ...b.notes]) };
+  return { ...one, trace: { ...one.trace, calendar: stated } };
+}
+
+// The closure list that an office of that level itself goes by, where the rule's practice names it; else null.
+function ownList(j: Jurisdiction, rule: TimeRule, level: LevelGiven): string | null {
+  const own = rule.observed;
+  if (!isObj(own) || typeof own.closures !== "string") return null;
+  return practiceHolds(j, rule, own, level) === "yes" ? own.closures : null;
+}
+
 // The local days a rule's time starts on, or null where they can't be told.
 function startDays(q: RuleQuery): { first: string; last: string } | null {
   if (isUndetermined(q.anchor)) return null;
@@ -574,7 +769,12 @@ function startDays(q: RuleQuery): { first: string; last: string } | null {
   if (zoneRefusal(zs, zone)) return null;
   const list = typeof rule.closures === "string" ? rule.closures : null;
   const cal = calendar(j, list, q.office ?? null, q.factOf ?? null);
-  const a = anchorDays(zs, anchor, zone, rule, j, cal, { closures: list, skipped: [], roll: [], notes: [] });
+  const delay = readStartDelay(rule, rule.units as Units);
+  if (delay !== null && "undetermined" in delay) return null;
+  const trace: FullTrace = { closures: list, skipped: [], roll: [], notes: [] };
+  const waits = venueList(j, rule);
+  const venueCal = waits === null ? null : calendar(j, waits, q.office ?? null, q.factOf ?? null);
+  const a = anchorDays(zs, anchor, zone, rule, delay, j, q.level, cal, venueCal, trace);
   return isNo(a) ? null : { first: dayText(a.first), last: dayText(a.last) };
 }
 
@@ -604,10 +804,22 @@ export function evaluateRule(q: RuleQuery): RuleAnswer | RuleUndetermined | Span
     extended && later.extension
       ? { ...extended, due: either(extended.due, later.extension.due) }
       : (extended ?? later.extension);
+  // What leaves the later text's own day open leaves the day between the two texts open too.
+  const openDays = (t: { readonly notes: readonly Note[] }) => t.notes.filter((n) => n.code === "business_days_open");
+  const [was, is] = [held.trace.extension, later.trace.extension];
+  const extensionTrace =
+    was && is && !isUndetermined(was) && !isUndetermined(is)
+      ? { extension: { ...was, notes: [...was.notes, ...openDays(is)] } }
+      : {};
   return {
     ...held,
     due: isDueOpen ? either(held.due, later.due) : held.due,
-    trace: { ...held.trace, notes: [...held.trace.notes, note("rule_amended_open", { from })], amended: later.trace },
+    trace: {
+      ...held.trace,
+      ...extensionTrace,
+      notes: [...held.trace.notes, note("rule_amended_open", { from }), ...(isDueOpen ? openDays(later.trace) : [])],
+      amended: later.trace,
+    },
     ...(extension ? { extension } : {}),
     ...(held.observed && isDueOpen
       ? {
@@ -655,17 +867,39 @@ function countRule(q: RuleQuery): RuleAnswer | RuleUndetermined | SpanRefusal {
     zone,
     zoneFrom: viewZone(j) ? "jurisdiction" : "anchor",
     office,
+    level: q.level,
     tolled: tolledList,
     runtime: runtimeVersions(),
   };
-  const base = evaluateOn(zs, r, rule, anchor, j, office, tolled, factOf, r.closures, zone);
-  if (isRefusal(base)) return base;
-  if ("undetermined" in base) return { ...base, trace: head };
+  const onList = (by?: Parameters<typeof evaluateOn>[11]) =>
+    evaluateOn(zs, r, rule, anchor, j, office, q.level, tolled, factOf, r.closures, zone, by);
+  const counted = onList();
+  if (isRefusal(counted)) return counted;
+  if ("undetermined" in counted) return { ...counted, trace: head };
+  // Where the law doesn't say whose business days it means, they may be the office's own too: those are counted beside,
+  // and where they aren't known, weekends alone are left out, so no later day is told as sure.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  let other: Base | null = null;
+  if (rule.business_days === "unstated" && r.units === "days") {
+    const list = ownList(j, rule, q.level);
+    const own = list === null ? null : onList({ days: calendar(j, list, office, factOf) });
+    const least = own === null || isNo(own) ? onList({ days: weekendsOf(j, office, factOf) }) : own;
+    if (isRefusal(least)) return least;
+    if ("undetermined" in least) return { ...least, trace: head };
+    other = least;
+  }
+  const base = other === null ? counted : besideOther(readBoth(counted, other), other.due);
   let trace: RuleTrace = { ...head, ...base.trace };
   let extension: RuleAnswer["extension"];
   const ext = rule.extension;
   if (isObj(ext) && r.units !== "hours" && r.units !== "business_hours" && base.results) {
-    const ex = extend(zs, r, rule, ext, base, j, office, tolled, zone);
+    const extended = (from: Base) => extend(zs, r, rule, ext, from, j, office, tolled, zone);
+    let ex = extended(base);
+    if (other !== null && !("undetermined" in ex)) {
+      let beside = extended(other);
+      if ("undetermined" in beside) beside = extended({ ...other, days: weekendsOf(j, office, factOf) });
+      ex = "undetermined" in beside ? beside : besideOther(ex, beside.due);
+    }
     if ("undetermined" in ex) trace = { ...trace, extension: ex };
     else {
       trace = { ...trace, extension: ex.trace };
@@ -675,14 +909,33 @@ function countRule(q: RuleQuery): RuleAnswer | RuleUndetermined | SpanRefusal {
   // A practice calendar (the rule's `observed`, or one the caller names) is answered beside the rule, never as it.
   const practices: { list: string; basis: JsonValue; status: JsonValue }[] = [];
   const obs = rule.observed;
-  if (isObj(obs) && typeof obs.closures === "string")
+  const holds = isObj(obs) ? practiceHolds(j, rule, obs, q.level) : "no";
+  if (isObj(obs) && typeof obs.closures === "string" && holds !== "no")
     practices.push({ list: obs.closures, basis: json(obs.basis), status: json(obs.status) });
   if (typeof q.practice === "string" && !practices.some((p) => p.list === q.practice))
     practices.push({ list: q.practice, basis: null, status: null });
-  const observed: Observed[] = [];
+  const observed: Observed[] = practicesWithheld(j, rule, q.level).filter((one) => one.closures !== q.practice);
   if (r.units !== "hours") {
     for (const p of practices) {
-      const o = evaluateOn(zs, { ...r, closures: p.list }, rule, anchor, j, office, tolled, factOf, p.list, zone);
+      if (p.list !== q.practice && holds === "open") {
+        const why = reason("practice_unstated");
+        observed.push({ label: "observed_practice", closures: p.list, ...undetermined("fact_absent", why) });
+        continue;
+      }
+      const o = evaluateOn(
+        zs,
+        { ...r, closures: p.list },
+        rule,
+        anchor,
+        j,
+        office,
+        q.level,
+        tolled,
+        factOf,
+        p.list,
+        zone,
+        { isPractice: true },
+      );
       if (isNo(o)) observed.push({ label: "observed_practice", closures: p.list, ...o });
       else
         observed.push({
@@ -773,6 +1026,7 @@ export function due(q: DueQuery): DueAnswer {
     rule,
     anchor: q.precedes,
     jurisdiction: q.jurisdiction ?? noJurisdiction,
+    level: "unknown",
     office: q.office ?? null,
     factOf: q.factOf ?? null,
     tolled: q.tolled ?? [],

@@ -5,10 +5,11 @@ import { sql } from "@civicsmith/kernel-store";
 import { caseStates, seenOfCase } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
-import { heldBy, isOpen, stateOf, unended } from "./held.ts";
+import { type Held, heldBy, isOpen, lastingOf, unended } from "./held.ts";
 import { positionIn, State } from "./state.ts";
 import { ENDED, EXPUNGED, PREPARED } from "./tables.ts";
 import { fromJson, limitOf, text } from "./values.ts";
+import { toldOf } from "./voiding.ts";
 
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -23,7 +24,7 @@ export const heldFindings: typeof C.heldFindings = (preparing, ctx, project, que
     const pinned = one.findings.find(({ finding }) => finding === question);
     if (pinned === undefined || !seenOfCase(state.given.checking, ctx, one.pins).findings.includes(pinned.finding))
       continue;
-    const { is } = stateOf(state, one).stands;
+    const { is } = toldOf(state, one).stands;
     const { finding, version, role } = pinned;
     if (is === "held")
       held.push({ preparation: one.preparation, as: one.as, finding, version, role, checkedAt: one.at });
@@ -35,7 +36,7 @@ export const heldFindings: typeof C.heldFindings = (preparing, ctx, project, que
 export const heldStateOf: typeof C.heldStateOf = (preparing, project, preparation) => {
   const state = State.of(preparing);
   const held = heldBy(state, project, preparation);
-  return held === null ? null : stateOf(state, held).stands;
+  return held === null ? null : lastingOf(state, held);
 };
 
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -62,22 +63,39 @@ export const heldMovedAfter: typeof C.heldMovedAfter = (preparing, project, afte
   return { moved, next: moved.at(-1)?.position ?? after };
 };
 
-/** Asked within the transaction that limits documents, in which the published record can't be asked what it would
- *  refuse: a case that states one then reads undetermined at worst, and counts as resting on it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const preparationsResting: typeof C.preparationsResting = (preparing) => (documents, within, projects) => {
-  const state = State.of(preparing);
-  const rests: Id<string>[] = [];
+type Asked = Parameters<ReturnType<typeof C.preparationsResting>>;
+/** The cases of other projects than those named that no void was written of and that state one of the documents, or of
+ *  which that can't be told (`isTold`). */
+function* stating(state: State, [documents, within, projects]: Asked): Generator<{ held: Held; isTold: boolean }> {
   for (const project of projects) {
     if (within.includes(project)) continue;
     for (const held of unended(state, project)) {
       const states = caseStates(state.given.checking, held.pins, documents);
-      if (states === false || !isOpen(stateOf(state, held).stands)) continue;
-      if (states === null) return null;
-      rests.push(held.preparation);
+      if (states !== false) yield { held, isTold: states !== null };
     }
   }
-  return rests;
+}
+
+/** The reader is asked within the transaction that limits documents, so it writes nothing: a void found by how things
+ *  stand at this instant alone reads undetermined, and the case counts as resting on what it states until a look has
+ *  written it. Its `look`, asked before such a transaction, does. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const preparationsResting: typeof C.preparationsResting = (preparing) => {
+  const state = State.of(preparing);
+  const reader = (...asked: Asked) => {
+    const rests: Id<string>[] = [];
+    for (const { held, isTold } of stating(state, asked)) {
+      if (!isOpen(lastingOf(state, held))) continue;
+      if (!isTold) return null;
+      rests.push(held.preparation);
+    }
+    return rests;
+  };
+  const look = (...asked: Asked) => {
+    for (const { held } of [...stating(state, asked)]) toldOf(state, held);
+  };
+  return Object.assign(reader, { look });
 };
 
 export const preparationsWorkedAfter: typeof C.preparationsWorkedAfter = (preparing, project, after, limit) => {

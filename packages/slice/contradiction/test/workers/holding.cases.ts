@@ -289,4 +289,24 @@ export const Cases = casesObject({
     state.storage.sql.exec("UPDATE corpus__intake_text__unit SET text = ? WHERE text = ?", read, words);
     assert.equal(await quoted(), null);
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "the words of a rule and of a passage kept inside the team are given to a member alone": async (state, env) => {
+    const w = await world(state, env);
+    const [kept, words] = [await w.read("A fee is owed for the pier.\n"), "A fee is owed for the pier."];
+    const sides = [await w.law(kept), await w.passage(kept)] as never[];
+    w.here.kept.add(kept);
+    const told = async (who: "ann" | "away" | "run") =>
+      (await C.sidesShown(w.acting, await w.as(who), sides)).map((side) => [
+        side?.words,
+        side?.wordsAbsent,
+        side?.readInPart,
+      ]);
+    const given = [words, null, false];
+    assert.deepEqual(await told("ann"), [given, given]);
+    assert.deepEqual(await told("away"), [given, given]);
+    // More stands there than the assistant is given, so nothing is concluded from its silence.
+    const withheld = [null, "held", true];
+    assert.deepEqual(await told("run"), [withheld, withheld]);
+  },
 });

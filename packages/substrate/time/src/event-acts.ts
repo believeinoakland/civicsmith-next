@@ -69,6 +69,7 @@ import {
   withinLoops,
 } from "./events.ts";
 import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
+import { readersOf } from "./moves-seen.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberReason, memberText, text, textOrNull } from "./shapes.ts";
@@ -591,6 +592,7 @@ export function giveWay(
     fact: text(old.id) as ParticipantId,
     event: text(old.event) as EventId,
     cause: "participant_corrected",
+    readers: readersOf(state, text(old.attestation), tx),
   };
 }
 

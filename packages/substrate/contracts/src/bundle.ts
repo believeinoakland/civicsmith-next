@@ -111,7 +111,7 @@ function documentOf(contract: EntityId): string {
   );
 }
 
-const inline = (path: string, value: unknown): GivenFile => ({
+export const inline = (path: string, value: unknown): GivenFile => ({
   held: "inline",
   path,
   text: canonicalJson(value as JsonValue),
@@ -156,7 +156,7 @@ export function createRecord(
 }
 
 /** The live document, which a revision writes again as it is: the record keeps it current. */
-function documentText(state: ContractsState, ctx: CallContext, bundle: Id<string>): string {
+export function documentText(state: ContractsState, ctx: CallContext, bundle: Id<string>): string {
   const file = readFile(state.record, ctx, bundle, "bundle.md");
   if (!file.ok) throw new TypeError(`contracts: a contract's document is not readable (${file.code})`);
   return file.value.text;

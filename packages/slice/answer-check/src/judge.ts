@@ -332,7 +332,13 @@ function tiesOnly(sentence: string, lists: WordLists, asking: Asking, back: bool
           beside.has(word) &&
           !(isPointed && grammar.be.has(word)) &&
           !grammar.speakers.has(words[n - 1] ?? "")) ||
-        (lists.acting.has(word) && n > 0 && !beside.has(words[n - 1] ?? "")),
+        (lists.acting.has(word) && n > 0 && !beside.has(words[n - 1] ?? "")) ||
+        // "The city paid the vendor" tells what was done; "the paid vendor" only names one.
+        (n > 0 &&
+          grammar.isFinite(word) &&
+          !beside.has(word) &&
+          !grammar.isAux(word) &&
+          !grammar.begins.has(words[n - 1] ?? "")),
     );
     // Of "the clerk was there" the clerk alone is anywhere to be read.
     if (tells && words.filter((word) => !pointing.has(word) && !grammar.isAux(word)).length < 2) return false;
@@ -490,7 +496,7 @@ export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests
   const { text, written, stray } = unquoted(of, from, as === "quote");
   const shown = rewritten(of, written);
   const all = as === "proposed" || as === "joins";
-  const asking: Asking = {
+  const asked: Asking = {
     as,
     rested,
     readings,
@@ -506,6 +512,7 @@ export function judge(words: string, as: JudgedAs, rests: readonly SentenceRests
   const failed: Failed[] = [];
   for (const { from, to } of sentencesOf(of, text)) {
     const sentence: Sentence = { text: text.slice(from, to), whole: of.text.slice(from, to) };
+    const asking: Asking = { ...asked, sources: asked.sources.map((one) => one.toldWith(of.text, from, to)) };
     const quoting = sentence.text.includes(QUOTED);
     if (!quoting && wordsOf(sentence.text).length === 0) continue;
     const loose = stray.find((quote) => quote.from < to && quote.to > from);

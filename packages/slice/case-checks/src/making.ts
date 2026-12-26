@@ -45,6 +45,9 @@ export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
   acceptance_words: "readers",
   in_your_sight: "owners",
   readable: "readers",
+  falsifier_stated: "readers",
+  cited_again: "readers",
+  calculation_stated: "readers",
   factual_only: "readers",
   team_address: "readers",
 };
@@ -62,6 +65,7 @@ type Resting = Pick<
   | "conflicts"
   | "acknowledged"
   | "calculations"
+  | "derived"
   | "norms"
   | "sets"
   | "rows"
@@ -99,6 +103,7 @@ export class Making {
     conflicts: [],
     acknowledged: [],
     calculations: [],
+    derived: [],
     norms: [],
     sets: [],
     rows: [],

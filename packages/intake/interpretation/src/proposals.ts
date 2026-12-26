@@ -1,6 +1,6 @@
 // What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided
 // once by a member, who takes it up or sets it aside.
-import { canonicalExtent } from "@civicsmith/found-passages";
+import { canonicalExtent, extentCovers } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import { ASSISTANT_READS } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
@@ -21,6 +21,7 @@ import {
 import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
 import { orNull, rowsOf } from "./found.ts";
+import { holdsKept, keptAt, placesIn } from "./kept.ts";
 import { READING_WORK } from "./ops.ts";
 import { keepPart, type PartKept, partShown } from "./parts.ts";
 import {
@@ -38,7 +39,7 @@ import {
   textRead,
 } from "./proposed.ts";
 import { isTold, runIn, type State, seesDocument, seesPurpose, textStands } from "./state.ts";
-import { digestAt, placeHeld, statedShown, writeStated } from "./stated.ts";
+import { digestAt, isReadingKept, placeHeld, statedShown, writeStated } from "./stated.ts";
 import { PROPOSAL, PROPOSAL_TEXT, READING_ASK } from "./tables.ts";
 import { accept, must, reasonOf, refuse, shows } from "./values.ts";
 
@@ -53,9 +54,11 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
   const { document, part } = work;
   const text = textStands(state, ctx, document);
   if (!text.ok) return text;
+  let asked: string | null = null;
   if (part !== null) {
     const place = placeGiven(state, ctx, document, part);
     if (!place.ok) return place;
+    asked = JSON.stringify(place.value);
   }
   if (!isPurposed(work)) return refuse("arguments_malformed");
   if (work.for !== null && !seesPurpose(state, ctx, work.for)) return refuse("purpose_unknown");
@@ -65,17 +68,17 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
   state.transact(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${READING_ASK} (request, document, by_actor) VALUES (${request}, ${document}, ${ctx.caller})`,
+      sql`INSERT INTO ${READING_ASK} (request, document, by_actor, part, seeks) VALUES (${request}, ${document}, ${ctx.caller}, ${asked}, ${work.seeks})`,
     );
     return accept(true);
   });
-  const asked = await askForWork(state.given.work, ctx, READING_WORK, work, document as Id<string>, request);
-  if (!asked.ok) {
+  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, document as Id<string>, request);
+  if (!taken.ok) {
     state.transact(ctx, (tx) => {
       runIn(tx, sql`DELETE FROM ${READING_ASK} WHERE request = ${request}`);
       return accept(true);
     });
-    const { code } = asked;
+    const { code } = taken;
     if (code === "kind_not_asked") throw new TypeError("interpretation: its kind of work was not bound");
     return refuse(code);
   }
@@ -90,6 +93,17 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
 const wordsUnder = (state: State, ctx: CallContext, document: string, proposes: Proposes): string | null =>
   proposes.of === "cleaned" ? digestAt(state, ctx, document, placeHeld(proposes.place)) : null;
 
+/** Whether a member asked, by that request, for what is proposed: the same sort of thing, and none of it from outside the
+ *  part they named; and nobody has taken up an answer to it yet. */
+function isAsked(state: State, request: string | null, document: string, proposes: Proposes): boolean {
+  const [row] = state.rows(
+    sql`SELECT part FROM ${READING_ASK} WHERE request = ${request} AND document = ${document} AND seeks = ${proposes.of} AND NOT EXISTS (SELECT 1 FROM ${PROPOSAL} WHERE request = ${request} AND stands = 'taken')`,
+  );
+  if (row === undefined) return false;
+  const part = row.part === null ? null : placeHeld(JSON.parse(String(row.part)));
+  return part === null || placesIn(proposes).every((place) => place === null || extentCovers(part, place));
+}
+
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 export function proposeRun(state: State, ctx: CallContext, { request, proposal }: Proposed<C.ReadingProposal>) {
   const form = proposalForm(proposal);
@@ -97,6 +111,11 @@ export function proposeRun(state: State, ctx: CallContext, { request, proposal }
   const { document, machine, proposes } = proposal;
   const text = textRead(state, ctx, document);
   if (!text.ok) return text;
+  // Whether some words stand at a kept place would tell what does: only what a member asked for is held to them. A place
+  // that can't be read is refused as it is judged.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (holdsKept(keptAt(state, ctx)(document), proposes) && !isAsked(state, request, document, proposes))
+    return refuse("not_a_session");
   const isMachine = ctx.class === "assistant";
   const isNamed = machine !== null && shows(machine.function) && shows(machine.version);
   if (isMachine ? !isNamed : machine !== null) return refuse("program_misstated");
@@ -191,16 +210,31 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
   const isAssistant = ctx.class === "assistant";
   const most = isAssistant ? Math.min(limit, ASSISTANT_READS.items) : limit;
   let left = isAssistant ? ASSISTANT_READS.characters : Number.POSITIVE_INFINITY;
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const keptIn = keptAt(state, ctx);
+  // A run has a credential of its own, so what its caller proposed is the run's.
+  const isKept = (row: Row): boolean => {
+    const { document: of, proposal, by_actor, words } = row;
+    const test = by_actor === ctx.caller ? null : keptIn(String(of));
+    if (test === null) return false;
+    return isReadingKept(state, ctx, String(of), test, sentOf(state, String(proposal)).proposes, orNull(words));
+  };
+  let leftOut: { readonly membersOnly?: true } = {};
   const items: C.ReadingProposed[] = [];
   for (const row of openAfter(state, ctx, asked, from)) {
+    if (isKept(row)) {
+      leftOut = { membersOnly: true };
+      continue;
+    }
     const next = items.at(-1)?.id ?? null;
-    if (items.length === most) return accept({ items, next });
+    if (items.length === most) return accept({ items, next, ...leftOut });
     const shown = shownOf(state, ctx, row);
     left -= JSON.stringify(shown).length;
-    if (items.length > 0 && left < 0) return accept({ items, next });
+    if (items.length > 0 && left < 0) return accept({ items, next, ...leftOut });
     items.push(shown);
   }
-  return accept({ items, next: null });
+  if (items.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
+  return accept({ items, next: null, ...leftOut });
 }
 
 // ---- deciding one ----

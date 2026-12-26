@@ -56,6 +56,7 @@ import {
   parseReadInstance,
   parseReadProgression,
 } from "./declare.ts";
+import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
@@ -203,6 +204,27 @@ function basisOf(
   return { statement, cites: at, ...uncheckedAt(unchecked) };
 }
 
+/** Whether the call may see a norm; `null` while no reader of norms is registered. A read that refuses can't say so, and
+ *  counts as one that doesn't see it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function normSeen(state: CalendarState, ctx: CallContext, norm: Id<string>): boolean | null {
+  if (state.slots.inForce === null) return null;
+  const now = { value: instantAt(state.nowMs(), "second").slice(0, 19), precision: "second", zone: "UTC" } as const;
+  const read = state.slots.inForce(ctx, norm, now);
+  return read.ok && read.value !== null;
+}
+
+/** A definition as the call may be shown it: its basis withheld, statement and all, where it cites a document or a norm
+ *  that the call may not see. A norm that the norms' read can't answer for counts as one not seen. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function definitionShown(state: CalendarState, ctx: CallContext, held: Definition): Definition {
+  if (!("statement" in held.basis)) return held;
+  const { cites } = held.basis;
+  if ("document" in cites) return state.sees(ctx, cites.document) ? held : { ...held, basis: { withheld: true } };
+  return normSeen(state, ctx, cites.norm) === true ? held : { ...held, basis: { withheld: true } };
+}
+
 /** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
  *  writes nothing. A revision names the version it revises, which must be the current one, and states its basis in
  *  full; a first version may state none. */
@@ -258,8 +280,9 @@ export async function declareProgressionRun(
     canonicalJson(current.follows as JsonValue) === canonicalJson(followed) &&
     canonicalJson(current.stages as unknown as JsonValue) === canonicalJson(stages as unknown as JsonValue)
   )
-    return accept({ definition: current, wrote: false });
+    return accept({ definition: definitionShown(state, ctx, current), wrote: false });
   const version = current === null ? 1 : current.version + 1;
+  const at = state.now();
   const written = inTransaction(state, ctx, (tx) => {
     must(
       append(tx, DEFINITION, {
@@ -270,10 +293,11 @@ export async function declareProgressionRun(
         stages: canonicalJson(stages as unknown as JsonValue),
         basis: canonicalJson((basis ?? { notStated: true }) as unknown as JsonValue),
         author: ctx.caller,
-        made_at: state.now(),
+        made_at: at,
       }),
       "a definition's version",
     );
+    tell(tx, at, key, { did: "declared" });
     return accept(true);
   });
   if (!written.ok) return written;
@@ -282,13 +306,13 @@ export async function declareProgressionRun(
 
 export async function readProgressionRun(
   state: CalendarState,
-  _ctx: CallContext,
+  ctx: CallContext,
   given: unknown,
 ): Answer<Definition, "arguments_malformed" | "progression_unknown"> {
   const args = parseReadProgression(given);
   if (!args.ok) return args;
   const found = definition(state, args.value.key, args.value.version);
-  return found === null ? refuse("progression_unknown") : accept(found);
+  return found === null ? refuse("progression_unknown") : accept(definitionShown(state, ctx, found));
 }
 
 // ---- instances ----
@@ -395,7 +419,7 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
           direction: "forward",
         };
   const jurisdiction = jurisdictionGoverned(state);
-  const counted = evaluateRule({ rule, anchor: from, jurisdiction, factOf: factReader(state) });
+  const counted = evaluateRule({ rule, anchor: from, jurisdiction, level: "unknown", factOf: factReader(state) });
   return "due" in counted ? counted.due : null;
 }
 
@@ -403,8 +427,9 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
 export const latestOf = (due: Due): DateTime =>
   "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
 
-/** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
- *  undetermined. */
+/** Whether the definition's basis names a norm, one that the call may see, that is not answered in force on the date;
+ *  with no resolver, it is undetermined. Of one it may not see nothing is told, so the stage reads as with no norm. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function basisUndetermined(
   state: CalendarState,
   ctx: CallContext,
@@ -414,6 +439,7 @@ export function basisUndetermined(
   if (!("statement" in basis) || !("norm" in basis.cites)) return false;
   const resolver = state.slots.inForce;
   if (resolver === null) return true;
+  if (normSeen(state, ctx, basis.cites.norm) === false) return false;
   const read = resolver(ctx, basis.cites.norm, at as never);
   return !read.ok || read.value === null || read.value.inForce !== "in";
 }
@@ -684,11 +710,13 @@ export async function placeInStageRun(
     .flatMap((row) => standsAs(state, ctx, text(row.item)) ?? []);
   if (!held.includes(placed)) {
     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
+    const at = state.now();
     const done = inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${state.now()} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
+        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${at} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
       );
+      tell(tx, at, def.key, { did: "placed", entity, stage: stage.key });
       return accept(true);
     });
     if (!done.ok) return done;
@@ -734,11 +762,13 @@ export async function dischargeStageRun(
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const stage = args.value.stage;
+  const at = state.now();
   const done = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${reason}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${reason}, ${ctx.caller}, ${at})`,
     );
+    tell(tx, at, def.key, { did: "discharged", entity, stage });
     return accept(true);
   });
   return done.ok ? accept(instanceOf(state, ctx, def, entity).instance) : done;
