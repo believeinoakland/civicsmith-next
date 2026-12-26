@@ -39,7 +39,7 @@ Eight rules a change must keep.
 7. What was searched, and when the case was prepared, are never judged against a later moment.
 8. No fault, want or notice says who a source or an unnamed member is, why a timestamp may not be shown, or that a member left.
 
-Export classes: what owners acknowledged, that something was expunged, and which outcomes are still to be told are exported; the secrets, never.
+Export classes: what owners acknowledged, that something was expunged, and which outcomes are still to be told are exported; the word that each mark of how a thing stood is made under, for administrators alone; the secrets, never.
 
 ## How it is built
 

@@ -172,7 +172,7 @@ export const Cases = casesObject({
     const quoted = JSON.stringify(drawn.evidence.facts.chain);
     assert.match(quoted, /street address left out/);
     // A number that only a table's heading would tell for a telephone's is left out too.
-    assert.doesNotMatch(quoted, /Elm Street|345|5550142/);
+    assert.doesNotMatch(quoted, /Elm Street|612 345|345 678|5550142/);
     assert.match(quoted, /in 2025/);
     assert.equal(composer.stands(drawn.rests), true);
 

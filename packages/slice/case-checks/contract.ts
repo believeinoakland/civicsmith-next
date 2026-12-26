@@ -1,5 +1,5 @@
 // The contract of `slice/case-checks`: a case composed from a draft and the record, and every check a publication makes,
-// judged before anyone signs. Of a case it holds what owners acknowledged alone: what it composes is kept by nobody here.
+// judged before anyone signs. Of a case it keeps only what owners acknowledged, and nothing that it composes.
 //
 // Every check before a signature has its one home here, in one table (`CHECKED`), and one function runs it
 // (`judgeCase`), so an owner is told beforehand what refuses a preparation and what signing asks again. Of a document, a
