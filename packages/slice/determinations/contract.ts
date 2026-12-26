@@ -86,6 +86,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { TextKeeping } from "@civicsmith/intake-text";
 import type {
@@ -246,8 +247,9 @@ export type ConsequenceId = Id<"HARM">;
 export const DETERMINATIONS_TYPES: readonly BundleType[] = TYPES;
 
 /** What of these a search of the team's texts may find (`registerTeamText`): a determination's cause and notes, and
- *  whom a consequence reached in words. A person a document names is found through the document. A note kept from
- *  any but members (`Row`) is found by nobody, since a search asks for no caller. */
+ *  whom a consequence reached in words. A person a document names is found through the document. A note whose
+ *  row names what is limited, or kept from any but members (`Row`), is found by nobody. What becomes so later is
+ *  taken out at the consumer's next firing, or within a day where no feed tells of it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = TEAM_TEXTS;
@@ -255,10 +257,9 @@ export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = TEAM_TEXTS;
 /** Determinations' handle, for the packages that depend on it. */
 export type Determinations = Branded<object, "Determinations">;
 
-/** What determinations asks of `slice/case-preparation`, made by the composition root from its
- *  `heldFindings`, `heldStateOf` and `heldMovedAfter`. `findings` applies the call's sight,
- *  and says in `untold` whether other prepared cases have the finding whose state can't be told; the others apply no
- *  sight. `stands` answers `null` for no such prepared case. */
+/** What determinations asks of `slice/case-preparation`, made by the root from its `heldFindings`,
+ *  `heldStateOf` and `heldMovedAfter`. `findings` applies the call's sight, and says in `untold` whether another case
+ *  has the finding whose state can't be told; the others apply none. `stands` answers `null` for no such case. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type HeldCases = {
@@ -280,8 +281,7 @@ export type HeldCases = {
 
 /** What determinations is given at startup. `work` is bound with `COMPARISON_WORK`, and `items` with
  *  `DETERMINATIONS_ITEMS`; `demandKinds` reads the kinds of lawful demand the active profiles list; a day is read in
- *  the zone of `jurisdiction`; and `whole` gives the context of the scheduler's own calls, which sees the whole record,
- *  for what is so and is shown to nobody. */
+ *  the zone of `jurisdiction`; and `whole` is the scheduler's own call, which sees all, for what is shown to nobody. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DeterminationsStart = {
   readonly store: PackageStore;
@@ -306,6 +306,7 @@ export type DeterminationsStart = {
   readonly organisations: Organisations;
   readonly analysis: Analysis;
   readonly money: Money;
+  readonly capturing: Capturing;
   readonly held: HeldCases;
   readonly contribute: ContributeReader;
   readonly joined: JoinedReader;
@@ -341,10 +342,9 @@ export type RegistrationRefused = "registration_refused";
 // canon:aqe6nw — What a consumer costs a team
 export type DeterminationsConsumer = "determination-standing";
 
-/** Takes what determinations is given; registers with the record its types, the edge kind `cures`, the checks that only
- *  its own acts write its bundles, and the project each names as the reader of its focus; registers its consumer and
- *  its producer of items; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup.
+/** Takes what determinations is given; registers its types, the edge kind `cures`, the check that only its own acts
+ *  write its bundles, the reader of the project each is of, its consumer and its producer of items; provides every op
+ *  below; and returns the handle, or refuses. Called once, at startup.
  *
  *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
  *  who holds contribute and has joined the record's project. None admits a caller with no credential. */

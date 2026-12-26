@@ -2095,6 +2095,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       analysis,
       money,
+      capturing,
       held: heldCases,
     }),
   );
