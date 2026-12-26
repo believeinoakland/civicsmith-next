@@ -5,6 +5,7 @@ import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store"
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type NewsPosition, newsAfter } from "@civicsmith/slice-operations";
 import { PROJECTS_PAGE_MAX, type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
+import { type StagePosition, stagesChangedAfter } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, WORK_TYPE } from "./declare.ts";
 import { actInFile, heldAt, type Indexed, indexed, noteAct } from "./documents.ts";
@@ -89,7 +90,7 @@ function documentOf(state: State, project: Id<string>): Id<string> | null {
 }
 
 function madeAgain(state: State, project: Id<string>): void {
-  const { inquiries, operating, stances } = state.given;
+  const { calendar, inquiries, operating, stances } = state.given;
   const whole = state.whole();
   const bundle = documentOf(state, project);
   const files =
@@ -109,6 +110,10 @@ function madeAgain(state: State, project: Id<string>): void {
     news: endOf<NewsPosition>((after) => {
       const { news, next } = newsAfter(operating, after, 500);
       return { count: news.length, next };
+    }),
+    stages: endOf<StagePosition>((after) => {
+      const { changes, next } = stagesChangedAfter(calendar, after, 500);
+      return { count: changes.length, next };
     }),
     stances: endOf<ProjectPosition>((after) => {
       const { changes, next } = projectChangedAfter(stances, project, after, 500);

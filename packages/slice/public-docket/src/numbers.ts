@@ -1,5 +1,5 @@
 // How the numbers of a case stand in a copy put back: compared by an owner with what the public already has, or not yet.
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as Contract from "../contract.ts";
 import type { NumbersStand } from "../contract.ts";
@@ -92,6 +92,47 @@ export function lastEntry(
   const entry = whole(row, "entry");
   return { entry, sha256: text(row, "text_sha256") as Sha256Hex, isWhole: whole(row, "held") === entry };
 }
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const entriesLacking: typeof Contract.entriesLacking = (docket, of) => {
+  const kernel = Kernel.of(docket);
+  const stand = standOf(kernel, of);
+  if (stand.numbers === "sure") return { runs: [], later: null };
+  const puts = kernel.rows(sql`SELECT n, at FROM ${PUT_BACK} ORDER BY n`);
+  const putAt = new Map(puts.map((row) => [whole(row, "n"), text(row, "at") as Instant]));
+  // What was said last after each time a copy was put back, `null` for nothing lost.
+  const found = new Map<number, number | null>();
+  for (const row of kernel.rows(sql`SELECT n, entry FROM ${NUMBERS} WHERE case_id = ${of} ORDER BY said`))
+    found.set(whole(row, "n"), row["entry"] === null ? null : whole(row, "entry"));
+  const held = kernel
+    .rows(sql`SELECT entry, published_at FROM ${ENTRIES} WHERE case_id = ${of} ORDER BY entry`)
+    .map((row) => ({ entry: whole(row, "entry"), at: text(row, "published_at") as Instant }));
+  const foundLast = stand.numbers === "later_lost" ? stand.entry : ([...found.values()].at(-1) ?? 0);
+  const last = Math.max(foundLast, held.at(-1)?.entry ?? 0);
+  const said = [...found].flatMap(([n, entry]) => {
+    const at = putAt.get(n);
+    return entry === null || entry > last || at === undefined ? [] : [{ entry, at }];
+  });
+  const runs: { first: number; last: number; before: Instant }[] = [];
+  /** Those between two held, the next one placed at an instant, or after the last. */
+  const lack = (from: number, to: number, next: Instant | null): void => {
+    const by = [...putAt.values()].filter((at) => next === null || compareInstants(at, next) <= 0).at(-1) ?? next;
+    if (from > to || by === null) return;
+    let first = from;
+    for (const { entry, at } of [...said, { entry: to, at: by }]) {
+      if (entry < first || first > to) continue;
+      runs.push({ first, last: Math.min(entry, to), before: compareInstants(at, by) < 0 ? at : by });
+      first = entry + 1;
+    }
+  };
+  let next = 1;
+  for (const { entry, at } of held) {
+    lack(next, entry - 1, at);
+    next = entry + 1;
+  }
+  lack(next, last, null);
+  return { runs, later: stand.numbers === "to_compare" ? stand.since : null };
+};
 
 type Last = { readonly number: number; readonly sha256: Sha256Hex };
 

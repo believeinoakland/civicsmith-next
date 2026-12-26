@@ -1,22 +1,25 @@
 // The day of an act, what a norm said on it, and when a norm is refused: one function over what the norm's two owners
 // answer, by which `determine` refuses and by which a norm that stands in a determination has fallen.
 import { bounds, localDay } from "@civicsmith/found-civil-time";
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { adoptionsOf, type Binding, binds } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
   inForce,
   type NormId,
   type NormUnknown,
+  normDocuments,
   normOf,
   type PortionUnknown,
   portionOf,
   relationsAt,
+  versionInForce,
 } from "@civicsmith/substrate-norms";
 import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { ActDay, ActDayOf, NormFallsBy, NormThen, NormThenOf } from "./forms.ts";
+import type { ActDay, ActDayOf, NormFallsBy, NormThen, NormThenOf, NormTold, NormToldOf } from "./forms.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -75,10 +78,15 @@ function bindsOver(first: Binding, last: Binding): Binding {
   return last.answer === "undetermined" ? last : undated;
 }
 
-/** What stands in for the answers of a norm's owners where they give none, as of a portion held no more. */
-export const untold = (norm: NormId): NormThen => ({
-  inForce: { answer: "undetermined", reason: { noVersionDecides: [norm] }, version: null } as InForce,
+/** What an act with no date comes to: it asks the norm nothing. */
+const askedNothing = (event: EventId): NormThen => ({
+  inForce: { answer: "undetermined", reason: { eventUndated: event }, version: null } as InForce,
   binds: undated as Binds,
+});
+/** What stands in for the answers of a norm's owners where they give nobody any, as of a portion held no more. */
+const untold = (norm: NormId): NormThen => ({
+  inForce: { answer: "undetermined", reason: { noVersionDecides: [norm] }, version: null } as InForce,
+  binds: { answer: "undetermined", why: "not_recorded", restsOn: [] } as Binds,
 });
 
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -91,10 +99,7 @@ export const normThen: NormThenOf = (state, ctx, { norm, portion }, { event, off
     if (!at.ok) return refuse(at.code);
   }
   const acted = eventNow(state, event);
-  if (day === "undated") {
-    const inForceThen: InForceAnswer = { answer: "undetermined", reason: { eventUndated: acted }, version: null };
-    return accept({ inForce: inForceThen as InForce, binds: undated as Binds });
-  }
+  if (day === "undated") return accept(askedNothing(acted));
   const force = (date: string) =>
     must(inForce(norms, ctx, { norm: norm as NormId, path: portion, date }), "whether a held norm was in force");
   const body = officeNow(state, office);
@@ -108,6 +113,83 @@ export const normThen: NormThenOf = (state, ctx, { norm, portion }, { event, off
     inForce: (isOneDay ? forceFirst : forceOver(forceFirst, force(day.last), acted)) as InForce,
     binds: (isOneDay ? bindsFirst : bindsOver(bindsFirst, binding(day.last))) as Binds,
   });
+};
+
+/** The same, each answer by itself and `null` where it is refused. Whom a norm binds turns on no portion, so that is
+ *  answered whatever becomes of the one named. */
+function answered(...[state, ctx, { norm, portion }, act, day]: Parameters<NormThenOf>): NormTold {
+  if (day === "undated") return askedNothing(eventNow(state, act.event));
+  const whole = normThen(state, ctx, { norm, portion: null }, act, day);
+  const named = portion === null ? whole : normThen(state, ctx, { norm, portion }, act, day);
+  return { inForce: named.ok ? named.value.inForce : null, binds: whole.ok ? whole.value.binds : null };
+}
+
+// ---- what is kept from the assistant ----
+
+/** The kind of norm whose text may be kept inside the team. */
+const MAY_BE_KEPT = "standard";
+const isSeen = (state: State, ctx: CallContext, thing: string): boolean =>
+  thingsSeen(state.given.stances, ctx, [thing as Id<string>])[0] === "seen";
+/** The documents of a norm's text that are kept from a call for its class, though it may see each: those that a member
+ *  of the same sight is told of. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function textKept(state: State, ctx: CallContext, norm: string): readonly string[] {
+  const { norms, whole } = state.given;
+  const [read, held] = [normOf(norms, whole(), norm as NormId), normDocuments(norms, whole(), norm as NormId)];
+  if (!read.ok || !held.ok || read.value.kind !== MAY_BE_KEPT) return [];
+  const told = normDocuments(norms, ctx, norm as NormId);
+  return told.ok ? held.value.filter((one) => !told.value.includes(one) && isSeen(state, ctx, one)) : [];
+}
+/** Whether a version reads undetermined to a call on a day for want alone of a record that it was known in force, whose
+ *  source lies in a text kept from it. */
+function lacksKnown(state: State, ctx: CallContext, norm: string, date: string): boolean {
+  const asked = { norm: norm as NormId, date };
+  const [read, held] = [ctx, state.given.whole()].map((call) => versionInForce(state.given.norms, call, asked));
+  if (!read?.ok || !held?.ok || read.value.answer.answer !== "undetermined") return false;
+  return held.value.knownThrough.some(({ source }) => isSeen(state, ctx, source.document));
+}
+/** Which answers to a call rest on a text kept from it: whether a portion of it was in force; or one of another norm
+ *  that it overrides; and whatever is undetermined since nothing tells how long a version was in force. It is judged by what
+ *  the call reads, so that nothing hidden from it for another reason bears on this. */
+function restsOnKept(
+  ...[state, ctx, one, , day, read, held]: [...Parameters<NormThenOf>, read: NormTold, held: NormTold]
+): Readonly<Record<keyof NormThen, boolean>> {
+  const { norm, portion } = one;
+  const at = portion === null ? null : portionOf(state.given.norms, state.given.whole(), norm as NormId, portion);
+  const isOfKept =
+    read.inForce === null && at?.ok === true && textKept(state, ctx, norm).includes(at.value.passage.document);
+  const over = held.inForce?.reason as { readonly overriddenBy?: { readonly norm: string } } | undefined;
+  const by = over?.overriddenBy?.norm;
+  const isOverridden =
+    by !== undefined && normOf(state.given.norms, ctx, by as NormId).ok && textKept(state, ctx, by).length > 0;
+  const lacks = (answer: NormTold[keyof NormTold]) =>
+    day !== "undated" &&
+    answer?.answer === "undetermined" &&
+    [norm, ...idsIn(answer, "STD")].some((named) =>
+      [day.first, day.last].some((date) => lacksKnown(state, ctx, named, date)),
+    );
+  const { binds } = read;
+  const isUnsure = binds?.answer === "undetermined" && binds.why === "in_force_undetermined";
+  return { inForce: isOfKept || isOverridden || lacks(read.inForce), binds: isUnsure && lacks(binds) };
+}
+/** What a call is told that a norm said on the day of an act: what the norm's owners answer it, by which what it may not
+ *  see is as none (`8vc2p7`), so nothing hidden changes it. An answer that rests on a text kept from its class alone, as
+ *  from the assistant, is `null`, and whoever shows it says that something is withheld. A determination and a comparison
+ *  are read by it; what stirred and what fell are not. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:m3nb22 — A count is a disclosure
+export const normTold: NormToldOf = (state, ctx, one, act) => {
+  const day = actDaySeen(state, ctx, act.event) ?? "undated";
+  const read = answered(state, ctx, one, act, day);
+  const held = answered(state, state.given.whole(), one, act, actDay(state, act.event));
+  const isKept = restsOnKept(state, ctx, one, act, day, read, held);
+  const none = untold(one.norm as NormId);
+  return {
+    inForce: isKept.inForce ? null : (read.inForce ?? none.inForce),
+    binds: isKept.binds ? null : (read.binds ?? none.binds),
+  };
 };
 
 /** In force is the norm itself: another version of its instrument that was in force then says that this one was not. */

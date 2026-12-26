@@ -5,7 +5,7 @@ import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-gramm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
-import { docketEntryAt } from "@civicsmith/slice-public-docket";
+import { takenBackBy } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./declare.ts";
 import { enters, MOVES, type Move } from "./stands.ts";
@@ -392,8 +392,9 @@ export function standing(state: State, ctx: CallContext | null, held: Held): C.F
     case "taken_back":
       return { is: "taken_back", reason: reason(), by, at };
     default: {
-      const placed = docketEntryAt(state.given.docket, held.case, entry as number);
-      const its = { entry: entry as number, takenBackBy: placed.ok ? (placed.value.takenBack?.by ?? null) : null };
+      // Of an entry that a copy put back lacks too, which one held here may take back.
+      const back = takenBackBy(state.given.docket, { case: held.case, entry: entry as number });
+      const its = { entry: entry as number, takenBackBy: back?.by ?? null };
       return did === "withdrawal_listed" ? { is: did, ...its, day: day as string } : { is: did, ...its };
     }
   }
