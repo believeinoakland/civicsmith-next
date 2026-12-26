@@ -5,40 +5,25 @@ import type { Op } from "@civicsmith/kernel-ops";
 import type {
   adoptedInto,
   askOfNoticed,
-  Cause,
-  closeGoal,
   decideNoticed,
-  declareGoal,
-  departFromAspiration,
   Hypothesis,
+  HypothesisWordsKept,
   holdHypothesis,
-  judgeContact,
-  linkObjective,
+  hypothesisWords,
   NoticedDecided,
   NoticedInstance,
   noticedDecisions,
   proposeHypothesis,
-  readAspiration,
-  readGoal,
   readHypothesisProposal,
   readNoticed,
-  recordDeadEnd,
-  recordReevaluation,
-  reevaluations,
-  retireAspiration,
-  reviseAspiration,
-  reviseGoal,
   reviseHypothesis,
   sayBearing,
   surfaceNoticed,
   takeUpHypothesis,
   takeUpHypothesisForTeam,
   UnderstandingPage,
-  UnderstandingStart,
   Wording,
-  WordsKept,
   withdrawHypothesis,
-  wordsKept,
   writeNote,
 } from "../contract.ts";
 
@@ -50,30 +35,14 @@ type No<T extends false> = T;
 type Has<T, K extends PropertyKey> = K extends keyof T ? true : false;
 type Takes<T, V> = [V] extends [T] ? true : false;
 type Same<A, B> = [A, B] extends [B, A] ? true : false;
-type Because<W extends Cause["why"]> = Extract<Cause, { readonly why: W }>;
 
 export type Sight = [
-  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-  No<Has<Because<"conflict_found_unseen">, "candidate">>,
-  Yes<Has<Because<"conflict_found_unseen">, "project">>,
-  No<Has<Because<"found_wrong_unseen">, "candidate">>,
   // canon:wtjztg — The evidence stays shared, with named exceptions
   Yes<Takes<Refused<typeof takeUpHypothesis>, "proposal_kept">>,
   Yes<Same<Asked<typeof takeUpHypothesisForTeam>["reason"], Wording>>,
   Yes<Has<Asked<typeof proposeHypothesis>["proposal"], "project">>,
   // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
   Yes<Takes<Refused<typeof askOfNoticed>, "for_another_project">>,
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  Yes<Takes<Refused<typeof reevaluations>, "project_absent">>,
-];
-
-export type Moves = [
-  // canon:zj8j2j — The obligation is derived on read from facts about the target
-  Yes<Takes<Cause["why"], "norm_superseded" | "obligation_revised" | "obligation_withdrawn" | "occurrence_moved">>,
-  Yes<Has<Because<"rests_on_weaker">, "cited">>,
-  Yes<Has<UnderstandingStart, "norms">>,
-  // canon:3r4djs — How responses are found and placed after publication
-  Yes<Has<Because<"contested">, "filing">>,
 ];
 
 export type Kept = [
@@ -95,15 +64,13 @@ export type Kept = [
   >,
   Yes<Takes<Refused<typeof surfaceNoticed>, "outside_a_run">>,
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-  Yes<Takes<Answered<typeof wordsKept>, UnderstandingPage<WordsKept>>>,
-  Yes<Has<WordsKept["written"], "act">>,
+  Yes<Takes<Answered<typeof hypothesisWords>, UnderstandingPage<HypothesisWordsKept>>>,
+  Yes<Has<HypothesisWordsKept["written"], "act">>,
   // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
   Yes<Has<NonNullable<Hypothesis["fromSystem"]>, "proposal">>,
   Yes<Takes<Answered<typeof readHypothesisProposal>["proposed"], null>>,
   // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
   Yes<Same<Answered<typeof readNoticed>["instances"], UnderstandingPage<NoticedInstance>>>,
-  Yes<Has<Answered<typeof readGoal>, "goal">>,
-  Yes<Has<Answered<typeof readAspiration>, "aspiration">>,
   // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
   No<Has<Answered<typeof writeNote>, "first">>,
 ];
@@ -114,16 +81,6 @@ export type Drafted = [
   Yes<Same<Asked<typeof reviseHypothesis>["statement" | "reason"], Wording>>,
   Yes<Same<Asked<typeof withdrawHypothesis>["reason"], Wording>>,
   Yes<Same<Asked<typeof sayBearing>["why"], Wording | null>>,
-  Yes<Same<Asked<typeof recordReevaluation>["note"], Wording>>,
-  Yes<Same<Asked<typeof reviseAspiration>["statement" | "reason"], Wording>>,
-  Yes<Same<Asked<typeof retireAspiration>["taught"], Wording>>,
-  Yes<Same<Asked<typeof departFromAspiration>["reason"], Wording>>,
-  Yes<Same<Asked<typeof judgeContact>["why"], Wording | null>>,
-  Yes<Same<Asked<typeof declareGoal>["statement" | "bounds"], Wording>>,
-  Yes<Same<Asked<typeof reviseGoal>["statement" | "bounds" | "reason"], Wording>>,
-  Yes<Same<Asked<typeof linkObjective>["why"], Wording | null>>,
-  Yes<Same<Asked<typeof closeGoal>["reason"], Wording>>,
-  Yes<Same<Asked<typeof recordDeadEnd>["note"], Wording>>,
   Yes<Same<Asked<typeof decideNoticed>["reason"], Wording | null>>,
   Yes<Same<Asked<typeof askOfNoticed>["words"], Wording>>,
 ];

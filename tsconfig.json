@@ -410,6 +410,12 @@
       "path": "packages/slice/understanding/test"
     },
     {
+      "path": "packages/slice/reevaluation/test"
+    },
+    {
+      "path": "packages/slice/aspirations/test"
+    },
+    {
       "path": "packages/slice/docket/test"
     },
     {

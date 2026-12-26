@@ -83,6 +83,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
+import type { OpenGapReader, PursuitSource } from "@civicsmith/slice-aspirations";
 import type {
   AgainstBar,
   AppliedStatement,
@@ -121,10 +122,11 @@ import type { InvestigationSource, Operating, RestingReader, SourceNews } from "
 import type { PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { LegUncitable, LegUnknown } from "@civicsmith/slice-question-reading";
+import type { Cause, Unread } from "@civicsmith/slice-reevaluation";
 import type { ProjectFactsReader } from "@civicsmith/slice-register-imports";
 import type { ProjectStandingReader } from "@civicsmith/slice-standing-acts";
 import type { StepId, StepState, Steps, StepUnknown } from "@civicsmith/slice-steps";
-import type { Cause, OpenGapReader, PursuitSource, Understanding, Unread } from "@civicsmith/slice-understanding";
+import type { Understanding } from "@civicsmith/slice-understanding";
 import type { ProgressionKey, ProgressionUnknown, StageReading, StageUnknown } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId, EntityUnknown, RelationKind } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
