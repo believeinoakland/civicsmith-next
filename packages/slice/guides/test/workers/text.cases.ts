@@ -236,6 +236,22 @@ export const Cases = casesObject({
       assert.equal(given(await look(w, "annRun", readGuide, { guide: id })).withheldFromAssistant, null);
     },
 
+  // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
+  "a guide in a language the rules check can't read is written, adopted and read by members, and kept from the assistant":
+    async (state) => {
+      const w = await world(state);
+      w.now.rules = () => "language_unlisted";
+      const body = reading("meeting_minutes", item("Votos", "Quién votó y cómo"));
+      await sound(w, body);
+      const { id } = await teams(w, "ann", body);
+      const { guide, withheldFromAssistant } = given(await look(w, "bo", readGuide, { guide: id }));
+      assert.deepEqual([guide.body, withheldFromAssistant], [body, "language_unlisted"]);
+      const withheld = { given: false, guide: id, why: "language_unlisted" };
+      assert.deepEqual(await look(w, "annRun", readGuide, { guide: id }), withheld);
+      const [seen] = await look(w, "annRun", guidesInForce, { documents: [MINUTES], own: false });
+      assert.deepEqual(seen?.inForce, withheld);
+    },
+
   // canon:wfft93 — The reading-guide library is kept apart from the assistant, so a team without AI has it too
   "with no rules check members write and use guides, and the assistant is given none": async (state) => {
     const w = await world(state, { unregistered: true });
