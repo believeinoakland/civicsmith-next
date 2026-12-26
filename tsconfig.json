@@ -452,6 +452,9 @@
       "path": "packages/slice/answer-check/test"
     },
     {
+      "path": "packages/slice/run-kinds/test"
+    },
+    {
       "path": "packages/slice/litigation-holds/test"
     },
     {
