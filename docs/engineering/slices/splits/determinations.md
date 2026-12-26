@@ -4,7 +4,7 @@
 
 **In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 104 KB bound to its code.
 - `slice/determinations`, **90 KB** bound: the judgment, how it stands, the comparison before it, the harm of a breach, its cures.
-- `slice/success-records`, **30 KB** bound, above it: what changed for the better, what a member carries into a case, and what a case is given to state.
+- `slice/success-records`, **31 KB** bound, above it: what changed for the better, what a member carries into a case, and what a case is given to state.
 - Nothing is asked upward and there is no slot between them. The lower one knows nothing of the upper.
 - **Worst cost:** a case is told of a change by two records, the upper package's own and the lower one's feed, so `movedAfter` reads both and how each thing stands.
 
@@ -12,12 +12,12 @@
 
 | Piece | Holds | Items of today | Assigned | Formatted | Bound | Source, a guess |
 |---|---|---|---|---|---|---|
-| `slice/determinations` | determining, looking again, standing; the pin of a finding; comparisons; harm, whether it was put right, cures; the feed, the To-do, expunging | 129 | 62,147 | 87,186 | **89,970** | 260 KB |
-| `slice/success-records` | success records; outcomes carried; `determinationsForCases`; their expunging | 23 | 10,701 | 28,941 | **30,419** | 75 KB |
+| `slice/determinations` | determining, looking again, standing; the pin of a finding; comparisons; harm, whether it was put right, cures; the feed, the To-do, expunging | 129 | 62,147 | 87,119 | **89,940** | 260 KB |
+| `slice/success-records` | success records; outcomes carried; `determinationsForCases`; their expunging | 23 | 10,701 | 29,032 | **30,510** | 75 KB |
 
-Bytes; three items more stand in both, each its own, and three are gone. The contract was 80,007 formatted, 82,847 bound, on `main` at `ad953ee07`.
+Bytes, measured again with the rule on figures (714) in both; three items more stand in both, each its own, and three are gone. The contract was 80,007 formatted, 82,847 bound, on `main` at `ad953ee07`.
 
-The lower one has two checkers, being over 75. The halves part at "the comparison prepared before it": 49 KB before it with the head, 38 after. It stands at the line of 90 where a package is cut again: nothing is added to it without a cut first.
+The lower one has two checkers, being over 75. The halves part at "the comparison prepared before it": 48 KB before it with the head, 39 after. It stands at the line of 90 where a package is cut again: nothing is added to it without a cut first.
 
 ## The lines looked at
 
@@ -32,7 +32,7 @@ The second and the fourth are estimates from the sections' measured sizes. Why t
 
 ## What crosses
 
-- **To `slice/success-records`:** 22 types, ids, evidence, figures, words and refusals; and `determinationWhole`, `determinationsOnFindings`, `outcomeStands`, `consequenceOf`, `cureOf`, `determinationsChangedAfter`.
+- **To `slice/success-records`:** 22 types, ids, evidence, figures, words and refusals; and `determinationWhole`, `determinationsOnFindings`, `outcomeStands`, `consequenceOf`, `cureOf`, `figureNow`, `determinationsChangedAfter`.
 - **Upward:** nothing.
 - **What `determinationsOnFindings` and `outcomeStands` must never do:** ask how a prepared case stands. That case may ask this in turn, and the two would go on without end. One that rests on a held finding is given with no standing, and so is an outcome of one. `movedAfter` asks these two alone how a thing stands, never `cureOf` or `determinationOf`.
 - **Acts that touch two pieces:** none. No act of one writes in the other, so no transaction is joined. An outcome that stops holding because a determination fell is worked out at the read.
@@ -47,7 +47,7 @@ By the design's numbers ([`determinations-build.md`](../contracts/determinations
 | F2, what the call may see of what is named | beneath both: `thingsSeen` and `tellsOfSource` there |
 | F3, T2, is this a finding to rest on, and how does it stand since | `slice/determinations`: `judgeFinding`, `findingStands` |
 | F4 to F7, T1, T5, T7: one spelling, the act's day, a row, how a determination stands, what is noted | `slice/determinations` |
-| F8, F9, T3, T4: how much, did it come of the act, was all put right, which cure stands | `slice/determinations` |
+| F8, F9, T3, T4: how a figure reads and whether it moved (`figureNow`), how much, did it come of the act, was all put right, which cure stands | `slice/determinations` |
 | F10, words: held once, under the act that wrote them | each its own acts' |
 | F11, who is told | `slice/determinations`; the upper one raises no item |
 | T6, does an outcome wait, and does it hold | `slice/success-records` |
@@ -72,7 +72,7 @@ No cycle, by script over the contracts on `main` with every paper in their place
 
 **Where each would be cut again:** the lower one at "what a breach did", at the cost above. The upper one needs none.
 
-**For Bob:** he is told of the cut in the viewer. No answer, refusal or screen changes by it.
+**For Bob:** he has agreed to the cut (`qm1wzm2jx`, item 762 (b)). No answer, refusal or screen changes by it.
 
 ---
 

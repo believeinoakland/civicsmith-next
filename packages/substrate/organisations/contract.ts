@@ -98,6 +98,7 @@ import type { Time } from "@civicsmith/substrate-time";
 
 import {
   lineSeenBy as lineSeenByImpl,
+  linesAboveMark as linesAboveMarkImpl,
   linesConcerning as linesConcerningImpl,
   linesMark as linesMarkImpl,
   peopleWithLines as peopleWithLinesImpl,
@@ -161,6 +162,7 @@ import {
   seededOffice as seededOfficeImpl,
   tieAttestation as tieAttestationImpl,
   tiesConcerning as tiesConcerningImpl,
+  tiesMark as tiesMarkImpl,
 } from "./src/handle.ts";
 import { registerTieItems as registerTieItemsImpl, TIE_ITEMS as TIE_ITEMSImpl } from "./src/items.ts";
 import { linesListed as linesListedImpl } from "./src/listed.ts";
@@ -1141,6 +1143,19 @@ export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const linesMark: (organisations: Organisations) => string = linesMarkImpl;
 
+/** Takes the handle and a body, and answers at once a mark of the lines that put it under another (`part_of`,
+ *  `acts_for`), opaque: another once one was recorded from it, or one of them was corrected, withdrawn or expunged, and
+ *  the same while none was. It is never again one it was before, so one recorded and withdrawn between two looks is
+ *  told too. What is kept of a line expunged doesn't say its kind, so expunging any line that led from the body moves
+ *  it. For an id that no line names it is a mark like any other. In a team's copy put back it is the same, but where the
+ *  copy left out what is kept of the lines expunged. By it a package above that rests on what a body is part of or acts
+ *  for knows that this may have changed. Internal: it applies no sight, and is told to nobody, so that no caller learns
+ *  by it of a line they may not see, nor that there is one: whoever holds a mark with the body's id could find by trial
+ *  whether it has any. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const linesAboveMark: (organisations: Organisations, body: Id<string>) => string = linesAboveMarkImpl;
+
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
  *  whether the document it was seen by was purged since, so that nobody might see it. That of a line held is judged by
@@ -1351,6 +1366,15 @@ export const tieDisclosuresOf: Op<
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const disclosedTies: Op<{ readonly project: string }, readonly DisclosedTie[], ArgumentsMalformed, "look"> =
   disclosedTiesImpl;
+
+/** Takes the handle and a project, and answers at once a mark of the ties disclosed to it, opaque: another once one was
+ *  disclosed, or a disclosed tie was corrected, withdrawn or expunged, and the same while none was. It is never again
+ *  one it was before, not even where a tie disclosed since was expunged. Ties leave with no copy, so in a team's copy
+ *  put back it is another where any had been disclosed, and else the same. By it a package above that rests on what
+ *  `disclosedTies` told knows that it may tell otherwise. Internal: it applies no sight, and is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const tiesMark: (organisations: Organisations, project: Id<string>) => string = tiesMarkImpl;
 
 /** What the machine noticed matching a member's declared tie against a project, reaching that member and
  *  administrators as "Noticed", the machine's, a hypothesis, never a "conflict": the project; the tie and its member;

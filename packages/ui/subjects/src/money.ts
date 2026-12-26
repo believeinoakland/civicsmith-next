@@ -323,8 +323,21 @@ export const moneyTrail: Screen<Reads, Memory> = {
   opens: ["money", "money_set"],
   memory: BEGUN,
   asks: ({ subject }, memory, _me, _beside, now) => {
-    const { form, whom, source, settledBy, counts, chain, pair, trail, turned, turnedSets, turnedBrought, beside } =
-      memory;
+    const {
+      form,
+      whom,
+      source,
+      settledBy,
+      counts,
+      naming,
+      chain,
+      pair,
+      trail,
+      turned,
+      turnedSets,
+      turnedBrought,
+      beside,
+    } = memory;
     const contract = form === "checks" ? (whom.contract.chosen?.id ?? null) : null;
     const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : null;
     const isOf = subject !== null && !isTrail(subject) && !isFigure(subject) && !isProject(subject);
@@ -381,6 +394,12 @@ export const moneyTrail: Screen<Reads, Memory> = {
       ...(form === "bring" &&
         whom.of.chosen !== null && { brought: askMoneyOf(whom.of.chosen.id, after(turnedBrought)) }),
       ...(form === "read" && { zone: placeZone(now) }),
+      ...((naming?.unit === "fiscal_year" ||
+        Object.values(counts).some(
+          ({ resolution }) => resolution?.by === "asked" && resolution.over?.unit === "fiscal_year",
+        )) && {
+        "team-year": look(OPS.teamFiscalYear, {}),
+      }),
       ...(events !== null && { events: askEventsOf(events) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...(settledBy.words !== "" && settledBy.chosen === null && { "settled-by": lookForSource(settledBy.words) }),
