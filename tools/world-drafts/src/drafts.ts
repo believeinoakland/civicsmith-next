@@ -89,10 +89,10 @@ export const caseDraftsOf = starter("slice-case-drafts", (w) => {
   return drafts;
 });
 
-/** The public door, over a network that seals no week and a team that claims no domain. */
-const publicReadOf = starter("slice-public-read", (w) => {
+/** The weeks of work, of which none is sealed. */
+export const networkOf = starter("slice-network", (w) => {
   const its = w.holds(NETWORK_PACKAGE);
-  const network = value(
+  return value(
     startNetwork({
       store: its.store,
       ops: its.ops,
@@ -103,6 +103,7 @@ const publicReadOf = starter("slice-public-read", (w) => {
       worked: {
         steps: () => [],
         drafts: () => () => [],
+        preparations: () => ({ evidence: () => [], checks: () => [], prepared: () => [] }),
         understanding: () => [],
         aspirations: () => [],
         cures: () => [],
@@ -114,6 +115,12 @@ const publicReadOf = starter("slice-public-read", (w) => {
       randomness: w.randomness,
     }),
   );
+});
+
+/** The address a world's public door answers at, for one that says it; else the team has none. */
+export const DOORS = new WeakMap<World, string>();
+/** The public door, of a team that claims no domain. */
+export const publicReadOf = starter("slice-public-read", (w) => {
   const own = w.holds(PUBLIC_READ_PACKAGE);
   return value(
     startPublicRead({
@@ -122,13 +129,13 @@ const publicReadOf = starter("slice-public-read", (w) => {
       scheduler: own.scheduler,
       clock: w.clock,
       items: own.items(PUBLIC_READ_ITEMS),
-      publication: publicationOf(w),
       docket: publicDocketOf(w),
-      network,
+      publication: publicationOf(w),
+      network: networkOf(w),
       team: w.team,
       keys: { owners: () => [], revoked: () => false },
       fetching: fetchingOf(w),
-      origin: () => null,
+      origin: () => DOORS.get(w) ?? null,
       checker: {} as never,
     }),
   );

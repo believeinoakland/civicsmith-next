@@ -394,9 +394,22 @@ export const ACTS = {
     "Save what is covered",
     "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
   ],
+  prepare_case: [
+    "Prepare this case",
+    "Its text is fixed as it now stands, checked, and held for you to sign. Nothing is published. A case prepared before for the same edition holds no more.",
+  ],
+  settle_prepared: [
+    "Check it again",
+    "Every check is run over the case as it was prepared. If one fails, it has to be prepared again.",
+  ],
+  end_hold: ["End this", "The prepared text is removed. The draft stays, and can be prepared again."],
   leave_out_of_case: [
     "Leave this out of the case",
     "The case doesn't show it. The record keeps it, and you can put it back.",
+  ],
+  acknowledge_for_case: [
+    "Say that you know of it",
+    "Of a contradiction, or a document that nothing confirms, the case says that you know, with your reason where you gave one. If it changes, you are asked again.",
   ],
   say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
@@ -666,6 +679,28 @@ export const ACTS = {
   apply_in_project: [
     "Apply a bias statement in this project",
     "It counts in this project's reading of the question alone, until you take it off.",
+  ],
+  state_objective: ["Write the objective", "What it said before stays in its history. The condition isn't changed."],
+  set_condition: [
+    "Write the condition",
+    "How far the project has come is worked out by it from now on. What it asked before stays in its history.",
+  ],
+  close_project: [
+    "Close the project",
+    "Its sweeps and the watching of its work stop, and what is still missing is kept with it. An owner can open it again.",
+  ],
+  reopen_project: ["Open the project again", "Its stage is worked out afresh. The watching of its work stays off."],
+  watch_work: [
+    "Watch the project's sources, or stop",
+    "What the condition rests on is looked at again from time to time, and the project is told of what is new.",
+  ],
+  looked_at_flag: [
+    "Say that you looked at this",
+    "What you were shown counts as looked at until something changes again. Nothing else is changed.",
+  ],
+  start_from: [
+    "Begin from another project",
+    "What it set out to do comes along, as far as you can see it. Its conclusions, reports and reasons don't.",
   ],
   record_reevaluation: [
     "Say that you looked again",
@@ -1263,9 +1298,17 @@ export const WARNED_ACTS = {
     "Ask again for what is missing",
     "Outside services are asked for a timestamp, and for an archive's copy where one was wanted. They are sent a fingerprint, or the page's address.",
   ],
+  expunge_from_checks: [
+    "Remove this reason for good",
+    "It is destroyed, and a case prepared with it has to be prepared again, once an owner gives another. An edition already published doesn't change. This can never be undone.",
+  ],
   expunge_from_evidence: [
     "Remove these words for good",
     "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_from_preparation: [
+    "Remove these reasons for good",
+    "Why each prepared case was ended is destroyed. That it was ended, by whom and when, stays. This can never be undone.",
   ],
   expunge_my_credit: [
     "Remove how I am named for good",
@@ -1389,6 +1432,10 @@ export const WARNED_ACTS = {
   expunge_applied_words: [
     "Remove these words for good",
     "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
+  ],
+  expunge_from_project: [
+    "Remove these words for good",
+    "They are destroyed wherever the project keeps them. What was done, by whom and when, stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   set_comparison_aside: ["Set this comparison aside", "It is no longer offered, and can't be taken up again."],
   expunge_from_determinations: [

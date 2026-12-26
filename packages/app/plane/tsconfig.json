@@ -167,7 +167,13 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-checks"
+    },
+    {
       "path": "../../slice/case-evidence"
+    },
+    {
+      "path": "../../slice/case-preparation"
     },
     {
       "path": "../../slice/citing"
@@ -237,6 +243,9 @@
     },
     {
       "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/projects"
     },
     {
       "path": "../../slice/public-docket"

@@ -195,6 +195,9 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
+  "slice/case-checks": {
+    "review-copies": ["CaseFault"],
+  },
   "slice/case-drafts": {
     "review-copies.expunged-place.at": ["WordsPlace"],
     refusal: ["ChangedFirst", "NothingThere"],
@@ -242,7 +245,18 @@ export const READ_AS: Readonly<
   },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
-    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "ThingUnknown", "TooMany"],
+    refusal: [
+      "CauseWithheld",
+      "DayMalformed",
+      "DemandKindUnlisted",
+      "NotFlaggedHere",
+      "NothingThere",
+      "ReasonMissing",
+      "ThingUnknown",
+      "TooMany",
+    ],
+    // What `startFrom` answers.
+    projects: ["StayedBehind"],
   },
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
@@ -540,6 +554,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   not_an_office: ["slice/determinations", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
+  not_held: ["slice/determinations"],
   not_the_author: ["slice/content", "slice/looks"],
   note_unknown: ["slice/project-journal", "slice/understanding"],
   nothing_there: ["slice/case-evidence", "slice/contradiction", "slice/determinations", "slice/docket", "slice/steps"],

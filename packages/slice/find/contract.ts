@@ -685,8 +685,10 @@ export type PartSearched = "over_limit" | "unread" | "pictures";
  *  which no bytes are held; and `undetermined`, how it stands could not be read. Beside those, `readBetter` says how
  *  many were read less well than they could be now, by why, a document counting under each that is true of it: one
  *  read by an earlier version of its readers, or resting on a calibration since found worse, is searched all the same.
- *  `nothingReads` says why nothing is read in this copy at all, `null` where something is. Counts alone, and never a
- *  proportion. */
+ *  `nothingReads` says why nothing is read in this copy at all, `null` where something is. `membersOnly`, given only to a
+ *  caller that is no member and where there are any, is how many of those counted hold a text kept inside the team
+ *  (`keptFrom` of `intake/text`), whose passages are in no hit and no count of that caller's, whatever is said of how the
+ *  document is searched. Counts alone, and never a proportion. */
 // canon:9b7n7z — Tally
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
 // canon:gvmfpz — The tally is taken over what the other arms put in scope, never over what the text search matched
@@ -697,6 +699,7 @@ export type PartSearched = "over_limit" | "unread" | "pictures";
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 // canon:w5j55g — Search at content grain
 // canon:twvbj2 — On the content axis, the engine version is what makes a held result out of date
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type TextTally = {
   readonly inScope: number;
   readonly cuts: readonly Cut[];
@@ -711,6 +714,7 @@ export type TextTally = {
   readonly undetermined: number;
   readonly readBetter: readonly { readonly why: TextRepair; readonly documents: number }[];
   readonly nothingReads: NothingReads | null;
+  readonly membersOnly?: number;
 };
 /** The most documents one tally counts, the last to enter first. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
@@ -1090,7 +1094,8 @@ export type KindCameOut = "found" | "nothing" | "none_so_far";
 
 /** What "find in this" answers: the matches, by document and place, one page; how each kind came out; the language
  *  whose words it read by, `null` where none are held, so that "nothing" is of that language; the documents looked in
- *  for this page that were not read whole, for which kinds and why; how many documents the scope holds, and how many
+ *  for this page that were not read whole, for which kinds and why, `part` with `membersOnly` where what was left out is a
+ *  text kept inside the team, of which a caller that is no member is told no match; how many documents the scope holds, and how many
  *  this page and those before it looked in; the lanes whose records at these passages could not be read
  *  (`recordedUnread`), and the packages that say of no passage what is recorded there (`recordedUntold`), of both of
  *  which it is not known whether they hold any; and every document a match names.
@@ -1110,6 +1115,7 @@ export type FoundInThis = {
     readonly document: InformationId;
     readonly kinds: readonly FindKind[];
     readonly why: NotReadFor;
+    readonly membersOnly?: true;
   }[];
   readonly inScope: number;
   readonly lookedIn: number;

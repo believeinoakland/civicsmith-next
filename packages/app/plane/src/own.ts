@@ -57,6 +57,12 @@ import {
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+import {
+  CASE_CHECKS_PACKAGE,
+  CASE_CHECKS_READINGS,
+  type Checking,
+  caseChecksRebuild,
+} from "@civicsmith/slice-case-checks";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import {
   CASE_EVIDENCE_PACKAGE,
@@ -64,6 +70,12 @@ import {
   caseEvidenceRebuild,
   type Evidencing,
 } from "@civicsmith/slice-case-evidence";
+import {
+  CASE_PREPARATION_PACKAGE,
+  CASE_PREPARATION_READINGS,
+  casePreparationRebuild,
+  type Preparing,
+} from "@civicsmith/slice-case-preparation";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -116,6 +128,7 @@ import {
   type ProjectStances,
   projectStancesRebuild,
 } from "@civicsmith/slice-project-stances";
+import { PROJECTS_PACKAGE, PROJECTS_READINGS, type Projects, projectsRebuild } from "@civicsmith/slice-projects";
 import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
@@ -308,8 +321,11 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DETERMINATIONS_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  PROJECTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   CASE_EVIDENCE_PACKAGE,
+  CASE_CHECKS_PACKAGE,
+  CASE_PREPARATION_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -401,9 +417,12 @@ export const READINGS: readonly OwnerReadings[] = [
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
   PROJECT_JOURNAL_READINGS,
+  PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   CASE_EVIDENCE_READINGS,
+  CASE_CHECKS_READINGS,
+  CASE_PREPARATION_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -441,6 +460,7 @@ export const RESTING: readonly Declared[] = [
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  CASE_PREPARATION_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -511,7 +531,10 @@ export const rebuildsOf = (made: {
   readonly stances: ProjectStances;
   readonly determining: Determinations;
   readonly evidencing: Evidencing;
+  readonly checking: Checking;
   readonly journal: ProjectJournal;
+  readonly preparing: Preparing;
+  readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -551,7 +574,10 @@ export const rebuildsOf = (made: {
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
   caseEvidenceRebuild(made.evidencing),
+  caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
+  casePreparationRebuild(made.preparing),
+  projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

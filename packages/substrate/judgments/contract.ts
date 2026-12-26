@@ -6,14 +6,17 @@
 // It owns the proceeding's facet: the forum, number, kind and neutral description of an entity of kind `proceeding`,
 // whose parties are organisations' lines. Its reads answer whether a decision still stands on a date, and whether a
 // court citation is verified. An agency's rules of general application are law or standards, an Attorney General's
-// opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its one
-// table, the facet, is team-wide, in the meaning scope; everything else it writes is the core's.
+// opinion is a persuasive reading, and an audit or a grand jury's report is evidence: none is a judgment. Its
+// facet is team-wide, in the meaning scope; everything else it writes is the core's.
 
 import type { CourtCitation } from "@civicsmith/found-court-citations";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { despiteHold } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -83,6 +86,10 @@ import {
   stillStanding as stillStandingImpl,
   TREATMENTS as TREATMENTSImpl,
 } from "./src/declare.ts";
+import {
+  judgmentsExpungedUnderHold as judgmentsExpungedUnderHoldImpl,
+  judgmentsFollowExpunged as judgmentsFollowExpungedImpl,
+} from "./src/expunged.ts";
 import { proceedingOf as proceedingOfImpl, proceedingsResting as proceedingsRestingImpl } from "./src/proceedings.ts";
 import { JUDGMENTS_READINGS as JUDGMENTS_READINGSImpl } from "./src/readings.ts";
 import { judgmentDetail as judgmentDetailImpl, judgmentKinds as judgmentKindsImpl } from "./src/reads.ts";
@@ -91,8 +98,8 @@ import { startJudgments as startJudgmentsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
-/** What judgments declares to the store and to ops: its name, the meaning scope, its one table (the proceeding's
- *  facet), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
+/** What judgments declares to the store and to ops: its name, the meaning scope, its tables (the proceeding's
+ *  facet, and those that follow a document expunged), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
  *  dependencies. */
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = JUDGMENTS_PACKAGEImpl;
 
@@ -122,7 +129,7 @@ export type JudgmentsStart = {
   readonly clock: Clock;
 };
 
-/** The registration with the core was refused; the detail carries the core's code. */
+/** The registration with the core, or with `kernel/scheduler`, was refused; the detail carries its code. */
 export type RegistrationRefused = "registration_refused";
 
 /** The kinds judgments registers, in this order: court, agency. Each reads undetermined for a body nothing puts it in
@@ -152,6 +159,27 @@ export const startJudgments: (
   { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
 > = startJudgmentsImpl;
 
+/** Takes the handle and judgments' holds on the record and the scheduler, and registers what takes out of every version of a
+ *  facet, once the document of its caption is expunged, the caption's passage with the number and the description read
+ *  there. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const judgmentsFollowExpunged: (
+  judgments: Judgments,
+  record: RecordHold,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernelCode?: string }> = judgmentsFollowExpungedImpl;
+
+/** A position in what `judgmentsExpungedUnderHold` tells. */
+export type JudgmentsUnderHold = Branded<number, "JudgmentsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const judgmentsExpungedUnderHold: (
+  judgments: Judgments,
+  after: JudgmentsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<JudgmentsUnderHold>> = judgmentsExpungedUnderHoldImpl;
+
 // ---- a judgment's own detail ----
 
 /** What a judgment is: a decision, an order (a consent decree among them) or a ruling. A report, an audit, an opinion
@@ -172,7 +200,8 @@ export type MadeIn = { readonly proceeding: EntityId } | { readonly statedBy: Ci
 
 /** One reporter citation a judgment is known by: the volume, the reporter and the edition (the series the volume is
  *  in) as `found/court-citations` reads them, so a citation to one series never matches another's, and the page; and
- *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. */
+ *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. One that such
+ *  a passage states goes whole once that text's document is expunged. */
 // canon:dnz3wt — A court citation is "verified" only when a held capture the viewer may see states it
 export type ReporterCitation = {
   readonly volume: number;
@@ -240,8 +269,9 @@ export const judgmentDetail: (
  *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
  *  passage, or `null`; that passage again where its place in its document could not be told when it was recorded, as
  *  the core states it (`PlaceUndetermined`; empty where no caption is answered); its label, composed on each read from the forum's
- *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. A
- *  caption may also be added as the entity's alias. */
+ *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. The
+ *  number and the description are empty, and left out of the label, once the document its caption was in is expunged,
+ *  until a member corrects the facet. A caption may also be added as the entity's alias. */
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor

@@ -114,7 +114,11 @@ export const Cases = casesObject({
     const bo = await w.as("bo");
     assert.equal((await bringStances(joining, await w.as("cy"), DUES, TIPS, why)).ok, false);
     assert.deepEqual(await bringStances(joining, bo, TIPS, DUES, why), { ok: false, code: "not_an_owner" });
-    assert.deepEqual(value(await bringStances(joining, bo, DUES, TIPS, why)), { withheld: true, noRoom: false });
+    assert.deepEqual(value(await bringStances(joining, bo, DUES, TIPS, why)), {
+      ...{ withheld: true, noRoom: false },
+      // The version stood on of the second was destroyed since.
+      stayed: ["version"],
+    });
     const stances = stancesOf(w);
     const now = () =>
       stancesNow(stances, DUES, null).map(({ question, state: stands, stands: version, everConcluded }) => [
@@ -136,6 +140,21 @@ export const Cases = casesObject({
     value(await bringStances(joining, bo, DUES, TIPS, why));
     assert.equal(value(barOf(stances, bo, DUES)), null);
     assert.deepEqual(now(), [[its, "left", null, 0], brought[1]]);
+  },
+
+  // canon:5mwm51 — Recovery from interruption, and overlapping runs
+  "a start gone on with says nothing stayed behind of a question that came with its version": async (state, env) => {
+    const w = world(state, env);
+    const joining = joiningOf(w);
+    const { question: its } = await question(w);
+    await concludedOn(w, its);
+    w.here.projects.get(DUES)?.owners.add("bo");
+    const bo = await w.as("bo");
+    const all = { withheld: false, noRoom: false, stayed: [] };
+    assert.deepEqual(value(await bringStances(joining, bo, DUES, TIPS, "We go on from there.")), all);
+    // Nobody may stand on it now, and it stands there all the same.
+    await expungeVersion(w, its);
+    assert.deepEqual(value(await bringStances(joining, bo, DUES, TIPS, "We go on from there.")), all);
   },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

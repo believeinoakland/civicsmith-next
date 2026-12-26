@@ -1,13 +1,14 @@
 // What a document holds beside its text, as its reader listed it, a kind of thing at a time; and whether things of a kind
 // were looked for in all of it.
 import type { DocumentProperties } from "@civicsmith/found-formats";
-import type { SheetFacts } from "@civicsmith/found-passages";
+import type { Extent, SheetFacts } from "@civicsmith/found-passages";
 import type { StructureRead } from "@civicsmith/found-reading";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { keyAfter, type Listed, type PageAsked, pageOf, textFor } from "./asking.ts";
+import { given, keptFor, keyAfter, type Listed, orKept, type PageAsked, pageOf, textFor } from "./asking.ts";
 import { factsKept } from "./cited.ts";
 import { pagesIn, says } from "./held.ts";
 import { formatOf, isLookedFor, type Key } from "./missing.ts";
@@ -123,13 +124,18 @@ export type BesideAsked = PageAsked & { readonly what: What };
 type Told = C.AcquisitionPage<C.BesideItem> & {
   readonly properties: DocumentProperties | null;
   readonly lookedFor: boolean;
+  readonly membersOnly?: true;
 };
 export async function besideRun(
   state: State,
   ctx: CallContext,
   { document, what, after: position, limit }: BesideAsked,
 ): Promise<
-  Outcome<Told, C.NoText | "document_unknown" | "document_not_in_use" | "position_malformed", OffendingItems>
+  Outcome<
+    Told,
+    C.NoText | "document_unknown" | "document_not_in_use" | "position_malformed" | NotASession,
+    OffendingItems
+  >
 > {
   const held = textFor(state, ctx, document as Id<string>);
   if (!held.ok) return held;
@@ -137,8 +143,26 @@ export async function besideRun(
   const list = `beside ${what} ${document}`;
   const after = keyAfter(list, position);
   if (!after.ok) return after;
-  const page = pageOf(ctx, list, after.value, limit, listed(state, body, what, after.value));
-  return accept({ ...page, properties: propertiesOf(state, body), lookedFor: isLookedFor(state, body, LISTS[what]) });
+  const isKept = keptFor(state, ctx)(document);
+  const things = given<C.BesideItem>(
+    (item) => isKept !== null && isWorded(item, isKept),
+    listed(state, body, what, after.value),
+  );
+  const page = orKept(pageOf(ctx, list, after.value, limit, things.items), things.leftOut);
+  if (!page.ok) return page;
+  return accept({
+    ...page.value,
+    properties: propertiesOf(state, body),
+    lookedFor: isLookedFor(state, body, LISTS[what]),
+  });
+}
+/** Whether a thing has words of the document's at a place that a test holds of, or at none that is known. A table, a
+ *  picture and an active part are told without any. */
+function isWorded(item: C.BesideItem, holds: (place: Extent) => boolean): boolean {
+  if (item.of === "table" || item.of === "image" || item.of === "active") return false;
+  if (item.of === "envelope" && item.text === null) return false;
+  const place = item.of === "link" ? item.from : item.of === "name" ? item.place : (item.place ?? item.at);
+  return place === null || holds(place as Extent);
 }
 /** What the file says of itself, `null` where it says nothing. */
 function propertiesOf(state: State, body: Body): DocumentProperties | null {

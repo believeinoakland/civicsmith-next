@@ -48,7 +48,8 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            that the unit's page says must act on a contract change
   merged --dry-run         on a branch, once committed: the contract items it changed with the packages that use
                            each, and the contract notices that its merge would raise as its page now stands
-  notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
+  notices [package] [--take] [--state <state>]   a package's open notices with their diffs (--take: take them all;
+                           --state: those of another state);
                            without a package, the packages that have open notices, lowest tier first
   notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way, on
                            the packages it changes and on the items they use of others; exits 1 if there is one
@@ -70,7 +71,7 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            one of them cites. Computed from this checkout, on request
   coverage --unclaimed     the entries that ask something of code and that no package implements, on request
 A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.
-Exits 1 for a refusal or a failed check, 2 for a command it doesn't know, and ${UNREACHED} where the canon can't be reached.`;
+Exits 1 for a refusal, an option the command doesn't have or a failed check, 2 for a command it doesn't know, and ${UNREACHED} where the canon can't be reached.`;
 
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
@@ -85,24 +86,42 @@ const PART_BYTES = 1 << 20;
 const PART_PACKAGES = 90;
 const PART_TRIES = 3;
 
+// What each command reads beside what every one takes: an option with a value, and a flag, which has none.
+const EVERYWHERE = { values: ["as", "by"], flags: ["json"] };
+const OPTIONS = {
+  show: { flags: ["under", "full"] },
+  "back-out": { values: ["reason-file"] },
+  withdraw: { values: ["reason-file"] },
+  ask: { values: ["kind"], flags: ["also"] },
+  answer: { flags: ["folded"] },
+  "sync-cites": { values: ["since", "from"] },
+  stale: { flags: ["local"] },
+  merged: { values: ["base", "head"], flags: ["dry-run"] },
+  notices: { values: ["below", "state"], flags: ["take"] },
+  notice: { values: ["kind", "packages"] },
+  "package-keys": { values: ["since"], flags: ["check"] },
+  outline: { values: ["for"], flags: ["all"] },
+  coverage: { flags: ["unclaimed"] },
+};
+
+// An option may stand anywhere, before the command too. One that the command doesn't read is refused, since the command
+// would otherwise run without it: a misspelt --dry-run ran for real.
 function parseArgs(argv) {
-  const out = { _: [], as: "builder", json: false };
+  const out = { _: [], as: "builder", json: false }, given = [];
+  const all = [EVERYWHERE, ...Object.values(OPTIONS)], values = new Set(all.flatMap((o) => o.values ?? []));
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--json") out.json = true;
-    else if (a === "--folded") out.folded = true;
-    else if (a === "--take") out.take = true;
-    else if (a === "--local") out.local = true;
-    else if (a === "--also") out.also = true;
-    else if (a === "--check") out.check = true;
-    else if (a === "--all") out.all = true;
-    else if (a === "--dry-run") out["dry-run"] = true;
-    else if (a === "--unclaimed") out.unclaimed = true;
-    else if (a === "--under") out.under = true;
-    else if (a === "--full") out.full = true;
-    else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
-    else out._.push(a);
+    if (!a.startsWith("--")) { out._.push(a); continue; }
+    const name = a.slice(2);
+    given.push(name);
+    if (!values.has(name)) { out[name] = true; continue; }
+    if (argv[i + 1] === undefined || argv[i + 1].startsWith("--")) throw new Error(`--${name} needs a value`);
+    out[name] = argv[++i];
   }
+  const cmd = out._[0], own = OPTIONS[cmd] ?? {};
+  const read = [...own.values ?? [], ...own.flags ?? [], ...EVERYWHERE.values, ...EVERYWHERE.flags];
+  const unread = given.filter((name) => !read.includes(name));
+  if (cmd && unread.length) throw new Error(`${cmd} has no option ${unread.map((name) => `--${name}`).join(", ")}; it takes ${read.map((name) => `--${name}`).join(", ")}`);
   return out;
 }
 
@@ -584,7 +603,7 @@ async function main() {
       const pkgs = await api("GET", "/api/packages"), root = git("rev-parse", "--show-toplevel");
       const here = [...new Set((await checkout()).list("packages").map(packageDir).filter(Boolean))];
       const given = rest.map((p) => folderOf(packageArg(p, pkgs), pkgs));
-      if (args.check && "since" in args && !args.since) throw new Error("give --since <sha>");
+      if (args.check && args.since === "") throw new Error("give --since <sha>");
       // a package that was removed has no list; one that is here has to have one
       const dirs = !args.check ? given.slice(0, 1) : given.length ? given : args.since ? (await changedDirs(args.since, "HEAD")).filter((d) => here.includes(d)) : here;
       if (!dirs.length && !args.check) throw new Error("name the package's folder");

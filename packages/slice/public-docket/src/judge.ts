@@ -145,11 +145,12 @@ export function judgeEntry(
   if (body.kind === "take_back") {
     // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
     const target = entryRow(kernel, of, body.entry);
-    if (target === null) return no("entry_unknown");
+    // One before the last that isn't held is one that this copy lacks, as an owner found.
+    if (target === null && body.entry > last.entry) return no("entry_unknown");
     const taken = kernel.one(
       sql`SELECT 1 AS held FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'take_back' AND target = ${body.entry} LIMIT 1`,
     );
-    if (FINAL.has(text(target, "kind")) || taken !== null) return no("entry_final");
+    if ((target !== null && FINAL.has(text(target, "kind"))) || taken !== null) return no("entry_final");
   }
 
   const captured = "captured" in body ? body.captured : null;

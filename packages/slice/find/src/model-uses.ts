@@ -68,7 +68,7 @@ export const VOCABULARY_USE = use(
   {},
 );
 export const SEARCH_USE = use(
-  "Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest.",
+  "Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them.",
   "What to search for, and which page.",
   { ask, after, limit },
 );
@@ -102,7 +102,7 @@ export const BROWSE_USE = use(
   },
 );
 export const FIND_IN_THIS_USE = use(
-  "Finds by kind in some documents: people the registry holds, amounts of money, dates and periods, sentences that say somebody shall or must, the items of an agenda or minutes, or a phrase. It says of each document it could not read whole why, and that a kind has nothing only when every document was read whole for it. Nothing it finds is a fact until a member records it.",
+  "Finds by kind in some documents: people the registry holds, amounts of money, dates and periods, sentences that say somebody shall or must, the items of an agenda or minutes, or a phrase. It says of each document it could not read whole why, and that a kind has nothing only when every document was read whole for it; membersOnly there says that only members may read what was left out. Nothing it finds is a fact until a member records it.",
   "What to find, where, and which page.",
   {
     ask: record("What to find.", {

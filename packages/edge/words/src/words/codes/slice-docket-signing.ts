@@ -44,6 +44,7 @@ export const docketSigning = vocabulary<Met, Record<never, never>, typeof ELSEWH
     late: "Something else the case would have to disclose today",
     contradictions: "Contradictions could not be looked for, so there may be more.",
     other_disclosures: "Whether anything else has to be disclosed could not be looked for, so there may be more.",
+    taken_back: "Whether an earlier entry was taken back can't be told, so there may be more.",
     receipt: "That a response came, without its text",
     response_withdrawn: "That a response came and was withdrawn",
     disclosure: "Something the case would have had to disclose",
