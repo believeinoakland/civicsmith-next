@@ -52,13 +52,12 @@
 //
 // Rule: what a copy put back can't tell. In a team's copy put back an entry may be public of which it doesn't tell what
 // it is: one held here that nothing here says who placed (unnamed), or one that it lacks (`entriesLacking` of
-// `slice/public-docket`), which a row here of what was placed, answered or deleted may name all the same, or a filing
-// that the caller may see and that stands listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may
-// have done what it could have by the time it was public, but for what a later entry is known to have done: whoever
-// signed that one was told of those before it. Once that later one is taken back, any after it may have done the same
-// again, before the one that takes it back here too, since one that is lacking may have taken it back first. Of that it
-// is told as follows, never that it surely was, or surely wasn't, done; and in a team that never put a copy back there is
-// none of it.
+// `slice/public-docket`), which a row here may name all the same, or a filing that the caller may see and that stands
+// listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may have done what it could have
+// by the time it was public, but for what a later entry is known to have done: whoever signed that one was told of those
+// before it. Once that later one is taken back, any after it may have done the same again, before the one that takes it
+// back here too, since one that is lacking may have taken it back first. Of that it is told as follows, never that it
+// surely was, or surely wasn't, done; and in a team that never put a copy back there is none of it.
 //
 // | What it may have done | Told by | Unnamed | Lacking, named here | Lacking, else | Until |
 // |---|---|---|---|---|---|
@@ -66,6 +65,9 @@
 // | quoted an edition | the same | its text says | `mayBeListedAs`, as no row says which | the same, for one published by then | it is quoted |
 // | disclosed a conflict, or what is `late` | `docketOwes`, `undisclosedOf`, the To-do | `mayBeDisclosed`, of a disclosure | that it did, or `mayBeDisclosed` where what it answered isn't kept | `mayBeDisclosed`, for a conflict raised by then and all that is `late` | it is disclosed |
 // | taken an earlier entry back, so that what that did is owed again | `docketOwes`, a To-do of its own | its text says | `untold` has `taken_back` | the same | none before it stands here that would owe something again; the To-do goes by the general "resolve" too |
+//
+// One that a row here names only as carrying a copy lists a filing or is a disclosure, and which can't be told; it quotes
+// no edition and takes nothing back. One that a row names as a deletion did none of these.
 //
 // Each ends too once the entry is taken back by one held here. Of an entry that is lacking it ends once an owner has
 // said that nothing is (`settleCaseNumbers`), which can't be said while something here names one; an unnamed one is

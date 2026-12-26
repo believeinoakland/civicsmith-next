@@ -54,7 +54,7 @@ import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
-import { type MayBe, NONE, namedByRows, Unsure } from "./unsure.ts";
+import { CARRIES, type MayBe, NONE, namedByRows, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -379,8 +379,8 @@ function ofDeletion(state: State, of: Id<"CASE">, { what, ground, reason }: C.De
  *  nothing here says which that one is on; or why it can't be taken back. */
 function newestOf(state: State, of: Id<"CASE">, entry: number): number | Refusal {
   if (!isLacking(state, of, entry)) return refuseWith("entry_unknown", [fact("entry", entry)]);
-  const named = namedByRows(state, of).get(entry);
-  if (named !== undefined && HELD_TO[named.place].final) return refuseWith("entry_final", [fact("entry", entry)]);
+  const place = namedByRows(state, of).get(entry)?.place ?? CARRIES;
+  if (place !== CARRIES && HELD_TO[place].final) return refuseWith("entry_final", [fact("entry", entry)]);
   const next = nextDocketEntry(state.given.publicDocket, of);
   return next.ok ? next.value.newestEdition : refuse(next.code);
 }

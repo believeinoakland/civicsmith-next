@@ -236,8 +236,7 @@ export function editionsUnquoted(
     const again = takenBack.get(entry);
     if (again === undefined) continue;
     const before = quoted.get(again.newer);
-    if (before !== "quoted")
-      quoted.set(again.newer, { since: publishedAt, by: Math.max(again.by, before?.by ?? 0) });
+    if (before !== "quoted") quoted.set(again.newer, { since: publishedAt, by: Math.max(again.by, before?.by ?? 0) });
   }
   return editionsOf(state.given.publication, of).flatMap(({ edition, publishedAt }) => {
     const last = quoted.get(edition) ?? { since: publishedAt, by: 0 };

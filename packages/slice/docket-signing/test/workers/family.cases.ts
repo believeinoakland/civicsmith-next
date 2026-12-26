@@ -544,15 +544,33 @@ export const Cases = casesObject({
       // An entry that the copy lacks is taken back by its number, within what was found.
       assert.deepEqual(await unprepared(w, back(9)), { code: "entry_unknown", tells: [["entry", 9]] });
       // One is final that only what followed from a deletion names.
+      const carried = "(removal, case_id, is_entry, number, place, project, ground, at)";
       for (const [table, row] of [
-        ["let_in", "(case_id, entry, project, by_actor, at, asked, state) VALUES (?, 3, 'p', 'bo', 'then', 'a', 'let_in')"],
+        [
+          "let_in",
+          "(case_id, entry, project, by_actor, at, asked, state) VALUES (?, 3, 'p', 'bo', 'then', 'a', 'let_in')",
+        ],
         ["told_held", "(case_id, entry, document, at) VALUES (?, 3, 'a document', 'then')"],
+        ["told_published", `${carried} VALUES (? || '#3', 'another case', 0, 1, 'a file', 'p', 'g', 'then')`],
+        ["reasons", "(kind, which, project, words) VALUES ('let_in', ? || '#3', 'p', 'why')"],
+        ["expunged", "(kind, which, at, why) VALUES ('let_in', ? || '#3', 'then', 'why')"],
+        [
+          "under_hold",
+          "(position, kind, which, project, ground, by_actor, at, hold) VALUES (1, 'let_in', ? || '#3', 'p', 'g', 'bo', 'then', 'unknown')",
+        ],
       ] as const) {
-        lacks(state, signing(table));
-        state.storage.sql.exec(`INSERT INTO meaning__${signing(table)} ${row}`, of);
-        assert.deepEqual(await unprepared(w, back(3)), { code: "entry_final", tells: [["entry", 3]] });
-        lacks(state, signing(table));
+        const inserted = `INSERT INTO meaning__${signing(table)} ${row}`;
+        lacks(state, signing(table), "false");
+        state.storage.sql.exec(inserted, of);
+        assert.deepEqual(await unprepared(w, back(3)), { code: "entry_final", tells: [["entry", 3]] }, table);
+        lacks(state, signing(table), table === "reasons" ? "kind = 'let_in'" : "true");
       }
+      // One whose copy is still public lists a filing or is a disclosure, and quotes and takes back nothing.
+      const stillPublic = `INSERT INTO meaning__${signing("told_published")} ${carried} VALUES ('1', ?, 1, 3, '', 'p', 'g', 'then')`;
+      state.storage.sql.exec(stillPublic, of);
+      assert.deepEqual(await now(), { ...lacking, edition: [4, 5, 6] });
+      assert.equal((await prepared(w, back(3))).told.lacksTarget, false);
+      lacks(state, signing("told_published"));
       assert.deepEqual(
         await Promise.all([4, 7, 8, 1].map(async (one) => (await prepared(w, back(one))).told.lacksTarget)),
         [true, false, false, false],
@@ -603,7 +621,10 @@ export const Cases = casesObject({
       const placedLast = lastOf(16);
       assert.equal(placedLast.number, 16);
       const [{ placing }] = state.storage.sql
-        .exec<{ placing: string }>(`SELECT placing FROM meaning__${signing("answered")} WHERE case_id = ? AND entry = 14`, of)
+        .exec<{ placing: string }>(
+          `SELECT placing FROM meaning__${signing("answered")} WHERE case_id = ? AND entry = 14`,
+          of,
+        )
         .toArray() as [{ placing: string }];
       for (const entry of [12, 13, 14, 15]) await placed(w, back(entry));
       const settled = { ...rest, ada: left, reyes: left, "member's": left, untold: [] };
@@ -676,5 +697,31 @@ export const Cases = casesObject({
       });
       for (const asked of each.slice(0, 2))
         assert.deepEqual((await prepared(w, asked)).told.mayBeListedAs, lost, asked.place);
+    },
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an entry that may list a filing is no longer named once an owner who was told of it listed that anew, though they took that back":
+    async (state, env) => {
+      const w = await family(state, env);
+      const { case: of } = await published(w);
+      const naming = { namesPrivatePerson: true };
+      const ada = (await letterFiled(w, of, naming, "Our clerk Ada Reyes was there.\n")).filing;
+      const reyes = (await letterFiled(w, of, naming, "Our clerk Ada Reyes was not there.\n")).filing;
+      const receipt = (filing: string) => ({ place: "receipt", filing, reason: "It names somebody." }) as const;
+      await placed(w, receipt(ada));
+      for (const table of ["placed", "sessions"]) lacks(state, `slice_docket_signing__${table}`);
+      unfollowed(state, ada);
+      await w.pass(MINUTE);
+      putBack(state, w);
+      await w.settle();
+      const { text } = value(editionAsSigned(w.publication, { case: of, edition: 1 }));
+      const entry = { number: 1, sha256: value(docketEntryAt(w.publicDocket, of, 1)).sha256 };
+      const why = "Our old address shows it.";
+      const edition = { number: 1, sha256: sha256(text) };
+      await w.done("bo", settleCaseNumbers, { case: of, project: TIPS, edition, entry, why });
+      const mayBe = async (filing: string) => (await prepared(w, receipt(filing))).told.mayBeListedAs;
+      assert.deepEqual([await mayBe(ada), await mayBe(reyes)], [[1], [1]]);
+      await placed(w, receipt(ada));
+      await placed(w, { place: "take_back", case: of, entry: 2, reason: "It is of another case." });
+      assert.deepEqual([await mayBe(ada), await mayBe(reyes)], [[], [1]]);
     },
 });

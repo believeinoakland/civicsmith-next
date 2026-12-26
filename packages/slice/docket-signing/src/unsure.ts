@@ -36,9 +36,11 @@ import {
 import type * as C from "../contract.ts";
 import { entriesOf, takenBackIn } from "./entries.ts";
 import type { State } from "./state.ts";
-import { ANSWERED, LET_IN, PLACED, TOLD_HELD } from "./tables.ts";
+import { ANSWERED, EXPUNGED, LET_IN, PLACED, REASONS, TOLD_HELD, TOLD_PUBLISHED, UNDER_HOLD } from "./tables.ts";
 import { must } from "./values.ts";
 
+/** What is known of an entry of which only that it carries a copy is kept: it lists a filing, or is an owner's disclosure. */
+export const CARRIES = "carries_a_copy";
 /** The kinds of entry that list a filing, a disclosure among them, which an owner may have written instead. */
 const LISTS: ReadonlySet<EntryBody["kind"]> = new Set([
   "response",
@@ -50,12 +52,13 @@ const LISTS: ReadonlySet<EntryBody["kind"]> = new Set([
   "disclosure",
 ]);
 /** What an owner signs that owes something again once it is taken back. */
-const OWES_AGAIN: ReadonlySet<C.EntryAsked["place"]> = new Set([
+const OWES_AGAIN: ReadonlySet<string> = new Set([
   "filing",
   "receipt",
   "response_withdrawn",
   "new_edition",
   "disclosure",
+  CARRIES,
 ]);
 
 type Fit = { readonly filing: FilingId; readonly fits: FilingFits };
@@ -65,7 +68,7 @@ const mayBe = ({ fits }: Fit): boolean => fits !== "stated_otherwise";
 /** An entry that the copy lacks and that something here names all the same: as what it was signed, and when it was
  *  public, `null` where only what it answered or deleted is kept, or the filing that stands by it. */
 type Named = {
-  readonly place: C.EntryAsked["place"];
+  readonly place: C.EntryAsked["place"] | typeof CARRIES;
   readonly filing: FilingId | null;
   readonly at: Instant | null;
 };
@@ -81,18 +84,40 @@ const MOST_NAMED = 100;
 const mayAnswer = (untold: Instant | null, came: Instant | null): boolean =>
   untold !== null && (came === null || compareInstants(came, untold) <= 0);
 
-/** The entries of a case that a row here names: who placed it, what it answered, or what followed from a deletion. */
+/** The entries of a case that a row here names: that placed or answered something, that deleted something, or whose copy
+ *  is still public. What a deletion left is named by its case and number together (`<case>#<number>`). */
 export function namedByRows(state: State, of: Id<"CASE">): Map<number, Named> {
-  const rows = state.rows(
-    sql`SELECT entry, 'disclosure' AS place, NULL AS filing, NULL AS at FROM ${ANSWERED} WHERE case_id = ${of} UNION ALL SELECT entry, 'deletion', NULL, NULL FROM ${LET_IN} WHERE case_id = ${of} UNION ALL SELECT entry, 'deletion', NULL, NULL FROM ${TOLD_HELD} WHERE case_id = ${of} UNION ALL SELECT entry, place, filing, placed_at FROM ${PLACED} WHERE case_id = ${of}`,
+  const start = `${of}#`;
+  const [from, length] = [start.length + 1, start.length];
+  const ofLetIn = [REASONS, EXPUNGED, UNDER_HOLD].map(
+    (table) =>
+      sql`SELECT substr(which, ${from}) AS entry FROM ${table} WHERE kind = 'let_in' AND substr(which, 1, ${length}) = ${start}`,
   );
-  const named = rows.map((row): readonly [number, Named] => [
-    Number(row.entry),
-    { place: row.place as Named["place"], filing: row.filing as FilingId | null, at: row.at as Instant | null },
-  ]);
-  // Who placed it says the most, and comes last.
-  return new Map([...named.filter(([, { at }]) => at === null), ...named.filter(([, { at }]) => at !== null)]);
+  const deletions = [
+    sql`SELECT entry FROM ${LET_IN} WHERE case_id = ${of}`,
+    ...ofLetIn,
+    sql`SELECT entry FROM ${TOLD_HELD} WHERE case_id = ${of}`,
+    sql`SELECT substr(removal, ${from}) AS entry FROM ${TOLD_PUBLISHED} WHERE substr(removal, 1, ${length}) = ${start}`,
+  ];
+  const named = new Map<number, Named>();
+  // What says the most comes last.
+  for (const [place, asked] of [
+    [CARRIES, [sql`SELECT number AS entry FROM ${TOLD_PUBLISHED} WHERE case_id = ${of} AND is_entry = 1`]],
+    ["deletion", deletions],
+    ["disclosure", [sql`SELECT entry FROM ${ANSWERED} WHERE case_id = ${of}`]],
+  ] as const)
+    for (const row of asked.flatMap((one) => state.rows(one)))
+      named.set(Number(row.entry), { place, filing: null, at: null });
+  for (const row of state.rows(sql`SELECT entry, place, filing, placed_at FROM ${PLACED} WHERE case_id = ${of}`))
+    named.set(Number(row.entry), {
+      place: row.place as C.EntryAsked["place"],
+      filing: row.filing as FilingId | null,
+      at: row.placed_at as Instant,
+    });
+  return named;
 }
+/** Whether it is known what an entry was signed as. */
+const isTold = (named: Named | undefined): boolean => named !== undefined && named.place !== CARRIES;
 type Standing = ReadonlyMap<number, Named>;
 const NOTHING_STANDS: Standing = new Map();
 /** What a filing's entry was signed as, by how the filing stands. */
@@ -164,7 +189,7 @@ export class Unsure {
       [...known].flatMap(([entry, { place }]) => (place === "disclosure" && !answered.has(entry) ? [entry] : [])),
     );
     this.#unnamed = this.#unnamedOf(of, known);
-    for (const [entry, one] of standing) if (!known.has(entry)) known.set(entry, one);
+    for (const [entry, one] of standing) if (!isTold(known.get(entry))) known.set(entry, one);
     const once = new Map<FilingId, number>();
     for (const entry of this.#takenBack) {
       const filing = known.get(entry)?.filing ?? null;
@@ -181,7 +206,7 @@ export class Unsure {
   #unnamedOf(of: Id<"CASE">, known: ReadonlyMap<number, Named>): readonly Unnamed[] {
     const { docket, whole } = this.#state.given;
     return this.#entries.flatMap((entry) => {
-      if (!LISTS.has(entry.kind) || entry.takenBack !== null || known.has(entry.entry)) return [];
+      if (!LISTS.has(entry.kind) || entry.takenBack !== null || isTold(known.get(entry.entry))) return [];
       if (compareInstants(entry.publishedAt, this.#putBack) > 0) return [];
       const { listed, fit } = filingsFitting(docket, whole(), of, entry.entry);
       return listed === null ? [{ entry, fit }] : [];
@@ -230,18 +255,17 @@ export class Unsure {
    *  lacks is known to list it. It goes by when the filing was first filed: one kept to the record and made public again
    *  waits only since then, and may have been listed before. */
   async listing(ctx: CallContext, filing: FilingId): Promise<MayBe & { readonly isListed: boolean }> {
-    const fitting = this.#unnamed.flatMap(({ entry, fit }) =>
-      fit.some((one) => one.filing === filing) ? [entry.entry] : [],
-    );
-    const { runs, later } = this.#lacking;
-    if (runs.length === 0 && later === null) return { ...NONE, mayBeListedAs: fitting, isListed: false };
     const read = await call(this.#state.given.ops, ctx, readFiling, { filing });
     const stands = read.ok ? read.value.stands : null;
     const listedBy = stands !== null && "takenBackBy" in stands && stands.takenBackBy !== null ? stands.entry : 0;
     const taken = Math.max(listedBy, this.#listedOnce.get(filing) ?? 0);
     const naming = [...this.#named].flatMap(([entry, one]) => (one.filing === filing && entry > taken ? [entry] : []));
+    const after = Math.max(taken, ...naming);
+    const fitting = this.#unnamed.flatMap(({ entry: { entry }, fit }) =>
+      entry > after && fit.some((one) => one.filing === filing) ? [entry] : [],
+    );
     const filed = read.ok ? (read.value.history[0]?.at ?? null) : null;
-    const lacking = this.#lackingFor(filed, Math.max(taken, ...naming), () => false);
+    const lacking = this.#lackingFor(filed, after, ({ place }) => place === CARRIES);
     const all = [...fitting, ...naming, ...lacking.mayBeListedAs].sort((a, b) => a - b);
     return { mayBeListedAs: all, notAllNamed: lacking.notAllNamed, isListed: naming.length > 0 };
   }
@@ -265,7 +289,10 @@ export class Unsure {
         mayAnswer(publishedAt, came) &&
         (this.#answersUnsaid.has(entry) || this.#unnamed.some((one) => one.entry.entry === entry)),
     );
-    return isHeld || isUnsure(this.#lackingFor(came, after, (_, entry) => this.#answersUnsaid.has(entry)));
+    return (
+      isHeld ||
+      isUnsure(this.#lackingFor(came, after, ({ place }, entry) => place === CARRIES || this.#answersUnsaid.has(entry)))
+    );
   }
 
   /** Whether an entry that the copy lacks may have taken back an earlier one that stands here, or is known here to have
