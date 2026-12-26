@@ -2,17 +2,21 @@
 import assert from "node:assert/strict";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { holdPortion } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { inquiriesOf, opened } from "@civicsmith/world/slice-inquiry";
 import {
   type DeterminationAsked,
   determinationOf,
   determine,
   type NormAsked,
+  openComparisons,
+  proposeComparison,
+  type RowAsked,
   reevaluate,
   supersede,
 } from "../../contract.ts";
@@ -144,6 +148,71 @@ export const Cases = casesObject({
       act: { ...breach.act, event: undated },
     });
     assert.equal(codeOf(made), "accepted");
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:rq3rct — Measuring conduct against a norm
+  "a standard whose text is kept inside the team is judged in a member's own call, whole and by a portion": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, office, breach } = await begun(w);
+    const its = await norm(w, "Harbour Code 1", undefined, null, null, "standard");
+    const passages = { passage: { document: its.document, extent: paragraph(0) }, requires: [] };
+    await w.done("ann", holdPortion, { norm: its.norm, path: "3 (b)", ...passages });
+    const { act, norms: whole } = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
+    const [minutes] = act.shownBy;
+    assert.ok(minutes !== undefined);
+    type Rows = Pick<NormAsked, "norm" | "portion" | "rows">;
+    const askedOf = (given: Partial<RowAsked>) =>
+      [null, "3 (b)"].flatMap((portion) =>
+        whole.map((one) => ({ ...one, portion, rows: one.rows.map((row) => ({ ...row, ...given })) })),
+      );
+    const comparing = (norms: readonly Rows[]) => ({
+      request: null,
+      proposal: {
+        project: TIPS,
+        event: of.event,
+        office,
+        norms: norms.map(({ norm: one, portion, rows }) => ({ norm: one, portion, rows })),
+        unanswered: [],
+      },
+    });
+    const [within, astray] = [askedOf({ reading: "diverges" }), askedOf({ requires: minutes })];
+    const assistant = aiIn(TIPS);
+
+    // Nothing binds the office to it yet, which the assistant reads though the portion is kept from it.
+    await w.done("ann", proposeComparison, comparing(within));
+    const [open] = await w.done(assistant, openComparisons, { request: null, after: null, limit: 1 });
+    assert.deepEqual(
+      open?.proposal.norms.map(({ rows }) => rows[0]?.reading),
+      ["below_benchmark", "below_benchmark"],
+    );
+
+    await adopts(w, its, office);
+    const asked = { project: TIPS, ...breach, act, norms: within };
+    for (const one of astray)
+      assert.equal(await w.refused("ann", determine, { ...asked, norms: [one] }), "portion_not_in_text");
+    const { determination } = await w.done("ann", determine, asked);
+    const read = async (who: Who) => {
+      const { norms, withheld } = await held(w, determination, who);
+      return [norms.map((one) => [one.portion, one.inForce?.answer ?? null, one.binds?.answer]), withheld];
+    };
+    const wholly = [null, "in_force", "binds"];
+    assert.deepEqual(await read("ann"), [[wholly, ["3 (b)", "in_force", "binds"]], false]);
+    assert.deepEqual(await read(assistant), [[wholly, ["3 (b)", null, "binds"]], true]);
+
+    // No other caller judges it, and whether a passage lies in the text isn't told: one in it is refused as one that isn't.
+    assert.equal(await w.refused(assistant, determine, asked), "assistant_fenced");
+    assert.equal(await w.refused(SCHEDULER, determine, asked), "class_refused");
+    const answers = async (norms: readonly Rows[]) => {
+      const codes: string[] = [];
+      for (const one of norms) codes.push(await w.refused(assistant, proposeComparison, comparing([one])));
+      return codes;
+    };
+    assert.deepEqual(await answers(within), ["portion_not_in_text", "portion_unknown"]);
+    assert.deepEqual(await answers(astray), await answers(within));
   },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

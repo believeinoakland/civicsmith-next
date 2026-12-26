@@ -604,7 +604,7 @@ export type NormRefused =
 /** One norm of a determination as it is read. `outcome` is how it reads now: the member's, or `undetermined` while the
  *  determination is (`Standing`), when `determined` still says what the member found. `inForce` and `binds` are the
  *  norm's own answers for the act's date, read anew (rule: the day of the act): an undetermined one is stated with its
- *  reason, and both are `null` where the event is withheld. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
+ *  reason, and each is `null` where what it turns on is withheld. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
  *  corrects nothing. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm

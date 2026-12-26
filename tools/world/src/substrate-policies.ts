@@ -23,8 +23,8 @@ const layer = (words: string, kinds: readonly KindRegistration[]) => ({
 });
 
 /** Norms, whom they bind, and policies start together, since norms open only once every layer is registered. The layers
- *  of law and of judgments are stood in for by their kinds alone: `laws` is law's hold, by which a law's own detail is
- *  written. */
+ *  of law, of judgments and of standards are stood in for by their kinds alone, every standard being one whose text is
+ *  kept inside the team: `laws` is law's hold, by which a law's own detail is written. */
 const started = starter("substrate-policies", (w) => {
   const { norms, bindings } = startNormsFamily({
     storeOf: (of) => w.holds(of).store,
@@ -42,6 +42,8 @@ const started = starter("substrate-policies", (w) => {
     registerLayer(norms, layer("substrate-law", [kind("statute", true), kind("ordinance", true), kind("court")])),
   );
   value(registerLayer(norms, layer("substrate-judgments", [kind("agency")])));
+  const standard: KindRegistration = { ...kind("standard"), unbound: "benchmark", textKeptInTeam: () => true };
+  value(registerLayer(norms, layer("substrate-standards", [standard])));
   const policies = value(
     startPolicies(w.holds(POLICIES_PACKAGE).ops, norms, w.jurisdiction, entitiesOf(w), w.authority.sees),
   );

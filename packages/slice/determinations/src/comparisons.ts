@@ -138,7 +138,8 @@ export function comparisonRead({ state, ctx }: Eyes, { content, event, office }:
     event: eventNow(state, event),
     office: officeNow(state, office),
     norms: content.norms.map((one) => {
-      const then = normThen(state, ctx, one as Parameters<typeof normThen>[2], { event, office }, day);
+      // Whom a norm binds turns on no portion, and one whose text is kept from the call would answer nothing.
+      const then = normThen(state, ctx, { norm: one.norm, portion: null }, { event, office }, day);
       const isBenchmark = then.ok && then.value.binds.answer === "benchmark";
       const rows = one.rows.map((row) =>
         isBenchmark && row.reading === "diverges" ? { ...row, reading: "below_benchmark" as const } : row,

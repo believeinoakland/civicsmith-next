@@ -60,12 +60,13 @@ export async function norm(
   [from, to]: readonly [string | null, string | null] = ["2000-01-01", "2030-12-31"],
   office: string | null = null,
   only: typeof DUES | null = null,
+  kind: "policy" | "standard" = "policy",
 ) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
   if (only !== null) await limit(w, document, [only]);
   const { id } = await w.done("ann", declareNorm, {
     citation,
-    kind: "policy",
+    kind,
     issuer: office === null ? { name: "The League of Ports" } : { entity: office },
     held: { state: "text", text: [{ document, extent: paragraph(0) }] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
