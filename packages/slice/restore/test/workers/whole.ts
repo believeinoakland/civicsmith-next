@@ -612,6 +612,7 @@ export async function whole(
       worked: {
         steps: () => [],
         drafts: () => () => [],
+        preparations: () => ({ evidence: () => [], checks: () => [], prepared: () => [] }),
         understanding: () => [],
         aspirations: () => [],
         cures: () => [],
