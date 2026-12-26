@@ -779,7 +779,8 @@ export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = t
 /** Takes an ask, and what to ask of its answer, and answers both: `given`, the answer; and `each`, the reading of every ask
  *  made of it, in their order, each one waiting, refused or read by itself. It is for an answer that names things by their
  *  ids alone, such as the questions that rest on a document. It is for what a screen `asks`, and not for its desk
- *  (`ScreenDesk`), where it throws. */
+ *  (`ScreenDesk`), where it throws. It throws too where the ask it is given was itself made by `each`: what is asked
+ *  further is asked within each of the asks made, in what `then` returns. */
 export const each: <T, U>(
   ask: Ask<T>,
   then: (answer: T) => readonly Ask<U>[],
