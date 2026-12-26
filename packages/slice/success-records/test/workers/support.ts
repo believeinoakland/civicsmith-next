@@ -42,8 +42,11 @@ export const event = async (w: World, date: JsonValue) =>
 
 /** Places an event at another day, which a member says governs. */
 export async function placedAt(w: World, its: string, date: string): Promise<void> {
+  await governs(w, its, { testimony: { basis: "The clerk.", date: day(date) } });
+}
+/** Has an event dated by one attestation more, which a member says governs. */
+export async function governs(w: World, its: string, attestation: JsonValue): Promise<void> {
   const before = (await w.done("ann", readEvent, { event: its })).attestations.map(({ id }) => id);
-  const attestation = { testimony: { basis: "The clerk.", date: day(date) } };
   const held = await w.done("ann", attest, { event: its, attestation });
   const added = held.attestations.find(({ id }) => !before.includes(id));
   await w.done("ann", chooseGoverning, { event: its, attestation: added?.id ?? "", reason: "The clerk knows." });
@@ -148,9 +151,10 @@ export async function foundPublished(w: World, words = "Was the lease put to a v
   return { question: its.question as string, document: paper.document as string, publish, edition: await publish() };
 }
 
-async function norm(w: World, citation: string, office: string | null = null) {
+async function norm(w: World, citation: string, office: string | null = null, datedIn: string | null = null) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
-  const bound = (date: string) => ({ stated: true, date: day(date), cites: { document, extent: paragraph(0) } });
+  const cites = { document: datedIn ?? document, extent: paragraph(0) };
+  const bound = (date: string) => ({ stated: true, date: day(date), cites });
   const { id } = await w.done("ann", declareNorm, {
     citation,
     kind: "policy",
@@ -169,10 +173,10 @@ async function norm(w: World, citation: string, office: string | null = null) {
 }
 
 /** A breach of a rule that binds a board, found on a published finding, and what a later act of the board's is
- *  determined by. */
-export async function breach(w: World) {
+ *  determined by. A document of its own says when the rule was in force, where one is named. */
+export async function breach(w: World, datedIn: string | null = null) {
   const office = await entity(w, "office", "Port Ellery Board");
-  const its = await norm(w, "LP 101");
+  const its = await norm(w, "LP 101", null, datedIn);
   const by = await norm(w, "Resolution 7", office);
   await w.done("ann", recordAdoption, {
     norm: its.norm,
@@ -212,7 +216,20 @@ export async function breach(w: World) {
   const id = await determined("noncompliant");
   /** A later act of the board's that kept the rule, as the team found. */
   const kept = async () => determined("compliant", await event(w, day("2024-09-10")));
-  return { id, asked, determined, kept, norm: its.norm, found, case: found.edition.case as string, minutes };
+  /** The norm that adopts the rule, and the documents that show the breach by it. */
+  const shown = { adopting: by.norm, documents: [its.document, by.document, minutes.document as string] };
+  return {
+    id,
+    act,
+    asked,
+    determined,
+    kept,
+    shown,
+    norm: its.norm,
+    found,
+    case: found.edition.case as string,
+    minutes,
+  };
 }
 type Breach = Awaited<ReturnType<typeof breach>>;
 

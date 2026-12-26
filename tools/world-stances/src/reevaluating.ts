@@ -103,15 +103,15 @@ const imports = starter("slice-import", (w) => {
   const { held, writing } = value(
     startImportKeeping({ ...gives, ...own(IMPORT_KEEPING_PACKAGE), files: w.files("imported") }),
   );
-  return { held, writing, ...value(startImport({ ...gives, ...own(IMPORT_PACKAGE), held, writing })) };
+  const { importing, within } = value(startImport({ ...gives, ...own(IMPORT_PACKAGE), held, writing }));
+  return { importing, keeping: writing, beneath: { held, writing, within } };
 });
-/** Other teams' cases. */
+/** Other teams' cases, and how this team stands to each. */
 export const importingOf = (w: World) => imports(w).importing;
+/** What keeps an edition of another team's, and what its pages say, for a test that has one. */
+export const keepingImportsOf = (w: World) => imports(w).keeping;
 /** What `slice/import-arrivals`, which isn't started here, is given of other teams' cases. */
-export const beneathArrivalsOf = (w: World) => {
-  const { held, writing, within } = imports(w);
-  return { held, writing, within };
-};
+export const beneathArrivalsOf = (w: World) => imports(w).beneath;
 
 export const reevaluatingOf = starter("slice-reevaluation", (w) => {
   const { gives, own } = givenOf(w);

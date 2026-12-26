@@ -1,6 +1,7 @@
 // The acts on lines and their plain reads: a member's record and withdrawal, the rows a source system holds, one line
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
@@ -13,9 +14,9 @@ import {
   type Line,
   linesOf,
   type OfficeState,
-  officeActsMark,
   officeReadAs,
   officesAsHeld,
+  officesReadFor,
   readLine,
   recordLine,
   type SectorHeld,
@@ -490,6 +491,9 @@ export const Cases = casesObject({
       assert.deepEqual(await importing({}), refused, "what the one expunged said");
       await gone(corrected);
       for (const fields of [ended, {}]) assert.deepEqual(await importing(fields), refused);
+      const kept = s.storage.sql.exec("SELECT source FROM meaning__substrate_organisations__line_removed").toArray();
+      const tried = String(sha256("person\u0000row-1"));
+      assert.ok(kept.length === 2 && kept.every(({ source }) => source !== null && source !== tried));
       await importing({ key: "row-2" });
       await gone((await importing({ key: "row-2", ...ended })).corrected);
       assert.deepEqual(
@@ -726,34 +730,35 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:4v8k5m — A held check is void as soon as anything it covered changes
-  "the mark of the acts on an office tells of one corrected and confirmed again between two looks, on it or on one its corrections lead to":
-    async (s) => {
-      const w = await world(s);
-      const [first, second, third] = [
-        (await entity(w, "office", "Clerk's Office")) as EntityId,
-        (await entity(w, "office", "Clerk of Harbor")) as EntityId,
-        (await entity(w, "office", "Town Clerk")) as EntityId,
-      ];
-      const confirm = (office: EntityId) => wrote(w, confirmOffices, { offices: [office] }, w.ctx.admin);
-      const correct = (office: EntityId, to: EntityId) => wrote(w, correctOffice, { office, to }, w.ctx.admin);
-      const look = () => [officeReadAs(w.organisations, first), officeActsMark(w.organisations, first)];
-      await confirm(first);
-      const alone = look();
-      assert.deepEqual(look(), alone, "the same with no act between");
-      await correct(first, second);
-      await confirm(first);
-      const [readAs, mark] = look();
-      assert.equal(readAs, alone[0]);
-      assert.notEqual(mark, alone[1]);
-      await correct(first, second);
-      const led = look();
-      await correct(second, third);
-      await confirm(second);
-      const [readAsLed, markLed] = look();
-      assert.equal(readAsLed, led[0]);
-      assert.notEqual(markLed, led[1], "corrected and confirmed again where its corrections lead");
-    },
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "every office read in an office's place is told in order, one for each act that made it read as another": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const named = async (label: string) => (await entity(w, "office", label)) as EntityId;
+    const [first, second, third] = [await named("Clerk's Office"), await named("Clerk"), await named("Town Clerk")];
+    const confirm = (...offices: EntityId[]) => wrote(w, confirmOffices, { offices }, w.ctx.admin);
+    const correct = (office: EntityId, to: EntityId) => wrote(w, correctOffice, { office, to }, w.ctx.admin);
+    const read = () => officesReadFor(w.organisations, first);
+    await confirm(first, second);
+    assert.deepEqual(read(), [first], "a first confirmation changes nothing");
+    await correct(third, first);
+    await confirm(third);
+    await correct(first, second);
+    await confirm(first);
+    assert.deepEqual(read(), [first, second, first]);
+    await correct(first, second);
+    await confirm(second);
+    await correct(second, third);
+    assert.deepEqual(
+      read(),
+      [first, second, first, second, third],
+      "and one that its corrections lead to is corrected",
+    );
+    assert.deepEqual(officesReadFor(w.organisations, second), [second, third]);
+    await confirm(second, first);
+    assert.deepEqual(read(), [first, second, first, second, third, first], "both confirmed at once is one act");
+  },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
   "two seedings at once create each office once, each entry claimed before its entity is made": async (s) => {

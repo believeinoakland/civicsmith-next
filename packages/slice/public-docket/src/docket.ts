@@ -22,14 +22,21 @@ export const nextDocketEntry: typeof Contract.nextDocketEntry = (docket, of) => 
   return accept({ entry: last.entry + 1, previous: last.sha256, newestEdition: last.newest });
 };
 
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+function takenBackIn(kernel: Kernel, of: Id<"CASE">, entry: number): PublishedEntry["takenBack"] {
+  const taken = kernel.one(
+    sql`SELECT entry, date FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'take_back' AND target = ${entry} LIMIT 1`,
+  );
+  return taken === null ? null : { by: whole(taken, "entry"), date: text(taken, "date") };
+}
+export const takenBackBy: typeof Contract.takenBackBy = (docket, at) =>
+  takenBackIn(Kernel.of(docket), at.case, at.entry);
+
 /** An entry as anyone may see it. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
   const entry = whole(row, "entry");
   const digest = text(row, "text_sha256") as Sha256Hex;
-  const taken = kernel.one(
-    sql`SELECT entry, date FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'take_back' AND target = ${entry} LIMIT 1`,
-  );
   const signed = textOf(kernel, digest);
   return {
     entry,
@@ -39,7 +46,7 @@ function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
     key: text(row, "signing_key") as SshPublicKey,
     publishedAt: text(row, "published_at") as Instant,
     delivered: text(row, "delivered") as Contract.Delivered,
-    takenBack: taken === null ? null : { by: whole(taken, "entry"), date: text(taken, "date") },
+    takenBack: takenBackIn(kernel, of, entry),
     copyDeleted: copyDeletedBy(kernel, of, entry),
     says: { text: signed, entry: JSON.parse(signed) as DocketEntry, signature: textOf(kernel, text(row, "signature")) },
   };

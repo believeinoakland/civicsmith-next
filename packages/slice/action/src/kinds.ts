@@ -1,10 +1,12 @@
-// The kinds of action a member can start, by risk. What is said of each is `slice/action-keeping`'s (`kindNow`).
+// The kinds of action a member can start, by risk. What is said of each is `slice/action-keeping`'s (`kindNow`,
+// `kindForOffice`).
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { kindNow, type OwnActionKind } from "@civicsmith/slice-action-keeping";
+import { kindForOffice, kindNow, type OwnActionKind, type SpokenTo } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
-import { type Entity, type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
+import { type EntityId, type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
+import { officeReadAs, seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { accept, idsOf, isObject, refuse } from "./values.ts";
@@ -26,11 +28,14 @@ const RISK: Readonly<Record<RiskTier, number>> = Object.freeze({
 const rowsOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
   Array.isArray(value) ? value.filter(isObject) : [];
 
-/** A kind as a member is shown it. */
-export const kindShown = (of: NonNullable<ReturnType<typeof kindNow>>): C.KindShown => {
-  const { kind, tier, evidenceSeeking, recognition, venue, guide } = of;
-  return { kind, tier, evidenceSeeking, recognition, venue, guide };
-};
+/** A kind as it is offered for whom an action speaks to. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+export function kindOffered(state: State, ctx: CallContext, key: string, to: SpokenTo): C.KindOffered | null {
+  const [of, there] = [kindNow(state.handle, key), kindForOffice(state.handle, ctx, key, to)];
+  if (of === null || there === null) return null;
+  const { kind, tier, evidenceSeeking, recognition, guide } = of;
+  return { kind, tier, evidenceSeeking, recognition, guide, ...there };
+}
 /** The keys of the kinds there are now: the profiles' in their order, then the product's own they don't have. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export function kindKeys(state: State): readonly string[] {
@@ -39,36 +44,38 @@ export function kindKeys(state: State): readonly string[] {
   return [...new Set([...named, ...Object.keys(OWN)])];
 }
 
-/** A name as it is compared: "the Town Clerk's office" and "Town Clerk" are one. */
-const plain = (name: string): string =>
-  name
-    .toLowerCase()
-    .replace(/^the /, "")
-    .replace(/(?:['’]s)? office$/, "")
-    .trim();
-/** The names an office goes by: its own, and its role where a profile names it as the role of a body. */
-function namesOf(state: State, office: Entity): ReadonlySet<string> {
-  const own = [office.label, ...office.aliases];
-  const roles = rowsOf(state.given.profiles().view.counterparties).flatMap(({ role, body }) =>
-    typeof role === "string" && own.includes(`${role}, ${String(body)}`) ? [role] : [],
-  );
-  return new Set([...own, ...roles].map(plain));
+/** The kinds whose venue is an office: the profiles name as the venue's the entry that the office was made from, read for
+ *  the office it was corrected to where it was. Its name tells nothing: another place's office may have the same. */
+function broughtTo(state: State, office: EntityId): ReadonlySet<string> {
+  const { organisations, profiles, whole } = state.given;
+  const { view } = profiles();
+  const rule = seededOffice(organisations, whole(), officeReadAs(organisations, office))?.rule;
+  const givers = ({ bases }: Readonly<Record<string, unknown>>) => rowsOf(bases).map(({ profile }) => profile);
+  // The profile whose venue it is need not be the one that the office was made from, where both list that office alike.
+  const listed = rowsOf(view.counterparties)
+    .filter(({ role, body }) => rule?.entry === `counterparties/${role}/${body}`)
+    .map(givers)
+    .find((by) => by.includes(rule?.profile));
+  const isIt = (venue: unknown): boolean =>
+    isObject(venue) &&
+    isObject(venue.office) &&
+    rule?.entry === `counterparties/${venue.office.role}/${venue.office.body}` &&
+    givers(venue.office).some((by) => listed?.includes(by));
+  return new Set(rowsOf(view.action_kinds).flatMap(({ kind, venue }) => (isIt(venue) ? [String(kind)] : [])));
 }
-/** A profile gives a kind for an office where the kind's venue is that office, by name: a profile ties the two in no
- *  other way. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:ws0537 — See what actions are available against an office
 export async function actionKindsRun(
   state: State,
   ctx: CallContext,
   { office }: { readonly office: string | null },
-): Promise<Outcome<{ readonly kinds: readonly C.KindShown[] }, ArgumentsMalformed | EntityUnknown, OffendingItems>> {
+): Promise<Outcome<{ readonly kinds: readonly C.KindOffered[] }, ArgumentsMalformed | EntityUnknown, OffendingItems>> {
   const held = office === null ? null : entityOf(state.given.entities, ctx, office);
   if (held !== null && !held.ok) return refuse("entity_unknown", { items: idsOf(office as string) });
-  const names = held === null ? new Set<string>() : namesOf(state, held.value);
-  const isFor = ({ venue }: C.KindShown) => venue !== null && names.has(plain(venue));
+  const first = held === null ? new Set<string>() : broughtTo(state, held.value.id);
+  const isFor = ({ kind }: C.KindOffered) => first.has(kind);
   const kinds = kindKeys(state)
-    .flatMap((key) => kindNow(state.handle, key) ?? [])
-    .map(kindShown)
+    .flatMap((key) => kindOffered(state, ctx, key, { office: held?.value.id ?? null, follows: null }) ?? [])
     .sort((a, b) => Number(isFor(b)) - Number(isFor(a)) || RISK[a.tier] - RISK[b.tier]);
   return accept({ kinds });
 }

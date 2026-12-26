@@ -10,6 +10,7 @@ import {
   arrivalNamed,
   arrivalsOf,
   type Captured,
+  copiesOf,
   cutArrivals,
   documentCourse,
   documentsDue,
@@ -413,6 +414,12 @@ export const Cases = casesObject({
     assert.deepEqual(tellOf(secret), { ownersOf: [TIPS] });
     w.here.members.delete("bo");
     assert.deepEqual([tellOf(secret), tellOf(open)], [{ ownersOf: [TIPS] }, "administrators"]);
+    // The archive that has the file in it holds its bytes, and is no copy of it.
+    const again = await w.captured("ann", "kept close", given());
+    assert.deepEqual(
+      [secret, again, held, open].map(({ document }) => copiesOf(w.capturing, document)),
+      [[again.document], [secret.document], [], []],
+    );
   },
 
   // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake

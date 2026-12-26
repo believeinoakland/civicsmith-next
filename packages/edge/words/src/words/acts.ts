@@ -427,7 +427,7 @@ export const ACTS = {
   ],
   acknowledge_for_case: [
     "Say that you know of it",
-    "The case says that you know of this, and gives your reason where you gave one. If it changes, you are asked again.",
+    "Of a contradiction, or a document that nothing confirms, the case says that you know, with your reason where you gave one. If it changes, you are asked again.",
   ],
   say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
@@ -666,6 +666,31 @@ export const ACTS = {
     "Say that it still stands",
     "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
   ],
+  open_escalation: [
+    "Escalate this breach",
+    "Your team begins to press the office over it, stage by stage. Only a member moves it on, and nothing is sent.",
+  ],
+  decline_to_escalate: [
+    "Say why we don't escalate this now",
+    "Your reason stays readable beside the determination. Anybody may still escalate it later.",
+  ],
+  attach_action: [
+    "Attach this action",
+    "It counts for this escalation from now on, and stays attached. What was sent under it and what comes back may lead to the next stage.",
+  ],
+  evaluate_response: [
+    "Judge this response",
+    "It covers the replies you name and no other. It stays in the record, and a later judgment can follow it.",
+  ],
+  answer_stage: [
+    "Answer the stage proposed",
+    "It moves on, or stays where it is with your reason beside the proposal.",
+  ],
+  change_pursuit: [
+    "Suspend, resume, stop or reopen this",
+    "It says whether your team goes on pressing the office. It keeps its stage, and the dates of its actions run on.",
+  ],
+  take_up_escalation: ["Take this up", "What it asks for next comes to you."],
   ask_for_comparison: [
     "Ask for a comparison",
     "It sets the act beside each rule, and never says which outcome that is.",
@@ -1316,7 +1341,7 @@ export const WARNED_ACTS = {
   ],
   release_litigation_hold: [
     "Release the hold",
-    "Unless another hold covers it, what this one kept can be removed again, and earlier versions of a case's draft that were kept for it alone are destroyed at once. A new hold can be placed, and doesn't bring them back.",
+    "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back.",
   ],
   expunge_from_holds: [
     "Remove these words for good",
@@ -1580,6 +1605,14 @@ export const WARNED_ACTS = {
   expunge_from_determinations: [
     "Remove these words for good",
     "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
+  ],
+  end_escalation: [
+    "End this escalation",
+    "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
+  ],
+  expunge_from_escalation: [
+    "Remove these words for good",
+    "The reasons you chose are destroyed. Who did what and when stays, and so does every stage. This can never be undone.",
   ],
   expunge_from_success_records: [
     "Remove these words for good",

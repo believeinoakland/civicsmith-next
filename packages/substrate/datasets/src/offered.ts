@@ -18,7 +18,16 @@ import type {
   TableUnknown,
   TableWhole,
 } from "../contract.ts";
-import { isSupersessionSeen, rowsOf, supersessionsIn, tableGrade, tableOf, tableRow, takeUpRun } from "./datasets.ts";
+import {
+  isSupersessionSeen,
+  isTableKept,
+  rowsOf,
+  supersessionsIn,
+  tableGrade,
+  tableOf,
+  tableRow,
+  takeUpRun,
+} from "./datasets.ts";
 import { accountOf, drawRow, sampleOf, setRow, standingsOf, UNDETERMINED_CAPTURE } from "./drawing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { drawOf, setOf } from "./sets.ts";
@@ -29,7 +38,8 @@ export function tableWhole(datasets: Datasets, ctx: CallContext, table: TableKey
   const state = DatasetsState.of(datasets).serve();
   const row = tableRow(state, ctx, table);
   if (row === null) return refuse("table_unknown");
-  return accept({ table: tableOf(state, ctx, row), rows: () => rowsOf(state, table) });
+  const kept = isTableKept(state, ctx, table) ? { membersOnly: true as const } : {};
+  return accept({ table: tableOf(state, ctx, row), rows: () => rowsOf(state, table), ...kept });
 }
 
 export function setWhole(datasets: Datasets, ctx: CallContext, set: SetKey): Outcome<FrozenSet, SetUnknown> {
@@ -44,7 +54,7 @@ export function drawWhole(datasets: Datasets, ctx: CallContext, draw: DrawKey): 
   const row = drawRow(state, ctx, draw);
   if (row === null) return refuse("set_unknown");
   const drawn = drawOf(state, ctx, row);
-  return accept({ draw: drawn, standings: drawn.question === null ? null : standingsOf(state, draw, drawn.sample) });
+  return accept({ draw: drawn, standings: drawn.question === null ? null : standingsOf(state, row, drawn.sample) });
 }
 
 /** What is told of a set, or of a draw that says nothing by its visits: its key, and no grade. */
@@ -74,9 +84,9 @@ export function countedOf(
   const row = drawRow(state, ctx, counted.draw);
   if (row === null) return refuse("set_unknown");
   if (row.question === null) return accept(ungraded(counted.draw));
-  const standings = standingsOf(state, counted.draw, sampleOf(state, row));
+  const standings = standingsOf(state, row, sampleOf(state, row));
   const fingerprint = sha256(canonicalJson(standings.map(({ item, standing }): JsonValue => [item, standing])));
-  const account = accountOf(state, counted.draw, () => true);
+  const account = accountOf(state, row, () => true);
   return accept(
     account === null
       ? { ...ungraded(counted.draw), fingerprint }

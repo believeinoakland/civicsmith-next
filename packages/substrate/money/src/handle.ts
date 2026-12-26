@@ -12,6 +12,7 @@ import type {
   BindingResolver,
   FactSource,
   HypothesisTest,
+  KeptReader,
   LineReader,
   Money,
   MoneyFact,
@@ -53,6 +54,13 @@ export function registerBindingResolver(money: Money, resolver: BindingResolver)
   });
 }
 
+export function registerKeptReader(money: Money, kept: KeptReader): Outcome<true, SlotClosed> {
+  const state = MoneyState.of(money);
+  return fillOnce(state, state.slots.kept !== null, () => {
+    state.slots.kept = kept;
+  });
+}
+
 export function registerHypothesisTest(money: Money, test: HypothesisTest): Outcome<true, SlotClosed> {
   const state = MoneyState.of(money);
   return fillOnce(state, state.slots.hypothesis !== null, () => {
@@ -60,8 +68,8 @@ export function registerHypothesisTest(money: Money, test: HypothesisTest): Outc
   });
 }
 
-export function factOf(money: Money, ctx: CallContext, id: unknown) {
-  return factOfRun(MoneyState.of(money).serve(), ctx, id);
+export function factOf(money: Money, ctx: CallContext, id: unknown, words?: "all") {
+  return factOfRun(MoneyState.of(money).serve(), ctx, id, words);
 }
 
 export function factsOfParty(

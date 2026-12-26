@@ -45,6 +45,9 @@ export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
   acceptance_words: "readers",
   in_your_sight: "owners",
   readable: "readers",
+  falsifier_stated: "readers",
+  cited_again: "readers",
+  calculation_stated: "readers",
   factual_only: "readers",
   team_address: "readers",
 };
@@ -62,6 +65,7 @@ type Resting = Pick<
   | "conflicts"
   | "acknowledged"
   | "calculations"
+  | "derived"
   | "norms"
   | "sets"
   | "rows"
@@ -72,6 +76,7 @@ type Resting = Pick<
   | "grants"
 >;
 type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
+  texts: Pins["texts"];
   readonly leftOut: { events: number };
 };
 /** The mark of a machine's draft, as a text that began as one carries it. */
@@ -99,6 +104,7 @@ export class Making {
     conflicts: [],
     acknowledged: [],
     calculations: [],
+    derived: [],
     norms: [],
     sets: [],
     rows: [],
@@ -107,6 +113,7 @@ export class Making {
     people: [],
     comments: [],
     grants: [],
+    texts: null,
     leftOut: { events: 0 },
   };
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
@@ -133,9 +140,12 @@ export class Making {
   /** What the case quotes: each piece, or place in a document, whose words it gives, by which a copy of a draft is known
    *  to quote what reads otherwise since (`copied.ts`). */
   readonly quoted = new Map<string, Quoted>();
-  /** The documents that hold the text of a standard not free to publish, and how each travels. */
+  /** The documents that hold the text of a standard not free to publish which a leg, or a duty that one names, rests on,
+   *  and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
+  /** What the files in each document are held as, and the archive that would travel with it, with the same (`pins.ts`). */
+  readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive">>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
@@ -245,6 +255,7 @@ export class Making {
       material,
       behind,
       opens: opensOf(this.state, this.ctx, material),
+      ...(this.archives.get(material) ?? { inside: [], archive: null }),
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

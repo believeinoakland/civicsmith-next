@@ -10,6 +10,7 @@ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
   type PackageStore,
+  type Randomness,
   type Row,
   read,
   run,
@@ -17,9 +18,10 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { Money } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
-import type { CaptureReader, DatasetsStart, HypothesisTest } from "../contract.ts";
+import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 
 export class DatasetsState {
@@ -27,12 +29,16 @@ export class DatasetsState {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly money: Money;
   readonly time: Time;
   readonly obligations: Obligations;
   readonly #jurisdiction: () => Jurisdiction;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly #keptFrom: KeptReader;
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
+  readonly randomness: Randomness;
   readonly #clock: Clock;
   /** Whether this package has served a call: from then on its slot is closed. */
   served = false;
@@ -43,12 +49,15 @@ export class DatasetsState {
     this.ops = given.ops;
     this.record = given.record;
     this.scheduler = given.scheduler;
+    this.money = given.money;
     this.time = given.time;
     this.obligations = given.obligations;
     this.#jurisdiction = given.jurisdiction;
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
+    this.#keptFrom = given.keptFrom;
+    this.randomness = given.randomness;
     this.#clock = given.clock;
   }
 
@@ -61,6 +70,13 @@ export class DatasetsState {
   serve(): DatasetsState {
     this.served = true;
     return this;
+  }
+
+  /** Tells what is kept from a call, made once for each: the answer holds for that call alone. */
+  keptFrom(ctx: CallContext): ReturnType<KeptReader> {
+    const kept = this.#kept.get(ctx) ?? this.#keptFrom(ctx);
+    this.#kept.set(ctx, kept);
+    return kept;
   }
 
   /** The jurisdiction the active profiles read as, read afresh at each call. */

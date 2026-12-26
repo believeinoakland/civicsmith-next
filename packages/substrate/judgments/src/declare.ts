@@ -1,9 +1,11 @@
-// What judgments declares: its package with its one table (the proceeding's facet), its constants, and its ops with
+// What judgments declares: its package with its tables (the proceeding's facet, and how documents expunged are
+// followed), its constants, and its ops with
 // the parsers their arguments enter by from outside. A parser checks only each argument's type; what each holds is
 // judged by the op itself.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type AuthoredNature, declareOp, type LookNature, type Op, type Weight } from "@civicsmith/kernel-ops";
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import {
   declareTable,
   type MeaningScope,
@@ -30,11 +32,12 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 /** Every facet a proceeding has held, one row per version, never changed: the proceeding's entity, the version (1 when
- *  registered, one more at each correction), its forum, number, kind and description, its caption (a passage as JSON,
+ *  registered, one more at each correction), its forum, number, kind and description (the number and the description
+ *  empty once the document of that version's caption was expunged), its caption (a passage as JSON,
  *  or `null`) and whether that passage's place could not be told (0 for one
  *  recorded before step 2, when it was not asked), the reason it was corrected (`null` when registered),
- *  who recorded it and when. The highest version is the facet; the first version's write order is the order proceedings
- *  were registered in. */
+ *  who recorded it and when. The highest version is the facet; the first version's place is the order proceedings were
+ *  registered in: its write order, which a version added again without its caption keeps as `place`. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 export const FACET = must(
   declareTable({
@@ -47,24 +50,32 @@ export const FACET = must(
     migrations: created((t) => [
       sql`CREATE TABLE ${t} (proceeding TEXT NOT NULL, version INTEGER NOT NULL, forum TEXT NOT NULL, number TEXT NOT NULL, kind TEXT NOT NULL, description TEXT NOT NULL, caption TEXT, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (proceeding, version))`,
       sql`CREATE INDEX ${t}_by_forum ON ${t} (forum)`,
-    ]).concat({
-      step: 2,
-      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN caption_undetermined TEXT`],
-    }),
+    ]).concat(
+      {
+        step: 2,
+        statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN caption_undetermined TEXT`],
+      },
+      { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN place INTEGER`] },
+    ),
   }),
   "the table proceeding_facet",
 );
 
+/** How judgments follows the documents that are expunged. */
+export const EXPUNGED = declareExpungedTables();
+
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([FACET]),
+  tables: Object.freeze([FACET, EXPUNGED.read, EXPUNGED.gone]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-dimension"),
+    named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-norms"),
     named("@civicsmith/substrate-organisations"),

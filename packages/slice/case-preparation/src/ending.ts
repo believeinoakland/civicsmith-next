@@ -1,56 +1,21 @@
-// How a prepared case ends: its check void for good, by a cause found or an owner's act, or its edition published; and
-// what becomes of its text, which no read gives from that instant.
+// How a prepared case ends by something done with it: its edition published, or its hold ended by an owner; and what a
+// litigation hold's release lets go. Its check found void is `voiding.ts`'s.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type CaseMoved, caseWasPublished, tellOutcomes } from "@civicsmith/slice-case-checks";
+import { sql } from "@civicsmith/kernel-store";
+import { caseWasPublished, tellOutcomes } from "@civicsmith/slice-case-checks";
 import { CASE_PREPARATION_TEXT_MAX, creditsPublished } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
-import { type Ended, type Held, heldBy, isOpen, stateOf } from "./held.ts";
+import { type Held, heldBy, isOpen, stateOf } from "./held.ts";
 import { reached, shownAgain } from "./shown.ts";
 import { keep, nextAct, runIn, State } from "./state.ts";
-import { CASE_TEXT, DEALT, ENDED, ENDED_WORDS, KEPT } from "./tables.ts";
-import { accept, json, refuse, textOf, textRefused } from "./values.ts";
+import { DEALT, ENDED, ENDED_WORDS, KEPT } from "./tables.ts";
+import { accept, refuse, textOf, textRefused } from "./values.ts";
+import { clearText, dropText, toldOf, writeVoid } from "./voiding.ts";
 
 const REASON_MAX = CASE_PREPARATION_TEXT_MAX.reason;
 /** How long after outcomes couldn't be told they are told again. */
 const TOLD_AGAIN = 60 * 60 * 1000;
-
-/** Writes that a case is void for good, by whose act where it was one, and clears its text by what `moved` tells of it,
- *  answering whether that is gone. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
-export function writeVoid(
-  state: State,
-  tx: Transaction,
-  held: Held,
-  { why, findings }: Ended,
-  by: Actor | null,
-  moved: CaseMoved | null,
-): boolean {
-  const { project } = held.draft;
-  runIn(
-    tx,
-    sql`INSERT INTO ${ENDED} (project, preparation, became, act, causes, findings, by_actor, at) VALUES (${project}, ${held.preparation}, 'void', ${nextAct(state, tx, project)}, ${json(why)}, ${json(findings)}, ${by}, ${state.instant()}) ON CONFLICT DO NOTHING`,
-  );
-  return clearText(state, tx, held, moved);
-}
-
-/** Clears for good the text of a case that has its check no more, and answers whether it is gone; under a litigation
- *  hold, which is asked in this very turn, it is kept, unless something the text quotes was itself removed though the
- *  hold stood (rule: the text). What moved is asked before the commit is opened (`stateOf`), `null` where nobody can
- *  tell. */
-// canon:6v3f9w — Nothing named in a litigation hold is purged
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function clearText(state: State, tx: Transaction, held: Held, moved: CaseMoved | null): boolean {
-  const { project } = held.draft;
-  if (state.isHeldBack(project, held.as.case) && moved?.expunged !== true) return false;
-  dropText(tx, held);
-  return true;
-}
-function dropText(tx: Transaction, { draft: { project }, preparation }: Held): void {
-  runIn(tx, sql`DELETE FROM ${CASE_TEXT} WHERE project = ${project} AND preparation = ${preparation}`);
-  runIn(tx, sql`DELETE FROM ${DEALT} WHERE project = ${project} AND preparation = ${preparation}`);
-}
 
 /** Closes a case whose edition is published, in one commit: its credits are permanent, its acknowledgments end, its
  *  outcomes are to be told, and its text, which the published record holds, goes. Its outcomes are told after that. A
@@ -108,7 +73,7 @@ export async function endRun(
   const reason = textOf(args.reason, REASON_MAX);
   if (reason === null) return textRefused("reason", args.reason, REASON_MAX);
   const held = door.value;
-  const { stands, moved } = stateOf(state, held);
+  const { stands, moved } = toldOf(state, held);
   if (!isOpen(stands)) return refuse("not_held");
   state.transact(ctx, args.project, (tx) => {
     writeVoid(state, tx, held, { why: ["ended"], findings: [] }, ctx.caller, moved);

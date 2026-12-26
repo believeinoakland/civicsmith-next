@@ -61,7 +61,7 @@ export const suggestOffices: typeof C.suggestOffices = look("suggest_offices", P
 });
 export const actionKinds: typeof C.actionKinds = look("action_kinds", PARSE.actionKinds, {
   purpose:
-    "Lists the kinds of action a member can start here, by legal risk, those whose venue is the office given first. It recommends none.",
+    "Lists the kinds of action a member can start here, by legal risk, those whose venue is the office given first, each with its venue and the records laws that bind that office's body; where one says untold, whether it is that office's can't be told. It recommends none.",
   args: record("For whom.", { office: orNull(said("The office's id, or null for none in particular.")) }),
 });
 export const createAction: typeof C.createAction = act("create_action", PARSE.createAction, "reversible");

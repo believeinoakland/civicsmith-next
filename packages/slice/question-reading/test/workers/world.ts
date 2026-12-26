@@ -750,6 +750,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       money,
       jurisdiction,
       cover: () => null,
+      randomness,
       clock,
     }),
   );

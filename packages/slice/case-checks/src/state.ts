@@ -56,7 +56,7 @@ export const keptUnder = (salt: string, { stood }: Pick<How, "stood">): Sha256He
 
 export class State {
   readonly given: C.CaseChecksStart;
-  /** What `slice/action-dates` and `slice/determinations` give, `null` until each does. */
+  /** What `slice/action-dates` and `slice/success-records` give, `null` until each does. */
   outwardActs: C.OutwardActsForCases | null = null;
   determinations: C.DeterminationsForCases | null = null;
   constructor(given: C.CaseChecksStart) {
@@ -103,6 +103,21 @@ export class State {
     this.transact(null, project, (tx) => accept(keep(tx, project, "secret", made)));
     return made;
   }
+  /** A mark of what may tell of a document once that is expunged, by which nobody without the project's secret can try
+   *  anything; `null` where none is held, as in a copy put back. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  under(project: string, said: string): Sha256Hex | null {
+    const secret = this.kept(project, "secret");
+    return secret === null ? null : sha256(`${secret}\nunder\n${said}`);
+  }
+  /** The digest of a document's file so that only the project's secret reads it, and read back by the same. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  veiled(project: string, document: string, digest: Sha256Hex): Sha256Hex {
+    const veil = this.under(project, `veil ${document}`);
+    if (veil === null) throw new TypeError("case-checks: no secret is held");
+    const digit = (of: string, at: number) => Number.parseInt(of.charAt(at), 16);
+    return Array.from(digest, (_, at) => (digit(digest, at) ^ digit(veil, at)).toString(16)).join("") as Sha256Hex;
+  }
   /** How something stands as it is read: `stood`, a digest over all that is told of it and all that it was worked out
    *  from; and `shown`, by which a member is given it, the same under the project's secret, so that whoever holds that
    *  can try nothing against it. */
@@ -113,8 +128,8 @@ export class State {
 }
 
 /** The number of the next act by which an owner acknowledges something, or something of it is expunged: it follows the
- *  clock and is greater than every one before, those that a copy put back brought included. */
-/** Every act and every expunging leaves with the team's copy, so in one put back the numbers go on past them all. */
+ *  clock and is greater than every one before. Every act and every expunging leaves with the team's copy, so in one put
+ *  back the numbers go on past them all. */
 export function nextAct(state: State, tx: Transaction, project: string): number {
   const [acknowledged] = runIn(tx, sql`SELECT max(act) AS last FROM ${ACKNOWLEDGED} WHERE project = ${project}`);
   const [expunged] = runIn(tx, sql`SELECT max(position) AS last FROM ${EXPUNGED} WHERE project = ${project}`);

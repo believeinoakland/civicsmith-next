@@ -111,6 +111,7 @@ import {
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
+import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
@@ -120,6 +121,7 @@ import {
   registerGoverningLines as registerGoverningLinesImpl,
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
+  registerOfficeReader as registerOfficeReaderImpl,
   stageKinds as stageKindsImpl,
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
@@ -218,11 +220,29 @@ export const registerInForceResolver: (calendar: Calendar, resolver: InForceReso
 /** Takes the handle and the relationship kinds an office's governing calendar is found through (an office part of a
  *  body, a body part of another), and registers them; there is one set. Filled once at startup by the composition root
  *  with `substrate/organisations`' `part_of` kind. Calendar walks them upward through traverse, as of the date counted,
- *  to the nearest body whose calendar facts the profiles hold; until filled, an office's own calendar alone is read. */
+ *  to the nearest that was made from an entry of the profiles; until filled, an office's own calendar alone is read. */
 export const registerGoverningLines: (
   calendar: Calendar,
   kinds: readonly RelationshipKindName[],
 ) => Outcome<true, SlotClosed> = registerGoverningLinesImpl;
+
+/** An office as whoever holds the offices reads it: the office to read in its place, itself where it was not corrected to
+ *  another, and the profile's entry that one was made from, written `counterparties/<role>/<body>`, with the profile, or
+ *  `null` where it was made from none. */
+export type OfficeRead = {
+  readonly office: EntityId;
+  readonly rule: { readonly profile: string; readonly entry: string } | null;
+};
+
+/** The read of an office: takes the call's context and an office, and answers at once. */
+export type OfficeReader = (ctx: CallContext, office: EntityId) => OfficeRead;
+
+/** Takes the handle and the read of an office, and registers it; there is one. Filled once at startup by the
+ *  composition root from `substrate/organisations`' `officeReadAs` and `seededOffice`. `dueDate` asks it which of the
+ *  profiles' offices the one it is asked for is; until it is filled, no office is known as one of theirs. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export const registerOfficeReader: (calendar: Calendar, reader: OfficeReader) => Outcome<true, SlotClosed> =
+  registerOfficeReaderImpl;
 
 /** One live deadline as its owner holds it: its id or key (the owner's, held opaque, such as an occurrence's key) and
  *  what its due date is counted from. */
@@ -681,6 +701,40 @@ export const progressionsHolding: (
   item: Id<string>,
 ) => readonly ProgressionKey[] = progressionsHoldingImpl;
 
+/** A position in the feed of what was done to stages. Positions only increase, and a team's copy put back goes on past
+ *  every position read before. */
+export type StagePosition = Branded<number, "StagePosition">;
+
+/** What was done to a stage of an instance, of which flow, following which entity, and when: an item was placed in it, or
+ *  taken out of it again; or its skip was discharged by an exception document. Or a version of the flow itself was
+ *  declared, which every instance of it is read against from then on: that names no entity and no stage. */
+export type StageChanged = {
+  readonly position: StagePosition;
+  readonly progression: ProgressionKey;
+  readonly at: Instant;
+} & (
+  | { readonly did: "placed" | "taken_out" | "discharged"; readonly entity: EntityId; readonly stage: string }
+  | { readonly did: "declared"; readonly entity: null; readonly stage: null }
+);
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order each thing done here by which an instance's stages come to read otherwise, once for each act that changed
+ *  something; and `next`, the position to read after: the one given where nothing followed. What was done before there
+ *  was a feed is not told. So who begins to follow it reads the feed to its end first and keeps that position, then
+ *  reads the instances (`instancesFor`), then what comes after the position: what is done while the instances are read
+ *  is told then, and none is lost.
+ *
+ *  Nothing else that moves a reading is told here: not what `substrate/time` tells of an event placed, its day, its
+ *  being canceled or put off, or that it was merged; not a connection's letter, nor what became of a document in the
+ *  record; not the local calendar or a norm's force; and not that a day passed. Nor is a decision on a question told,
+ *  which moves no stage. Internal: it names no item, applies no sight, and is for packages alone, never for a caller. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export const stagesChangedAfter: (
+  calendar: Calendar,
+  after: StagePosition | null,
+  limit: number,
+) => { readonly changes: readonly StageChanged[]; readonly next: StagePosition | null } = stagesChangedAfterImpl;
+
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
  *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded
  *  as the item is (`substrate/time`'s `eventGrade`; undetermined for a document), with a hub bound of 1,000, the
@@ -831,7 +885,11 @@ export type DueDate = DueAnswer | NothingOwed;
  *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
  *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
  *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
- *  (`Event.putOff` of `substrate/time`). Derived on every read and never stored: the owner of the duty or the clock
+ *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
+ *  (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule
+ *  is counted for the level that the profiles give that office, or for the one level that the venue asked at is for.
+ *  Where neither tells it, an office's rule on when it counts something as received may not hold, and a date that it
+ *  would move is uncertain between the two. Derived on every read and never stored: the owner of the duty or the clock
  *  adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar

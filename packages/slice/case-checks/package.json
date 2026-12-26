@@ -7,7 +7,9 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:judging": "node ../../../tools/build-cache/src/suite.ts judging",
+    "test:moved": "node ../../../tools/build-cache/src/suite.ts moved"
   },
   "dependencies": {
     "@civicsmith/found-calc": "workspace:*",
@@ -16,6 +18,7 @@
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/intake-text": "workspace:*",
@@ -68,7 +71,6 @@
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
-    "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/intake-interpretation": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",

@@ -4,6 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import {
+  bodyLevels,
   combine,
   documentWordUses,
   get,
@@ -12,6 +13,9 @@ import {
   type View,
   validate,
 } from "@civicsmith/found-jurisdictions";
+
+/** The made-up places say their practice is every body's. */
+export const EVERY_LEVEL = [...bodyLevels];
 
 const p = (re: string, flags?: string) => (flags ? { re, flags } : { re });
 
@@ -79,7 +83,7 @@ export const PORT_ALDER = {
     recommendation_openers: [fact(p("The Manager advises that", "i"))],
     template_blanks: [fact(p("SPONSOR: \\[NAME\\]"))],
   },
-  practice: { minutes_due_days: { value: 10, basis: "TEST" } },
+  practice: { minutes_due_days: { value: 10, bodies: EVERY_LEVEL, basis: "TEST" } },
 };
 
 export const LAKEMONT = {
@@ -112,7 +116,7 @@ export const LAKEMONT = {
     ],
     recommendation_openers: [fact(p("Officers propose that", "i"))],
   },
-  practice: { minutes_due_days: { value: 30, basis: "TEST" } },
+  practice: { minutes_due_days: { value: 30, bodies: EVERY_LEVEL, basis: "TEST" } },
 };
 
 /** The jurisdictions' combination of these profiles, each validated first. */

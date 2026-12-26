@@ -20,8 +20,9 @@ import type * as C from "../contract.ts";
 import { acted, holdUndetermined, marked } from "./cited.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
 import { tell } from "./feed.ts";
+import { keepMarks, marksToKeep, namedByDeclared } from "./marks.ts";
 import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
-import { normFrom } from "./norms.ts";
+import { holdsKept, normFrom } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused } from "./refusals.ts";
 import {
@@ -76,6 +77,7 @@ type Codes =
   | C.HeldMalformed
   | C.PeriodInverted
   | C.SupersessionRefused
+  | C.CorrectionRefused
   | C.InquiryUnseen
   | C.RestrictionRefused
   | C.DetailRefused
@@ -382,6 +384,7 @@ export type Declaration = {
   readonly period: C.Period;
   readonly basis: C.VersionBasis | null;
   readonly supersedes: string | null;
+  readonly corrects: boolean | null;
   readonly reason: string;
   readonly inquiry: string | null;
   readonly restrictedTo: readonly string[] | null;
@@ -420,12 +423,17 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
   const passages = passagesNamed(held.value, copy.value, period.value, basis.value);
   for (const one of passages) if (!state.sees(ctx, one.document)) return refuse("passage_unknown");
   if (inverted(period.value)) return refuse("period_inverted");
+  let isAsked = false;
   if (a.supersedes !== null) {
     const old = state.normRow(ctx, a.supersedes);
     if (old === null || old.kind !== a.kind) return refuse("supersession_refused");
     if (state.rows(sql`SELECT id FROM ${NORM} WHERE supersedes = ${a.supersedes}`).length > 0)
       return refuse("supersession_refused");
+    isAsked = holdsKept(state, old);
   }
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  const corrects = a.corrects ?? null;
+  if (isAsked !== (corrects !== null)) return refuse("correction_refused");
   if (a.inquiry !== null && !heldAndVisible(state.record, ctx, a.inquiry as Id<string>).ok)
     return refuse("inquiry_unseen");
   if (a.restrictedTo !== null && !registered.registration.restrictable) return refuse("restriction_refused");
@@ -463,6 +471,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
     period: period.value,
     basis: basis.value,
     supersedes: a.supersedes,
+    corrects,
     reason,
     inquiry: a.inquiry,
     restrictedTo: a.restrictedTo,
@@ -535,6 +544,10 @@ export function writeNorm<K extends string>(
           return view.ok ? view.value.version : null;
         })
       : [];
+  const told = d.held.state === "text" ? d.held.text.map((one) => one.document) : [];
+  // An original may be hidden from whoever declares its copy.
+  const named = { kind: d.kind, held_state: d.held.state, held: canonical(d.held), detail: canonical(d.detail) };
+  const marks = marksToKeep(state, state.texts?.whole() ?? ctx, told, namedByDeclared(state, named));
   const written = state.transact<string, C.SupersessionRefused | C.RestrictionRefused | K>(ctx, (tx: Transaction) => {
     if (d.supersedes !== null && runIn(tx, sql`SELECT id FROM ${NORM} WHERE supersedes = ${d.supersedes}`).length > 0)
       return refuse("supersession_refused");
@@ -550,6 +563,7 @@ export function writeNorm<K extends string>(
       period: d.period,
       basis: d.basis,
       supersedes: d.supersedes,
+      corrects: d.corrects,
       declaredBy: ctx.caller,
       at,
       reason: d.reason,
@@ -594,6 +608,7 @@ export function writeNorm<K extends string>(
       period: canonical(d.period),
       basis: d.basis === null ? null : canonical(d.basis),
       supersedes: d.supersedes,
+      corrects: d.corrects === null ? null : Number(d.corrects),
       declared_by: ctx.caller,
       declared_at: at,
       reason: d.reason,
@@ -604,6 +619,7 @@ export function writeNorm<K extends string>(
     };
     const appended = append(tx, NORM, row);
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
+    keepMarks(state, tx, marks, promoted.bundle);
     holdNames(tx, promoted.bundle, d.names);
     holdUndetermined(tx, promoted.bundle, undetermined);
     tell(tx, at, { norm: promoted.bundle, did: "declared" });

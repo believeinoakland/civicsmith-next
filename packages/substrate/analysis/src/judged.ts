@@ -87,17 +87,19 @@ export function judgeFigures(
 export const judgedHeld = (state: AnalysisState, row: Row): FiguresJudged | null =>
   chosenHeld(row) === null ? null : (heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.judged ?? null);
 
-/** What is told of each input's figures as the call reads them now, by its name. */
+/** What is told of each input's figures as the call reads them now, by its name; of a calculation made already, by `all`
+ *  of the facts' words (`moneyCounted`). */
 export function toldNow(
   state: AnalysisState,
   ctx: CallContext,
   inputs: readonly InputGiven[],
   chosen: FiguresChosen,
+  words?: "all",
 ): FiguresJudged["told"] {
   const money = new Map<string, MoneyBound>();
   for (const input of inputs) {
     if (!("moneyFacts" in input.ref)) continue;
-    const one = bindInput(state, ctx, input, chosen);
+    const one = bindInput(state, ctx, input, chosen, words);
     if (typeof one !== "string") money.set(input.name, one);
   }
   return judgeFigures(state, ctx, inputs, chosen, money).kept.told;
@@ -114,7 +116,7 @@ export function judgedOtherwise(state: AnalysisState, ctx: CallContext, row: Row
   const held = judgedHeld(state, row);
   if (chosen === null || held === null) return null;
   const inputs = inputsHeld(state, text(row.id));
-  const now = toldNow(state, ctx, inputs, chosen);
+  const now = toldNow(state, ctx, inputs, chosen, "all");
   const among = new Set(inputs.flatMap(({ ref }) => ("table" in ref ? [ref.table] : [])));
   const isPassed = ({ name, ref }: InputGiven): boolean => {
     if (!("table" in ref) || !held.states.includes(name) || held.out.includes(name)) return false;

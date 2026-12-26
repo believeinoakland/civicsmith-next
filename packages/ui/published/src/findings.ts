@@ -194,7 +194,11 @@ export const againstOffice = ({ againstOffice: form }: ChainFinding): ViewPart =
             : [
                 [
                   name,
-                  stated === "not_established" ? said("screen.published.cause-not-established") : written(stated.says),
+                  stated === "none_cited"
+                    ? said("screen.published.criteria-none-cited")
+                    : stated === "not_established"
+                      ? said("screen.published.cause-not-established")
+                      : written(stated.says),
                 ] as const,
               ];
         }),

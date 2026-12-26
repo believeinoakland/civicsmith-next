@@ -12,14 +12,15 @@ import {
   homeDetails,
   readyEvidence,
 } from "@civicsmith/slice-case-evidence";
-import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import type { citeLeg } from "@civicsmith/slice-citing";
+import { createEntity } from "@civicsmith/substrate-entities";
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { type ArgsOf, actor, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { carried } from "@civicsmith/world/editions";
 import { capture } from "@civicsmith/world/intake-capture";
 import { keyOf } from "@civicsmith/world/keys";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { conflict } from "@civicsmith/world/slice-contradiction";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publishedFamilyOf } from "@civicsmith/world/slice-publication";
 import { draftOn } from "@civicsmith/world-drafts";
@@ -38,15 +39,53 @@ export async function finding(
   w: World,
   document: string,
   claim = "The lease was approved without a vote",
+  others: readonly ArgsOf<typeof citeLeg>["rests"][] = [],
 ): Promise<string> {
   await pause();
   const question = await opened(w, "Was the lease put to a vote?");
   await cited(w, question, { document, place: paragraph(0) });
+  for (const one of others) await cited(w, question, one);
   await accepted(w, question, claim);
   await pause();
   await concludedFor(w, TIPS, question);
   await w.settle();
   return question;
+}
+export const entityOf = async (w: World, kind: "body" | "institution" | "office", label: string) =>
+  (await w.done("ann", createEntity, { kind, label, aliases: [] })).entity;
+/** A duty by a law held in a document, as the one time that it fell due. */
+export async function dutyIn(w: World, document: string): Promise<ArgsOf<typeof citeLeg>["rests"]> {
+  const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
+  const { id: norm } = await w.done("ann", declareNorm, {
+    ...{ citation: "Port Ellery Municipal Code 1.01", kind: "ordinance", issuer: { name: "City of Port Ellery" } },
+    held: { state: "text", text: [{ document, extent: paragraph(0) }] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: false }, end: { stated: false } },
+    reason: "It is what the port is measured by.",
+    ...{ basis: null, supersedes: null, inquiry: null, restrictedTo: null, detail: null },
+  } as never);
+  const { obligation } = await w.done("ann", declareObligation, {
+    clause: "each year",
+    fields: {
+      ...{ modality: "duty", obligor: await entityOf(w, "office", "Port of Port Ellery"), obligee: null },
+      performance: { act: "Put every lease to a vote", moneyFacts: [], reaches: [] },
+      source: { kind: "norm", norm, path: null },
+      trigger: { kind: "date", date: day("2026-11-01") },
+      due: { basis: "window", date: day("2026-12-01") },
+      ...{ actingFor: null, commitsTo: null, exceptions: [], enforcer: null, observers: [], matter: null },
+      ...{ reported: [], delegation: null, reviews: null, focus: null },
+    },
+  } as never);
+  const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
+  const { occurrences } = (await w.done("ann", occurrencesOf, {
+    obligation,
+    asOf,
+    from: null,
+    to: null,
+  })) as unknown as {
+    readonly occurrences: readonly { readonly key: string }[];
+  };
+  return { target: { kind: "occurrence", obligation, occurrence: occurrences[0]?.key } } as never;
 }
 /** Writes parts of a draft over what they hold now. */
 export async function write(w: World, draft: string, words: Readonly<Record<string, unknown>>, who: Who = "ann") {
@@ -120,26 +159,12 @@ export async function prepare(w: World, draft: string, who: Who = "ann"): Promis
   await w.pass(SECOND);
   return made;
 }
-/** A conflict that a claim of a finding is in with another's of the same document, which members hold to be
- *  irreconcilable: it reads as resolved, and a case would have to state it. */
-export async function irreconcilable(w: World, document: string, question: string): Promise<void> {
-  const other = await finding(w, document, "Nobody can tell whether it was put to a vote");
-  const claim = (one: string) => ({ claim: { question: one, version: "first" } });
-  const candidate = await conflict(w, claim(question), claim(other));
-  const asks = { candidate, around: "a", words: "Was there a vote?", drafted: null, project: null } as const;
-  const { question: taken } = await w.done("ann", takeUpCandidate, {
-    ...{ ...asks, about: [], acknowledged: [], limited: false },
-  });
-  await accepted(w, taken, "Both cannot be so");
-  const { seen } = await w.done("ann", readQuestion, { question: taken });
-  await w.done("ann", concludeCandidate, {
-    ...{ question: taken, seen: seen as string, version: "first", falsifier: { none: true }, drafted: null },
-    turnedOut: { kind: "irreconcilable" },
-  });
-  await w.pass(SECOND);
+/** Reads a prepared case back. Each reading judges the case whole, so a test that reads again and again would hold all
+ *  its readings, and what passes between them, in one storage operation if they didn't start apart. */
+export async function readBack(w: World, preparation: string, who: Who = "ann") {
+  await pause();
+  return w.done(who, C.readPrepared, { project: TIPS, preparation });
 }
-export const readBack = (w: World, preparation: string, who: Who = "ann") =>
-  w.done(who, C.readPrepared, { project: TIPS, preparation });
 /** The files that a case of one captured document carries, given those of the document itself. */
 export async function filesOf(w: World, { materials }: CaseDocument, bytes: Uint8Array): Promise<Uint8Array[]> {
   const [material] = materials;

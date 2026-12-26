@@ -3,6 +3,8 @@
 // is read whatever became of its document since.
 import assert from "node:assert/strict";
 import { findIn } from "@civicsmith/kernel-dimension";
+import { fire } from "@civicsmith/kernel-scheduler";
+import { tombstones } from "@civicsmith/kernel-store";
 import { declareRelation, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -13,20 +15,25 @@ import {
   chooseMention,
   connectionsOf,
   declareTheme,
+  derivationsMade,
   deriveThrough,
   editSystemRule,
+  judgeSharedIdentifier,
   placeInTheme,
   proposeForTheme,
   readTheme,
   recordFileMemberships,
   stepSourcesOf,
   TIES_PACKAGE,
+  tiesExpungedUnderHold,
   withdrawFromTheme,
 } from "../../contract.ts";
 import {
   act,
   capture,
   entity,
+  expungeCapture,
+  heldApart,
   OUTSIDE,
   onPage,
   ref,
@@ -79,7 +86,74 @@ const proposed = (theme: string, target: unknown) => ({
   proposal: { theme, target, note: "It says so." },
 });
 
+/** The tables of ties' in which a text stands anywhere. */
+const heldIn = (s: DurableObjectState, text: string) =>
+  s.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate_ties%'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
+
 export const Cases = casesObject({
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what an expunged document says is gone from ties, whoever asserted it, and the entity is derived through again":
+    async (s) => {
+      const w = await world(s);
+      const { doc, item, person, theme, relation, acts } = await citing(w);
+      const second = capture(w, { original: true });
+      const [one, two] = [doc, second].map((document) => ({ document, value: "C12345" }));
+      w.texts.set(doc, "C12345").set(second, "C12345");
+      w.origins.set(doc, "city-clerk").set(second, "county-assessor");
+      await acts.attachStepSource?.();
+      await acts.recordFileMemberships?.();
+      await acts.placeInTheme?.();
+      await acts.chooseMention?.();
+      const { proposal } = value(await act(w, proposeForTheme, proposed(theme, onPage(item, 11)), w.ctx.assistant));
+      const instead = { theme, target: onPage(doc, 5), note: "Here instead." };
+      value(await act(w, acceptThemeProposal, { proposal, taken: { uptake: "edited", content: instead } }));
+      const judged = { space: "project", first: one, second: two, reading: "agrees" };
+      const { connection } = value(await act(w, judgeSharedIdentifier, judged)).written;
+      const said = ['page 1"', 'page 2"', 'page 3"', 'page 4"', 'page 6"', "C12345", "Here instead."];
+      const standing = () => said.filter((text) => heldIn(s, JSON.stringify(text).slice(1, -1)).length > 0);
+      assert.deepEqual(standing(), said);
+      await fire(w.scheduler);
+      const last = derivationsMade(w.ties, null, 10);
+      const strongest = last.derivations.at(-1)?.strongest;
+      assert.ok(connection !== null && strongest !== null && strongest !== undefined);
+      const kept = () => heldIn(s, strongest.connection);
+      assert.ok(kept().length > 1);
+
+      await expungeCapture(w, doc, { ground: "confidential" });
+      w.holds.add("whole");
+      await fire(w.scheduler);
+      assert.deepEqual(standing(), []);
+      assert.equal(kept().length, 1, "a derivation belongs to no document, so any hold keeps it");
+      assert.equal(derivationsMade(w.ties, null, 10).derivations.at(-1)?.strongest, null, "told to nobody");
+      assert.deepEqual(stepSourcesOf(w.ties, w.ctx.ada, relation), [], "one that cited it is not shown to all");
+      const of = async (node: string) =>
+        value(await act(w, connectionsOf, { of: node, after: null, limit: 10 }, w.ctx.ada)).items;
+      assert.deepEqual([await of(person), await of(second)], [[], []]);
+      await fire(w.scheduler);
+      const { derivations } = derivationsMade(w.ties, last.next, 10);
+      assert.deepEqual(
+        derivations.map((made) => [made.entity, made.documents, made.pairs]),
+        [[person, [item], 0]],
+        "told once",
+      );
+
+      w.holds.clear();
+      w.clock.advance(86_400_000);
+      await fire(w.scheduler);
+      assert.deepEqual(kept(), []);
+      assert.deepEqual(tiesExpungedUnderHold(w.ties, null, 10).expunged, [], "it waited for the hold");
+      const keys = tombstones(heldApart(s), 0, 100)
+        .tombstones.filter(({ owner }) => owner === TIES_PACKAGE.name)
+        .map(({ table }) => table as string);
+      assert.ok(["placement", "derivation_made", "gone_document"].every((table) => keys.includes(table)));
+    },
+
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   "no act cites a document held out of use, or a passage outside it, and each names the document": async (state) => {

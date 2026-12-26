@@ -720,7 +720,7 @@ export const portEllery: Profile = {
     ],
   },
 
-  practice: { minutes_due_days: { value: 30, count: "calendar", closures: "town", basis: "TEST" } },
+  practice: { minutes_due_days: { value: 30, bodies: ["city"], count: "calendar", closures: "town", basis: "TEST" } },
   locale: { value: "en-GB", basis: "TEST" },
   language: { value: "en", basis: "TEST" },
   // A word its documents print that the shared list does not hold.
@@ -732,6 +732,13 @@ export const portEllery: Profile = {
       level: "state",
       name: "Freedom of Records Act (test)",
       citation: "Test Stat. § 1.100",
+      binds: {
+        levels: ["state", "county", "city"],
+        text: "every public body of the state, its counties and its towns",
+        citation: "Test Stat. § 1.103",
+        status: "researched",
+        basis: "TEST",
+      },
       stages: [
         { stage: "request", label: "application for records", citation: "Test Stat. § 1.101" },
         { stage: "denial", label: "notice of refusal", citation: "Test Stat. § 1.120" },
@@ -747,7 +754,19 @@ export const portEllery: Profile = {
       response: "records_answer",
       basis: "TEST",
     },
-    { level: "city", name: "Port Ellery Open Government Bylaw", citation: "P.E.B.L. § 4", basis: "TEST" },
+    {
+      level: "city",
+      name: "Port Ellery Open Government Bylaw",
+      citation: "P.E.B.L. § 4",
+      binds: {
+        levels: ["city"],
+        text: "the Town's own bodies",
+        citation: "P.E.B.L. § 4(1)",
+        status: "researched",
+        basis: "TEST",
+      },
+      basis: "TEST",
+    },
     { level: "federal", name: "National Records Access Act (test)", citation: "Test U.S.C. § 552", basis: "TEST" },
   ],
 
@@ -893,12 +912,21 @@ export const portEllery: Profile = {
       venue: {
         name: "the Town Clerk's office",
         how: "email",
+        office: { role: "Town Clerk", body: "City of Port Ellery" },
+        bodies: ["city"],
         basis: "TEST",
-        cutoff: { time: "16:30", citation: "Test Stat. § 1.105", status: "ruled", basis: "TEST" },
+        cutoff: { time: "16:30", set_by: "law", citation: "Test Stat. § 1.105", status: "ruled", basis: "TEST" },
         outages: [
           { from: "2026-03-02T09:00:00-04:00", to: "2026-03-02T13:30:00-04:00", status: "researched", basis: "TEST" },
         ],
-        receipt: { rule: "next_business_day", citation: "P.E.B.L. § 4(2)", status: "researched", basis: "TEST" },
+        receipt: {
+          rule: "next_business_day",
+          closures: "town",
+          set_by: "law",
+          citation: "P.E.B.L. § 4(2)",
+          status: "researched",
+          basis: "TEST",
+        },
         hours: {
           weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "08:00", close: "18:00" })),
           status: "ruled",
@@ -931,6 +959,7 @@ export const portEllery: Profile = {
       venue: {
         name: "the Selectboard",
         how: "in_person",
+        office: { role: "Selectboard", body: "Port Ellery Selectboard" },
         basis: "TEST",
 
         facts: [
@@ -1058,12 +1087,13 @@ export const portEllery: Profile = {
       rule: "records_answer",
       label: "answer to a records application",
       applies_to: "records_request",
+      bodies: ["state", "county", "city"],
       days: 5,
       count: "business",
       starts: "received",
       closures: "town",
       extension: { days: 5, count: "business", when: "the records are held off site", citation: "Test Stat. § 1.141" },
-      observed: { closures: "court", status: "researched", basis: "TEST" },
+      observed: { closures: "court", bodies: ["city"], status: "researched", basis: "TEST" },
       citation: "Test Stat. § 1.140",
       status: "researched",
       basis: "TEST",
@@ -1230,7 +1260,15 @@ export const portEllery: Profile = {
     },
   ],
   fiscal_year: [
-    { body: "*", start: "04-01", named_by: "start", label: "FY{start}-{end2}", status: "researched", basis: "TEST" },
+    {
+      body: "*",
+      bodies: ["federal", "state", "county", "city", "district"],
+      start: "04-01",
+      named_by: "start",
+      label: "FY{start}-{end2}",
+      status: "researched",
+      basis: "TEST",
+    },
     {
       body: "Port Ellery Harbour District",
       start: "10-01",

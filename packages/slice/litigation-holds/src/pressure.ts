@@ -161,17 +161,14 @@ function ofReply(state: State, ctx: CallContext, origin: { action: Id<"ACTN">; e
     (one) => one.did === "pressure_marked" || (one.did === "recorded" && one.pressure !== null),
   );
   const earlier = deeds.slice(1);
-  const before = earlier.map((one): PressureShown | null => {
-    if (one.pressure === null) return null;
-    // Of a mark made as the reply was recorded the history tells the kind, and not which words were its note.
-    const note = one.did === "recorded" ? null : one.wrote;
-    return { kind: one.pressure, note: note ?? gone(one.act), by: one.by, at: one.at };
-  });
+  const before = earlier.map((one): PressureShown | null =>
+    one.pressure === null ? null : { kind: one.pressure, note: one.marked ?? gone(one.act), by: one.by, at: one.at },
+  );
   return {
     came: origin,
     marks: [pressure, ...before],
     opened: arisen.flatMap((one) => ("question" in one ? one.question : [])),
-    withheld: withheld || deeds.some((one) => one.withheld) || earlier.some(({ did }) => did === "recorded"),
+    withheld: withheld || deeds.some((one) => one.withheld),
   };
 }
 const gone = (act: ActionActId, words: string | null = null) => ({ act, words, drafted: null });

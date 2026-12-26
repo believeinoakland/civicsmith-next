@@ -40,11 +40,14 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -52,11 +55,13 @@ import {
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
@@ -122,6 +127,7 @@ import {
   JUDGMENTS_PACKAGE,
   type Judgments,
   type JudgmentsStart,
+  judgmentsFollowExpunged,
   registerProceeding,
   startJudgments,
 } from "../../contract.ts";
@@ -185,6 +191,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -244,6 +251,8 @@ export type World = {
   /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
   readonly passages: { holds: boolean | null; inUse: boolean };
   readonly start: JudgmentsStart;
+  /** Fires the scheduler once, as its alarm would. */
+  readonly fireOnce: () => ReturnType<typeof fire>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -298,7 +307,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value:
         caller.actsFor !== null && SIGHTS[caller.actsFor] !== undefined
           ? (SIGHTS[caller.actsFor] as Sight)
-          : { projects: [], skeleton: [], administers: false },
+          : { projects: caller.class === "scheduler" ? "all" : [], skeleton: [], administers: false },
     })),
   );
   const dimensions = createDimensions();
@@ -379,6 +388,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -408,8 +418,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   let judgments: Judgments | null = null;
-  if (options.instead === undefined) judgments = value(startJudgments(start));
-  else options.instead(start);
+  if (options.instead === undefined) {
+    judgments = value(startJudgments(start));
+    const record = value(bindRecordPackage(kernel, stores.meaning, JUDGMENTS_PACKAGE, []));
+    value(judgmentsFollowExpunged(judgments, record, value(bindSchedulerPackage(scheduler, JUDGMENTS_PACKAGE))));
+  } else options.instead(start);
   value(registerLayer(norms, OTHERS));
   value(openNorms(norms));
   await startScheduler(scheduler);
@@ -448,6 +461,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     intake: { store: intakeStore, hold: intakeHold },
     ctx,
     start,
+    fireOnce: () => fire(scheduler),
     setJurisdiction(j) {
       current = j;
     },
@@ -543,6 +557,21 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a captured document and expunges its history as unlawful to hold, as Ann. */
+export async function expunged(w: World, bundle: Id<string>): Promise<void> {
+  const { hold: record, store } = w.intake;
+  const base = value(readBundle(record, w.ctx.ann, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ann, { bundle, base, reason: "It may not be held." }));
+        const ground = { ground: "unlawful_to_hold" } as const;
+        return expungeHistory(record, tx, w.ctx.ann, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
 }
 
 /** A passage of one page of the document, counted from zero. */

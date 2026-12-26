@@ -46,6 +46,11 @@ export function eventNow(state: State, event: string): EventId {
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);
+/** What tells whether a body is the office, by whichever of its ids. */
+export function isOffice(state: State, office: string): (body: string) => boolean {
+  const now = officeNow(state, office);
+  return (body) => officeNow(state, body) === now;
+}
 export const sameAct = (
   state: State,
   one: { readonly event: string; readonly office: string },

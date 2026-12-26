@@ -6,6 +6,7 @@ import { withdrawObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   answerWatchQuestion,
+  linksSeen,
   linkWatch,
   planWatches,
   unlinkWatch,
@@ -463,5 +464,19 @@ export const Cases = casesObject({
       await w.refused("bo", planWatches, { plan: PLAN, after: "0".repeat(28), limit: 2 }),
       "position_malformed",
     );
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "of links kept by their ids, a call is told those it may see, one taken back among them": async (state, env) => {
+    const w = world(state, env);
+    const of = plan(w, PLAN);
+    const standing = await link(w, "ann", await follow(w, "a"));
+    const back = await link(w, "ann", await follow(w, "b"));
+    const hidden = await link(w, "ann", await follow(w, "hidden", MINE));
+    const links = [back, hidden, standing].map((one) => one.link);
+    of.closed = at(START);
+    await w.done("ann", unlinkWatch, { link: back.link });
+    assert.deepEqual(linksSeen(w.watches, await w.as("ann"), links), links);
+    assert.deepEqual(linksSeen(w.watches, await w.as("bo"), links), [back.link, standing.link]);
   },
 });

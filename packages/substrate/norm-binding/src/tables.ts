@@ -1,7 +1,10 @@
 // This package's tables, in the meaning scope under no project: adoptions, impositions and benchmark declarations, each a
 // row keyed by its `NBF` id, a withdrawal being a row beside it and never an edit; proposals, held apart in a table of
-// their own; and one feed, which tells what was done to each and finds a fact by its id.
+// their own; and one feed, which tells what was done to each and finds a fact by its id. The passage of a fact read from
+// a document since expunged is that document's id with no extent, by which nobody sees the fact (`src/expunged.ts`).
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import type { BindingChanged } from "../contract.ts";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
@@ -59,7 +62,8 @@ export const BENCHMARK = table(
 
 /** Proposals, each held apart under its own id: the request it answers (`null` for none), what is proposed, the parts
  *  its detail names (`null` for none), by whom, whether machine work, the project it is made for, and, once a member
- *  takes it up, what it was adopted as and how, or who set it aside, when and why. */
+ *  takes it up, what it was adopted as and how, or who set it aside, when and why. What is proposed is `null` once a
+ *  document that a decided one cites is expunged. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const PROPOSAL = table(
@@ -114,6 +118,16 @@ export const CHANGE = table(
   ]),
 );
 
+/** How this package follows the documents that are expunged. */
+export const EXPUNGED = declareExpungedTables();
+
+/** The table that holds each kind of fact. */
+export const TABLE_OF: Readonly<Record<BindingChanged["is"], TableDeclaration>> = {
+  adoption: ADOPTION,
+  imposition: IMPOSITION,
+  benchmark: BENCHMARK,
+};
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ADOPTION,
   IMPOSITION,
@@ -122,4 +136,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   PLACE_UNDETERMINED,
   CHANGE,
+  EXPUNGED.read,
+  EXPUNGED.gone,
 ]);

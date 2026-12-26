@@ -214,6 +214,12 @@ export class Eyes {
   tableOf(side: Side): string | null {
     return "amount" in side ? (this.#readFrom(side.amount)?.table ?? null) : null;
   }
+  /** What that table is kept by here, since its key is a digest of its cells and may not stay once it is expunged. */
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  tableKeptBy(side: Side): string | null {
+    const table = this.tableOf(side);
+    return table === null ? null : (this.state.given.tables(null, table as never)[0]?.standIn ?? table);
+  }
   /** Every place that a side in a table's row was read from, by the declarations of the table the call sees; none for
    *  any other side. */
   #tablePlaces(side: Side): readonly Passage[] {
@@ -299,7 +305,7 @@ export class Eyes {
         if (piece === null || !this.inUse(document)) return given(null, "held");
         const { text, readInPart } = piece;
         // Of a piece longer than one answer holds, more stands there than is given.
-        if (text.words === null) return given(null, text.why, readInPart);
+        if (text.words === null) return given(null, text.why, readInPart || "membersOnly" in text);
         return given(text.words, undefined, readInPart || !text.whole);
       }
       if ("amount" in side) {
@@ -338,6 +344,10 @@ export class Eyes {
       case "document_unknown":
       case "document_not_in_use":
         return absent("held");
+      // It is in a text kept inside the team: more stands there than this call is given.
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      case "not_a_session":
+        return absent("held", true);
       case "place_outside":
         return absent("no_text");
       case "place_not_text":

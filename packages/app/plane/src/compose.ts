@@ -81,7 +81,14 @@ import {
   startSources,
   WITHDRAWAL_ITEMS,
 } from "@civicsmith/intake-sources";
-import { registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
+import {
+  keptFrom,
+  registerKeptTexts,
+  registerRegisterFiles,
+  startText,
+  TEXT_PACKAGE,
+  textReader,
+} from "@civicsmith/intake-text";
 import {
   heldInConfidence,
   type RestingReader,
@@ -216,6 +223,7 @@ import {
   ACTION_TYPES,
   actionsResting,
   actionTimeline,
+  noneExistsReader,
   ownActsReader,
   ownSendingCheck,
   requestsPursued,
@@ -304,7 +312,6 @@ import {
   DETERMINATIONS_TEAM_TEXTS,
   DETERMINATIONS_TYPES,
   type Determinations,
-  type DeterminationsPosition,
   determinationsChangedAfter,
   type HeldCases,
   startDeterminations,
@@ -317,6 +324,7 @@ import {
   publishedLane,
   startDocketSigning,
 } from "@civicsmith/slice-docket-signing";
+import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
 import {
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -396,6 +404,7 @@ import {
   registerAuthority,
   registerEntityReader,
   registerFrontierSource,
+  registerKeptReader as registerKeptInLooks,
   startLooks,
 } from "@civicsmith/slice-looks";
 import {
@@ -442,6 +451,7 @@ import {
   PROJECTS_TYPES,
   projectPurposeWords,
   restingReader as projectsResting,
+  registerNoneExists,
   stakeWatcher,
   standingReader,
   startProjects,
@@ -530,6 +540,7 @@ import {
   stepTimeline,
 } from "@civicsmith/slice-steps";
 import {
+  determinationsForCases,
   registerOwnActs,
   SUCCESS_RECORDS_PACKAGE,
   SUCCESS_RECORDS_TEAM_TEXTS,
@@ -575,6 +586,7 @@ import {
   registerGoverningLines,
   registerInForceResolver,
   registerLiveDeadlines,
+  registerOfficeReader,
   registerTimeItems,
   stagesResting,
   startCalendar,
@@ -583,6 +595,7 @@ import {
 import {
   CONTRACT_BUNDLE,
   CONTRACTS_PACKAGE,
+  contractsFollowExpunged,
   contractsResting,
   registerMoneyReader,
   registerPartyReader,
@@ -602,7 +615,9 @@ import {
   entitiesResting,
   entityOf,
   entitySeen,
+  registerEntitiesExpunged,
   registerEntityRows,
+  registerKeptReader,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -611,7 +626,13 @@ import {
   INTEREST_CHECKS_PACKAGE,
   startInterestChecks,
 } from "@civicsmith/substrate-interest-checks";
-import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
+import {
+  JUDGMENTS_PACKAGE,
+  judgmentsFollowExpunged,
+  proceedingOf,
+  proceedingsResting,
+  startJudgments,
+} from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
   factsOutside,
@@ -621,7 +642,9 @@ import {
   registerHypothesisTest as moneyHypotheses,
   moneyLane,
   registerBindingResolver,
+  registerKeptReader as registerKeptInMoney,
   registerLineReader,
+  registerMoneyExpunged,
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
@@ -633,6 +656,7 @@ import {
 } from "@civicsmith/substrate-money-sums";
 import {
   bindingResting,
+  bindingsFollowExpunged,
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
   registerCommitmentsReader,
@@ -640,8 +664,10 @@ import {
 } from "@civicsmith/substrate-norm-binding";
 import {
   inForceResolver,
+  keptTexts,
   NORM_BUNDLE,
   NORMS_PACKAGE,
+  normsFollowExpunged,
   normsResting,
   openNorms,
   startNorms,
@@ -667,6 +693,7 @@ import {
   linesResting,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
+  officeReadAs,
   registerHypothesisTest as organisationsHypotheses,
   registerPositionReader as organisationsPositions,
   overlapKinds,
@@ -674,6 +701,7 @@ import {
   registerProjectConcerns,
   registerRosterSource,
   registerTieItems,
+  seededOffice,
   startOrganisations,
   TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
@@ -684,6 +712,7 @@ import {
   peopleOutside,
   peopleResting,
   registerBindingReader,
+  registerPeopleExpunged,
   registerSourceReader,
   startPeople,
 } from "@civicsmith/substrate-people";
@@ -692,6 +721,7 @@ import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standar
 import {
   connectionsResting,
   linksTo,
+  registerKeptReader as registerKeptInTies,
   registerOverlapKinds,
   registerTextReader,
   startTies,
@@ -715,7 +745,9 @@ import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
+import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
+import { escalationReaders } from "./escalating.ts";
 import { filingsReaders } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -785,23 +817,6 @@ const aspirationsWorked =
   (after, limit) =>
     aspirationsChangedAfter(aspiring, after as AspirationPosition | null, limit).changes.map(
       ({ at, of, position, project }) => ({ position, row: of, project, at, byMember: true }),
-    );
-
-/** What members did on the cures of a breach, by the project it was determined in: only a member's own act links or ends
- *  one, and changes no record by it. All else that this feed tells is a change of the record, which tells it itself, or
- *  nobody's act. A line outlives the determination, so it is named by its place in the feed and not by that. */
-// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-const curesWorked =
-  (determinations: Determinations): RowsWorked =>
-  (after, limit) =>
-    determinationsChangedAfter(determinations, after as DeterminationsPosition | null, limit).changes.map(
-      ({ at, did, position, project }) => ({
-        position,
-        row: `${did}/${position}`,
-        project,
-        at,
-        byMember: did === "cured" || did === "cure_ended",
-      }),
     );
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
@@ -998,7 +1013,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
-  kept(registerEntityRows(entities, recordOf(ENTITIES_PACKAGE)));
+  const entitiesRecord = recordOf(ENTITIES_PACKAGE);
+  kept(registerEntityRows(entities, entitiesRecord));
+  kept(
+    registerEntitiesExpunged(
+      entities,
+      kept(bindSchedulerPackage(bound.schedulerNow(), ENTITIES_PACKAGE)),
+      entitiesRecord,
+    ),
+  );
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
@@ -1287,6 +1310,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerTextReader(ties, textReader(text)));
+  kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
+  kept(
+    registerKeptInLooks(looks, (ctx) => {
+      const keptIn = keptFrom(text, ctx);
+      return (document) => keptIn(document) !== null;
+    }),
+  );
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1349,7 +1379,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the substrate ----
 
   const fiscalYear = teamFiscalYearReader(instance);
-  const money = kept(startMoney({ ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS), ...common, time, fiscalYear }));
+  const moneyHolds = dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS);
+  const money = kept(startMoney({ ...moneyHolds, ...common, time, fiscalYear }));
+  kept(registerMoneyExpunged(money, moneyHolds.scheduler));
+  kept(registerKeptInMoney(money, (ctx) => keptFrom(text, ctx)));
   const moneySums = kept(
     startMoneySums({
       ...holds(MONEY_SUMS_PACKAGE),
@@ -1373,13 +1406,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(contractsFollowExpunged(contracts, kept(bindSchedulerPackage(bound.schedulerNow(), CONTRACTS_PACKAGE))));
   const organisations = kept(
-    startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
+    startOrganisations({
+      ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
+      ...common,
+      time,
+      money,
+      randomness,
+    }),
   );
   kept(registerTieItems(organisations, itemsOf(ORGANISATIONS_PACKAGE, TIE_ITEMS)));
+  const peopleHolds = holds(PEOPLE_PACKAGE);
   const people = kept(
     startPeople({
-      ...holds(PEOPLE_PACKAGE),
+      ...peopleHolds,
       ...common,
       dimension: dimensionOf(PEOPLE_PACKAGE),
       record: recordOf(PEOPLE_PACKAGE),
@@ -1389,6 +1430,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       linkKey: env.LINK_KEY,
     }),
   );
+  kept(registerPeopleExpunged(people, peopleHolds.scheduler));
   const parts = kept(
     startSourceParts({
       ...holds(SOURCE_PARTS_PACKAGE),
@@ -1422,9 +1464,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
     }),
   );
+  const normsHolds = holds(NORMS_PACKAGE);
   const norms = kept(
     startNorms({
-      ...holds(NORMS_PACKAGE),
+      ...normsHolds,
       ...common,
       dimension: dimensionOf(NORMS_PACKAGE),
       record: recordOf(NORMS_PACKAGE, [NORM_BUNDLE]),
@@ -1433,9 +1476,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
     }),
   );
+  kept(normsFollowExpunged(norms, normsHolds.scheduler));
+  const bindingsHolds = holds(NORM_BINDING_PACKAGE);
   const bindings = kept(
     startNormBinding({
-      ...holds(NORM_BINDING_PACKAGE),
+      ...bindingsHolds,
       ...common,
       record: recordOf(NORM_BINDING_PACKAGE),
       work: workOf(NORM_BINDING_PACKAGE, [NORMS_WORK_KIND]),
@@ -1444,11 +1489,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
     }),
   );
+  kept(bindingsFollowExpunged(bindings, bindingsHolds.scheduler));
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
   const standards = kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
+  const judgmentsHolds = holds(JUDGMENTS_PACKAGE);
   const judgments = kept(
     startJudgments({
-      ...holds(JUDGMENTS_PACKAGE),
+      ...judgmentsHolds,
       ...common,
       norms,
       entities,
@@ -1457,6 +1504,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       documents: sees,
     }),
   );
+  kept(judgmentsFollowExpunged(judgments, recordOf(JUDGMENTS_PACKAGE), judgmentsHolds.scheduler));
   const policies = kept(startPolicies(opsOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sees));
   kept(openNorms(norms));
   const obligations = kept(
@@ -1477,9 +1525,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(DATASETS_PACKAGE),
       ...common,
       record: recordOf(DATASETS_PACKAGE),
+      money,
       time,
       obligations,
       captures: captureReader(safety),
+      keptFrom: (ctx) => keptFrom(text, ctx),
+      randomness,
     }),
   );
   const analysis = kept(
@@ -1494,6 +1545,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       bindings,
       policies,
       captures: captureReader(safety),
+      keptFrom: (ctx) => keptFrom(text, ctx),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
@@ -1562,7 +1614,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         },
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
         aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
-        cures: later(() => (determiningMade === null ? undefined : curesWorked(determiningMade))),
+        cures: later(() => {
+          const made = determiningMade;
+          return made === null
+            ? undefined
+            : curesWorked((after, limit) => determinationsChangedAfter(made, after, limit).changes);
+        }),
         actions: later(() => (actionsMade === null ? undefined : actionsWorked(actionsMade))),
         dates: later(() => (datesMade === null ? undefined : datesWorked(datesMade))),
       },
@@ -1774,6 +1831,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       acts,
       operating,
       record: recordOf(SWEEPS_PACKAGE),
@@ -1852,6 +1910,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTERS_PACKAGE),
       record: recordOf(REGISTERS_PACKAGE),
       list,
@@ -1866,6 +1925,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...intake,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTER_IMPORTS_PACKAGE),
       record: recordOf(REGISTER_IMPORTS_PACKAGE, REGISTER_IMPORTS_BUNDLES),
       work: workOf(REGISTER_IMPORTS_PACKAGE, [REGISTER_WORK]),
@@ -2037,6 +2097,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stances,
       importing,
       contents,
+      text,
       norms,
       bindings,
       time,
@@ -2193,6 +2254,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       calendar,
       money,
+      ties,
       lifecycle: lifecycleReader(projects),
       stake: stakeReader(projects),
     }),
@@ -2217,7 +2279,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(CASE_EVIDENCE_PACKAGE),
       ...common,
       ...{ capturing, gathering, withholding, attesting, safety, text, sources, provenance },
-      ...{ contents, renditions, registers, analysis, norms, obligations, ties },
+      ...{ contents, renditions, registers, analysis, norms, obligations, ties, time, money, dimensions },
+      bindingOf: bindingResolver(datasets),
       items: itemsOf(CASE_EVIDENCE_PACKAGE, CASE_EVIDENCE_ITEMS),
       caseDrafts: drafts,
       copies: reviewCopies,
@@ -2244,18 +2307,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the package that gives a case the team's determinations is here, it has none.
-  kept(
-    registerDeterminations(checking, {
-      read: async () => ({
-        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
-        unseen: false,
-      }),
-      sees: (_ctx, _project, named) => named.map(() => false),
-      published: () => undefined,
-      movedAfter: () => ({ moved: false, next: "0" }),
-    }),
-  );
+  kept(registerDeterminations(checking, determinationsForCases(successes)));
   const preparing = kept(
     startCasePreparation({
       ...holds(CASE_PREPARATION_PACKAGE),
@@ -2304,6 +2356,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   actionsMade = actions;
   datesMade = dates;
   for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
+  const escalations = kept(
+    startEscalation({
+      ...holds(ESCALATION_PACKAGE),
+      ...common,
+      record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
+      items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
+      ...{ stances, actions, dates, organisations, entities, time },
+      determinations: determining,
+      profiles: jurisdiction,
+    }),
+  );
+  for (const register of escalationReaders(escalations, { dates, time })) kept(register());
   const filings = kept(
     startFilings({
       ...holds(FILINGS_PACKAGE),
@@ -2344,14 +2408,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       withholding,
       inbox,
       sources,
-      organisations,
-      people,
     },
+    ...{ calendar, contracts, judgments, norms, organisations, people },
+    ...{ ties, bindings, obligations, moneySums, datasets, analysis },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{
       reevaluating,
       stances,
+      pursued,
       determining,
       successes,
       copies: reviewCopies,
@@ -2360,7 +2425,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions, dates, filings },
+    ...{ guides, actions, dates, escalations, filings },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2474,6 +2539,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
+  registerKeptTexts(text, () => keptTexts(norms));
+  registerKeptReader(entities, (ctx) => keptFrom(text, ctx));
   kept(registerInterestSource(readings, interestSource(bringingIn)));
   kept(registerInterestTurns(bringingIn, interestTurns(readings)));
 
@@ -2487,6 +2554,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
+    () =>
+      registerOfficeReader(calendar, (ctx, named) => {
+        const office = officeReadAs(organisations, named);
+        return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
+      }),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),
@@ -2542,6 +2614,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerProjectFacts(bringingIn, factsReader(pursued)));
   kept(registerOpenGaps(aspiring, openGapReader(pursued)));
   kept(registerPursuitSource(aspiring, "projects", measurements(pursued)));
+  kept(registerNoneExists(pursued, noneExistsReader(actions)));
   kept(registerAuthority(looks, "objective", objectiveReader(pursued)));
   kept(registerStakeWatcher(projects, stakeWatcher(pursued)));
   kept(registerStandingQuestions(watches, standingWatches(standing)));

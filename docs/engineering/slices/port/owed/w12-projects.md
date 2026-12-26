@@ -14,8 +14,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 ## Owed by others
 
-- `substrate/calendar` (flaw notice `n3nxbtj6b`): a feed of what is placed in stages, taken out and discharged. Without it `project-gaps` learns of such a change at the day's reading alone, as `ProjectsConsumer` says, so that `openGapReader`, `restingReader`, `measurements` and, for a relation, `concernsReader` may be a day behind. It blocks nothing: whatever a member is told is worked out as they ask.
-- `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; `slice/action`: `registerNoneExists`; whoever runs the evaluations of a case: `registerEvaluations`.
+- `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; whoever runs the evaluations of a case: `registerEvaluations`.
 
 ## Decided
 

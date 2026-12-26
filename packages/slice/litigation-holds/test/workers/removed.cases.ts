@@ -1,5 +1,6 @@
 // What was removed under a hold and who is told of it; removing words of this package for good; and a copy put back.
 import assert from "node:assert/strict";
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { markPressure } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, id, MINE, member, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
@@ -21,7 +22,7 @@ import {
   registerRemovedUnderHold,
   sayNoHoldNeeded,
 } from "../../contract.ts";
-import { action, askedOf, filed, goneOf, holdsOf, placed, release, reply, words, world } from "./world.ts";
+import { action, askedOf, feedOf, filed, goneOf, holdsOf, placed, release, reply, words, world } from "./world.ts";
 
 const told = async (w: World, who: Who, code: string) =>
   (await w.items(who, LITIGATION_HOLDS_PACKAGE)).filter(({ summary }) => summary.code.startsWith(code));
@@ -116,6 +117,49 @@ export const Cases = casesObject({
       },
     );
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "a removal told in whole seconds reaches the hold placed within that second, and a feed that fails stops no other":
+    async (state, env) => {
+      const w = world(state, env);
+      const { pressure } = await w.done("ann", recordPressure, {
+        ...{ project: TIPS, on: "2026-05-30", held: { account: words("Rosa Quill rang us.") } },
+        pressure: { kind: "legal", note: words("Rosa Quill will sue.") },
+      });
+      await w.done("ann", sayNoHoldNeeded, { from: { pressure }, why: words("Rosa Quill took it back.") });
+      w.clock.advance(400);
+      const hold = await placed(w, { project: TIPS });
+      w.clock.advance(300);
+      goneOf(w).push({
+        ...{ over: id(TIPS), project: TIPS, ground: "unlawful_to_hold", by: "bo" as never, hold: "in_place" },
+        at: instantAt(w.clock.now(), "second"),
+      });
+      // Named twice, and with the clock moving on while the hold is asked, it goes once.
+      Object.defineProperty(w.here, "hold", { get: () => (w.clock.advance(1), true) });
+      await w.done("ann", expungeFromHolds, {
+        ...{ what: [{ notNeeded: { pressure } }, { pressure }], ground: { ground: "unlawful_to_hold" } },
+        reason: "It names a private person.",
+      });
+      const own = holdsExpungedUnderHold(holdsOf(w))(null, 9).removed;
+      assert.deepEqual(
+        [own.map(({ over }) => over), w.keeps(LITIGATION_HOLDS_PACKAGE, "Rosa Quill")],
+        [[pressure], []],
+      );
+
+      const byWhom = async () =>
+        (await told(w, "ann", "removed")).map((one) => [one.summary.values.by, one.subject.id]);
+      feedOf(w).fails = true;
+      // It is told of all the same.
+      await assert.rejects(w.settle(1), /a consumer threw/);
+      assert.deepEqual(await byWhom(), [["ann", hold]]);
+      feedOf(w).fails = false;
+      await w.settle();
+      assert.deepEqual((await byWhom()).toSorted(), [
+        ["ann", hold],
+        ["bo", hold],
+      ]);
+    },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

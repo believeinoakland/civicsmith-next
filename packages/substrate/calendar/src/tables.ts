@@ -83,6 +83,22 @@ export const DISCHARGE = table(
   ]),
 );
 
+/** What was done to the stages of instances and to the flows they follow, for the packages above: a row for each placing,
+ *  each taking out and each discharge, with its entity and its stage, and for each version of a flow declared (`null`
+ *  for both), by its position in the feed (`feed.ts`), and when. It says neither what was placed nor by whom, so nothing
+ *  of it goes when a document is expunged. It travels in an export with what it tells of. */
+export const STAGE_CHANGE = table(
+  "stage_change",
+  "exported",
+  "append-only",
+  ["position"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, progression TEXT NOT NULL, entity TEXT, stage TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
+  ]),
+);
+
 /** Every decision on a derived question, gathered per progression and stage, with the version the member saw. */
 // canon:drcy2j — Derived questions are gathered one per progression and stage
 export const DECISION = table(
@@ -214,6 +230,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLACEMENT,
   TAKEN_OUT,
   DISCHARGE,
+  STAGE_CHANGE,
   DECISION,
   FACT_ACT,
   RECURRENCE,

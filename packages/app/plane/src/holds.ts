@@ -20,6 +20,7 @@ import { determinationsExpungedUnderHold } from "@civicsmith/slice-determination
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
 import { signingExpungedUnderHold } from "@civicsmith/slice-docket-signing";
+import { type Escalations, escalationsExpungedUnderHold } from "@civicsmith/slice-escalation";
 import { type Filings, filingsExpungedUnderHold } from "@civicsmith/slice-filings";
 import { followWordsExpungedUnderHold } from "@civicsmith/slice-following";
 import { guideWordsExpungedUnderHold } from "@civicsmith/slice-guides";
@@ -30,6 +31,7 @@ import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civi
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
 import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
+import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
 import type { PublishedPosition } from "@civicsmith/slice-public-docket";
 import { type Publication, publishedCases, publishedRemovedUnderHold } from "@civicsmith/slice-publication";
 import { reevaluationExpungedUnderHold } from "@civicsmith/slice-reevaluation";
@@ -41,8 +43,18 @@ import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
 import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
 import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
+import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
+import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
+import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
+import { datasetsExpungedUnderHold } from "@civicsmith/substrate-datasets";
+import { judgmentsExpungedUnderHold } from "@civicsmith/substrate-judgments";
+import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
+import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
+import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
+import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations";
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
+import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
 
 // ---- the cases ----
 
@@ -151,8 +163,18 @@ export type HoldFeedsGiven = {
   readonly withholding: First<typeof documentsExpungedUnderHold>;
   readonly inbox: First<typeof inboxExpungedUnderHold>;
   readonly sources: First<typeof detailsExpungedUnderHold>;
+  readonly calendar: First<typeof calendarExpungedUnderHold>;
+  readonly contracts: First<typeof contractsExpungedUnderHold>;
+  readonly judgments: First<typeof judgmentsExpungedUnderHold>;
+  readonly norms: First<typeof normsExpungedUnderHold>;
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
+  readonly ties: First<typeof tiesExpungedUnderHold>;
+  readonly bindings: First<typeof bindingsExpungedUnderHold>;
+  readonly obligations: First<typeof obligationsExpungedUnderHold>;
+  readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
+  readonly datasets: First<typeof datasetsExpungedUnderHold>;
+  readonly analysis: First<typeof analysisExpungedUnderHold>;
   readonly contents: First<typeof observationsExpungedUnderHold>;
   readonly citing: First<typeof questionsExpungedUnderHold>;
   readonly publication: Publication;
@@ -173,6 +195,7 @@ export type HoldFeedsGiven = {
   readonly signing: First<typeof signingExpungedUnderHold>;
   readonly reevaluating: First<typeof reevaluationExpungedUnderHold>;
   readonly stances: First<typeof projectsExpungedUnderHold>;
+  readonly pursued: First<typeof projectWorkExpungedUnderHold>;
   readonly determining: First<typeof determinationsExpungedUnderHold>;
   readonly successes: First<typeof successesExpungedUnderHold>;
   readonly copies: First<typeof draftsExpungedUnderHold>;
@@ -182,6 +205,7 @@ export type HoldFeedsGiven = {
   readonly journal: First<typeof journalExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
   readonly actions: Actions;
+  readonly escalations: Escalations;
   readonly dates: ActionDates;
   readonly filings: Filings;
 };
@@ -197,8 +221,18 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "intake/withholding": source(documentsExpungedUnderHold, given.withholding, ({ document }) => document),
   "intake/inbox": source(inboxExpungedUnderHold, given.inbox),
   "intake/sources": source(detailsExpungedUnderHold, given.sources),
+  "substrate/calendar": source(calendarExpungedUnderHold, given.calendar),
+  "substrate/contracts": source(contractsExpungedUnderHold, given.contracts),
+  "substrate/judgments": source(judgmentsExpungedUnderHold, given.judgments),
+  "substrate/norms": source(normsExpungedUnderHold, given.norms),
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),
+  "substrate/ties": source(tiesExpungedUnderHold, given.ties),
+  "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
+  "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
+  "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
+  "substrate/datasets": source(datasetsExpungedUnderHold, given.datasets),
+  "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
   "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
   "slice/publication": publishedSource(given.publication),
@@ -219,6 +253,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/docket-signing": source(signingExpungedUnderHold, given.signing),
   "slice/reevaluation": source(reevaluationExpungedUnderHold, given.reevaluating),
   "slice/project-stances": byProject(projectsExpungedUnderHold, given.stances, given.projects),
+  "slice/projects": byProject(projectWorkExpungedUnderHold, given.pursued, given.projects),
   "slice/determinations": source(determinationsExpungedUnderHold, given.determining),
   "slice/success-records": source(successesExpungedUnderHold, given.successes),
   "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),
@@ -228,6 +263,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/project-journal": byProject(journalExpungedUnderHold, given.journal, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
+  "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
 });

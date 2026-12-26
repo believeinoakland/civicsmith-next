@@ -29,7 +29,10 @@ export const labelOf = (state: State, kind: string): string | null => {
 const saidNow = (state: State): Said =>
   Object.fromEntries([
     [ZONE, zoneOf(state)],
-    ...kindsOf(state).map((one) => [String(one.kind), canonicalJson(asJson([one.label ?? null, one.tier ?? null]))]),
+    ...kindsOf(state).map((one) => [
+      String(one.kind),
+      canonicalJson(asJson([one.label ?? null, one.tier ?? null, one.shape ?? null])),
+    ]),
   ]);
 function noted(state: State): Noted | null {
   const held = state.kept("profile");

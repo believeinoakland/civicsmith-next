@@ -16,6 +16,7 @@ import type { Connection, ConnectionKind } from "../contract.ts";
 import { HUB_BOUND, heldWith, KINDS, linksWith, testimony } from "./connections.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { rederivePair } from "./derive.ts";
+import { toldTo } from "./kept.ts";
 import { refuse } from "./outcome.ts";
 import { type TiesState, text } from "./state.ts";
 import { PLACEMENT } from "./tables.ts";
@@ -98,7 +99,8 @@ function placements(
     }));
 }
 
-/** The node's relationships of one kind, as the call may see them. */
+/** The node's relationships of one kind, as the call may see them and is told them. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function setOf(
   state: TiesState,
   ctx: CallContext,
@@ -113,10 +115,13 @@ function setOf(
   // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
   // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
   if (kind === "theme_hunch") return [];
+  const told = toldTo(state, ctx);
   const connections =
     kind === "source_link"
       ? linksWith(state, ctx, node, memo)
-      : heldWith(state, ctx, node, [kind], memo).filter((c) => c.from === node || c.to === node);
+      : heldWith(state, ctx, node, [kind], memo).flatMap((c) =>
+          c.from === node || c.to === node ? (told(c) ?? []) : [],
+        );
   return connections.map((connection) => relationshipOf(connection, name, at));
 }
 

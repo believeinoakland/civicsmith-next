@@ -29,7 +29,7 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
 import { heldOutOfUse, isBundle } from "./citations.ts";
-import { rowFrom, rowNumbersOf, tableRow, usesOf } from "./datasets.ts";
+import { isTableKept, rowFrom, rowNumbersOf, tableRow, usesOf } from "./datasets.ts";
 import {
   DRAW_ID,
   FINDINGS,
@@ -53,6 +53,7 @@ import {
   sampleOf,
   setRow,
   standingsOf,
+  visitedOf,
 } from "./drawing.ts";
 import { holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -69,6 +70,7 @@ import {
   textOrNull,
   wholeIn,
 } from "./shapes.ts";
+import { standInOf } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { DRAW, FROZEN_SET, TABLE_ROW, VISIT } from "./tables.ts";
 
@@ -236,7 +238,7 @@ export async function recordDrawRun(
   if (held !== undefined) return accept(drawOf(state, ctx, held));
   const drawKey = state.write(ctx, (tx) => {
     const id = must(allocateId(tx, DRAW_ID, state.year(), null), "a draw's id");
-    const made = sha256(canonicalJson({ set: key, seed, n, method, question, focus, id }));
+    const made = sha256(canonicalJson({ set: standInOf(state, key) ?? key, seed, n, method, question, focus, id }));
     must(
       append(tx, DRAW, {
         key: made,
@@ -268,7 +270,7 @@ export async function readDrawRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly draw: DrawMade; readonly things: Page<DrawnThing> },
+  { readonly draw: DrawMade; readonly things: Page<DrawnThing>; readonly membersOnly?: true },
   "arguments_malformed" | "set_unknown" | "position_malformed"
 > {
   const args = parseReadDraw(given);
@@ -281,10 +283,12 @@ export async function readDrawRun(
   const from = args.value.after === null ? 0 : drawn.findIndex(({ item }) => item === args.value.after) + 1;
   if (args.value.after !== null && from === 0) return refuse("position_malformed");
   const page = drawn.slice(from, from + limit);
-  const visits = visitsTo(state, text(row.key));
+  const visits = visitsTo(state, row);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = isTableKept(state, ctx, text(row.frame));
   const items = page.map(({ item, row: number }): DrawnThing => {
     const [held] =
-      number === null
+      number === null || isKept
         ? []
         : state.rows(
             sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${text(row.frame)} AND row = ${number}`,
@@ -296,7 +300,11 @@ export async function readDrawRun(
     };
   });
   const next = from + limit < drawn.length ? (page.at(-1)?.item ?? null) : null;
-  return accept({ draw: drawMade(ctx, row), things: { items, next } });
+  return accept({
+    draw: drawMade(ctx, row),
+    things: { items, next },
+    ...(isKept ? { membersOnly: true as const } : {}),
+  });
 }
 
 /** Answers a page of the draws from a set or a table that the call may see, in the order they were made. */
@@ -360,9 +368,9 @@ export async function drawsHeldRun(
   return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null });
 }
 
-const visitOf = (row: Row): Visit => ({
+const visitOf = (draw: Row, row: Row): Visit => ({
   draw: text(row.draw) as DrawKey,
-  item: text(row.item),
+  item: visitedOf(draw, row.item),
   testimony: text(row.testimony) as DocumentId,
   finding: text(row.finding) as Finding,
   exhibits: json<readonly DocumentId[]>(row.exhibits),
@@ -372,8 +380,8 @@ const visitOf = (row: Row): Visit => ({
 });
 
 /** Every visit to what a draw drew, in the order recorded. */
-const visitsTo = (state: DatasetsState, draw: string): readonly Visit[] =>
-  state.rows(sql`SELECT * FROM ${VISIT} WHERE draw = ${draw} ORDER BY seq`).map(visitOf);
+const visitsTo = (state: DatasetsState, draw: Row): readonly Visit[] =>
+  state.rows(sql`SELECT * FROM ${VISIT} WHERE draw = ${text(draw.key)} ORDER BY seq`).map((row) => visitOf(draw, row));
 
 /** Records a member's visit to a drawn item as their own testimony; a visit is never changed or removed. */
 // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
@@ -401,7 +409,8 @@ export async function recordVisitRun(
   if (exhibits.length > EXHIBITS_MAX || new Set(exhibits).size < exhibits.length) return refuse("arguments_malformed");
   const row = drawRow(state, ctx, args.value.draw);
   if (row === null) return refuse("set_unknown");
-  if (!sampleOf(state, row).includes(args.value.item)) return refuse("item_not_drawn");
+  const drawn = drawnOf(state, row).find(({ item }) => item === args.value.item);
+  if (drawn === undefined) return refuse("item_not_drawn");
   const testimony = idText(args.value.testimony);
   if (testimony === null || !state.sees(ctx, testimony)) return refuse("document_unknown");
   const bundle = readBundle(state.record, ctx, testimony as Id<string>);
@@ -422,7 +431,7 @@ export async function recordVisitRun(
       append(tx, VISIT, {
         draw,
         seq: next,
-        item: args.value.item,
+        item: drawn.row === null ? drawn.item : String(drawn.row),
         testimony,
         finding: args.value.finding,
         exhibits: JSON.stringify(exhibits),
@@ -436,7 +445,7 @@ export async function recordVisitRun(
   });
   const [made] = state.rows(sql`SELECT * FROM ${VISIT} WHERE draw = ${draw} AND seq = ${seq}`);
   if (made === undefined) throw new TypeError("datasets: a visit was not held");
-  return accept(visitOf(made));
+  return accept(visitOf(row, made));
 }
 
 const whole = (n: number) => ({ value: String(n), sign: "+" as const, precision: "exact" as const });
@@ -474,7 +483,7 @@ export async function spotCheckRun(
   const row = drawRow(state, ctx, args.value.draw);
   if (row === null) return refuse("set_unknown");
   const key = text(row.key);
-  const standings = standingsOf(state, key, sampleOf(state, row));
+  const standings = standingsOf(state, row, sampleOf(state, row));
   const itemsOf = (standing: string) => standings.filter((one) => one.standing === standing).map(({ item }) => item);
   const count = (standing: string) => itemsOf(standing).length;
   const yes = count("yes");
@@ -484,9 +493,9 @@ export async function spotCheckRun(
   const setSize = Number(row.frame_size);
   const bounded = interval(setSize, judged, yes, confidence);
   if (!bounded.ok) return refuse("arguments_malformed");
-  const visits = visitsTo(state, key);
+  const visits = visitsTo(state, row);
   const counted = new Set([...itemsOf("yes"), ...itemsOf("no")]);
-  const grade = accountOf(state, key, (item) => counted.has(item));
+  const grade = accountOf(state, row, (item) => counted.has(item));
   if (grade === null) throw new TypeError("datasets: a judged item had no visit");
   const estimate: Estimate = {
     draw: key as DrawKey,

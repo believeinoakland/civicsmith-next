@@ -69,10 +69,14 @@ export function promptingDocuments(state: State, { from, restedOn }: HeldHold): 
   const held = entry.ok ? entry.value.held : null;
   return held !== null && "document" in held && held.document !== null ? [held.document] : [];
 }
+/** Whether an act came by an instant. One told in whole seconds, as some packages tell theirs, is any moment of its
+ *  second. */
+const isBy = (done: Instant, at: Instant): boolean =>
+  compareInstants(done, at.includes(".") ? at : (at.replace("Z", ".999Z") as Instant)) <= 0;
 /** The documents a hold names by itself: with that, those of the notices recorded as sent about it, up to an instant. */
 const documentsOf = (state: State, hold: HeldHold, at: Instant | null): readonly (string | null)[] => [
   ...promptingDocuments(state, hold),
-  ...hold.notices.filter((it) => at === null || compareInstants(it.at, at) <= 0).map((it) => it.document),
+  ...hold.notices.filter((it) => at === null || isBy(it.at, at)).map((it) => it.document),
 ];
 
 const is = (kind: IdKind<string>, id: string): boolean => parseId(kind, id).ok;
@@ -170,9 +174,9 @@ function fill(state: State, place: Place, id: string): void {
   if (focus()?.length === 0 && !isForOne) place.every ??= "kept";
 }
 
-/** Whether a hold stood at an instant. Two acts of one instant can't be told apart, so one released then stood still. */
+/** Whether a hold stood at an instant. Two acts of one instant can't be told apart, so one placed or released then stood. */
 const stoodAt = ({ placed, released }: HeldHold, at: Instant): boolean =>
-  compareInstants(placed.at, at) <= 0 && (released === null || compareInstants(released.at, at) >= 0);
+  isBy(placed.at, at) && (released === null || compareInstants(released.at, at) >= 0);
 
 /** Answers which holds reach a thing, and how, in the order they were placed, for as many things as one turn asks of:
  *  the holds that stand now, or that stood at an instant. What it is asked of is what `kernel/store` is, by its id, and

@@ -15,7 +15,7 @@ import {
   parseEdtf,
 } from "@civicsmith/found-civil-time";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
-import { readExtent } from "@civicsmith/found-passages";
+import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -328,6 +328,32 @@ export function saidAfter(
   holdSaid(tx, declaration, heldOn(state, declaration).length, news);
 }
 
+/** Everything said of a table's data that holds what was read of a document: each standing by a passage in it; and, of the
+ *  declarations read from it, whatever tells of their data. */
+export const saysOf = (
+  state: DatasetsState,
+  { document, declarations = [] }: { readonly document: string; readonly declarations?: readonly number[] },
+): readonly Row[] =>
+  state.rows(
+    sql`SELECT * FROM ${TABLE_SAID} WHERE (json_extract(said, '$.passage.document') = ${document} OR declaration IN (SELECT value FROM json_each(${canonicalJson(declarations)}))) AND CASE part WHEN 'standing' THEN json_type(said, '$.passage.extent') IS NOT NULL WHEN 'source_date' THEN json_type(said, '$.date') IS NOT NULL WHEN 'resolution' THEN coalesce(json_type(said, '$.rows.body'), json_type(said, '$.whole.start')) IS NOT NULL ELSE said <> '{}' END ORDER BY declaration, seq`,
+  );
+
+/** What is left of one of them once what was read is taken out: of a standing its code, and the document by which it stays
+ *  untold; of a source's date the member's own reason; of a period a member stated its unit, a code; and nothing of what
+ *  the cells told. None is `null`, which says that a member took it back. */
+// canon:2fvj3r — Expunging
+export function emptied(row: Row): JsonValue {
+  const said = json<{ readonly [key: string]: JsonValue }>(row.said);
+  if (row.part === "source_date") return { reason: said.reason ?? null };
+  if (row.part === "resolution") {
+    const [form, period] = Object.entries(said)[0] ?? [];
+    return form === undefined ? {} : { [form]: { unit: (period as { readonly unit: string }).unit } };
+  }
+  if (row.part !== "standing") return {};
+  const { document } = (said as unknown as StandingHeld).passage;
+  return { standing: said.standing ?? null, words: "", passage: { document } };
+}
+
 /** The document of the passage that each standing said of a declaration rests on, whoever may see it, the last said first
  *  and `null` for one taken back: a call is told the first of them that it sees. */
 export const standsBy = (state: DatasetsState, declaration: number): readonly (string | null)[] =>
@@ -345,7 +371,18 @@ export function givenDate(state: DatasetsState, declaration: number): SourceDate
 const saidBy = (held: Held | undefined): Said | null =>
   held === undefined ? null : { by: held.by as Said["by"], at: held.at as Instant };
 
-/** What a declaration's data is told by: a member's word, and where they said none, what the table's cells tell. So a
+/** A standing with its words, whoever may read them. */
+type StandingWhole = Exclude<TableStanding, { readonly membersOnly: true }>;
+/** The same as a call is told it: its words, and where they stand, only where they are not kept from it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function standingTold(state: DatasetsState, ctx: CallContext, standing: StandingWhole): TableStanding {
+  if (standing.standing === "undetermined") return standing;
+  const { document, extent } = standing.passage;
+  if (state.keptFrom(ctx)(document)?.(extent as unknown as Extent) !== true) return standing;
+  return { standing: standing.standing, words: null, passage: null, said: standing.said, membersOnly: true };
+}
+
+/** What a declaration's data is told by, its words whole for money's facts (`standingTold` for a call): a member's word, and where they said none, what the table's cells tell. So a
  *  member can set right what was misread there, as a year that is a fiscal one. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
@@ -354,11 +391,11 @@ export function dataOf(
   ctx: CallContext,
   declaration: number,
   columns: readonly Column[],
-): Pick<Table, "standing" | "resolution" | "sourceDate"> {
+): Pick<Table, "resolution" | "sourceDate"> & { readonly standing: StandingWhole } {
   const told = toldTo(state, ctx, declaration);
   const standing = told.get("standing");
   const isByRow = columns.some(({ role }) => role === "standing");
-  const stands: TableStanding =
+  const stands: StandingWhole =
     standing === undefined || standing.said === null
       ? { standing: "undetermined", why: isByRow ? "by_row" : "not_stated", said: saidBy(standing) }
       : { ...(standing.said as unknown as StandingHeld), said: saidBy(standing) as Said };

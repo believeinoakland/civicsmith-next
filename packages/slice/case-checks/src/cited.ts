@@ -5,27 +5,47 @@ import { localDay } from "@civicsmith/found-civil-time";
 import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
 import { passageText } from "@civicsmith/intake-text";
-import { type Id, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, instantAt, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import { type ConnectionBehind, connectionBehind } from "@civicsmith/slice-case-evidence";
 import type {
   CitedConnection,
   CitedOccurrence,
   CitedPassage,
   CitedStandard,
-  StandardAccess,
+  LegRests,
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type Binding, type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
-import { type Norm, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
-import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
-import { readStandard } from "@civicsmith/substrate-standards";
-import { connectionFrom } from "@civicsmith/substrate-ties";
+import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { dateGiven, eventListed } from "@civicsmith/substrate-time";
+import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
-import { BINDING_NOW, BINDING_UNTOLD, BODY_UNTOLD, HOW_TO_READ, NAMING, PAIRED_BY } from "./said.ts";
+import {
+  BINDING_NOW,
+  BINDING_UNTOLD,
+  BODY_UNTOLD,
+  DUTY_OF,
+  EVENT_STANDS,
+  EVENTS,
+  MATCHED,
+  MATCHED_UNHELD,
+  MEMBER_UNNAMED,
+  NAMING,
+  PAIRED_BY,
+  PUT_OFF,
+  UNDATED,
+  UNDOCUMENTED,
+  WITHDRAWN,
+} from "./said.ts";
+import type { State } from "./state.ts";
+import { accessOf, passagesOnly } from "./unfree.ts";
+import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
 
@@ -54,50 +74,47 @@ const labelOf = (making: Making, id: string): string | null => {
 
 // ---- a standard ----
 
-/** A standard, a law or a policy that a leg is measured by. A document that holds one not known to be free to publish
- *  goes along as the passages relied on, and no more. */
-// canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
+/** A standard, a law or a policy as the case holds it, whether a leg names it (`isNamed`) or a duty that one names rests
+ *  on it. A document that holds one not known to be free to publish goes along as the passages relied on, and no more,
+ *  and is cited as the one that a leg names, whose access the leg states too. What holds one that nothing here names is
+ *  found where it is said how each document travels (`unfree.ts`). */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-export async function standardStated(
-  making: Making,
-  { norm: id, portion }: Of<"standard">,
-  question: Id<"INQ">,
-): Promise<CitedStandard | null> {
+async function normBehind(making: Making, id: NormId, isNamed = false) {
   const { given } = making.state;
   const read = normOf(given.norms, making.ctx, id);
   const documents = normDocuments(given.norms, making.ctx, id);
   if (!read.ok || !documents.ok) return null;
   const norm = read.value;
-  const detail = await call(given.ops, making.ctx, readStandard, { standard: id });
-  if (!detail.ok && detail.code !== "not_a_standard") return null;
-  const { issuer, citation } = norm;
-  const madeBy = "name" in issuer ? issuer.name : labelOf(making, issuer.entity);
-  const heldIn = statedAll(making, documents.value);
-  const text = portionWords(making, norm, portion);
-  if (madeBy === null || heldIn === null || text === undefined) return null;
-
-  // How a text may be had is held of a standard alone. A law, a policy or an order is a public body's own words, and is
-  // free but where the team itself keeps it from being public.
-  // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-  const access: StandardAccess = detail.ok
-    ? (detail.value.detail.access ?? "undetermined")
-    : norm.notPublic === null
-      ? "free"
-      : "undetermined";
+  // canon:8b69f1 — A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
+  const notPublic = norm.notPublic !== null && !norm.notPublic.releaseBy.includes(making.project);
+  const had = await accessOf(making, { id, notPublic });
+  if (had === null) return null;
+  const { access, detail } = had;
   if (access !== "free")
     for (const document of documents.value)
-      if (!making.standards.has(document))
-        making.standards.set(document, {
-          as: "passages_only",
-          citedAs: citation,
-          access,
-          howToRead: HOW_TO_READ[access],
-        });
-  const binding = bindingStated(making, id, question);
-  if (binding === null) return null;
+      if (isNamed || !making.standards.has(document))
+        making.standards.set(document, passagesOnly(norm.citation, access));
   making.rests.norms.push(id);
+  return { norm, detail, documents: documents.value, access };
+}
+/** A standard, a law or a policy that a leg is measured by. */
+// canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
+export async function standardStated(
+  making: Making,
+  { norm: id, portion }: Of<"standard">,
+  at: At,
+): Promise<CitedStandard | null> {
+  const behind = await normBehind(making, id, true);
+  if (behind === null) return null;
+  const { norm, detail, documents, access } = behind;
+  const { issuer, citation } = norm;
+  const madeBy = "name" in issuer ? issuer.name : labelOf(making, issuer.entity);
+  const heldIn = statedAll(making, documents);
+  const text = portionWords(making, norm, portion, at);
+  const binding = bindingStated(making, id, at.question);
+  if (madeBy === null || heldIn === null || text === undefined || binding === null) return null;
   return {
-    title: detail.ok ? `${detail.value.detail.designation}, ${detail.value.detail.edition}` : citation,
+    title: detail === null ? citation : `${detail.designation}, ${detail.edition}`,
     madeBy,
     citedAs: portion === null ? citation : `${citation}, ${portion}`,
     access,
@@ -109,7 +126,12 @@ export async function standardStated(
 
 /** The words of the portion relied on, `null` for a leg on the whole or a text that isn't held, and `undefined` where
  *  they can't be read, or stand under what the copy covers. */
-function portionWords(making: Making, norm: Norm, portion: Of<"standard">["portion"]): string | null | undefined {
+function portionWords(
+  making: Making,
+  norm: Norm,
+  portion: Of<"standard">["portion"],
+  at: At,
+): string | null | undefined {
   if (portion === null || norm.held.state !== "text") return null;
   const { given } = making.state;
   const held = portionOf(given.norms, making.ctx, norm.id, portion);
@@ -121,7 +143,7 @@ function portionWords(making: Making, norm: Norm, portion: Of<"standard">["porti
   const quoted = read.value.parts.flatMap(({ says, text }) => (says === "document" ? [text] : [])).join("\n\n");
   if (quoted === "") return null;
   making.quote({ document: document as Id<string>, extent: extent as Extent });
-  return asCarried(making, one, passageOf(one, extent as Extent, quoted))?.quoted;
+  return asCarried(making, one, passageOf(one, extent as Extent, quoted), at)?.quoted;
 }
 const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPassage => ({
   capture: stated,
@@ -167,20 +189,41 @@ function basisWords(making: Making, basis: BindingBasis): string {
   return BINDING_NOW[is];
 }
 
+// ---- a duty or a power ----
+
+/** The duty or the power behind a leg as it stands on the day the case is prepared, once each standard it rests on is
+ *  held to what may be published of it. */
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+async function dutyBehind(making: Making, id: string): Promise<Obligation | null> {
+  const { obligations } = making.state.given;
+  const [held, rests] = [
+    obligationOf(obligations, making.ctx, id, dayOf(making)),
+    obligationRests(obligations, making.ctx, id),
+  ];
+  if (!held.ok || !rests.ok) return null;
+  for (const on of rests.value.on)
+    if (parseId(NORM_ID, on).ok && (await normBehind(making, on as NormId)) === null) return null;
+  return held.value;
+}
+
 // ---- an occurrence ----
 
 /** One occurrence of an obligation, read as of the instant the case is prepared. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
   making: Making,
-  { obligation, occurrence }: Of<"occurrence">,
+  target: Of<"occurrence">,
+  at: At,
 ): Promise<CitedOccurrence | null> {
   const { obligations } = making.state.given;
-  const held = obligationOf(obligations, making.ctx, obligation, dayOf(making));
+  const { obligation, occurrence } = target;
+  const held = await dutyBehind(making, obligation);
   const asOf = instantAt(Date.parse(making.asked.at), "second");
   const read = await occurrenceAt(obligations, making.ctx, { obligation, occurrence, asOf });
-  if (!held.ok || !read.ok || read.value.unread.length > 0) return null;
-  const { obligor, obligee, performance } = held.value.fields;
+  // Of a duty the call sees whole, one that it doesn't give is given to nobody.
+  if (!read.ok && read.code === "occurrence_unknown") citedAgain(making, at);
+  if (held === null || !read.ok || read.value.unread.length > 0) return null;
+  const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
   const { due } = read.value.occurrence;
   const heldIn = statedAll(
@@ -189,9 +232,10 @@ export async function occurrenceStated(
   );
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
+  derivedPinned(making, target, at);
   // An uncertain day, between several, is no one day.
   return {
-    duty: performance.act,
+    duty: held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`,
     owedBy,
     owedTo,
     due: "due" in due && !("candidates" in due.due) ? due.due : null,
@@ -201,32 +245,112 @@ export async function occurrenceStated(
 
 // ---- a derived connection ----
 
-/** A connection the record derives between two documents that name one thing, the one kind `substrate/ties` derives. */
+type OnConnection = Extract<LegRests, { readonly connection: unknown }>;
+/** A connection the record derives: that two documents name one thing, or that an event met a duty or used a power. One
+ *  it derives no more is to be cited otherwise. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export async function connectionStated(
   making: Making,
-  { id, from }: Of<"derived_connection">,
-): Promise<CitedConnection | null> {
-  const read = connectionFrom(making.state.given.ties, making.ctx, id, from);
-  if (!read.ok) return null;
-  const { connection } = read.value;
-  const { references, cites, through, assertedBy } = connection;
-  const thing = through === null ? null : labelOf(making, through);
-  if (connection.kind !== "mentioned_together" || thing === null || assertedBy.by !== "system") return null;
-  const passages = [references.from?.passage, references.to?.passage, ...cites];
-  const heldIn = statedAll(
-    making,
-    passages.flatMap((one) => (one == null ? [] : [one.document])),
-  );
-  const [first, second] = [await titleOf(making, connection.from), await titleOf(making, connection.to)];
-  if (heldIn === null || first === null || second === null) return null;
+  target: Of<"derived_connection">,
+  at: At,
+): Promise<OnConnection | null> {
+  const read = connectionBehind(making.state.given.evidencing, making.ctx, target);
+  if (!read.ok) {
+    if (read.code === "connection_underived") citedAgain(making, at);
+    return null;
+  }
+  const behind = read.value;
+  const heldIn = statedAll(making, behind.documents);
+  const said = behind.is === "named_alike" ? await namingSaid(making, behind) : await dutySaid(making, behind);
+  if (heldIn === null || said === null || behind.withheld) return null;
+  derivedPinned(making, target, at);
+  return { target: behind.target, connection: { ...said, heldIn } };
+}
+type Behind<Is extends ConnectionBehind["is"]> = Extract<ConnectionBehind, { readonly is: Is }>;
+type Said = Omit<CitedConnection, "heldIn">;
+async function namingSaid(making: Making, { target, through, rule }: Behind<"named_alike">): Promise<Said | null> {
+  const thing = labelOf(making, through);
+  const [from, to] = [await titleOf(making, target.from), await titleOf(making, target.to)];
+  if (thing === null || from === null || to === null) return null;
   return {
-    from: first,
-    to: second,
+    from,
+    to,
     relationship: NAMING.relationship(thing),
-    asserted: { by: PAIRED_BY(assertedBy.version), says: NAMING.says(thing) },
-    heldIn,
+    asserted: { by: PAIRED_BY(rule), says: NAMING.says(thing) },
   };
+}
+/** What a case says of an event that met a duty, or used a power: the member who said so stands there as they chose to be
+ *  named, and their reason stays inside. That the duty was withdrawn, or the event canceled or put off, is said. */
+// canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+async function dutySaid(
+  making: Making,
+  { is, obligation, event, by, undocumented }: Behind<"duty_met" | "power_used">,
+): Promise<Said | null> {
+  const held = await dutyBehind(making, obligation);
+  const happened = eventSaid(making, event);
+  if (held === null || happened === null) return null;
+  const { modality, obligor, performance } = held.fields;
+  const whose = labelOf(making, obligor);
+  if (whose === null) return null;
+  const { relationship, says } = (happened.isUnheld ? MATCHED_UNHELD : MATCHED)[is];
+  const credit = making.creditOf(by);
+  return {
+    from: `${DUTY_OF[modality](whose, performance.act)}${held.withdrawn === null ? "" : `, ${WITHDRAWN}`}`,
+    to: happened.words,
+    relationship,
+    asserted: {
+      by: "name" in credit ? credit.name : MEMBER_UNNAMED,
+      says: [says, ...undocumented.map((one) => UNDOCUMENTED[one])].join(" "),
+    },
+  };
+}
+/** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
+ *  whether it was canceled or put off; `null` for one whose standing isn't known. */
+function eventSaid(making: Making, id: string): { readonly words: string; readonly isUnheld: boolean } | null {
+  const event = eventListed(making.state.given.time, making.ctx, id as Id<string>);
+  if (event === null || event.status === null) return null;
+  const when = dateGiven(event) as { readonly value: string; readonly precision: string } | null;
+  const day = when === null ? UNDATED : ` of ${when.precision === "edtf" ? when.value : when.value.slice(0, 10)}`;
+  const bodies = event.concerns.flatMap((one) => {
+    const read = entityOf(making.state.given.entities, making.ctx, one);
+    return read.ok && BODIES.has(read.value.kind) ? [read.value.label] : [];
+  });
+  const concerning = bodies.length === 0 ? "" : `, concerning ${bodies.join(", ")}`;
+  const kind = EVENTS[event.kind];
+  const stands = event.putOff ? PUT_OFF : EVENT_STANDS[event.status];
+  return {
+    words: `${kind.charAt(0).toLowerCase()}${kind.slice(1)}${day}${concerning}${stands}`,
+    isUnheld: event.putOff || event.status === "canceled" || event.status === "postponed",
+  };
+}
+
+// ---- what is derived, and may be so no more ----
+
+export const citedAgain = (making: Making, { question, leg }: At): void =>
+  making.want({ want: "cited_again", finding: question as never, leg });
+/** Keeps how a thing that the record derives stood, by which it is known later to stand so. */
+function derivedPinned(making: Making, target: Of<"derived_connection" | "occurrence">, { question, leg }: At): void {
+  making.rests.derived.push({ question, leg, target, mark: derivedMark(making.state, target) });
+}
+/** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
+ *  derived no more, rests on other documents, or its duty or its event reads otherwise; `null` where that can't be
+ *  told. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function derivedMark({ given }: State, target: Of<"derived_connection" | "occurrence">): Sha256Hex | null {
+  const whole = given.whole();
+  const today = instantAt(given.clock.now(), "second").slice(0, 10);
+  const marked = (value: unknown) => sha256(canonicalJson(asJson(value)));
+  const dutyStands = (id: string) => {
+    const read = obligationOf(given.obligations, whole, id, today);
+    return read.ok ? [read.value.version, read.value.withdrawn] : null;
+  };
+  if (target.kind === "occurrence") return marked(dutyStands(target.obligation));
+  const read = connectionBehind(given.evidencing, whole, target);
+  if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;
+  if (read.value.is === "named_alike") return marked(read.value);
+  const event = eventListed(given.time, whole, read.value.event);
+  const { kind, status, putOff, when, concerns } = event ?? {};
+  return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns]]);
 }
 /** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */

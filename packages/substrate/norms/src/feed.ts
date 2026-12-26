@@ -5,9 +5,9 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { FactKind } from "./facts.ts";
-import { canonical, json, text } from "./shapes.ts";
+import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { NormsState, runIn } from "./state.ts";
-import { CHANGE } from "./tables.ts";
+import { CHANGE, OVERRIDE, RELATION } from "./tables.ts";
 
 /** What was done: to a norm, or to a fact of the kind given, with the norms it names, the one it is about first. */
 type Done =
@@ -43,15 +43,19 @@ export function normsChangedAfter(
   const state = NormsState.of(norms).serve();
   const most = Math.min(Math.trunc(limit), CHANGES_MAX);
   if (!(most >= 1)) return { changes: [], next: after };
+  // A relation's and an override's row stays once withdrawn, so it always tells what it acted on.
   const changes = state
-    .rows(sql`SELECT * FROM ${CHANGE} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${most}`)
+    .rows(
+      sql`SELECT c.*, r.set_name, r.kind AS relation_kind, COALESCE(r.to_norm, o.target_norm) AS on_norm, COALESCE(r.to_path, o.target_path) AS on_path FROM ${CHANGE} c LEFT JOIN ${RELATION} r ON r.id = c.subject LEFT JOIN ${OVERRIDE} o ON o.id = c.subject WHERE c.position > ${after ?? 0} ORDER BY c.position LIMIT ${most}`,
+    )
     .map((row) => {
       const told = { position: Number(row.position), at: text(row.at), did: text(row.did) };
-      const of =
-        row.fact_kind === null
-          ? { norm: text(row.subject) }
-          : { fact: text(row.subject), is: text(row.fact_kind), norms: json(row.norms) };
-      return { ...told, ...of } as C.NormChanged;
+      if (row.fact_kind === null) return { ...told, norm: text(row.subject) } as C.NormChanged;
+      const fact = { ...told, fact: text(row.subject), is: text(row.fact_kind), norms: json(row.norms) };
+      if (row.on_norm === null) return fact as C.NormChanged;
+      const on = { norm: text(row.on_norm), path: textOrNull(row.on_path) };
+      const kind = row.set_name === null ? {} : { set: text(row.set_name), kind: text(row.relation_kind) };
+      return { ...fact, on, ...kind } as C.NormChanged;
     });
   return { changes, next: changes.at(-1)?.position ?? after };
 }

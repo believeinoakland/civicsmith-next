@@ -25,6 +25,21 @@
 // - Where the states differ and the terms don't settle which counts, or nobody has said whether money facts state one
 //   payment or two, nothing is computed (`FiguresWait`).
 // - What a calculation taken as an input counted was chosen in its own terms, which the result tells beside it.
+//
+// Rule: what is kept inside the team. A table may have been declared from a text kept inside the team, and a figure cited,
+// or a workbook brought in, from one: `substrate/datasets` says it of a table (`TableWhole`), and `keptFrom` of
+// `intake/text`, given at the start, of anything else. To a caller that is no member, signed in or away, nor the
+// scheduler's own call, a calculation tells its result, how many figures it was made from and how settled they are. Of a
+// table so kept it tells its id alone: the recipe is `null` and there are no steps. Of a figure cited from a kept
+// passage, or a threshold's value, it gives neither its print (`asRead`) nor what else was read there (`says`). Of
+// neither is a figure listed or its period told: `span` is `null`, and each counts as `unplaced`. The `fingerprint` is
+// `null` of an input of which anything is kept, a money fact's print and what lies beneath a calculation included; and
+// where one is, or the threshold's, so is the `resultKey`. A table's id stays, being its id everywhere, and is a digest
+// of its bytes: whoever holds a table can tell by it that it is this one. The parties' grades are as money tells them to
+// that caller. Of a workbook it gives no cells that differ from such a table or figure, nor, where its own text is kept,
+// any that a recompute or lint names. `membersOnly` says so. A trial, a suggestion and an export over one are refused as
+// `not_a_session`.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type {
   Undetermined as CalcUndetermined,
@@ -43,7 +58,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
+import type { HiddenReader, NotASession, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
@@ -55,7 +70,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -91,6 +106,7 @@ import type {
   HypothesesUnreadable,
   HypothesisCited,
   HypothesisTest,
+  KeptReader,
   NotAMember,
   PortRefused,
   SchemaRefused,
@@ -125,47 +141,12 @@ import type {
 } from "@civicsmith/substrate-obligations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
-import {
-  ANALYSIS_PACKAGE as ANALYSIS_PACKAGEImpl,
-  ANALYSIS_WORK_KINDS as ANALYSIS_WORK_KINDSImpl,
-  acceptAnalysisProposal as acceptAnalysisProposalImpl,
-  acceptCalculation as acceptCalculationImpl,
-  addWorkbook as addWorkbookImpl,
-  bindWorkbookInput as bindWorkbookInputImpl,
-  CALCULATION_ID as CALCULATION_IDImpl,
-  CALCULATION_KINDS as CALCULATION_KINDSImpl,
-  calculationsOf as calculationsOfImpl,
-  createCalculation as createCalculationImpl,
-  exportCalculation as exportCalculationImpl,
-  noteLint as noteLintImpl,
-  openAnalysisProposals as openAnalysisProposalsImpl,
-  proposeToAnalysis as proposeToAnalysisImpl,
-  readCalculation as readCalculationImpl,
-  readWorkbook as readWorkbookImpl,
-  recomputeWorkbook as recomputeWorkbookImpl,
-  recordMethodNote as recordMethodNoteImpl,
-  recordSecondCheck as recordSecondCheckImpl,
-  setAsideAnalysisProposal as setAsideAnalysisProposalImpl,
-  suggestResolution as suggestResolutionImpl,
-  trialEvaluation as trialEvaluationImpl,
-  unbindWorkbookInput as unbindWorkbookInputImpl,
-} from "./src/declare.ts";
-import {
-  calculationForCase as calculationForCaseImpl,
-  gradeFactsOf as gradeFactsOfImpl,
-  occurrenceEvidence as occurrenceEvidenceImpl,
-  registerAccountTest as registerAccountTestImpl,
-  registerHypothesisTest as registerHypothesisTestImpl,
-  registerSuggestionsReader as registerSuggestionsReaderImpl,
-  staleSince as staleSinceImpl,
-  standingMark as standingMarkImpl,
-} from "./src/handle.ts";
-import { ANALYSIS_READINGS as ANALYSIS_READINGSImpl } from "./src/readings.ts";
-import {
-  analysesResting as analysesRestingImpl,
-  calculationsOutside as calculationsOutsideImpl,
-} from "./src/resting.ts";
-import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
+import * as core from "./src/declare.ts";
+import * as expunged from "./src/expunged.ts";
+import * as handle from "./src/handle.ts";
+import * as readings from "./src/readings.ts";
+import * as resting from "./src/resting.ts";
+import * as start from "./src/start.ts";
 
 // ---- ids ----
 
@@ -174,7 +155,7 @@ import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
  *  workbook is a calculation and takes this kind; there is no second workbook identity. The id orders nothing. */
 // canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-export const CALCULATION_ID: IdKind<"CALC"> = CALCULATION_IDImpl;
+export const CALCULATION_ID: IdKind<"CALC"> = core.CALCULATION_ID;
 
 /** A calculation's id. */
 export type CalculationId = Id<"CALC">;
@@ -230,7 +211,7 @@ export type SheetEngine = {
 /** What analysis declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = ANALYSIS_PACKAGEImpl;
+export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = core.ANALYSIS_PACKAGE;
 
 /** What analysis' rows name, for an export, stated for each table: the captured files its workbooks were read from and
  *  its proposals of a table's structure name; and no text or history. None holds what a source gave of itself, so every
@@ -238,7 +219,7 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = ANALYSIS_PACKA
  *  record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-export const ANALYSIS_READINGS: OwnerReadings = ANALYSIS_READINGSImpl;
+export const ANALYSIS_READINGS: OwnerReadings = readings.ANALYSIS_READINGS;
 
 /** Analysis's handle: given by the composition root to the slices that read calculations, and through which the slots
  *  below are filled. */
@@ -248,7 +229,7 @@ export type Analysis = Branded<object, "Analysis">;
  *  scheduler and work; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
  *  binds, and policies; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
  *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
- *  reader; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
+ *  reader; what tells which words are kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
  *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
  *  */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
@@ -270,6 +251,7 @@ export type AnalysisStart = {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly keptFrom: KeptReader;
   readonly sheets: SheetEngine | null;
   readonly clock: Clock;
 };
@@ -285,10 +267,11 @@ export type RegistrationRefused = "registration_refused";
  *  calculations the call may see and saying so where it was cut; registers with `kernel/record` the calculation's id
  *  kind as a row kind, resolved under the call's context, so a leg citing a calculation resolves only for who may see
  *  it whole. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its own write
- *  sites: only the evaluator's result is stored, and no input or threshold names a hypothesis. It registers one
- *  consumer with `kernel/scheduler`, `analysis-staleness` (it marks stale each calculation whose input's fingerprint
- *  changed, once; nothing recomputes); provides every op below; and returns the handle, or refuses. Called once, at
- *  startup, after `substrate/datasets`' `startDatasets`. */
+ *  sites: only the evaluator's result is stored, and no input or threshold names a hypothesis. It registers two
+ *  consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each calculation whose input changed, once;
+ *  and `analysis-expunged`: what rests on an expunged document stays absent to all, and what was read there goes. It provides
+ *  every op below and returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
+// canon:2fvj3r — Expunging
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
@@ -299,7 +282,18 @@ export const startAnalysis: (
   Analysis,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
-> = startAnalysisImpl;
+> = start.startAnalysis;
+
+/** A position in what the next tells. */
+export type AnalysisUnderHold = Branded<number, "AnalysisUnderHold">;
+/** What so went though a hold stood: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const analysisExpungedUnderHold: (
+  analysis: Analysis,
+  after: AnalysisUnderHold | null,
+  limit: number,
+) => { readonly expunged: readonly DespiteHold<AnalysisUnderHold>[]; readonly next: AnalysisUnderHold | null } =
+  expunged.analysisExpungedUnderHold;
 
 /** The three kinds of work analysis asks for, each received by `proposeToAnalysis`: a recipe for a member's question, a
  *  table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
@@ -309,7 +303,7 @@ export const ANALYSIS_WORK_KINDS: readonly [
   WorkKind<JsonValue, AnalysisProposal>,
   WorkKind<JsonValue, AnalysisProposal>,
   WorkKind<JsonValue, AnalysisProposal>,
-] = ANALYSIS_WORK_KINDSImpl;
+] = core.ANALYSIS_WORK_KINDS;
 
 // ---- the slots analysis declares ----
 
@@ -319,7 +313,7 @@ export const ANALYSIS_WORK_KINDS: readonly [
  *  binding of a workbook's cells is refused `hypotheses_unreadable`. */
 // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
 export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) => Outcome<true, SlotClosed> =
-  registerHypothesisTestImpl;
+  handle.registerHypothesisTest;
 
 /** Takes the handle and a test of whether an id is a member's own account, and registers it; there is one. Filled once at
  *  startup by the composition root with the form of `slice/content`'s ids (`OBSERVATION_ID`): the test judges an id by
@@ -327,7 +321,7 @@ export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) 
  *  (`InputDocuments`). */
 // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
 export const registerAccountTest: (analysis: Analysis, test: (id: Id<string>) => boolean) => Outcome<true, SlotClosed> =
-  registerAccountTestImpl;
+  handle.registerAccountTest;
 
 /** Whether a member has switched the assistant's suggestions on for their own account, as it stands now: false for one
  *  who never chose. */
@@ -340,7 +334,7 @@ export type SuggestionsReader = (member: Actor) => boolean;
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 export const registerSuggestionsReader: (analysis: Analysis, reader: SuggestionsReader) => Outcome<true, SlotClosed> =
-  registerSuggestionsReaderImpl;
+  handle.registerSuggestionsReader;
 
 // ---- what analysis offers the slots of lower packages ----
 
@@ -350,7 +344,7 @@ export const registerSuggestionsReader: (analysis: Analysis, reader: Suggestions
  *  answered as absent. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = occurrenceEvidenceImpl;
+export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
 
 // ---- codes ----
 
@@ -446,7 +440,7 @@ export type CalculationKind =
   | "waiver_share";
 
 /** The kinds, in the order above. */
-export const CALCULATION_KINDS: readonly CalculationKind[] = CALCULATION_KINDSImpl;
+export const CALCULATION_KINDS: readonly CalculationKind[] = core.CALCULATION_KINDS;
 
 /** What a member read at the passage of a figure they cite: what it measures, in the source's words; its own period;
  *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say.
@@ -477,9 +471,10 @@ export type InputRef =
 
 /** One input as computed over: its name in the recipe (never `threshold`, the name a recipe reads the threshold's
  *  figure under), what it refers to, and the fingerprint of the bytes it was computed over (of money facts, those that
- *  counted; rule: which figures a calculation counts; of a table whose rows' periods a member said, with these). */
+ *  counted; rule: which figures a calculation counts; of a table whose rows' periods a member said, with these), `null`
+ *  where any of these are kept from the call. */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
-export type Input = { readonly name: string; readonly ref: InputRef; readonly fingerprint: Sha256Hex };
+export type Input = { readonly name: string; readonly ref: InputRef; readonly fingerprint: Sha256Hex | null };
 
 /** A threshold: a value with the passage that states it, or a held norm cited at its version (and the portion's path,
  *  or `null`), whose target gives the value. */
@@ -645,7 +640,7 @@ export type InputGradeWhy =
  *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. Beside them and
  *  never combined with them, how surely the parties of its money inputs are who they are said to be: for each input
  *  the weakest of its facts' party grades (a calculation's as an input, its own), and the weakest of those (`parties`),
- *  each as it was when computed and `null` where no fact names a party. A total said to be paid to someone leans on it.
+ *  each as it was when computed (but rule: what is kept inside the team), `null` where no fact names a party.
  *  A table declared from several captures is graded, on each read, by the declaration of it the call sees.
  *  An input left out whole, another state of the same being counted, is not among them. */
 // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
@@ -681,7 +676,9 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
  *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
- *  it names as its focus, to who may see that project (`null` otherwise); who made it and when. */
+ *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
+ *
+ *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -700,7 +697,7 @@ export type Calculation = {
   readonly method: MethodVersion;
   readonly methodNote: string | null;
   readonly evidenceOf: readonly EvidenceOf[];
-  readonly resultKey: Sha256Hex;
+  readonly resultKey: Sha256Hex | null;
   readonly results: Results;
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
@@ -711,6 +708,7 @@ export type Calculation = {
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly membersOnly?: true;
 };
 
 /** No calculation has that id, or the call may not see every input it names, or a money fact counted or left out as
@@ -832,7 +830,7 @@ export const createCalculation: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
-> = createCalculationImpl;
+> = core.createCalculation;
 
 /** What a trial evaluation answers: what creation would store. */
 export type Trial = {
@@ -843,7 +841,9 @@ export type Trial = {
 };
 
 /** Takes what `createCalculation` takes but the note, the evidence and the focus, and answers what creation would
- *  store, writing nothing. */
+ *  store, writing nothing. Over a table kept from the call it is refused as `not_a_session` (rule: what is kept inside
+ *  the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
 export const trialEvaluation: Op<
   {
@@ -872,9 +872,10 @@ export const trialEvaluation: Op<
   | FiguresWait
   | ChoiceUnknown
   | HypothesisCited
-  | HypothesesUnreadable,
+  | HypothesesUnreadable
+  | NotASession,
   "look"
-> = trialEvaluationImpl;
+> = core.trialEvaluation;
 
 /** What is suggested for a calculation over some inputs, for a member to accept or not. `over` is a period to combine
  *  over: the coarsest of the resolutions (`resolutions`) that the inputs' figures are of, each told once by input; `null`
@@ -891,14 +892,15 @@ export type ResolutionSuggested = {
 };
 
 /** Takes inputs as `createCalculation` does, and answers what is suggested for them, writing and choosing nothing: it
- *  holds for a calculation only once its terms carry it as `accepted`. */
+ *  holds for a calculation only once its terms carry it as `accepted`. Over a table kept from the call it is refused as
+ *  `not_a_session` (rule: what is kept inside the team). */
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 export const suggestResolution: Op<
   { readonly inputs: readonly unknown[] },
   ResolutionSuggested,
-  ArgumentsMalformed | InputUnknown | PassageUnknown,
+  ArgumentsMalformed | InputUnknown | PassageUnknown | NotASession,
   "look"
-> = suggestResolutionImpl;
+> = core.suggestResolution;
 
 /** The recompute of a recipe at acceptance differs from what is stored; the detail names the differing result. Nothing
  *  is written. A workbook is never refused so: no result of its own is stored to differ from. */
@@ -929,7 +931,7 @@ export const acceptCalculation: Op<
   },
   ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted | TextMalformed,
   "authored"
-> = acceptCalculationImpl;
+> = core.acceptCalculation;
 
 /** Takes a calculation, and answers it with its stored results, never recomputed on the read. */
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -938,7 +940,7 @@ export const readCalculation: Op<
   Calculation,
   ArgumentsMalformed | CalculationUnknown,
   "look"
-> = readCalculationImpl;
+> = core.readCalculation;
 
 /** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
  *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
@@ -954,7 +956,7 @@ export const calculationsOf: Op<
   Page<Calculation>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = calculationsOfImpl;
+> = core.calculationsOf;
 
 /** The calculation is a workbook, too large to export, or stale (an input no longer reads as it was computed over,
  *  so the file could not recompute to the stored results); the detail says which and names the bound. */
@@ -963,14 +965,15 @@ export type ExportRefused = "export_refused";
 /** Takes a recipe calculation, and answers it as a spreadsheet file (base64) that opens in any spreadsheet program and
  *  recomputes to the stored results, written through `found/formats`: its inputs on sheets of their own, each step
  *  as the formula that recomputes it where a formula states the step, else its stored value; and on a sheet of its own
- *  what the terms chose of the figures, those listed of its result, and those left out with why. */
+ *  what the terms chose of the figures, those listed of its result, and those left out with why. One of which something
+ *  is kept from the call is refused as `not_a_session` (rule: what is kept inside the team). */
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
 export const exportCalculation: Op<
   { readonly calculation: string },
   { readonly file: string; readonly name: string },
-  ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused,
+  ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused | NotASession,
   "look"
-> = exportCalculationImpl;
+> = core.exportCalculation;
 
 /** The documents that one input of a calculation was taken from, each once, by the input's name in its grade facts,
  *  `workbook` for a workbook's own file, or `threshold` for the threshold; and `whole`, whether they are all of them:
@@ -1026,7 +1029,7 @@ export const gradeFactsOf: (
     readonly restsOn: () => readonly InputDocuments[];
   },
   CalculationUnknown
-> = gradeFactsOfImpl;
+> = handle.gradeFactsOf;
 
 /** An input exactly as a calculation was computed over it, by its name in the recipe: a table's fields and its rows,
  *  each row its cells by field as the evaluator was given them, or a figure. Money facts, those that counted, a frozen
@@ -1139,14 +1142,16 @@ export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
  *  make it again; one the call may not see whole is refused exactly as one not held. Read by the slice that prepares a
- *  case. */
+ *  case. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
+ *  words quoted, asks first what is kept from it (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fp4kz9 — What the case file holds
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const calculationForCase: (
   analysis: Analysis,
   ctx: CallContext,
   id: unknown,
-) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = calculationForCaseImpl;
+) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = handle.calculationForCase;
 
 /** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
  *  only by `staleSince`. */
@@ -1160,7 +1165,7 @@ export type Staled = { readonly calculation: CalculationId; readonly input: stri
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
  *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
- *  lifted. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
+ *  lifted; and once more each that went with an expunged document, to whoever could see all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
  *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
  *  within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
@@ -1173,7 +1178,7 @@ export const staleSince: (
 ) => Outcome<
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
-> = staleSinceImpl;
+> = handle.staleSince;
 
 /** Takes the handle and a calculation, and answers at once a mark of how it stands, opaque: another once its method
  *  note, a check of it or a binding changed, or an input was found to read otherwise, and the same while none did;
@@ -1184,7 +1189,7 @@ export const staleSince: (
  *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a
  *  package that keeps one lets it leave in no export but the team's own copy. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = standingMarkImpl;
+export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = handle.standingMark;
 
 // ---- workbooks ----
 
@@ -1325,7 +1330,9 @@ export type SecondCheck = {
  *  by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's value,
  *  whatever the recompute found; and, where a formula could not be read or it can't be told which cells one reads, the
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
- *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included. */
+ *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included.
+ *
+ *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1341,6 +1348,7 @@ export type Workbook = {
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
   readonly grade: GradeFacts;
+  readonly membersOnly?: true;
 };
 
 /** The workbook is over its size bound in bytes or cells; the detail names its size and the bound. */
@@ -1383,7 +1391,7 @@ export const addWorkbook: Op<
   | PortRefused
   | FocusRefused,
   "authored"
-> = addWorkbookImpl;
+> = core.addWorkbook;
 
 /** Takes a workbook, a sheet's range of input cells and its source, and binds them, as the caller's act. The sheet is
  *  given by the name it is held under (`addWorkbook`), or by the one the file gives it. Rung: reversible, by
@@ -1404,7 +1412,7 @@ export const bindWorkbookInput: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
-> = bindWorkbookInputImpl;
+> = core.bindWorkbookInput;
 
 /** Takes a workbook, a binding and a reason, and withdraws the binding, as the caller's act; it is kept, shown
  *  withdrawn. */
@@ -1413,7 +1421,7 @@ export const unbindWorkbookInput: Op<
   WorkbookBinding,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown | BindingWithdrawn,
   "authored"
-> = unbindWorkbookInputImpl;
+> = core.unbindWorkbookInput;
 
 /** Takes a workbook, and recomputes it with the spreadsheet worker's pinned engine, as the caller's act, never on a
  *  read: each formula's value compared with the value the file cached, no macro run and no external link followed.
@@ -1426,7 +1434,7 @@ export const recomputeWorkbook: Op<
   Recompute,
   ArgumentsMalformed | NotAMember | WorkbookUnknown | PortRefused,
   "authored"
-> = recomputeWorkbookImpl;
+> = core.recomputeWorkbook;
 
 /** Takes a workbook, and answers it as read. */
 export const readWorkbook: Op<
@@ -1434,7 +1442,7 @@ export const readWorkbook: Op<
   Workbook,
   ArgumentsMalformed | WorkbookUnknown,
   "look"
-> = readWorkbookImpl;
+> = core.readWorkbook;
 
 /** The finding named is not one the workbook's lint reports. */
 export type FindingUnknown = "finding_unknown";
@@ -1453,7 +1461,7 @@ export const noteLint: Op<
   LintFinding,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown | VocabularyUnknown | FindingUnknown,
   "authored"
-> = noteLintImpl;
+> = core.noteLint;
 
 /** Takes a workbook and its purpose, sources, steps and limitations, and records the caller's method note; every
  *  earlier note is kept. */
@@ -1469,7 +1477,7 @@ export const recordMethodNote: Op<
   MethodNote,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown,
   "authored"
-> = recordMethodNoteImpl;
+> = core.recordMethodNote;
 
 /** Takes a workbook, an outcome and a note (or `null`), and records the caller's second check; the author cannot check
  *  their own workbook. */
@@ -1479,7 +1487,7 @@ export const recordSecondCheck: Op<
   SecondCheck,
   ArgumentsMalformed | TextMalformed | NotAMember | WorkbookUnknown | VocabularyUnknown | OwnCheckRefused,
   "authored"
-> = recordSecondCheckImpl;
+> = core.recordSecondCheck;
 
 // ---- what the assistant proposes ----
 
@@ -1554,7 +1562,7 @@ export const proposeToAnalysis: Op<
   | DocumentNotInUse
   | WorkbookUnknown,
   "propose"
-> = proposeToAnalysisImpl;
+> = core.proposeToAnalysis;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work;
@@ -1568,7 +1576,7 @@ export const openAnalysisProposals: Op<
   Page<OpenProposal<AnalysisProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = openAnalysisProposalsImpl;
+> = core.openAnalysisProposals;
 
 /** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the
  *  caller's own suggestions are off, or another member sent it. */
@@ -1613,7 +1621,7 @@ export const acceptAnalysisProposal: Op<
   | HypothesisCited
   | HypothesesUnreadable,
   "authored"
-> = acceptAnalysisProposalImpl;
+> = core.acceptAnalysisProposal;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with
@@ -1627,7 +1635,7 @@ export const setAsideAnalysisProposal: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
-> = setAsideAnalysisProposalImpl;
+> = core.setAsideAnalysisProposal;
 
 // ---- limiting a document afterward ----
 
@@ -1650,7 +1658,7 @@ export const setAsideAnalysisProposal: Op<
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
-  analysesRestingImpl;
+  resting.analysesResting;
 
 /** Takes the same, and returns the reader of how a calculation stands with whoever sees none of the projects named once
  *  the documents asked are limited to them: one not held `apart`, and `null` where that can't be told. For the packages
@@ -1658,4 +1666,4 @@ export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands:
  *  which never asks it of anything but a calculation. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const calculationsOutside: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => OutsideReader =
-  calculationsOutsideImpl;
+  resting.calculationsOutside;

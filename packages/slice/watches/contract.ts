@@ -83,6 +83,7 @@ import {
   watchMarks as watchMarksImpl,
 } from "./src/declare.ts";
 import { notesExpungedUnderHold as notesExpungedUnderHoldImpl } from "./src/flags.ts";
+import { linksSeen as linksSeenImpl } from "./src/links.ts";
 import { marksReader as marksReaderImpl } from "./src/marks.ts";
 import { WATCHES_READINGS as WATCHES_READINGSImpl, watchesRebuild as watchesRebuildImpl } from "./src/readings.ts";
 import {
@@ -682,6 +683,17 @@ export const dutyTold: (
   member: Actor,
   duty: Id<string>,
 ) => { readonly until: string; readonly since: Instant } | null = dutyToldImpl;
+
+/** Takes the handle, the call's context and links, and answers those of them that the call may see, taken back or not,
+ *  in the order given: at once, in a call of any class. A link is seen here by whoever `planWatches` would show it to
+ *  while it stood, so for a link that stands the two say the same. One left out may be one that the call may not see,
+ *  one never made, or one whose watch or plan is gone from the record; the answer never says which. A watch that has
+ *  ended leaves its link as it was, for as long as the watch's owner shows it; once the watch is expunged or deleted,
+ *  so that its owner holds it no longer, the link is answered to nobody. It is for a package that kept links by their
+ *  ids and tells of them later. */
+// canon:m3nb22 — A count is a disclosure
+export const linksSeen: (watches: Watches, ctx: CallContext, links: readonly WatchLinkId[]) => readonly WatchLinkId[] =
+  linksSeenImpl;
 
 /** What this package tells of one thing a search or a browse lists: whether the caller watches it, and its open flag
  *  for a second look, with who raised it, when and their note, `null` for none. Of a note expunged `note` is `null` and

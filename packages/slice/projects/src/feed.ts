@@ -5,12 +5,17 @@ import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store"
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type NewsPosition, newsAfter } from "@civicsmith/slice-operations";
 import { PROJECTS_PAGE_MAX, type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
+import { type StagePosition, stagesChangedAfter } from "@civicsmith/substrate-calendar";
+import { type ResolutionFeedPosition, resolutionsChangedAfter } from "@civicsmith/substrate-entities";
+import { type FactPosition, factsChangedAfter } from "@civicsmith/substrate-money";
+import { type DerivationPosition, derivationsMade } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, WORK_TYPE } from "./declare.ts";
 import { actInFile, heldAt, type Indexed, indexed, noteAct } from "./documents.ts";
 import { type KeptName, keepAt } from "./kept.ts";
+import { furthestOf } from "./reached.ts";
 import { runIn, State } from "./state.ts";
-import { ACT, ASKED_OF, GAP_OF, KEPT, MEASURED, NEWS, QUIET, READING, RESTS, TAKEN } from "./tables.ts";
+import { ACT, ASKED_OF, GAP_OF, KEPT, LINKED, MEASURED, NEWS, QUIET, READING, RESTS, TAKEN } from "./tables.ts";
 import { accept, limitOf, must } from "./values.ts";
 import { noteTaken, stepsSince } from "./work.ts";
 
@@ -66,9 +71,9 @@ export const PROJECTS_READINGS: OwnerReadings = Object.freeze({
 // ---- a copy put back ----
 
 type Read<P extends number> = (after: P | null) => { readonly count: number; readonly next: P | null };
-/** Where a feed ends now, `null` while it has nothing. */
-function endOf<P extends number>(read: Read<P>): P | null {
-  let after: P | null = null;
+/** Where a feed ends now, `null` while it has nothing; looked for from a position known to be in it. */
+function endOf<P extends number>(read: Read<P>, from: P | null = null): P | null {
+  let after = from;
   for (;;) {
     const { count, next } = read(after);
     if (count === 0) return after;
@@ -89,7 +94,7 @@ function documentOf(state: State, project: Id<string>): Id<string> | null {
 }
 
 function madeAgain(state: State, project: Id<string>): void {
-  const { inquiries, operating, stances } = state.given;
+  const { calendar, entities, inquiries, money, operating, stances, ties } = state.given;
   const whole = state.whole();
   const bundle = documentOf(state, project);
   const files =
@@ -99,6 +104,8 @@ function madeAgain(state: State, project: Id<string>): void {
           path.startsWith("acts/"),
         );
   const steps = stepsSince(state, null);
+  // The three that may be long are walked once, since the next project goes on from where the one before it was put.
+  const furthest = furthestOf(state);
   // Nothing from before the copy is told again: each feed is read on from where it ends.
   const reached: Readonly<Partial<Record<KeptName, number | null>>> = {
     steps: steps.next,
@@ -110,13 +117,38 @@ function madeAgain(state: State, project: Id<string>): void {
       const { news, next } = newsAfter(operating, after, 500);
       return { count: news.length, next };
     }),
+    stages: endOf<StagePosition>((after) => {
+      const { changes, next } = stagesChangedAfter(calendar, after, 500);
+      return { count: changes.length, next };
+    }),
+    amounts: endOf<FactPosition>(
+      (after) => {
+        const { changes, next } = factsChangedAfter(money, after, 500);
+        return { count: changes.length, next };
+      },
+      furthest.amounts as FactPosition | null,
+    ),
+    resolutions: endOf<ResolutionFeedPosition>(
+      (after) => {
+        const { entities: moved, next } = resolutionsChangedAfter(entities, after, 500);
+        return { count: moved.length, next };
+      },
+      furthest.resolutions as ResolutionFeedPosition | null,
+    ),
+    derivations: endOf<DerivationPosition>(
+      (after) => {
+        const { derivations, next } = derivationsMade(ties, after, 500);
+        return { count: derivations.length, next };
+      },
+      furthest.derivations as DerivationPosition | null,
+    ),
     stances: endOf<ProjectPosition>((after) => {
       const { changes, next } = projectChangedAfter(stances, project, after, 500);
       return { count: changes.length, next };
     }),
   };
   state.transact(whole, project, (tx) => {
-    for (const table of [ACT, READING, GAP_OF, RESTS, ASKED_OF, TAKEN, QUIET, NEWS, KEPT])
+    for (const table of [ACT, READING, GAP_OF, RESTS, ASKED_OF, LINKED, TAKEN, QUIET, NEWS, KEPT])
       runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
     if (bundle !== null)
       for (const { path } of files) noteAct(tx, project, bundle, actInFile(state, project, bundle, path));

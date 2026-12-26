@@ -1,4 +1,4 @@
-// Starting this package: its consumer registered with the scheduler, every op provided, and its handle made.
+// Starting this package: its consumers registered with the scheduler, every op provided, and its handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
@@ -17,6 +17,7 @@ import * as D from "./declare.ts";
 import { detectorResultsRun } from "./detector-results.ts";
 import { detectorsConsumer } from "./detector-run.ts";
 import { defineDetectorRun, detectorsRun, recordGateRun, switchDetectorRun } from "./detectors.ts";
+import { moneySumsExpunged } from "./expunged.ts";
 import { accept, refuse } from "./outcome.ts";
 import { reconcileRun, summableRun } from "./questions.ts";
 import { SumsState } from "./state.ts";
@@ -38,8 +39,10 @@ export function startMoneySums(
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
   const state = new SumsState(start);
-  const consumer = registerConsumer(start.scheduler, detectorsConsumer(state));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  for (const spec of [detectorsConsumer(state), moneySumsExpunged(state)]) {
+    const consumer = registerConsumer(start.scheduler, spec);
+    if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,

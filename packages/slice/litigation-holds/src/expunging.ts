@@ -109,15 +109,22 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     if (held !== undefined) return refuse("hold_in_place", concerning(held.thing));
   }
   const by = { act: drawnId(state), by: ctx.caller, ground, reason: reason.value };
-  for (const [i, named] of args.what.entries()) {
-    const over = all[i]?.thing;
-    if (over === undefined) continue;
+  // One thing may be named twice, as pressure and why no hold was needed for it: it goes once, with all that was named.
+  for (const over of new Set(all.map(({ thing }) => thing))) {
+    const named = args.what.filter((_, i) => all[i]?.thing === over);
     const done = await askHold(state.given.store, { form: "bundle", bundle: over }, (hold) =>
       state.transact(ctx, (tx) => {
         const refused = workRefused(state, ctx);
         if (refused !== null) return refuse(refused);
-        const one = goingOf(state, ctx, named);
-        return one.ok ? remove(state, tx, by, one.value, hold) : one;
+        const going: Going[] = [];
+        for (const what of named) {
+          const one = goingOf(state, ctx, what);
+          if (!one.ok) return one;
+          going.push(one.value);
+        }
+        const [first] = going;
+        if (first === undefined) return accept(true);
+        return remove(state, tx, by, { ...first, of: going.flatMap(({ of }) => of) }, hold);
       }),
     );
     if (!done.ok) return done;

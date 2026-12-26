@@ -4,7 +4,7 @@
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { heldAndVisible, type MechanicalOperation, type RecordHold } from "@civicsmith/kernel-record";
 import {
   type Clock,
   type PackageStore,
@@ -24,6 +24,8 @@ export class ContractsState {
   readonly #jurisdiction: JurisdictionReader;
   readonly #clock: Clock;
   subcontractOf: RelationshipKindName | null = null;
+  /** The operation by which a bundle is written without what an expunged document said, once registered. */
+  operation: MechanicalOperation | null = null;
   partyReader: PartyReader | null = null;
   moneyReader: ContractMoneyReader | null = null;
   #served = false;
@@ -55,6 +57,10 @@ export class ContractsState {
 
   get served(): boolean {
     return this.#served;
+  }
+
+  get clock(): Clock {
+    return this.#clock;
   }
 
   /** The year, in UTC, of the clock's present: the year a new bundle's id carries. Ids are hints; nothing reads the
