@@ -53,14 +53,14 @@ The rules a change must keep are in the head of the contract, by name: who may a
 
 **What goes through states here.** An action, an entry, a sending, a promise and a mark of pressure are `slice/action-keeping`'s, and their tables stand there. Two things are this package's:
 
-| Thing                                                                 | From      | Moved by                                                                            | To                   |
-| --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- | -------------------- |
-| a reply to an action started for a step (`tying`) | not there | the feed of actions tells that it was recorded, and it still stands | `to_tie` |
-| | `to_tie` | `recordProduct` ties it | `tied` |
-| | `to_tie` | the step is not there, or nobody has started it any more | `given_up`, for good |
-| | `to_tie` | the reply can't be told of yet | `to_tie`, tried again an hour later |
-| | any, or not there | the feed tells that the reply was taken back, and `productWithdrawn` was given what `recordProduct` was | gone from the table |
-| the slot of what cites a law; that of a package's copies, by its name | empty     | `registerLawCites`; `registerWordsCopied`                                           | filled, for good     |
+| Thing                                                                 | From              | Moved by                                                                                                | To                                  |
+| --------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| a reply to an action started for a step (`tying`)                     | not there         | the feed of actions tells that it was recorded, and it still stands                                     | `to_tie`                            |
+|                                                                       | `to_tie`          | `recordProduct` ties it                                                                                 | `tied`                              |
+|                                                                       | `to_tie`          | the step is not there, or nobody has started it any more                                                | `given_up`, for good                |
+|                                                                       | `to_tie`          | the reply can't be told of yet                                                                          | `to_tie`, tried again an hour later |
+|                                                                       | any, or not there | the feed tells that the reply was taken back, and `productWithdrawn` was given what `recordProduct` was | gone from the table                 |
+| the slot of what cites a law; that of a package's copies, by its name | empty             | `registerLawCites`; `registerWordsCopied`                                                               | filled, for good                    |
 
 The row of no entry holds how far the feed was read. The table leaves with no copy: in one put back it starts anew, and a product tied again ties nothing more.
 
