@@ -174,6 +174,11 @@ export const Cases = casesObject({
         codeOf(await w.ask("assistant", linesOf, { document, of: { page: 1 }, after: null, limit: 5 })),
         "not_a_session",
       );
+      // A part of a page is given the whole page's words, so a text kept somewhere on that page keeps them too.
+      const beside = { ...second, rect: [0, 0, 9, 9] } as const;
+      w.here.kept.set(document, (place) => place.kind !== "pdf-page" || place.rect === undefined);
+      const wider = passageText(w.text, await w.as("assistant"), document as Id<string>, beside);
+      assert.equal(wider.ok || wider.code, "not_a_session");
       w.here.kept.set(document, () => true);
       assert.equal(codeOf(await w.ask("assistant", readText, all)), "not_a_session");
       w.here.kept.clear();

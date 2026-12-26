@@ -136,11 +136,12 @@ export class Viewer {
     return found;
   }
 
-  /** Whether the words at a place of a document are kept from the call, being of a text kept inside the team. */
+  /** Where the words of a document are kept from the call, being of a text kept inside the team: `null` for nowhere, else
+   *  a test of a place in it. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  isKept(document: Id<string>, place: Extent): boolean {
+  keptIn(document: Id<string>): ReturnType<ReturnType<typeof keptFrom>> {
     this.#kept ??= keptFrom(this.state.given.text, this.ctx);
-    return this.#kept(document)?.(place) === true;
+    return this.#kept(document);
   }
 
   /** How a document's own file stands for use now, `null` where it has none. */

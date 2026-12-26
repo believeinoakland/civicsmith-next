@@ -22,7 +22,8 @@ function* after(state: NormsState, norm: Row): Generator<{ readonly text: readon
   }
 }
 
-/** The passages of a norm's kept text whose places are known, and of the others, the documents. */
+/** The passages of a norm's kept text whose places are known, and of the others the documents; but none that the last
+ *  norm after it to hold it says is free. */
 function* passagesKept(state: NormsState, norm: Row): Generator<CitedPassage | { readonly whole: string }> {
   const [row] = state.rows(sql`SELECT passages FROM ${PLACE_UNDETERMINED} WHERE subject = ${text(norm.id)}`);
   const unplaced = new Set(
@@ -55,6 +56,7 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
       else places.set(document, [...held, one.extent as unknown as Extent]);
     }
   }
+  if (places.size === 0) return null;
   return (document) => {
     const kept = places.get(document);
     if (kept === undefined) return null;

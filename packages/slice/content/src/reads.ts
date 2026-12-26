@@ -307,7 +307,8 @@ export function contentWhere(
  *  or its words are kept from the call. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function typedAround(viewer: Viewer, piece: Piece, holder: Holder, words: Words) {
-  if (holder.is === "document" && (holder.heldFrom !== null || viewer.isKept(piece.document, piece.place))) return null;
+  if (holder.is === "document" && (holder.heldFrom !== null || viewer.keptIn(piece.document)?.(piece.place) === true))
+    return null;
   const typed = wordsKept(viewer.state, piece.document, piece.address);
   return wordsMatch(words, [typed]) ? aroundMatch(typed, words) : null;
 }

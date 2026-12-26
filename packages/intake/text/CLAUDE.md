@@ -41,7 +41,7 @@ Rules a change must keep:
 2. The two tables at the head of the landing are the states of a document's text and of a page. The code follows them.
 3. The index and the listener are called inside the landing, never by whoever lands.
 4. Nothing read before `soundSince` of `intake/file-safety` is given, by internal items either.
-5. A read that gives a call words of a document leaves out what `keptFor` (`src/asking.ts`) keeps from it, and says so. `passageParts` and `besideOf` give all, to packages that keep and compare words: refused, a comparison would find two empty texts alike.
+5. A read that gives a call words of a document leaves out what `keptFor` (`src/asking.ts`) keeps from it, judged by the places those words are of, and says so. `passageParts` and `besideOf` give all, to packages that keep and compare words: refused, a comparison would find two empty texts alike.
 
 ## How it is built
 
