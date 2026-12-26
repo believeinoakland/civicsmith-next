@@ -1,21 +1,25 @@
 // A determination as a call reads it. Whatever the call may not see is left out through `Showing`, which says so.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, LookNature, Op } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { acceptedWork } from "@civicsmith/slice-import";
-import { eventOf } from "@civicsmith/substrate-time";
+import { acceptedWork, workNamed } from "@civicsmith/slice-import";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import { officesReadFor } from "@civicsmith/substrate-organisations";
+import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { curesShown } from "./cures.ts";
 import { look } from "./declare.ts";
-import { determinationSeen, eyesOn, type Showing } from "./eyes.ts";
+import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
 import { calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
+import { changesSince } from "./forces.ts";
 import type { HeldShown, NormThen, NormTold, WholeShown } from "./forms.ts";
-import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt } from "./kept.ts";
-import { normTold } from "./norms.ts";
-import { eventNow, officeNow } from "./spelling.ts";
-import { standingOf, standingShown } from "./standing.ts";
+import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
+import { since, undone, workThing } from "./moves.ts";
+import { actDay, boundBy, normTold } from "./norms.ts";
+import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
+import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { seenOf, stirredShown } from "./stirred.ts";
 import { COMPARISON_USED } from "./tables.ts";
@@ -148,7 +152,8 @@ function comparisonShown(state: State, { comparison }: DeterminationKept): C.Det
   if (row === null) throw new TypeError("determinations: a comparison drawn on is kept nowhere");
   return { proposal: comparison, machine: row.machine === 1 };
 }
-const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => {
+/** All of it but its cures, which are records of their own: whether one stands may ask how a prepared case does. */
+const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationHeld, "curedBy" | "cures"> => {
   const { eyes } = showing;
   const { state } = eyes;
   const made = actKept(state, kept.act);
@@ -177,12 +182,15 @@ const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld
     lookedAgain: looksAt(state, kept.determination)
       .filter(({ did }) => did === "reevaluate")
       .map((again) => reasonedBy(eyes, again.act)),
-    ...curesShown(eyes, kept),
     withheld: showing.withheld,
     by: made.by,
     at: made.at,
   };
 };
+const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => ({
+  ...apart(showing, kept),
+  ...curesShown(showing.eyes, kept),
+});
 export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
 /** What has to be waited for is asked first, and all the rest is then read as it stands at one moment. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -212,6 +220,106 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
     seen: seenOf(state, kept),
   };
 };
+
+// ---- as a mark ----
+
+/** Whom a norm binds, put back since the last look: the places at which something it turns on moved. One move by itself
+ *  can't have been put back, and one that only records an adoption, an imposition, a benchmark or an incorporation puts
+ *  nothing back, since each has a name of its own that an answer resting on it gives. */
+function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood: NormPin): readonly unknown[] {
+  const day = actDay(state, kept.event);
+  const now = boundBy(state, one, kept, day);
+  const both = [stood.bound, now];
+  const leads = both.flatMap(({ by }) => by);
+  const bound = new Set<string>(leads.map(({ norm }) => norm));
+  const isOurs = isOffice(state, kept.office);
+  const acted = since(state, "dates", stood.mark).of(new Set([kept.event])).length > 0;
+  const changed = changesSince(state, stood.mark, [stood.day, day], acted);
+  const moved = new Set([
+    ...both
+      .flatMap(({ owns }) => owns)
+      .flatMap((its) =>
+        changed.own(
+          stood.bound.owns.find(({ norm }) => norm === its.norm),
+          its,
+          true,
+        ),
+      ),
+    ...since(state, "dates", stood.mark)
+      .of(new Set(leads.flatMap(({ events }) => events)))
+      .map((at) => `dates ${at}`),
+  ]);
+  const ofFacts = (["bindings", "benchmarks"] as const).flatMap((feed) =>
+    since(state, feed, stood.mark).of(bound, isOurs),
+  );
+  const incorporations = since(state, "incorporations", stood.mark);
+  const count = moved.size + ofFacts.length + incorporations.of(bound).length;
+  const told = [
+    [...moved],
+    since(state, "unbound", stood.mark).of(bound, isOurs),
+    incorporations.of(new Set([...bound].map(undone))),
+  ];
+  return count > 1 && told.some((places) => places.length > 0) ? told : [];
+}
+/** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
+ *  were put back: the words of its questions; whom its norms bind; and what is said of another team's work it rests on.
+ *  One whose act was dated, or whose norm was in force, otherwise for a while reads undetermined, as a breach does by
+ *  whom its norm binds; and a participant corrected twice is another than the first. */
+function putBackSince(state: State, kept: DeterminationKept): readonly unknown[] {
+  const pins = stoodOf(state, kept.determination)?.pins ?? [];
+  const stood = kept.norms.flatMap((one) => {
+    const pin = pinOf(pins, "norm", normKey(one.norm, one.portion));
+    return pin === null ? [] : [{ one, pin: pinIn<NormPin>(pin) }];
+  });
+  const [first] = stood;
+  if (first === undefined) return [];
+  const { mark } = first.pin;
+  const works = worksOf(state, kept).flatMap(({ imported, finding }) => [imported, workThing(imported, finding)]);
+  return [
+    since(state, "words", mark).of(new Set<string>(kept.norms.flatMap(({ questions }) => questions))),
+    since(state, "work", mark).of(new Set<string>(works)),
+    stood.map(({ one, pin }) => boundSince(state, kept, one, pin)),
+  ];
+}
+/** Each finding of another team's that it rests on. */
+const worksOf = (state: State, kept: DeterminationKept) =>
+  restsAt(state, latestLook(state, kept.determination).act).flatMap(({ pin }) => {
+    const { rests } = findingNow(state, pin);
+    return rests.from === "accepted" ? [rests.finding] : [];
+  });
+/** The mark of how determinations read, together. Each is read as a call is shown it, so that nothing told is lacking
+ *  here, with what it names by an id alone and tells no more of: the day and the kind of its event, and the words of
+ *  the questions it leaves open; with the stake that another team whose work it rests on declared, and what it took from
+ *  that; and with every office read in its office's place. A person and a norm keep their names. It asks nothing of a
+ *  prepared case only where none of them rests on a held finding, which whoever asks makes sure of. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+export function markOf(state: State, all: readonly DeterminationKept[]): C.DeterminationMark {
+  const { time, inquiries, importing, whole } = state.given;
+  const reads = all.map((kept) => {
+    const event = eventOf(time, whole(), kept.event);
+    const words = kept.norms.flatMap(({ questions }) =>
+      questions.map((one) => {
+        const question = questionOf(inquiries, whole(), one);
+        return question.ok ? question.value.words : null;
+      }),
+    );
+    return [
+      apart(wholeEyes(state, kept.project).showing(), kept),
+      event.ok ? event.value.kind : null,
+      eventDateHeld(time, kept.event),
+      words,
+      officesReadFor(state.given.organisations, kept.office),
+      // When it was read is left out: read anew with the same words, it changes nothing.
+      worksOf(state, kept).map((ref) => {
+        const work = workNamed(importing, ref);
+        return work === null ? null : [work.says?.matterStake ?? null, work.taken];
+      }),
+      putBackSince(state, kept),
+    ];
+  });
+  return state.sealed("mark", canonicalJson(reads as unknown as JsonValue)) as C.DeterminationMark;
+}
 
 // ---- for a call ----
 

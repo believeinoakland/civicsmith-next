@@ -82,7 +82,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { Axis, Bar, FrozenStrength } from "@civicsmith/slice-basis";
+import type { Axis, Bar, FrozenStrength, LegTarget } from "@civicsmith/slice-basis";
 import type { Bias, DebtStands } from "@civicsmith/slice-bias";
 import type {
   CaseDetermination,
@@ -1405,6 +1405,7 @@ export type StatedInCase = {
   readonly credit: (member: Actor) => Credit;
   readonly moment: (at: Instant) => CaseMoment;
 };
+type DeterminedNamed = { readonly determination: Id<string> } | { readonly carried: string };
 /** What the package that keeps determinations gives a case.
  *  - `read` takes the call's context, a project, the case being made, `null` for one with no edition yet, its findings
  *    and how the case states things, and answers in the case document's own form: every determination of the project
@@ -1418,15 +1419,19 @@ export type StatedInCase = {
  *    and it stays carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen`
  *    whether it left out any that the call may not see, which is wanted of the owner as any part out of their sight is.
  *    It is a promise, since what it states of another team's finding is one.
- *  - `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be told of each
- *    determination, or outcome by the act that carried it, with all that it rests on.
+ *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
+ *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, and anything else as a
+ *    leg names it, and `removed` where words of it, or of what it rests on, were removed for good; `null` where not all
+ *    can be told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
+ *    removed, since a sentence may repeat them; a copy that states it without them stands.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another
  *    scope, and again until it returned. A second call changes nothing.
  *  - `movedAfter` tells, after a position of its own, whether anything `read` would give of a case has changed, though
  *    it was changed back, and the position to ask from next; `null` where that can't be told, when no case is told as
  *    held. One that waits (`waiting`) isn't told, nor an outcome that does, since a case that states nothing of it is
- *    not changed by it; it is told once it waits no more. It goes by its own record alone and never asks how a prepared
+ *    not changed by it; it is told once it waits no more. `words` names each determination the case states with its
+ *    cause, and each outcome it states, none while it is being composed: `expunged` is of those words. It goes by its own record alone and never asks how a prepared
  *    case stands: two held cases would else ask each other without end. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -1452,15 +1457,26 @@ export type DeterminationsForCases = {
     readonly drafted: readonly MachineDraft[];
     readonly unseen: boolean;
   } | null>;
-  readonly sees: (
-    ctx: CallContext | null,
+  readonly sees: (ctx: CallContext, project: Id<string>, named: readonly DeterminedNamed[]) => readonly boolean[];
+  readonly restsOn: (
     project: Id<string>,
-    named: readonly ({ readonly determination: Id<string> } | { readonly carried: string })[],
-  ) => readonly boolean[];
+    named: readonly DeterminedNamed[],
+  ) => readonly (
+    | readonly (
+        | { readonly document: Id<string> }
+        | { readonly removed: true }
+        | Exclude<LegTarget, { kind: "content" }>
+      )[]
+    | null
+  )[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
-    of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+    of: {
+      readonly case: Id<"CASE"> | null;
+      readonly findings: readonly QuestionId[];
+      readonly words: readonly DeterminedNamed[];
+    },
     after: string | null,
   ) => SlotMoved;
 };

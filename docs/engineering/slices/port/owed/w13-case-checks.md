@@ -7,7 +7,7 @@ This page holds what its writers met, needed and decided.
 - Nobody's yet: `ChainFinding.againstOffice`, the form of a finding against an office (`nh6ewp`). No record holds the office, criteria, condition, cause and effect of a finding, so a case states `null` for every one. The nearest is a determination, which states them of an act.
 - `substrate/organisations`: `DisclosedTie` carries no words of the member's, and `TieAttestation.ties` of `slice/case-document` asks for the tie in their words. A case names whom the tie is to, and not its kind.
 - The twelve packages whose team-wide feeds a case reads (`slice/inquiry`, `contradiction`, `import`, `content`, `registers`, `bias`, `publication`; `intake/sources`, `file-safety`, `withholding`; `substrate/norms`, `norm-binding`): a read that answers a feed's last position at once. Until then composing a case and drawing a copy read each feed whole, 500 entries a page, which grows with all the team ever did. No promise of theirs is broken, so no flaw notice stands. *Recommended:* one unit for all twelve, before a team has some hundred thousand entries.
-- `slice/action-dates` and `slice/success-records`, with their code: `sees` of what each gives a case, and `expunged` of `SlotMoved` ("Must act").
+- `slice/action-dates`, with its code: `sees` of what each gives a case, and `expunged` of `SlotMoved` ("Must act").
 
 ## Met
 
@@ -101,7 +101,7 @@ This page holds what its writers met, needed and decided.
 
 ## Must act
 
-- `slice/case-checks` `SlotMoved` -> none: it says in `expunged` whether something the slot gave was removed for good. On branches, so by hand as they merge this in: `slice/success-records` (claude/six-success-records) and `slice/action-dates` (claude/w14-action-dates) answer it, and so do the slots of the tests' world of `slice/case-preparation`.
+- `slice/case-checks` `SlotMoved` -> none: it says in `expunged` whether something the slot gave was removed for good. `slice/success-records` answers it. On a branch, so by hand as it merges this in: `slice/action-dates` (claude/w14-action-dates) answers it, and so do the slots of the tests' world of `slice/case-preparation`.
 - `slice/case-checks` `OutwardActsReader`, `OutwardActsForCases`, `DeterminationsForCases` -> none: each act is given with its id (`{ action, act }`), by which a draft cites it, and each slot has `sees`. `slice/action-dates` and `slice/success-records` are written on branches and take them as they find them.
 - `slice/case-checks` `StatedInCase` -> none: `accepted` answers `null` too where something has no words yet, and then no determination is stated.
 - `slice/case-checks` `Wanted`, `CaseNotice`, `WANTED_AS` -> none: `falsifier_stated`, `cited_again`, `calculation_stated`, the second form of `acceptance_words`, and the notice `conflicts_not_looked_for`; `edge/words` has their words.

@@ -189,9 +189,13 @@ export const Cases = casesObject({
     const { imported } = first;
     assert.deepEqual(
       w.told.map(({ happened }) => happened),
-      ["publisher_read", "brought_in", "publisher_moved"],
+      ["publisher_said", "publisher_read", "brought_in", "publisher_moved"],
     );
-    assert.deepEqual(w.told[0], { imported, by: null, happened: "publisher_read", reached: [first.id] });
+    const its = { imported, by: null, reached: [first.id] };
+    assert.deepEqual(w.told.slice(0, 2), [
+      { ...its, happened: "publisher_said" },
+      { ...its, happened: "publisher_read" },
+    ]);
     const now = w.inHand(first.id).publisher;
     assert.deepEqual([now.newer?.edition, now.newer?.verifiedBy, now.newer?.held], [2, "signed_text", true]);
     assert.deepEqual([now.newer?.whatChanged, now.unverified], [["We corrected the date of the vote."], 3]);

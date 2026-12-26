@@ -298,7 +298,7 @@ export const Cases = casesObject({
     await limit(w, paper, [DUES]);
     // The norm binds the office from the day between the two.
     const later = await norm(w, "LP 402");
-    await adopts(w, later, office, "2024-06-04");
+    await adopts(w, later, office, { date: "2024-06-04" });
     const onDay = await determined(w, { ...of, event: signed.id, norms: [{ ...later, outcome: "compliant" }] });
     const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
     const was = await held(w, onDay, "bo");

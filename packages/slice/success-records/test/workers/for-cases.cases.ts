@@ -1,0 +1,407 @@
+// What a case is given of what the team determined and of what came of it, in the case's own form.
+import assert from "node:assert/strict";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { newDraftId } from "@civicsmith/kernel-work";
+import { determine, expungeFromDeterminations, readDetermination, supersede } from "@civicsmith/slice-determinations";
+import { askForDate } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, TIPS } from "@civicsmith/world";
+import { placed } from "@civicsmith/world/editions";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
+import {
+  carryOutcome,
+  expungeFromSuccessRecords,
+  outcomesCarried,
+  outcomesPublished,
+  type SuccessActId,
+  withdrawCarried,
+} from "../../contract.ts";
+import { caseOf } from "./given.ts";
+import {
+  breach,
+  carrying,
+  cured,
+  day,
+  event,
+  foundPublished,
+  governs,
+  harm,
+  piece,
+  putRight,
+  recorded,
+  says,
+  stating,
+} from "./support.ts";
+import { editionAddress, preparedOf, successesOf, world } from "./world.ts";
+
+const letting = (act: string) => ({
+  what: [{ act }],
+  ground: { ground: "unlawful_to_hold" } as const,
+  reason: "It was given in confidence.",
+});
+
+export const Cases = casesObject({
+  // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  "a case is given each determination on its findings, whatever it found, and its own checks find no fault in it":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const paper = { piece: await passage(w, its.found.document) };
+      const at = await event(w, day("2024-07-01"));
+      const { act, norms, findings, ...rest } = await its.asked("noncompliant", at);
+      const [norm] = norms;
+      assert.ok(norm);
+      const rows = [
+        { requires: norm.rows[0]?.requires as never, did: paper, reading: "diverges", note: null },
+      ] as const;
+      const drafted = { draft: newDraftId(w.randomness), edited: false };
+      const cause = { says: { words: "The clerk was away.", drafted }, shownBy: [paper] };
+      const { determination: broken } = await w.done("ann", determine, {
+        project: TIPS,
+        ...{ ...rest, act, findings, norms: [{ ...norm, rows }], cause },
+      });
+      const questions = [{ ask: says("Was the rule waived for that lease?"), acknowledged: [] }];
+      const unclear = await its.asked("unclear", at);
+      await w.done("ann", determine, {
+        project: TIPS,
+        ...{ ...unclear, norms: unclear.norms.map((one) => ({ ...one, questions })) },
+      });
+      // One of them rests on a finding of another case too.
+      const other = await foundPublished(w, "Was the ferry on time?");
+      const elsewhere = { from: "published", ...other.edition, finding: other.question } as const;
+      const [here] = findings;
+      const both = await its.determined("compliant", at, [here as typeof elsewhere, elsewhere]);
+      // And one on that alone, which is none of this case's.
+      await its.determined("compliant", at, [elsewhere]);
+
+      const read = await given.read();
+      assert.ok(read);
+      assert.deepEqual(given.faults(read), []);
+      assert.deepEqual(
+        read.determinations.map(({ norms: judged }) => judged.map(({ outcome }) => outcome)),
+        [["noncompliant"], ["noncompliant"], ["unclear"], ["compliant"]],
+      );
+      const [first, one, open] = read.determinations;
+      assert.deepEqual(
+        [one?.determination, one?.act, one?.rests, one?.cause, one?.by],
+        [
+          broken,
+          {
+            what: "An award",
+            office: "Port Ellery Board",
+            when: { value: "2024-07-01", precision: "day", zone: "America/Halifax" },
+            actedBy: [],
+          },
+          [{ from: "this_case", finding: given.key }],
+          { says: "The clerk was away.", shownBy: [{ to: "material", material: given.paper }] },
+          { level: "name", name: "ann" },
+        ],
+      );
+      assert.deepEqual(open?.norms[0]?.questions, ["Was the rule waived for that lease?"]);
+      const { edition } = other;
+      const [own, their] = read.determinations[3]?.rests ?? [];
+      assert.deepEqual(own, { from: "this_case", finding: given.key });
+      const theirs = their?.from === "published" ? [their.case, their.edition, their.finding, their.claim] : [];
+      assert.deepEqual(theirs, [edition.case, edition.edition, other.question, "It was not"]);
+      assert.equal(their?.from === "published" && their.published.address, editionAddress(edition));
+      const [judged] = one?.norms ?? [];
+      assert.deepEqual(
+        [judged?.citedAs, judged?.inForce.answer, judged?.binding.answer, judged?.binding.body],
+        ["LP 101", "in_force", "binds", "Port Ellery Board"],
+      );
+      // Whether the case carries a document or not, none of its words are said here.
+      assert.deepEqual(judged?.done, {
+        says: "What was done stands in the material shown here.",
+        shownBy: [{ to: "material", material: given.paper }],
+      });
+      assert.deepEqual(first?.norms[0]?.done, {
+        says: "What was done stands in material that this case does not carry.",
+        shownBy: [{ notCarried: true }],
+      });
+      assert.deepEqual(read.drafted, [{ part: "determinations", then: "adopted" }]);
+      assert.deepEqual([read.undetermined, read.waiting, read.ended, read.unseen], [[], [], [], false]);
+
+      // canon:nh6ewp — The published form of an obligation-against-act finding
+      const written = (await w.done("ann", readDetermination, { determination: broken })).determination.cause?.says;
+      await w.done("ann", expungeFromDeterminations, letting(written?.act ?? ""));
+      const after = await given.read();
+      assert.deepEqual(after?.determinations[1]?.cause, "not_established");
+      assert.deepEqual([given.faults(after as never), after?.drafted], [[], []]);
+
+      // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      given.moved();
+      await placed(w, edition, { kind: "withdrawal", shelf: "listed", reason: "We misread the log." }, null);
+      assert.equal(given.moved(), true, "it fell, though nobody noted it yet");
+      const fell = await given.read();
+      assert.deepEqual([fell?.undetermined, fell?.determinations.length], [[both], 3]);
+    },
+
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  "a case is given what was carried to it and holds, with the breach it is of; once an edition states it, it waits no more":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const shown = await piece(w, "The minutes: the lease was put to a vote.");
+      const { success } = await recorded(w, stating({ determination: its.id }, [shown.given]));
+      const part = await harm(w, its);
+      await putRight(w, its, part);
+      const by = await its.kept();
+      const cure = await cured(w, its, by);
+      const other = await recorded(w, stating({ determination: its.id }, [shown.given]));
+      const carried: SuccessActId[] = [];
+      for (const what of [{ success }, { addressed: part }, { cure }, { success: other.success }])
+        carried.push((await w.done("bo", carryOutcome, carrying(what, its))).carried.carried);
+      const [first, second, third, last] = carried as [SuccessActId, SuccessActId, SuccessActId, SuccessActId];
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromSuccessRecords, { acts: [last], ground, reason: "It named a witness." });
+
+      const read = await given.read();
+      assert.ok(read);
+      assert.deepEqual(given.faults(read), []);
+      assert.deepEqual([read.carried, read.ended, read.waiting], [[first, second, third], [last], []]);
+      const breached = { determination: 0, norm: 0 };
+      const whole = { says: "The board put it right.", shownBy: [{ notCarried: true }] } as const;
+      const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+      assert.deepEqual(
+        read.outcomes.map(({ carriedBy, carriedAt: _, ...one }) => [one, carriedBy]),
+        [
+          { is: "success", success, on: "2026-04-01", ...whole },
+          { is: "harm_addressed", consequence: part, breach: breached, how: "compensated", on, ...whole },
+          { is: "cure", breach: breached, curedBy: { determination: 1, norm: 0 }, on, ...whole },
+        ].map((one) => [one, { level: "name", name: "bo" }]),
+      );
+      assert.deepEqual(
+        read.determinations.map(({ determination }) => determination),
+        [its.id, by],
+      );
+
+      // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+      const next = await its.found.publish({ of: its.found.edition.case });
+      const wait = async () =>
+        (await w.done("ann", outcomesCarried, { case: its.case })).carried.map(({ carried: id }) => id);
+      const tell = (of: readonly SuccessActId[], as = next) => outcomesPublished(successesOf(w), TIPS, of, as);
+      // Nothing is told while the edition isn't published, or of another's outcome with those of the case.
+      const code = (told: ReturnType<typeof tell>) => told.ok || told.code;
+      assert.equal(code(tell([first], { ...next, edition: 9 })), "edition_unknown");
+      assert.equal(code(tell([first, "nothing" as SuccessActId])), "carried_unknown");
+      assert.deepEqual(await wait(), [first, second, third, last]);
+      // One withdrawn as the edition was signed is told of as published too, and to tell again changes nothing.
+      await w.done("ann", withdrawCarried, { carried: third });
+      for (let again = 0; again < 2; again += 1) {
+        given.slot.published(TIPS, read.carried, next);
+        assert.deepEqual(await wait(), [last]);
+      }
+      assert.equal(await w.refused("ann", withdrawCarried, { carried: first }), "carried_unknown");
+      assert.throws(() => given.slot.published(TIPS, ["nothing"], next));
+      // The same outcome may be carried again.
+      assert.equal(await w.refused("ann", carryOutcome, carrying({ addressed: part }, its)), "accepted");
+    },
+
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+  // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+  "what rests on a held finding waits, and is neither stated nor told as moved until its case is published": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const given = caseOf(w, its.found);
+    const prepared = preparedOf(w);
+    const preparation = "PREP-1" as Id<"PREP">;
+    const as = its.found.edition;
+    const one = {
+      ...{ preparation, as, finding: its.found.question as Id<"INQ">, version: "first" },
+      ...({ role: "relied_on", checkedAt: "2026-01-01T00:00:00Z" as Instant } as const),
+    };
+    let now: ReturnType<typeof prepared.held.stands> = { is: "held" };
+    const told: { readonly preparation: Id<"PREP">; readonly at: Instant }[] = [];
+    prepared.held = {
+      findings: () => ({ held: [one], untold: false }),
+      stands: () => now,
+      movedAfter: (_project, after) => ({
+        moved: told.slice(Number(after ?? 0)) as never,
+        next: (told.length || after) as never,
+      }),
+    };
+    given.moved();
+    assert.equal(given.slot.restsOn(TIPS, [{ determination: "DTM-none" as Id<string> }])[0], null);
+    const held = await its.determined("noncompliant", await event(w, day("2024-07-01")), [
+      { from: "held", preparation, finding: its.found.question },
+    ]);
+    const part = await harm(w, its, held);
+    await putRight(w, its, part);
+    const { carried } = (await w.done("ann", carryOutcome, carrying({ addressed: part }, its))).carried;
+    await w.settle();
+    assert.equal(given.moved(), false);
+    const read = await given.read();
+    assert.deepEqual(read?.waiting, [{ determination: held }, { carried }]);
+    const both = [{ determination: held as Id<string> }, { carried }];
+    assert.deepEqual(given.slot.restsOn(TIPS, both), [null, null], "nothing of a held case may go outside");
+    assert.deepEqual([read?.carried, read?.ended, read?.unseen], [[], [], false]);
+    assert.deepEqual(
+      read?.determinations.map(({ determination }) => determination),
+      [its.id],
+    );
+
+    now = { is: "published", as } as never;
+    told.push({ preparation, at: new Date(w.clock.now()).toISOString() as Instant });
+    await w.settle();
+    assert.equal(given.moved(), true);
+    const after = await given.read();
+    assert.deepEqual([after?.waiting, after?.carried, after?.determinations.length], [[], [carried], 2]);
+    assert.deepEqual(given.faults(after as never), []);
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a case can't be given what its preparer may not read, and is told that something is out of their sight": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const given = caseOf(w, its.found);
+    assert.equal(await given.read("dee"), null);
+    assert.equal(await given.read("ann", "PROJ-none" as Id<string>), null);
+    const shown = await piece(w, "The minutes: the lease was put to a vote.");
+    const { success } = await recorded(w, stating({ determination: its.id }, [shown.given]));
+    await w.done("ann", carryOutcome, carrying({ success }, its));
+    assert.equal((await given.read("bo"))?.unseen, false);
+    const kept = await piece(w, "The treasurer's own note.", DUES);
+    const other = await recorded(w, stating({ determination: its.id }, [shown.given, kept.given]));
+    const carried = (await w.done("ann", carryOutcome, carrying({ success: other.success }, its))).carried;
+    assert.equal(carried.withheld, false);
+    const [read, waits] = [await given.read("bo"), await w.done("bo", outcomesCarried, { case: its.case })];
+    assert.deepEqual([read?.unseen, read?.outcomes.length], [true, 1]);
+    // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+    assert.deepEqual(
+      waits.carried.map(({ shownBy, withheld }) => [shownBy, withheld]),
+      [
+        [[shown.given], false],
+        [[shown.given], true],
+      ],
+    );
+    const { slot } = given;
+    const all = [{ carried: waits.carried[0]?.carried ?? "" }, { carried: carried.carried }] as const;
+    const told = async (who: "ann" | "bo" | "dee") =>
+      slot.sees(await w.as(who), TIPS, [...all, { determination: its.id as Id<string> }]);
+    assert.deepEqual(
+      [await told("ann"), await told("bo"), await told("dee")],
+      [
+        [true, true, true],
+        [true, false, true],
+        [false, false, false],
+      ],
+    );
+  },
+
+  // canon:fef1ad — The outside reviewer
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  "what a determination or an outcome rests on is told whole, by which a reader outside may be told of it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { slot } = caseOf(w, its.found);
+    const rests = (...named: Parameters<typeof slot.restsOn>[1]) =>
+      slot
+        .restsOn(TIPS, named)
+        .map((all) => all?.map((one) => ("document" in one ? one.document : JSON.stringify(one))).sort() ?? null);
+    const { edition, question } = its.found;
+    const { documents, adopting } = its.shown;
+    const norms = [its.norm, adopting].map((norm) => JSON.stringify({ kind: "standard", norm, portion: null }));
+    const found = JSON.stringify({ kind: "published_case", ...edition, finding: question });
+    const broken = [...documents, ...norms, found].sort();
+    assert.deepEqual(rests({ determination: its.id as Id<string> }), [broken]);
+
+    // A day that a document gives rests on that one too.
+    const { document } = await bring(w, "The lease was signed on 5 June 2024.");
+    const on = { document, extent: paragraph(0) };
+    const dated = { passage: on, kind: "meeting", value: day("2024-06-05"), method: "read" };
+    const { id: datedFact } = await w.done("ann", askForDate, dated);
+    await governs(w, its.act, { datedFact, passage: on });
+    const now = [...broken, document as string].sort();
+    assert.deepEqual(rests({ determination: its.id as Id<string> }), [now]);
+
+    const shown = await piece(w, "The minutes: the lease was put to a vote.");
+    const { success, says: told } = await recorded(w, stating({ determination: its.id }, [shown.given]));
+    const part = await harm(w, its);
+    await putRight(w, its, part);
+    const cure = await cured(w, its, await its.kept());
+    const carried: { carried: string }[] = [];
+    for (const what of [{ success }, { addressed: part }, { cure }])
+      carried.push({ carried: (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried });
+    assert.deepEqual(rests(...carried), [[shown.document], now, now]);
+    assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried), [null, null, null]);
+    // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const reason = "It named a witness.";
+    await w.done("ann", expungeFromSuccessRecords, { acts: [told.act], ground, reason });
+    const removed = [shown.document as string, JSON.stringify({ removed: true })].sort();
+    assert.deepEqual(rests(...carried), [removed, now, now], "a sentence may repeat the success's own words");
+    const acts = carried.slice(0, 1).map((one) => one.carried);
+    await w.done("ann", expungeFromSuccessRecords, { acts, ground, reason });
+    assert.deepEqual(rests(...carried), [null, now, now]);
+
+    // canon:fef1ad — The outside reviewer
+    // A determination whose cause was removed, and an outcome of it, may be repeated in a sentence.
+    const cause = { says: says("The clerk was away."), shownBy: [shown.given] };
+    const { determination } = await w.done("ann", determine, {
+      project: TIPS,
+      ...{ ...(await its.asked("noncompliant")), cause },
+    });
+    const isRemoved = () =>
+      slot.restsOn(TIPS, [{ determination }])[0]?.some((one) => "removed" in one && one.removed) === true;
+    assert.equal(isRemoved(), false);
+    const { act = "" } = (await w.done("ann", readDetermination, { determination })).determination.cause?.says ?? {};
+    await w.done("ann", expungeFromDeterminations, letting(act));
+    assert.equal(isRemoved(), true);
+  },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what says when a norm was in force is among what a determination rests on, and is told to nobody who may not see it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document: gazette } = await bring(w, "The gazette: the rule is in force from 2000 to 2030.");
+      const its = await breach(w, gazette);
+      const { slot, read } = caseOf(w, its.found);
+      const named = [{ determination: its.id as Id<string> }];
+      const bo = await w.as("bo");
+      assert.ok(slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette));
+      assert.deepEqual(slot.sees(bo, TIPS, named), [true]);
+      await limit(w, gazette, [DUES]);
+      const given = await read("bo");
+      assert.deepEqual([given?.determinations.length, given?.unseen, slot.sees(bo, TIPS, named)], [0, true, [false]]);
+      assert.deepEqual(slot.sees(await w.as("ann"), TIPS, named), [true]);
+    },
+
+  "an outcome rests on what showed its cure, though a later judgment of that act finds otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { slot } = caseOf(w, its.found);
+    const minutes = await piece(w, "The later minutes: a vote was held.");
+    const later = await event(w, day("2024-09-10"));
+    const { act, ...asked } = await its.asked("compliant", later);
+    const { determination: by } = await w.done("ann", determine, {
+      project: TIPS,
+      ...{ ...asked, act: { ...act, shownBy: [minutes.given.piece] } },
+    });
+    const cure = await cured(w, its, by);
+    const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;
+    const isAsked = () =>
+      slot.restsOn(TIPS, [{ carried }])[0]?.some((one) => "document" in one && one.document === minutes.document);
+    assert.equal(isAsked(), true);
+    const otherwise = await its.asked("noncompliant", later);
+    await w.done("ann", supersede, { determination: by, by: otherwise, reason: says("It was misread.") });
+    assert.equal(isAsked(), true);
+  },
+});

@@ -1122,6 +1122,27 @@ export const writeOverride: (
   >
 > = relations.writeOverride;
 
+/** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then, as
+ *  `inForce` would; and `ends`, each thing that may end it, with whether it has by then: its event, or each norm that
+ *  may be a later revision of the overriding norm's key. It displaces the portion while `own` is in force and none has
+ *  ended it. */
+export type OverrideHeld = {
+  readonly override: Override;
+  readonly own: InForceAnswer["answer"];
+  readonly ends: readonly { readonly by: EventId | NormId; readonly ended: "yes" | "no" | "undetermined" }[];
+};
+
+/** Takes the handle, the call's context, a norm, a path and a date, and answers every standing override of that portion
+ *  the call may see, oldest first, whether or not it displaces it on the date. For a package that keeps an answer of
+ *  `inForce` and has to know that it may have been another for a while; writes nothing. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+// canon:7twzkr — The in-force read writes nothing
+export const overridesAt: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly path: PortionPath; readonly date: string },
+) => Outcome<readonly OverrideHeld[], NormUnknown | PortionUnknown | DateMalformed> = inforce.overridesAt;
+
 // ---- releasing a restricted norm ----
 
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, one
@@ -1509,15 +1530,25 @@ export type NormsPosition = Branded<number, "NormsPosition">;
 
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
  *  successor; or released to the team. To a fact beside norms: recorded, or withdrawn, with what it is and every norm
- *  it names, the one it is about first. */
+ *  it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
+ *  portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them, by which
+ *  whoever is told knows whether it bears on when that norm is in force, or on whom it binds. */
 export type NormChanged = { readonly position: NormsPosition; readonly at: Instant } & (
   | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" }
-  | {
+  | ({
       readonly fact: FactId;
-      readonly is: "portion" | "force" | "relation" | "override" | "known_through";
       readonly norms: readonly NormId[];
       readonly did: "recorded" | "withdrawn";
-    }
+    } & (
+      | { readonly is: "portion" | "force" | "known_through" }
+      | { readonly is: "override"; readonly on: Relation["to"] }
+      | {
+          readonly is: "relation";
+          readonly on: Relation["to"];
+          readonly set: Relation["set"];
+          readonly kind: Relation["kind"];
+        }
+    ))
 );
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and

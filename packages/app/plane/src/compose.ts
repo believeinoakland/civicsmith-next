@@ -229,7 +229,12 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import { CASE_CHECKS_PACKAGE, registerOutwardActs, startCaseChecks } from "@civicsmith/slice-case-checks";
+import {
+  CASE_CHECKS_PACKAGE,
+  registerDeterminations,
+  registerOutwardActs,
+  startCaseChecks,
+} from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -409,6 +414,7 @@ import {
   PUBLIC_READ_ITEMS,
   PUBLIC_READ_PACKAGE,
   type PublicRead,
+  publicAddressOf,
   startPublicRead,
 } from "@civicsmith/slice-public-read";
 import {
@@ -484,6 +490,13 @@ import {
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
+import {
+  determinationsForCases,
+  SUCCESS_RECORDS_PACKAGE,
+  SUCCESS_RECORDS_TEAM_TEXTS,
+  SUCCESS_RECORDS_TYPES,
+  startSuccessRecords,
+} from "@civicsmith/slice-success-records";
 import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import {
   HYPOTHESIS_WORK,
@@ -2002,6 +2015,27 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   determiningMade = determining;
+  // Until `slice/action-keeping` fills the slot here (`registerOwnActs`), no success states a cause or goes into a case.
+  const successes = kept(
+    startSuccessRecords({
+      ...holds(SUCCESS_RECORDS_PACKAGE),
+      ...common,
+      record: recordOf(SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES),
+      determinations: determining,
+      stances,
+      inquiries,
+      reading,
+      publication,
+      editionAddress: (at) => publicAddressOf(publicRead, { at: "case", case: at.case, edition: at.edition }),
+      importing,
+      contents,
+      norms,
+      bindings,
+      time,
+      entities,
+      analysis,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2141,9 +2175,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent. Determinations are
-  // recorded, and nobody gives them to a case until `slice/success-records` does: that slot stays empty, and by that no
-  // case can be prepared which would leave one out unsaid.
+  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent.
   // canon:8ghvb1 — Undetermined is a first-class answer
   const unmoved = () => ({ moved: false, expunged: false, next: "0" });
   const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
@@ -2154,6 +2186,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       movedAfter: unmoved,
     }),
   );
+  kept(registerDeterminations(checking, determinationsForCases(successes)));
   const preparing = kept(
     startCasePreparation({
       ...holds(CASE_PREPARATION_PACKAGE),
@@ -2355,6 +2388,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
+    ...SUCCESS_RECORDS_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
@@ -2439,6 +2473,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     reevaluating,
     stances,
     determining,
+    successes,
     evidencing,
     checking,
     journal,
