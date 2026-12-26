@@ -1003,8 +1003,10 @@ export type MeetingSight = "own" | "team";
  *  sight asked: what only a document out of that sight tells of a meeting moved or canceled changes nothing here. A
  *  meeting moved from one expected day to another is named at both, held at the second, unless that day's own meeting,
  *  one never put off, was held then too: that one is named there. A canceled meeting was to be on the day it last had,
- *  and on each it was put off from before. `unexpected` leaves out a meeting that an instance names as put off from its
- *  day, since it is that meeting, held later. */
+ *  and on each it was put off from before. Where several instances fall on one day, each names another meeting while
+ *  there is one, those held first; then one is named again, so that `null` says of the day that no meeting was to be on
+ *  it. `unexpected` leaves out a meeting that an instance names as put off from its day, since it is that meeting, held
+ *  later. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:aat24v — How far events reach: six rungs

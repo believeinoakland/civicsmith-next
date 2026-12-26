@@ -179,6 +179,41 @@ export const Cases = casesObject({
       assert.deepEqual(await read("team"), seeing(true), "nor is the team, though the caller sees it");
     },
 
+  // canon:1c53r8 — Absence is never an event
+  "where two recurrences expect one day, neither reads as an absence while a meeting was held or was to be on it":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w, "body", "Parks Board");
+      for (const rule of ["FREQ=WEEKLY;BYDAY=TH", "FREQ=WEEKLY;INTERVAL=1;BYDAY=TH"])
+        await wrote(w, holdRecurrence, {
+          body: board,
+          rule,
+          start: "2026-12-03",
+          zone: "America/Los_Angeles",
+          from: { observed: onPage(document(w), 1) },
+        });
+      const met = await event(w, "meeting", "2026-12-03", [board]);
+      const canceled = await event(w, "meeting", "2026-12-10", [board], "canceled");
+      const both = [await event(w, "meeting", "2026-12-17", [board]), await event(w, "meeting", "2026-12-17", [board])];
+      const asked = { body: board, from: "2026-12-01", to: "2026-12-24", sight: "own" };
+      const { expected } = value(await act(w, expectedMeetings, asked));
+      const on = (day: string) =>
+        expected.filter((one) => one.instance.value === day).map((one) => [one.meeting, one.held]);
+      assert.deepEqual(on("2026-12-03"), [
+        [met.id, true],
+        [met.id, true],
+      ]);
+      assert.deepEqual(on("2026-12-10"), [
+        [canceled.id, false],
+        [canceled.id, false],
+      ]);
+      assert.deepEqual(new Set(on("2026-12-17").map(([id]) => id)), new Set(both.map((one) => one.id)));
+      assert.deepEqual(on("2026-12-24"), [
+        [null, false],
+        [null, false],
+      ]);
+    },
+
   "a recurrence observed on this copy cites its passage; holding refuses what the engine does not expand and what is not held or seen":
     async (s) => {
       const w = await world(s);

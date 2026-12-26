@@ -258,13 +258,19 @@ export async function expectedMeetingsRun(
     if (meeting !== undefined) matched.add(meeting.id);
     return meeting;
   });
-  // A meeting put off more than once is named at each day it was put off from, once a day.
+  // A meeting put off more than once is named at each day it was put off from. Where two instances fall on one day, as
+  // where a profile's recurrence and an observed one expect the same meeting, each names a meeting not named that day
+  // yet, and one is named again where none is left: only a day that no meeting was to be on is an absence.
   const named = new Set<string>();
   const expected = instances.map((instance, i): ExpectedMeetings["expected"][number] => {
     const here = held[i];
     if (here !== undefined) return { instance, meeting: here.id, held: true };
     const day = instance.value.slice(0, 10);
-    const off = meetings.find((one) => !named.has(`${one.id} ${day}`) && wasToBeOn(one, day, instance.zone));
+    const wereToBe = meetings.filter((one) => wasToBeOn(one, day, instance.zone));
+    const unnamed = wereToBe.find((one) => !named.has(`${one.id} ${day}`));
+    const again = unnamed ? undefined : inOrder.find((one) => heldOn(one, instance.zone) === day);
+    if (again !== undefined) return { instance, meeting: again.id, held: true };
+    const off = unnamed ?? wereToBe[0];
     if (off === undefined) return { instance, meeting: null, held: false };
     named.add(`${off.id} ${day}`);
     matched.add(off.id);
