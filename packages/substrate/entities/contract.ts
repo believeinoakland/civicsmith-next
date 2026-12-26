@@ -234,8 +234,10 @@ export const startEntities: (
 
 /** Takes the handle and entities' hold on the record, and registers `ENTITY_ID` with it as a row kind, or refuses. From
  *  then on a bundle may cite an entity by an edge, and `heldAndVisible` of `kernel/record` answers one, to a call that may
- *  be told that somebody named it, which is what `entitySeen` answers and not whether the call may read the entry. Called
- *  once, at startup, by the composition root. The record names no declared relation. */
+ *  be told that somebody named it, which is what `entitySeen` answers and not whether the call may read the entry. So an
+ *  entity that every op here answers to a call can be unknown to it in the record, and one it could cite can become so:
+ *  where every document that named the entity is hidden from the call, or was purged. Called once, at startup, by the
+ *  composition root. The record names no declared relation. */
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
 // canon:aj9ta0 — Every edge's target resolves
 export const registerEntityRows: (
@@ -301,7 +303,7 @@ export type KindUnknown = "kind_unknown";
 export type TextMalformed = "text_malformed";
 /** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
  *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** No entity has that id. */
 export type EntityUnknown = "entity_unknown";

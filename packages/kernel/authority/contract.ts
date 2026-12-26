@@ -430,9 +430,11 @@ export const joinedSinceReader: (root: AuthorityRoot) => JoinedSinceReader = joi
 
 /** Answers since when a member was last joined to a project, or owned it, without a break, whether or not they still are:
  *  of one who is in it, deactivated or not, since when they have been; of one who is out, since when they had been as they
- *  last left or were removed. An invitation since, or one taken back, changes nothing. `null` for one who never joined, and
- *  where the project does not exist. So whoever keeps something with the time that `JoinedSinceReader` answered tells what
- *  ended with the last leaving from what an earlier one ended. It asks no caller and judges no sight: whoever holds it
+ *  last left or were removed. An invitation since, or one taken back, changes nothing. `null` for one who never joined, for
+ *  one who last left before authority kept that time, and where the project does not exist. So whoever keeps something
+ *  with the time that `JoinedSinceReader` answered tells what ended as the member last left the project, or was removed
+ *  from it, from what ended the time before. A deactivation is no such leaving: one who left the team twice, and the
+ *  project never, has one time throughout. It asks no caller and judges no sight: whoever holds it
  *  tells the answer to nobody. */
 // canon:xchknf — A member's position in a project
 export type LastJoinedReader = (project: Id<string>, member: Actor) => Instant | null;
