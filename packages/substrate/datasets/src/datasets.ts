@@ -92,7 +92,7 @@ import {
 } from "./shapes.ts";
 import { holdStandIn, secretOf, throughStandIns } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
-import { type Rests, restSeen, restsSeen } from "./stated.ts";
+import { type PowerRests, type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -419,16 +419,18 @@ export type UsesRead = {
   readonly events: readonly string[];
   readonly grades: readonly Grade[];
   readonly rests: Rests;
+  readonly powers: readonly PowerRests[];
 };
 
 /** One act of a frozen table of uses, as it is held. */
 type UseHeld = { readonly event: string; readonly grade: Grade };
 
 /** Keeps, with a declaration of a frozen table of uses, what it is kept with, in the transaction that declares it. */
-export function holdUses(tx: Transaction, declaration: number, { events, grades, rests }: UsesRead): void {
+export function holdUses(tx: Transaction, declaration: number, { events, grades, rests, powers }: UsesRead): void {
   const uses = events.map((event, i) => ({ event, grade: grades[i] as unknown as JsonValue }));
   holdList(tx, listOf.uses(declaration), uses);
   holdList(tx, listOf.rests(declaration), rests);
+  holdList(tx, listOf.powers(declaration), powers);
 }
 
 /** What a declaration of a frozen table of uses is kept with. */
@@ -438,6 +440,7 @@ export function usesOf(state: DatasetsState, row: Row): UsesRead {
     events: uses.map(({ event }) => event),
     grades: uses.map(({ grade }) => grade),
     rests: heldList(state, listOf.rests(Number(row.seq))),
+    powers: heldList(state, listOf.powers(Number(row.seq))),
   };
 }
 
@@ -466,13 +469,17 @@ function placeOf(row: Row): Extent {
   const { sheet, range } = extent;
   return { kind: "sheet-range", ref: range ?? sheet, sheet, range: range ?? "A1:XFD1048576" };
 }
-/** Whether the words of a table are kept from a call: by any place it was declared from, since each holds the same. The
+/** Whether the words of a table are kept from a call: by any place it was declared from that stands as it was read, since
+ *  each holds the same. What was read in a file that gave way says nothing of where its cells stand now. The
  *  words by which another document says how settled its data is are that document's, and kept by themselves (`standingTold`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function isTableKept(state: DatasetsState, ctx: CallContext, key: string): boolean {
   const keptIn = state.keptFrom(ctx);
   return declarationsOf(state, key).some(
-    (row) => row.document !== null && keptIn(text(row.document))?.(placeOf(row)) === true,
+    (row) =>
+      row.document !== null &&
+      state.standsIn(text(row.document), text(row.made_at) as Instant) &&
+      keptIn(text(row.document))?.(placeOf(row)) === true,
   );
 }
 

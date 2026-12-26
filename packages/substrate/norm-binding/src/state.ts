@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
-import { bundleHeld, heldAndVisible, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, originalsOf, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { append, type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type BesideHold, BODY_KINDS, type Norm, type NormId, normOf } from "@civicsmith/substrate-norms";
@@ -53,6 +53,17 @@ export class BindingState {
 
   now(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+
+  /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+   *  since what is made up to that instant counts as read in it (`readBefore`). */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  nowOf(documents: readonly string[]): Instant {
+    const now = this.given.clock.now();
+    const gone = documents.flatMap((document) =>
+      originalsOf(this.given.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+    );
+    return instantAt(Math.max(now, ...gone), "millisecond");
   }
 
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */

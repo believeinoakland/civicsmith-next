@@ -22,8 +22,9 @@ import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } 
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
 import { areGone, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
-import { idsIn, type Rests } from "./rests.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import { itemOf } from "./named.ts";
+import { datedBeside, type EventBeside, eventSeen, idsIn, type Rests } from "./rests.ts";
+import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EXPUNGED, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
 
@@ -39,11 +40,26 @@ function seesNamed(state: ObligationsState, ctx: CallContext, id: Id<string>): b
   return state.sees(ctx, id);
 }
 
+/** What else than a thing with an id of its own it takes to see a recorded change: an item, as its trigger source answers
+ *  it to the call; or an event with what was read from it. It names both by their ids. */
+type Needed =
+  | { readonly obligation: string; readonly source: string; readonly item: string }
+  | ({ readonly event: string } & EventBeside);
+const needed = (one: Needed): string => canonical(one);
+/** Whether the call sees what `seenBy` names here: by an id, or as `needed` writes it. */
+function seesNeeded(state: ObligationsState, ctx: CallContext, id: Id<string>): boolean {
+  if (!id.startsWith("{")) return seesNamed(state, ctx, id);
+  const one = json<Needed>(id);
+  return "event" in one
+    ? eventSeen(state, ctx, one.event, one)
+    : itemOf(state, ctx, one.obligation, one.source, one.item).item !== null;
+}
+
 const keeps = (state: ObligationsState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, id) => seesNamed(state, ctx, id),
+  sees: (ctx, id) => seesNeeded(state, ctx, id),
 });
 
 const behindOf = ({ behind }: Pick<Row, string>): readonly Behind[] => json(behind ?? "[]");
@@ -106,23 +122,28 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
   field: "occurrences",
 });
 /** What a recorded change was read in, and what else it takes to see it, as `restsSeen` judges: what a match names and is
- *  dated by, the calculation that counted, what the in-force answer names, and the event whose status was read from
- *  another attestation than its day. A document that is a text the obligation was adopted from takes nothing with it. */
+ *  dated by, the calculation that counted, what the in-force answer names, and what set the occurrence running: an item
+ *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
+ *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. */
 function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
   const documents = row.documents === null ? [] : json<readonly string[]>(row.documents);
-  const { match, evidence, dated, governing, status } = json<Rests>(row.rests);
+  const { triggerSource, concerning = null, match, evidence, dated, ...rests } = json<Rests>(row.rests);
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const { sourceInForce } = json<{ readonly sourceInForce: unknown }>(row.derivation);
+  const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
   return {
     readIn: asIds(documents.filter((one) => !texts.has(one))),
     seenBy: asIds([
       ...documents.filter((one) => texts.has(one)),
       ...(match?.event == null ? [] : [match.event]),
       ...(match?.payment ?? []),
-      ...(dated ?? []).map(({ event }) => event),
+      ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(evidence === null ? [] : [evidence.calculation]),
       ...idsIn(sourceInForce),
-      ...(trigger.kind === "event" && status != null && status !== governing ? [trigger.ref] : []),
+      ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
+      ...(trigger.kind === "source"
+        ? [needed({ obligation: text(row.obligation), source: triggerSource ?? "", item: trigger.ref })]
+        : []),
     ]),
     at: text(row.recorded_at) as Instant,
   };

@@ -299,7 +299,7 @@ function proposalJudged(
       return state.transact(ctx, (tx) => {
         runIn(
           tx,
-          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
+          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.nowOf(names.passages.map(({ document }) => document))})`,
         );
         holdUndetermined(tx, id, undetermined);
         return accept({ proposal: id });

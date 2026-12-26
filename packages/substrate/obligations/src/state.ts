@@ -7,7 +7,7 @@ import type { PositionReader } from "@civicsmith/kernel-authority";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { passageStands, readBefore } from "@civicsmith/kernel-passages";
+import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
@@ -192,13 +192,15 @@ export class ObligationsState {
     return instantAt(this.#clock.now(), "second");
   }
 
-  /** The present, to the second, for what is made of the documents as they stand now: the next second where a file of
-   *  one gave way within this one, since what is made up to that instant counts as read in it (`readBefore`). */
+  /** The present, to the second, for what is made of the documents as they stand now: the second after the last file of
+   *  one gave way where that was within this one or is dated ahead of it, since what is made up to that instant counts
+   *  as read in it (`readBefore`). */
   nowOf(documents: readonly string[]): Instant {
     const now = this.now();
-    return documents.some((document) => readBefore(this.record, document as Id<string>, now))
-      ? instantAt(this.#clock.now() + 1000, "second")
-      : now;
+    const gone = [...new Set(documents)]
+      .flatMap((document) => originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at)))
+      .filter((at) => at >= Date.parse(now));
+    return gone.length === 0 ? now : instantAt(Math.max(...gone) + 1000, "second");
   }
 
   /** The present as milliseconds since the epoch. */

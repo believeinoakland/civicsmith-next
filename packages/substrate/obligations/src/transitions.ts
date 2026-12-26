@@ -5,7 +5,7 @@
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { append, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
@@ -19,7 +19,7 @@ import type {
   Transition,
   TransitionCause,
 } from "../contract.ts";
-import { daysFrom } from "./behind.ts";
+import { type Behind, daysFrom, eventBeside } from "./behind.ts";
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
@@ -68,19 +68,23 @@ function causeOf(
   return "source_changed";
 }
 
-/** The last change recorded for an occurrence, whoever may see it, of which the days still stand where they were read:
- *  its state and what it rested on. */
-function lastRecorded(
-  state: ObligationsState,
-  { row: { id }, gone }: Held,
-  key: string,
-): { readonly state: string; readonly rests: Rests } | undefined {
-  const row = state
+/** The last change recorded for an occurrence, whoever may see it, of which the days still stand where they were
+ *  read. */
+const lastRecorded = (state: ObligationsState, { row: { id }, gone }: Held, key: string): Row | undefined =>
+  state
     .rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(id)} AND occurrence = ${key} ORDER BY write_order DESC`,
     )
     .find((one) => daysStand(state, one, gone(text(one.recorded_at) as Instant)));
-  return row === undefined ? undefined : { state: text(row.state), rests: json<Rests>(row.rests) };
+
+/** When a change read in the documents is recorded: after every file of theirs that gave way (`nowOf`), and no sooner than
+ *  the version it is derived from was made or the change before it recorded, since what was recorded is read as in the
+ *  order of time. */
+function recordedAt(state: ObligationsState, { versions }: Held, documents: readonly string[]): Instant {
+  const [last] = state.rows(sql`SELECT recorded_at FROM ${TRANSITION} ORDER BY write_order DESC LIMIT 1`);
+  const made = versions.at(-1)?.at ?? "";
+  const [latest] = [state.nowOf(documents), made, text(last?.recorded_at ?? "")].sort().reverse();
+  return latest as Instant;
 }
 
 /** Marks for the obligation that its events were not read whole, or that they now were, and since when. */
@@ -193,18 +197,21 @@ async function recordPart(
       deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, inForce, resting),
     );
   const refused = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
-  const at = state.now();
+  const texts = json<readonly Behind[]>(held.row.behind ?? "[]").map(({ document }) => document);
   inTransaction(state, ctx, (tx) => {
     if (after === "") runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id}`);
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
     for (const { occurrence, rests } of derived) {
-      const last = lastRecorded(state, held, occurrence.key);
+      const row = lastRecorded(state, held, occurrence.key);
+      const last = row === undefined ? undefined : { state: text(row.state), rests: json<Rests>(row.rests) };
       if (last !== undefined && last.state === occurrence.state) continue;
       // One of this very instant that stands no more, and that a hold keeps, has the key: the next pass records it anew.
       const key = sql`SELECT state FROM ${TRANSITION} WHERE obligation = ${id} AND occurrence = ${occurrence.key} AND state = ${occurrence.state} AND as_of = ${asOf}`;
       if (runIn(tx, key).length > 0) continue;
+      const documents = daysFrom(state, ctx, id, fields, occurrence, rests);
+      const at = recordedAt(state, held, [...texts, ...documents]);
       tell(state, tx, { obligation: id as ObligationId, occurrence: occurrence.key, did: "state_recorded", at });
       must(
         append(tx, TRANSITION, {
@@ -216,8 +223,8 @@ async function recordPart(
           cause: causeOf(last, occurrence, rests),
           trigger: JSON.stringify(occurrence.trigger),
           derivation: JSON.stringify(placeless(occurrence.derivation, held.gone(at))),
-          rests: JSON.stringify(rests),
-          documents: canonical(daysFrom(state, ctx, id, fields, occurrence, rests)),
+          rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, occurrence, rests) }),
+          documents: canonical(documents),
           author: ctx.caller,
         }),
         "a transition",
@@ -484,6 +491,9 @@ export function overdueNoticedRead(
   });
 }
 
+/** The states of an occurrence whose deadline is still ahead or has passed unmet. */
+const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]);
+
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
  *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
  *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
@@ -499,15 +509,17 @@ export function liveDeadlinesRead(
   const benchmarked = benchmarkedFor(state, ctx);
   const out: LiveDeadline[] = [];
   const byObligation = new Map<string, Held | null>();
-  for (const row of state.rows(
+  for (const latest of state.rows(
     sql`SELECT t.*, MAX(t.write_order) AS last FROM ${TRANSITION} AS t JOIN ${OBLIGATION} AS o ON o.id = t.obligation WHERE o.withdrawn_at IS NULL GROUP BY t.obligation, t.occurrence ORDER BY t.obligation, t.occurrence`,
   )) {
-    const state_ = text(row.state);
-    if (state_ !== "pending" && state_ !== "overdue" && state_ !== "undetermined") continue;
-    const obligation = text(row.obligation);
+    const obligation = text(latest.obligation);
     if (!byObligation.has(obligation)) byObligation.set(obligation, seenHeld(state, ctx, obligation));
     const held = byObligation.get(obligation) ?? null;
-    if (held === null || benchmarked(obligation) || seen(row) === null) continue;
+    if (held === null) continue;
+    // The last may be one that stands no more, which a hold keeps: it counts for nothing, and the one before it for all.
+    const stands = daysStand(state, latest, held.gone(text(latest.recorded_at) as Instant));
+    const row = stands ? latest : lastRecorded(state, held, text(latest.occurrence));
+    if (row === undefined || !LIVE.has(text(row.state)) || benchmarked(obligation) || seen(row) === null) continue;
     const { triggerSource } = json<Rests>(row.rests);
     const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);
     const ask = trigger === null ? null : dueAsked(fieldsOf(held), trigger);

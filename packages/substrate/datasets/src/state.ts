@@ -5,7 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { passageStands, readBefore } from "@civicsmith/kernel-passages";
+import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
@@ -168,13 +168,13 @@ export class DatasetsState {
     return instantAt(this.#clock.now(), "millisecond");
   }
 
-  /** The present, for what is made of the documents as they stand now: the next millisecond where a file of one gave way
-   *  within this one, since what is made up to that instant counts as read in it (`readBefore`). */
+  /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+   *  since what is made up to that instant counts as read in it (`readBefore`). */
   nowOf(documents: readonly string[]): Instant {
-    const now = this.now();
-    return documents.some((document) => readBefore(this.record, document as Id<string>, now))
-      ? instantAt(this.#clock.now() + 1, "millisecond")
-      : now;
+    const gone = documents.flatMap((document) =>
+      originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+    );
+    return instantAt(Math.max(this.#clock.now(), ...gone), "millisecond");
   }
 
   /** The present's year in UTC, which a new id carries. */

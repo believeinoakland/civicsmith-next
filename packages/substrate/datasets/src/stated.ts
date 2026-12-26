@@ -1,9 +1,10 @@
 // What a frozen table of uses tells of the record rests on, where it tells more than the ids it names: who decided an act
 // and when, as whoever froze it could read them. It is seen only by who may see a document, or a record, that states
 // each.
-import { type Instant, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { OBLIGATION_ID } from "@civicsmith/substrate-obligations";
+import { readBefore } from "@civicsmith/kernel-passages";
+import { OBLIGATION_ID, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import {
   type Attestation,
   type AttestationId,
@@ -35,23 +36,52 @@ export const restSeen = (state: DatasetsState, ctx: CallContext, id: string, at:
 export const restsSeen = (state: DatasetsState, ctx: CallContext, rests: Rests, at: Instant): boolean =>
   rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at))));
 
+/** What a power that a frozen table of uses tells of was seen by as it was frozen: the ids of `obligationRests`. */
+export type PowerRests = { readonly power: string; readonly on: readonly string[] };
+
+/** What each of the powers rests on, to be kept with the table, since a power that went tells it no more. One that names a
+ *  proceeding as its matter is left out: who may see that proceeding can't be asked here, so nothing is told of it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const powersRest = (state: DatasetsState, ctx: CallContext, powers: Iterable<string>): readonly PowerRests[] =>
+  [...new Set(powers)].flatMap((power) => {
+    const [read, rests] = [
+      obligationOf(state.obligations, ctx, power, state.now().slice(0, 10)),
+      obligationRests(state.obligations, ctx, power),
+    ];
+    if (!read.ok || !rests.ok) return [];
+    const isOfProceeding = read.value.versions.some(
+      ({ fields: { matter } }) => matter !== null && "proceeding" in matter,
+    );
+    return isOfProceeding ? [] : [{ power, on: rests.value.on }];
+  });
+
 /** Of what states each thing that a frozen table of uses tells, the ids by which the call sees it no more, though it sees
- *  every one of them: what was read there stands no longer. None where the call sees the table whole, or wouldn't have
- *  seen it before. */
+ *  every one of them: what was read there stands no longer. A power that is answered no more was seen by all it rested on.
+ *  An act that is answered no more needs no asking of its own: whoever sees what states its day saw it by that, and one
+ *  that no document attests stays. None where the call sees the table whole, or wouldn't have seen it before. */
 export function lostOf(
   state: DatasetsState,
   ctx: CallContext,
-  { events, rests }: { readonly events: readonly string[]; readonly rests: Rests },
+  { rests, powers }: { readonly rests: Rests; readonly powers: readonly PowerRests[] },
   at: Instant,
 ): readonly string[] {
   const isSeen = (id: string) => restSeen(state, ctx, id, at);
-  if (!events.every(isSeen)) return [];
+  /** The documents by which a power went that the call saw till then; none where it is one, or where it didn't. */
+  const wentBy = (id: string): readonly string[] => {
+    const on = powers.find(({ power }) => power === id)?.on ?? [];
+    return on.every((one) => state.sees(ctx, one))
+      ? on.filter((one) => readBefore(state.record, one as Id<string>, at))
+      : [];
+  };
   const lost = new Set<string>();
   for (const statements of rests) {
     if (statements.some((ids) => ids.every(isSeen))) continue;
-    const seenOnce = statements.find((ids) => ids.every((id) => isSeen(id) || (!isEvent(id) && state.sees(ctx, id))));
+    const seenOnce = statements.find((ids) =>
+      ids.every((id) => isSeen(id) || (!isEvent(id) && state.sees(ctx, id)) || wentBy(id).length > 0),
+    );
     if (seenOnce === undefined) return [];
-    for (const id of seenOnce) if (!isSeen(id)) lost.add(id);
+    for (const id of seenOnce)
+      if (!isSeen(id)) for (const one of state.sees(ctx, id) ? [id] : wentBy(id)) lost.add(one);
   }
   return [...lost];
 }

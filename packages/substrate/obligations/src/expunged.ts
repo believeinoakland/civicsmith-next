@@ -72,11 +72,11 @@ const readIn = (went: Went, { at, placed }: Row): boolean =>
 
 /** The versions that cite what went. One whose fields went already is among them (`gone`), its row holding the document's
  *  id; none is of an obligation adopted from the document's text, a clause's or that of a norm it names. `trigger` is the
- *  kind of what sets it running, and `stated` whether its due date is a day stated by itself. */
+ *  kind of what sets it running. */
 // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 const citing = (rows: Rows, went: Went): readonly Row[] =>
   rows(
-    sql`SELECT v.obligation, v.version, v.made_at AS at, json_type(v.fields, '$.modality') IS NULL AS gone, json_extract(v.fields, '$.trigger.kind') AS trigger, json_extract(v.fields, '$.due.date') IS NOT NULL AS stated, max(json_type(v.fields, t.path || '.extent') IS NOT NULL) AS placed FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND t.atom = ${went.document} AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = v.obligation AND json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = t.atom) GROUP BY v.obligation, v.version`,
+    sql`SELECT v.obligation, v.version, v.made_at AS at, json_type(v.fields, '$.modality') IS NULL AS gone, json_extract(v.fields, '$.trigger.kind') AS trigger, max(json_type(v.fields, t.path || '.extent') IS NOT NULL) AS placed FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND t.atom = ${went.document} AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = v.obligation AND json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = t.atom) GROUP BY v.obligation, v.version`,
   ).filter((row) => (Number(row.gone) === 1 ? goesWith(went, row.at) : readIn(went, row)));
 
 const stillCiting = (rows: Rows, went: Went): readonly Row[] =>
@@ -197,8 +197,8 @@ const taking =
   };
 
 /** Takes what was recorded of the occurrences of an obligation whose versions given cite what went. With a document, all
- *  of its recorded changes go. With a file, those of a day that the fields of one of these versions stated, by which it
- *  was triggered or due, recorded while that version stood. A match keeps who made it, when, why and what it names by an
+ *  of its recorded changes go. With a file, those recorded while one of these versions stood, since each tells a due date
+ *  worked out by what that version said. A match keeps who made it, when, why and what it names by an
  *  id, and loses its occurrence's key where that is a digest of such a day. */
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
@@ -206,7 +206,7 @@ function takeRecorded(tx: Transaction, took: Take, went: Went, obligation: strin
   const keyed = versions.filter(({ trigger }) => KEYED_BY_DAY.has(text(trigger)));
   if (went.went === "document") took(TRANSITION, { obligation });
   else
-    for (const { version, at } of versions.filter((one) => keyed.includes(one) || Number(one.stated) === 1))
+    for (const { version, at } of versions)
       for (const { occurrence, state, as_of } of runIn(
         tx,
         sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND recorded_at >= ${text(at)} AND recorded_at <= coalesce((SELECT made_at FROM ${VERSION} WHERE obligation = ${obligation} AND version = ${Number(version) + 1}), recorded_at)`,

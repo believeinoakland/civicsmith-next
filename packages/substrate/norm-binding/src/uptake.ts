@@ -7,7 +7,7 @@ import { actCiting, type CitationRefused, type CitingAct, type ProposalId } from
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { namedStanding } from "./proposal-sight.ts";
-import { canonical } from "./shapes.ts";
+import { canonical, documentsIn } from "./shapes.ts";
 import { type BindingState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
@@ -54,7 +54,7 @@ export function takeUp(
   if (already !== null) return refuse(already);
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET adopted_as = ${made}, uptake = ${canonical(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.now()} WHERE id = ${taking.id}`,
+    sql`UPDATE ${PROPOSAL} SET adopted_as = ${made}, uptake = ${canonical(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))} WHERE id = ${taking.id}`,
   );
   return accept(true);
 }

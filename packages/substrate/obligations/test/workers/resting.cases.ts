@@ -18,6 +18,7 @@ import {
   dutiesOutside,
   dutiesResting,
   linkUse,
+  liveDeadlines,
   matchOccurrence,
   type ObligationId,
   type Occurrences,
@@ -602,5 +603,72 @@ export const Cases = casesObject({
       assert.deepEqual([kept("in a gale"), kept("low tide")], [false, true]);
       const ended = told().filter(([, did]) => did === "withdrawn");
       assert.deepEqual(ended, withdrawn(first, second, ...[third, dated].sort()), "each once");
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "once a file gave way, a change is recorded anew from the copy though in the same second, a live deadline is told by the change that stands before one a hold keeps, a change by an item withheld from a member is told them by no note, and no due date counted by a duty that went is left":
+    async (s) => {
+      const w = await world(s);
+      const [letter, other, confidence] = [captured(w), captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const office = await entity(w);
+      const n = await norm(w);
+      const passed = (ms: number) => w.clock.set(w.clock.now() + ms);
+      const item = (date: string, document: string) => {
+        w.fakes.requests = [
+          { ref: "ACT-1" as Id<string>, when: day(date) as never, label: null, documents: [document as Id<string>] },
+        ];
+      };
+      item("2026-03-02", letter);
+      const asked = await declared(w, fields(office, n, { trigger: { kind: "source", source: "requests" } }));
+      await event(w, "meeting", day("2026-03-20"), [office]);
+      const lead = { basis: "dependency", lead: 14, why: "A fortnight before." };
+      const noticed = await declared(
+        w,
+        fields(office, n, {
+          trigger: { kind: "event", eventKind: "meeting", entity: office },
+          source: { kind: "dependency", why: "Notice goes out before." },
+          due: lead,
+          exceptions: [{ words: "but in a frost", cites: page(letter, 6) }],
+        }),
+      );
+      const states = async () => {
+        const ask = { obligation: asked, occurrence: null, knownOn: null, after: null, limit: 10 };
+        return (await looked(w, transitionsOf, ask)).items.map(({ state }) => state);
+      };
+      const live = () => value(liveDeadlines(w.obligations)(w.ctx.ann)).length;
+      const told = async (ctx = w.ctx.ann) => {
+        const ask = { obligation: asked, asOf: "2026-06-01T00:00:00Z", from: null, to: null };
+        return (await looked(w, occurrencesOf, ask, ctx)).removed.length;
+      };
+      const kept = (obligation: string) =>
+        [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%obligations__transition'")].flatMap(
+          ({ name }) => [...s.storage.sql.exec(`SELECT state FROM "${name}" WHERE obligation = ?`, obligation)],
+        ).length;
+      passed(1000);
+      await firePass(w);
+      assert.deepEqual([await states(), live(), kept(noticed)], [["pending"], 2, 1]);
+
+      w.fakes.withheldFrom.add(w.ctx.bo.caller);
+      passed(5400);
+      await givesWay(w, letter, confidence);
+      passed(100);
+      await firePass(w);
+      assert.deepEqual([await states(), live(), kept(noticed)], [["pending"], 1, 0]);
+      assert.deepEqual([await told(), await told(w.ctx.bo)], [1, 0]);
+
+      item("2026-01-10", letter);
+      passed(3_700_000);
+      await firePass(w);
+      assert.deepEqual([await states(), live()], [["pending", "overdue"], 1]);
+      passed(5000);
+      await givesWay(w, letter, confidence);
+      w.litigation.stands = true;
+      item("2026-03-02", other);
+      passed(5000);
+      await firePass(w);
+      assert.deepEqual([await states(), live()], [["pending"], 1]);
     },
 });

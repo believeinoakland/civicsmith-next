@@ -783,11 +783,16 @@ export async function expungeDocument(w: World, document: string, ground: Expung
 
 /** Puts a copy of the text given in the place of a document's file, as follows the expunging of another document, and
  *  tells it: of its captures only the copy is held then, whose address is answered. */
-export async function givesWay(w: World, document: string, follows: string, text: string): Promise<string> {
+export async function givesWay(
+  w: World,
+  document: string,
+  follows: string,
+  given: Uint8Array | string,
+): Promise<string> {
   const bundle = document as Id<string>;
   const { hold: record, store } = w.intake;
   const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ada") };
-  const bytes = new TextEncoder().encode(text);
+  const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
   const file = { held: "large", path: "copy.bin", sha256: sha256(bytes), bytes: bytes.byteLength } as const;
   const replacing = { bundle, follows: follows as Id<string>, file, operation: w.replaces };
   await askHold(store, { form: "bundle", bundle }, (hold) =>

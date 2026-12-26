@@ -27,7 +27,7 @@ import { over } from "./refusals.ts";
 import { idText, json } from "./shapes.ts";
 import { holdStandIn } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
-import { governingOf, Stated } from "./stated.ts";
+import { governingOf, powersRest, Stated } from "./stated.ts";
 import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -154,7 +154,12 @@ export async function freezeUsesRun(
   const bytes = canonicalBytes(USES_COLUMNS, header, rows);
   const key = sha256(bytes);
   const grade = weakest(grades);
-  const read: UsesRead = { events, grades, rests: stated.all() };
+  const powers = powersRest(
+    state,
+    ctx,
+    held.value.uses.map(({ power }) => power),
+  );
+  const read: UsesRead = { events, grades, rests: stated.all(), powers };
   // The same cells stated by other documents, or graded otherwise, are a declaration of their own, seen by who sees
   // those.
   const same = ({ grades, rests }: UsesRead) => canonicalJson({ grades, rests } as unknown as JsonValue);
@@ -171,7 +176,7 @@ export async function freezeUsesRun(
       : state.write(ctx, (tx) => {
           const [inserted] = runIn(
             tx,
-            sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${state.nowOf([...new Set(read.rests.flat(2))])}) RETURNING seq`,
+            sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${state.nowOf([...new Set([...read.rests.flat(2), ...powers.flatMap(({ on }) => on)])])}) RETURNING seq`,
           );
           const declaration = Number(inserted?.seq);
           holdStandIn(state, tx, key);

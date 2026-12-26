@@ -7,6 +7,7 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
+  originalsOf,
   purgedBundle,
   type RecordHold,
   readBundle,
@@ -82,6 +83,17 @@ export class SumsState {
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");
+  }
+
+  /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+   *  since what is made up to that instant counts as read in it (`readBefore`). */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  nowOf(documents: readonly string[]): Instant {
+    const now = this.#clock.now();
+    const gone = documents.flatMap((document) =>
+      originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+    );
+    return instantAt(Math.max(now, ...gone), "millisecond");
   }
 
   /** The present as milliseconds since the epoch. */

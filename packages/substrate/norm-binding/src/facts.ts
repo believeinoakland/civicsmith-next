@@ -208,7 +208,7 @@ function adoptionJudged(
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.nowOf([cites.document]);
         const id = newFact(state, tx, "adoption", actNorm === null ? [norm] : [norm, actNorm], at);
         appendRow(tx, ADOPTION, {
           id,
@@ -311,7 +311,7 @@ function impositionJudged(
     cites: [cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.nowOf([cites.document]);
         const id = newFact(state, tx, "imposition", [norm, law.id], at);
         appendRow(tx, IMPOSITION, {
           id,

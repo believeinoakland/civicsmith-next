@@ -128,9 +128,14 @@ export async function judgeForWrite(
   return accept({ fields, gaveWay, texts, passagesUndetermined: [...kept, ...asked.value] });
 }
 
-/** The documents of the passages that a version cites, or that were cited with it. */
-const citedIn = (fields: ObligationFields, undetermined: readonly PassageUndetermined[]): readonly string[] =>
-  [...namedIn(fields).passages, ...undetermined.map(({ passage }) => passage)].map(({ document }) => document);
+/** The documents of the passages that a version cites, or that were cited with it, and those behind it. */
+const readFor = (
+  { fields, passagesUndetermined }: Pick<Judged, "fields" | "passagesUndetermined">,
+  behind: readonly Behind[],
+): readonly string[] =>
+  [...namedIn(fields).passages, ...passagesUndetermined.map(({ passage }) => passage), ...behind].map(
+    ({ document }) => document,
+  );
 
 /** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given; or refuses,
  *  where something it rests on went since it was judged. */
@@ -145,10 +150,11 @@ export function holdObligation(
   const gone = judgeStanding(state, ctx, fields);
   if (gone !== null) return refuse(gone);
   const id = must(allocateId(tx, OBLIGATION_ID, state.year(), null), "an obligation's id") as ObligationId;
-  const at = state.nowOf(citedIn(fields, passagesUndetermined));
+  const behind = behindOf(state, ctx, { fields, texts }, 1);
+  const at = state.nowOf(readFor({ fields, passagesUndetermined }, behind));
   runIn(
     tx,
-    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why, behind) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null}, ${canonical(behindOf(state, ctx, { fields, texts }, 1))})`,
+    sql`INSERT INTO ${OBLIGATION} (id, version, modality, obligor, obligee, enforcer, matter, commits_to, adopted_by, adopted_at, clause, proposal, proposed_by, proposed_machine, proposed_why, behind) VALUES (${id}, 1, ${fields.modality}, ${fields.obligor}, ${fields.obligee}, ${fields.enforcer}, ${matterKey(fields.matter)}, ${fields.commitsTo}, ${ctx.caller}, ${at}, ${clause}, ${from?.id ?? null}, ${from?.by ?? null}, ${from === null ? null : from.machine ? 1 : 0}, ${from?.why ?? null}, ${canonical(behind)})`,
   );
   must(
     append(tx, VERSION, {
@@ -229,8 +235,8 @@ export async function reviseRun(
   const fields = unseen === null ? judged.value.fields : { ...judged.value.fields, focus: unseen };
   const id = text(held.row.id) as ObligationId;
   const next = Number(held.row.version) + 1;
-  const at = state.nowOf(citedIn(fields, passagesUndetermined));
   const behind = behindOf(state, ctx, { fields, texts: judged.value.texts }, next);
+  const at = state.nowOf(readFor({ fields, passagesUndetermined }, behind));
   const written = inTransaction(state, ctx, (tx) => {
     tell(state, tx, { obligation: id, occurrence: null, did: "revised", at });
     must(

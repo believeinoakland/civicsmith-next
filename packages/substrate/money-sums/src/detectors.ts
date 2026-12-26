@@ -234,13 +234,13 @@ export async function defineDetectorRun(
   });
   if (person !== undefined) return refuse("population_refused", { items: [person as Id<string>] });
   if (!judged.every((isOfNow) => isOfNow())) return defineDetectorRun(state, ctx, given);
-  const at = state.now();
+  const cites = parameters.flatMap((p) => ("passage" in p.cites ? [p.cites.passage.document] : []));
+  const at = state.nowOf(cites);
   // Read only now, after the last wait: another version may have been defined while the citations were judged.
   const held = named === null ? null : versionRow(state, named);
   const detector = held === null ? idFor(state, label) : (text(held.detector) as DetectorId);
   const version = held === null ? 1 : Number(held.version) + 1;
   const stated = parameters.map((p) => ({ ...p, check: detector, at }));
-  const cites = parameters.flatMap((p) => ("passage" in p.cites ? [p.cites.passage.document] : []));
   const done = inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, cites);
     if (!used.ok) return used;

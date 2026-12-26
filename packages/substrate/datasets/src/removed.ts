@@ -53,7 +53,7 @@ export const standingRemoved = (
 
 /** What a document's tables were read in, of those whose project the call may be told of: each declaration of its file,
  *  and each frozen table of uses that the call would see but for what the document stated of it, with whatever else of it
- *  went. One whose acts or powers are answered no more is told of by the packages that hold them. */
+ *  went. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function tablesRead(state: DatasetsState, ctx: CallContext, document: Id<string>): readonly ReadThen[] {
   return state
@@ -62,8 +62,7 @@ function tablesRead(state: DatasetsState, ctx: CallContext, document: Id<string>
     .flatMap((row): readonly ReadThen[] => {
       const at = text(row.made_at) as Instant;
       if (row.document !== null) return [{ readIn: [document], seenBy: [], at }];
-      const { events, rests } = usesOf(state, row);
-      const lost = lostOf(state, ctx, { events, rests }, at);
+      const lost = lostOf(state, ctx, usesOf(state, row), at);
       const others = lost.filter((one) => one !== document).map((one) => one as Id<string>);
       return lost.includes(document) ? [{ readIn: [document], seenBy: others, at }] : [];
     });

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside, moneyMoved } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
@@ -47,6 +48,7 @@ import {
   PROJECT_A,
   page,
   refusedWith,
+  spreadsheet,
   table,
   value,
   type World,
@@ -608,6 +610,55 @@ export const Cases = casesObject({
       later(w, 1);
       await fireOnce(w);
       assert.deepEqual([rows("gone_document"), rows("gave_way"), anywhere(key)], [[], [], []]);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a table read again from the copy as the file gives way stands and is kept from nobody for the place an emptied reading left, and one frozen from a power that went with a letter is told of on it":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "confidential" });
+      const file = (note: string) =>
+        spreadsheet([
+          { name: "Dues", rows: [[{ text: "name" }], [{ text: "Ada Park" }]] },
+          { name: "Code", rows: [[{ text: note }]] },
+        ]);
+      const first = capture(w, file("one"));
+      const letter = w.fakes.captures.get(first)?.document ?? "";
+      // The letter quotes a text kept inside the team on another sheet than the table's.
+      w.fakes.keptIn.set(letter, (place) => !("sheet" in place) || place.sheet !== "Dues");
+      const extent = { sheet: "Dues", range: null };
+      const declared = async (address: string) =>
+        value(await table(w, "", [column("name")], { capture: address, extent })).written.key;
+      const key = await declared(first);
+      const seen = async (ctx: CallContext) => {
+        const read = await act(w, readTable, { table: key, after: null, limit: 10 }, ctx);
+        return read.ok ? "shown" : read.code;
+      };
+      const report = captured(w);
+      const { clerk } = await heldUses(w, ["waiver"], false, undefined, {
+        ...{ kind: "recommendation", cites: page(report), by: null },
+      });
+      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const noted = async () => (await looked(w, tablesRemoved, { document: report })).removed.length;
+      assert.deepEqual([await seen(w.ctx.assistant), await noted()], ["shown", 0]);
+
+      // Twice in one millisecond, so that the last time is dated ahead of the clock.
+      later(w, 1);
+      await givesWay(w, letter, follows, file("two"));
+      const copy = await givesWay(w, letter, follows, file("three"));
+      await givesWay(w, report, follows, "the report without a passage");
+      assert.equal(await seen(w.ctx.ann), "table_unknown");
+      refusedWith(await act(w, readTable, { table: uses.table.key, after: null, limit: 1 }), "table_unknown");
+      assert.equal(await declared(copy), key);
+      for (const _ of ["before what was read goes", "after it went"]) {
+        assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.assistant), await noted()], ["shown", "shown", 1]);
+        later(w, 1);
+        await fireOnce(w);
+      }
+      assert.deepEqual([await seen(w.ctx.ann), await seen(w.ctx.assistant), await noted()], ["shown", "shown", 1]);
     },
 
   // canon:2fvj3r — Expunging

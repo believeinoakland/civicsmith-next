@@ -150,9 +150,10 @@ export async function stateParameterRun(
   const cited = read.value.cites;
   const contract = args.value.contract === null ? null : contractOf(state, ctx, args.value.contract);
   if (contract === "not_a_contract") return refuse("not_a_contract");
-  const at = state.now();
+  const documents = "passage" in cited ? [cited.passage.document] : [];
+  const at = state.nowOf(documents);
   const done = inTransaction(state, ctx, (tx) => {
-    const used = documentsInUse(state.record, ctx, "passage" in cited ? [cited.passage.document] : []);
+    const used = documentsInUse(state.record, ctx, documents);
     if (!used.ok) return used;
     runIn(
       tx,
