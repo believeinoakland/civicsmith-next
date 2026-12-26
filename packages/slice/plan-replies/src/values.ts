@@ -20,9 +20,9 @@ export function refuse(code: string, detail: object = {}): Refused<string, objec
 /** A refusal that names what it concerns by its id. */
 export const refuseOf = <C extends string>(code: C, ids: readonly string[]) =>
   refuse(code, { items: ids as readonly Id<string>[] });
-/** A refusal of one part of what was given, with whatever else is told of it. */
+/** A refusal of one part of what was given, named by its code, with whatever else is told of it. */
 export const refuseField = <C extends string>(code: C, field: string, more: readonly RefusalFact[] = []) =>
-  refuse(code, { facts: [{ name: "field", value: field } as const, ...more] });
+  refuse(code, { facts: [{ name: "field", code: field } as const, ...more] });
 
 /** An outcome's value; a refusal where none can arise is a defect and throws. */
 export function must<T>(

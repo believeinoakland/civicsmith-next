@@ -17,6 +17,15 @@ export const ACTS = {
     "Decide",
     "The plan says what your team does with these options, who decided and why. It can be decided anew at any time.",
   ],
+  ask_for_options: [
+    "Ask for options",
+    "It goes to the members' work. A member does it, or hands it to the assistant. What comes back is held apart until somebody takes it up.",
+  ],
+  propose_option: ["Propose this option", "It is held apart, and is no option until a member takes it up."],
+  adopt_option: [
+    "Take this up as an option",
+    "It stands in the plan undecided, and the plan keeps who proposed it and how it was taken up.",
+  ],
   remind_me_of_option: ["Remind me", "You alone are reminded, on the day you set."],
   start_option: ["Start this option", "An action begins from it. Nothing is sent, and an option is started only once."],
   lay_out_scenario: ["Lay out this scenario", "Its phases start as you say. The earlier layout stays readable."],
@@ -1642,6 +1651,14 @@ export const WARNED_ACTS = {
   close_plan: [
     "Close this plan",
     "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
+  ],
+  set_option_proposal_aside: [
+    "Set this proposal aside",
+    "It is kept, and can't be taken up any more. The same can be proposed again.",
+  ],
+  expunge_option_proposal: [
+    "Remove these proposals for good",
+    "What they state, why, and why they were set aside are destroyed. That they were proposed, by whom and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_plan: [
     "Remove these words for good",

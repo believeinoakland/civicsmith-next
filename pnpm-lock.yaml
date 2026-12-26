@@ -936,6 +936,9 @@ importers:
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations
+      '@civicsmith/slice-plan-replies':
+        specifier: workspace:*
+        version: link:../../slice/plan-replies
       '@civicsmith/slice-plans':
         specifier: workspace:*
         version: link:../../slice/plans
@@ -1147,9 +1150,6 @@ importers:
       '@civicsmith/slice-litigation-holds':
         specifier: workspace:*
         version: link:../../slice/litigation-holds
-      '@civicsmith/slice-plan-replies':
-        specifier: workspace:*
-        version: link:../../slice/plan-replies
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../../slice/projects

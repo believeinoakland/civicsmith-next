@@ -222,7 +222,7 @@ export function cameTo(state: State, ctx: CallContext, entry: string, plan: stri
 // ---- positions of a page ----
 
 /** An opaque position: where the last thing answered stands, sealed for the list it was given of. It holds nothing that
- *  the page it came with didn't tell. */
+ *  the call may not see. */
 export function positionAt(state: State, list: string, place: string): string {
   const mark = sha256(`${state.secret()}\n${list}\n${place}`).slice(0, 24);
   return `${mark}.${encodeURIComponent(place)}`;

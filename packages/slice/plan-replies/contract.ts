@@ -318,7 +318,7 @@ export type OptionProposed = {
 /** Takes a plan and a run, or `null` for the latest of which the call sees something and for what members proposed,
  *  and answers every proposal of it, none cut off, in the order sent, which for a run is strongest first and is the
  *  only sign of strength. One that names something the call may not see is left out, and `withheld` says that one
- *  is. With them, every run that proposed for the plan something the call may see, the latest first, so that no
+ *  of the plan's is, whichever run is asked for. With them, every run that proposed for the plan something the call may see, the latest first, so that no
  *  earlier one's proposals are lost to view. */
 // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
 // canon:ne30sk — Relevance is published as an order, never as a score

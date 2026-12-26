@@ -7558,6 +7558,15 @@ export const SCREEN_WORDS = {
   },
   // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
   "screen.plan.other-holds": { en: "There may be other litigation holds, which you can't see.", protected: true },
+  // Beside a plan whose run a reply was to start, where nothing was answered (`ReplyRun` of `slice/plan-replies`).
+  "screen.plan.run-cut-short": {
+    en: "This was interrupted, so it isn't known whether the assistant began to look for options. Look among its runs, or ask again.",
+  },
+  // Above what the profile sets beside a plan's legal options (`legalBeside` of `slice/plan-replies`).
+  "screen.plan.legal-beside": {
+    en: "What your place's profile lists. These are facts, and recommend nobody.",
+    protected: true,
+  },
   "screen.subject.zone-waiting": {
     en: "The time zone of your team's place is still being read. Try again in a moment.",
   },
