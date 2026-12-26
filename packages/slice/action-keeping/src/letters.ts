@@ -62,7 +62,8 @@ function entryRead(eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): Om
     note: wrote(says.note) as C.Written | null,
     stage: says.stage,
     stageInLaw: stageInLaw(eyes.state, eyes.held.kind, says.stage),
-    answers: answeredBy(held.letter, standing),
+    // What a sending answers is as it was stated; of the others the rule tells it (which entries count).
+    answers: says.is === "sent" ? says.answers : answeredBy(held.letter, standing),
     spokenBy: says.spokenBy,
     receipt:
       receipt === null
