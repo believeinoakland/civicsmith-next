@@ -621,6 +621,21 @@ export const Cases = casesObject({
       const [approved, filed] = ["The Board approved the lease for $240,000.", "Harbor Freight asked for the lease."];
       await matched({ event: voted.id });
       const { offices: owing, legs, whole } = await asked(due, "first");
+      // A yes that names no rule is asked about again where a leg is on a duty that the office owes, or on a law of which
+      // nobody has recorded whether it binds the office.
+      // canon:nh6ewp — The published form of an obligation-against-act finding
+      const unnamed = async (question: string, version: string, office: string) => {
+        const { seen, legs } = await legKeys(question);
+        const against = { against: true, office, duty: [], did: legs.slice(0, 1), cause: null, effect: null };
+        const args = {
+          ...{ question, seen, version, falsifier: { none: true }, drafted: null },
+          againstOffice: { ...against, action: "Put it to a vote." },
+        };
+        const said = await told(await post({ op: "conclude_question", args, password: PASSWORD }, { cookie: fay }));
+        return (said as { readonly code?: string }).code;
+      };
+      assert.equal(await unnamed(due, "first", council), "office_duty_unnamed");
+      assert.equal(await unnamed(its, "second", board), "office_duty_unnamed");
       assert.deepEqual([owing, whole], [[council], true]);
       assert.deepEqual(legs, [[[rule], [approved], [filed, "$250,000", "$240,000"]]]);
       const [repeated, takenBack] = [await states("$240,000", { fact: price }), await states("$1", { passage: at(0) })];

@@ -1273,6 +1273,10 @@ export const REFUSALS = {
     "It isn't said whether this is a finding against an office.",
     "Say yes or no. If yes, name the office and what it did.",
   ],
+  office_duty_unnamed: [
+    "This rests on a rule or a duty that binds the office, or may, and it isn't named as what the office had to do.",
+    "Name it as what shows what the office had to do, or conclude on a version that leaves it out.",
+  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",

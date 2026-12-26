@@ -2545,7 +2545,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         citing,
         officeFinder({
           ...{ ops: ownOps, clock, dimensions, text, contents, entities },
-          ...{ organisations, norms, obligations, money, time },
+          ...{ organisations, norms, bindings, obligations, money, time },
         }),
       ),
     () => registerTimelineSource(time, "money", moneyLane(money)),

@@ -19,7 +19,7 @@ import type { OfficeFinder, OfficeFound, OfficeWords } from "@civicsmith/slice-c
 import { type Contents, contentNamed } from "@civicsmith/slice-content";
 import { type CitedPassage, type Entities, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, MONEY_PACKAGE, type Money, type MoneyFact } from "@civicsmith/substrate-money";
-import { whomItBinds } from "@civicsmith/substrate-norm-binding";
+import { binds, type NormBindings, whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, type Norm, type Norms, normOf, portionOf, portionsOf } from "@civicsmith/substrate-norms";
 import {
   heldUses,
@@ -41,6 +41,7 @@ export type OfficeReads = {
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly norms: Norms;
+  readonly bindings: NormBindings;
   readonly obligations: Obligations;
   readonly money: Money;
   readonly time: Time;
@@ -164,7 +165,7 @@ class Look {
     const used = heldUses(this.reads.obligations, this.ctx, ask);
     if (!used.ok) return all([], false);
     const by = this.offices(used.value.uses.flatMap(({ event, office }) => (event === id ? [office] : [])));
-    return all(by.found, by.found.length > 0 ? by.whole : isTold && by.whole && !used.value.more);
+    return all(by.found, by.whole && !used.value.more && (by.found.length > 0 || isTold));
   }
 
   /** The offices of which the record holds an act read from a passage: an event that cites it, which one of them did; or
@@ -253,6 +254,20 @@ class Look {
       }),
       duties.whole,
     );
+  }
+
+  /** Whether what a leg rests on is a rule that binds an office today or may, or a duty that it owes. */
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  mayBind(target: LegTarget, named: EntityId): boolean {
+    const { organisations, bindings, obligations } = this.reads;
+    const body = officeReadAs(organisations, named);
+    if (target.kind === "standard") {
+      const read = binds(bindings, this.ctx, { norm: target.norm, body, date: this.today() });
+      return read.ok && read.value.answer !== "benchmark";
+    }
+    if (target.kind !== "occurrence") return false;
+    const duty = obligationOf(obligations, this.ctx, target.obligation, this.today());
+    return duty.ok && owing([duty.value]).some((one) => one !== null && officeReadAs(organisations, one) === body);
   }
 
   /** The offices under a rule: those it was adopted by or imposed on, those that owe what rests on it or committed to it
@@ -490,6 +505,7 @@ export const officeFinder = (reads: OfficeReads): OfficeFinder => ({
     const { isRule, isAct, whole } = readThere(look, passage);
     return isRule || isAct ? true : whole ? false : null;
   },
+  mayBind: (ctx, target, office) => new Look(reads, ctx).mayBind(target, office),
   found: async (ctx, target) => {
     const look = new Look(reads, ctx);
     if (target.kind === "content") return ofPassage(look, target);
