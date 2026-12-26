@@ -255,6 +255,7 @@ export const Cases = casesObject({
       w.holds.clear();
       await fireOnce(w);
       assert.notDeepEqual(standsIn("page 8"), [], "it is tried again a day later");
+      await w.purgeBundle(words);
       w.clock.advance(DAY);
       await fireOnce(w);
       for (const text of ["Canal Room", "page 8", "page 9", "2026-11-07"]) assert.deepEqual(standsIn(text), [], text);

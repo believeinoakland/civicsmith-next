@@ -1,37 +1,47 @@
 // Sight in what is placed and expected: an instance's stages are read from the items and dates the call may see, and an
 // item it may not see is as one never placed.
 import assert from "node:assert/strict";
-import { neighbours } from "@civicsmith/kernel-dimension";
+import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { run, sql } from "@civicsmith/kernel-store";
+import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
 import { attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CALENDAR_PACKAGE,
+  calendarExpungedUnderHold,
   declareProgression,
+  dischargeStage,
   expectedMeetings,
   holdRecurrence,
   instancesFor,
+  overdueRaised,
   placeInStage,
   placingsIn,
   placingsOf,
   progressionsHolding,
   readInstance,
+  readProgression,
+  registerInForceResolver,
   takeOutOfStage,
   withdrawRecurrence,
 } from "../../contract.ts";
-import { PLACEMENT, RECURRENCE } from "../../src/tables.ts";
+import { PLACEMENT, RAISED, RECURRENCE } from "../../src/tables.ts";
 import {
   act,
+  DAY,
   datedFact,
   document,
   entity,
   event,
+  expungeDocument,
+  fireOnce,
+  heldApart,
   onPage,
   refusedWith,
   value,
   type World,
+  whole,
   world,
   writing,
   wrote,
@@ -118,6 +128,197 @@ export const Cases = casesObject({
       ],
       "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
     );
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a definition's basis is withheld, statement and all, from whoever may not see the document or the norm it cites":
+    async (s) => {
+      const w = await world(s, {
+        before: (calendar) =>
+          value(
+            registerInForceResolver(calendar, (ctx) => ({
+              ok: true,
+              value: ctx.caller === "bo" ? null : { inForce: "out", version: null },
+            })),
+          ),
+      });
+      const byDocument = { statement: "The mayor's letter says so.", cites: whole(document(w, true)) };
+      const byNorm = { statement: "The policy says so.", cites: { norm: "NORM-2026-0001" } };
+      await wrote(w, declareProgression, { ...MEETINGS, basis: byDocument });
+      await wrote(w, declareProgression, { ...MEETINGS, name: "All meetings", basis: byNorm, revises: 1 });
+      const read = async (version: number, ctx: CallContext) =>
+        value(await act(w, readProgression, { key: "meetings", version }, ctx));
+      for (const [version, basis] of [
+        [1, byDocument],
+        [2, byNorm],
+      ] as const) {
+        const held = await read(version, w.ctx.ann);
+        assert.deepEqual(held.basis, basis);
+        assert.deepEqual(await read(version, w.ctx.bo), { ...held, basis: { withheld: true } });
+      }
+      const council = await entity(w, "body", "Harbor Council");
+      const at = { progression: "meetings", entity: council };
+      const { id: item } = await event(w, "meeting", "2026-11-02");
+      await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      await fireOnce(w);
+      const told = async (ctx: CallContext) => {
+        const minutes = value(await act(w, readInstance, at, ctx)).stages[1];
+        return [minutes?.state, minutes?.why, value(overdueRaised(w.calendar, ctx, null, 10)).items.length];
+      };
+      assert.deepEqual(await told(w.ctx.ann), ["undetermined", "basis_undetermined", 0]);
+      assert.deepEqual(await told(w.ctx.bo), ["overdue", null, 1], "as it would with no norm named");
+      const again = {
+        ...MEETINGS,
+        name: "All meetings",
+        basis: { ...byDocument, cites: whole(document(w)) },
+        revises: 2,
+      };
+      const { definition, wrote: written } = await wrote(w, declareProgression, again, w.ctx.bo);
+      assert.deepEqual([definition.basis, written], [{ withheld: true }, false]);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what was read out of an expunged document is gone once no hold keeps it, and what stands on it still stands": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [council, board, excused] = [
+      await entity(w, "body", "Harbor Council"),
+      await entity(w, "body", "Harbor Board"),
+      await entity(w, "body", "Harbor Panel"),
+    ];
+    const [doc, other] = [document(w), document(w)];
+    const basis = { statement: "The rules on their fourth page.", cites: onPage(doc, 4) };
+    await wrote(w, declareProgression, { ...MEETINGS, basis });
+    const meetingOf = async (entity: string, on: string) => {
+      const attestation = { datedFact: (await datedFact(w, doc, on)).id, passage: null };
+      const given = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+      const { id } = await wrote(w, holdEvent, { ...given, attestation });
+      const reason = "It is so.";
+      await wrote(w, placeInStage, { progression: "meetings", entity, stage: "meeting", item: id, reason });
+      return id;
+    };
+    await meetingOf(council, "2026-11-04");
+    const stated = { datedFact: (await datedFact(w, other, "2026-11-05")).id, passage: null };
+    await wrote(w, attest, { event: await meetingOf(board, "2026-11-05"), attestation: stated });
+    const skipped = { progression: "meetings", entity: excused, stage: "minutes", document: onPage(doc, 5) };
+    await wrote(w, dischargeStage, { ...skipped, reason: "None were taken." });
+    const meets = { body: council, rule: "FREQ=WEEKLY;BYDAY=WE", start: "2026-01-07", zone: "America/Los_Angeles" };
+    await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(doc, 6) } });
+    await fireOnce(w);
+    const raised = value(overdueRaised(w.calendar, w.ctx.ann, null, 10));
+    const { next: first } = value(overdueRaised(w.calendar, w.ctx.ann, null, 1));
+    assert.deepEqual(
+      raised.items.map((one) => [one.entity, one.derivation.fromWhen.value, one.derivation.due.value]),
+      [
+        [council, "2026-11-04", "2026-11-14"],
+        [board, "2026-11-05", "2026-11-15"],
+      ],
+    );
+
+    /** The rows of calendar's tables in which a text stands. */
+    const standing = (text: string) =>
+      s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate%calendar%'")
+        .toArray()
+        .flatMap(({ name }) => s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray())
+        .filter((row) => JSON.stringify(row).includes(text)).length;
+    const read = async () => {
+      const [flow, instance] = [
+        value(await act(w, readProgression, { key: "meetings", version: null })),
+        value(await act(w, readInstance, { progression: "meetings", entity: excused })),
+      ];
+      return [flow.version, flow.by, flow.stages.length, flow.basis, instance.stages[1]?.state];
+    };
+    const basisGone = [1, "ann", 2, { withheld: true }, "skipped_with_exception"];
+    await expungeDocument(w, doc, { ground: "confidential" });
+    w.holds.add(other);
+    await fireOnce(w);
+    assert.deepEqual(["page 5", "page 6", "BYDAY=WE", "2026-11-04", "2026-11-14"].map(standing), [0, 0, 0, 0, 0]);
+    assert.ok(standing("page 4") > 0, "a definition belongs to no document, so any hold keeps it");
+    assert.deepEqual(await read(), basisGone, "and it is shown to nobody meanwhile");
+
+    await w.purgeBundle(doc);
+    w.holds.clear();
+    w.clock.advance(DAY);
+    await fireOnce(w);
+    assert.deepEqual(["page 4", "fourth page"].map(standing), [0, 0]);
+    assert.deepEqual(await read(), basisGone);
+    const found = findIn(w.reader, w.ctx.ann, CALENDAR_PACKAGE.name, {
+      ...{ types: null, terms: null, entities: null, documents: null, fields: [], on: null },
+      ...{ order: null, after: null, limit: 10 },
+    });
+    assert.deepEqual(value(found).items, [], "a search answers neither anew");
+    assert.deepEqual(
+      [raised.next, first, null].map((after) => value(overdueRaised(w.calendar, w.ctx.ann, after, 10)).items),
+      [[], raised.items.slice(1), raised.items.slice(1)],
+      "what was raised is read on from, and stands as it was where another document gives the day",
+    );
+    const left = tombstones(heldApart(s), 0, 100).tombstones.filter(({ owner }) => owner === CALENDAR_PACKAGE.name);
+    assert.deepEqual(
+      left.map(({ table, key, ground, by }) => [table, key, ground.ground, by]),
+      [
+        ["recurrence", { document: doc }],
+        ["definition", { progression: "meetings", version: 1 }],
+        ["gone_document", { document: doc }],
+      ].map((one) => [...one, "confidential", w.ctx.admin.caller]),
+    );
+  },
+
+  // canon:2fvj3r — Expunging
+  "the day an expunged document gave can't be counted back from the day its stage was found overdue": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    const stages = MEETINGS.stages.map((one) => ({ ...one, holds: "any" }));
+    await wrote(w, declareProgression, { ...MEETINGS, stages });
+    const [doc, other] = [document(w), document(w)];
+    const given = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+    for (const [from, on] of [
+      [other, "2026-12-13"],
+      [doc, "2026-12-12"],
+      [doc, "2026-12-13"],
+    ] as const) {
+      const attestation = { datedFact: (await datedFact(w, from, on)).id, passage: null };
+      const { id: item } = await wrote(w, holdEvent, { ...given, attestation });
+      const at = { progression: "meetings", entity: council, stage: "meeting" };
+      await wrote(w, placeInStage, { ...at, item, reason: "It is so." });
+    }
+    for (let day = 0; day < 4; day++) {
+      await fireOnce(w);
+      w.clock.advance(DAY);
+    }
+    const raised = value(overdueRaised(w.calendar, w.ctx.ann, null, 10)).items;
+    assert.deepEqual(
+      raised.map(({ day, derivation }) => [day, derivation.fromWhen.value]),
+      [["2026-12-24", "2026-12-13"]],
+    );
+    const days = () =>
+      value(read(heldApart(s), sql`SELECT day FROM ${RAISED} ORDER BY position`)).map((one) => one.day);
+    assert.deepEqual(days(), ["2026-12-23", "2026-12-24", "2026-12-24"]);
+    await expungeDocument(w, doc, { ground: "unlawful_to_hold" });
+    await fireOnce(w);
+    assert.deepEqual(days().slice(0, 3), ["", "2026-12-24", ""]);
+    assert.deepEqual(value(overdueRaised(w.calendar, w.ctx.ann, null, 10)).items, raised);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a basis expunged as unlawful to hold while a hold stands is told to the package that keeps the holds": async (s) => {
+    const w = await world(s);
+    const [doc, other] = [document(w), document(w)];
+    await wrote(w, declareProgression, { ...MEETINGS, basis: { statement: "The rules say so.", cites: whole(doc) } });
+    w.holds.add(other);
+    await expungeDocument(w, doc, { ground: "unlawful_to_hold" });
+    await fireOnce(w);
+    const { expunged, next } = calendarExpungedUnderHold(w.calendar, null, 10);
+    assert.deepEqual(
+      expunged.map(({ over, ground, by, hold }) => [over, ground, by, hold]),
+      [[null, "unlawful_to_hold", w.ctx.admin.caller, "in_place"]],
+    );
+    assert.equal(next, expunged[0]?.position);
+    assert.deepEqual(calendarExpungedUnderHold(w.calendar, next, 10), { expunged: [], next });
   },
 
   // canon:dcw5xt — An id carries no count and is never issued again
