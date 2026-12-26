@@ -52,7 +52,6 @@
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
-    "@civicsmith/slice-standing-acts": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
