@@ -10,6 +10,7 @@ import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import type * as C from "../contract.ts";
 import { type StanceHeld, stanceRead, stancesHeld } from "./documents.ts";
 import { drawingNow, isUntold, keepTold, untoldOf } from "./drawings.ts";
+import { keepReplayed } from "./flag-events.ts";
 import { eyesOf } from "./gate.ts";
 import { mayStandForAnybody } from "./look-again.ts";
 import { type Asked, ask, askedOf, found } from "./needs-look.ts";
@@ -230,6 +231,7 @@ const cascades = (state: State): ConsumerSpec => ({
     for (const { project, one } of batch)
       state.transact(ctx, project, (tx) => {
         const { flagged } = must(replayCascade(state.record(project), tx, ctx, one), "the replay of a cascade");
+        keepReplayed(state, tx, project, one, flagged);
         for (const held of stancesHeld(state, project))
           if (flagged.includes(held.bundle)) ask(tx, project, held, one.at);
         keep(tx, project, placeOfCascades(one.scope), one.position);
