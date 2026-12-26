@@ -13,13 +13,14 @@ import {
 } from "@civicsmith/intake-sources";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { letInAgain } from "@civicsmith/slice-public-docket";
+import { type EntryBody, letInAgain } from "@civicsmith/slice-public-docket";
 import { markPhoto, originalShown } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, bytesOf, type CallerName, TIPS, value } from "@civicsmith/world-docket";
 import { held } from "@civicsmith/world-published/publishers";
 import {
   arrivalsToName,
+  filingsFitting,
   type MayPublish,
   mayPublish,
   restateFiling,
@@ -47,6 +48,28 @@ type Goes = Extract<MayPublish, { readonly may: true }>;
 const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
 
 export const Cases = casesObject({
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a filing fits an entry as it was stated only where the summary and the origin that the entry carries are its own":
+    async (state, env) => {
+      const w = await world(state, env);
+      const summary = { words: "The Post says the lease was fair.", drafted: null };
+      const states = w.states("reaction", { summary, origin: "the Post's front page" });
+      const document = await w.fetched("post", w.letter(), true);
+      const { filing } = await w.file(states, w.on(document));
+      const { captured } = goes(await judge(w, { filing, as: "whole" }));
+      const linked = captured as Extract<EntryBody, { kind: "reaction" }>["captured"];
+      const { from, received } = states;
+      const entry = { kind: "reaction", shelf: "reactions", from, received, summary: summary.words } as const;
+      const fits = async (body: EntryBody) =>
+        filingsFitting(w.docket, await w.as("bo"), w.edition.case, await w.placed(body, document));
+      const as = (fits: string) => ({ listed: null, fit: [{ filing, fits }] });
+      assert.deepEqual(await fits({ ...entry, captured: linked }), as("as_stated"));
+      const worded = { ...entry, captured: linked, summary: "The Post praises the lease." };
+      assert.deepEqual(await fits(worded), as("stated_otherwise"));
+      const elsewhere = { ...entry, captured: { ...linked, origin: "the Post's back page" } };
+      assert.deepEqual(await fits(elsewhere), as("stated_otherwise"));
+    },
+
   // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen

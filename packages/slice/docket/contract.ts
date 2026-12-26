@@ -1205,8 +1205,8 @@ export type FilingFits = "as_stated" | "as_far_as_held" | "stated_otherwise";
  *  says that this entry lists it, `null` for none; and, where none does, each filing that it may list, in the order
  *  they were filed: of its kind, or any with a sender for a receipt, and waiting for an owner as the entry was placed.
  *  They are compared by what each stated then: its document, by which one the public docket has that the entry brought;
- *  the edition; for what came from outside, the day and whom it is from; for an outcome and a disclosure, the words;
- *  for a response withdrawn, the day of that. For the package that places entries, over a team's copy put back that
+ *  where that came from, if the filing states it; the edition; for what came from outside, the day and whom it is from;
+ *  for a reaction, an outcome and a disclosure, the words; for a response withdrawn, the day of that. For the package that places entries, over a team's copy put back that
  *  doesn't tell what an entry lists. An entry that lists no filing, or isn't there, has none. It waits for nothing.
  *  Internal: it leaves out no filing that the call may not see. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done

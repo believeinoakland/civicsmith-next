@@ -59,6 +59,8 @@ function saysSame(states: C.FilingStated | null, { stated }: Held, body: EntryBo
     const outlived = stated.received === body.received && stated.who === who;
     if (states === null) return outlived ? null : false;
     if (!outlived || !("from" in states) || states.from.name !== name) return false;
+    if (body.kind === "reaction" && (states.kind !== "reaction" || states.summary?.words !== body.summary))
+      return false;
     return body.from.who !== "holder" || (states.from.who === "holder" && states.from.grant === body.from.grant);
   }
   if (states === null) return null;
@@ -96,7 +98,9 @@ function fits(state: State, ctx: CallContext, held: Held, of: PublishedEntry): C
   const isNone = document === null && body.captured === null;
   if (isNone) return asFar(says);
   const isSame = document !== null && body.captured !== null && brought(state, document, held.case, of.entry);
-  if (isSame) return asFar(says) ?? "stated_otherwise";
+  // Where the filing states no origin, the entry has the address that the document was captured at.
+  const origin = states?.origin ?? null;
+  if (isSame) return asFar(origin === null || origin === body.captured?.origin ? says : false) ?? "stated_otherwise";
   // A response rests on what was sent for good; a copy may have taken the document's place in any other.
   return says === true && held.kind !== "response" ? "stated_otherwise" : null;
 }

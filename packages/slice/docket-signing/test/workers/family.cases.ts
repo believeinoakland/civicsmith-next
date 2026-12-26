@@ -4,8 +4,15 @@
 import assert from "node:assert/strict";
 import { inboxItem } from "@civicsmith/intake-inbox";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { tombstones } from "@civicsmith/kernel-store";
-import { DOCKET_PACKAGE, docketExpungedUnderHold, expungeFromDocket, readFiling } from "@civicsmith/slice-docket";
+import {
+  DOCKET_PACKAGE,
+  docketExpungedUnderHold,
+  expungeFromDocket,
+  fileToDocket,
+  readFiling,
+} from "@civicsmith/slice-docket";
 import {
   docketInboxExpungedUnderHold,
   fileSubmission,
@@ -21,8 +28,10 @@ import { fileOf, MINUTES, OFFICE, publish, published } from "@civicsmith/world-d
 import {
   DOCKET_SIGNING_PACKAGE,
   docketOwes,
+  type LateDisclosure,
   type ListingAsked,
   placeEntry,
+  registerLateDisclosures,
   type Signed,
   settleCaseNumbers,
   signingExpungedUnderHold,
@@ -30,6 +39,7 @@ import {
 import {
   deleted,
   deletionOf,
+  inConflict,
   LETTER,
   letterFiled,
   placed,
@@ -123,6 +133,14 @@ function putBack({ storage }: DurableObjectState, w: Family): void {
       if (table.exportClass === "never" && ["placing", "under_way", "carried"].includes(table.name))
         storage.sql.exec(`DELETE FROM ${scoped(name)}__${table.name}`);
   publicDocketRebuild(w.publicDocket).rebuild(null);
+}
+
+/** Takes from a table that takes no removal the rows that a copy never had. */
+function lacks({ storage: { sql } }: DurableObjectState, of: string, where = "true", ...values: readonly string[]) {
+  const table = `meaning__${of}`;
+  const guards = sql.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table);
+  for (const { name } of guards.toArray()) sql.exec(`DROP TRIGGER "${name}"`);
+  sql.exec(`DELETE FROM ${table} WHERE ${where}`, ...values);
 }
 
 export const Cases = casesObject({
@@ -312,15 +330,8 @@ export const Cases = casesObject({
         reason: "It names somebody with no part in this.",
       } as const;
       await placed(w, receipt);
-      const { sql } = state.storage;
-      const lacks = (table: string, where: string, ...values: readonly string[]) => {
-        // Such a table takes no removal, and the copy never had the row.
-        const guards = sql.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table);
-        for (const { name } of guards.toArray()) sql.exec(`DROP TRIGGER "${name}"`);
-        sql.exec(`DELETE FROM ${table} WHERE ${where}`, ...values);
-      };
       const unfollowed = (of: string) => {
-        for (const table of ["act", "session"]) lacks(`meaning__slice_docket__${table}`, "filing = ? AND act = 2", of);
+        for (const table of ["act", "session"]) lacks(state, `slice_docket__${table}`, "filing = ? AND act = 2", of);
       };
       unfollowed(filing);
       assert.equal((await standsNow(w, filing)).is, "to_place");
@@ -332,7 +343,7 @@ export const Cases = casesObject({
       // The next copy has no placing's row either.
       await w.pass(MINUTE);
       for (const one of [filing, letters[0]]) unfollowed(one);
-      for (const table of ["placed", "sessions", "brought"]) lacks(`meaning__slice_docket_signing__${table}`, "true");
+      for (const table of ["placed", "sessions", "brought"]) lacks(state, `slice_docket_signing__${table}`);
       putBack(state, w);
       await w.settle();
       assert.deepEqual(await standsNow(w, filing), { is: "placed", entry: 1, takenBackBy: null });
@@ -365,5 +376,71 @@ export const Cases = casesObject({
       await placed(w, { ...receipt, filing: letters[1] });
       assert.deepEqual((await prepared(w, receipt)).told.mayBeListedAs, [1]);
       assert.deepEqual(await owed(w, other.case), [letters[0]]);
+    },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a disclosure that a copy put back tells nothing of is never taken for a member's in the same words, and may answer only what came before it":
+    async (state, env) => {
+      const w = await family(state, env);
+      const { case: of, finding } = await published(w);
+      const says = "One of us worked for the Port.";
+      const words = { kind: "disclosure", case: of, edition: 1, says, drafted: null, origin: null } as const;
+      const states = { ...words, reason: "It bears on the lease.", printed: null };
+      const { filing } = await w.done("ann", fileToDocket, { states, rests: null });
+      const lateNow = (key: string) => {
+        const since = new Date(w.clock.now()).toISOString();
+        return { key, code: "gap_found" as ForeignCode, values: {}, since } as unknown as LateDisclosure;
+      };
+      const late = [lateNow("answered"), lateNow("before")];
+      value(registerLateDisclosures(w.signing, async () => late));
+      const before = await inConflict(w, finding.question, "The lease was put to a vote");
+      await w.pass(MINUTE);
+      const own = { place: "disclosure", case: of, edition: 1, says, drafted: null, document: null } as const;
+      await placed(w, { ...own, answers: { late: "answered" } });
+      await w.pass(MINUTE);
+      late.push(lateNow("after"));
+      const after = await inConflict(w, finding.question, "The lease was voted on twice");
+      /** What is owed, each with whether it may be done already. */
+      const mayBeDone = async () => {
+        const { items } = await w.done("bo", docketOwes, { case: of, after: null, limit: 50 });
+        const each = items.flatMap((one): readonly (readonly [string, boolean | readonly number[]])[] => {
+          if (one.owes === "filing") return [[one.filing, one.mayBeListedAs]];
+          if (one.owes === "contradiction") return [[one.candidate ?? "", one.mayBeDisclosed]];
+          return one.owes === "late" ? [[one.late.key, one.mayBeDisclosed]] : [];
+        });
+        return new Map(each);
+      };
+      const known = [
+        [filing, []],
+        [before.candidate, false],
+        [after.candidate, false],
+        ["before", false],
+        ["after", false],
+      ] as const;
+      assert.deepEqual(await mayBeDone(), new Map<string, unknown>(known));
+
+      // The copy read who placed the entry before it was, and what it answered after.
+      lacks(state, "slice_docket_signing__placed");
+      putBack(state, w);
+      await w.settle();
+      assert.deepEqual(await mayBeDone(), new Map<string, unknown>(known));
+
+      // The next copy read neither.
+      await w.pass(MINUTE);
+      lacks(state, "slice_docket_signing__answered");
+      putBack(state, w);
+      await w.settle();
+      assert.deepEqual(
+        await mayBeDone(),
+        new Map<string, unknown>([
+          [filing, [1]],
+          [before.candidate, true],
+          [after.candidate, false],
+          ["answered", true],
+          ["before", true],
+          ["after", false],
+        ]),
+      );
     },
 });

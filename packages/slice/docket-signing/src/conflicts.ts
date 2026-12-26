@@ -32,7 +32,7 @@ import {
 } from "./meant.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, CONFLICTS } from "./tables.ts";
-import { mayBeAnswered } from "./unnamed.ts";
+import { lastUntold, mayAnswer } from "./unnamed.ts";
 import { must } from "./values.ts";
 
 // ---- how a conflict has stood ----
@@ -218,6 +218,11 @@ export class Standings {
       return { from: one.at, to: next?.at ?? null, stood: isKnown ? stood : null };
     });
     return [...before, ...known];
+  }
+  /** When a conflict was raised, `null` where nothing was heard of it here. It may have stood, and been answered, at any
+   *  time from then on, whenever it last came to stand. */
+  raised(candidate: string): Instant | null {
+    return this.#of(candidate)[0]?.raised ?? null;
   }
   /** Since when a conflict that is to be disclosed has stood without a break, as far as that can be told. */
   since(candidate: string): Instant | null {
@@ -471,13 +476,14 @@ export async function undisclosedPage(
     stated.length === 0
       ? null
       : disclosedByEdition(standings, edition, finding, stated, await readTold(state, ctx, pinned, page.value, isAll));
-  const isUnsure = mayBeAnswered(state, ref);
+  const untold = lastUntold(state, ref);
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;
     const answered = answeredOn(state, ref.case, { finding, candidate });
     if (disclosed?.certain.has(candidate) || answered === "answered") return [];
     const stands = later(standings.since(candidate), edition.publishedAt);
-    const mayBeDisclosed = isUnsure || (disclosed?.possible.has(candidate) ?? false);
+    const mayBeDisclosed =
+      mayAnswer(untold, standings.raised(candidate)) || (disclosed?.possible.has(candidate) ?? false);
     return [{ told, since: later(answered, stands), mayBeDisclosed }];
   });
   return { conflicts, next, whole };

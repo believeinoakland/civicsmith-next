@@ -173,9 +173,10 @@ import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
  *  and is dropped where it has not, since it may have gone on where the copy was made. The filing of each entry placed
  *  that the public docket has there is seen to say so, though the copy's docket was read before that was kept. So is
  *  that of an entry which became public after these tables were read into the copy, of which nothing here tells, where
- *  one filing alone fits it (`filingsFitting` of `slice/docket`) and that one no other such entry: nobody is said to
- *  have signed it, since the public entry has the key and the signature and nothing here says whose they are, and
- *  `placings` has none of it. Where that can't be told, `Owed` says what may be listed or disclosed already. */
+ *  one filing alone fits it (`filingsFitting` of `slice/docket`) and that one no other such entry, but never of a
+ *  disclosure, which an owner may have written in the same words to answer something else: nobody is said to have
+ *  signed it, since the public entry has the key and the signature and nothing here says whose they are, and `placings`
+ *  has none of it. Where that can't be told, `Owed` says what may be listed or disclosed already. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -324,8 +325,8 @@ export const registerLateDisclosures: (
  *    published. Where it can't, as where it may be of another in the same words, one settled, purged or
  *    expunged since among them, each that it may be of is owed, and `mayBeDisclosed` says so; so too, of what was
  *    acknowledged before a copy of the team was put back, where it may be of one that the copy doesn't tell of; and of
- *    every conflict of an edition with an entry that discloses something and of which such a copy doesn't tell what it
- *    answered.
+ *    every conflict raised by the time that an entry on the edition was published which discloses something and of
+ *    which such a copy doesn't tell what it answered.
  *    `mayBeDisclosed` goes by what the owner may be told: of a conflict whose other side they may not see, or that was
  *    settled or went, only that it is there. So one may be owed to them
  *    that an owner who sees more is not told of. For those whose other side they may not see it is `true` where it is so
@@ -333,7 +334,8 @@ export const registerLateDisclosures: (
  *    finding rests on a side in conflict with a record not shown, and nothing of what that is or whose. `readInPart`:
  *    more stands at a side the owner may see than was read, or may, so that the words of the disclosure claim no more.
  *    The sides are read at their candidate (`slice/contradiction`);
- *  - `late`: what `LateDisclosures` gave, that no entry discloses; and `mayBeDisclosed`, that such an entry may.
+ *  - `late`: what `LateDisclosures` gave, that no entry discloses; and `mayBeDisclosed`, that such an entry may,
+ *    published after it came.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
  *

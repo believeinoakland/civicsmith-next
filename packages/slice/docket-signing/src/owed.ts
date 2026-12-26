@@ -23,7 +23,7 @@ import type * as C from "../contract.ts";
 import { answeredOn, later, type Undisclosed, undisclosedPage } from "./conflicts.ts";
 import { casesOf, entriesOf } from "./entries.ts";
 import { isSession, owns, State } from "./state.ts";
-import { mayBeAnswered, mayBeListed } from "./unnamed.ts";
+import { lastUntold, mayAnswer, mayBeListed } from "./unnamed.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
 
 /** What a disclosure is said to answer: a conflict of a finding, or a late disclosure. */
@@ -144,9 +144,12 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   }
   const others = await othersOf(state, ctx, ref);
   if (others === null) untold.add("other_disclosures");
-  const mayBeDisclosed = mayBeAnswered(state, ref);
-  for (const late of others ?? [])
-    owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since: late.since });
+  const answering = lastUntold(state, ref);
+  for (const late of others ?? []) {
+    const { since } = late;
+    const mayBeDisclosed = mayAnswer(answering, since);
+    owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
+  }
   return { owed, untold };
 }
 
