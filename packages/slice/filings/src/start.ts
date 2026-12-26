@@ -59,6 +59,7 @@ export const startFilings: typeof C.startFilings = (start) => {
       start.ops,
       op,
       async (ctx, given) => {
+        state.moved();
         const args = parse(given);
         return args.ok ? run(state, ctx, args.value) : (args as unknown as Outcome<T, K, OffendingItems>);
       },

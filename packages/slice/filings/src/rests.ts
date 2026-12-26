@@ -27,14 +27,21 @@ import { must } from "./values.ts";
 
 /** An action as it is, whoever may see what it rests on. */
 export const actionWhole = (state: State, action: string): ActionHeld =>
-  must(actionOf(state.given.actions, state.given.whole(), action), "an action whose texts are held");
+  state.once(null, `action ${action}`, () =>
+    must(actionOf(state.given.actions, state.given.whole(), action), "an action whose texts are held"),
+  );
 /** What an action rests on, as it is; what it only advances is none of it. */
 export const restsOf = (action: ActionHeld): readonly ActionHeld["rests"][number]["on"][] =>
   action.rests.filter((one) => one.as === "rests_on").map(({ on }) => on);
+/** A determination as a call sees it, or as it is for `null`; `null` where that is none. */
+export const determinationRead = (state: State, ctx: Eyes["ctx"] | null, id: string): DeterminationHeld | null =>
+  state.once(ctx, `determination ${id}`, () => {
+    const held = determinationOf(state.given.determinations, ctx ?? state.given.whole(), id);
+    return held.ok ? held.value : null;
+  });
 /** A determination as it is, `null` for one that isn't held any more. */
 export function determinationWhole(state: State, id: string): DeterminationHeld | null {
-  const held = determinationOf(state.given.determinations, state.given.whole(), id);
-  return held.ok ? held.value : null;
+  return determinationRead(state, null, id);
 }
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
   restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));

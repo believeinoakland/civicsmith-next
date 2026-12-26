@@ -2,14 +2,13 @@
 // acted, or a proposal. Nothing here decides anything: the member resolves each.
 import type { PhrasingKind } from "@civicsmith/found-jurisdictions";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { determinationOf } from "@civicsmith/slice-determinations";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { holderOf } from "@civicsmith/substrate-organisations";
 import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type CiteHeld, proposalsHeld, type ReasonHeld } from "./held.ts";
 import { PHRASINGS } from "./phrasings.ts";
-import { actionWhole, determinationsUnder, determinationWhole } from "./rests.ts";
+import { actionWhole, determinationRead, determinationsUnder, determinationWhole } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
@@ -61,7 +60,7 @@ function phrasesFor(state: State, language: string): readonly Finds[] {
 // canon:mvz62j — A write-up names the office and the official responsible, and staff below only where the evidence turns on their own act
 function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
   const { state, ctx } = eyes;
-  const { determinations, entities, organisations, time, whole } = state.given;
+  const { entities, organisations, time, whole } = state.given;
   const action = eyes.action === null ? null : actionWhole(state, eyes.action.action);
   const officials = new Set<string>();
   if (action?.to.is === "office" && action.to.heldBy !== null) officials.add(action.to.heldBy);
@@ -76,8 +75,7 @@ function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
     const holder = day === null ? null : holderOf(organisations, whole(), office, asJson(day) as never);
     if (holder?.ok === true && holder.value.holder !== null) officials.add(holder.value.holder);
     if (!eyes.sees(id as Id<string>)) continue;
-    const mine = determinationOf(determinations, ctx, id);
-    for (const { entity } of mine.ok ? mine.value.act.actors : []) acted.add(String(entity));
+    for (const { entity } of determinationRead(state, ctx, id)?.act.actors ?? []) acted.add(String(entity));
   }
   return [...acted]
     .filter((one) => !officials.has(one))

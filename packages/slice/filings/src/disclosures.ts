@@ -3,14 +3,13 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DisclosureHeld } from "@civicsmith/slice-action";
-import { actionOf } from "@civicsmith/slice-action";
 import type { RestsOnHeld } from "@civicsmith/slice-determinations";
 import { type ImportedFindingRef, workNamed } from "@civicsmith/slice-import";
 import { barOf } from "@civicsmith/slice-project-stances";
 import { stampRendering } from "@civicsmith/slice-public-read";
 import type * as C from "../contract.ts";
 import { actionWhole, determinationWhole } from "./rests.ts";
-import { Eyes } from "./sight.ts";
+import { actionSeen, Eyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { accept, asJson, must, refuse } from "./values.ts";
 
@@ -38,8 +37,7 @@ function ofFinding(eyes: Eyes, rests: RestsOnHeld): readonly C.FaceDisclosure[] 
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 function ofAction(eyes: Eyes, action: string): readonly C.FaceDisclosure[] {
   const { state, ctx } = eyes;
-  const held = actionOf(state.given.actions, ctx, action);
-  const mine = held.ok ? held.value.discloses : [];
+  const mine = actionSeen(state, ctx, action)?.discloses ?? [];
   const seen = new Set(mine.map(same));
   return actionWhole(state, action).discloses.flatMap((one: DisclosureHeld): readonly C.FaceDisclosure[] => {
     if (!seen.has(same(one))) eyes.withheld = true;

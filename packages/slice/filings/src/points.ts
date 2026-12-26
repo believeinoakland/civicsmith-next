@@ -2,7 +2,7 @@
 // quoted from it; the official responsible; and what is said once.
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { actionOf, kindNow } from "@civicsmith/slice-action";
+import { kindNow } from "@civicsmith/slice-action";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import {
   type ConsequenceShown,
@@ -20,7 +20,7 @@ import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
 import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
 import { actionWhole, claimOf, importedKey, restsOf } from "./rests.ts";
-import type { Eyes } from "./sight.ts";
+import { actionSeen, type Eyes } from "./sight.ts";
 import { asJson, must } from "./values.ts";
 
 type Point = C.AccountPoint;
@@ -177,8 +177,8 @@ function responsibleIn(eyes: Eyes) {
   if (action === null) return null;
   const { to } = actionWhole(state, action.action);
   if (to.is !== "office" || to.heldBy === null) return null;
-  const mine = actionOf(state.given.actions, ctx, action.action);
-  const heldBy = mine.ok && mine.value.to.is === "office" ? mine.value.to.heldBy : null;
+  const mine = actionSeen(state, ctx, action.action);
+  const heldBy = mine?.to.is === "office" ? mine.to.heldBy : null;
   if (heldBy === null) eyes.withheld = true;
   return heldBy;
 }

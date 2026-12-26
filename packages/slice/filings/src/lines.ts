@@ -33,14 +33,16 @@ const toTheOffice = (purpose: C.TextPurpose): boolean => purpose.for === "accoun
 /** Whether a version names a date of its action, still to come, whose day is known. */
 export function answerDayStands(state: State, { text, version }: VersionOf): boolean {
   if (version.answerBy === null) return false;
-  const held = clockOf(state.given.dates, state.given.whole(), version.answerBy);
+  const { answerBy: clock } = version;
+  const held = state.once(null, `date ${clock}`, () => clockOf(state.given.dates, state.given.whole(), clock));
   if (!held.ok || held.value.action !== text.action || held.value.stands !== "pending") return false;
   return dayOf(dueOf(held.value)) !== null;
 }
 function answerBy(eyes: Eyes, of: VersionOf): readonly C.FaceLine[] {
   const clock = of.version.answerBy;
   if (clock === null || !answerDayStands(eyes.state, of)) return [];
-  const mine = clockOf(eyes.state.given.dates, eyes.ctx, clock);
+  const { state, ctx } = eyes;
+  const mine = state.once(ctx, `date ${clock}`, () => clockOf(state.given.dates, ctx, clock));
   if (mine.ok && mine.value.due !== null) return [{ line: "answer_by", clock, due: asJson(mine.value.due) as never }];
   eyes.withheld = true;
   return [];

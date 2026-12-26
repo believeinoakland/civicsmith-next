@@ -12,6 +12,15 @@ import { said, type TextHeld, textHeld } from "./held.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
+/** An action as a call sees it, `null` for none. */
+export const actionSeen = (state: State, ctx: CallContext, action: unknown): ActionHeld | null =>
+  typeof action !== "string"
+    ? null
+    : state.once(ctx, `action ${action}`, () => {
+        const held = actionOf(state.given.actions, ctx, action);
+        return held.ok ? held.value : null;
+      });
+
 /** What a call sees through, made once a call for one action, or for templates, which every member sees. Everything
  *  shown goes by it, so that what is left out is told of (`withheld`) and never passed over in silence. */
 export class Eyes {
@@ -33,9 +42,10 @@ export class Eyes {
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   static on(state: State, ctx: CallContext, action: unknown): Eyes | null {
     const { actions } = state.given;
-    const held = actionOf(actions, ctx, action);
-    if (!held.ok) return null;
-    return new Eyes(state, ctx, held.value, sightOf(actions, ctx, held.value.action) !== "sees");
+    const seen = actionSeen(state, ctx, action);
+    if (seen === null) return null;
+    const sight = state.once(ctx, `sight ${seen.action}`, () => sightOf(actions, ctx, seen.action));
+    return new Eyes(state, ctx, seen, sight !== "sees");
   }
   static onTemplates(state: State, ctx: CallContext): Eyes {
     return new Eyes(state, ctx, null, false);

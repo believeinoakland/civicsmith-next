@@ -194,6 +194,7 @@ export async function recordTextSentRun(state: State, ctx: CallContext, args: Ar
     if (sentNow(state, text) !== null) return refuse("text_sent");
     if (mineOf(state, ctx, text, version) === null) return refuse("not_approved");
     const entry = recordSentFor(state.given.dates, tx, ctx, { ...sent, action, held: { document } });
+    state.moved();
     if (!entry.ok) return entry;
     keepSending(state, tx, ctx, { text, version, entry: entry.value });
     return accept(text);

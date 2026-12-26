@@ -1,5 +1,5 @@
-// The state, which the handle is: what the composition root gave. It holds nothing read from storage, so nothing
-// outlives a request. Here too is who may do what, and a page's position. How each thing stands and which place answers
+// The state, which the handle is: what the composition root gave. What it reads of other packages it holds for one
+// moment (`once`), so nothing outlives a request. Here too is who may do what, and a page's position. How each thing stands and which place answers
 // each fact is told in `CLAUDE.md`; the tables of the states are `stands.ts`'s.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -31,7 +31,25 @@ export class State {
   static of(handle: C.Filings | State): State {
     if (!((handle as unknown) instanceof State))
       throw new TypeError("filings: the handle was not made by startFilings");
+    // Whoever asks may have written since something was last read.
+    (handle as State).moved();
     return handle as State;
+  }
+
+  private moment = new Map<CallContext | null, Map<string, unknown>>();
+  /** What was read is read anew. */
+  moved(): void {
+    this.moment = new Map();
+  }
+  /** What another package answers to a call, or to nobody (`null`), asked once in a moment: until anything is waited
+   *  for, a transaction begins or ends, or another package asks or writes. An action is asked for by each part of a page,
+   *  and with it everything it rests on. */
+  once<T>(ctx: CallContext | null, name: string, read: () => T): T {
+    if (this.moment.size === 0) void Promise.resolve().then(() => this.moved());
+    const held = this.moment.get(ctx) ?? new Map<string, unknown>();
+    this.moment.set(ctx, held);
+    if (!held.has(name)) held.set(name, read());
+    return held.get(name) as T;
   }
 
   instant(): Instant {
@@ -43,7 +61,12 @@ export class State {
   }
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
-    return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+    this.moved();
+    try {
+      return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+    } finally {
+      this.moved();
+    }
   }
   /** An opaque name that no other drawing gives. */
   drawn(): string {

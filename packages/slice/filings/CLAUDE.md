@@ -101,6 +101,8 @@ A version keeps its own copy of what filled its blanks, a value the record gave 
 
 A proposal keeps each sentence by its key, never its words, so that a version that is expunged leaves none of them in one.
 
+What another package answers of an action, a determination or a date is asked once in a moment (`State.once`): until something is waited for, a transaction begins or ends, or this package is asked again. Whoever reads after another package wrote in the same moment calls `State.moved` first.
+
 A version is judged before its transaction and once more within it (`src/prepare.ts`): what fills its blanks, its template, its date and its cites must read there as they were judged, or it is judged again from the start. An approval does the same with the basis its sentences were checked on.
 
 A write goes in this order, in the transaction that judged: its act (`Writing`), the words it gives, its rows, `derive`, then the bundle. The bundle comes first where a text or a template is made, since the record gives the id.

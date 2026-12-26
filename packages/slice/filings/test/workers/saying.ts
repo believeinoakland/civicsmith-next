@@ -20,6 +20,8 @@ export const says = (text: string, more: Partial<TextAsked> = {}): TextAsked => 
   ...{ words: words(text), fills: {}, marks: [], language: "en", namesBallot: false, answerBy: null },
   ...more,
 });
+/** Ends what the platform counts as one storage operation, which it stops at 30 seconds, as requests are apart. */
+const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 type Given = Partial<TextAsked> & { readonly purpose?: TextPurpose; readonly who?: Who };
 /** Has a member prepare a text for an action, in their own words unless a test gives a template's. */
 export async function prepare(
@@ -28,6 +30,7 @@ export async function prepare(
   text: string,
   { purpose = OWN, who = "ann", ...more }: Given = {},
 ) {
+  await pause();
   return (await w.done(who, prepareText, { action, purpose, states: says(text, more) })).text;
 }
 export const readAs = async (
@@ -41,12 +44,15 @@ export async function revise(w: World, text: string, now: string, { who = "ann",
   return (await w.done(who, reviseText, { text, seen, states: says(now, more) })).text;
 }
 export async function approve(w: World, text: string, who: Who = "ann") {
+  await pause();
   const { seen } = await readAs(w, text, who);
   return w.done(who, approveText, { text, seen, credit: { level: "team" } });
 }
 /** What a member is told would refuse their approval, checked against what the act itself answers: the first of it. */
 export async function refusals(w: World, text: string, who: Who = "ann") {
+  await pause();
   const { refusedFor } = await w.done(who, beforeApproving, { text });
+  await pause();
   const { seen } = await readAs(w, text, who);
   const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" } });
   const [first] = refusedFor;

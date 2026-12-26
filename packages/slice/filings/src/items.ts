@@ -57,6 +57,7 @@ export const producer = (state: State): ItemProducerSpec => ({
   name: "filings",
   raises: FILINGS_ITEMS,
   async read(ctx, after, limit) {
+    state.moved();
     const from = orderAfter(state, LIST, after, 0);
     if (!from.ok) return refuse(from.code as string as ForeignCode);
     const found = [];

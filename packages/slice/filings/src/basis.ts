@@ -1,21 +1,14 @@
 // How all that a text rests on stands, and whether it moved (the contract's head, "what moved"); and whether a text may
 // be prepared for an action at all. Both go by what is so, and tell a call only what it may see.
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
-import {
-  type ActionHeld,
-  type Written as ActionWords,
-  actionOf,
-  claimStands,
-  entryOf,
-  kindNow,
-} from "@civicsmith/slice-action";
+import { type ActionHeld, type Written as ActionWords, claimStands, entryOf, kindNow } from "@civicsmith/slice-action";
 import { type ClockHeld, clockOf, courseOf } from "@civicsmith/slice-action-dates";
 import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { BasisMoved, BasisNow, BasisSeen, MayPrepare, RestsUpon } from "./given.ts";
 import { actionWhole, citeSeen, determinationWhole, restsOf } from "./rests.ts";
-import type { Eyes } from "./sight.ts";
+import { actionSeen, type Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { asJson, must } from "./values.ts";
 
@@ -62,8 +55,8 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
     {
       ...{ name: "addressee", stands: to },
       seen: (eyes) => {
-        const mine = actionOf(given.actions, eyes.ctx, action.action);
-        return mine.ok && digestOf(mine.value.to) === digestOf(to);
+        const mine = actionSeen(state, eyes.ctx, action.action);
+        return mine !== null && digestOf(mine.to) === digestOf(to);
       },
     },
     ...restsOf(action).map((on): Rested => {
@@ -79,7 +72,7 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
       (one): Rested => ({
         ...{ name: `date:${one.clock}`, stands: dateSays(one) },
         seen: (eyes) => {
-          const mine = clockOf(given.dates, eyes.ctx, one.clock);
+          const mine = state.once(eyes.ctx, `date ${one.clock}`, () => clockOf(given.dates, eyes.ctx, one.clock));
           return mine.ok && digestOf(dateSays(mine.value)) === digestOf(dateSays(one));
         },
       }),
@@ -99,7 +92,7 @@ function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): Rested
   return { name, stands: { from: rests.from, because }, seen };
 }
 const restedOn = (state: State, of: RestsUpon): readonly Rested[] => [
-  ...ofAction(state, actionWhole(state, of.action)),
+  ...state.once(null, `rested ${of.action}`, () => ofAction(state, actionWhole(state, of.action))),
   ...of.cites.map((one) => ofCite(state, one)),
 ];
 const digested = (rested: readonly Rested[]): string =>
