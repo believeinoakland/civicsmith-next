@@ -455,6 +455,9 @@
       "path": "packages/slice/run-kinds/test"
     },
     {
+      "path": "packages/slice/run-web/test"
+    },
+    {
       "path": "packages/slice/litigation-holds/test"
     },
     {

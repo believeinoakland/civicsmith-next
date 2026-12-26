@@ -1,4 +1,10 @@
-import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+import {
+  FETCH_PACKAGE,
+  type MandateReader,
+  registerMandateReader,
+  registerUnattendedGate,
+  startFetch,
+} from "@civicsmith/intake-fetch";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { at, starter, value, type World } from "./world.ts";
@@ -37,15 +43,19 @@ const started = starter("intake-fetch", (w) => {
       randomness: w.randomness,
     }),
   );
+  const mandates = new Map<string, MandateReader>();
   for (const kind of ["sweep", "follow", "run"] as const) {
-    value(registerMandateReader(fetching, kind, () => null));
+    value(registerMandateReader(fetching, kind, (ctx, act) => mandates.get(kind)?.(ctx, act) ?? null));
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
-  return { fetching, pages, ownBrowser };
+  return { fetching, pages, ownBrowser, mandates };
 });
 export const fetchingOf = (w: World) => started(w).fetching;
 /** The team's own browser, which fetch asks through. */
 export const browserOf = (w: World) => started(w).ownBrowser;
 /** What each address answers the team's browser now; one that isn't here can't be reached. Nothing reaches a network. */
 export const pagesOf = (w: World): Map<string, Page> => started(w).pages;
+/** What the acts of each kind direct (`sweep`, `follow`, `run`), as the package that keeps them would answer: nothing,
+ *  until a test sets a reader here. */
+export const mandatesOf = (w: World): Map<string, MandateReader> => started(w).mandates;

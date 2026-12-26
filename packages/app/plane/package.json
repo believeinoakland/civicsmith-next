@@ -95,6 +95,7 @@
     "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-restore": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
+    "@civicsmith/slice-run-web": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-standing-acts": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",

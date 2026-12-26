@@ -352,8 +352,16 @@ export const REFUSED_WORDS = {
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",
-  "refusal.fact.act": "Act",
   "refusal.fact.proposal": "Proposal",
+  // What a page or a search of the web met.
+  "refusal.fact.host": "Site",
+  "refusal.fact.status": "Number the site answered with",
+  "refusal.fact.led_to": "It led to",
+  "refusal.fact.connection": "Connection",
+  "refusal.fact.next_step": "What could be done next",
+  "refusal.fact.engine": "Search engine",
+  "refusal.fact.other_engine": "Another search engine that is ready",
+  "refusal.fact.counted_in": "Counted in",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",

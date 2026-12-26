@@ -260,6 +260,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-web"
+    },
+    {
       "path": "../../slice/standing"
     },
     {

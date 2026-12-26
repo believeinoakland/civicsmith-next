@@ -89,6 +89,35 @@ import type {
   WebSearch,
   WordsTooLong,
 } from "@civicsmith/slice-web-search";
+import {
+  RUN_WEB_LIMITS as RUN_WEB_LIMITSImpl,
+  RUN_WEB_PACKAGE as RUN_WEB_PACKAGEImpl,
+  RUN_WEB_READINGS as RUN_WEB_READINGSImpl,
+  readWebPage as readWebPageImpl,
+  searchWeb as searchWebImpl,
+} from "./src/declare.ts";
+import { placesProposed as placesProposedImpl } from "./src/places.ts";
+import {
+  beginRunWeb as beginRunWebImpl,
+  endRunWeb as endRunWebImpl,
+  forgetRunWeb as forgetRunWebImpl,
+  forgetWebOf as forgetWebOfImpl,
+} from "./src/runs.ts";
+import {
+  carryOwedLooks as carryOwedLooksImpl,
+  ownSearches as ownSearchesImpl,
+  searchBy as searchByImpl,
+  searchesOf as searchesOfImpl,
+} from "./src/searches.ts";
+import {
+  addressesTried as addressesTriedImpl,
+  addressStands as addressStandsImpl,
+  sentByRun as sentByRunImpl,
+  showDocument as showDocumentImpl,
+  showMembers as showMembersImpl,
+  tryAddress as tryAddressImpl,
+} from "./src/shown.ts";
+import { startRunWeb as startRunWebImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -97,11 +126,11 @@ import type {
  *  and places never do. No table says who gave the team something, so none is a source's, and nothing is rebuilt once
  *  a copy is put back: no run is under way in one. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const RUN_WEB_PACKAGE: PackageDeclaration<HeadScope>;
+export const RUN_WEB_PACKAGE: PackageDeclaration<HeadScope> = RUN_WEB_PACKAGEImpl;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:7z23py — Transcripts are internal notes, never in the record
-export declare const RUN_WEB_READINGS: OwnerReadings;
+export const RUN_WEB_READINGS: OwnerReadings = RUN_WEB_READINGSImpl;
 /** This package's handle, given by the composition root to `slice/assistant`, and to no other package. */
 export type RunWeb = Branded<object, "RunWeb">;
 /** What this package is given at startup: its store handle and its hold on ops; what searches the open web; the handles
@@ -125,12 +154,13 @@ export type RunWebRefused = OpNotOwned | OpNameTaken | DryRunMismatch | Standing
 /** Takes what this package is given, provides the two ops below, and returns the handle, or refuses. It registers
  *  nothing with the scheduler: what is left to do `slice/assistant` has done (`carryOwedLooks`). Called once by the
  *  composition root, at startup, before `startAssistant`. */
-export declare const startRunWeb: (start: RunWebStart) => Outcome<RunWeb, RunWebRefused, { readonly of?: string }>;
+export const startRunWeb: (start: RunWebStart) => Outcome<RunWeb, RunWebRefused, { readonly of?: string }> =
+  startRunWebImpl;
 /** The most characters held of the words of one search that an AI made by itself; and the most addresses one run, or
  *  one reading for a standing question, may try that it made from one it was shown, each counted once, whether to read
  *  it, to capture it or both. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const RUN_WEB_LIMITS: { readonly search: 2_000; readonly varied: 5 };
+export const RUN_WEB_LIMITS: { readonly search: 2_000; readonly varied: 5 } = RUN_WEB_LIMITSImpl;
 
 // ---- a run, as it is told of ----
 
@@ -140,57 +170,57 @@ export type RunAnswer = { readonly run: RunId; readonly answer: number };
 /** Takes the open transaction of the caller, an answer that a run begins to work toward, and the member it is for,
  *  `null` for a run of the team's; from here until `endRunWeb` its addresses are judged and its searches made. Given
  *  again it changes nothing. */
-export declare const beginRunWeb: (
-  web: RunWeb,
-  tx: Transaction,
-  began: RunAnswer & { readonly member: Actor | null },
-) => void;
+export const beginRunWeb: (web: RunWeb, tx: Transaction, began: RunAnswer & { readonly member: Actor | null }) => void =
+  beginRunWebImpl;
 /** Takes a run and words its member asked or typed for it, and keeps the addresses in them as the member's. */
-export declare const showMembers: (web: RunWeb, run: RunId, words: string) => void;
+export const showMembers: (web: RunWeb, run: RunId, words: string) => void = showMembersImpl;
 /** Takes a run, a document and words of the document's own that an op answered the run, and keeps the addresses in
  *  them as shown by that document. It is given nothing else that the record answers: what a machine or a member wrote,
  *  such as a hypothesis, a suggested version, a step or how a find was judged, shows nothing. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const showDocument: (web: RunWeb, run: RunId, document: Id<string>, words: readonly string[]) => void;
+export const showDocument: (web: RunWeb, run: RunId, document: Id<string>, words: readonly string[]) => void =
+  showDocumentImpl;
 /** Takes a run and the arguments, as text, that its AI gives an op, before the op is used, and keeps the addresses in
  *  them as sent by the run. */
-export declare const sentByRun: (web: RunWeb, run: RunId, words: string) => void;
+export const sentByRun: (web: RunWeb, run: RunId, words: string) => void = sentByRunImpl;
 /** Takes the open transaction of the caller, and ends what a run, or its reading, had of the web, by the rule: nothing
  *  is shown, tried or searched for it from here, and what comes afterward is dropped unread. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-export declare const endRunWeb: (web: RunWeb, tx: Transaction, run: RunId) => void;
-/** An expunging, as the package that does it hands it on into its own transaction: the ground, and what the hold's
- *  check answered. */
-export type ExpungingWith = { readonly ground: ExpungeGround; readonly hold: HoldAnswer };
+export const endRunWeb: (web: RunWeb, tx: Transaction, run: RunId) => void = endRunWebImpl;
+/** An expunging, as the package that does it hands it on into its own transaction: the ground, the member whose act it
+ *  is, and what the hold's check answered of the whole store, since the words of a search are of no bundle. */
+export type ExpungingWith = { readonly ground: ExpungeGround; readonly by: Actor; readonly hold: HoldAnswer };
 /** Takes the open transaction of the caller and an answer, `null` in place of its number for every one of the run's,
  *  and removes the words of its searches; and, with an expunging, the addresses the run tried too, places among them,
  *  leaving tombstones. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const forgetRunWeb: (
+export const forgetRunWeb: (
   web: RunWeb,
   tx: Transaction,
   of: { readonly run: RunId; readonly answer: number | null },
   expunging: ExpungingWith | null,
-) => void;
+) => void = forgetRunWebImpl;
 /** Takes the open transaction of the caller, a document expunged, the expunging and every run that had read it, and
  *  removes all that is held of it: what it showed, places among it, each address tried that was made from one it
  *  alone showed, and the words of every search of those runs, since no code can tell whether any came from it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export declare const forgetWebOf: (
+export const forgetWebOf: (
   web: RunWeb,
   tx: Transaction,
   document: Id<string>,
   expunging: ExpungingWith,
   runs: readonly RunId[],
-) => void;
+) => void = forgetWebOfImpl;
 
 // ---- whether an address was shown ----
 
 /** How an address stands to a run, by the rules in the head: found; varied from one found, with that one and what was
  *  changed, and, where it was not tried yet and as many as may be were, spent; its member's; in a confidential document
- *  alone; or shown by nothing, so that an AI may have composed it. */
+ *  alone; or shown by nothing, so that an AI may have composed it. One made from an address that only a confidential
+ *  document showed reads as in one; one made from an address that only its member showed reads as composed, so that it
+ *  never passes for theirs, and `tryAddress` says why. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type AddressStands =
   | { readonly is: "found" | "member" | "in_confidence" | "composed" }
@@ -203,12 +233,12 @@ export type AddressStands =
  *  was never begun. It writes nothing. It is asked in the run's own call and in the scheduler's alike, and answers both
  *  the same. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const addressStands: (
+export const addressStands: (
   web: RunWeb,
   ctx: CallContext,
   run: RunId,
   address: PublicAddress,
-) => AddressStands | null;
+) => AddressStands | null = addressStandsImpl;
 
 /** The address is not one the run was shown, whoever showed it, nor differs from one only by a date or a short number
  *  (`addressVaried` of `intake/addresses`), so it may be one an AI composed. The assistant suggests it to the member,
@@ -233,13 +263,13 @@ export type AddressInConfidence = "address_in_confidence";
  *  that it was tried, which counts one that is varied; or refuses. `readWebPage` asks it, and `slice/assistant` before
  *  a request to capture reaches the door, so that the AI and the member are told why by one judge. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const tryAddress: (
+export const tryAddress: (
   web: RunWeb,
   ctx: CallContext,
   run: RunId,
   address: PublicAddress,
   purpose: FetchPurpose,
-) => Outcome<true, AddressComposed | VariedSpent | AddressUndirected | AddressInConfidence>;
+) => Outcome<true, AddressComposed | VariedSpent | AddressUndirected | AddressInConfidence> = tryAddressImpl;
 /** An address that a run tried and had made from one it was shown: when; that address; the one it was made from; and
  *  what was changed. */
 export type AddressTried = {
@@ -252,7 +282,8 @@ export type AddressTried = {
  *  with the run until it is expunged, since a page only read has no receipt to say so. One whose first address a
  *  document showed that the call may not see now is left out. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const addressesTried: (web: RunWeb, ctx: CallContext, run: RunId) => readonly AddressTried[];
+export const addressesTried: (web: RunWeb, ctx: CallContext, run: RunId) => readonly AddressTried[] =
+  addressesTriedImpl;
 
 // ---- searching ----
 
@@ -306,7 +337,7 @@ export type WebSearched = {
 };
 /** Takes an answer of a run's, and returns the searches made toward it, the latest first and 100 at most. It asks no
  *  caller: `slice/assistant` shows them to the run's own member alone. */
-export declare const searchesOf: (web: RunWeb, of: RunAnswer) => readonly WebSearched[];
+export const searchesOf: (web: RunWeb, of: RunAnswer) => readonly WebSearched[] = searchesOfImpl;
 /** Takes a run and what the settings of its AI say of a search of its own (`Adapter.search` of `fleet/agent`), and
  *  returns which search the run is to use from its next step: the AI's own; the system's (`searchWeb`), which an AI
  *  with none has from the start; or none. After an AI's own was refused it is given no more of them in the run; after
@@ -315,13 +346,13 @@ export declare const searchesOf: (web: RunWeb, of: RunAnswer) => readonly WebSea
  *  and in a run of no one member's, the run goes on without the one that was refused. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
-export declare const searchBy: (web: RunWeb, run: RunId, own: OwnSearchGiven) => "own" | "system" | "none";
+export const searchBy: (web: RunWeb, run: RunId, own: OwnSearchGiven) => "own" | "system" | "none" = searchByImpl;
 /** Takes a run, its AI, a call of it by its id, when, and the searches the AI made by itself in that call, and keeps
  *  each as any search is kept, with its look and the addresses in the results its provider handed over. Told again of
  *  the same call it adds nothing. Told of a run that has ended, or later than the call itself (`results` is `null`), it
  *  keeps that they were made, and nothing of what they brought. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-export declare const ownSearches: (
+export const ownSearches: (
   web: RunWeb,
   of: RunAnswer,
   made: {
@@ -330,7 +361,7 @@ export declare const ownSearches: (
     readonly at: Instant;
     readonly searched: readonly OwnSearch[];
   },
-) => void;
+) => void = ownSearchesImpl;
 /** Takes a limit, and hands to the log of looks each look of a search that it has not yet answered, by the message id
  *  drawn for it at random, repeated until it is; returns how many are left. Each search has a look of its own, under
  *  the run, at the internet's level (`carryLook` of `slice/looks`): `partial` where it gave results, `looked_absent`
@@ -338,7 +369,7 @@ export declare const ownSearches: (
  *  handed over as the search is kept; `assistant-runs` asks for those that a stop left. */
 // canon:arfq6z — What each level's looks record
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const carryOwedLooks: (web: RunWeb, limit: number) => number;
+export const carryOwedLooks: (web: RunWeb, limit: number) => number = carryOwedLooksImpl;
 
 /** Takes the words of a search, and answers what a search of the open web gives for them, and by which engine, each
  *  address as the service gave it. They are whatever the AI thinks most likely to find the thing, a question, an exact
@@ -353,17 +384,21 @@ export declare const carryOwedLooks: (web: RunWeb, limit: number) => number;
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-export declare const searchWeb: Op<
+export const searchWeb: Op<
   { readonly words: string },
   { readonly engine: EngineId; readonly results: readonly WebResult[] },
   ArgumentsMalformed | WordsTooLong | SearchNoCredit | EngineUnready | SearchRefused | SearchUnreached,
   "look"
->;
+> = searchWebImpl;
 
 // ---- a page ----
 
-/** The page was not reached. */
+/** The page was not reached, by what fetch has no code of its own for; or it came once the run, or its reading, had
+ *  ended, and was dropped unread. */
 export type WebUnreached = "web_unreached";
+/** What was served is no page whose words can be read here, as a PDF file, a picture or a spreadsheet isn't; the refusal
+ *  tells what it is, or why it could not be read. The assistant may ask for its capture, and read it then. */
+export type WebUnreadable = "web_unreadable";
 /** Takes the address of a public page, and answers its words and the addresses on it, fetched by the system as the act
  *  of the run's member. The address is one the run found, one its member gave it, or one varied from one found, by the
  *  rules in the head, and is counted as `tryAddress` does. An address the page's own redirect leads to is read too,
@@ -374,7 +409,7 @@ export type WebUnreached = "web_unreached";
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-export declare const readWebPage: Op<
+export const readWebPage: Op<
   { readonly address: string },
   { readonly title: string | null; readonly words: string; readonly addresses: readonly string[] },
   | ArgumentsMalformed
@@ -383,9 +418,10 @@ export declare const readWebPage: Op<
   | AddressUndirected
   | AddressInConfidence
   | WebUnreached
+  | WebUnreadable
   | ForeignCode,
   "look"
->;
+> = readWebPageImpl;
 
 // ---- places to look ----
 
@@ -395,4 +431,4 @@ export declare const readWebPage: Op<
  *  was looked at, and goes with the document, or as the run is expunged. An address a search, a page or a member showed
  *  is no such place, nor is one the assistant made. */
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
-export declare const placesProposed: (web: RunWeb, level: SearchLevel) => FrontierSource;
+export const placesProposed: (web: RunWeb, level: SearchLevel) => FrontierSource = placesProposedImpl;
