@@ -15,7 +15,7 @@ import { scanBy, submit } from "./deeper.ts";
 import { alteredSince, type FileRow, fileOf, limitedTo, rowOf, targetOf } from "./files.ts";
 import { isUnchecked, judged } from "./judge.ts";
 import { carryOwed, latestNote, lookBegun, type Noted, note, owedCarries } from "./notes.ts";
-import { sourceOf } from "./ranges.ts";
+import { sourceOf, type Unread } from "./ranges.ts";
 import { runIn, type SafetyState } from "./state.ts";
 import { STRUCTURE, structureNoted, structureOf } from "./structure.ts";
 import { BYTES, COPY, FILE, SUBMITTED, TELL } from "./tables.ts";
@@ -145,9 +145,12 @@ async function scanBatch(state: SafetyState, ctx: CallContext, { files, mark }: 
   // A file is looked at here before a scanner clears it, so that one that needs a password is never in use between.
   // One whose bytes the storage did not give is therefore not scanned either, and both are tried again.
   const ready: FileRow[] = [];
-  for (const file of files)
-    if (await lookAtStructure(state, ctx, file)) ready.push(file);
-    else settle(state, ctx, file, mark, state.now(), "file_unreadable");
+  for (const file of files) {
+    const asked = lookBegun(state, file);
+    const unread = await lookAtStructure(state, ctx, file, asked);
+    if (unread === null) ready.push(file);
+    else settle(state, ctx, file, mark, asked, unread);
+  }
   if (ready.length === 0) return;
   const asked = ready.map((file) => lookBegun(state, file));
   const isTurn = ready.map((file) => takeToolsTurn(state, file, mark));
@@ -163,17 +166,21 @@ async function scanBatch(state: SafetyState, ctx: CallContext, { files, mark }: 
 }
 
 /** Looks at a file's structure once: its bytes do not change, but for one found altered and whole again since, whose
- *  other bytes may be what was looked at. Answers whether that is done. */
+ *  other bytes may be what was looked at. Answers `null` once that is done, or why the file was not read. */
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
-async function lookAtStructure(state: SafetyState, ctx: CallContext, file: FileRow): Promise<boolean> {
+async function lookAtStructure(
+  state: SafetyState,
+  ctx: CallContext,
+  file: FileRow,
+  asked: number,
+): Promise<Unread | null> {
   const last = latestNote(state, file, STRUCTURE, STRUCTURE);
   const sound = soundAt(state, file);
-  if (last !== null && (sound === null || Number(last.asked) > msOf(sound))) return true;
-  const asked = lookBegun(state, file);
+  if (last !== null && (sound === null || Number(last.asked) > msOf(sound))) return null;
   const seen = await structureOf(sourceOf(state, ctx, file), file.mediaType);
-  if (seen === "unavailable") return false;
+  if (typeof seen === "string") return seen;
   state.write(null, (tx) => note(state, tx, ctx, file, structureNoted(seen, asked)));
-  return true;
+  return null;
 }
 
 type Silence = ReturnType<typeof silenceOf>;
@@ -186,7 +193,7 @@ export function settle(
   file: FileRow,
   mark: string,
   asked: number,
-  answer: Verdict | Silence | null,
+  answer: Verdict | Silence | Unread | null,
 ): void {
   const said =
     answer === null

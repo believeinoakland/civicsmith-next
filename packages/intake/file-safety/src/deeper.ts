@@ -228,9 +228,7 @@ async function runCheck(state: SafetyState, ctx: CallContext, row: Row): Promise
     if (part.tool === STRUCTURE) {
       const seen = await structureOf(sourceOf(state, ctx, file), file.mediaType);
       keep(part, [
-        seen === "unavailable"
-          ? notLooked(STRUCTURE, STRUCTURE, asked, "file_unreadable")
-          : structureNoted(seen, asked, check),
+        typeof seen === "string" ? notLooked(STRUCTURE, STRUCTURE, asked, seen) : structureNoted(seen, asked, check),
       ]);
     } else if (part.tool === "clamav") {
       const answer = await state.scanner.scan([targetOf(state, file)]);

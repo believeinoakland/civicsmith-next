@@ -16,6 +16,7 @@ import {
   soundSince,
   useChangesAfter,
   useReader,
+  verdictNotes,
 } from "../../contract.ts";
 import {
   actor,
@@ -137,6 +138,46 @@ export const Cases = casesObject({
         assert.equal(await w.why(document), "file_altered");
       }
     },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a capture of several documents that was cut short is refused at the first ask, held as altered in each": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const documents = [await w.scanned("ann", "the minutes"), await w.scanned("ann", "the minutes")];
+    storage(w, "the mi");
+    const read = captureReader(w.safety)(await w.as("ann"), sha256("the minutes"), 100);
+    refusedWith(await read, "document_not_in_use", { items: [documents[0]], heldFor: "file_altered" });
+    assert.deepEqual(await Promise.all(documents.map((document) => w.why(document))), ["file_altered", "file_altered"]);
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a look at the structure of a file cut short notes that it was altered, in a scan and in a deeper check": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const checked = await w.scanned("ann", "the minutes");
+    const { tool } = w.tools.set("metadefender-core");
+    for (const one of ["clamav", "metadefender-core"])
+      w.scanner.say(one, "the minutes", { result: "not-scanned", reason: "digest-mismatch" });
+    value(await w.ask("ann", askDeeperCheck, { document: checked, file: null, tools: [tool] }));
+    storage(w, "the mi");
+    await w.settle();
+    const never = await w.bring("ann", "the agenda");
+    await w.fire();
+    const said = async (document: Id<string>) =>
+      (await w.done("ann", verdictNotes, { document, file: null, after: null, limit: 9 })).items
+        .filter(({ result }) => result === "not_scanned")
+        .map(({ looked, why }) => [looked, why]);
+    assert.deepEqual(await said(never), [["scan", "file_altered"]]);
+    assert.deepEqual(await said(checked), [
+      ["scan", "file_altered"],
+      ["scan", "file_altered"],
+      ["structure", "file_altered"],
+    ]);
+  },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   "a doubt from an instant still to come is answered once that has come, by a reading begun since": async (

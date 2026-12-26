@@ -129,20 +129,30 @@ export const captureReader = (safety: FileSafety) => {
     if (!note.ok) return refuse("capture_unknown");
     return accept({ row, document: row.document, grade: { scale: "capture", letter: note.value.letter } });
   };
-  return async (ctx: CallContext, capture: Sha256Hex, maxBytes: number): Promise<CaptureRead> => {
+  const read = async (
+    ctx: CallContext,
+    capture: Sha256Hex,
+    maxBytes: number,
+    tried: readonly string[],
+  ): Promise<CaptureRead> => {
     const found = readable(ctx, capture);
     if (!found.ok) return found;
     const { row, document, grade } = found.value;
     if (maxBytes === 0) return accept({ bytes: new Uint8Array(), document, grade });
     if (row.bytes > maxBytes) return refuse("capture_over", { size: row.bytes }) as CaptureRead;
-    const read = row.bytes === 0 ? accept(new Uint8Array()) : await rangeOf(state, ctx, row, 0, row.bytes);
+    const got = row.bytes === 0 ? accept(new Uint8Array()) : await rangeOf(state, ctx, row, 0, row.bytes);
     // It may have been withdrawn, or taken from the caller's sight, while the storage was asked, whatever that answered;
     // another document of the same bytes may stand for it.
     const still = readable(ctx, capture);
     if (!still.ok) return still;
-    if (!read.ok) return refuse(read.code as string as ForeignCode);
-    return accept({ bytes: read.value, document: still.value.document, grade: still.value.grade });
+    if (got.ok) return accept({ bytes: got.value, document: still.value.document, grade: still.value.grade });
+    // One withdrawn by this read leaves the capture to the next of its documents, whose file is read, and judged, for
+    // itself; each once, so that this ends whatever is found meanwhile.
+    const asked = [...tried, document];
+    if (!asked.includes(still.value.document)) return read(ctx, capture, maxBytes, asked);
+    return refuse(got.code as string as ForeignCode);
   };
+  return (ctx: CallContext, capture: Sha256Hex, maxBytes: number) => read(ctx, capture, maxBytes, []);
 };
 
 /** The most changes one page of the feed holds. */
