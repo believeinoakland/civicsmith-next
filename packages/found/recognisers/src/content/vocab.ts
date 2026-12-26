@@ -7,6 +7,7 @@
 // position. A pattern that does not compile is skipped.
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 import {
+  bodyLevels,
   type DocumentWordKey,
   documentWordUses,
   type LanguageWordKind,
@@ -315,12 +316,15 @@ export function codePatterns(view: View): TaggedPattern<{ readonly key: string; 
  *  reader never counts business days as calendar days. */
 export function practiceValue(view: View, name: string): PracticeValue | null {
   const p = section(view, "practice");
-  const v = p ? (p[name] as { value?: unknown; basis?: unknown; count?: unknown } | undefined) : undefined;
+  const v = p
+    ? (p[name] as { value?: unknown; basis?: unknown; count?: unknown; bodies?: unknown } | undefined)
+    : undefined;
   return v && typeof v === "object" && Number.isInteger(v.value) && (v.value as number) > 0
     ? {
         value: v.value as number,
         basis: (v.basis ?? null) as PracticeValue["basis"],
         count: typeof v.count === "string" && v.count ? v.count : null,
+        bodies: Array.isArray(v.bodies) ? bodyLevels.filter((one) => (v.bodies as unknown[]).includes(one)) : null,
       }
     : null;
 }

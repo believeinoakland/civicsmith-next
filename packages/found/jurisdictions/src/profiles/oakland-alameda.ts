@@ -33,6 +33,19 @@ const SUNSHINE_READ =
 const LOCAL = ["county", "city", "district"];
 const LOCAL_AND_STATE = ["state", ...LOCAL];
 
+// A day on which the office itself is closed all day is a holiday for the last day of what is done by it or at it. The
+// City's closed days are held; the County's, the state's and the districts' aren't. It is not said of what is filed in
+// court, nor of the comments on a grand jury's report, which go to the presiding judge.
+const OFFICE_CLOSED = [
+  {
+    bodies: ["city"],
+    closures: "city",
+    citation: "Cal. Code Civ. Proc. §§ 12a(a), 12b",
+    status: "researched",
+    basis: "2026-12-26 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip",
+  },
+];
+
 // What a route that refers a matter to the State Controller says of the referral itself, on which its source is silent.
 const REFERRAL_UNSAID = "the law cited does not say whether, or how, the Controller takes a referral from the public";
 
@@ -268,6 +281,7 @@ export const oaklandAlameda: Profile = {
       hosts: ["webapi.legistar.com"],
       path: { re: R`^\/v1\/oakland(\/|$)`, flags: "i" },
       legislative: { interface: "legistar_web_api", client: "oakland", basis: "NOT_YET_REREAD" },
+      bodies: ["city"],
       basis: "NOT_YET_REREAD",
     },
 
@@ -279,6 +293,7 @@ export const oaklandAlameda: Profile = {
         item: { re: R`^\/gateway\.aspx\?m=l&id=\/matter\.aspx\?key=\d+`, flags: "i" },
         file: { re: R`^\/gateway\.aspx\?m=f&id=[^&#]+`, flags: "i" },
       },
+      bodies: ["city"],
       basis: "NOT_YET_REREAD",
     },
     {
@@ -1091,7 +1106,8 @@ export const oaklandAlameda: Profile = {
   },
 
   practice: {
-    minutes_due_days: { value: 10, count: "business", closures: "city", basis: "NOT_YET_REREAD" },
+    // Oakland Mun. Code § 2.20.160(A), which binds the City's own bodies and no other.
+    minutes_due_days: { value: 10, bodies: ["city"], count: "business", closures: "city", basis: "NOT_YET_REREAD" },
   },
   locale: { value: "en-US", basis: "UNMEASURED" },
   language: { value: "en", basis: "NOT_YET_REREAD" },
@@ -1662,6 +1678,7 @@ export const oaklandAlameda: Profile = {
       starts: "received",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       extension: {
         days: 14,
@@ -1774,6 +1791,7 @@ export const oaklandAlameda: Profile = {
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       owed_by: "group",
       citation: "Cal. Gov. Code § 911.2(a) (death, personal injury, personal property, growing crops)",
       status: "researched",
@@ -1789,6 +1807,7 @@ export const oaklandAlameda: Profile = {
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       owed_by: "group",
       citation: "Cal. Gov. Code § 911.2(a) (any other claim)",
       status: "researched",
@@ -1865,6 +1884,7 @@ export const oaklandAlameda: Profile = {
       starts: "filed",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "body",
       consequence: {
@@ -1914,6 +1934,7 @@ export const oaklandAlameda: Profile = {
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "group",
       citation: "Cal. Gov. Code § 54960.1(c)(1)",
@@ -1931,6 +1952,7 @@ export const oaklandAlameda: Profile = {
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "group",
       citation: "Cal. Gov. Code § 54960.1(c)(1) (an action in open session in violation of § 54954.2)",
@@ -1948,6 +1970,7 @@ export const oaklandAlameda: Profile = {
       starts: "received",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "body",
       consequence: {
@@ -2046,16 +2069,27 @@ export const oaklandAlameda: Profile = {
     },
   ],
 
+  // The state's year is of Gov. Code § 13290, a county's of § 29001(e), and the City's of its Charter, § 800, which is
+  // Oakland's alone. A city or a district may have another than July's (§§ 970(a), (c), 43120), so one that isn't named
+  // here has none.
   fiscal_year: [
     {
       body: "*",
+      bodies: ["state", "county"],
       start: "07-01",
       named_by: "start",
       label: "FY{start}-{end2}",
       status: "researched",
       basis: "NOT_YET_REREAD",
     },
-    ...["Finance Department", "Oakland City Council", "Office Of The City Auditor"].map((body) => ({
+    ...[
+      "Finance Department",
+      "Oakland City Council",
+      "Office Of The City Auditor",
+      "City of Oakland",
+      "City Administrator",
+      "Office of Chief of Police, Oakland Police Department",
+    ].map((body) => ({
       body,
       start: "07-01",
       named_by: "start",
@@ -2070,6 +2104,15 @@ export const oaklandAlameda: Profile = {
       label: "FY{start}-{end2}",
       status: "researched",
       basis: "NOT_YET_REREAD",
+    },
+    // 31 U.S.C. § 1102: it "begins on October 1 of each year and ends on September 30 of the following year".
+    {
+      level: "federal",
+      start: "10-01",
+      named_by: "end",
+      label: "FY{end}",
+      status: "researched",
+      basis: "2026-12-26 https://uscode.house.gov/us/usc/t31/s1102",
     },
   ],
 

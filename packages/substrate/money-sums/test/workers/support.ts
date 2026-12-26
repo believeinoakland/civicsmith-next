@@ -254,8 +254,9 @@ export type World = {
   readonly positions: Map<string, ReturnType<PositionReader>>;
   /** Actors the contribute reader says hold contribute, beside what `kernel/members` answers. */
   readonly contributors: Set<string>;
-  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. */
-  readonly reprofile: (edit: (town: typeof HARBOR) => object) => void;
+  /** Changes the town's profile from now on, as an active profile's edit would: every reader reads it afresh. Another
+   *  profile may be active beside it. */
+  readonly reprofile: (edit: (town: typeof HARBOR) => object, beside?: (town: typeof HARBOR) => object) => void;
 };
 
 export type Options = {
@@ -462,8 +463,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     hypotheses,
     contributors,
     positions,
-    reprofile: (edit) => {
-      current = jurisdiction(edit(HARBOR));
+    reprofile: (edit, beside) => {
+      current = jurisdiction(edit(HARBOR), ...(beside === undefined ? [] : [beside(HARBOR)]));
     },
   };
 }

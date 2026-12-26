@@ -66,6 +66,17 @@ function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
     ? "It is counted in business days, on a calendar that a member confirmed."
     : "It is counted in business days, on a calendar that no member has confirmed.";
 }
+/** What leaves a day open that is told by a note of the count alone. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const OPEN: Readonly<Record<string, string>> = {
+  receipt_rule_open: "whether the office counts what comes to it as received on a later day isn't known",
+  receipt_rule_own:
+    "the office counts what comes to it as received on a later day by a rule of its own, and the law doesn't say so",
+  business_days_open: "the law counts business days and doesn't say whose",
+  office_closures_open:
+    "a last day on which the office is closed moves to its next open day, and this office's closed days aren't known",
+  month_day_missing: "the month in which the time ends has no such day",
+};
 /** That a date is uncertain, between which days, and why: each reason that its count tells. */
 function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown>>): string | null {
   if (first === last) return null;
@@ -82,6 +93,7 @@ function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown
       ? "the day of the receipt isn't known exactly"
       : null,
     delay === null && from !== to ? `the day it is counted from lies between ${from} and ${to}` : null,
+    ...new Set(notes.map(({ code }) => OPEN[String(code)] ?? null)),
   ].filter((one) => one !== null);
   const why = whys.length === 0 ? "the day it goes by isn't known exactly" : whys.join(", and because ");
   return `It is uncertain: it may fall on any day from ${first} to ${last}, because ${why}.`;

@@ -7,7 +7,7 @@
 // Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { ByteInput } from "@civicsmith/found-formats-container";
-import type { ContactPlace, JsonValue, LanguageWordsCode, View } from "@civicsmith/found-jurisdictions";
+import type { BodyLevel, ContactPlace, JsonValue, LanguageWordsCode, View } from "@civicsmith/found-jurisdictions";
 import { assessChange as assessChangeImpl } from "./src/assess.ts";
 import {
   bySeverity as bySeverityImpl,
@@ -661,7 +661,7 @@ export interface Reading {
    *  addresses. A staff directory's entries hold neither, whoever's they are, since a line that names an office may
    *  give the number or the home of the person it names; so an office's own is read in the document alone, and a change
    *  of it is not told. Both are found as `found/jurisdictions`' `contactFinder` finds them. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   readonly leftOut?: readonly ContactPlace["is"][];
   readonly [fact: string]: unknown;
 }
@@ -797,7 +797,8 @@ export interface Temporal {
 
 /** What a temporal connection says of an expected thing. */
 export type TemporalWhy =
-  /** No profile states how long minutes usually take, so when they are due is unknown. */
+  /** No profile states how long minutes usually take for the body that met, or whether what one states is for that body
+   *  isn't known, so when they are due is unknown. */
   | "minutes_due_no_practice"
   /** The practice's period could not be counted from this meeting. */
   | "minutes_due_uncounted"
@@ -1001,6 +1002,8 @@ export interface PracticeValue {
   readonly value: number;
   readonly basis: JsonValue;
   readonly count: string | null;
+  /** The levels of the bodies whose practice it is, and of no other's; null where the profile doesn't say. */
+  readonly bodies: readonly BodyLevel[] | null;
 }
 
 /** The entries of one vocabulary key of the view. */
