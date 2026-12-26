@@ -26,6 +26,7 @@ import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
+import type * as Action from "@civicsmith/slice-action";
 import type * as ActionKeeping from "@civicsmith/slice-action-keeping";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
@@ -134,6 +135,7 @@ type OfOps =
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof SuccessRecords>
+  | RefusedBy<typeof Action>
   | RefusedBy<typeof ActionKeeping>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
@@ -1019,6 +1021,47 @@ export const REFUSALS = {
   basis_malformed: [
     "What this rests on is not described completely.",
     "Say what it rests on, choosing from what is offered.",
+  ],
+  action_moved: [
+    "The action has changed since you opened it.",
+    "Reload the page to see how it reads now, then do this again if it still fits.",
+  ],
+  addressee_fixed: [
+    "Something was already sent, so whom this action is for can't change.",
+    "Start another action for the other office.",
+  ],
+  addressee_refused: [
+    "An action is sent to an office, an organization or a role, never to a private person, and nobody is copied who gets it already.",
+    "Choose an office or an organization from the list.",
+  ],
+  answered_already: [
+    "A reply to this was recorded, or it is already recorded that none came.",
+    "Open the entry named here.",
+  ],
+  breach_needs_office: [
+    "An action that says a rule was broken goes to an office.",
+    "Choose the office, or say that this action claims no such thing.",
+  ],
+  law_cited: [
+    "A date of this action rests on that law, or it can't be told yet whether one does, so the law stays on the list.",
+    "Where a date is named here, change what it rests on first.",
+  ],
+  no_reply_owed: [
+    "Silence is recorded only of somebody who owes your team a reply, and nobody has said that they do.",
+    "Say first that a reply is owed, with your reason.",
+  ],
+  not_a_reply_to_comment: [
+    "This is no reply to a request for comment.",
+    "Choose a reply that came to a request for comment.",
+  ],
+  not_for_this_kind: [
+    "This kind of action has no such thing.",
+    "Terms with the press go with an action to the press, and a record sought with a records request.",
+  ],
+  nothing_changed: ["It is so already.", "There is nothing more to do."],
+  promise_unknown: [
+    "There is no such promise on an action you can see, or it was ended.",
+    "Open the action to see what was promised.",
   ],
   breach_ungrounded: [
     "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
@@ -3375,6 +3418,13 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  action: {
+    claim_unknown: [
+      "This claim is not one of the questions that the action rests on or carries further.",
+      "Choose one of its questions, or add this one to what the action rests on first.",
+    ],
+    level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3694,6 +3744,7 @@ export const OWNERS_REFUSALS = {
   },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
+  action: OwnRefusals<typeof Action>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;

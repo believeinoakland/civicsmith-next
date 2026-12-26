@@ -11,18 +11,7 @@ import type * as C from "../contract.ts";
 import { entryNow, pressureOf } from "./letters.ts";
 import { actingOnEntry } from "./linking.ts";
 import { acting, type State, writes } from "./state.ts";
-import {
-  accept,
-  atField,
-  listRefused,
-  MAX,
-  must,
-  quotedOrNull,
-  type Refusal,
-  refuse,
-  TEXT_MAX,
-  wordingOrNull,
-} from "./values.ts";
+import { accept, atField, listRefused, MAX, must, quotedOrNull, refuse, TEXT_MAX, wordingOrNull } from "./values.ts";
 
 type ActRefused = NotASession | CapabilityMissing | C.ActionUnknown | PositionCode;
 type On = { readonly held: C.ActionHeld; readonly entry: C.EntryShown };
@@ -145,8 +134,8 @@ type AskRefused = ActRefused | C.TextMalformed | C.EntryUnknown | PersonUnacknow
 /** What a question with no subject, no instance and no leg may be refused for. */
 const ASK_REFUSED = Object.freeze({
   ...{ not_a_session: true, capability_missing: true, text_malformed: true, person_unacknowledged: true },
-  ...{ project_absent: true, project_closed: true, not_joined: true },
-} as const satisfies Partial<Record<AskRefused, true>>);
+  ...{ project_absent: true, not_a_participant: true, not_joined: true, not_an_owner: true },
+} as const satisfies Record<Exclude<AskRefused, C.ActionUnknown | C.EntryUnknown>, true>);
 const isAskRefused = (code: string): code is keyof typeof ASK_REFUSED => Object.hasOwn(ASK_REFUSED, code);
 /** Opens a question in the action's project and links it to the entry it is asked of, in one commit. Each asking is a
  *  question of its own, however like another its words are, so it is opened under a name drawn for it. */

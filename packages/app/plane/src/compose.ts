@@ -192,6 +192,7 @@ import {
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TEAM_TEXTS,
@@ -1923,8 +1924,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
-  // Its hold that writes is for `slice/action`, which has no code yet, so nothing starts an action until then.
-  const { held: actions } = kept(
+  // Of the two holds the one that writes is for `slice/action` alone.
+  const actionKeeping = kept(
     startActionKeeping({
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
@@ -1939,7 +1940,28 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       profiles: jurisdiction,
     }),
   );
-  kept(registerOwnActs(successes, ownActsReader(actions)));
+  kept(registerOwnActs(successes, ownActsReader(actionKeeping.held)));
+  // Until `slice/action-dates` says which dates cite a law (`registerLawCites`), none is taken off an action.
+  const actions = kept(
+    startActions({
+      ...holds(ACTION_PACKAGE),
+      ...common,
+      ...actionKeeping,
+      record: recordOf(ACTION_PACKAGE, []),
+      items: itemsOf(ACTION_PACKAGE, ACTION_ITEMS),
+      opener: kept(bindQuestionOpener(citing, ACTION_PACKAGE.name)),
+      determinations: determining,
+      successes,
+      inquiries,
+      steps,
+      norms,
+      calendar,
+      entities,
+      organisations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2007,7 +2029,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(GUIDES_PACKAGE),
       ...common,
       work: workOf(GUIDES_PACKAGE, GUIDE_WORK_KINDS),
-      actionKinds: profiles.actionKinds,
+      actionKinds: actionKindReader(actions),
       team,
     }),
   );
