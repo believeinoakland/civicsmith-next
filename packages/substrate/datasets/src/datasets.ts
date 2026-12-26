@@ -992,7 +992,7 @@ async function declaring<C extends string, G extends string>(
       );
     if (!rowsHeld)
       for (const [place, one] of rows.entries())
-        must(append(tx, TABLE_ROW, { data_table: key, seq: place, ...one }), "a table's row");
+        must(append(tx, TABLE_ROW, { data_table: key, declaration: seq, seq: place, ...one }), "a table's row");
     return seq;
   };
   return state.transact(ctx, (tx): Outcome<{ readonly key: TableKey; readonly seq: number }, C> => {

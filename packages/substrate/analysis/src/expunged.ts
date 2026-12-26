@@ -12,23 +12,24 @@ import {
   append,
   expunge,
   type Row,
+  type Statement,
   sql,
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import { obligationRests } from "@civicsmith/substrate-obligations";
+import { dutiesOutside, obligationRests } from "@civicsmith/substrate-obligations";
 import type { Analysis, AnalysisProposal, AnalysisUnderHold } from "../contract.ts";
-import { keepLimits, namesOf } from "./behind.ts";
+import { Beneath, isNoted, keepBehind, keepLimits, keepNames } from "./behind.ts";
 import { PACKAGE_NAME, PRODUCED_BY, STALING_ID } from "./declare.ts";
-import { WORKBOOK_NAME } from "./documents.ts";
+import { behindOf, WORKBOOK_NAME } from "./documents.ts";
 import { heldAs, heldOrNone, hold } from "./held.ts";
 import { calculationRow, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { must } from "./outcome.ts";
-import { isNamedSeen } from "./proposals.ts";
+import { behindProposal, isNamedSeen } from "./proposals.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState, runIn } from "./state.ts";
 import {
-  CALC_BEHIND,
+  BEHIND,
   CALC_EVIDENCE,
   CALCULATION,
   COMPUTED_ROW,
@@ -46,15 +47,16 @@ const PHASE = 27;
 
 // ---- what rests on a document ----
 
-/** The calculations that the document stands behind and that are answered to nobody: a table read from another document
- *  too is shown by that one still. */
+/** Whether a calculation is answered to nobody: a table read from another document too is shown by that one still. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-const restingOn = (state: AnalysisState, ctx: CallContext, names: readonly string[]): readonly Row[] =>
+const isUnseen = (state: AnalysisState, ctx: CallContext, row: Row): boolean =>
+  row.gone !== null || calculationRow(state, ctx, text(row.id)) === null;
+
+/** The calculations that the document stands behind and that are answered to nobody. */
+const restingOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, document: string): readonly Row[] =>
   state
-    .rows(
-      sql`SELECT * FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_BEHIND} WHERE ref IN (SELECT value FROM json_each(${canonicalJson(names)}))) ORDER BY seq`,
-    )
-    .filter((row) => row.gone !== null || calculationRow(state, ctx, text(row.id)) === null);
+    .rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`)
+    .filter((row) => beneath.under(text(row.id)).has(document) && isUnseen(state, ctx, row));
 
 /** Whether anything is still held of what a calculation was computed over or came to. */
 const isWhole = (state: AnalysisState, { id }: Row): boolean =>
@@ -65,41 +67,122 @@ const isWhole = (state: AnalysisState, { id }: Row): boolean =>
 /** The evidence whose obligation the document stands behind, and that a sight of everything is answered no more: one
  *  adopted from a norm's or a contract's own text stays, and its evidence with it. */
 // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
-const evidenceOn = (state: AnalysisState, ctx: CallContext, names: readonly string[]): readonly Row[] =>
-  state
-    .rows(
-      sql`SELECT * FROM ${CALC_EVIDENCE} e WHERE e.behind IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(e.behind) b WHERE b.value IN (SELECT value FROM json_each(${canonicalJson(names)}))) ORDER BY e.write_order`,
-    )
-    .filter(({ obligation }) => !obligationRests(state.obligations, ctx, text(obligation)).ok);
-
-/** The proposals that the document stands behind, and each part of them that nobody is shown any more: what was
- *  proposed, and what a member took up in its place. */
-function proposalsOn(state: AnalysisState, ctx: CallContext, names: readonly string[]) {
-  const rests = (behind: Row[string] | undefined) =>
-    typeof behind === "string" && json<readonly string[]>(behind).some((one) => names.includes(one));
-  return state.rows(sql`SELECT * FROM ${PROPOSAL} ORDER BY seq`).flatMap((row) => {
-    const id = text(row.id);
-    const proposal = rests(row.behind) ? heldOrNone<AnalysisProposal>(state, heldAs.proposal(id)) : null;
-    const uptake = rests(row.taken_behind)
-      ? heldOrNone<{ readonly content?: AnalysisProposal }>(state, heldAs.uptake(id))
-      : null;
-    const isProposed = proposal !== null && !isNamedSeen(state, ctx, proposal);
-    const isTaken = uptake?.content !== undefined && !isNamedSeen(state, ctx, uptake.content);
-    return isProposed || isTaken ? [{ row, isProposed, isTaken, uptake }] : [];
-  });
+function evidenceOn(state: AnalysisState, ctx: CallContext, beneath: Beneath, document: Id<string>): readonly Row[] {
+  const asked = { documents: [document], within: [], projects: [] };
+  const stands = dutiesOutside(state.obligations, () => ctx)(asked);
+  return state
+    .rows(sql`SELECT * FROM ${CALC_EVIDENCE} WHERE occurrence NOT LIKE ${`${GONE_OCCURRENCE}%`} ORDER BY write_order`)
+    .filter(({ obligation }) => {
+      const id = text(obligation) as Id<string>;
+      if (obligationRests(state.obligations, ctx, id).ok) return false;
+      // A version held since may name a document that the one measured didn't.
+      return beneath.under(id).has(document) || stands(id) === "goes";
+    });
 }
 
-/** Of the documents named, those that analysis holds anything of. */
-const heldOf = (state: AnalysisState, ctx: CallContext, documents: readonly Id<string>[]): readonly Id<string>[] =>
-  documents.filter((document) => {
-    const names = namesOf(state, document);
-    return (
-      restingOn(state, ctx, names).some((row) => isWhole(state, row)) ||
-      state.rows(sql`SELECT 1 AS held FROM ${WORKBOOK} WHERE document = ${document}`).length > 0 ||
-      evidenceOn(state, ctx, names).length > 0 ||
-      proposalsOn(state, ctx, names).length > 0
+/** What stands in the place of an occurrence's key that went, before its number. */
+const GONE_OCCURRENCE = "gone ";
+
+/** What of each proposal is still held, that nobody is shown any more: what was proposed, and what a member took up in
+ *  its place, each with what it is noted under. */
+const proposalsUnseen = (state: AnalysisState, ctx: CallContext) =>
+  state.rows(sql`SELECT * FROM ${PROPOSAL} ORDER BY seq`).flatMap((row) => {
+    const id = text(row.id);
+    const proposal = heldOrNone<AnalysisProposal>(state, heldAs.proposal(id));
+    const uptake = heldOrNone<{ readonly content?: AnalysisProposal }>(state, heldAs.uptake(id));
+    const parts = [
+      { holder: id, uptake: null, content: proposal },
+      { holder: heldAs.uptake(id), uptake, content: uptake?.content ?? null },
+    ];
+    return parts.flatMap(({ content, ...part }) =>
+      content !== null && !isNamedSeen(state, ctx, content) ? [{ ...part, row }] : [],
     );
   });
+
+const proposalsOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, document: string) =>
+  proposalsUnseen(state, ctx).filter(({ holder }) => beneath.under(holder).has(document));
+
+/** Notes, of documents newly deleted, what can't be told once more has gone: whom each was limited to, where it stands
+ *  behind anything here; and what went with them unnamed, since an id that is answered to nobody any more doesn't say by
+ *  which document, as a duty revised or an event attested after it was counted. Each such id, and whatever here rests on
+ *  it, is noted under all of them; but for a calculation that was stale to everybody before, which may have lost it
+ *  otherwise, as by a purge. */
+function noteDeleted(state: AnalysisState, tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]): void {
+  const beneath = new Beneath(state);
+  const named = new Set<Id<string>>();
+  const note = (holder: string): void => {
+    keepNames(tx, holder, documents);
+    for (const document of documents) named.add(document);
+  };
+  const look = (holder: string, isLost: () => boolean): void => {
+    const on = documents.filter((document) => beneath.under(holder).has(document));
+    for (const document of on) named.add(document);
+    if (!isLost()) return;
+    const gone = beneath.gone(ctx, holder);
+    for (const id of gone) if (!isNoted(tx, id)) note(id);
+    if (gone.length > 0 && on.length === 0) note(holder);
+  };
+  for (const row of state.rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`))
+    look(text(row.id), () => isUnseen(state, ctx, row) && (row.gone !== null || !isStaleToAll(state, text(row.id))));
+  for (const { holder } of proposalsUnseen(state, ctx)) look(holder, () => true);
+  for (const document of documents)
+    for (const { obligation } of evidenceOn(state, ctx, beneath, document)) {
+      keepNames(tx, text(obligation), [document]);
+      named.add(document);
+    }
+  keepLimits(state, tx, [...named]);
+}
+
+/** Whether a calculation is marked stale for every call. */
+const isStaleToAll = (state: AnalysisState, calculation: string): boolean =>
+  state.rows(
+    sql`SELECT 1 AS stale FROM ${STALED} WHERE calculation = ${calculation} AND supersession IS NULL AND lapsed IS NULL LIMIT 1`,
+  ).length > 0;
+
+/** Of the documents named, those that analysis holds anything of. */
+function heldOf(
+  state: AnalysisState,
+  tx: Transaction,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+): readonly Id<string>[] {
+  noteDeleted(state, tx, ctx, documents);
+  const beneath = new Beneath(state);
+  return documents.filter(
+    (document) =>
+      restingOn(state, ctx, beneath, document).some((row) => isWhole(state, row)) ||
+      state.rows(sql`SELECT 1 AS held FROM ${WORKBOOK} WHERE document = ${document}`).length > 0 ||
+      evidenceOn(state, ctx, beneath, document).length > 0 ||
+      proposalsOn(state, ctx, beneath, document).length > 0,
+  );
+}
+
+/** Notes what stands behind what was written before that was kept with it. */
+async function noteUnnoted(state: AnalysisState, ctx: CallContext): Promise<void> {
+  const unnoted = (statement: Statement) => state.rows(statement);
+  const calculations = unnoted(
+    sql`SELECT id FROM ${CALCULATION} WHERE gone IS NULL AND id NOT IN (SELECT holder FROM ${BEHIND})`,
+  );
+  const duties = unnoted(
+    sql`SELECT DISTINCT obligation FROM ${CALC_EVIDENCE} WHERE obligation NOT IN (SELECT holder FROM ${BEHIND})`,
+  );
+  const proposed = unnoted(sql`SELECT id FROM ${PROPOSAL} WHERE id NOT IN (SELECT holder FROM ${BEHIND})`);
+  if (calculations.length + duties.length + proposed.length === 0) return;
+  const names: (readonly [string, readonly string[]])[] = duties.map(({ obligation }) => [
+    text(obligation),
+    behindOf(state, ctx, { ids: [text(obligation)] }),
+  ]);
+  for (const { id } of proposed) {
+    const one = heldOrNone<AnalysisProposal>(state, heldAs.proposal(text(id)));
+    const taken = heldOrNone<{ readonly content?: AnalysisProposal }>(state, heldAs.uptake(text(id)))?.content;
+    names.push([text(id), one === null ? [] : await behindProposal(state, ctx, one)]);
+    if (taken !== undefined) names.push([heldAs.uptake(text(id)), await behindProposal(state, ctx, taken)]);
+  }
+  state.write(ctx, (tx) => {
+    for (const { id } of calculations) keepBehind(state, tx, ctx, text(id));
+    for (const [holder, behind] of names) keepNames(tx, holder, behind);
+  });
+}
 
 // ---- telling ----
 
@@ -107,8 +190,8 @@ const heldOf = (state: AnalysisState, ctx: CallContext, documents: readonly Id<s
  *  before, by which of its inputs. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]): void {
-  for (const document of documents) keepLimits(state, tx, document);
-  const resting = documents.flatMap((document) => restingOn(state, ctx, namesOf(state, document)));
+  const beneath = new Beneath(state);
+  const resting = documents.flatMap((document) => restingOn(state, ctx, beneath, document));
   const fresh = new Map(resting.filter(({ gone }) => gone === null).map((row) => [text(row.id), row]));
   const told = [...fresh].map(([id, row]) => {
     const inputs = inputsHeld(state, id);
@@ -132,11 +215,11 @@ function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, docum
  *  the occurrence; what stays is written anew under the act's own number. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function takeApart(state: AnalysisState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
-  const names = namesOf(state, gone.document);
+  const beneath = new Beneath(state);
   const took = (table: TableDeclaration, key: Row): void => {
     must(expunge(tx, table, key, gone.ground, gone.by, gone.hold), `an expunging of rows of ${table.name}`);
   };
-  for (const { id } of restingOn(state, ctx, names)) {
+  for (const { id } of restingOn(state, ctx, beneath, gone.document)) {
     const calculation = text(id);
     if (runIn(tx, sql`SELECT 1 AS held FROM ${COMPUTED_ROW} WHERE calculation = ${calculation} LIMIT 1`).length > 0)
       took(COMPUTED_ROW, { calculation });
@@ -147,10 +230,14 @@ function takeApart(state: AnalysisState, tx: Transaction, ctx: CallContext, gone
       must(append(tx, WORKBOOK_NOTE, { ...note, content } as Row), "a note without its place");
     }
   }
-  for (const [nth, { write_order: _, ...row }] of evidenceOn(state, ctx, names).entries()) {
+  for (const { write_order: _, ...row } of evidenceOn(state, ctx, beneath, gone.document)) {
     const { calculation = null, obligation = null, occurrence = null } = row;
     took(CALC_EVIDENCE, { calculation, obligation, occurrence });
-    const left = { ...row, occurrence: `gone ${nth + 1}`, started: null, behind: null };
+    const [{ held } = {}] = runIn(
+      tx,
+      sql`SELECT count(*) AS held FROM ${CALC_EVIDENCE} WHERE calculation = ${calculation} AND occurrence LIKE ${`${GONE_OCCURRENCE}%`}`,
+    );
+    const left = { ...row, occurrence: `${GONE_OCCURRENCE}${Number(held) + 1}`, started: null };
     must(append(tx, CALC_EVIDENCE, left as Row), "an evidence without its occurrence");
   }
 }
@@ -163,9 +250,9 @@ function takeApart(state: AnalysisState, tx: Transaction, ctx: CallContext, gone
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeWords(state: AnalysisState, tx: Transaction, ctx: CallContext, document: string): void {
-  const names = namesOf(state, document);
-  const proposals = proposalsOn(state, ctx, names);
-  for (const { id } of restingOn(state, ctx, names)) {
+  const beneath = new Beneath(state);
+  const proposals = proposalsOn(state, ctx, beneath, document);
+  for (const { id } of restingOn(state, ctx, beneath, document)) {
     const calculation = text(id);
     runIn(tx, sql`DELETE FROM ${HELD_JSON} WHERE holder > ${`${calculation} `} AND holder < ${`${calculation}!`}`);
     runIn(
@@ -177,26 +264,28 @@ function takeWords(state: AnalysisState, tx: Transaction, ctx: CallContext, docu
       sql`UPDATE ${WORKBOOK_BINDING} SET sheet = '', range = '', source = '{}', passages_undetermined = '[]' WHERE calculation = ${calculation}`,
     );
   }
-  for (const { row, isProposed, isTaken, uptake } of proposals) {
+  for (const { row, uptake } of proposals) {
     const id = text(row.id);
-    if (isTaken) {
-      const { content: _, ...how } = uptake ?? {};
+    if (uptake !== null) {
+      const { content: _, ...how } = uptake;
       hold(tx, heldAs.uptake(id), how);
-      runIn(tx, sql`UPDATE ${PROPOSAL} SET taken_behind = NULL WHERE id = ${id}`);
+      continue;
     }
-    if (!isProposed) continue;
     runIn(tx, sql`DELETE FROM ${HELD_JSON} WHERE holder = ${heldAs.proposal(id)}`);
-    if (row.taken_at === null && row.set_aside === null) runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE id = ${id}`);
-    else
-      runIn(tx, sql`UPDATE ${PROPOSAL} SET behind = NULL, capture = iif(capture IS NULL, NULL, '') WHERE id = ${id}`);
+    if (row.taken_at !== null || row.set_aside !== null) {
+      runIn(tx, sql`UPDATE ${PROPOSAL} SET capture = iif(capture IS NULL, NULL, '') WHERE id = ${id}`);
+      continue;
+    }
+    runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE id = ${id}`);
+    runIn(tx, sql`DELETE FROM ${BEHIND} WHERE holder = ${id}`);
   }
 }
 
 /** The consumer `analysis-expunged`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const analysisExpunged = (state: AnalysisState): ConsumerSpec =>
-  whenExpunged({
+export function analysisExpunged(state: AnalysisState): ConsumerSpec {
+  const consumer = whenExpunged({
     store: state.store,
     record: state.record,
     clock: { now: () => state.nowMs() },
@@ -204,12 +293,20 @@ export const analysisExpunged = (state: AnalysisState): ConsumerSpec =>
     name: "analysis-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     tables: EXPUNGED,
-    held: (_tx, ctx, documents) => heldOf(state, ctx, documents),
+    held: (tx, ctx, documents) => heldOf(state, tx, ctx, documents),
     marks: (tx, ctx, documents) => tellGone(state, tx, ctx, documents),
     remove: (tx, ctx, { document }) => takeWords(state, tx, ctx, document),
     under: [WORKBOOK],
     elsewhere: () => [{ over: { form: "whole" }, remove: (tx, ctx, gone) => takeApart(state, tx, ctx, gone) }],
   });
+  return {
+    ...consumer,
+    run: async (ctx, began) => {
+      await noteUnnoted(state, ctx);
+      return consumer.run(ctx, began);
+    },
+  };
+}
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const analysisExpungedUnderHold = (

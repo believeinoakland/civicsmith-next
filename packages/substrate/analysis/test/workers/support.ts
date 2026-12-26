@@ -83,6 +83,7 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
@@ -371,6 +372,8 @@ export type World = {
   readonly reader: DimensionsReader;
   readonly scheduler: Scheduler;
   readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** Purges one document. */
+  readonly purged: (document: string) => Promise<void>;
   /** Puts another profile in the place of Port Ellery's, as one that has changed. */
   readonly reprofile: (profile: Profile) => void;
   readonly ctx: Contexts;
@@ -714,6 +717,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     reader,
     scheduler,
     intake: { store: intakeStore, hold: intakeHold },
+    purged: async (document) => {
+      value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document as Id<string> }));
+    },
     reprofile: (profile: Profile) => {
       current = jurisdiction(profile);
     },

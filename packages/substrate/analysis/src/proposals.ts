@@ -36,6 +36,7 @@ import { askedOf } from "./compute.ts";
 import { contactRefused } from "./contacts.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
 import { behindOf } from "./documents.ts";
+import { keepNames } from "./behind.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -183,7 +184,7 @@ const UNSEEN: readonly string[] = ["table_unknown", "workbook_unknown"];
 
 /** What stands behind what is proposed, or taken up in its place, to be kept with it: the document of its capture and of
  *  what says how settled its data is, and what stands behind each input, table or workbook it names. */
-async function behindProposal(
+export async function behindProposal(
   state: AnalysisState,
   ctx: CallContext,
   proposal: AnalysisProposal,
@@ -291,9 +292,10 @@ export async function proposeRun(
   state.write(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at, behind) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()}, ${JSON.stringify(behind)})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
     );
     hold(tx, heldAs.proposal(id), content);
+    keepNames(tx, id, behind);
   });
   return accept({ proposal: id });
 }

@@ -4,7 +4,7 @@ import { parseSha256 } from "@civicsmith/kernel-grammar";
 import { type OwnerReadings, type Row, type RowNames, SAYS_NOTHING, type TableReading } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
-  CALC_BEHIND,
+  BEHIND,
   CALC_EVIDENCE,
   CALC_INPUT,
   CALCULATION,
@@ -41,7 +41,7 @@ export const ANALYSIS_READINGS: OwnerReadings = Object.freeze({
     [CALCULATION.name]: capturing(({ workbook }) => workbook),
     [COMPUTED_ROW.name]: SAYS_NOTHING,
     [CALC_INPUT.name]: SAYS_NOTHING,
-    [CALC_BEHIND.name]: SAYS_NOTHING,
+    [BEHIND.name]: SAYS_NOTHING,
     [CALC_EVIDENCE.name]: SAYS_NOTHING,
     [STALED.name]: SAYS_NOTHING,
     [STALENESS_CURSOR.name]: SAYS_NOTHING,

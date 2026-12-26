@@ -13,7 +13,7 @@ import {
   type StandsOutside,
 } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { Column, CountedOutside, CountedRef, Datasets } from "../contract.ts";
+import type { Column, CountedOutside, CountedRef, Datasets, SeenThrough } from "../contract.ts";
 import { declarationsOf, usesOf } from "./datasets.ts";
 import { heldList, listOf } from "./lists.ts";
 import { standsBy } from "./said.ts";
@@ -209,3 +209,32 @@ export const datasetsResting =
       keep(row.key, outside.ingest(row));
     return isUntold ? null : restingOutside(state.record, asked, kept);
   };
+
+/** What a table, a set or a draw is seen by, as it is held: every declaration and freezing, whether or not its document
+ *  is held still. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+// canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
+export function countedThrough(datasets: Datasets, key: string): readonly (readonly SeenThrough[])[] {
+  const state = DatasetsState.of(datasets).serve();
+  const way = (focus: unknown, ids: readonly unknown[], stated: Rests = []): SeenThrough => ({
+    project: focus === null ? null : (text(focus) as Id<string>),
+    ids: ids as readonly Id<string>[],
+    stated: stated as SeenThrough["stated"],
+  });
+  const whole = (of: string): readonly SeenThrough[] => [
+    ...declarationsOf(state, of).map((row) => {
+      if (row.document !== null) return way(row.focus, [row.document]);
+      const { events, rests } = usesOf(state, row);
+      return way(row.focus, events, rests);
+    }),
+    ...state
+      .rows(sql`SELECT focus FROM ${FROZEN_SET} WHERE key = ${of} ORDER BY seq`)
+      .map(({ focus }) => way(focus, heldList<string>(state, listOf.ids(of)))),
+  ];
+  const [draw] = state.rows(sql`SELECT * FROM ${DRAW} WHERE key = ${key}`);
+  if (draw === undefined) return [whole(key)];
+  const visits = state
+    .rows(sql`SELECT testimony, exhibits FROM ${VISIT} WHERE draw = ${key}`)
+    .flatMap((row) => [text(row.testimony), ...json<readonly string[]>(row.exhibits)]);
+  return [whole(text(draw.frame)), [way(draw.focus, visits)]];
+}

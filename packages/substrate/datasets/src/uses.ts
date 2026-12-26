@@ -177,7 +177,7 @@ export async function freezeUsesRun(
           if (!rowsHeld)
             for (const [at, { row, cells }] of rows.entries())
               must(
-                append(tx, TABLE_ROW, { data_table: key, seq: at, row, cells: JSON.stringify(cells) }),
+                append(tx, TABLE_ROW, { data_table: key, declaration, seq: at, row, cells: JSON.stringify(cells) }),
                 "a use's row",
               );
           return declaration;

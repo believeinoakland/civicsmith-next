@@ -1,10 +1,10 @@
 // The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
 // so that nothing in its own row names them: that of a clause, those of a norm's text, those of money facts, and those a day was read from. They
 // are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
-import { type ClauseRef, clauseAt } from "@civicsmith/substrate-contracts";
+import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
@@ -39,6 +39,26 @@ const clauseIn = (state: ObligationsState, ctx: CallContext, ref: ClauseRef): re
 export const clauseBehind = (state: ObligationsState, ctx: CallContext, source: ProposedSource): readonly string[] =>
   source.kind === "clause" ? clauseIn(state, ctx, source.clause) : [];
 
+/** Every document of the text of the contract that a source's clause is of, its amendments with it, none for another
+ *  source. */
+// canon:76z2ny — An amendment to a contract's text is a new version of its instrument
+export async function contractTexts(
+  state: ObligationsState,
+  ctx: CallContext,
+  { source }: ObligationFields,
+): Promise<readonly string[]> {
+  if (source.kind !== "clause") return [];
+  const read: Outcome<ContractRead, string, object> = await call(state.ops, ctx, readContract, {
+    contract: source.contract,
+  });
+  const versions = read.ok ? (read.value.terms?.versions ?? []) : [];
+  return versions.flatMap(({ text, amendedBy, clauses }) => [
+    ...text.map(({ document }) => document),
+    ...clauses.map(({ passage }) => passage.document),
+    ...(amendedBy === null || amendedBy === "withheld" ? [] : [amendedBy]),
+  ]);
+}
+
 /** The documents that stand in the record of the text of each norm the fields name: that of their source and those
  *  beside it, as the law that states the due date. */
 function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFields): readonly string[] {
@@ -64,18 +84,19 @@ function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly
   return "fact" in source ? factIn(state, ctx, source.fact) : [];
 }
 
-/** The documents behind a version's clause, the norms it names and its money facts, each once for each it is behind. */
+/** The documents behind a version's clause, with those of its contract's text (`contractTexts`), the norms it names and its
+ *  money facts, each once for each it is behind. */
 export function behindOf(
   state: ObligationsState,
   ctx: CallContext,
-  fields: ObligationFields,
+  { fields, texts }: { readonly fields: ObligationFields; readonly texts: readonly string[] },
   version: number,
 ): readonly Behind[] {
   const { source, performance } = fields;
   const clause = source.kind === "clause" ? { named: clauseKey(source.clause) } : {};
   return [
     ...clauseBehind(state, ctx, source).map((document) => ({ version, document, by: "text" as const, ...clause })),
-    ...[...new Set(normsIn(state, ctx, fields))].map((document) => ({ version, document, by: "text" as const })),
+    ...[...new Set([...texts, ...normsIn(state, ctx, fields)])].map((document) => ({ version, document, by: "text" as const })),
     ...[...new Set(performance.moneyFacts)].flatMap((named) =>
       factIn(state, ctx, named).map((document) => ({ version, document, by: "fact" as const, named })),
     ),

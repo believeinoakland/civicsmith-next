@@ -319,7 +319,7 @@ export const Cases = casesObject({
       };
       const said = {
         standing: { standing: "preliminary", words: "a harbour estimate", passage: page(estimate) },
-        resolution: null,
+        resolution: { rows: { unit: "fiscal_year", body: "the harbour board" } },
         sourceDate: { date: day("2025-04-05"), reason: "Ann saw its cover." },
       };
       const { key } = value(await table(w, ledger, columns, { capture: first, vintage, said })).written;
@@ -331,8 +331,10 @@ export const Cases = casesObject({
         ...{ basis: one("cash"), currency: one("USD") },
       };
       const bound = await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." });
-      const asked = { binding: bound.key, rows: null, reason: "Every row is a payment." };
-      const { ingest } = await wrote(w, writeMoneyFromTable, asked);
+      const { ingest } = await wrote(w, writeMoneyFromTable, { binding: bound.key, rows: [2], reason: null });
+      const drawn = await wrote(w, recordDraw, { set: key, n: 1, seed: "s", question: null, focus: null });
+      const lists = (of: string) => rows("held_list").filter(({ list }) => String(list).startsWith(of));
+      assert.deepEqual([lists("asked").length, lists("drawn").length], [1, 1]);
       await fireOnce(w);
       const { outcomes } = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
       assert.ok(outcomes.items.every((one) => "written" in one) && outcomes.items.length === 1);
@@ -363,6 +365,10 @@ export const Cases = casesObject({
       assert.deepEqual(says("Ann saw its cover."), ["table_said"]);
       assert.deepEqual(says("The ledger pays by it."), ["money_binding"]);
       assert.deepEqual([rows("money_binding")[0]?.roles, rows("ingest_outcome").length], ["{}", 0]);
+      assert.deepEqual(says("the harbour board"), []);
+      const period = rows("table_said").find(({ part }) => part === "resolution");
+      assert.deepEqual([period?.said, period?.author], [JSON.stringify({ rows: { unit: "fiscal_year" } }), "ann"]);
+      assert.deepEqual([lists("asked").length, lists("drawn").length], [0, 1]);
       const everywhere = tableSources(w.datasets)(null, key).map(({ passage }) => passage.document);
       assert.deepEqual(everywhere, [documentOf(first), documentOf(second)]);
 
@@ -373,6 +379,10 @@ export const Cases = casesObject({
         rows("table_row").filter((row) => row.data_table === key),
         [],
       );
+      const draw = rows("draw").find((row) => row.key === drawn.key);
+      assert.deepEqual([draw?.frame_hash, draw?.frame_size, draw?.author, lists("drawn").length], ["", 0, "ann", 0]);
+      const tombstones = s.storage.sql.exec("SELECT key_json FROM store__meaning__tombstones").toArray();
+      assert.ok(!JSON.stringify(tombstones).includes(key), "a tombstone holds no digest of the cells");
       const again = value(await table(w, ledger, columns)).written;
       assert.equal(again.key, key);
       const back = await looked(w, readTable, { table: key, after: null, limit: 10 });
@@ -391,6 +401,56 @@ export const Cases = casesObject({
       assert.ok(says(subject.entity).includes("table_row"));
       await expunged(only.document);
       assert.ok(!says(subject.entity).includes("table_row") && says(uses.table.key).includes("data_table"));
+
+      // So does one that a power was adopted from, by whose office alone the row says who decided.
+      const report = captured(w);
+      const from = { kind: "recommendation", cites: page(report), by: null };
+      const kept = await heldUses(w, ["waiver"], false, undefined, from);
+      const offices = await wrote(w, freezeUses, { office: kept.clerk, from: null, to: null, focus: null });
+      const heldRows = () => rows("table_row").filter((row) => row.data_table === offices.table.key).length;
+      assert.equal(heldRows(), 1);
+      await expunged(report);
+      assert.equal(heldRows(), 0);
       assert.deepEqual(rows("gone_document"), []);
     },
+
+  // canon:2fvj3r — Expunging
+  "rows held before they named their document or their declaration go with it all the same": async (s) => {
+    const w = await world(s);
+    const physical = (name: string) => `meaning__substrate_datasets__${name}`;
+    const every = (name: string) => s.storage.sql.exec(`SELECT * FROM "${physical(name)}"`).toArray();
+    for (const number of ["V-100", "V-999"]) await identifier(w, await entity(w), "vendor", number);
+    const ledger = "payer,payee,amount\r\nV-999,V-100,1500.00\r\n";
+    const address = capture(w, ledger);
+    const party = (role: "payer" | "payee") => column(role, "string", { role, resolves: { space: "vendor" } });
+    const columns = [party("payer"), party("payee"), column("amount", "number", { role: "amount", unit: "USD" })];
+    const { key } = value(await table(w, ledger, columns, { capture: address })).written;
+    const roles = {
+      ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "payee" } },
+      ...{ period: { value: "2025" }, kind: { value: "payment" }, phase: { value: "actual" }, stage: { value: "paid" } },
+      ...{ basis: { value: "cash" }, currency: { value: "USD" } },
+    };
+    const bound = await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." });
+    await wrote(w, writeMoneyFromTable, { binding: bound.key, rows: [2], reason: null });
+    await fireOnce(w);
+    assert.equal(every("ingest_outcome").length, 1);
+    // As the migration leaves rows held before it, which it may not change.
+    for (const [name, left] of [
+      ["money_binding", "document"],
+      ["ingest_outcome", "document"],
+      ["table_row", "declaration"],
+    ] as const) {
+      s.storage.sql.exec(`DROP TRIGGER "${physical(name)}__append_only_update"`);
+      s.storage.sql.exec(`UPDATE "${physical(name)}" SET ${left} = NULL`);
+    }
+    await expungeDocument(w, w.fakes.captures.get(address)?.document ?? "", { ground: "unlawful_to_hold" });
+    later(w, 1);
+    await fireOnce(w);
+    assert.deepEqual([every("ingest_outcome"), every("table_row")], [[], []]);
+    assert.deepEqual(
+      every("money_binding").map((row) => [row.roles, row.reason]),
+      [["{}", "The ledger pays by it."]],
+    );
+    assert.deepEqual(every("gone_document"), []);
+  },
 });

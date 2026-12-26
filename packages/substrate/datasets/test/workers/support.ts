@@ -912,13 +912,15 @@ export async function attested(w: World, event: string, on: string, restricted =
   return { attestation: made.id, fact: fact?.id, document };
 }
 
-/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and
- *  events of the kinds given, each a use of the power a member linked; answers the office and the events. */
+/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A, or
+ *  from another source), and events of the kinds given, each a use of the power a member linked; answers the office and
+ *  the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
   restricted = false,
   trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
+  source: unknown = null,
 ): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
   const clerk = await entity(w);
   const doc = captured(w, restricted);
@@ -944,7 +946,7 @@ export async function heldUses(
       obligee: null,
       actingFor: null,
       performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
-      source: { kind: "norm", norm: n.id, path: null },
+      source: source ?? { kind: "norm", norm: n.id, path: null },
       commitsTo: null,
       trigger: trigger(clerk),
       due: { basis: "rule", rule: RULE, office: null },

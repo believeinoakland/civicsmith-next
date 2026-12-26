@@ -1,46 +1,110 @@
-// What stands behind what is kept here: noted with it as it is made, since the rows beneath can't be asked once a
-// document is deleted; found again by a document that is expunged; and whom the removal of one may be told to.
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+// What stands behind what is kept here: noted with it by name as it is made, since the rows beneath can't be asked once
+// a document is deleted; followed from there as things stand, through each table, set, draw and calculation, to the
+// documents; and whom the removal of one may be told to.
+import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { type TableKey, tableSources } from "@civicsmith/substrate-datasets";
+import { standsOutside } from "@civicsmith/kernel-passages";
+import { purgedBundle } from "@civicsmith/kernel-record";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { countedThrough } from "@civicsmith/substrate-datasets";
 import { type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
-import { behindCalculation, MORE } from "./documents.ts";
+import { CALCULATION_ID } from "./declare.ts";
+import { behindCalculation } from "./documents.ts";
 import { json, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, runIn } from "./state.ts";
-import { CALC_BEHIND, CALCULATION, PROPOSAL } from "./tables.ts";
+import { BEHIND, CALC_INPUT, CALCULATION } from "./tables.ts";
+
+/** What says of a holder that what stands behind it was looked for. */
+const LOOKED = "";
+
+/** Notes what stands behind a holder, by name, beside what is noted already. */
+export function keepNames(tx: Transaction, holder: string, names: readonly string[]): void {
+  for (const ref of [LOOKED, ...names])
+    runIn(tx, sql`INSERT INTO ${BEHIND} (holder, ref) VALUES (${holder}, ${ref}) ON CONFLICT DO NOTHING`);
+}
 
 /** Notes what stands behind a calculation as it is made, and again as a workbook is bound to one source more. */
 export function keepBehind(state: AnalysisState, tx: Transaction, ctx: CallContext, calculation: string): void {
   const [row] = runIn(tx, sql`SELECT * FROM ${CALCULATION} WHERE id = ${calculation}`);
   if (row === undefined) throw new TypeError("analysis: a calculation written a moment ago is not held");
-  for (const ref of behindCalculation(state, ctx, row))
+  keepNames(tx, calculation, behindCalculation(state, ctx, row));
+}
+
+const isCalculation = (id: string): boolean => parseId(CALCULATION_ID, id).ok;
+
+/** What is noted behind a holder, and, of a calculation, what it is found by as an input. */
+const namesOf = (state: AnalysisState, holder: string): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT ref FROM ${BEHIND} WHERE holder = ${holder} AND ref <> ${LOOKED} UNION SELECT ref FROM ${CALC_INPUT} WHERE calculation = ${holder}`,
+    )
+    .map(({ ref }) => text(ref));
+
+/** What stands behind things here as they now stand, whoever may see it, each worked out once. */
+export class Beneath {
+  readonly #state: AnalysisState;
+  readonly #under = new Map<string, ReadonlySet<string>>();
+  readonly #isGone = new Map<string, boolean>();
+  /** Whether an id is of a package's row, which with no reader of rows given is all that can't be told. */
+  readonly #isRow: (id: string) => boolean;
+
+  constructor(state: AnalysisState) {
+    this.#state = state;
+    const stands = standsOutside(state.record, {})({ documents: [], within: [], projects: [] });
+    this.#isRow = (id) => stands(id as Id<string>) === null;
+  }
+
+  /** Every document and every id behind a holder, down through each table, set, draw and calculation. */
+  under(holder: string): ReadonlySet<string> {
+    const known = this.#under.get(holder);
+    if (known !== undefined) return known;
+    const found = new Set<string>();
+    this.#under.set(holder, found);
+    for (const name of namesOf(this.#state, holder)) for (const one of this.#at(name)) found.add(one);
+    return found;
+  }
+
+  #at(name: string): Iterable<string> {
+    if (isCalculation(name)) return [name, ...this.under(name)];
+    const key = shaKey(name);
+    if (key === null) return [name];
+    const known = this.#under.get(name);
+    if (known !== undefined) return known;
+    const found = new Set<string>();
+    this.#under.set(name, found);
+    for (const { ids, stated } of countedThrough(this.#state.datasets, key as Parameters<typeof countedThrough>[1]).flat())
+      for (const id of [...ids, ...stated.flat(2)]) for (const one of this.#at(id)) found.add(one);
+    return found;
+  }
+
+  /** The ids behind a holder, of another package's rows, that a call which sees everything is answered no more. */
+  gone(ctx: CallContext, holder: string): readonly string[] {
+    return [...this.under(holder)].filter((id) => {
+      const known = this.#isGone.get(id);
+      if (known !== undefined) return known;
+      const isGone = !isCalculation(id) && this.#isRow(id) && !this.#state.sees(ctx, id);
+      this.#isGone.set(id, isGone);
+      return isGone;
+    });
+  }
+}
+
+/** Keeps of each of the deleted documents that stands behind anything here whom it was limited to, whatever goes with it:
+ *  what rested on it may go later, with another. Of one purged since, nothing tells it any more. */
+export function keepLimits(state: AnalysisState, tx: Transaction, documents: readonly Id<string>[]): void {
+  for (const document of documents) {
+    if (purgedBundle(state.record, document)) continue;
+    const to = canonicalJson(limitedTo(state.time, document) as never);
     runIn(
       tx,
-      sql`INSERT INTO ${CALC_BEHIND} (calculation, ref) VALUES (${calculation}, ${ref}) ON CONFLICT DO NOTHING`,
+      sql`INSERT INTO ${BEHIND} (holder, ref, limited_to) VALUES (${document}, ${document}, ${to}) ON CONFLICT DO NOTHING`,
     );
+  }
 }
 
-/** By what a document may stand behind something: itself, and each table that was read from it, whoever may see that. */
-export function namesOf(state: AnalysisState, document: string): readonly string[] {
-  const tables = state
-    .rows(
-      sql`SELECT ref FROM ${CALC_BEHIND} UNION SELECT b.value FROM ${PROPOSAL} p JOIN json_each(coalesce(p.behind, '[]')) b UNION SELECT b.value FROM ${PROPOSAL} p JOIN json_each(coalesce(p.taken_behind, '[]')) b`,
-    )
-    .map(({ ref }) => shaKey(ref))
-    .filter((key) => key !== null);
-  const from = tableSources(state.datasets);
-  return [
-    document,
-    ...tables.filter((key) => from(null, key as TableKey).some(({ passage }) => passage.document === document)),
-  ];
-}
-
-/** Keeps, with each calculation that a deleted document stands behind, whom that was limited to. */
-export function keepLimits(state: AnalysisState, tx: Transaction, document: Id<string>): void {
-  const to = canonicalJson(limitedTo(state.time, document) as never);
-  runIn(tx, sql`UPDATE ${CALC_BEHIND} SET limited_to = ${to} WHERE ref = ${document} AND limited_to IS NULL`);
-}
+/** Whether a holder has anything noted. */
+export const isNoted = (tx: Transaction, holder: string): boolean =>
+  runIn(tx, sql`SELECT 1 AS held FROM ${BEHIND} WHERE holder = ${holder} LIMIT 1`).length > 0;
 
 /** The staling that tells that a calculation went with an expunged document, or `null`. */
 export function wentBy(state: AnalysisState, calculation: string): string | null {
@@ -48,20 +112,43 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
   return row === undefined || row.gone === null || row.gone === "" ? null : text(row.gone);
 }
 
-/** Whether the call may be told that a calculation went: one that could see all that stood behind it, and only the
- *  scheduler's own where that can't be told whole. */
+/** Whether the call may be told that a calculation went: one that could see all that stood behind it, each table by any
+ *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
+ *  was limited to, and an id that went with one by the documents that were deleted as it did. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure
 export function couldSee(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
-  const [row] = state.rows(sql`SELECT focus FROM ${CALCULATION} WHERE id = ${calculation}`);
-  if (row === undefined || !state.open(ctx, row.focus)) return false;
-  if (ctx.class === "scheduler") return true;
-  return state
-    .rows(sql`SELECT ref, limited_to FROM ${CALC_BEHIND} WHERE calculation = ${calculation}`)
-    .every(({ ref, limited_to: to }) => {
-      if (ref === MORE) return false;
-      if (shaKey(ref) !== null) return true;
-      const document = text(ref) as Id<string>;
-      return state.sees(ctx, document) || (to !== null && seenOrGone(state.time, ctx, document, json<LimitedTo>(to)));
-    });
+  const known = new Map<string, boolean>();
+  const could = (name: string): boolean => {
+    const held = known.get(name);
+    if (held !== undefined) return held;
+    known.set(name, false);
+    const answer = isCalculation(name) ? computed(name) : shaKey(name) === null ? named(name) : counted(name);
+    known.set(name, answer);
+    return answer;
+  };
+  const computed = (id: string): boolean => {
+    const [row] = state.rows(sql`SELECT focus FROM ${CALCULATION} WHERE id = ${id}`);
+    return row !== undefined && state.open(ctx, row.focus) && namesOf(state, id).every(could);
+  };
+  const counted = (key: string): boolean =>
+    countedThrough(state.datasets, key as Parameters<typeof countedThrough>[1]).every((ways) =>
+      ways.some(
+        ({ project, ids, stated }) =>
+          state.open(ctx, project) &&
+          ids.every(could) &&
+          stated.every((statements) => statements.some((one) => one.every(could))),
+      ),
+    );
+  const named = (id: string): boolean => {
+    if (state.sees(ctx, id)) return true;
+    const kept: readonly Row[] = state.rows(sql`SELECT ref, limited_to FROM ${BEHIND} WHERE holder = ${id}`);
+    const own = kept.find(({ ref }) => ref === id);
+    if (own !== undefined)
+      return own.limited_to !== null && seenOrGone(state.time, ctx, id as Id<string>, json<LimitedTo>(own.limited_to));
+    const names = kept.map(({ ref }) => text(ref)).filter((ref) => ref !== LOOKED);
+    return names.length > 0 && names.every(could);
+  };
+  return ctx.class === "scheduler" || could(calculation);
 }

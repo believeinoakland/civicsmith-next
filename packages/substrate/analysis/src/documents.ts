@@ -55,17 +55,35 @@ export const WORKBOOK_NAME = "workbook";
 
 const NONE_HIDDEN: HiddenReader = () => ({ hidden: false, lastHidden: null });
 
+const NOTHING: Told = Object.freeze({ documents: Object.freeze([]), why: null });
+
+/** What rests on documents that its own package alone can name. */
+const isRead = (id: string): boolean => [MONEY_FACT_ID, EVENT_ID, OBLIGATION_ID, NORM_ID].some((one) => parseId(one, id).ok);
+
 /** What one read answers of the documents behind things, each worked out once however many things rest on it. */
 class Behind {
   readonly #state: AnalysisState;
   readonly #ctx: CallContext;
   readonly #known = new Map<string, Told>();
-  /** Every table met, by its key. */
-  readonly #tables = new Set<TableKey>();
+  /** Where what is read is to be kept, by name, whatever has its documents read later as they then stand, and whatever
+   *  can't be told; else `null`. */
+  readonly #names: Set<string> | null;
 
-  constructor(state: AnalysisState, ctx: CallContext) {
+  constructor(state: AnalysisState, ctx: CallContext, names: Set<string> | null = null) {
     this.#state = state;
     this.#ctx = ctx;
+    this.#names = names;
+  }
+
+  /** Keeps a name in the place of the documents behind it. */
+  #name(...names: readonly string[]): Told {
+    for (const one of names) this.#names?.add(one);
+    return NOTHING;
+  }
+
+  /** What isn't told, by its name where that is kept. */
+  #untold(id: string, told: Told): Told {
+    return this.#names === null ? told : this.#name(id);
   }
 
   #once(key: string, work: () => Told): Told {
@@ -106,12 +124,12 @@ class Behind {
   // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
   // canon:m3nb22 — A count is a disclosure
   #table(key: TableKey): Told {
+    if (this.#names !== null) return this.#name(key);
     return this.#once(key, () => {
       const documents: Told[] = [];
       // A crosswalk's own columns may be resolved through another, which is added as it is met.
       const tables = new Set([key]);
       for (const table of tables) {
-        this.#tables.add(table);
         const seen = countedSeen(this.#state, this.#ctx, { table });
         const whole = tableWhole(this.#state.datasets, this.#ctx, table);
         if (seen === null || !whole.ok) {
@@ -128,11 +146,27 @@ class Behind {
     });
   }
 
+  /** The table of a money fact, and each crosswalk by which it is told whom its values name, without which nobody is
+   *  shown the fact. */
+  // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+  #tableOfFact(key: TableKey): Told {
+    if (this.#names === null) return this.#table(key);
+    const tables = new Set([key]);
+    for (const table of tables) {
+      const whole = tableWhole(this.#state.datasets, this.#ctx, table);
+      for (const { resolves } of whole.ok ? whole.value.table.columns : [])
+        if (resolves !== null && "crosswalk" in resolves) tables.add(resolves.crosswalk);
+    }
+    return this.#name(...tables);
+  }
+
   /** What a set holds, each by itself. */
   #set(key: SetKey): Told {
     return this.#once(key, () => {
       const whole = setWhole(this.#state.datasets, this.#ctx, key);
-      return whole.ok ? together(whole.value.ids.map((id) => this.#named(id))) : UNTOLD;
+      const ids = whole.ok ? whole.value.ids : [];
+      if (this.#names !== null) return together([this.#name(key), ...ids.filter(isRead).map((id) => this.#named(id))]);
+      return whole.ok ? together(ids.map((id) => this.#named(id))) : UNTOLD;
     });
   }
 
@@ -145,8 +179,8 @@ class Behind {
     if (parseId(OBLIGATION_ID, id).ok) return this.#obligation(id);
     if (parseId(NORM_ID, id).ok) return this.#norm(id as NormId);
     const bundle = readBundle(this.#state.record, this.#ctx, id);
-    if (!bundle.ok) return UNSEEN;
-    return bundle.value.capture !== null || this.#state.account?.(id) === true ? only(id) : UNTOLD;
+    if (!bundle.ok) return this.#untold(id, UNSEEN);
+    return bundle.value.capture !== null || this.#state.account?.(id) === true ? only(id) : this.#untold(id, UNTOLD);
   }
 
   /** The documents an event's attestations cite. A source's row and a member's testimony are somebody's word that stands
@@ -158,8 +192,8 @@ class Behind {
     return this.#once(id, () => {
       const event = eventOf(this.#state.time, this.#ctx, id);
       const documents = eventDocuments(this.#state.time, this.#ctx, id);
-      if (!event.ok) return event.code === "when_stale" ? UNTOLD : UNSEEN;
-      if (!documents.ok) return UNTOLD;
+      if (!event.ok) return this.#untold(id, event.code === "when_stale" ? UNTOLD : UNSEEN);
+      if (!documents.ok) return this.#untold(id, UNTOLD);
       const { attestations } = event.value;
       if (attestations.length === 0) return { documents: documents.value, why: "untold" };
       const isStated = attestations.every(({ by }) => "datedFact" in by);
@@ -171,7 +205,7 @@ class Behind {
   #obligation(id: string): Told {
     return this.#once(id, () => {
       const rests = obligationRests(this.#state.obligations, this.#ctx, id);
-      if (!rests.ok) return UNSEEN;
+      if (!rests.ok) return this.#untold(id, UNSEEN);
       const told = together(rests.value.on.map((one) => this.#named(one)));
       return rests.value.all ? told : together([told, WORD]);
     });
@@ -183,8 +217,8 @@ class Behind {
   #norm(id: NormId): Told {
     return this.#once(id, () => {
       const documents = normDocuments(this.#state.norms, this.#ctx, id);
-      if (!documents.ok) return UNSEEN;
-      return documents.value.length === 0 ? UNTOLD : { documents: documents.value, why: null };
+      if (!documents.ok) return this.#untold(id, UNSEEN);
+      return documents.value.length === 0 ? this.#untold(id, UNTOLD) : { documents: documents.value, why: null };
     });
   }
 
@@ -194,10 +228,11 @@ class Behind {
   #draw(key: DrawKey): Told {
     return this.#once(key, () => {
       const whole = drawWhole(this.#state.datasets, this.#ctx, key);
-      if (!whole.ok) return UNTOLD;
+      if (!whole.ok) return this.#untold(key, UNTOLD);
       const { draw, standings } = whole.value;
       const isTable = countedSeen(this.#state, this.#ctx, { table: draw.set }) !== null;
       const from = isTable ? this.#table(draw.set) : this.#set(draw.set);
+      if (this.#names !== null) return together([from, this.#name(key)]);
       if (standings === null) return from;
       const under = new Set(this.#seenBy(isTable ? { table: draw.set } : { set: draw.set }));
       const visits = this.#seenBy({ draw: key }).filter((id) => !under.has(id));
@@ -208,10 +243,10 @@ class Behind {
   #fact(id: string): Told {
     return this.#once(id, () => {
       const fact = factOf(this.#state.money, this.#ctx, id);
-      if (!fact.ok) return UNTOLD;
+      if (!fact.ok) return this.#untold(id, UNTOLD);
       const { source } = fact.value;
       if ("passage" in source) return only(source.passage.document);
-      return "tableRow" in source ? this.#table(source.tableRow.table) : this.#fact(source.fact);
+      return "tableRow" in source ? this.#tableOfFact(source.tableRow.table) : this.#fact(source.fact);
     });
   }
 
@@ -234,14 +269,13 @@ class Behind {
     return together([...seen.map(only), ...(seen.length === kept.length ? [] : [UNTOLD])]);
   }
 
-  /** The documents behind all of these, the key of each table met, which more documents may stand behind than the call is
-   *  told, and whether more may. */
-  kept(refs: readonly InputRef[], ids: readonly Id<string>[]): readonly string[] {
-    const told = together([...refs.map((ref) => this.#ref(ref)), ...ids.map((id) => this.#named(id))]);
-    return [...new Set([...told.documents, ...this.#tables, ...(told.why === "untold" ? [MORE] : [])])];
+  /** The documents behind all of these. */
+  all(refs: readonly InputRef[], ids: readonly string[]): readonly string[] {
+    return together([...refs.map((ref) => this.#ref(ref)), ...ids.map((id) => this.#named(id as Id<string>))]).documents;
   }
 
   #calculation(id: string): Told {
+    if (this.#names !== null) return this.#name(id);
     return this.#once(id, () => {
       const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
       if (row === undefined) return UNTOLD;
@@ -269,24 +303,34 @@ class Behind {
   }
 }
 
-/** What stands in place of a document where more may stand behind a thing than is told. */
-export const MORE = "untold";
-
-/** What stands behind a calculation just written, to be kept with it: the documents told of its inputs, its threshold and
- *  its workbook, and besides them those of its figures' standings, its norm's text, what its target binds by, and each
- *  binding. */
-export function behindCalculation(state: AnalysisState, ctx: CallContext, row: Row): readonly string[] {
-  const read = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)));
-  const ids = [...(read?.judged?.saidIn ?? []), ...(read?.normText ?? []), ...(read?.binding ?? []).flat(2)];
-  return new Behind(state, ctx).kept([...refsHeld(state, row).values()], [...ids, text(row.id)] as Id<string>[]);
-}
-
-/** The same of anything that names inputs, or ids of what the record holds. */
-export const behindOf = (
+/** What stands behind things that name inputs, or ids of what the record holds, by name, as `BEHIND` keeps it. */
+export function behindOf(
   state: AnalysisState,
   ctx: CallContext,
   { refs = [], ids = [] }: { readonly refs?: readonly InputRef[]; readonly ids?: readonly string[] },
-): readonly string[] => new Behind(state, ctx).kept(refs, ids as readonly Id<string>[]);
+): readonly string[] {
+  const names = new Set<string>();
+  const documents = new Behind(state, ctx, names).all(refs, ids);
+  return [...new Set([...documents, ...names])];
+}
+
+/** The same of a calculation held: its inputs, with the other states of their money facts and what says how settled its
+ *  figures are; its threshold's passage, or its norm's text; what its target binds by; and a workbook's own file and
+ *  each binding. */
+export function behindCalculation(state: AnalysisState, ctx: CallContext, row: Row): readonly string[] {
+  const read = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)));
+  const threshold = row.threshold === null ? null : json<Threshold>(row.threshold);
+  const texts = read?.normText ?? [];
+  const by = threshold === null ? [] : "value" in threshold ? [threshold.cites.document] : [threshold.norm];
+  const books = state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${text(row.id)}`);
+  const judged = read?.judged;
+  const ids = [
+    ...[...(judged?.saidIn ?? []), ...Object.values(judged?.beside ?? {}).flat()],
+    ...[...(texts.length === 0 ? by : texts), ...(read?.binding ?? []).flat(2)],
+    ...books.map(({ document }) => text(document)),
+  ];
+  return behindOf(state, ctx, { refs: [...refsHeld(state, row).values()], ids });
+}
 
 /** The documents each input of a calculation rests on, for a call that sees the calculation whole and so everything it
  *  names, down through the calculations among them. */

@@ -135,7 +135,11 @@ import {
   takeUpTable as takeUpTableImpl,
 } from "./src/offered.ts";
 import { DATASETS_READINGS as DATASETS_READINGSImpl } from "./src/readings.ts";
-import { datasetsOutside as datasetsOutsideImpl, datasetsResting as datasetsRestingImpl } from "./src/resting.ts";
+import {
+  countedThrough as countedThroughImpl,
+  datasetsOutside as datasetsOutsideImpl,
+  datasetsResting as datasetsRestingImpl,
+} from "./src/resting.ts";
 import { isTableSaid as isTableSaidImpl } from "./src/said.ts";
 import { startDatasets as startDatasetsImpl } from "./src/start.ts";
 
@@ -1308,3 +1312,21 @@ export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => rea
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
   datasetsOutsideImpl;
+
+/** One way by which something counted is seen: the project it was made in, `null` for none, every id it takes to see,
+ *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes. */
+export type SeenThrough = {
+  readonly project: Id<string> | null;
+  readonly ids: readonly Id<string>[];
+  readonly stated: readonly (readonly (readonly Id<string>[])[])[];
+};
+
+/** Takes the handle and a table's, a set's or a draw's key, and answers what it takes to see that: every part, and of
+ *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from
+ *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged
+ *  is among them, so that `substrate/analysis` can tell who could see what went. Internal: it applies no sight. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export const countedThrough: (
+  datasets: Datasets,
+  key: TableKey | SetKey | DrawKey,
+) => readonly (readonly SeenThrough[])[] = countedThroughImpl;

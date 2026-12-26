@@ -672,4 +672,86 @@ export const Cases = casesObject({
     await fireOnce(w);
     assert.deepEqual(told(w.ctx.scheduler, all.next).items, []);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  // canon:2fvj3r — Expunging
+  "a calculation goes and is told by whatever stood behind it as its document was expunged, and one purged first stops nothing":
+    async (s) => {
+      const w = await world(s);
+      const every = (name: string) =>
+        s.storage.sql.exec(`SELECT * FROM "meaning__substrate_analysis__${name}"`).toArray();
+      const left = (id: string) =>
+        ["computed_row", "held_json"].filter((name) => JSON.stringify(every(name)).includes(id));
+      const expunged = async (document: string) => {
+        await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+        later(w, 1);
+        assert.deepEqual((await fireOnce(w)).threw, []);
+      };
+      const told = (ctx: typeof w.ctx.ann, id: string) =>
+        value(staleSince(w.analysis, ctx, null, 100)).items.filter(({ calculation }) => calculation === id).length;
+
+      // Told by the project a table was declared in, though the calculation names none.
+      const fenced = await held(w, 1, { focus: PROJECT_A });
+      const inside = await counted(w, { table: fenced.key });
+      refusedWith(await act(w, readCalculation, { calculation: inside }, w.ctx.bo), "calculation_unknown");
+      await expunged(fenced.document);
+      assert.deepEqual([told(w.ctx.ann, inside), told(w.ctx.bo, inside)], [1, 0]);
+
+      // Over one that goes with the document that says how settled its figures are.
+      const says = captured(w);
+      const standing = { standing: "preliminary", words: "an estimate", passage: page(says) };
+      const settled = await held(w, 2, { said: { standing, resolution: null, sourceDate: null } });
+      const over = await counted(w, { table: settled.key });
+      const less = await difference(w, over, await counted(w, { table: (await held(w, 3)).key }));
+      await expunged(says);
+      assert.deepEqual([told(w.ctx.ann, over), told(w.ctx.ann, less)], [1, 1]);
+      assert.deepEqual([...left(over), ...left(less)], []);
+
+      // Over a table of two documents, whichever of them its reader saw; and a set that names more than documents.
+      const first = await held(w, 4, {}, true);
+      const again = capture(w, `${csv(4)}\r\n`);
+      const second = value(await table(w, csv(4), COLUMNS, { capture: again })).written;
+      assert.equal(first.key, second.key);
+      const both = await counted(w, { table: first.key });
+      const one = await event(w, "waiver", "2026-02-10");
+      const stated = await attested(w, one.id, "2026-02-10");
+      const taking = { event: one.id, entity: await entity(w), role: "subject", vote: null };
+      const { id: part } = await wrote(w, addParticipant, { ...taking, attestation: stated.attestation });
+      const freeze = async (ids: readonly string[]) =>
+        counted(w, { set: (await wrote(w, freezeSet, { query: "requests", ids, focus: null })).key });
+      const among = captured(w);
+      const [named, unnamed] = [await freeze([among, part]), await freeze([part])];
+      await expunged(first.document);
+      value(await act(w, readCalculation, { calculation: both }, w.ctx.bo));
+      await expunged(w.fakes.captures.get(again)?.document as string);
+      await expunged(among);
+      await expunged(stated.document);
+      for (const id of [both, named, unnamed]) assert.deepEqual([told(w.ctx.ann, id), told(w.ctx.bo, id), left(id)], [1, 1, []]);
+
+      // By what came to stand behind it since, and by what was held before that was noted.
+      const drawn = await wrote(w, recordDraw, {
+        ...{ set: (await held(w, 5)).key, n: 1, seed: "s", question: "Was it?", focus: null },
+      });
+      const visited = await counted(w, { draw: drawn.key });
+      const [testimony, exhibit] = [account(w, "ann"), captured(w)];
+      const visit = { draw: drawn.key, item: drawn.sample[0], testimony, finding: "yes", exhibits: [exhibit] };
+      await wrote(w, recordVisit, { ...visit, observedAt: null });
+      s.storage.sql.exec("DELETE FROM meaning__substrate_analysis__behind");
+      await expunged(exhibit);
+      assert.deepEqual([told(w.ctx.ann, visited), left(visited)], [1, []]);
+
+      // One purged before it was heard of takes its calculation silently, and others are marked stale as before.
+      const purged = await held(w, 6);
+      const silent = await counted(w, { table: purged.key });
+      await expungeDocument(w, purged.document, { ground: "unlawful_to_hold" });
+      await w.purged(purged.document);
+      for (const minutes of [1, 61]) {
+        later(w, minutes);
+        assert.deepEqual((await fireOnce(w)).threw, []);
+      }
+      assert.deepEqual([told(w.ctx.scheduler, silent), left(silent)], [0, []]);
+      assert.ok(every("staleness_cursor").length === 1);
+      assert.deepEqual(every("gone_document"), []);
+    },
 });

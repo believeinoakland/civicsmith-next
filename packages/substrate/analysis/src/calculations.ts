@@ -67,7 +67,7 @@ import {
   parseTrial,
   STALING_ID,
 } from "./declare.ts";
-import { behindOf, documentsBehind } from "./documents.ts";
+import { documentsBehind } from "./documents.ts";
 import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
@@ -228,7 +228,7 @@ export async function judgeCalculation(
     hold(tx, heldAs.read(made), read);
     keepRows(tx, made, computed.kept);
     for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
-    keepEvidence(tx, made as CalculationId, evidence, (obligation) => behindOf(state, ctx, { ids: [obligation] }));
+    keepEvidence(state, tx, ctx, { calculation: made as CalculationId, evidence });
     keepBehind(state, tx, ctx, made);
     return made as CalculationId;
   });
@@ -826,7 +826,7 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
   const due = (now: Instant): Instant | null => {
     const [cursor] = state.rows(sql`SELECT after, began FROM ${STALENESS_CURSOR}`);
     const [any] = state.rows(
-      sql`SELECT c.seq FROM ${CALCULATION} c WHERE NOT EXISTS (SELECT 1 FROM ${STALED} s WHERE s.calculation = c.id AND s.supersession IS NULL) LIMIT 1`,
+      sql`SELECT c.seq FROM ${CALCULATION} c WHERE c.gone IS NULL AND NOT EXISTS (SELECT 1 FROM ${STALED} s WHERE s.calculation = c.id AND s.supersession IS NULL) LIMIT 1`,
     );
     if (any === undefined) return null;
     if (cursor === undefined || Number(cursor.after) > 0) return now;
@@ -847,6 +847,8 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
       const lapses: number[] = [];
       const marks = rows.flatMap((row) => {
         const id = text(row.id);
+        // Of one that went with an expunged document nothing is held that could be read again.
+        if (row.gone !== null) return [];
         const standing = stalingsOf(state, id).filter((one) => one.lapsed === null);
         const marked = new Set(standing.map((one) => one.by));
         if (marked.has(null)) return [];

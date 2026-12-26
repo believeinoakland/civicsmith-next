@@ -68,30 +68,25 @@ export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "re
   sql`CREATE INDEX ${t}_by_ref ON ${t} (ref, calculation)`,
 ]);
 
-/** What stands behind each calculation, kept as it is made, since what it rests on can't be asked once a document is
- *  deleted: each document, down through whatever its inputs hold, and each table by its key, which may have been read from
- *  more documents than one; and `untold` where more may stand there. With each document, once it is deleted, whom it was
- *  limited to (as JSON), by which its removal is told to nobody more. */
+/** By name, what stands behind a calculation, a proposal, what a member took up in one's place (`${id} uptake`) and an
+ *  obligation named as measured, kept as each is written, since what it rests on can't be asked once a document is
+ *  deleted: the documents of its facts, events, duties and norms; and each table, set, draw and calculation by its key or
+ *  id, whose own documents are read as they stand. An empty name says that it was looked for. A document that is deleted
+ *  names itself, with whom it was limited to (as JSON), by which what went with it is told to nobody more; and an id that
+ *  is answered to nobody any more names the documents that were deleted as it went. */
 // canon:tnxf4b — The removal of cited material is never silent
-export const CALC_BEHIND = table("calc_behind", "mutable", [], (t) => [
-  sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, ref TEXT NOT NULL, limited_to TEXT, PRIMARY KEY (calculation, ref))`,
-  sql`CREATE INDEX ${t}_by_ref ON ${t} (ref, calculation)`,
+export const BEHIND = table("behind", "mutable", [], (t) => [
+  sql`CREATE TABLE ${t} (holder TEXT NOT NULL, ref TEXT NOT NULL, limited_to TEXT, PRIMARY KEY (holder, ref))`,
 ]);
 
 /** What each calculation names as measured evidence: an obligation and an occurrence, with what set that running, by
- *  which it is named to a call, `null` where nothing says whom it may be shown to; and what stands behind the obligation
- *  (as JSON, as in `CALC_BEHIND`). An occurrence's key may be a digest of a day read there, and goes with it. */
+ *  which it is named to a call, `null` where nothing says whom it may be shown to. An occurrence's key may be a digest of
+ *  a day read in a document of the obligation, and goes with it: `gone` and a number stand in its place. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-export const CALC_EVIDENCE = table(
-  "calc_evidence",
-  "append-only",
-  ["calculation", "obligation", "occurrence"],
-  (t) => [
-    sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, obligation TEXT NOT NULL, occurrence TEXT NOT NULL, started TEXT)`,
-    sql`CREATE INDEX ${t}_by_occurrence ON ${t} (occurrence, obligation)`,
-  ],
-  (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`],
-);
+export const CALC_EVIDENCE = table("calc_evidence", "append-only", ["calculation", "obligation", "occurrence"], (t) => [
+  sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, obligation TEXT NOT NULL, occurrence TEXT NOT NULL, started TEXT)`,
+  sql`CREATE INDEX ${t}_by_occurrence ON ${t} (occurrence, obligation)`,
+]);
 
 /** Every staling, numbered in the order marked: its id, which is a feed's position; the calculation, the input whose
  *  fingerprint changed, and when; and, where a table superseded what it was computed over, that supersession, as
@@ -149,8 +144,7 @@ export const WORKBOOK_NOTE = table("workbook_note", "append-only", ["calculation
  *  answers (`null` for none), the capture it names (`null` where it is of no table's structure), who proposed it,
  *  whether as machine work, and for whom (`null` where the call names no member), when; and by whom it was taken up,
  *  when, why and what it made; or its setting aside (as JSON: by whom, when and why). At most one of the two decides
- *  it. What stands behind what was proposed, and behind what a member took up in its place, are kept (as JSON, as in
- *  `CALC_BEHIND`). The proposal, and how it was taken up, are in `HELD_JSON`. */
+ *  it. The proposal, and how it was taken up, are in `HELD_JSON`. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -159,7 +153,6 @@ export const PROPOSAL = table(
   (t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, capture TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, taken_by TEXT, taken_at TEXT, taken_reason TEXT, made TEXT, set_aside TEXT)`,
   ],
-  (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`, sql`ALTER TABLE ${t} ADD COLUMN taken_behind TEXT`],
 );
 
 /** What may be too long for one value of a row, which the store refuses past about 2 MB, each a JSON text in runs:
@@ -175,7 +168,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CALCULATION,
   COMPUTED_ROW,
   CALC_INPUT,
-  CALC_BEHIND,
+  BEHIND,
   CALC_EVIDENCE,
   STALED,
   STALENESS_CURSOR,

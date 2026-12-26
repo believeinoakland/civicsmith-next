@@ -3,22 +3,25 @@
 // the table's key, who declared it and when; what was read of the document goes. Two documents of the same bytes share
 // one table's rows, so these go with the last of them. A frozen table of uses was read of the documents that state what
 // its rows tell, so it goes with one of them once nobody could be told it whole.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import { expungeTableFacts } from "@civicsmith/substrate-money";
+import { dutiesOutside, OBLIGATION_ID, obligationRests } from "@civicsmith/substrate-obligations";
 import type { BindingKey, Column, ColumnRole, Datasets, DatasetsUnderHold, TableKey } from "../contract.ts";
-import { declarationsOf, isRead, isReadSeen } from "./datasets.ts";
+import { declarationsOf, isReadSeen, usesOf } from "./datasets.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { crosswalksOf, type Roles } from "./ingest.ts";
+import { heldList, holdList, listOf } from "./lists.ts";
 import { must } from "./outcome.ts";
 import { emptied, saysOf } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState, runIn } from "./state.ts";
 import {
   DATA_TABLE,
+  DRAW,
   EXPUNGED,
   HELD_LIST,
   INGEST,
@@ -35,17 +38,33 @@ const PHASE = 28;
 
 // ---- what was read of a document ----
 
+/** Whether any of the documents states something of a frozen table of uses: as what a value told rests on, or as what a
+ *  power that is answered to nobody any more was adopted from. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function statedIn(state: DatasetsState, ctx: CallContext, row: Row, documents: readonly Id<string>[]): boolean {
+  const ids = [...new Set(usesOf(state, row).rests.flat(2))];
+  if (ids.some((id) => (documents as readonly string[]).includes(id))) return true;
+  const stands = dutiesOutside(state.obligations, () => ctx)({ documents, within: [], projects: [] });
+  return ids.some((id) => {
+    if (!parseId(OBLIGATION_ID, id).ok || obligationRests(state.obligations, ctx, id).ok) return false;
+    const now = stands(id as Id<string>);
+    return now === "goes" || now === null;
+  });
+}
+
 /** The declarations read of any of the documents: from its file; or frozen from uses that it states something of, once a
  *  sight of everything is answered them no more. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function readOf(state: DatasetsState, ctx: CallContext, documents: readonly string[]): readonly Row[] {
+function readOf(state: DatasetsState, ctx: CallContext, documents: readonly Id<string>[]): readonly Row[] {
   const asked = canonicalJson(documents);
   const own = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document IN (SELECT value FROM json_each(${asked}))`);
+  const went = documents.flatMap((document) => heldList<number>(state, listOf.went(document)));
   const uses = state
-    .rows(
-      sql`SELECT * FROM ${DATA_TABLE} WHERE document IS NULL AND 'rests ' || seq IN (SELECT l.list FROM ${HELD_LIST} l JOIN json_tree(l.items) t WHERE l.list LIKE 'rests %' AND t.atom IN (SELECT value FROM json_each(${asked})))`,
-    )
-    .filter((row) => !isReadSeen(state, ctx, row));
+    .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document IS NULL ORDER BY seq`)
+    .filter(
+      (row) =>
+        went.includes(Number(row.seq)) || (!isReadSeen(state, ctx, row) && statedIn(state, ctx, row, documents)),
+    );
   return [...own, ...uses];
 }
 
@@ -63,11 +82,20 @@ function standing(state: DatasetsState, ctx: CallContext, key: string, waiting: 
   );
 }
 
-/** Of the documents named, those that datasets holds anything of. */
-function heldOf(state: DatasetsState, ctx: CallContext, documents: readonly Id<string>[]): readonly Id<string>[] {
-  return documents.filter(
-    (document) => readOf(state, ctx, [document]).some(isWhole) || saysOf(state, { document }).length > 0,
-  );
+/** Of the documents named, those that datasets holds anything of. Which frozen tables of uses go with each is kept as it
+ *  is first found. */
+function heldOf(
+  state: DatasetsState,
+  tx: Transaction,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+): readonly Id<string>[] {
+  return documents.filter((document) => {
+    const read = readOf(state, ctx, [document]);
+    const uses = read.filter((row) => row.document === null).map((row) => Number(row.seq));
+    if (heldList(state, listOf.went(document)).length === 0) holdList(tx, listOf.went(document), uses);
+    return read.some(isWhole) || saysOf(state, { document }).length > 0;
+  });
 }
 
 /** A binding of a table's columns to money, as money's facts written by it name it. */
@@ -77,11 +105,11 @@ type Bound = { readonly table: TableKey; readonly binding: BindingKey };
  *  declaration that stands is left, or a crosswalk that a party is read through stands no more. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-function loosed(state: DatasetsState, ctx: CallContext, gone: readonly string[], waiting: boolean): readonly Bound[] {
+function loosed(state: DatasetsState, ctx: CallContext, gone: readonly Id<string>[], waiting: boolean): readonly Bound[] {
   const keys = new Set(readOf(state, ctx, gone).map((row) => text(row.key)));
   if (keys.size === 0) return [];
   const left = (key: string) =>
-    standing(state, ctx, key, waiting).filter(({ document }) => document === null || !gone.includes(text(document)));
+    standing(state, ctx, key, waiting).filter(({ document }) => document === null || !(gone as readonly string[]).includes(text(document)));
   const lost = new Set([...keys].filter((key) => left(key).length === 0));
   // A fact is written by an ingest alone, so these name every binding that wrote one.
   return state
@@ -111,7 +139,7 @@ const MATCHED: readonly ColumnRole[] = ["roster_organisation", "roster_person"];
 /** What of a document lies in rows that belong to no document, or to more than one: the tables whose rows go, what was
  *  said of a table's data, and each declaration whose rows were matched there or by a crosswalk of it, with the roles so
  *  matched. */
-function apartOf(state: DatasetsState, ctx: CallContext, document: string) {
+function apartOf(state: DatasetsState, ctx: CallContext, document: Id<string>) {
   const own = readOf(state, ctx, [document]);
   const lost = [...new Set(own.map((row) => text(row.key)))].filter((key) =>
     standing(state, ctx, key, true).every((row) => row.document !== null && text(row.document) === document),
@@ -138,7 +166,63 @@ function apartOf(state: DatasetsState, ctx: CallContext, document: string) {
       ),
   );
   const said = saysOf(state, { document, declarations: own.map((row) => Number(row.seq)) });
-  return { rows: lost.filter((key) => isRead(state, key)), said, matched };
+  return { own: own.map((row) => Number(row.seq)), lost, said, matched };
+}
+
+/** The rows of a table by what they are expunged by: the declaration that wrote them, or, held before that was kept, the
+ *  table. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const rowsBy = (tx: Transaction, key: string): readonly Row[] =>
+  runIn(tx, sql`SELECT DISTINCT declaration FROM ${TABLE_ROW} WHERE data_table = ${key}`).map(({ declaration }) =>
+    declaration == null ? { data_table: key } : { declaration },
+  );
+
+/** Takes a list whole, where it is held. */
+function tookList(tx: Transaction, list: string, gone: ExpungedDocument): void {
+  if (runIn(tx, sql`SELECT 1 AS held FROM ${HELD_LIST} WHERE list = ${list} LIMIT 1`).length > 0)
+    took(tx, HELD_LIST, { list }, gone);
+}
+
+/** Takes what tells where in a table's sheet something stood, and how much there was: the numbers of the rows that money
+ *  facts were asked from and that a draw drew, and what a draw was drawn from. */
+function takePlaces(
+  tx: Transaction,
+  { own, lost }: Pick<ReturnType<typeof apartOf>, "own" | "lost">,
+  gone: ExpungedDocument,
+): void {
+  const asks = runIn(
+    tx,
+    sql`UPDATE ${INGEST} SET done = 1 WHERE adopted IN (SELECT value FROM json_each(${canonicalJson(own)})) OR declaration IN (SELECT value FROM json_each(${canonicalJson(own)})) RETURNING key`,
+  );
+  for (const { key } of asks) tookList(tx, listOf.asked(text(key)), gone);
+  const draws = runIn(
+    tx,
+    sql`SELECT * FROM ${DRAW} WHERE frame_hash <> '' AND frame IN (SELECT value FROM json_each(${canonicalJson(lost)})) ORDER BY write_order`,
+  );
+  for (const { write_order: _, ...row } of draws) {
+    tookList(tx, listOf.drawn(text(row.key)), gone);
+    took(tx, DRAW, { key: row.key ?? null }, gone);
+    must(append(tx, DRAW, { ...row, frame_hash: "", frame_size: 0 } as Row), "a draw without what it drew");
+  }
+}
+
+/** Takes the adoptions over the declarations named, and the outcomes of what was written from them, that were held before
+ *  each kept its document. */
+function takeUndocumented(tx: Transaction, own: readonly number[], gone: ExpungedDocument): void {
+  const seqs = canonicalJson(own);
+  const adopted = runIn(
+    tx,
+    sql`SELECT * FROM ${MONEY_BINDING} WHERE document IS NULL AND roles <> '{}' AND declaration IN (SELECT value FROM json_each(${seqs})) ORDER BY write_order`,
+  );
+  for (const declaration of new Set(adopted.map((row) => Number(row.declaration))))
+    took(tx, MONEY_BINDING, { declaration }, gone);
+  for (const { write_order: _, ...row } of adopted)
+    must(append(tx, MONEY_BINDING, { ...row, roles: "{}" } as Row), "an adoption without its roles");
+  const outcomes = runIn(
+    tx,
+    sql`SELECT DISTINCT ingest FROM ${INGEST_OUTCOME} WHERE document IS NULL AND ingest IN (SELECT key FROM ${INGEST} WHERE declaration IN (SELECT value FROM json_each(${seqs})))`,
+  );
+  for (const { ingest = null } of outcomes) took(tx, INGEST_OUTCOME, { ingest }, gone);
 }
 
 /** Removes that. A table's rows go in one statement, as they were written in one turn. What was said keeps who said it,
@@ -146,8 +230,10 @@ function apartOf(state: DatasetsState, ctx: CallContext, document: string) {
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
-  const { rows, said, matched } = apartOf(state, ctx, gone.document);
-  for (const key of rows) took(tx, TABLE_ROW, { data_table: key }, gone);
+  const { own, lost, said, matched } = apartOf(state, ctx, gone.document);
+  for (const by of lost.flatMap((key) => rowsBy(tx, key))) took(tx, TABLE_ROW, by, gone);
+  takePlaces(tx, { own, lost }, gone);
+  takeUndocumented(tx, own, gone);
   for (const { write_order: _, ...row } of said) {
     took(tx, TABLE_SAID, { declaration: row.declaration ?? null, seq: row.seq ?? null }, gone);
     must(append(tx, TABLE_SAID, { ...row, said: JSON.stringify(emptied(row)) } as Row), "what was said of a table");
@@ -212,7 +298,7 @@ export const datasetsExpunged = (state: DatasetsState): ConsumerSpec =>
     name: "datasets-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     tables: EXPUNGED,
-    held: (_tx, ctx, documents) => heldOf(state, ctx, documents),
+    held: (tx, ctx, documents) => heldOf(state, tx, ctx, documents),
     // canon:tnxf4b — The removal of cited material is never silent
     marks: (tx, ctx, documents) => {
       for (const bound of loosed(state, ctx, documents, false)) expungeTableFacts(state.money, tx, bound, null);
@@ -232,7 +318,7 @@ export const datasetsExpungedUnderHold = (
   despiteHold(
     DatasetsState.of(datasets).serve().store,
     PACKAGE_NAME,
-    [TABLE_ROW, TABLE_SAID, ROSTER_MATCH],
+    [TABLE_ROW, TABLE_SAID, ROSTER_MATCH, HELD_LIST, DRAW],
     after,
     limit,
   );

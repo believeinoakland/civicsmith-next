@@ -121,14 +121,15 @@ export async function addIdentifierRun(
     const holders = standingHolders((statement) => runIn(tx, statement), recognized);
     const own = holders.find((row) => text(row.entity) === entity);
     const document = basis?.document ?? null;
-    if (own === undefined) {
-      const zone = zoneOf(jurisdiction);
-      const taken = holders.find((row) => meets(periodOfRow(row), period, zone));
-      if (taken !== undefined) return refuse("identifier_held", { items: [text(taken.entity) as Id<string>] });
-    }
     const held = own === undefined ? null : identifierOf(own, (one) => state.sees(ctx, one));
     if (held !== null && statedIn(state, entity, { space: held.space, value: held.value }).includes(document))
       return accept({ entity, identifier: held });
+    // One given again from another document is a row of its own, which may come to tell the period alone.
+    const zone = zoneOf(jurisdiction);
+    const taken = standingRows((statement) => runIn(tx, statement), recognized).find(
+      (row) => text(row.entity) !== entity && meets(periodOfRow(row), period, zone),
+    );
+    if (taken !== undefined) return refuse("identifier_held", { items: [text(taken.entity) as Id<string>] });
     const valid = period === null ? null : canonicalJson(period as unknown as JsonValue);
     const cited = basis === null ? null : canonicalJson(basis as unknown as JsonValue);
     runIn(
@@ -148,9 +149,15 @@ export async function addIdentifierRun(
   });
 }
 
-/** Every standing identifier of the space, form and normal form recognized, each entity's by the first that states it,
- *  in the order given, read as `read` reads; never one read from a document that is expunged (`GONE`), which a hold may keep
+/** Every standing identifier of the space, form and normal form recognized, one for each document that states it, in the
+ *  order given, read as `read` reads; never one read from a document that is expunged (`GONE`), which a hold may keep
  *  here a while. */
+const standingRows = (read: (statement: Statement) => readonly Row[], recognized: Recognized): readonly Row[] =>
+  read(
+    sql`SELECT * FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY seq`,
+  );
+
+/** The same, each entity's by the first that states it. */
 function standingHolders(read: (statement: Statement) => readonly Row[], recognized: Recognized): readonly Row[] {
   return read(
     sql`SELECT *, min(seq) AS first_seq FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY entity ORDER BY first_seq`,

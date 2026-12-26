@@ -10,6 +10,7 @@ import {
   holdEvent,
   recordDatedFacts,
 } from "@civicsmith/substrate-time";
+import { holdTerms } from "@civicsmith/substrate-contracts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,
@@ -336,12 +337,15 @@ export const Cases = casesObject({
         }),
       );
       const { document: terms, contract, clause } = await contractClause(w);
+      const amendment = captured(w);
+      const amended = { citation: "Port Ellery Contract No. 2025-031", text: [page(amendment, 3)], follows: 1 };
+      await wrote(w, holdTerms, { contract, ...amended, amendedBy: amendment });
       const berth = await declared(
         w,
         fields(office, n, {
           source: { kind: "clause", clause, contract },
           performance: performing("keep the berth", [await paidIn(w, office, terms)]),
-          exceptions: [{ words: "but at low tide", cites: page(terms, 4) }],
+          exceptions: [terms, amendment].map((one) => ({ words: "but at low tide", cites: page(one, 4) })),
         }),
       );
       const paying = await declared(
@@ -391,7 +395,7 @@ export const Cases = casesObject({
       const { next } = obligationsChangedAfter(w.obligations, null, 500);
       const told = () => obligationsChangedAfter(w.obligations, next, 500).changes;
       const withdrawn = () => told().flatMap((one) => (one.did === "withdrawn" ? [one.obligation] : []));
-      for (const one of [doc, terms, minutes, text]) await expunged(w, one, { ground: "confidential" });
+      for (const one of [doc, terms, amendment, minutes, text]) await expunged(w, one, { ground: "confidential" });
       w.litigation.stands = true;
       await firePass(w);
       const gone = [cited, beside, twice, paying].sort();
@@ -417,14 +421,17 @@ export const Cases = casesObject({
       const asked = { entity: office, as: "obligor", modalities: null, at: "2026-06-01", withdrawn: true };
       const left = await looked(w, obligationsOf, { ...asked, after: null, limit: 10 });
       assert.deepEqual(left.items.map(({ id }) => id).sort(), [swept, berth, dated].sort());
-      for (const [id, act, document] of [
-        [swept, "sweep the quay", text],
-        [berth, "keep the berth", terms],
-      ]) {
+      for (const [id, act, documents] of [
+        [swept, "sweep the quay", [text]],
+        [berth, "keep the berth", [terms, amendment]],
+      ] as const) {
         const stays = left.items.find((one) => one.id === id)?.fields;
         assert.equal(stays?.performance.act, act);
-        const cites = { document, extent: { kind: "document", ref: "the whole document" } };
-        assert.deepEqual(stays?.exceptions, [{ words: "but at low tide", cites }]);
+        const extent = { kind: "document", ref: "the whole document" };
+        assert.deepEqual(
+          stays?.exceptions,
+          documents.map((document) => ({ words: "but at low tide", cites: { document, extent } })),
+        );
       }
       assert.deepEqual([await recorded(swept), await recorded(berth)], before);
       assert.deepEqual(resting(w, captured(w)), []);

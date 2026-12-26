@@ -335,16 +335,21 @@ export const saysOf = (
   { document, declarations = [] }: { readonly document: string; readonly declarations?: readonly number[] },
 ): readonly Row[] =>
   state.rows(
-    sql`SELECT * FROM ${TABLE_SAID} WHERE (json_extract(said, '$.passage.document') = ${document} OR declaration IN (SELECT value FROM json_each(${canonicalJson(declarations)}))) AND CASE part WHEN 'standing' THEN json_type(said, '$.passage.extent') IS NOT NULL WHEN 'source_date' THEN json_type(said, '$.date') IS NOT NULL ELSE said <> 'null' END ORDER BY declaration, seq`,
+    sql`SELECT * FROM ${TABLE_SAID} WHERE (json_extract(said, '$.passage.document') = ${document} OR declaration IN (SELECT value FROM json_each(${canonicalJson(declarations)}))) AND CASE part WHEN 'standing' THEN json_type(said, '$.passage.extent') IS NOT NULL WHEN 'source_date' THEN json_type(said, '$.date') IS NOT NULL WHEN 'resolution' THEN coalesce(json_type(said, '$.rows.body'), json_type(said, '$.whole.start')) IS NOT NULL ELSE said <> '{}' END ORDER BY declaration, seq`,
   );
 
 /** What is left of one of them once what was read is taken out: of a standing its code, and the document by which it stays
- *  untold; of a source's date the member's own reason; of what tells the period of the rows, nothing. */
+ *  untold; of a source's date the member's own reason; of a period a member stated its unit, a code; and nothing of what
+ *  the cells told. None is `null`, which says that a member took it back. */
 // canon:2fvj3r — Expunging
 export function emptied(row: Row): JsonValue {
   const said = json<{ readonly [key: string]: JsonValue }>(row.said);
   if (row.part === "source_date") return { reason: said.reason ?? null };
-  if (row.part !== "standing") return null;
+  if (row.part === "resolution") {
+    const [form, period] = Object.entries(said)[0] ?? [];
+    return form === undefined ? {} : { [form]: { unit: (period as { readonly unit: string }).unit } };
+  }
+  if (row.part !== "standing") return {};
   const { document } = (said as unknown as StandingHeld).passage;
   return { standing: said.standing ?? null, words: "", passage: { document } };
 }

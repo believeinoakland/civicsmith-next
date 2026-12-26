@@ -26,7 +26,8 @@ const table = (
     `the table ${name}`,
   );
 
-/** The step by which a row gains the document its declaration of a table was read from, with which it goes. */
+/** The step by which a row gains the document its declaration of a table was read from, with which it goes. One held
+ *  before has none, since no row here is changed in place, and is found by its declaration. */
 const READ_IN: readonly Migration[] = [
   {
     step: 2,
@@ -63,12 +64,28 @@ export const DATA_TABLE = table(
 );
 
 /** Every row of every table in canonical form: its table, its order in the table, the row number its sheet gave it,
- *  and its cells (as JSON, `null` for an empty or undetermined cell). */
+ *  its cells (as JSON, `null` for an empty or undetermined cell), and the number of the declaration that wrote it, by
+ *  which it is expunged, so that no tombstone holds a digest of the cells (`null` for a row held before step 2). */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-export const TABLE_ROW = table("table_row", "append-only", ["data_table", "seq"], (t) => [
-  sql`CREATE TABLE ${t} (data_table TEXT NOT NULL, seq INTEGER NOT NULL, row INTEGER NOT NULL, cells TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_row ON ${t} (data_table, row)`,
-]);
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const TABLE_ROW = table(
+  "table_row",
+  "append-only",
+  ["data_table", "seq", "declaration"],
+  (t) => [
+    sql`CREATE TABLE ${t} (data_table TEXT NOT NULL, seq INTEGER NOT NULL, row INTEGER NOT NULL, cells TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_row ON ${t} (data_table, row)`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN declaration INTEGER`,
+        sql`CREATE INDEX ${t}_by_declaration ON ${t} (declaration)`,
+      ],
+    },
+  ],
+);
 
 /** The entities a roster's row names, by its roles (as JSON), as one declaration of the table resolved them on its own
  *  vintage's first day: another declaration of the same bytes holds its own, so neither tells of the other. */
@@ -81,7 +98,8 @@ export const ROSTER_MATCH = table("roster_match", "append-only", ["declaration",
 /** Everything said of the data of one declaration of a table (as JSON), numbered in the order said, with who said it and
  *  when: its standing with its passage, its natural resolution, the date of its source (`null` in each for one taken
  *  back); and, by its own name, the resolution read from its cells as it was declared. The last of each part counts,
- *  and of a standing the last whose passage's document the call may see. */
+ *  and of a standing the last whose passage's document the call may see. Of one that told what an expunged document says
+ *  only the codes are left, and a member's own reason. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 export const TABLE_SAID = table("table_said", "append-only", ["declaration", "seq"], (t) => [
@@ -138,7 +156,8 @@ export const FROZEN_SET = table("frozen_set", "mutable", [], (t) => [
 ]);
 
 /** Every recorded draw: its key, the set or table it was drawn from, the hash and size of the names drawn from, the
- *  seed, how many, the method, the question, its focus, who drew it and when. What was drawn is in `HELD_LIST`. */
+ *  seed, how many, the method, the question, its focus, who drew it and when. What was drawn is in `HELD_LIST`. Of one
+ *  drawn from a table that is expunged the hash is empty, the size 0, and what was drawn is gone. */
 // canon:prp5rz — Draw
 export const DRAW = table("draw", "append-only", ["key"], (t) => [
   sql`CREATE TABLE ${t} (key TEXT NOT NULL, frame TEXT NOT NULL, frame_hash TEXT NOT NULL, frame_size INTEGER NOT NULL, seed TEXT NOT NULL, n INTEGER NOT NULL, method TEXT NOT NULL, question TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
