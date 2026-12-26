@@ -226,6 +226,9 @@
       "path": "../../slice/export"
     },
     {
+      "path": "../../slice/counsel-packets"
+    },
+    {
       "path": "../../slice/filings"
     },
     {
@@ -317,6 +320,9 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/understanding"
     },
     {
       "path": "../../slice/watches"

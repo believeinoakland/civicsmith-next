@@ -10,8 +10,12 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-text": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
@@ -36,6 +40,7 @@
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
