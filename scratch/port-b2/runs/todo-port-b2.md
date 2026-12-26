@@ -43,3 +43,5 @@
 - X: second read, 4 findings (no leak in the four reads); a worker mends in sm-b2-x; I read that small diff, then tell Arch it stands
 - 913 CI FAILED (case-preparation test over 30 s storage limit): worker mends in sm-b2-c2; then read, push, merged.sh 913 with its notices
 - 921 (M) auto-merge, merged.sh runs. V merged. small-kept: worktree made; START when a worker ends (then small-y2 after small-h5)
+- X STANDS at ca9b404f6, told Arch #16. 921 merged. small-kept started 19:05. Proposed: small unit for find/contradiction/contradiction-acts (referencesIn asks keptFrom) after small-kept. small-y2 after small-h5 (merge/base on its branch).
+- Arch #16 agreed: small unit find/contradiction/contradiction-acts after small-kept; if no room in a contract: write Arch BEFORE drawing a cut
