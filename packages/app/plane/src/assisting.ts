@@ -209,11 +209,14 @@ export function requestConcerns(read: Read): AssistantStart["concerns"] {
 }
 
 const HOUR = 60 * 60_000;
+/** The ids of what names no project where it is told of, though it is of one's work: a plan, an action, and a text of one. */
+const OF_A_PROJECT = /^(?:PLAN|ACTN|OUTG)-/u;
 /** What tells of an id for what an answer's words are of. */
 export function knownIds({ record, whole, withholding, plans, actions, filings, clock }: Read): Known {
   return {
     isHeld: (id) => heldAndVisible(record, whole(), id).ok,
     workOf: (id) => {
+      if (!OF_A_PROJECT.test(id)) return null;
       const plan = planReader(plans).standing(id);
       if (plan !== null) return plan.project;
       const action = actionOf(actions, whole(), actionOfFiling(filings, id) ?? id);
