@@ -7,3 +7,10 @@
 - 19:28 927 (small-cal) HELD: a worker mends office level by entry alone in calendar + action-keeping; then I read the diff, auto-merge, merged.sh 927 ntx0e1d8n,n7sxsedpa; asked Arch for an item number. small-y2: 924 is on main
 - 927 read, auto-merge on, merged.sh runs; then tell Arch
 - 927 merged, Arch told
+- 19:55 Arch: kind tied to office by venue's name: notice n81025sf8 raised; small-venue (sm-b3-venue) ready, starts from sm-b3-j5 when its workflow has ended. 931 mends main's test in slice/action
+- n81025sf8 TOOK IN the venue part: DON'T close it with small-j5's merge; merged.sh for j5 WITHOUT it; small-venue's closes it
+- 20:03 Arch: nyvvgkc2t (kernel/passages whenExpunged) + nzqt6b68z (kernel/provenance) NEXT, before find and venue. A worker designs: p19/design/kernel-gave-way*.md; send Arch <=10 lines, build after its yes, base claude/sm-23-g. 934 = small-j5. Port #23 -> #24
+- 20:06 naj94e2yr (small-links) started; order: it; kernel two; j5+venue; find
+- 934 read, auto-merge, merged.sh runs (closes nbzr8gmdt,nk7v8fv17). small-venue started
+- 937 = see branch
+- 937 (links) auto-merge, merged.sh runs; then tell Arch (with 934)
