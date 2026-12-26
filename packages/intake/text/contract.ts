@@ -981,7 +981,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *    them. Two that came out of one don't go by each other, each having its own text; but a file of an archive's
  *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be the
  *    same file covered. So it is of a page. Two pages or archives with one file in common don't go by each other.
- *  With `above` a document is judged by itself and what it came out of, and by nothing that came out of it.
+ *  With `above` a document is judged by itself and what it came out of alone.
  *
  *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put back.
  *  What the one that went was tied to is kept until no document of its line is held and no text declared from one. It
