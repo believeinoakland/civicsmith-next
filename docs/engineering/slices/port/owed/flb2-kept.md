@@ -25,7 +25,7 @@ Gone through by the ops that admit the assistant, a stranger or the operator (47
 
 - `slice/looks` `SubjectSeen`: `readFrontier` gives the assistant the words of each reference that a reading carries; a flaw notice, `n9mqv0s0c`.
 - `slice/register-imports` `ImportReading`: the headings of a file, and what it says it covers; a flaw notice, `ng824g28q`.
-- `intake/text` `keptFrom`: a redacted copy of a kept standard has other bytes, so the assistant reads it, and a register's kept part through `slice/content`. It stands as the second report in `ntcysax42`, whose first [`flb2-e5`](https://github.com/believeinoakland/civicsmith-next/tree/claude/sm-b2-e5) mends: the notice is not to be closed by that alone. Of another file of the same text that a member brings in nothing tells, until a standard is declared from it too.
+- `intake/text` `keptFrom`: a redacted copy of a kept standard has other bytes, so the assistant reads it, and a register's kept part through `slice/content`; a flaw notice, `nzyzy66w2`. Of another file of the same text that a member brings in nothing tells, until a standard is declared from it too.
 
 ## Must act
 
