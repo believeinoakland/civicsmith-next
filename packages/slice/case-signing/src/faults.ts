@@ -2,7 +2,7 @@
 // (rule: what a refusal tells); and, for a case already signed, why that stops it, or that it is to be tried again.
 import type { NotAnOwner } from "@civicsmith/kernel-authority";
 import type { KeyAbsent, KeyUnaccepted } from "@civicsmith/kernel-credentials";
-import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ForeignCode, RefusalFact } from "@civicsmith/kernel-ops";
 import {
   type HeldState,
@@ -62,13 +62,21 @@ const UNTOLD: HeldState = { is: "undetermined" };
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const unread = (): Fault<NotHeld> => notHeld(UNTOLD);
 
-/** What fails and what is wanted, each once, by its code; of what the published record would refuse, its own reason. */
-export function codesOf({ faults = [], wants = [] }: RecheckDetail) {
-  const failed = new Map<string, RefusalFact>();
+/** The docket entry that stands in the way. */
+const entryFacts = (by: RefusalDetail["by"] | null) => [...fact("case", by?.case), ...fact("entry", by?.entry)];
+/** What fails and what is wanted, each once, by its code, with what is told of it; of what the published record would
+ *  refuse, its own reason, and after it each docket entry that stands in the way. */
+function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string, readonly RefusalFact[]> {
+  const failed = new Map<string, readonly RefusalFact[]>();
+  const entries = new Set<string>();
   for (const one of faults)
-    if (one.check === "not_publishable") failed.set(one.why, { name: "why", code: one.why, owner: PUBLICATION });
-    else failed.set(one.check, { name: "check", code: one.check, owner: JUDGING });
-  for (const { want } of wants) failed.set(want, { name: "want", code: want, owner: CHECKS });
+    if (one.check === "not_publishable") {
+      const before = failed.get(one.why) ?? [{ name: "why", code: one.why, owner: PUBLICATION }];
+      const entry = canonicalJson([one.why, one.by]);
+      failed.set(one.why, entries.has(entry) ? before : [...before, ...entryFacts(one.by)]);
+      entries.add(entry);
+    } else failed.set(one.check, [{ name: "check", code: one.check, owner: JUDGING }]);
+  for (const { want } of wants) failed.set(want, [{ name: "want", code: want, owner: CHECKS }]);
   return failed;
 }
 type PreparedRefusal = PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld;
@@ -80,14 +88,16 @@ export function ofPrepared<K extends PreparedRefusal | "case_not_ready">(
 ): Fault<K> {
   const as = (fault: Fault): Fault<K> => fault as Fault<K>;
   switch (code) {
-    case "not_held":
-      return as(
-        notHeld(detail.state ?? heldStateOf(state.given.preparing, named.project, named.preparation) ?? UNTOLD),
-      );
+    case "not_held": {
+      const stands = detail.state ?? heldStateOf(state.given.preparing, named.project, named.preparation) ?? UNTOLD;
+      // Refused all the same, it is held for others: this owner may no longer see all that it rests on, so to them it
+      // can't be told.
+      return as(notHeld(stands.is === "held" ? UNTOLD : stands));
+    }
     case "case_not_ready": {
       const codes = codesOf(detail);
       const untold = detail.state?.is === "undetermined";
-      const facts = [...codes.values()];
+      const facts = [...codes.values()].flat();
       return {
         code,
         facts: untold ? [{ name: "state", code: "undetermined", owner: PREPARATION }, ...facts] : facts,
@@ -106,12 +116,7 @@ export function ofEdition(
   { finding, file, by }: RefusalDetail,
 ): Fault<C.PublishRefused | NotAnOwner> {
   if (code === "signer_not_owner") return NOT_AN_OWNER;
-  const facts = [
-    ...fact("finding", finding),
-    ...fact("file", file),
-    ...fact("case", by?.case),
-    ...fact("entry", by?.entry),
-  ];
+  const facts = [...fact("finding", finding), ...fact("file", file), ...entryFacts(by)];
   if (code === "file_being_destroyed")
     return { code, facts, reason: null, ...(file === undefined ? {} : { lost: file }) };
   return { code, facts, reason: reason(code) };

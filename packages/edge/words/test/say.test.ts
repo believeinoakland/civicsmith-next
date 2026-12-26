@@ -333,6 +333,8 @@ test("each fact a refusal tells is said in its order, by the words of its name a
       { name: "reason", code: "not_in_the_list" },
       { name: "reason", code: "link_unknown", owner: owner("intake-review") },
       { name: "reason", code: "benchmark", owner: owner("substrate-norms") },
+      { name: "want", code: "readable", owner: owner("slice-case-checks") },
+      { name: "want", code: "how_they_know", owner: owner("slice-case-checks") },
     ],
   });
   const told = (name: unknown, value: unknown) => ({ key: "refusal.fact-told", values: { name, value } });
@@ -346,6 +348,9 @@ test("each fact a refusal tells is said in its order, by the words of its name a
     told({ key: "refusal.fact.reason" }, { key: "refusal.review.link_unknown.says" }),
     // Its words ask for a value, which a fact has none of.
     told({ key: "refusal.fact.reason" }, "benchmark"),
+    // What is wanted has a vocabulary of its own, though the package's other answers have words for one of the codes.
+    told({ key: "refusal.fact.want" }, { key: "case-checks.want.readable" }),
+    told({ key: "refusal.fact.want" }, { key: "case-checks.want.how_they_know" }),
   ]);
   for (const fact of facts) assert.notEqual(say(fact), "");
 });

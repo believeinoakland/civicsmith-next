@@ -5,7 +5,6 @@ import {
   compareInstants,
   type Id,
   type Instant,
-  parseId,
   type Sha256Hex,
   sha256,
 } from "@civicsmith/kernel-grammar";
@@ -14,7 +13,6 @@ import { heldAndVisible, onProject, readBundle } from "@civicsmith/kernel-record
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { PreparedCase } from "@civicsmith/slice-case-preparation";
 import type { OpenedReader, OpenedTo } from "@civicsmith/slice-project-stances";
-import { ENTITY_ID } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { publicSince, signingsOf, withheldBy } from "./signings.ts";
 import { runIn, type State } from "./state.ts";
@@ -64,11 +62,10 @@ const OF_RECORD = /^[A-Z]{2,}-[0-9]{4}-/;
 /** What a thing is judged as: the version it stands at, `null` for one that has none. */
 type Judgeable = { readonly version: string | null };
 /** What a thing is judged as in a call, or `null` where the record holds nothing under its id that the call may see,
- *  hidden and absent alike. An act is judged by its id alone, and so is an entity, of which the record holds nothing and
- *  whose registry every member reads. */
+ *  hidden and absent alike. An act is judged by its id alone, and so is a row the record answers for, as an entity. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 function judgeable(state: State, ctx: CallContext, project: Id<string>, thing: string): Judgeable | null {
-  if (!OF_RECORD.test(thing) || parseId(ENTITY_ID, thing).ok) return { version: null };
+  if (!OF_RECORD.test(thing)) return { version: null };
   const hold = onProject(state.given.record, project);
   const held = heldAndVisible(hold, ctx, thing as Id<string>);
   if (!held.ok) return null;

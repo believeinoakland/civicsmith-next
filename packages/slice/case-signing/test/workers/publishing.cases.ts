@@ -19,7 +19,6 @@ import {
   left,
   named,
   paper,
-  pause,
   prepared,
   signed,
   storeStands,
@@ -126,16 +125,58 @@ export const Cases = casesObject({
     };
     await assert.rejects(w.ask("ann", C.signCase, signing), /cut off/);
     const { stamp } = await w.done("ann", C.signCase, signing);
-    const go = () => w.done("ann", C.goOnPublishing, { ...named(its), stamp });
-    // The public store has lost a file by the time the edition is made ready.
-    const [, lost = assert.fail("the paper has a text")] = filesOf(its);
-    hooks.judging = () => env.FILES.delete(fileKey(w.filesName, "published", lost));
-    assert.equal((await go()).stands.is, "publishing");
-    await pause();
-    assert.equal((await go()).stands.is, "published");
+    // The public store has lost both files by the time the edition is made ready: the same call carries them again.
+    hooks.judging = async () => {
+      for (const lost of filesOf(its)) await env.FILES.delete(fileKey(w.filesName, "published", lost));
+    };
+    const { stands } = await w.done("ann", C.goOnPublishing, { ...named(its), stamp });
+    assert.equal(stands.is, "published");
     for (const file of filesOf(its)) assert.ok(await holds(w, file));
-    // Two files of two parts, and the one that was lost once more.
-    assert.equal(parts, 6);
+    // Two files of two parts, each put twice.
+    assert.equal(parts, 8);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an upload begun as its signing stops is given up, and what the case signed again holds by then stays": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const hooks = hooksOf(w);
+    const its = await prepared(w, {
+      text: `The Board approved the lease.\n\n${"and one more line\n".repeat(480_000)}`,
+    });
+    const signing = await toSign(w, its);
+    let parts = 0;
+    let abandoned = 0;
+    hooks.parts = () => void (parts += 1);
+    // Its hours are over, and another press stops it, as the store is asked to begin the upload.
+    hooks.files = async (asks) => {
+      if (asks !== "createMultipartUpload") return;
+      hooks.files = undefined;
+      w.clock.advance(24 * HOUR);
+      assert.equal((await w.done("ann", C.signCase, signing)).stands.is, "stopped");
+    };
+    const { stands } = await w.done("ann", C.signCase, signing);
+    assert.deepEqual([stands.is, parts, abandoned], ["stopped", 0, 0]);
+
+    // The case is signed again as that upload is given up, and has one file whole when the store fails.
+    const next = await toSign(w, its);
+    const [first = assert.fail()] = [...filesOf(its)].sort();
+    hooks.abandons = async () => {
+      abandoned += 1;
+      hooks.abandons = undefined;
+      hooks.parts = () => {
+        parts += 1;
+        if (parts > 2) throw new Error("the store is away");
+      };
+      assert.equal((await w.done("ann", C.signCase, next)).stands.is, "publishing");
+      hooks.parts = undefined;
+      assert.ok(await holds(w, first));
+    };
+    await w.settle();
+    assert.equal(abandoned, 1);
+    assert.ok(await holds(w, first), "the file stays for the signing that has it");
   },
 
   // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal

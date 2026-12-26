@@ -16,7 +16,7 @@ import {
 } from "@civicsmith/slice-case-preparation";
 import { type ClearedEdition, filesOwed, foreseeEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { carryFiles, loseFile } from "./carrying.ts";
+import { callNow, carryFiles, loseFile, mayMakeReady } from "./carrying.ts";
 import { doorFor, type Named, positionIn } from "./door.ts";
 import { type Fault, ofPrepared, ofSigned, refusedBy, THINKING_MOVED, unread } from "./faults.ts";
 import { oweFiles } from "./files.ts";
@@ -242,9 +242,17 @@ async function goOn(
   }
   return shown(state, ctx, now());
 }
+/** Carries the files and publishes, and carries again what the store is found to hold no more, as much as one call may. */
 async function carryOut(state: State, ctx: CallContext, signing: Signing, { prepared, cleared }: Begun) {
-  const carried = await carryFiles(state, ctx, signing, prepared, cleared);
-  return carried === "held" ? publish(state, ctx, signing, prepared) : carried;
+  const call = callNow(state);
+  for (;;) {
+    const carried = await carryFiles(state, ctx, signing, prepared, cleared, call);
+    if (carried !== "held") return carried;
+    if (!mayMakeReady(call, cleared)) return "more";
+    const came = await publish(state, ctx, signing, prepared);
+    if (typeof came === "string" || came.lost === undefined) return came;
+    if (!loseFile(state, ctx, signing, came.lost)) return "ended";
+  }
 }
 
 export async function goOnRun(state: State, ctx: CallContext, args: C.PreparationNamed & { readonly stamp: string }) {

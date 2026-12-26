@@ -83,18 +83,19 @@ export function moveFilesOf(tx: Transaction, { project, place }: Of, event: "sto
   const [left] = runIn(tx, sql`SELECT count(*) AS n FROM ${CARRIED} WHERE project = ${project} AND place = ${place}`);
   return Number(left?.n ?? 0);
 }
-/** Keeps how far a file in parts has come, where it is still being put. */
+/** Keeps how far a file in parts has come, and answers whether it did: also where its signing ended meanwhile, so that its
+ *  upload is known as it is dropped. */
 export const keepPlace = (
   tx: Transaction,
   { project, place }: Of,
   digest: Sha256Hex,
   size: number,
   upload: FileUpload,
-): void =>
-  void runIn(
+): boolean =>
+  runIn(
     tx,
-    sql`UPDATE ${CARRIED} SET size = ${size}, upload = ${JSON.stringify(upload)} WHERE project = ${project} AND place = ${place} AND digest = ${digest} AND state = 'being_put'`,
-  );
+    sql`UPDATE ${CARRIED} SET size = ${size}, upload = ${JSON.stringify(upload)} WHERE project = ${project} AND place = ${place} AND digest = ${digest} AND state IN ('being_put', 'to_drop') RETURNING digest`,
+  ).length > 0;
 /** The other signings of the project that have a file among their own. */
 export const othersWith = (state: State, { project, place }: Of, digest: Sha256Hex): readonly number[] =>
   state

@@ -25,6 +25,7 @@ import { registerRowPlaces } from "@civicsmith/slice-content";
 import { PROJECTS_ITEMS, PROJECTS_PACKAGE, PROJECTS_TYPES, startProjects } from "@civicsmith/slice-projects";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value, type World } from "@civicsmith/world";
@@ -211,6 +212,8 @@ export type Hooks = {
   files?: ((asks: string, key: string) => Promise<void> | void) | undefined;
   /** Before each part of a file is put. */
   parts?: (() => void) | undefined;
+  /** As an upload that won't be finished is given up. */
+  abandons?: (() => Promise<void> | void) | undefined;
   /** Whether this package is cut off as it next asks the time; once. */
   isCut?: boolean | undefined;
   /** As a published project's stake is read, which is right after an edition is out; once. */
@@ -252,8 +255,9 @@ const inParts = (upload: unknown, hooks: Hooks): object =>
     get: (target, name) => {
       const held = Reflect.get(target, name) as Held;
       if (typeof held !== "function") return held;
-      return (...given: readonly unknown[]) => {
+      return async (...given: readonly unknown[]) => {
         if (name === "uploadPart") hooks.parts?.();
+        if (name === "abort") await hooks.abandons?.();
         return held.apply(target, [...given]);
       };
     },
@@ -503,6 +507,8 @@ export function world(state: DurableObjectState, env: CasesEnv, given: Parameter
   DOORS.set(w, "https://oakland.example.org");
   leaveLife(w);
   leaveOpened(w);
+  // The record answers for entities, as in the program.
+  value(registerEntityRows(entitiesOf(w), w.holds(ENTITIES_PACKAGE).record()));
   signingOf(w);
   return w;
 }

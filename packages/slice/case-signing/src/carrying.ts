@@ -26,6 +26,12 @@ import { accept } from "./values.ts";
  *  with up to four requests a file, how often it asks the stores. */
 const BYTES_A_CALL = 2 * 1024 ** 3;
 const FILES_A_CALL = 5000;
+/** The most requests a call is counted to make of the stores, under the 50,000 that `app/plane` allows it: up to four for
+ *  a file, two for each of its parts, and one for each file of the case whenever the edition is made ready. */
+const ASKS_A_CALL = 45_000;
+/** How often one call begins a file. One that the store lost, or was destroying, is carried anew at once; where that one
+ *  goes too the store needs a while (`dropCarried` of `slice/publication`), and the next call carries it. */
+const BEGUN_A_CALL = 2;
 /** A part in memory at a time: above the store's least, and in 10,000 parts far more than any file here. */
 const PART = 8 * 1024 ** 2;
 /** How long a call carries at most, so that it ends before its claim on the signing does. */
@@ -35,7 +41,23 @@ const EMPTY = sha256(new Uint8Array(0));
 /** What came of carrying: all are held; there is more than one call may carry; the signing is `publishing` no more; or
  *  what stood in the way. */
 export type CarriedAll = "held" | "more" | "ended" | Fault;
-type Call = { bytes: number; files: number; readonly from: number };
+/** What a call has carried so far, over every round of it. */
+export type Call = {
+  bytes: number;
+  files: number;
+  asks: number;
+  readonly from: number;
+  readonly begun: Map<string, number>;
+};
+export const callNow = (state: State): Call => ({
+  ...{ bytes: 0, files: 0, asks: 0 },
+  ...{ from: state.given.clock.now(), begun: new Map() },
+});
+/** Whether a call may still ask for every file of the case, as making the edition ready does, and counts that. */
+export function mayMakeReady(call: Call, cleared: ClearedEdition): boolean {
+  call.asks += filesOwed(cleared).length;
+  return call.asks <= ASKS_A_CALL;
+}
 const isSpent = (state: State, call: Call): boolean =>
   call.files >= FILES_A_CALL || call.bytes + PART > BYTES_A_CALL || state.given.clock.now() - call.from >= CARRIES_FOR;
 
@@ -60,29 +82,36 @@ const move = (
   return moved;
 };
 
-/** Carries as many of a signing's files as one call may. */
+/** Carries as many of a signing's files as one call may, those lost on the way included. */
 export async function carryFiles(
   state: State,
   ctx: CallContext,
   signing: Signing,
   prepared: PreparedCase,
   cleared: ClearedEdition,
+  call: Call,
 ): Promise<CarriedAll> {
-  const call: Call = { bytes: 0, files: 0, from: state.given.clock.now() };
   const owed = new Map(filesOwed(cleared).map((file) => [file.sha256, file]));
-  const left = filesIn(state, signing, ["owed", "owed_again", "being_put"], FILES_A_CALL + 1);
-  for (const { digest } of left) {
-    const stopped = mayGoOn(state, signing);
-    if (stopped !== null) return stopped;
-    if (isSpent(state, call)) return "more";
-    const file = owed.get(digest);
-    if (file === undefined) throw new TypeError("case-signing: a file of a signing is none of its case's");
-    if (!move(state, ctx, signing, digest, "begun")) continue;
-    call.files += 1;
-    const put = await putFile(state, ctx, signing, prepared, cleared, file, call);
-    if (put !== "held" && put !== "lost") return put;
+  for (;;) {
+    const left = filesIn(state, signing, ["owed", "owed_again", "being_put"], FILES_A_CALL + 1);
+    if (left.length === 0) return "held";
+    const begun = (digest: Sha256Hex) => call.begun.get(digest) ?? 0;
+    const next = left.filter(({ digest }) => begun(digest) < BEGUN_A_CALL);
+    if (next.length === 0) return "more";
+    for (const { digest } of next) {
+      const stopped = mayGoOn(state, signing);
+      if (stopped !== null) return stopped;
+      if (isSpent(state, call)) return "more";
+      const file = owed.get(digest);
+      if (file === undefined) throw new TypeError("case-signing: a file of a signing is none of its case's");
+      if (!move(state, ctx, signing, digest, "begun")) continue;
+      call.begun.set(digest, begun(digest) + 1);
+      call.files += 1;
+      call.asks += 4;
+      const put = await putFile(state, ctx, signing, prepared, cleared, file, call);
+      if (put !== "held" && put !== "lost") return put;
+    }
   }
-  return filesIn(state, signing, ["owed", "owed_again", "being_put"], 1).length === 0 ? "held" : "more";
 }
 
 /** Puts one file whole, or in parts from where it was left. */
@@ -120,11 +149,7 @@ async function putFile(
   let upload: FileUpload | null = before?.upload ?? null;
   let size = before?.size ?? Number.POSITIVE_INFINITY;
   while (upload === null || upload.size < size) {
-    if (upload !== null) {
-      const stopped = mayGoOn(state, signing);
-      if (stopped !== null) return stopped;
-      if (isSpent(state, call)) return "more";
-    }
+    if (upload !== null && isSpent(state, call)) return "more";
     const range = { offset: upload?.size ?? 0, length: PART };
     const read = await readOwedFile(preparing, ctx, prepared, file, range);
     if (!read.ok) {
@@ -135,6 +160,9 @@ async function putFile(
     const { bytes } = read.value;
     size = read.value.size;
     call.bytes += bytes.length;
+    call.asks += 2;
+    const stopped = mayGoOn(state, signing);
+    if (stopped !== null) return stopped;
     if (upload === null && size <= PART) {
       const put = await carryFile(publication, cleared, digest, bytes);
       return put.ok ? held() : refusedAs(put.code);
@@ -144,19 +172,37 @@ async function putFile(
       if (!begun.ok) return refusedAs(begun.code);
       if (begun.value === null) return held();
       upload = begun.value;
-      keep(state, ctx, signing, digest, size, upload);
+      if (!(await keep(state, ctx, signing, digest, size, upload))) return "ended";
+      const since = mayGoOn(state, signing);
+      if (since !== null) return since;
     }
     const put = await carryPart(publication, upload, bytes);
     if (!put.ok) return put.code === "upload_lost" ? lost() : refusedAs(put.code);
     upload = put.value;
-    keep(state, ctx, signing, digest, size, upload);
+    if (!(await keep(state, ctx, signing, digest, size, upload))) return "ended";
   }
   const whole = await finishCarrying(publication, cleared, upload);
   if (whole.ok) return held();
   return whole.code === "upload_lost" ? lost() : refusedAs(whole.code);
 }
-const keep = (state: State, ctx: CallContext, signing: Signing, digest: Sha256Hex, size: number, upload: FileUpload) =>
-  state.transact(signing.project, ctx, (tx) => accept(keepPlace(tx, signing, digest, size, upload)));
+/** Writes how far an upload has come. One that no row names any more, since its file was dropped as this call waited, is
+ *  given up here, and it answers `false`. */
+async function keep(
+  state: State,
+  ctx: CallContext,
+  signing: Signing,
+  digest: Sha256Hex,
+  size: number,
+  upload: FileUpload,
+): Promise<boolean> {
+  let isKept = false;
+  state.transact(signing.project, ctx, (tx) => {
+    isKept = keepPlace(tx, signing, digest, size, upload);
+    return accept(true);
+  });
+  if (!isKept) await abandonCarrying(state.given.publication, upload);
+  return isKept;
+}
 
 /** Has a file that the public store doesn't hold after all carried anew. */
 export const loseFile = (state: State, ctx: CallContext, signing: Signing, digest: Sha256Hex): boolean =>
@@ -177,7 +223,11 @@ export async function dropFiles(state: State, signing: Signing, most: number): P
   let gone = 0;
   for (const { digest, upload } of filesIn(state, signing, ["to_drop"], most)) {
     if (isWantedElsewhere(state, signing, digest)) continue;
-    if (upload !== null && !(await abandonCarrying(publication, upload)).ok) continue;
+    if (upload !== null) {
+      if (!(await abandonCarrying(publication, upload)).ok) continue;
+      // The case may have been signed again meanwhile, and that signing hold the file already.
+      if (isWantedElsewhere(state, signing, digest)) continue;
+    }
     if ((await dropCarried(publication, digest)).ok && move(state, null, signing, digest, "dropped")) gone += 1;
   }
   return gone;

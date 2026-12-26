@@ -15,8 +15,10 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { stancesOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
+import { ofPrepared } from "../../src/faults.ts";
 import { fileNow, moveFile, moveFilesOf, oweFiles } from "../../src/files.ts";
 import { type FileEvent, type FileState, State } from "../../src/state.ts";
 import {
@@ -189,11 +191,15 @@ export const Cases = casesObject({
       // A document limited to a project that this owner is not in answers as one that isn't there.
       w.here.projects.set(DUES, project(["cy"]));
       const { document: hidden } = await bring(w, "What they told me.", { limitedTo: [DUES] }, "cy");
-      const absent = "INFO-2026-zzzzzzzzzzzzzzzz";
-      const [one = assert.fail(), other = assert.fail()] = await told(w, "ann", its, [hidden, absent]);
-      assert.deepEqual([one.stands, one.last, other.stands, other.last], ["not_judged", null, "not_judged", null]);
-      assert.deepEqual(await judges(w, its, { [hidden]: false, [absent]: false }), ["not_judged", "not_judged"]);
-      assert.ok(isKept(w, hidden) && isKept(w, absent));
+      const none = ["INFO-2026-zzzzzzzzzzzzzzzz", "ENT-2026-9999"];
+      const ungiven = [hidden, ...none];
+      for (const { stands, last } of await told(w, "ann", its, ungiven))
+        assert.deepEqual([stands, last], ["not_judged", null]);
+      const cleared = Object.fromEntries(ungiven.map((thing) => [thing, false]));
+      assert.deepEqual(await judges(w, its, cleared), ["not_judged", "not_judged", "not_judged"]);
+      for (const thing of ungiven) assert.ok(isKept(w, thing));
+      const board = await entity(w, "body", "The Harbor Board");
+      assert.deepEqual(await judges(w, its, { [board]: false }), ["tells_of_none"]);
 
       const many = Array.from({ length: C.THINKING_AT_ONCE + 1 }, (_, n) => `st-${n}`);
       const facts = async (given: readonly string[]) => {
@@ -215,6 +221,11 @@ export const Cases = casesObject({
       const kept = await prepared(w, { word: "kept", beside: { question, document } });
       assert.equal(await w.refused("bo", C.thinkingJudged, { ...named(kept), things }), "case_unseen");
       assert.equal(await w.refused("bo", C.judgeThinking, { ...named(kept), things: [] }), "case_unseen");
+      // One refused to its preparer while it is held is told as one that can't be told, never as one that is held.
+      const refusal = ofPrepared(State.of(signingOf(w)), its, { code: "not_held" });
+      assert.deepEqual(refusal.facts, [
+        { name: "state", code: "undetermined", owner: "@civicsmith/slice-case-preparation" },
+      ]);
       const ended = await prepared(w, { word: "ended" });
       await w.done("ann", endHold, { ...named(ended), reason: "It has to wait." });
       assert.equal(await w.refused("ann", C.thinkingJudged, { ...named(ended), things }), "not_held");
@@ -327,6 +338,26 @@ export const Cases = casesObject({
     const second = await pageOf(w, "bo", first.next, 0);
     assert.deepEqual([second.items.map(({ stands }) => stands.is), second.next], [["published"], null]);
     assert.equal(await w.refused("bo", C.signings, { project: TIPS, after: "9", limit: 1 }), "position_malformed");
+  },
+
+  // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+  "a case that a deletion bars is refused with the entry of the docket that stands in the way": async (state, env) => {
+    const w = world(state, env);
+    await w.ready();
+    const its = { project: TIPS, preparation: "PREP-2026-zzzzzzzzzzzzzzzz" } as never;
+    const bars = (entry: number) => ({
+      ...{ check: "not_publishable", why: "material_unlawful", by: { case: "CASE-2026-0001", entry } },
+      ...{ told: "owners", unmade: false },
+    });
+    // Two documents by one entry, and a third by another.
+    const faults = [bars(3), bars(3), bars(5)] as never;
+    const { facts } = ofPrepared(State.of(signingOf(w)), its, { code: "case_not_ready", faults });
+    const entry = (value: number) => [
+      { name: "case", value: "CASE-2026-0001" },
+      { name: "entry", value },
+    ];
+    const why = { name: "why", code: "material_unlawful", owner: "@civicsmith/slice-publication" };
+    assert.deepEqual(facts, [why, ...entry(3), ...entry(5)]);
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

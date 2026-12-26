@@ -32,8 +32,7 @@
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
-    "@civicsmith/slice-question-reading": "workspace:*",
-    "@civicsmith/substrate-entities": "workspace:*"
+    "@civicsmith/slice-question-reading": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",
@@ -86,6 +85,7 @@
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
