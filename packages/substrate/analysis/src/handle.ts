@@ -1,12 +1,13 @@
 // The slots higher packages fill at startup, and what analysis offers through its handle: the reads of the packages
 // above (grade facts, a calculation for a case, stalings) and the source a slot of a lower package is filled with.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { HypothesisTest, SlotClosed } from "@civicsmith/substrate-datasets";
 import type { OccurrenceEvidence } from "@civicsmith/substrate-obligations";
 import type {
   Analysis,
   CalculationForCase,
+  CalculationId,
   GradeFacts,
   InputDocuments,
   RecomputeStatus,
@@ -16,6 +17,7 @@ import type {
 } from "../contract.ts";
 import { occurrenceEvidence as evidenceOf, gradeFactsOfRun, staleSinceRun } from "./calculations.ts";
 import { calculationForCaseRun } from "./for-case.ts";
+import { standingMarkOf } from "./mark.ts";
 import { accept, refuse } from "./outcome.ts";
 import { AnalysisState } from "./state.ts";
 
@@ -23,6 +25,13 @@ export function registerHypothesisTest(analysis: Analysis, test: HypothesisTest)
   const state = AnalysisState.of(analysis);
   if (state.served || state.hypothesis !== null) return refuse("slot_closed");
   state.hypothesis = test;
+  return accept(true);
+}
+
+export function registerAccountTest(analysis: Analysis, test: (id: Id<string>) => boolean): Outcome<true, SlotClosed> {
+  const state = AnalysisState.of(analysis);
+  if (state.served || state.account !== null) return refuse("slot_closed");
+  state.account = test;
   return accept(true);
 }
 
@@ -72,3 +81,6 @@ export function staleSince(
 > {
   return staleSinceRun(AnalysisState.of(analysis).serve(), ctx, after, limit);
 }
+
+export const standingMark = (analysis: Analysis, calculation: CalculationId): string | null =>
+  standingMarkOf(AnalysisState.of(analysis).serve(), calculation);

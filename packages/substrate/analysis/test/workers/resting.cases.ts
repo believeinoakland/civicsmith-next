@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import { freezeSet, freezeUses, recordDraw, recordVisit } from "@civicsmith/substrate-datasets";
 import { factsOutside } from "@civicsmith/substrate-money";
-import { dutiesOutside } from "@civicsmith/substrate-obligations";
+import { dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -19,6 +19,7 @@ import {
   gradeFactsOf,
 } from "../../contract.ts";
 import {
+  account,
   attested,
   B,
   capture,
@@ -26,12 +27,14 @@ import {
   column,
   day,
   entity,
+  event,
   heldUses,
   occurrenceOf,
   PROJECT_A,
   page,
   payment,
   spreadsheet,
+  statedEvent,
   table,
   targetPolicy,
   value,
@@ -150,10 +153,10 @@ export const Cases = casesObject({
     const set = await wrote(w, freezeSet, { query: "all", ids: [listed, fact, measured], focus: null });
     const every = [listed, read, one.document, two.document, said].toSorted();
     assert.deepEqual(behind(w, await counted(w, { set: set.key })), [["n0", every]]);
-    const { power } = await heldUses(w, ["waiver"]);
+    const { power, ordinance } = await heldUses(w, ["waiver"]);
     const mixed = await wrote(w, freezeSet, { query: "all", ids: [power, listed], focus: null });
     const over = await counted(w, { set: mixed.key });
-    assert.deepEqual(behind(w, over), [["n0", [listed], "in part"]], "what can be told is told beside what can't");
+    assert.deepEqual(behind(w, over), [["n0", [listed, ordinance].toSorted()]], "a power tells its norm's text");
   },
 
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
@@ -203,7 +206,7 @@ export const Cases = casesObject({
 
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a draw tells what it was drawn from, and with a question its visits; a frozen table of uses is not told whole":
+  "a draw tells what it was drawn from, and with a question its visits; a frozen table of uses, its acts and powers":
     async (s) => {
       const w = await world(s);
       const one = await held(w, 1);
@@ -222,14 +225,78 @@ export const Cases = casesObject({
           exhibits: [exhibit],
           observedAt: null,
         });
-      await heldUses(w, ["waiver"]);
+      const { clerk, power, ordinance } = await heldUses(w, []);
+      const letter = captured(w);
+      const waiver = await statedEvent(w, letter, "waiver", "2026-02-10", [clerk]);
+      await wrote(w, linkUse, { obligation: power, event: waiver.id, linked: true, reason: "It cites § 12." });
       const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
       const over = await count(w, [{ draw: drawn.key }, { table: uses.table.key }, { draw: bare.key }]);
       assert.deepEqual(behind(w, over), [
         ["n0", [one.document, testimony, exhibit].toSorted()],
-        ["n1", [], "in part"],
+        ["n1", [ordinance, letter].toSorted()],
         ["n2", [one.document]],
       ]);
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a hidden document too states what a frozen table of uses tells is told to the scheduler alone": async (s) => {
+    const w = await world(s);
+    const { clerk, power, ordinance } = await heldUses(w, []);
+    const letter = captured(w);
+    const waiver = await statedEvent(w, letter, "waiver", "2026-02-10", [clerk]);
+    await wrote(w, linkUse, { obligation: power, event: waiver.id, linked: true, reason: "It cites § 12." });
+    const secret = await attested(w, waiver.id, "2026-02-10", true);
+    const subject = {
+      event: waiver.id,
+      entity: await entity(w, "institution", "Paving Co"),
+      role: "subject",
+      vote: null,
+    };
+    const frozen = async (attestation: string | undefined) => {
+      await wrote(w, addParticipant, { ...subject, attestation });
+      return (await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null })).table.key;
+    };
+    const key = await frozen(waiver.attestations[0]?.id);
+    const over = await counted(w, { table: key });
+    const seen = [["n0", [letter, ordinance].toSorted()]];
+    assert.deepEqual(behind(w, over, w.ctx.bo), seen);
+    assert.equal(await frozen(secret.attestation), key);
+    assert.deepEqual(behind(w, over, w.ctx.bo), seen, "nothing Bo is told moves");
+    assert.deepEqual(behind(w, over), [["n0", [letter, ordinance, secret.document].toSorted()]]);
+  },
+
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:m3nb22 — A count is a disclosure
+  "a set tells the documents behind an event, a norm and a member's account, but not all where testimony attests an event":
+    async (s) => {
+      const w = await world(s);
+      const letter = captured(w);
+      const waiver = await statedEvent(w, letter, "waiver", "2026-02-10");
+      const secret = await attested(w, waiver.id, "2026-02-11", true);
+      const policy = await targetPolicy(w, await entity(w));
+      const text = policy.held.state === "text" ? (policy.held.text[0]?.document as string) : "";
+      const said = account(w);
+      const ids = [waiver.id, policy.id, said];
+      const told = await wrote(w, freezeSet, { query: "told", ids, focus: null });
+      const heard = await event(w, "waiver", "2026-02-12");
+      const word = await wrote(w, freezeSet, { query: "word", ids: [...ids, heard.id], focus: null });
+      const over = await count(w, [{ set: told.key }, { set: word.key }]);
+      const seen = [letter, text, said];
+      const every = [...seen, secret.document].toSorted();
+      assert.deepEqual(behind(w, over), [
+        ["n0", every],
+        ["n1", every, "in part"],
+      ]);
+      assert.deepEqual(
+        behind(w, over, w.ctx.bo),
+        [
+          ["n0", seen.toSorted()],
+          ["n1", seen.toSorted(), "in part"],
+        ],
+        "that another document attests the event is not told to who may not see it",
+      );
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

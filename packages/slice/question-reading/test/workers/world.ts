@@ -81,6 +81,7 @@ import { INQUIRY_TYPES, QUESTION_KEEPING_PACKAGE, startQuestionKeeping } from "@
 import { calculationsOutside } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
+import type { CaptureRead } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   factsOutside,
@@ -252,6 +253,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     /** The projects that are counsel matters. */
     counsel: new Set<string>(),
     team: "oakland-team" as TeamSlug | null,
+    /** The captures that a table may be declared from. */
+    captures: new Map<string, CaptureRead>(),
     /** How often a key's standing was asked, and the asking at which the instance is stopped. */
     asked: 0,
     stopsAt: null as number | null,
@@ -816,7 +819,10 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     contribute,
     position,
     fence,
-    captures: async () => ({ ok: false, code: "capture_unknown" }),
+    captures: async (_ctx, capture) => {
+      const held = here.captures.get(capture);
+      return held === undefined ? { ok: false, code: "capture_unknown" } : { ok: true, value: held };
+    },
     sheets: null,
     clock,
   });
@@ -936,6 +942,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       sources,
       publication,
       entities,
+      organisations,
       norms,
       obligations,
       analysis,

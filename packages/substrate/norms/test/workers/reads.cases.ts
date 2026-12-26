@@ -15,6 +15,8 @@ import {
   NORM_BUNDLE,
   NORMS_PACKAGE,
   type NormId,
+  normDocuments,
+  normHeld,
   normOf,
   normsIn,
   normsOfKinds,
@@ -22,6 +24,7 @@ import {
   recordForce,
   relationsOf,
   roleKinds,
+  versionInForce,
   versionsOf,
   withdrawFact,
   writeRelation,
@@ -32,15 +35,18 @@ import {
   actor,
   captured,
   declaration,
+  hiddenEvent,
   inUse,
   norm,
   on,
   PROJECT_A,
+  PROJECT_B,
   page,
   portion,
   readOf,
   refusedWith,
   released,
+  removed,
   UNSTATED,
   value,
   type World,
@@ -426,6 +432,91 @@ export const Cases = casesObject({
     assert.deepEqual(value(forcesOf(w.norms, w.ctx.away, fenced.id)), []);
     refusedWith(forcesOf(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "the documents of a norm's text are told as the call sees them, one kept inside the team to the scheduler too":
+    async (s) => {
+      const w = await world(s);
+      const [doc, hidden] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const told = (id: NormId, ctx: CallContext) => value(normDocuments(w.norms, ctx, id));
+      const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+      for (const ctx of [w.ctx.bo, w.ctx.away, w.ctx.scheduler]) assert.deepEqual(told(room.id, ctx), [doc]);
+      assert.deepEqual(told(room.id, w.ctx.assistant), []);
+      const open = await released(w, whole(hidden));
+      assert.deepEqual([told(open.id, w.ctx.bo), told(open.id, w.ctx.scheduler)], [[], [hidden]]);
+      const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(doc) } }));
+      assert.deepEqual(told(cited.id, w.ctx.assistant), [doc]);
+      const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
+      refusedWith(normDocuments(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+    },
+
+  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  "how a norm stands is told where no call asks, hidden parts and all, and it has ended where a version has by its end":
+    async (s) => {
+      const w = await world(s);
+      const [open, hidden] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const text = [whole(hidden), page(open, 0), page(open, 1)];
+      const policy = (end: unknown, over = {}, ctx = w.ctx.ann) => {
+        const fenced = { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A], ...over };
+        return wrote(w, declareNorm, declaration(text, { period: { start: UNSTATED, end }, ...fenced }), ctx);
+      };
+      const ended = (id: NormId, date: string) => {
+        const told = normHeld(w.norms, id, date)?.ended;
+        const { answer, reason } = value(versionInForce(w.norms, w.ctx.scheduler, { norm: id, date })).answer;
+        const byEnd = answer === "not_in_force" && "excludedBy" in reason && reason.excludedBy === "end";
+        assert.equal(told, byEnd, "as the version answers a call that sees every project");
+        return told;
+      };
+      const dated = await policy(on("2026-06-30", page(hidden, 0)));
+      const byEvent = await policy({ stated: true, event: (await hiddenEvent(w, "2026-06-30")).id });
+      const repealed = await policy(UNSTATED);
+      assert.equal(ended(repealed.id, "2026-07-01"), false, "no end is stated");
+      const cites = page(hidden, 1);
+      const effective = { date: "2026-07-01" };
+      const ends = { from: { norm: dated.id, path: null }, to: { norm: repealed.id, path: null } };
+      const repeal = {
+        kind: roleKinds(w.norms).repeals as never,
+        ...ends,
+        cites,
+        effective,
+        detail: null,
+        proposal: null,
+      };
+      value(await writeRelation(w.layers.law, w.ctx.ann, { ...repeal, reason: "It says so." }));
+      for (const { id } of [dated, byEvent, repealed])
+        assert.deepEqual([ended(id, "2026-06-30"), ended(id, "2026-07-01")], [false, true]);
+      const held = { state: "text", text: [whole(open)] };
+      const next = await policy(UNSTATED, { held, supersedes: dated.id, restrictedTo: [PROJECT_B] }, w.ctx.dee);
+      assert.deepEqual(normHeld(w.norms, dated.id, "2026-06-30"), {
+        kind: "policy",
+        declaredBy: w.ctx.ann.caller,
+        documents: [hidden, open],
+        supersededBy: next.id,
+        ended: false,
+      });
+      const cited = await wrote(w, declareNorm, declaration([], { held: { state: "cited", citedBy: whole(open) } }));
+      const { documents, ended: over } = normHeld(w.norms, cited.id, "2026-07-01") ?? {};
+      assert.deepEqual([documents, over], [[], false]);
+      assert.equal(normHeld(w.norms, "STD-2026-9999", "2026-07-01"), null);
+    },
+
+  // canon:zdjt3n — "Not in force" is answered only when a stated bound excludes the date
+  "where no call asks, a document deleted from the record is no longer named, and an end that it states ends nothing":
+    async (s) => {
+      const w = await world(s);
+      const [kept, gone] = [captured(w), captured(w)];
+      const period = { start: UNSTATED, end: on("2026-06-30", page(gone, 0)) };
+      const { id } = await wrote(w, declareNorm, declaration([whole(kept), whole(gone)], { kind: "policy", period }));
+      const told = () => {
+        const { documents, ended } = normHeld(w.norms, id, "2026-07-01") ?? {};
+        return { documents, ended };
+      };
+      assert.deepEqual(told(), { documents: [kept, gone], ended: true });
+      removed(w, gone);
+      assert.deepEqual(told(), { documents: [kept], ended: false });
+    },
 
   // canon:3by4rc — Measure
   // canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first

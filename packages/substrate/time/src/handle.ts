@@ -33,6 +33,7 @@ import {
 } from "./event-reads.ts";
 import {
   attestationIdSeen,
+  eventDateHeldRun,
   eventView,
   hypothesisFence,
   limitedToOf,
@@ -90,6 +91,9 @@ export function eventOf(
 ): Outcome<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventOfRun(TimeState.of(time).serve(), ctx, id);
 }
+
+export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
+  eventDateHeldRun(TimeState.of(time).serve(), id);
 
 export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);

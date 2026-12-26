@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-dimension";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { authoritiesHeld } from "@civicsmith/kernel-provenance";
+import { authoritiesHeld, authoritiesRecorded } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { PackageName } from "@civicsmith/kernel-store";
 import {
@@ -26,10 +26,11 @@ import {
   type OriginKind,
 } from "@civicsmith/slice-basis";
 import { OBSERVATION_ID, observationsNamed } from "@civicsmith/slice-content";
-import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
+import { type CalculationId, calculationForCase, gradeFactsOf, standingMark } from "@civicsmith/substrate-analysis";
 import type { Norm } from "@civicsmith/substrate-norms";
+import { linesAboveMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import type { LegRead } from "./legs.ts";
+import type { LegTraced } from "./legs.ts";
 import type { State } from "./state.ts";
 import { must, orNull } from "./values.ts";
 import type { Walked } from "./walk.ts";
@@ -59,7 +60,7 @@ const NOTHING: Taken = { from: [], documents: [], whole: false, spoken: false, u
 
 /** What a leg comes from. Who issued a document is a name alone, by which nobody can tell what body that one is part of
  *  or acts for, so of a leg that rests on a document the list is never whole, but for a law's own text. */
-function takenFrom(state: State, leg: LegRead): Taken {
+function takenFrom(state: State, leg: LegTraced): Taken {
   const { target } = leg.held;
   const { now } = leg.earns;
   switch (now.kind) {
@@ -112,7 +113,7 @@ function takenFrom(state: State, leg: LegRead): Taken {
   }
 }
 /** The documents that held text was graded by. */
-const textOf = (leg: LegRead): readonly Id<string>[] => leg.earns.rows.filter((row) => row !== leg.earns.startedBy);
+const textOf = (leg: LegTraced): readonly Id<string>[] => leg.earns.rows.filter((row) => row !== leg.earns.startedBy);
 
 /** A member's own account: their word, and that of whoever they tell it from, whom a name as written doesn't settle. */
 function accountOf(state: State, observation: Id<string>): Taken {
@@ -129,8 +130,10 @@ function accountOf(state: State, observation: Id<string>): Taken {
   };
 }
 
-/** A calculation's inputs, down through those that are calculations, and the documents they were taken from. Where
- *  those are not all told, nobody can say whose word it is, and `spoken` is `false`. */
+/** A calculation's inputs, down through those that are calculations, and the documents they were taken from. An input
+ *  that was left out whole, another state of the same being counted, is in no result, and nothing comes of it: the grade
+ *  facts name those that count. Where the documents are not all told, nobody can say whose word it is, and `spoken` is
+ *  `false`. */
 export function calculationFrom(state: State, calculation: Id<string>): Pick<Taken, "from" | "documents" | "spoken"> {
   const origins: From[] = [];
   const documents = new Set<Id<string>>();
@@ -149,7 +152,9 @@ export function calculationFrom(state: State, calculation: Id<string>): Pick<Tak
       continue;
     }
     const { inputs, threshold } = read.calculation;
-    for (const { ref } of inputs) {
+    const counting = new Set(graded.grade.inputs.map(({ name }) => name));
+    for (const { name, ref } of inputs) {
+      if (!counting.has(name)) continue;
       if ("calculation" in ref) seen.add(ref.calculation);
       else if ("table" in ref) origins.push(from("table", ref.table));
       else if ("set" in ref) origins.push(from("table", ref.set));
@@ -163,13 +168,15 @@ export function calculationFrom(state: State, calculation: Id<string>): Pick<Tak
 const PART_OF = "line_part_of" as RelationshipKindName;
 const ABOVE: readonly RelationshipKindName[] = [PART_OF, "line_acts_for" as RelationshipKindName];
 const ISSUERS = 100;
+/** What an issuer known by name alone is told apart from an entity by. */
+const BY_NAME = "name:";
 const LINES = 200;
 /** Who issued a law, and every body that one is part of or acts for, and whether they are all told. They are read of the
  *  dimension that keeps lines, by the names it keeps for its readers, since its ops refuse the call that sees the whole
  *  record. The day the law was made isn't compared with the days a line held, so what a line leads to is never
  *  certain. */
 function issuersOf(state: State, issuer: Norm["issuer"]): { readonly from: readonly From[]; readonly whole: boolean } {
-  if (!("entity" in issuer)) return { from: [from("issuer", `name:${issuer.name}`)], whole: false };
+  if (!("entity" in issuer)) return { from: [from("issuer", `${BY_NAME}${issuer.name}`)], whole: false };
   const { dimensions } = state.given;
   const owner = ownerOf(dimensions, PART_OF);
   const found = new Set<Id<string>>([issuer.entity]);
@@ -230,7 +237,7 @@ function documentsFrom(state: State, documents: ReadonlySet<Id<string>>): Readon
         const authority = issuers.get(document);
         if (authority?.status === "determined") {
           issued.add(document);
-          origins.push(from("issuer", `name:${authority.issuer}`, document));
+          origins.push(from("issuer", `${BY_NAME}${authority.issuer}`, document));
         }
         // An address cut back names no one document.
         if (one.address !== null && !one.addressCut) addresses.add(one.address);
@@ -286,10 +293,44 @@ function joined(taken: Taken, documents: ReadonlyMap<string, DocumentFrom>): Ups
     beneath: taken.beneath,
   };
 }
-function upstream(state: State, legs: readonly LegRead[]): readonly Upstream[] {
+function upstream(state: State, legs: readonly LegTraced[]): readonly Upstream[] {
   const taken = legs.map((leg) => takenFrom(state, leg));
   const documents = documentsFrom(state, new Set(taken.flatMap((one) => one.documents)));
   return taken.map((one) => joined(one, documents));
+}
+
+/** What of these legs' origins could change and be changed back, as it went: by each document they are taken from, every
+ *  issuer it was said to have, one after the other, `null` for none that could be told; by each calculation, the mark
+ *  of how it stands; and by each body that issued a law or stands above one that did, the mark of the lines that put it
+ *  under another. The rest is only ever added to, or its owner's feed tells of it. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function movesOf(state: State, legs: readonly LegTraced[]): readonly unknown[] {
+  const { given, whole } = state;
+  const taken = legs.map((leg) => takenFrom(state, leg));
+  const documents = [...new Set(taken.flatMap((one) => one.documents))].sort();
+  const issued: unknown[] = [];
+  for (let at = 0; at < documents.length; at += DOCUMENTS)
+    for (const one of heldDocuments(given.reviewing, whole, documents.slice(at, at + DOCUMENTS))) {
+      if (one === null || one.capture === null) continue;
+      const { document, capture } = one;
+      const said = authoritiesRecorded(given.provenance, { document, capture }).map((authority) =>
+        authority.status === "determined" ? authority.issuer : null,
+      );
+      // A copy that comes in again and says the same is no change.
+      issued.push([document, said.filter((issuer, place) => place === 0 || issuer !== said[place - 1])]);
+    }
+  const refs = (of: OriginKind) => [
+    ...new Set(taken.flatMap((one) => one.from.flatMap(({ kind, ref }) => (kind === of ? [ref] : [])))),
+  ];
+  const stand = refs("calculation")
+    .sort()
+    .map((id) => [id, standingMark(given.analysis, id as CalculationId)]);
+  // A line recorded and since withdrawn is between one of these and another body, so the marks of these tell of it.
+  const under = refs("issuer")
+    .filter((ref) => !ref.startsWith(BY_NAME))
+    .sort()
+    .map((body) => [body, linesAboveMark(given.organisations, body as Id<string>)]);
+  return [issued, stand, under];
 }
 
 // ---- which legs are independent evidence beside each other ----
@@ -310,7 +351,7 @@ const EVIDENCE: Readonly<Record<OriginKind, EvidenceSourceKind | null>> = {
 /** For each leg of a basis, the places of those that are independent evidence beside it. Where a person stands behind
  *  each of two legs and the record can't name one of them, they may be one person. */
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
-export function independentWithin(state: State, legs: readonly LegRead[]): ReturnType<typeof independentLegs> {
+export function independentWithin(state: State, legs: readonly LegTraced[]): ReturnType<typeof independentLegs> {
   const all = upstream(state, legs);
   const sources = all.map((one) =>
     one.from.flatMap(({ kind, ref, undetermined }): readonly EvidenceSource[] => {
@@ -332,8 +373,19 @@ export function independentWithin(state: State, legs: readonly LegRead[]): Retur
 // ---- whether sets of reasons share an origin ----
 
 const NOT_ASKED: C.OriginsShown = Object.freeze({ state: "not_asked", shared: Object.freeze([]) });
-const counts = ({ held }: LegRead): boolean => held.role === "supports" && !held.hunch;
+/** Whether a leg is one of those that a set of reasons is judged by. */
+export const counts = ({ held }: Pick<LegTraced, "held">): boolean => held.role === "supports" && !held.hunch;
 const keyOf = ({ kind, ref }: Origin): string => JSON.stringify([kind, ref]);
+
+type LegsWalked = Pick<Walked<{ readonly legs: readonly LegTraced[] }>, "findings">;
+/** These legs, and every leg beneath them that sets of reasons are compared by. */
+export function reachedFrom(walked: LegsWalked, legs: readonly LegTraced[]): ReadonlySet<LegTraced> {
+  const reached = new Set(legs);
+  for (const { facts } of reached)
+    if (facts.inherits?.from === "finding")
+      for (const leg of walked.findings.get(facts.inherits.finding)?.legs ?? []) if (counts(leg)) reached.add(leg);
+  return reached;
+}
 
 /** Whether the sets of reasons of one finding of a walk share an origin, of those the call may see a leg of, a leg on a
  *  finding having the origins of all that finding rests on; and by what kinds, as the call may be told: `seen` says of each finding which of its legs
@@ -343,7 +395,7 @@ const keyOf = ({ kind, ref }: Origin): string => JSON.stringify([kind, ref]);
 export function originsWithin(
   state: State,
   ctx: CallContext,
-  walked: Walked,
+  walked: LegsWalked,
   finding: string,
   seen: ReadonlyMap<string, readonly boolean[]>,
 ): C.OriginsShown {
@@ -355,16 +407,17 @@ export function originsWithin(
   const asked = grouped.filter(({ leg }) => counts(leg) && sees.has(leg.held.ground));
   if (new Set(asked.map(({ leg }) => leg.held.ground)).size < 2) return NOT_ASKED;
 
-  const reached = new Set(asked.map(({ leg }) => leg));
-  for (const { facts } of reached)
-    if (facts.inherits?.from === "finding")
-      for (const { leg } of legsOf(facts.inherits.finding)) if (counts(leg)) reached.add(leg);
-  const all = [...reached];
+  const all = [
+    ...reachedFrom(
+      walked,
+      asked.map(({ leg }) => leg),
+    ),
+  ];
   const read = upstream(state, all);
   const of = new Map(all.map((leg, place) => [leg, read[place] as Upstream]));
 
   type Within = { readonly from: From[]; whole: boolean; readonly told: Set<string> };
-  const collect = (within: Within, leg: LegRead, sees: boolean, passed: ReadonlySet<string>): void => {
+  const collect = (within: Within, leg: LegTraced, sees: boolean, passed: ReadonlySet<string>): void => {
     const up = of.get(leg) as Upstream;
     within.from.push(...up.from);
     for (const one of up.from)

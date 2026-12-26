@@ -35,6 +35,7 @@
     { "path": "../../packages/substrate/analysis" },
     { "path": "../../packages/substrate/entities" },
     { "path": "../../packages/substrate/norms" },
-    { "path": "../../packages/substrate/obligations" }
+    { "path": "../../packages/substrate/obligations" },
+    { "path": "../../packages/substrate/organisations" }
   ]
 }

@@ -97,7 +97,8 @@ class Outside {
     return this.#counted(ref);
   }
 
-  /** What a calculation is seen by: its inputs, its threshold's passage, or norm and that one's text, what states
+  /** What a calculation is seen by: its inputs, with the other states of their money facts and what says how settled
+   *  their figures are, its threshold's passage, or norm and that one's text, what states
    *  whether its target binds the body, and, for a workbook, its capture and the source of every binding, withdrawn
    *  ones included. */
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -106,6 +107,8 @@ class Outside {
     const id = text(row.id);
     const read = heldOrNone<EvaluationRead>(this.#state, heldAs.read(id));
     const on = inputsHeld(this.#state, id).flatMap((input) => this.#ref(input.ref));
+    for (const one of [...Object.values(read?.judged?.beside ?? {}).flat(), ...(read?.judged?.saidIn ?? [])])
+      on.push(this.id(one));
     if (row.threshold !== null) {
       const threshold = json<Threshold>(row.threshold);
       on.push(this.id("value" in threshold ? (threshold.cites as CitedPassage).document : threshold.norm));

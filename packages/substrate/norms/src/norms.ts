@@ -15,7 +15,7 @@ import { undeterminedOf } from "./cited.ts";
 import type { FactKind } from "./facts.ts";
 import { normDetailSeen } from "./named.ts";
 import { json, text, textOrNull, within } from "./shapes.ts";
-import { isMember, type NormsState } from "./state.ts";
+import { type Asker, isMember, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, WITHDRAWAL } from "./tables.ts";
 
 /** Whether the caller may read a text the norm's kind keeps inside the team: only a member may, in their own session or
@@ -28,7 +28,7 @@ export function textReadable(state: NormsState, ctx: CallContext, kind: string, 
 
 /** A period's bound as the call may read it: one resting on a passage or an event it may not see reads not stated. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function boundSeen(state: NormsState, ctx: CallContext, bound: C.PeriodBound): C.PeriodBound {
+export function boundSeen(state: NormsState, ctx: Asker, bound: C.PeriodBound): C.PeriodBound {
   if (!bound.stated) return bound;
   const seen = "event" in bound ? state.seesEvent(ctx, bound.event) : state.sees(ctx, bound.cites.document);
   return seen ? bound : { stated: false };
@@ -96,7 +96,7 @@ function heldSeen(state: NormsState, ctx: CallContext, row: Row): C.Held {
 }
 
 /** The id of the norm that supersedes this one, where the call may see it. */
-export function successorOf(state: NormsState, ctx: CallContext, id: string): C.NormId | null {
+export function successorOf(state: NormsState, ctx: Asker, id: string): C.NormId | null {
   const [row] = state.rows(sql`SELECT id FROM ${NORM} WHERE supersedes = ${id}`);
   return row !== undefined && state.normRow(ctx, row.id) !== null ? (text(row.id) as C.NormId) : null;
 }

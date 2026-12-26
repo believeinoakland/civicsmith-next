@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
-import { isTie, keepRemoved, lineRow, lineView, moveLinesMark } from "./lines.ts";
+import { isTie, keepRemoved, lineRow, lineView, moveLinesMark, moveMarksOf } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -106,6 +106,7 @@ function expungeUnder(
   if (named === "lawful_demand" && isSaid(kind) && isSaid(demand) && !demandListed(state, kind))
     return refuse("demand_kind_unlisted");
   return inTransaction(state, ctx, (tx: Transaction) => {
+    if (isTie(row)) moveMarksOf(state, tx, line);
     for (const removal of removals) {
       if (!removal.held) continue;
       const done = expunge(tx, removal.table, removal.key, ground as unknown as ExpungeGround, ctx.caller, hold);

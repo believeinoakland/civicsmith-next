@@ -2,6 +2,7 @@
 // what it waits for; and what the member chooses for the sums of one check, which holds for that answer alone.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
+import type { StatedFiscalYear } from "@civicsmith/kernel-instance";
 import type { AmountCheck, SumChosenAsked, WaitsOn } from "@civicsmith/substrate-money-sums";
 import {
   called,
@@ -9,9 +10,11 @@ import {
   field,
   fold,
   hint,
+  identifier,
   layout,
   link,
   list,
+  paragraph,
   press,
   type Reading,
   row,
@@ -25,6 +28,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { overSaid } from "./calculation-figures.ts";
 import { amountOf, type Called, type ChecksAt, type ChecksRead, checkKey, type MoneyView } from "./money-page.ts";
 import { STANDINGS, standingBrief } from "./money-standing.ts";
 import { figureNamed, figureParts, oneOrTwo, orderSaid, sourceOf, TAKEN_MOST } from "./money-states.ts";
@@ -44,13 +48,6 @@ const COUNT = {
   amended: "screen.money.count-amended",
 } as const satisfies Readonly<Record<(typeof STANDINGS)[number], WordKey>>;
 const NOTHING: SumChosenAsked = { states: null, facts: [], resolution: null };
-
-type Over = Exclude<AmountCheck["chosen"]["resolution"], { readonly by: "natural" }>["over"];
-/** A period to add up over, by its length, or by its first and last day. */
-const overSaid = (over: Over): View =>
-  over.unit === "named"
-    ? together(dateShown(over.start), called(" – "), dateShown(over.end))
-    : said(codeWord("civil-time.period-unit", over.unit));
 
 /** What was chosen for a check, with how its figures were counted. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -165,24 +162,36 @@ const NOTHING_TO_ADD: ReadonlySet<Extract<AmountCheck, { readonly undetermined: 
   "no_change_order_held",
   "nothing_counts",
 ]);
-/** The periods a member may ask for by their length alone. A fiscal year is asked for by its two days, since the same words
- *  mean another year for another body. */
-const UNITS = ["day", "week", "month", "quarter", "year"] as const;
-const [NATURAL, NAMED] = ["natural", "named"] as const;
-/** Asking for the period that the sums of a check are over: at once by its length, or by its first and last day. */
+const [NATURAL, FISCAL, NAMED] = ["natural", "fiscal_year", "named"] as const;
+/** The periods a member may ask for: the first five by their length alone, a fiscal year by whose it is too, and any
+ *  other by its first and last day. */
+const UNITS = ["day", "week", "month", "quarter", "year", FISCAL, NAMED] as const;
+type Asked = NonNullable<NonNullable<SumChosenAsked["resolution"]>["over"]>;
+type Asking = {
+  /** The check that the period is asked for (`checkKey`), and where it is drawn. */
+  readonly key: string;
+  readonly at: string;
+  readonly isMissing: boolean;
+  readonly ask: (over: Asked | null) => void;
+};
+
+/** Asking for the period that the sums of a check are over: at once by its length, or by what else tells which it is. */
 // canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
 function overAsked(
-  { memory, remember }: MoneyView,
+  view: MoneyView,
   key: string,
   at: string,
   chosen: SumChosenAsked | undefined,
   choose: (chosen: SumChosenAsked) => void,
 ): View {
+  const { memory, remember } = view;
   const naming = memory.naming?.key === key ? memory.naming : null;
   const resolution = chosen?.resolution ?? null;
-  const ask = (over: { readonly unit: string; readonly start?: string; readonly end?: string } | null): void =>
+  const ask = (over: Asked | null): void =>
     choose({ ...(chosen ?? NOTHING), resolution: over === null ? null : { by: "asked", over } });
-  const [from, to] = [`over-from-${key}`, `over-to-${key}`];
+  // What was asked for keeps its form, so that a day or a body mistyped can be written again.
+  const stands = naming?.unit ?? (resolution?.by === "asked" ? (resolution.over?.unit ?? "") : "");
+  const asking = { key, at, isMissing: naming?.isMissing ?? false, ask };
   return fold(
     `over-${at}`,
     "screen.money.over",
@@ -192,35 +201,80 @@ function overAsked(
         "screen.money.over-which",
         [
           { value: NATURAL, words: said(codeWord("calc", NATURAL)) },
-          ...[...UNITS, NAMED].map((unit) => ({ value: unit, words: said(codeWord("civil-time.period-unit", unit)) })),
+          ...UNITS.map((unit) => ({ value: unit, words: said(codeWord("civil-time.period-unit", unit)) })),
         ],
-        naming !== null ? NAMED : resolution?.by === "asked" ? (resolution.over?.unit ?? "") : "",
+        stands,
         (unit) =>
-          unit === NAMED ? remember({ naming: { key, missing: false } }) : ask(unit === NATURAL ? null : { unit }),
+          unit === FISCAL || unit === NAMED
+            ? remember({ naming: { key, unit, isMissing: false } })
+            : ask(unit === NATURAL ? null : { unit }),
         "screen.money.over-help",
       ),
-      naming === null
+      stands === NAMED ? twoDays(view, asking) : stands === FISCAL ? fiscalYear(view, asking) : null,
+    ),
+  );
+}
+
+/** Takes the period that was written, for this answer alone. */
+const accept = (key: string, does: (given: { readonly typed: (name: string) => string }) => void): View =>
+  layout("acts", press({ key, label: "screen.money.suggested-accept", means: "screen.money.count-means", does }));
+
+/** A period by its first and last day. */
+function twoDays({ remember }: MoneyView, { key, at, isMissing, ask }: Asking): View {
+  const [from, to] = [`over-from-${key}`, `over-to-${key}`];
+  return together(
+    field({ name: from, label: "screen.money.period-from", takes: "day" }),
+    field({ name: to, label: "screen.money.period-to", takes: "day" }),
+    isMissing ? note("screen.money.over-needed") : null,
+    accept(`${at}-over`, ({ typed }) => {
+      const [start, end] = [typed(from), typed(to)];
+      if (start === "" || end === "") remember({ naming: { key, unit: NAMED, isMissing: true } });
+      else ask({ unit: NAMED, start, end });
+    }),
+  );
+}
+
+/** A fiscal year: that of a body, or the one every body there has; or, where the team stated one of its own, which no
+ *  body's name asks for, one year of that by its two days. */
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+function fiscalYear({ readings, remember }: MoneyView, { key, at, isMissing, ask }: Asking): View {
+  const [body, year] = [`over-body-${key}`, `over-year-${key}`];
+  return together(
+    field({
+      name: body,
+      label: "screen.calculation.over-body",
+      help: "screen.calculation.over-body-help",
+      takes: "line",
+    }),
+    accept(`${at}-over`, ({ typed }) => ask({ unit: FISCAL, body: typed(body).trim() || "*" })),
+    state(atTimes(readings["team-year"]) ?? { is: "waiting" }, ({ fiscalYear: stated }) =>
+      stated === null
         ? null
-        : together(
-            field({ name: from, label: "screen.money.period-from", takes: "day" }),
-            field({ name: to, label: "screen.money.period-to", takes: "day" }),
-            naming.missing ? note("screen.money.over-needed") : null,
-            layout(
-              "acts",
-              press({
-                key: `${at}-over`,
-                label: "screen.money.suggested-accept",
-                means: "screen.money.count-means",
-                does: ({ typed }) => {
-                  const [start, end] = [typed(from), typed(to)];
-                  if (start === "" || end === "") remember({ naming: { key, missing: true } });
-                  else ask({ unit: NAMED, start, end });
-                },
-              }),
-            ),
+        : subsection(
+            "screen.money.over-own",
+            paragraph(identifier(stated.start), called(" · "), said(codeWord("instance", stated.namedBy))),
+            field({ name: year, label: "screen.money.over-own-year", takes: "line", most: 4 }),
+            isMissing ? note("screen.money.over-own-needed") : null,
+            accept(`${at}-over-own`, ({ typed }) => {
+              const which = typed(year).trim();
+              if (/^[12]\d{3}$/.test(which)) ask({ unit: NAMED, ...yearOf(stated, Number(which)) });
+              else remember({ naming: { key, unit: FISCAL, isMissing: true } });
+            }),
           ),
     ),
   );
+}
+
+const DAY = 86_400_000;
+/** The first and last day of the team's fiscal year of that name. One that begins on February 29 begins on the 28th in a
+ *  year without it. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+function yearOf({ start, namedBy }: StatedFiscalYear, year: number): { readonly start: string; readonly end: string } {
+  const lastOfFebruary = (of: number): number => new Date(Date.UTC(of, 2, 0)).getUTCDate();
+  const begins = (of: number): string => `${of}-${start === "02-29" ? `02-${lastOfFebruary(of)}` : start}`;
+  // A year that begins on January 1 ends in the calendar year it begins in.
+  const first = namedBy === "start" || start === "01-01" ? year : year - 1;
+  return { start: begins(first), end: new Date(Date.parse(begins(first + 1)) - DAY).toISOString().slice(0, 10) };
 }
 
 /** One check, and beneath it what it waits for, what was chosen for it and which figures it counted. */

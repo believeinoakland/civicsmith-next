@@ -4,7 +4,7 @@ import type { RecipeFault, UnitAndCurrency } from "@civicsmith/found-calc";
 import type { Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
-import type { RefusedPart } from "../contract.ts";
+import type { FigureLeftOutWhy, RefusedPart } from "../contract.ts";
 import { must, refuse } from "./outcome.ts";
 import { PROSE_MAX } from "./shapes.ts";
 
@@ -20,7 +20,10 @@ export const CODES_OF = {
 } as const;
 
 /** What is wrong, by its own code here. */
-export const part = (name: "field" | "result" | "reason", code: RefusedPart): RefusalFact => ({
+export const part = (
+  name: "field" | "result" | "reason" | "why",
+  code: RefusedPart | FigureLeftOutWhy,
+): RefusalFact => ({
   name,
   code,
   owner: OWN,
