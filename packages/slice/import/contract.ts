@@ -29,6 +29,7 @@ import type { Branded, Id, Instant, Outcome, Sha256Hex, TeamSlug } from "@civics
 import type {
   CallContext,
   DryRunMismatch,
+  OffendingItems,
   Op,
   OpNameTaken,
   OpNotOwned,
@@ -96,6 +97,7 @@ import {
   acceptancesRaised as acceptancesRaisedImpl,
   acceptedFindings as acceptedFindingsImpl,
   acceptedWork as acceptedWorkImpl,
+  workNamed as workNamedImpl,
 } from "./src/acceptances.ts";
 import {
   acceptImported as acceptImportedImpl,
@@ -119,6 +121,7 @@ import {
   importsExpungedUnderHold as importsExpungedUnderHoldImpl,
   movesOf as movesOfImpl,
   registerArrivals as registerArrivalsImpl,
+  registerPublisherWordsCopied as registerPublisherWordsCopiedImpl,
   registerWrittenOn as registerWrittenOnImpl,
 } from "./src/handle.ts";
 import { IMPORT_READINGS as IMPORT_READINGSImpl } from "./src/readings.ts";
@@ -255,7 +258,7 @@ export const startImport: (
   { readonly package?: string; readonly packageCode?: string }
 > = startImportImpl;
 
-/** One of the two slots is filled already. */
+/** The slot is filled already: one of the two that the hold fills, or, of what empties copies, that package's own. */
 export type ImportSlotFilled = "import_slot_filled";
 /** Removes, in the transaction given, every word that another package holds as written on an edition, leaving a
  *  tombstone for each, on the ground and under the answer of the hold it is given, in the member's name; or answers the
@@ -295,6 +298,33 @@ export type ArrivalsAbove = {
  *  words would be left. Where one of them throws, so does what asked, and a check's end or an expunging is undone. */
 export const registerArrivals: (hold: ImportHold, above: ArrivalsAbove) => Outcome<true, ImportSlotFilled> =
   registerArrivalsImpl;
+/** Empties, for good, every copy that one package made of what a publisher is named by and says of itself, as an
+ *  approved file does that prints its identity, its stake and its case: on the ground given, as the act of the member
+ *  whose context it is given, that package asking of each copy's own litigation hold. `edition` is `null` for what the
+ *  publisher says of itself, which is of the case and of no edition: every copy of that goes, whichever edition of the
+ *  case it was made for. What is gone already it passes over. A refusal names only what the caller may know of. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type PublisherWordsCopied = (
+  ctx: CallContext,
+  of: { readonly imported: ImportId; readonly edition: ImportedEditionId | null },
+  ground: ExpungeGround,
+  reason: string,
+) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>>;
+/** Takes the handle, a package's name and what empties its copies, and registers it; there is one for each package.
+ *  `expungeImported` asks each before it removes an edition whole or what a publisher says of itself, once it has judged
+ *  that this may go, and once more after, for a copy made between the two. One that refuses before stops the whole with
+ *  its code, and nothing is removed here; one that refuses after has its code answered, what was named being gone, and
+ *  after the items it names stand the documents still filed, which the act would have answered. The same act given again
+ *  goes on from wherever it stopped: of what is gone already it asks each again, and then answers that it is gone. Of
+ *  an edition brought in again after it went, each is asked by the id of every one of its number, those gone too. A
+ *  package registered judges by `workNamed`, in the transaction that makes a copy, that what it copies is still held: a
+ *  copy made after the last asking would never be emptied. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const registerPublisherWordsCopied: (
+  importing: Importing,
+  name: string,
+  empty: PublisherWordsCopied,
+) => Outcome<true, ImportSlotFilled> = registerPublisherWordsCopiedImpl;
 
 // ---- shared by the ops ----
 
@@ -824,8 +854,10 @@ export type NothingThere = "nothing_there";
  *  answers that it was expunged, and it is brought in again only by a member who says so. Words the publisher still
  *  serves are not kept again when they are next read. The documents filed from what went are the team's own captures:
  *  those that remain are answered, for the member to expunge. Editions beside it stay, and the case's watch. Under a
- *  litigation hold the confidential ground waits and the other three go on. No published edition of this team's
- *  changes. Rung: terminal; it can never be undone. */
+ *  litigation hold the confidential ground waits and the other three go on. Copies of an edition's words, or of what its
+ *  publisher says of itself, that another package made go too, first, and one that a hold keeps stops the whole
+ *  (`registerPublisherWordsCopied`). No published edition of this team's changes. Rung: terminal; it can never be
+ *  undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -935,6 +967,19 @@ export const acceptedWork: (
   ctx: CallContext,
   of: ImportedFindingRef,
 ) => Promise<Outcome<AcceptedWorkFacts, NotAccepted>> = acceptedWorkImpl;
+/** Takes the handle and what a leg names, and returns at once what everything resting on it names: the team, case and
+ *  edition; what shows it to be theirs; what that team says of itself, as last read; and when the finding was last
+ *  accepted, whether that acceptance is in force, suspended or withdrawn since. It answers `null` where nothing of it
+ *  is held, its edition expunged among that, or where it was never accepted. It waits for nothing, and may be asked
+ *  within an open transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, and
+ *  tells nothing of a flag. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const workNamed: (
+  importing: Importing,
+  of: ImportedFindingRef,
+) =>
+  | (Pick<AcceptedWorkFacts, "team" | "case" | "edition" | "shown" | "says"> & { readonly acceptedAt: Instant })
+  | null = workNamedImpl;
 /** One thing that happened to an imported edition that work resting on it must hear of: its publisher moved, or took
  *  back a new edition it had announced, the move being told again with the entry that did; what a finding came to, what
  *  it lacks, or whether it is shown to be that team's, by a later check; an acceptance given, withdrawn, suspended or

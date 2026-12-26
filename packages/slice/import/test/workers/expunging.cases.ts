@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { accepting, type CasesEnv, caseOf, LEASED, newKey, pack, type World, world } from "./world.ts";
+import { accepting, type CasesEnv, caseOf, type Id, LEASED, newKey, pack, type World, world } from "./world.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const REASON = "It names somebody who may not be named.";
@@ -258,6 +258,76 @@ export const Cases = casesObject({
     await w.pageSays(at);
     assert.ok(isUnsaid((await w.shown(at)).says));
     assert.equal(await go(), "nothing_there");
+  },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "copies of a publisher's words go first, one that is kept stops it all, and the same act again goes on": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const key = await newKey();
+    const packed = await pack(caseOf(), key);
+    const at = await w.kept(packed, key);
+    const { id } = await w.shown(at);
+    const { imported } = at;
+    const asked: unknown[] = [];
+    /** What each asking to come is answered; `true` once none is left. */
+    let answers: Awaited<ReturnType<C.PublisherWordsCopied>>[] = [];
+    const empty: C.PublisherWordsCopied = async (ctx, of, ground, reason) => {
+      const isHeld = (await w.done("ann", C.importedCase, { imported })).editions === 1;
+      asked.push([ctx.caller, of.edition, ground.ground, reason, isHeld]);
+      assert.equal(of.imported, imported);
+      return answers.shift() ?? { ok: true, value: true };
+    };
+    assert.ok(C.registerPublisherWordsCopied(w.importing, "slice/copies", empty).ok);
+    const twice = C.registerPublisherWordsCopied(w.importing, "slice/copies", empty);
+    assert.ok(!twice.ok && twice.code === "import_slot_filled");
+    const kept = { ok: false, code: "hold_in_place", items: ["TEXT-1" as Id<string>] } as const;
+    const go = async (what: C.ExpungedPlace, over: object = {}) => {
+      const answer = await w.ask("ann", C.expungeImported, expunging(at, what, over));
+      return answer.ok ? ["accepted", answer.value.stillFiled] : [answer.code, answer.items ?? []];
+    };
+    const said = { at: { imported, edition: null } };
+
+    // While a hold keeps what is held here, no copy goes either.
+    w.here.hold = true;
+    assert.deepEqual(await go({ at: "edition" }, { ground: { ground: "confidential" } }), ["hold_in_place", []]);
+    w.here.hold = false;
+    assert.deepEqual(asked, []);
+
+    answers = [kept];
+    assert.deepEqual(await go({ at: "publisher_says" }, said), ["hold_in_place", kept.items]);
+    assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
+    assert.deepEqual(await go({ at: "publisher_says" }, said), ["accepted", []]);
+    assert.ok(isUnsaid((await w.shown(at)).says));
+    const ofSaid = ["ann", null, "unlawful_to_hold", REASON, true];
+    assert.deepEqual(asked.splice(0), [ofSaid, ofSaid, ofSaid]);
+
+    const [document] = (await w.materials(at)).flatMap(({ held }) => (held.state === "filed" ? [held.document] : []));
+    answers = [kept];
+    assert.deepEqual(await go({ at: "edition" }), ["hold_in_place", kept.items]);
+    assert.equal((await w.shown(at)).id, id);
+    answers = [{ ok: true, value: true }, kept];
+    const [code, items] = await go({ at: "edition" });
+    assert.ok(code === "hold_in_place" && items?.[0] === kept.items[0] && items.includes(document ?? assert.fail()));
+    assert.equal(await w.refused("ann", C.importedEdition, at), "edition_expunged");
+    answers = [kept];
+    assert.deepEqual(await go({ at: "edition" }), ["hold_in_place", kept.items]);
+    assert.deepEqual(await go({ at: "edition" }), ["edition_expunged", []]);
+    const ofEdition = (isHeld: boolean) => ["ann", id, "unlawful_to_hold", REASON, isHeld];
+    assert.deepEqual(asked, [true, true, false, false, false].map(ofEdition));
+
+    // Brought in again it has another id, and what the first may have left is asked for with it.
+    await w.kept(packed, key, { again: true });
+    const { id: later } = await w.shown(at);
+    asked.splice(0);
+    answers = [kept];
+    assert.equal((await go({ at: "edition" }))[0], "hold_in_place");
+    assert.equal((await go({ at: "edition" }))[0], "accepted");
+    const ids = asked.map((one) => (one as readonly unknown[])[1]);
+    assert.deepEqual([ids.length, ids.slice(0, 3)], [5, [later, later, id]]);
   },
 
   // canon:97q32s — A member authors every transition that binds

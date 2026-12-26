@@ -22,7 +22,7 @@ import {
 import { armImportsHeld, filedFrom, forgetSaid, removeDocument, removeEdition } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
 import { Eyes, flagRow } from "./flags.ts";
-import { type Edition, editionAsked, type Imported, importAsked } from "./held.ts";
+import { type Edition, editionAsked, type Imported, importAsked, importedOf } from "./held.ts";
 import { drawn } from "./ids.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
@@ -118,12 +118,13 @@ function foundAt(
   const { writing } = state.given;
   if (what.at === "publisher_says") {
     if (at.edition !== null) return refuse("nothing_there");
+    const { arrivals } = state;
+    if (arrivals === null)
+      throw new TypeError("import: nothing removes a publisher's words from what is being brought in");
     const remove: Found["remove"] = (clearing) => {
       const { tx, on, by, hold } = clearing;
-      if (state.arrivals === null)
-        throw new TypeError("import: nothing removes a publisher's words from what is being brought in");
       clearing.beneath(forgetSaid(writing, tx, imported.imported, on, by, hold));
-      if (clearing.refused === null) state.arrivals.forgets(tx, imported.imported);
+      if (clearing.refused === null) arrivals.forgets(tx, imported.imported);
     };
     return accept({ imported, edition: null, remove });
   }
@@ -134,8 +135,12 @@ function foundAt(
   const found = (remove: Found["remove"], more: Partial<Found> = {}): Judged<Found, never> =>
     accept({ imported, edition, remove, ...more });
   switch (what.at) {
-    case "edition":
-      return found((clearing) => wholeEdition(clearing, edition));
+    case "edition": {
+      const { writtenOn } = state;
+      if (writtenOn === null)
+        throw new TypeError("import: nothing removes what is written on an edition above, so none is expunged");
+      return found((clearing) => wholeEdition(clearing, edition, writtenOn));
+    }
     case "document": {
       const material = what.material as Sha256Hex;
       return found((clearing) => {
@@ -177,15 +182,13 @@ function actsOf(state: ImportState, edition: string, acceptance: string): readon
  *  then the edition itself. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:tnxf4b — The removal of cited material is never silent
-function wholeEdition(clearing: Clearing, edition: Edition): void {
+function wholeEdition(clearing: Clearing, edition: Edition, writtenOn: C.WrittenOnEdition): void {
   const { state, tx, on, by, hold } = clearing;
   const { id } = edition;
-  if (state.writtenOn === null)
-    throw new TypeError("import: nothing removes what is written on an edition above, so none is expunged");
   const acts = state.rows(sql`SELECT DISTINCT act FROM ${WORDS} WHERE home = ${id}`).map((row) => String(row.act));
   for (const act of acts) clearing.words(id, act);
   for (const table of OF_ONE) clearing.rows(table, { edition: id });
-  if (clearing.refused === null) clearing.beneath(state.writtenOn(tx, id, on, by, hold));
+  if (clearing.refused === null) clearing.beneath(writtenOn(tx, id, on, by, hold));
   if (clearing.refused !== null) return;
   clearing.beneath(removeEdition(state.given.writing, tx, id, on, by, hold));
   if (clearing.refused === null) tell(state, tx, ofEdition(edition), "expunged", null);
@@ -198,6 +201,47 @@ function stillFiled(state: ImportState, edition: Edition, material: Sha256Hex | 
     for (const facts of documentFacts(state.given.capturing, documents.slice(at, at + 200)))
       if (facts !== null && facts.limitedTo === null) still.push(facts.document);
   return still;
+}
+
+// ---- the copies of other packages ----
+
+/** Where a member says that something is. */
+type Named = { readonly imported: string; readonly edition: number | null };
+type Copied = Parameters<C.PublisherWordsCopied>[1];
+/** Which copies elsewhere go with what is named, held still or gone; none for a place that nobody copies. An edition
+ *  brought in again after it went has another id, so all of its number are among them: of one that went, an act that
+ *  stopped midway may have left some. */
+function copiedAt(state: ImportState, at: Named, { at: place }: C.ExpungedPlace): readonly Copied[] {
+  const held = place === "edition" || place === "publisher_says" ? importedOf(state, at.imported) : null;
+  if (held === null) return [];
+  const { imported, editions, expunged } = held;
+  if (place === "publisher_says") return [{ imported, edition: null }];
+  return [...editions, ...expunged].flatMap(({ id, edition }) =>
+    edition === at.edition ? [{ imported, edition: id }] : [],
+  );
+}
+/** Why a hold keeps what is held here from going, before any copy of it does. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+async function heldBack(state: ImportState, { ground }: ExpungeGround): Answer<true, HoldInPlace | HoldUnknown> {
+  if (ground !== "confidential") return accept(true);
+  const stands = await askHold(state.given.store, { form: "whole" }, (hold) => hold.stands);
+  return stands === false ? accept(true) : refuse(stands === null ? "hold_unknown" : "hold_in_place");
+}
+/** Has every package that copied it empty its copies, or answers the first refusal. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+async function emptyCopies(
+  state: ImportState,
+  ctx: CallContext,
+  copied: readonly Copied[],
+  ground: ExpungeGround,
+  reason: string,
+): Answer<true, HoldInPlace | HoldUnknown> {
+  for (const empty of state.copied.values())
+    for (const of of copied) {
+      const emptied = await empty(ctx, of, ground, reason);
+      if (!emptied.ok) return emptied;
+    }
+  return accept(true);
 }
 
 // ---- the acts ----
@@ -246,6 +290,15 @@ export async function expungeRun(
     return given.ok ? accept({ ...found.value, reason: given.value }) : given;
   };
   const first = judge();
+  const copied = first.ok || first.code === "edition_expunged" ? copiedAt(state, at, what) : [];
+  if (copied.length > 0) {
+    const given = givenWith(state, ctx, args);
+    if (!given.ok) return given;
+    const free = await heldBack(state, args.ground);
+    if (!free.ok) return free;
+    const emptied = await emptyCopies(state, ctx, copied, args.ground, given.value);
+    if (!emptied.ok) return emptied;
+  }
   if (!first.ok) return first;
   const done = await askHold(state.given.store, { form: "whole" }, (hold) =>
     state.transact(ctx, (tx): Done => {
@@ -283,6 +336,9 @@ export async function expungeRun(
       return accept({ expunged: what.at, stillFiled: filed });
     }),
   );
-  if (done.ok) await armImportsHeld(state.given.writing);
-  return done;
+  if (!done.ok) return done;
+  await armImportsHeld(state.given.writing);
+  const emptied = await emptyCopies(state, ctx, copied, args.ground, first.value.reason);
+  // What is gone can't be asked again which documents it left, so they are told here.
+  return emptied.ok ? done : { ...emptied, items: [...(emptied.items ?? []), ...done.value.stillFiled] };
 }
