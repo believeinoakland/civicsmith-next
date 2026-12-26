@@ -6,8 +6,10 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type DeterminationHeld, determinationOf, type NormShown } from "@civicsmith/slice-determinations";
+import { escalationsOf } from "@civicsmith/slice-escalation";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
+import { changeSeen, type Transition } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { type ActHeld, type MarkHeld, type MatterHeld, type Named, type PlanRows, rowsOf } from "./rows.ts";
 import { State } from "./state.ts";
@@ -135,7 +137,25 @@ export class Eyes {
     if (kind === "findings") return this.determination(id)?.withheld === false;
     if (kind === "reply") return this.entry(id) !== null;
     if (kind === "action") return this.action(id) !== null;
+    if (kind === "escalation") return this.#seesEscalation(id, rows);
+    if (kind === "change") {
+      const [obligation, occurrence, state, asOf] = JSON.parse(id);
+      const change = { obligation, occurrence, state, asOf } as Transition;
+      return changeSeen(this.state.given.obligations, this.ctx, change);
+    }
     return this.seesHeld(id);
+  }
+  /** Whether the call sees an escalation of a matter of the plan's, one taken off since too. */
+  #seesEscalation(id: string, { everyMatter }: PlanRows): boolean {
+    if (this.tellsOfSource(id)) return false;
+    const { escalations } = this.state.given;
+    return everyMatter.some(
+      ({ about }) =>
+        "determination" in about &&
+        this.once(`escalations ${about.determination}`, () =>
+          escalationsOf(escalations, this.ctx, about.determination as Id<string>),
+        ).some(({ escalation }) => escalation === id),
+    );
   }
   /** Whether the call sees a cure, by the determination that shows it. */
   seesCure(id: string): boolean {

@@ -29,13 +29,8 @@ Every rule of both profiles that counts from receipt or has a practice was count
 
 From 2027 a time that runs over a weekday holiday is mostly told as two days. The practice is told for the City alone beside `records_response`: beside a request to the County, the state or a district there is none.
 
-## Owed by others
-
-- `found/jurisdictions`, `found/civil-time`, `found/recognisers`: three more facts whose body isn't asked: the days for minutes, the fiscal year of every body, and an office's zone and own closed days. Flaw notice `n81025sf8` (`Profile`), parts 2 to 4. By part 4, the latest day told for a body whose own closed days aren't held may be a day too early, never too late, where that body alone is closed.
-
 ## Must act
 
-- `found/jurisdictions` `Profile` -> `slice/action-dates`: where a rule's date is shown with a practice beside it, `observed` may be missing for an office that has none, and that says nothing of the rule's own date. The three deadlines for answering a grand jury have `bodies` now: they are the levels of the body that answers, never of the grand jury that an action speaks to, so none is left out by the grand jury's level.
 - `found/jurisdictions` `Profile` -> none: every other user hands the profile on, and reads neither a `receipt` nor an `observed`.
 - `found/civil-time` `NoteCode`, `ReasonCode` -> none: the words of the new codes (`receipt_rule_own`, `business_days_open`, `practice_withheld`) are in `edge/words`, and `ui/subjects` tells a date by the two notes, here.
 - `found/civil-time` `RuleTrace`, `Observed`, `RuleQuery`, `evaluateRule` -> none: a date may be one of two, as before, a practice is missing where the office has none, and their users read both already.

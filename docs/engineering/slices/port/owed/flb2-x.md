@@ -21,7 +21,6 @@ The flaw notice `nmsnp2n9k` (`substrate/entities`), by `5cajqx`, over what [`fl2
 - `slice/find`: a search by what a document is about (`concerns` and `#concerned` in `src/facts.ts`) finds and counts documents by `referencesIn` whole, for the assistant too, so it tells which kept text names an entity. It asks `keptFrom` for the words it shows, and not here.
 - `slice/contradiction`: `concernsOf` (`src/facts.ts`), by which candidates are listed about an entity and two sides are compared, reads `referencesIn` whole for the assistant too.
 - `slice/contradiction-acts`: `concernsOf` (`src/reads.ts`), by which `pairsToCompare` and `pairsToJudge` tell the assistant which documents are joined through an entity, reads `referencesIn` whole too.
-- `substrate/ties`: `connectionsOf` and `asserted` give the assistant such references. It has a flaw notice of its own, and needs a slot like this one.
 
 ## Must act
 

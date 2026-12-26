@@ -36,7 +36,13 @@ import { obligationOfRead, obligationRestsRead } from "./reads.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
-import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead } from "./transitions.ts";
+import {
+  changeSeenRead,
+  liveDeadlinesRead,
+  overdueNoticedRead,
+  stateKnownOnRead,
+  transitionsRun,
+} from "./transitions.ts";
 
 /** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
 function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -195,6 +201,12 @@ export const occurrenceAt: typeof C.occurrenceAt = (obligations, ctx, ask) =>
 
 export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =>
   occurrencesRun(ObligationsState.of(obligations).serve(), ctx, ask, "concerning");
+
+export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =>
+  transitionsRun(ObligationsState.of(obligations).serve(), ctx, ask);
+
+export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
+  changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);

@@ -20,13 +20,9 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: of `np8r8egk5`, where a plan stood as it closed: each word is kept with what it turned on, and reads `undetermined` to who may not see that, but for a cure.
 - `app/plane`: `startPlans`, `registerPlanReader`, `registerMarkable` for `plan`, `plansExpungedUnderHold`, `mattersOutside` under `MATTER`, `plansResting`, the texts a search finds, the readings and the rebuild; `ShortReader` in `src/planning.ts`. With it `n4tscx3jk` is met whole here.
 - `edge/words`: the acts, items, refusals, facts and codes of `slice/plans`; `ui/find`: a plan can be marked.
-- `slice/plans`: `nv3rc4ezc` of `slice/escalation`: when an escalation came to a stage or a state is read of `reached`, at once and in every call; and `n6xnwyvs1`: `readFrom` calls `occurrencesFor`. So a phase that waits on either is marked as opened after a reply.
+- `slice/plans`: `nv3rc4ezc` of `slice/escalation`: when an escalation came to a stage or a state is read of `reached`, at once and in every call; `n6xnwyvs1`: `readFrom` calls `occurrencesFor`; and `readNamed` calls `transitionsFor`, for an occurrence that its duty, written again, no longer gives. So a phase that waits on either is marked as opened after a reply.
 - `slice/plans`: `n4nvaf0kp`: a closed plan's copy is told by `linksSeen`.
 - `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
-
-## Owed by others
-
-- `substrate/obligations`, `transitionsOf`: it admits a member's session and the assistant alone. So where a duty written again no longer gives the very occurrence that a phase names, `readNamed` of `src/phases.ts` reads what was recorded of it for a member, and for the whole record's own reading it stays `undetermined`: such a phase, if the occurrence came to that state since the last reply, is shown as started and never marked as opened. *Wanted:* the same for a call of any class, as `occurrencesFor` is for `occurrencesOf`.
 
 ## Owes
 
@@ -73,6 +69,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - What is compared is kept apart for each date and each matter of an option, so a mark turns on those that changed alone, and a member who can't see another of them is given it all the same.
 - What is compared is a digest under the secret of the team's copy, since a day in it may be read of an event whose source is expunged later (`qx9bnd`, item 925). It leaves in no copy. The other digests kept or given are of ids, days of the plan's own and what is under the same secret, and none of words.
 - A change in how well a matter is borne out, where nothing else of it changed, came of a finding. So the mark is given only to who sees all that the determination rests on, as that word itself is told. *Tradeoff:* it is kept from who misses only a passage.
+- A phase opened by a duty is told as opened only to who sees the event or the request that set the duty running and the change of state recorded, with all that it rests on; one opened by an escalation, only to who sees that escalation. The change is asked for by itself (`changeSeen` of `substrate/obligations`), so another of the same day, seen or not, tells nothing of it.
 - While a phase's start can't be told, what was last known of it stays, so nothing is marked as opened twice for a moment in which it couldn't be read. One that couldn't be told when it was laid out is marked once its start holds.
 - The next routes are marked on every plan the reply reaches, by the guide for the action's kind and what the member recorded that the reply decided. Where nothing was recorded of that, or the profiles disagree on the guide, there are none.
 - A reply to an action of no project reaches the plans of none that have a matter about a question or a determination the action rests on, one of the same line among them, or that its option served. By "share a matter" the action's own are meant, since two going plans of no project can't have one matter.
