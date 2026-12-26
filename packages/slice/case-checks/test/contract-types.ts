@@ -76,7 +76,10 @@ export const documentsShown: Pick<CaseJudged["documents"][number], "grade" | "co
 };
 
 /** The actions and the risk class are the document's own. */
-export const stated: Pick<CaseDocument, "actions" | "risk"> = { actions: acts.acts, risk: acts.risk };
+export const stated: Pick<CaseDocument, "actions" | "risk"> = {
+  actions: acts.acts.map(({ act }) => act),
+  risk: acts.risk,
+};
 
 /** What determinations give is in the document's own form, as their outcomes are. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently

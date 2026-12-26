@@ -129,6 +129,7 @@ import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
@@ -483,6 +484,10 @@ export const VOCABULARIES = {
   "register-imports.reading-cut": registerImportsReadingCut,
   "publication.edition-refusal": publicationEditionRefusal,
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
+  "case-checks": caseChecks,
+  "case-checks.cause": caseChecksCause,
+  "case-checks.want": caseChecksWant,
+  "case-checks.notice": caseChecksNotice,
   "case-evidence": caseEvidence,
   renditions,
   "renditions.carried.is": renditionsCarriedIs,
