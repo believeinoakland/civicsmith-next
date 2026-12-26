@@ -16,9 +16,14 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { courtOver, isLive } from "./acting.ts";
+import { cite } from "./citing.ts";
 import { concluded } from "./concluded.ts";
+import { grouping } from "./grouping.ts";
 import { head, history } from "./head.ts";
+import { citeImported } from "./imported.ts";
 import { evidence } from "./legs.ts";
+import { OPS } from "./ops.ts";
 import { AT, valueIn } from "./parts.ts";
 import { readingChosen, readingIs } from "./readings.ts";
 import {
@@ -36,6 +41,8 @@ import {
 } from "./seen.ts";
 import { restsOn, strengthShown, whatIf } from "./strength.ts";
 import { tensionsOn } from "./tension.ts";
+import { leaningOn, waiting } from "./waiting.ts";
+import { putBack } from "./working.ts";
 
 /** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record, and
  *  what it is connected with. */
@@ -49,18 +56,28 @@ const waysOn = (question: string): View =>
   );
 
 /** What the reading shown holds, and what it is worth. */
-function read(view: QuestionView, question: Question, shown: Shown): View {
+function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View {
+  const question = naming.given;
   const legs = shownOf(shown.basis.legs, view.memory.every);
   const { within } = view.address;
   return together(
     strengthShown(view, question, shown),
+    waiting(view, naming),
+    grouping(view, question, shown),
     evidence(
       view,
       question,
       shown,
-      together(readingChosen(view, shown), readingIs(view, shown)),
-      together(restsOn(question, shown), whatIf(view, question, shown)),
+      together(
+        readingChosen(view, shown),
+        readingIs(view, shown),
+        isLive(shown) && shown.basis.legs.length > 0 ? courtOver(view, OPS.withdrawLeg) : null,
+      ),
+      together(restsOn(view, question, shown), cite(view, question, shown), whatIf(view, question, shown)),
+      citeImported(view, question),
     ),
+    putBack(view, question),
+    leaningOn(view, question, shown),
     concluded(view, question),
     within === null
       ? null
@@ -83,7 +100,7 @@ const drawn = (view: QuestionView, question: Naming<Question>): View => {
           layout("small", said("screen.question.as-the-team")),
         )
       : null,
-    state(shown, (one) => read(view, given, one)),
+    state(shown, (one) => read(view, question, one)),
     shown.is === "read" ? history(view, given, shown.value) : null,
     waysOn(given.question),
   );

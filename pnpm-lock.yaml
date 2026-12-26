@@ -15469,6 +15469,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -15478,6 +15481,9 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../../slice/contradiction
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../../slice/find
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../../slice/import

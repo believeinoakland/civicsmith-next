@@ -1,6 +1,17 @@
 // What this screen reads and remembers, and which reading of the question stands before the member.
 
-import { type Address, type Ask, each, look, type Reading, type ScreenView, taken } from "@civicsmith/ui-shell";
+import {
+  type Address,
+  type Arguments,
+  type Ask,
+  each,
+  look,
+  type OpRef,
+  type Phrase,
+  type Reading,
+  type ScreenView,
+  taken,
+} from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
 import { pageAt, type Turned, valueIn } from "./parts.ts";
 import {
@@ -31,7 +42,13 @@ export type Naming<T> = { readonly given: T; readonly each: readonly Reading<Tol
 /** What is read of the version a project stands on, once it is known which that is. */
 export type StoodOn =
   | { readonly of: "version"; readonly version: Naming<Version> }
-  | { readonly of: "strength"; readonly strength: Strength };
+  | { readonly of: "strength"; readonly strength: Strength }
+  | { readonly of: "bearing"; readonly bearing: Bearing }
+  | { readonly of: "leaning"; readonly leaning: Leaning };
+/** What is in force that bears on what each leg of a reading rests on; `null` where no lens is in force. */
+export type Bearing = Answer<"statementsBearing">;
+/** The hunches a reading leans on, those of the questions beneath it among them. */
+export type Leaning = Answer<"hunchesToClear">;
 
 export type Reads = {
   readonly question: Naming<Question>;
@@ -50,7 +67,55 @@ export type Reads = {
   readonly earlier: Answer<"questionHistory">;
   /** What would be left, with some of what supports it taken as wrong. */
   readonly whatIf: Strength;
+  /** Of the question as it stands now, or of the version the member chose. */
+  readonly bearing: Bearing;
+  readonly leaning: Leaning;
+  /** What the machine suggests of what is held and not vouched for yet. */
+  readonly suggestions: Naming<Answer<"heldSuggestions">>;
+  readonly court: Answer<"courtNotice">;
+  /** What the member looks for to cite, and what is read of the thing they picked. */
+  readonly found: Answer<"search">;
+  readonly pieces: { readonly given: Answer<"contentOfDocument">; readonly each: readonly Reading<Piece>[] };
+  readonly piece: Piece;
+  readonly rule: Answer<"readNorm">;
+  readonly times: Answer<"occurrencesOf">;
+  readonly other: Question;
+  /** Other teams' cases, the editions of the one chosen, and the findings of the edition chosen. */
+  readonly cases: Answer<"importedCases">;
+  readonly editions: Answer<"importedEditions">;
+  readonly findings: Answer<"importedFindings">;
+  /** Of the one thing cited that is being worked on: what lies inside it, and whether newer copies hold it. */
+  readonly inside: Answer<"narrowerParts">;
+  readonly newer: Naming<Answer<"newerCopiesOf">>;
+  readonly noticed: Answer<"newerCopiesNoticed">;
+  /** What was done to it lately, with what each thing taken back rested on. */
+  readonly removed: Naming<Answer<"questionHistory">>;
 };
+
+/** A place in a document, as an act is given it. */
+export type Placed = Exclude<Extract<Arguments<Cite>["rests"], { readonly document: string }>["place"], null>;
+type Cite = (typeof OPS)["citeLeg"] extends OpRef<infer A, infer _T, infer _C, infer _N> ? A : never;
+
+/** A passage marked before, with its words. */
+export type Piece = Answer<"readContent">;
+
+/** Something picked to be cited: a passage at its place, or a thing of which it is still to be said which part. `at` is
+ *  when it was picked, as of which a duty's times are read. */
+export type Picked =
+  | {
+      readonly is: "passage";
+      readonly document: string;
+      readonly place: Placed;
+      readonly name: string;
+      readonly words: string;
+    }
+  | { readonly is: "piece"; readonly document: string; readonly address: string }
+  | {
+      readonly is: "document" | "question" | "rule" | "calculation" | "duty";
+      readonly id: string;
+      readonly name: string;
+      readonly at: string;
+    };
 
 export type Memory = {
   /** The reading the member chose to see, `version` being `null` for the question as it stands now; `null` until they
@@ -61,8 +126,45 @@ export type Memory = {
   /** What the member takes as wrong, to see what would be left, and in which reading. */
   readonly without: { readonly version: string | null; readonly legs: readonly string[] } | null;
   readonly turned: Turned;
+  /** What the member looks for and picked to cite; `null` until they begin. */
+  readonly citing: { readonly words: string; readonly picked: Picked | null } | null;
+  /** The other team's case and edition being cited from. */
+  readonly imported: { readonly case: string | null; readonly edition: number | null };
+  /** The one passage cited that is being looked into, in which reading, and for what. */
+  readonly doing: {
+    readonly leg: string;
+    readonly version: string | null;
+    readonly what: "inside" | "newer";
+    readonly document: string;
+    readonly address: string;
+  } | null;
+  /** The sets of reasons that the member's answers come to, to be read back before they are kept. */
+  readonly sets: readonly (readonly string[])[] | null;
+  /** Whether the member is saying anew what each thing carries, and whether what was taken back is shown. */
+  readonly regrouping: boolean;
+  /** What is wrong with the answers just read, `null` where nothing is. */
+  readonly unfit: Phrase | null;
+  readonly removed: boolean;
+  /** The acts that were refused because something they cite is limited, by their keys. */
+  readonly limited: readonly string[];
+  /** How many acts were done with a form of this screen: each begins blank again after it. */
+  readonly done: number;
 };
-export const BEGINS: Memory = { reading: null, every: false, without: null, turned: [] };
+export const BEGINS: Memory = {
+  reading: null,
+  every: false,
+  without: null,
+  turned: [],
+  citing: null,
+  imported: { case: null, edition: null },
+  doing: null,
+  sets: null,
+  regrouping: false,
+  unfit: null,
+  removed: false,
+  limited: [],
+  done: 0,
+};
 
 export type QuestionView = ScreenView<Reads, Memory>;
 
@@ -109,12 +211,94 @@ function wantedBy(question: Question, every: boolean, project: string | null): r
     ...questionsNamedIn(question).map(questionAsk),
     ...(entities.length === 0 ? [] : [labelsAsk(entities)]),
     ...question.about.flatMap((one) => ("document" in one ? [documentAsk(one.document)] : [])),
-    ...(question.askedIn === null || question.askedIn === project ? [] : [projectAsk(question.askedIn)]),
+    ...question.documentsAside.map(({ document }) => documentAsk(document)),
+    ...[question.askedIn, ...question.waits.map(({ setIn }) => setIn)].flatMap((one) =>
+      one === null || one === project ? [] : [projectAsk(one)],
+    ),
   ];
   return [...new Map(all.map((one) => [one.key, one])).values()];
 }
 
-export function asks(address: Address, memory: Memory): { readonly [Name in keyof Reads]?: Ask<Reads[Name]> } {
+type Asked = { readonly [Name in keyof Reads]?: Ask<Reads[Name]> };
+
+/** Where the member looks for something to cite: what is marked already, the words of documents, documents by their
+ *  names, the team's questions, rules, duties and calculations. */
+const LANES: readonly string[] = ["content", "passages", "documents", "team", "norms", "obligations", "analysis"];
+const FOUND = 50;
+/** What is asked while the member looks for something to cite, or says which part of it they mean. */
+function toCite({ citing, imported }: Memory): Asked {
+  const picked = citing?.picked ?? null;
+  return {
+    ...(citing !== null &&
+      picked === null &&
+      citing.words !== "" && {
+        found: look(OPS.search, {
+          ask: {
+            query: citing.words,
+            within: { in: "whole", from: null },
+            only: null,
+            lanes: LANES,
+            on: null,
+            join: null,
+          },
+          after: null,
+          limit: FOUND,
+        }),
+      }),
+    ...(picked?.is === "document" && {
+      pieces: each(look(OPS.contentOfDocument, { document: picked.id, after: null, limit: AT_FIRST }), ({ items }) =>
+        items.map(({ document, address }) => look(OPS.readContent, { document, address })),
+      ),
+    }),
+    ...(picked?.is === "piece" && {
+      piece: look(OPS.readContent, { document: picked.document, address: picked.address }),
+    }),
+    ...(picked?.is === "rule" && { rule: look(OPS.readNorm, { norm: picked.id }) }),
+    ...(picked?.is === "duty" && {
+      times: look(OPS.occurrencesOf, { obligation: picked.id, asOf: picked.at, from: null, to: null }),
+    }),
+    ...(picked?.is === "question" && { other: look(OPS.readQuestion, { question: picked.id }) }),
+    cases: look(OPS.importedCases, { after: null, limit: MANY }),
+    ...(imported.case !== null && {
+      editions: look(OPS.importedEditions, { imported: imported.case, after: null, limit: MANY }),
+    }),
+    ...(imported.case !== null &&
+      imported.edition !== null && {
+        findings: look(OPS.importedFindings, {
+          at: { imported: imported.case, edition: imported.edition },
+          after: null,
+          limit: MANY,
+        }),
+      }),
+  };
+}
+
+/** What is asked of the one passage that the member looks into: the parts inside it that the record points at, or whether
+ *  the newer copies of its document hold it, with those the record gave notice of. */
+function into(question: string, { doing }: Memory): Asked {
+  if (doing === null) return {};
+  const { leg, version, what, document, address } = doing;
+  return what === "inside"
+    ? { inside: look(OPS.narrowerParts, { question, version, leg }) }
+    : {
+        newer: each(look(OPS.newerCopiesOf, { document, address }), ({ newer }) =>
+          newer.map((copy) => documentAsk(copy.document).ask),
+        ),
+        noticed: look(OPS.newerCopiesNoticed, { question, version, leg }),
+      };
+}
+
+/** What each act of taking something back rested on, so that it can be put back by its words. */
+export const takenBack = ({ items }: Answer<"questionHistory">): readonly Leg[] =>
+  items.flatMap(({ did, leg, target }) =>
+    did === "leg_withdrawn" && leg !== null && target !== null
+      ? [{ leg, target, role: "cuts_against", readInPart: false, wordsWider: false, inherits: null } as unknown as Leg]
+      : [],
+  );
+export const removedKnown = ({ given, each: read }: Naming<Answer<"questionHistory">>): Known =>
+  knownOf(wantedFor(takenBack(given), []), read);
+
+export function asks(address: Address, memory: Memory): Asked {
   const question = address.subject ?? "";
   const project = address.within;
   const { reading, every, without, turned } = memory;
@@ -125,13 +309,27 @@ export function asks(address: Address, memory: Memory): { readonly [Name in keyo
       wantedIn(basis, every, claimsOf(question, name, project)).map(({ ask }) => ask),
     );
   const chosen = reading?.version ?? null;
+  const history = look(OPS.questionHistory, { question, after: null, limit: ACTS });
+  const bearing = (version: string | null) => look(OPS.statementsBearing, { question, version, project });
+  const leaning = (version: string | null) => look(OPS.hunchesToClear, { question, version });
   return {
+    ...toCite(memory),
+    ...into(question, memory),
+    bearing: bearing(chosen),
+    leaning: leaning(chosen),
+    court: look(OPS.courtNotice, {}),
+    suggestions: each(look(OPS.heldSuggestions, { question }), (all) =>
+      all.map(({ document }) => documentAsk(document).ask),
+    ),
+    ...(memory.removed && {
+      removed: each(history, (acts) => wantedFor(takenBack(acts), []).map(({ ask }) => ask)),
+    }),
     question: each(look(OPS.readQuestion, { question }), (read) =>
       wantedBy(read, every, project).map(({ ask }) => ask),
     ),
     strength: strength(null),
     versions: look(OPS.versionsOf, { question, after: null, limit: MANY }),
-    history: look(OPS.questionHistory, { question, after: null, limit: ACTS }),
+    history,
     ...(turned.length > 0 && {
       earlier: look(OPS.questionHistory, { question, after: pageAt(turned), limit: ACTS }),
     }),
@@ -147,6 +345,8 @@ export function asks(address: Address, memory: Memory): { readonly [Name in keyo
             : [
                 taken(version(stance.stands.version), (read) => ({ of: "version" as const, version: read })),
                 taken(strength(stance.stands.version), (read) => ({ of: "strength" as const, strength: read })),
+                taken(bearing(stance.stands.version), (read) => ({ of: "bearing" as const, bearing: read })),
+                taken(leaning(stance.stands.version), (read) => ({ of: "leaning" as const, leaning: read })),
               ],
       ),
     }),
@@ -166,6 +366,8 @@ export type Shown = {
   readonly known: Known;
   readonly claims: readonly Side[];
   readonly strength: Reading<Strength>;
+  readonly bearing: Reading<Bearing>;
+  readonly leaning: Reading<Leaning>;
 };
 
 /** Which reading is shown: the one the member chose, else the one the project stands on, else the question as it stands
@@ -176,7 +378,8 @@ export function readingShown(view: QuestionView, question: Naming<Question>): Re
   const { address, memory, readings } = view;
   const { every } = memory;
   const project = address.within;
-  const of = (read: Reading<Naming<Version>> | undefined, strength: Reading<Strength> | undefined): Reading<Shown> => {
+  type Of = Pick<Shown, "strength" | "bearing" | "leaning">;
+  const of = (read: Reading<Naming<Version>> | undefined, beside: Of): Reading<Shown> => {
     if (read === undefined) return { is: "waiting" };
     if (read.is !== "read") return read;
     const { given, each: told } = read.value;
@@ -189,28 +392,24 @@ export function readingShown(view: QuestionView, question: Naming<Question>): Re
         basis: given.basis,
         known: knownOf(wantedIn(given.basis, every, claims), told),
         claims,
-        strength: strength ?? { is: "waiting" },
+        ...beside,
       },
     };
   };
-  if (memory.reading !== null && memory.reading.version !== null) return of(readings.chosen, readings.chosenStrength);
+  const { bearing, leaning } = readings;
+  if (memory.reading !== null && memory.reading.version !== null)
+    return of(readings.chosen, { strength: readings.chosenStrength ?? { is: "waiting" }, bearing, leaning });
   if (memory.reading === null && project !== null) {
     const { stance } = readings;
     if (stance === undefined || stance.is === "waiting") return { is: "waiting" };
     if (stance.is === "read" && stance.value.given.stance.stands !== null) {
-      const [version, strength] = stance.value.each;
-      return of(
-        version?.is === "read" && version.value.of === "version"
-          ? { is: "read", value: version.value.version }
-          : version?.is === "read"
-            ? undefined
-            : version,
-        strength?.is === "read" && strength.value.of === "strength"
-          ? { is: "read", value: strength.value.strength }
-          : strength?.is === "read"
-            ? undefined
-            : strength,
-      );
+      const { each: told } = stance.value;
+      const version = stoodOn(told[0], "version");
+      return of(version.is === "read" ? { is: "read", value: version.value.version } : version, {
+        strength: through(stoodOn(told[1], "strength"), ({ strength }) => strength),
+        bearing: through(stoodOn(told[2], "bearing"), (one) => one.bearing),
+        leaning: through(stoodOn(told[3], "leaning"), (one) => one.leaning),
+      });
     }
   }
   return {
@@ -222,8 +421,23 @@ export function readingShown(view: QuestionView, question: Naming<Question>): Re
       known: headKnown(view, question),
       claims: claimsWith(question.given, project),
       strength: readings.strength,
+      bearing,
+      leaning,
     },
   };
+}
+const through = <T, U>(reading: Reading<T>, by: (value: T) => U): Reading<U> =>
+  reading.is === "read" ? { is: "read", value: by(reading.value) } : reading;
+/** What was read of the version a project stands on, of one kind. */
+function stoodOn<Of extends StoodOn["of"]>(
+  reading: Reading<StoodOn> | undefined,
+  of: Of,
+): Reading<Extract<StoodOn, { readonly of: Of }>> {
+  if (reading === undefined) return { is: "waiting" };
+  if (reading.is !== "read") return reading;
+  return reading.value.of === of
+    ? { is: "read", value: reading.value as Extract<StoodOn, { readonly of: Of }> }
+    : { is: "waiting" };
 }
 /** What was read of all that the question itself names. */
 export const headKnown = ({ address, memory }: QuestionView, { given, each: told }: Naming<Question>): Known =>

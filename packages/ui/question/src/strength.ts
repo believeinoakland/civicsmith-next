@@ -22,6 +22,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { regrouping } from "./grouping.ts";
 import { asked, byWhom, joined, line, sentences, space, valueIn } from "./parts.ts";
 import { type Question, type QuestionView, type Shown, type Strength, stanceIn } from "./seen.ts";
 import { type Leg, saidOf } from "./targets.ts";
@@ -257,7 +258,7 @@ export function strengthShown(view: QuestionView, question: Question, shown: Sho
  *  from one place. */
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
-export function restsOn(question: Question, shown: Shown): View | null {
+export function restsOn(view: QuestionView, question: Question, shown: Shown): View | null {
   const strength = valueIn(shown.strength);
   const supports = shown.basis.legs.filter(({ role }) => role === "supports");
   if (strength === null || supports.length === 0 || !structureStated(strength, shown.basis)) return null;
@@ -314,6 +315,7 @@ export function restsOn(question: Question, shown: Shown): View | null {
           "small",
           quiet(together(said("screen.question.structure-by"), space, byWhom(structured.by, structured.at))),
         ),
+    regrouping(view, question, shown),
   );
 }
 

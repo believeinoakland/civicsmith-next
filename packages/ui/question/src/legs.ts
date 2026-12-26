@@ -31,6 +31,7 @@ import { type Question, type QuestionView, type Shown, type Strength, shownOf } 
 import { AXES, type Axis, readingOn, structureStated } from "./strength.ts";
 import { type Leg, saidOf, sideOf } from "./targets.ts";
 import { marksRead, tensionsOn } from "./tension.ts";
+import { bearingOn, removing, working } from "./working.ts";
 
 /** The badges of a leg: its letter on each axis where it counts for something. */
 const badges = (leg: Leg, strength: Strength | null): readonly View[] =>
@@ -193,7 +194,10 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
       ungraded ? layout("small", strong(said("screen.question.carries-nothing"))) : null,
       letters === null || ungraded || leg.hunch ? null : layout("small", fallsWithout(leg, shown)),
       inside.length === 0 ? null : fold(`carries-${leg.leg}`, "screen.question.what-it-carries", list(inside)),
+      bearingOn(view, question, shown, leg),
+      working(view, question, shown, leg),
     ),
+    end: removing(view, question, shown, leg),
   });
 }
 
@@ -237,18 +241,21 @@ function legsOf(
   );
 }
 
-/** Supports, with which reading is shown over it and what the answer rests on under it; and Cuts against. */
+/** Supports, with which reading is shown over it and what the answer rests on under it; another team's findings
+ *  (`between`); and Cuts against. */
 export function evidence(
   view: QuestionView,
   question: Question,
   shown: Shown,
   over: View | null,
   under: View | null,
+  between: View | null,
 ): View {
   const legs = shownOf(shown.basis.legs, view.memory.every);
   const marks = marksRead(shown, legs);
   return together(
     legsOf(view, question, shown, "supports", over, under),
+    between,
     legsOf(view, question, shown, "cuts_against", null, null),
     shown.basis.withheld ? layout("note", said("screen.question.basis-withheld")) : null,
     marks !== null && (marks.is === "refused" || marks.is === "unreached")

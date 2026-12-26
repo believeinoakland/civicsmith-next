@@ -46,6 +46,9 @@ export const targetOf = ({ target }: Pick<Leg, "target">): Target => target as u
 type Content = Answer<"readContent">;
 type Read = Answer<"readText">;
 
+/** The findings of the edition looked for, where a case holds it; `null` where it doesn't. */
+type Edition = { readonly findings: Reading<Answer<"importedFindings">> | null };
+
 /** What was read of one thing that legs name. */
 export type Told =
   | { readonly of: "content"; readonly content: Content }
@@ -53,7 +56,7 @@ export type Told =
   | { readonly of: "observation"; readonly observation: Answer<"readObservation"> }
   | { readonly of: "question"; readonly question: Answer<"readQuestion"> }
   | { readonly of: "published"; readonly page: Answer<"readPublishedFinding"> }
-  | { readonly of: "imported"; readonly page: Answer<"importedFindings"> }
+  | { readonly of: "imported"; readonly cases: Answer<"importedCases">; readonly editions: readonly Reading<Edition>[] }
   | { readonly of: "rule"; readonly rule: Answer<"readNorm">; readonly words: readonly Reading<Read>[] }
   | { readonly of: "calculation"; readonly calculation: Answer<"readCalculation"> }
   | { readonly of: "duty"; readonly names: Answer<"namesOfObligations"> }
@@ -143,10 +146,28 @@ function wantedOf(target: Target): readonly Wanted[] {
       return [
         {
           key,
-          ask: taken(look(OPS.importedFindings, { at: { imported, edition }, after: null, limit: MANY }), (page) => ({
-            of: "imported" as const,
-            page,
-          })),
+          // A leg keeps the edition's own id, and an edition is asked for by its case: that is found among those held.
+          ask: taken(
+            each(look(OPS.importedCases, { after: null, limit: MANY }), ({ items }) =>
+              items.map((one) =>
+                taken(
+                  each(look(OPS.importedEditions, { imported: one.imported, after: null, limit: MANY }), (held) =>
+                    held.items.some(({ id }) => id === imported)
+                      ? [
+                          look(OPS.importedFindings, {
+                            at: { imported: one.imported, edition },
+                            after: null,
+                            limit: MANY,
+                          }),
+                        ]
+                      : [],
+                  ),
+                  ({ each: [findings] }): Edition => ({ findings: findings ?? null }),
+                ),
+              ),
+            ),
+            ({ given, each: editions }) => ({ of: "imported" as const, cases: given, editions }),
+          ),
         },
       ];
     }
@@ -248,7 +269,15 @@ export function toldOf<Of extends Told["of"]>(known: Known, key: string, of: Of)
 
 // ---- how each is said ----
 
-const placeOf = ({ kind, ref, page }: { readonly kind: string; readonly ref: string; readonly page?: number }): View =>
+export const placeOf = ({
+  kind,
+  ref,
+  page,
+}: {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+}): View =>
   kind === "document"
     ? said("screen.document.whole")
     : page === undefined
@@ -257,13 +286,13 @@ const placeOf = ({ kind, ref, page }: { readonly kind: string; readonly ref: str
 
 /** The most characters of a passage that a row shows; the rest is read where the passage stands. */
 const QUOTED = 400;
-const quoted = (words: string): View => {
+export const quoted = (words: string): View => {
   const plain = words.replace(/\s+/g, " ").trim();
   if (plain === "") return said("screen.document.no-words");
   return written(plain.length > QUOTED ? `“${plain.slice(0, QUOTED).trimEnd()}…”` : `“${plain}”`);
 };
 /** The words of a passage as its source has them, or why there are none to show. */
-function wordsOf({ text }: Content): View {
+export function wordsOf({ text }: Content): View {
   if (text.words === null)
     return "membersOnly" in text && text.membersOnly
       ? said("screen.question.words-members-only")
@@ -411,12 +440,19 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
       : { words: findingNamed(target.finding, edition.claim), from, notes: [], name: written(edition.claim) };
   }
   if (target.kind === "imported_finding" && told.of === "imported") {
-    const finding = told.page.items.find(({ ref }) => ref.finding === target.finding);
+    const at = told.editions.findIndex((one) => valueIn(one)?.findings != null);
+    const findings = valueIn(told.editions[at])?.findings ?? null;
+    // Not every case could be read: where the edition isn't among those that were, it may be in one of the others.
+    const missed = told.editions.find(({ is }) => is !== "read");
+    if (findings === null && missed !== undefined) return unread(leg, missed);
+    if (findings !== null && findings.is !== "read") return unread(leg, findings);
+    const finding = findings?.value.items.find(({ ref }) => ref.finding === target.finding);
+    const team = told.cases.items[at]?.displayName ?? null;
     const acceptance = finding?.acceptance ?? null;
     return {
       words: finding === undefined ? undetermined(said("screen.question.edition-not-found")) : written(finding.claim),
       from: [
-        origin({ by: "elsewhere", team: said("screen.question.another-team") }),
+        origin({ by: "elsewhere", team: team === null ? said("screen.question.another-team") : called(team) }),
         together(said("screen.question.edition"), space, figure(target.edition)),
         ...(acceptance === null
           ? []

@@ -20,6 +20,9 @@
       "path": "../../kernel/authority"
     },
     {
+      "path": "../../kernel/instance"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
@@ -27,6 +30,9 @@
     },
     {
       "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/find"
     },
     {
       "path": "../../slice/import"

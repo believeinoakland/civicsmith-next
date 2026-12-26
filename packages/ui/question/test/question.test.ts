@@ -5,10 +5,13 @@ import { codeWord } from "@civicsmith/edge-words";
 import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
+import * as instance from "@civicsmith/kernel-instance";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
 import * as contradiction from "@civicsmith/slice-contradiction";
+import * as finding from "@civicsmith/slice-find";
 import * as importing from "@civicsmith/slice-import";
+import * as inquiry from "@civicsmith/slice-inquiry";
 import * as stances from "@civicsmith/slice-project-stances";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
@@ -16,151 +19,25 @@ import * as analysis from "@civicsmith/substrate-analysis";
 import * as entities from "@civicsmith/substrate-entities";
 import * as binding from "@civicsmith/substrate-norm-binding";
 import * as obligations from "@civicsmith/substrate-obligations";
-import { actsIn, keysIn, misnamed, type Reading, type ScreenView } from "@civicsmith/ui-shell";
+import { misnamed, type Reading } from "@civicsmith/ui-shell";
 import { OPS } from "../src/ops.ts";
-import { question } from "../src/question.ts";
-import type { Memory, Reads } from "../src/seen.ts";
-
-const AT = "2026-10-04T16:12:00.000Z";
-const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
-const UNREAD: Reading<never> = { is: "refused", refusal: { code: "failed" }, op: null };
-const WAITING: Reading<never> = { is: "waiting" };
-
-type Given = {
-  readonly memory?: Partial<Memory>;
-  readonly readings?: Readonly<Record<string, Reading<never>>>;
-  readonly within?: string | null;
-};
-/** The screen as it stands with what is given, by the words it says and the acts it offers. */
-function drawn({ memory, readings = {}, within = null }: Given) {
-  const view = question.draw({
-    address: { subject: "INQ-1", within, secret: null },
-    beside: null,
-    me: null,
-    // What a test doesn't give is still being asked for.
-    readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
-    memory: { ...question.memory, ...memory },
-    remember: () => {},
-    offers: () => true,
-    go: () => {},
-    now: () => Date.parse(AT),
-  } as unknown as ScreenView<Reads, Memory>);
-  const keys = keysIn(view) as readonly string[];
-  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key) };
-}
-
-const leg = (key: string, over: object = {}) => ({
-  leg: key,
-  target: { kind: "content", document: `INFO-${key}`, address: "a" },
-  role: "supports",
-  ground: null,
-  hunch: false,
-  stated: { capture: null, connection: null },
-  note: null,
-  drafted: null,
-  by: { by: "member", member: "dev" },
-  at: AT,
-  capture: { state: "earned", letter: "B", bounds: [{ kind: "text_derivation", letter: "B" }] },
-  connection: { state: "earned", letter: "C", bounds: [{ kind: "edge", letter: "C" }] },
-  testimony: false,
-  through: [],
-  inherits: null,
-  cited: null,
-  applied: [],
-  conditions: [],
-  readInPart: false,
-  wordsWider: false,
-  ...over,
-});
-const asked = (over: object = {}, legs: readonly object[] = [leg("1")]) => ({
-  question: "INQ-1",
-  words: "Is it so?",
-  state: "open",
-  origin: { from: "member" },
-  askedBy: "dev",
-  at: AT,
-  limited: false,
-  about: [],
-  claim: null,
-  published: false,
-  askedIn: null,
-  drafted: null,
-  basis: { legs, grounds: [], withheld: false },
-  structure: null,
-  conclusion: null,
-  aside: null,
-  dividedInto: [],
-  ...over,
-});
-const counted = (key: string, letter: string, over: object = {}) => ({
-  leg: key,
-  role: "supports",
-  ground: null,
-  state: "counted",
-  letter,
-  loweredBy: [],
-  beneath: [],
-  sourceWithheld: false,
-  ...over,
-});
-const axis = (state: string, letter: string | null, setBy: string | null, legs: readonly object[]) => ({
-  state,
-  letter,
-  setBy,
-  undeterminedAt: [],
-  needed: null,
-  grounds: [],
-  legs,
-  sourceWithheld: false,
-});
-const NONE = axis("unrated", null, null, []);
-const worth = (over: object = {}, axes: object = {}) => ({
-  question: "INQ-1",
-  version: null,
-  axes: {
-    capture: axis("graded", "B", "1", [counted("1", "B")]),
-    connection: axis("graded", "C", "1", [counted("1", "C")]),
-    testimony: NONE,
-    ...axes,
-  },
-  hunches: 0,
-  ungraded: [],
-  origins: { state: "not_asked", shared: [] },
-  structure: "stated",
-  conditions: [],
-  exploration: false,
-  withheld: false,
-  ...over,
-});
-const naming = (given: unknown, each: readonly Reading<never>[] = []) => yes({ given, each });
-const read = (over: object = {}, legs?: readonly object[], strength: object = worth()) => ({
-  question: naming(asked(over, legs)),
-  strength: yes(strength),
-  history: yes({ items: [], next: null }),
-});
-
-const VERSION = "The audit alone";
-const stance = (over: object = {}, against: object = { stands: "short", on: ["connection"] }) => {
-  const letter = (at: string) => ({ state: "graded", letter: at, sourceWithheld: false });
-  return {
-    stance: { state: "open", stands: null, conclusion: null, aside: null, ...over },
-    reading: {
-      version: null,
-      strength: { capture: letter("B"), connection: letter("C"), testimony: { state: "unrated", letter: null } },
-      against,
-    },
-  };
-};
-const ofProject = (given: object, over: Readonly<Record<string, Reading<never>>> = {}) =>
-  drawn({
-    within: "PROJ-1",
-    readings: {
-      ...read(),
-      stance: naming(given),
-      bar: yes({ bar: { bar: { capture: "B", connection: "B" } } }),
-      ...over,
-    },
-  });
+import {
+  AT,
+  asked,
+  axis,
+  counted,
+  drawn,
+  leg,
+  naming,
+  ofProject,
+  read,
+  stance,
+  UNREAD,
+  VERSION,
+  WAITING,
+  worth,
+  yes,
+} from "./given.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
@@ -168,6 +45,9 @@ test("each op is asked for by its own name", () => {
     ...review,
     ...text,
     ...authority,
+    ...instance,
+    ...finding,
+    ...inquiry,
     ...content,
     ...contradiction,
     ...importing,
