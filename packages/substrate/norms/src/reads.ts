@@ -27,7 +27,7 @@ import {
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { calendarDate, json, text } from "./shapes.ts";
-import { type Asker, NO_SIGHT, NormsState } from "./state.ts";
+import { type Asker, NO_SIGHT, NormsState, placeOf } from "./state.ts";
 import { FORCE, KNOWN, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -113,7 +113,7 @@ export const forcesOf = (
 ): Outcome<readonly C.ProvisionForce[], C.NormUnknown> =>
   ofNorm(norms, ctx, norm, (state, held) =>
     state
-      .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${norm} ORDER BY write_order`)
+      .rows(sql`SELECT * FROM ${FORCE} WHERE norm = ${norm} ORDER BY coalesce(place, write_order)`)
       .filter((one) => forceSeen(state, ctx, held, one))
       .map((one) => forceFrom(state, ctx, one)),
   );
@@ -170,7 +170,7 @@ function pageOf(
     }
     const last = batch.at(-1);
     if (kept.length > limit || last === undefined) break;
-    cursor = Number(last.write_order);
+    cursor = placeOf(last);
   }
   const page = kept.slice(0, limit);
   const items = page.map((row) => normFrom(state, ctx, row));

@@ -154,7 +154,7 @@ import {
 import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
 import { cutEdgeNotes as cutEdgeNotesImpl } from "./src/cut.ts";
 import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
-import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
+import { expungeHistory as expungeHistoryImpl, wholeExpunging as wholeExpungingImpl } from "./src/expunge.ts";
 import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
 import { focusOf as focusOfImpl } from "./src/focus.ts";
 import { bundleHeld as bundleHeldImpl, heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
@@ -660,10 +660,13 @@ export const wholeRestriction: (hold: RecordHold, bundle: Id<string>) => readonl
 
 /** Takes a package's hold and a bundle's id, and answers the projects the bundle belongs to, each once, so that a hold
  *  on any of them covers it: the one it is recorded under, or, for a team-wide bundle, those its owner's reader says
- *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is and then in each team-wide
- *  scope, as `readBundle` looks, and one removed by a gated deletion is answered too. Internal: it takes no context and
- *  applies no sight. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and
- *  the weekly seal, which lists what a project's members worked on. It is never for what a member is shown. */
+ *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is, then in each team-wide
+ *  scope, and last, through a team-wide package's hold, in the scope of every project (`registerEveryProjectReader`):
+ *  where those can't be read, it answers `focus_unknown`. A hold opened on a project looks in no other project's scope,
+ *  and one not opened on any reaches no bundle, as `onProject` promises. One removed by a gated deletion is answered
+ *  too, and one purged is `bundle_unknown`. Internal: it takes no context and applies no sight, so it may name a hidden
+ *  project. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and the weekly
+ *  seal, which lists what a project's members worked on. It is never for what a member is shown. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export const focusOf: (
@@ -869,6 +872,14 @@ export const expungeHistory: (
   | VersionLive,
   { readonly version?: VersionKey }
 > = expungeHistoryImpl;
+
+/** Takes a package's hold and a bundle's id, and returns the act that expunged the whole of its history, one purged since
+ *  included, in a copy put back too; or `null`, where none did. It is looked for where the hold is and then in each
+ *  team-wide scope. Internal: it takes no context and applies no sight, for a package that removes what it read out of
+ *  the bundle by the same act. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const wholeExpunging: (hold: RecordHold, bundle: Id<string>) => ExpungedEntry | null = wholeExpungingImpl;
 
 // ---- annotations ----
 

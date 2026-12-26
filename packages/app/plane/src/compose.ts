@@ -531,6 +531,7 @@ import {
 import {
   CONTRACT_BUNDLE,
   CONTRACTS_PACKAGE,
+  contractsFollowExpunged,
   contractsResting,
   registerMoneyReader,
   registerPartyReader,
@@ -559,7 +560,13 @@ import {
   INTEREST_CHECKS_PACKAGE,
   startInterestChecks,
 } from "@civicsmith/substrate-interest-checks";
-import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
+import {
+  JUDGMENTS_PACKAGE,
+  judgmentsFollowExpunged,
+  proceedingOf,
+  proceedingsResting,
+  startJudgments,
+} from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
 import {
   factsOutside,
@@ -591,6 +598,7 @@ import {
   keptTexts,
   NORM_BUNDLE,
   NORMS_PACKAGE,
+  normsFollowExpunged,
   normsResting,
   openNorms,
   startNorms,
@@ -1318,6 +1326,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(contractsFollowExpunged(contracts, kept(bindSchedulerPackage(bound.schedulerNow(), CONTRACTS_PACKAGE))));
   const organisations = kept(
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
   );
@@ -1367,9 +1376,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
     }),
   );
+  const normsHolds = holds(NORMS_PACKAGE);
   const norms = kept(
     startNorms({
-      ...holds(NORMS_PACKAGE),
+      ...normsHolds,
       ...common,
       dimension: dimensionOf(NORMS_PACKAGE),
       record: recordOf(NORMS_PACKAGE, [NORM_BUNDLE]),
@@ -1378,6 +1388,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
     }),
   );
+  kept(normsFollowExpunged(norms, normsHolds.scheduler));
   const bindings = kept(
     startNormBinding({
       ...holds(NORM_BINDING_PACKAGE),
@@ -1391,9 +1402,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
   const standards = kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
+  const judgmentsHolds = holds(JUDGMENTS_PACKAGE);
   const judgments = kept(
     startJudgments({
-      ...holds(JUDGMENTS_PACKAGE),
+      ...judgmentsHolds,
       ...common,
       norms,
       entities,
@@ -1402,6 +1414,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       documents: sees,
     }),
   );
+  kept(judgmentsFollowExpunged(judgments, recordOf(JUDGMENTS_PACKAGE), judgmentsHolds.scheduler));
   const policies = kept(startPolicies(opsOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sees));
   kept(openNorms(norms));
   const obligations = kept(
@@ -2075,6 +2088,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       calendar,
       money,
+      ties,
       lifecycle: lifecycleReader(projects),
       stake: stakeReader(projects),
     }),

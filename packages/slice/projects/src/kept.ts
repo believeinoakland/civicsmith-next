@@ -5,10 +5,12 @@ import { workServes } from "@civicsmith/slice-aspirations";
 import { runIn, type State } from "./state.ts";
 import { KEPT, READING } from "./tables.ts";
 
-/** What is kept of a project by a consumer: its position in a feed, when it last ran or looked there, or since when the
+/** What is kept of a project by a consumer: its position in a feed; that its gaps are to be read again once it is at the
+ *  end of the feeds it follows a page at a time (`awaiting`); when a consumer last ran or looked there, or since when the
  *  stake it last showed was declared; and when its tables were made again in a copy put back (`copied`). */
 export type KeptName =
-  "steps" | "questions" | "news" | "stages" | "stances" | "moves_at" | "flag_at" | "stake" | "copied";
+  | ("steps" | "questions" | "news" | "stages" | "stances" | "amounts" | "resolutions" | "derivations")
+  | ("awaiting" | "moves_at" | "flag_at" | "stake" | "copied");
 export function keptAt(state: State, project: Id<string>, name: KeptName): string | null {
   const [row] = state.rows(project, sql`SELECT value FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);
   return row === undefined ? null : String(row.value);
@@ -18,9 +20,19 @@ export const keepAt = (tx: Transaction, project: Id<string>, name: KeptName, val
     tx,
     sql`INSERT INTO ${KEPT} (project, name, value) VALUES (${project}, ${name}, ${value}) ON CONFLICT (project, name) DO UPDATE SET value = excluded.value`,
   );
+export const forget = (tx: Transaction, project: Id<string>, name: KeptName): void =>
+  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);
 /** A position as its feed gave it, or `null` for the start. */
 export const positionOf = <P extends number>(kept: string | null): P | null =>
   kept === null ? null : (Number(kept) as P);
+/** Asks a question of one thing once, as of a position, since most projects stand at the same one. */
+export function once<P, T>(read: (of: P) => T): (of: P) => T {
+  const known = new Map<P, T>();
+  return (of) => {
+    if (!known.has(of)) known.set(of, read(of));
+    return known.get(of) as T;
+  };
+}
 
 /** A project whose work is due, and since when. */
 export type DueProject = { readonly project: Id<string>; readonly since: Instant };

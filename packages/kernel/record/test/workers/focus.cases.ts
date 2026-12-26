@@ -10,6 +10,7 @@ import {
   onProject,
   type Promoted,
   promote,
+  registerEveryProjectReader,
   registerFocusReader,
   registerProjectReader,
   releaseRestriction,
@@ -132,23 +133,42 @@ export const Cases = casesObject({
     },
 
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-  "a project's own bundle answers the project it is recorded under, through a hold on that project alone": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const kase = value(
-      inTx(caseStore(w), (tx) =>
-        promote(w.cases, tx, w.ctx.ann, {
-          target: { create: CASE, year: 2026, slug: null },
-          writer: { writer: "authored" },
-          files: [inline("bundle.md", documentOf("case"))],
-          resolves: [],
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a project's own bundle answers its project to every team-wide package, a deleted one too; a hold on another project finds nothing, and where the projects can't be read nobody can say":
+    async (s) => {
+      const w = await world(s, { everyProject: false });
+      let canRead = true;
+      value(
+        registerEveryProjectReader(w.record, () => {
+          if (!canRead) throw new Error("the projects cannot be read");
+          return [PROJECT_A, PROJECT_B];
         }),
-      ),
-    ) as Promoted;
-    assert.deepEqual(value(focusOf(w.cases, kase.bundle)), [PROJECT_A]);
-    for (const hold of [w.notes, w.casesHold, onProject(w.casesHold, PROJECT_B)]) {
-      refusedWith(focusOf(hold, kase.bundle), "bundle_unknown");
-    }
-  },
+      );
+      const terms = bindTerms(w);
+      const kase = value(
+        inTx(caseStore(w, PROJECT_B), (tx) =>
+          promote(onProject(w.casesHold, PROJECT_B), tx, w.ctx.bo, {
+            target: { create: CASE, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("case"))],
+            resolves: [],
+          }),
+        ),
+      ) as Promoted;
+      const own = onProject(w.casesHold, PROJECT_B);
+      const answered = () => {
+        for (const hold of [own, terms.hold]) assert.deepEqual(value(focusOf(hold, kase.bundle)), [PROJECT_B]);
+        for (const hold of [w.casesHold, w.cases]) refusedWith(focusOf(hold, kase.bundle), "bundle_unknown");
+      };
+      answered();
+      value(
+        inTx(caseStore(w, PROJECT_B), (tx) =>
+          deleteBundle(own, tx, w.ctx.bo, { bundle: kase.bundle, base: kase.version, reason: "A duplicate." }),
+        ),
+      );
+      answered();
+      refusedWith(focusOf(terms.hold, id("CASE-2026-0404")), "bundle_unknown");
+      canRead = false;
+      refusedWith(focusOf(terms.hold, kase.bundle), "focus_unknown");
+    },
 });

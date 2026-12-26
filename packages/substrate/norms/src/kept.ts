@@ -12,12 +12,14 @@ import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
 const isKept = (state: NormsState, row: Row): boolean =>
   state.kinds.get(text(row.kind) as C.NormKind)?.registration.textKeptInTeam?.(json(row.detail)) === true;
 
+const isPlaced = (one: CitedPassage): boolean => (one as Partial<CitedPassage>).extent !== undefined;
+
 /** What the norms that supersede one, the next first, hold as their text, each with whether that is kept. */
 function* after(state: NormsState, norm: Row): Generator<{ readonly text: readonly CitedPassage[]; kept: boolean }> {
   for (let id: unknown = norm.id; ; ) {
     const [next] = state.rows(sql`SELECT id, kind, held, detail FROM ${NORM} WHERE supersedes = ${text(id)}`);
     if (next === undefined) return;
-    yield { text: heldText(next) ?? [], kept: isKept(state, next) };
+    yield { text: (heldText(next) ?? []).filter(isPlaced), kept: isKept(state, next) };
     id = next.id;
   }
 }
@@ -33,6 +35,11 @@ function* passagesKept(state: NormsState, norm: Row): Generator<CitedPassage | {
   );
   const later = [...after(state, norm)];
   for (const one of heldText(norm) ?? []) {
+    // Of a document since expunged its id alone is held (`src/expunged.ts`), and no place in it.
+    if (!isPlaced(one)) {
+      yield { whole: one.document };
+      continue;
+    }
     // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
     if (later.findLast((norm) => within(one, norm.text))?.kept === false) continue;
     yield unplaced.has(canonical(one)) ? { whole: one.document } : one;
