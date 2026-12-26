@@ -45,7 +45,6 @@ Stands on [`flb2-k.md`](flb2-k.md) and lands with it.
 - `substrate/contracts` `AmendmentWithheld`, `holdTerms`, `setPeriod`, `readContract` -> none: a text read again is a version with no amending document, a period is answered as it is read, and `record_absent` may tell two facts, whose words stand in `edge/words`; nobody but the assistant reads them yet.
 - `substrate/contracts` * -> none: comments.
 - `substrate/calendar` `startCalendar` -> `substrate/time`: its reads leave out a day read in the old file only once `substrate/time` gives none ("Owed by others"), which must be in before `app/plane` calls `registerSentLetters`.
-- `substrate/calendar` `ExpectedMeetings`, `expectedMeetings` -> `slice/watches`: it keeps a body's coming meetings from the whole team's sight, where `removed` is always empty; where it shows them to a member, ask `expectedMeetings` in that member's own sight, and say its `removed` beside them, by the sentence of `edge/words`. Until it does, those that a removed schedule gave are missing there with nothing told.
 - `substrate/calendar` * -> none: `DefinitionRead` is a `Definition` with one field more, which `ui/subjects` shows, here; the rest is comments.
 - `substrate/judgments` `ProceedingFacet`, `correctProceeding` -> none: it has one field more, which `ui/subjects` shows, here; and `ui/subjects` draws nothing for an empty number or description. `app/plane`, for `substrate/obligations`, asks only whether there is a facet.
 - `substrate/judgments` * -> none: comments.
