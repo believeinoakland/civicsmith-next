@@ -7,7 +7,9 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   DATASETS_PACKAGE,
   declareTable,
+  readDraw,
   readTable,
+  recordDraw,
   registerHypothesisTest,
   stateTableData,
   type Table,
@@ -15,6 +17,7 @@ import {
   tableSources,
   tablesHeld,
   tableValidOn,
+  tableWhole,
   takeUpTable,
 } from "../../contract.ts";
 import {
@@ -530,29 +533,60 @@ export const Cases = casesObject({
     assert.equal((await looked(w, readTable, { table: held.key, after: null, limit: 1 }, w.ctx.bo)).table.focus, null);
   },
 
-  "a table's rows are read a page at a time, and a hidden table reads as unknown": async (s) => {
-    const w = await world(s);
-    const held = value(await table(w, CSV, COLUMNS)).written;
-    const first = await looked(w, readTable, { table: held.key, after: null, limit: 2 });
-    assert.deepEqual(
-      first.rows.items.map((one) => one.row),
-      [2, 3],
-    );
-    const second = await looked(w, readTable, { table: held.key, after: first.rows.next, limit: 2 });
-    assert.deepEqual([second.rows.items.map((one) => one.row), second.rows.next], [[4], null]);
-    refusedWith(await act(w, readTable, { table: held.key, after: "x", limit: 2 }), "position_malformed");
-    refusedWith(await act(w, readTable, { table: held.key, after: null, limit: 501 }), "arguments_malformed");
-    refusedWith(await act(w, readTable, { table: sha256("none"), after: null, limit: 2 }), "table_unknown");
-    const hidden = await wrote(w, declareTable, {
-      capture: capture(w, CSV.replace("Acme", "Arch"), true),
-      extent: { whole: "export" },
-      columns: COLUMNS,
-      header: ["name", "amount", "paid"],
-      vintage: null,
-      focus: null,
-    });
-    refusedWith(await act(w, readTable, { table: hidden.key, after: null, limit: 2 }, w.ctx.bo), "table_unknown");
-  },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a table's rows are read a page at a time, a hidden table reads as unknown, and one kept inside the team is a member's":
+    async (s) => {
+      const w = await world(s);
+      const held = value(await table(w, CSV, COLUMNS)).written;
+      const first = await looked(w, readTable, { table: held.key, after: null, limit: 2 });
+      assert.deepEqual(
+        first.rows.items.map((one) => one.row),
+        [2, 3],
+      );
+      const second = await looked(w, readTable, { table: held.key, after: first.rows.next, limit: 2 });
+      assert.deepEqual([second.rows.items.map((one) => one.row), second.rows.next], [[4], null]);
+      refusedWith(await act(w, readTable, { table: held.key, after: "x", limit: 2 }), "position_malformed");
+      refusedWith(await act(w, readTable, { table: held.key, after: null, limit: 501 }), "arguments_malformed");
+      refusedWith(await act(w, readTable, { table: sha256("none"), after: null, limit: 2 }), "table_unknown");
+      const hidden = await wrote(w, declareTable, {
+        capture: capture(w, CSV.replace("Acme", "Arch"), true),
+        extent: { whole: "export" },
+        columns: COLUMNS,
+        header: ["name", "amount", "paid"],
+        vintage: null,
+        focus: null,
+      });
+      refusedWith(await act(w, readTable, { table: hidden.key, after: null, limit: 2 }, w.ctx.bo), "table_unknown");
+
+      // The cells are the words of the file it was declared from: the assistant is told that they are kept, and given none.
+      const { assistant, ann } = w.ctx;
+      const list = { after: null, limit: 9 };
+      const free = value(await table(w, CSV.replace("Acme", "Arbor"), COLUMNS)).written;
+      const { key: draw } = await wrote(w, recordDraw, { set: held.key, n: 1, seed: "s", question: null, focus: null });
+      const file = w.fakes.captures.get(held.capture as string)?.document as string;
+      w.fakes.keptIn.set(file, () => true);
+      refusedWith(await act(w, readTable, { table: held.key, ...list }, assistant), "not_a_session");
+      const listed = async (ctx: typeof ann) => {
+        const { items, membersOnly } = await looked(w, tablesHeld, list, ctx);
+        return [items.map(({ key }) => key), membersOnly];
+      };
+      assert.deepEqual(await listed(assistant), [[free.key, hidden.key], true]);
+      assert.deepEqual(await listed(ann), [[free.key, hidden.key, held.key], undefined]);
+      const drew = async (ctx: typeof ann) => {
+        const { things, membersOnly } = await looked(w, readDraw, { draw, ...list }, ctx);
+        return [things.items.map(({ row }) => row !== null), membersOnly];
+      };
+      assert.deepEqual(
+        [await drew(assistant), await drew(ann)],
+        [
+          [[false], true],
+          [[true], undefined],
+        ],
+      );
+      for (const ctx of [assistant, ann])
+        assert.equal(value(tableWhole(w.datasets, ctx, held.key)).membersOnly, ctx === assistant ? true : undefined);
+      assert.equal((await looked(w, readTable, { table: held.key, ...list })).rows.items.length, 3);
+    },
 
   // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
   "the table valid on a date is the vintage that settles it, or undetermined with why, never the latest": async (s) => {

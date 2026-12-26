@@ -81,7 +81,14 @@ import {
   startSources,
   WITHDRAWAL_ITEMS,
 } from "@civicsmith/intake-sources";
-import { registerKeptTexts, registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
+import {
+  keptFrom,
+  registerKeptTexts,
+  registerRegisterFiles,
+  startText,
+  TEXT_PACKAGE,
+  textReader,
+} from "@civicsmith/intake-text";
 import {
   heldInConfidence,
   type RestingReader,
@@ -1379,6 +1386,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
       obligations,
       captures: captureReader(safety),
+      keptFrom: (ctx) => keptFrom(text, ctx),
     }),
   );
   const analysis = kept(

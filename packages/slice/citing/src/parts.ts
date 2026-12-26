@@ -1,7 +1,7 @@
 // The parts of a cited passage that the record points at: where a member may want to narrow the leg to.
 import { canonicalExtent, type Extent, extentCovers, extentRelation, readExtent } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import { passageParts, textsHeld } from "@civicsmith/intake-text";
+import { keptFrom, passageParts, textsHeld } from "@civicsmith/intake-text";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { CONTENT_PAGE_MAX, type Content, contentNamed, contentWhere } from "@civicsmith/slice-content";
 import { type HeldQuestion, heldQuestion } from "@civicsmith/slice-question-keeping";
@@ -39,13 +39,19 @@ function* marked(state: State, ctx: CallContext, leg: Content, madeBy: "member" 
     after = page.next;
   } while (after !== null);
 }
+/** Tells what of a document is kept from the call, `null` where nothing is. */
+const keptIn = (state: State, ctx: CallContext, { document }: Content) => keptFrom(state.given.text, ctx)(document);
 type PieceFound = Extract<ReturnType<typeof contentWhere>, { readonly ok: true }>["value"]["items"][number];
 
-/** The words at a mention's place, which nobody has marked, so that no piece holds them. */
-function wordsAt(state: State, ctx: CallContext, leg: Content, place: Extent) {
+/** The words at a mention's place, which nobody has marked, so that no piece holds them; or `kept`, where they are kept
+ *  from the call, or those of the wider place that would stand for them. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function wordsAt(state: State, ctx: CallContext, leg: Content, place: Extent, isKept: ReturnType<typeof keptIn>) {
+  if (isKept?.(place) === true) return "kept";
   const read = passageParts(state.given.text, ctx, leg.document, place);
   if (!read.ok) return read.code === "place_not_text" ? { words: null, readInPart: true, wordsWider: false } : null;
   const parts = [...read.value];
+  if (isKept !== null && parts.some((one) => isKept(one.place as Extent))) return "kept";
   return {
     words: parts.map((one) => one.text).join("\n"),
     readInPart: read.value.read !== "whole",
@@ -75,6 +81,9 @@ export async function partsRun(state: State, ctx: CallContext, args: ArgsOf<type
   // Each place once, by the first that points at it: a member's mark says the most, and the assistant's the least.
   const parts = new Map<string, C.NarrowerPart>();
   let isMore = false;
+  const isKept = keptIn(state, ctx, piece);
+  // It is said of the passage, whatever stands in it: that a mention was left out would tell that it stands there.
+  let membersOnly = isKept?.(piece.place) === true;
   /** Adds a part strictly inside the leg's passage; `false` once there is no room for it. */
   const add = (place: Extent, told: () => Omit<C.NarrowerPart, "place" | "useLimit"> | null): boolean => {
     const key = canonicalExtent(place);
@@ -94,6 +103,7 @@ export async function partsRun(state: State, ctx: CallContext, args: ArgsOf<type
       if (!place.ok) continue;
       const told = () => {
         const [content] = contentNamed(state.given.contents, ctx, [{ document: piece.document, address: one.address }]);
+        if (content != null && "membersOnly" in content.text) membersOnly = true;
         return {
           words: content?.text.words ?? null,
           because: `marked_by_${by}` as const,
@@ -117,12 +127,15 @@ export async function partsRun(state: State, ctx: CallContext, args: ArgsOf<type
       const place = readExtent(reference.passage.extent);
       if (!place.ok) continue;
       const told = () => {
-        const words = wordsAt(state, ctx, piece, place.extent);
-        return words === null ? null : { ...words, because: "mention" as const };
+        const words = wordsAt(state, ctx, piece, place.extent, isKept);
+        if (words === "kept") membersOnly = true;
+        return words === null || words === "kept" ? null : { ...words, because: "mention" as const };
       };
       if (!add(place.extent, told)) break;
     }
   }
   addMarked("assistant");
-  return accept({ parts: [...parts.values()], truncated: isMore, textRead: true });
+  if (membersOnly && parts.size === 0) return refuse("not_a_session");
+  const told = membersOnly ? { membersOnly: true as const } : {};
+  return accept({ parts: [...parts.values()], truncated: isMore, textRead: true, ...told });
 }

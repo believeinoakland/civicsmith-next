@@ -6,16 +6,16 @@ import {
   readWorkbook,
   type UnitsCursor,
 } from "@civicsmith/found-formats";
-import { extentCovers } from "@civicsmith/found-passages";
+import { type Extent, extentCovers } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { readForUse } from "@civicsmith/intake-file-safety";
-import { ASSISTANT_READS, type TextHeld } from "@civicsmith/intake-text";
+import { ASSISTANT_READS, keptFrom, type TextHeld } from "@civicsmith/intake-text";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { placeGiven } from "./asking.ts";
-import { cellOf, cornersOf, isWithin } from "./grid.ts";
+import { addressOf, cellOf, cornersOf, isWithin } from "./grid.ts";
 import { type GridPlace, isGrid, partsKept } from "./parts.ts";
 import { type State, textStands } from "./state.ts";
 import { accept, grouped, must, refuse } from "./values.ts";
@@ -158,6 +158,14 @@ export async function cellsAt(
   }
 }
 
+/** The place of one cell of a range or a table. */
+const placeIn = (place: GridPlace, { row, column }: C.CellShown): Extent => {
+  const cell = addressOf(row, column);
+  return place.kind === "doc-table"
+    ? { kind: "doc-table", ref: cell, table: place.table, cell }
+    : { kind: "sheet-cell", ref: cell, sheet: place.sheet, cell };
+};
+
 type Asked = { readonly document: string; readonly part: JsonValue; readonly fromRow: number | null };
 const sizeOf = (cell: C.CellShown): number =>
   (cell.text?.length ?? 0) + (cell.formula?.length ?? 0) + (cell.stored?.length ?? 0);
@@ -187,15 +195,19 @@ export async function cellsRun(state: State, ctx: CallContext, { document, part,
   const isAssistant = ctx.class === "assistant";
   const most = isAssistant ? ASSISTANT_READS.cells : boundOf("reading", "answer_cells");
   let left = isAssistant ? ASSISTANT_READS.characters : Number.POSITIVE_INFINITY;
-  const rows = grouped(
-    read.value.filter(({ row }) => fromRow === null || row >= fromRow),
-    ({ row }) => row,
-  );
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = keptFrom(state.given.text, ctx)(document);
+  const asked = read.value.filter(({ row }) => fromRow === null || row >= fromRow);
+  const given = isKept === null ? asked : asked.filter((cell) => !isKept(placeIn(place.value as GridPlace, cell)));
+  const membersOnly = given.length === asked.length ? {} : { membersOnly: true as const };
+  if (given.length === 0 && asked.length > 0) return refuse("not_a_session");
+  const rows = grouped(given, ({ row }) => row);
   const cells: C.CellShown[] = [];
   for (const [row, here] of rows) {
     left -= here.reduce((sum, cell) => sum + sizeOf(cell), 0);
-    if (cells.length > 0 && (cells.length + here.length > most || left < 0)) return accept({ cells, nextRow: row });
+    if (cells.length > 0 && (cells.length + here.length > most || left < 0))
+      return accept({ cells, nextRow: row, ...membersOnly });
     for (const cell of here) cells.push(cell);
   }
-  return accept({ cells, nextRow: null });
+  return accept({ cells, nextRow: null, ...membersOnly });
 }

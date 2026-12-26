@@ -250,7 +250,10 @@ export type ConsequenceId = Id<"HARM">;
 export const DETERMINATIONS_TYPES: readonly BundleType[] = TYPES;
 
 /** What of these a search of the team's texts may find (`registerTeamText`): a determination's cause and notes, and
- *  whom a consequence reached in words. A person a document names is found through the document. */
+ *  whom a consequence reached in words. A person a document names is found through the document. A note on a row that
+ *  names a document in which a text kept inside the team lies (`keptTexts` of `substrate/norms`) is found by nobody, since
+ *  a search reads what is written for no caller: the determination's page shows it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = TEAM_TEXTS;
 

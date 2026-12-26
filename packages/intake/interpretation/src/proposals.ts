@@ -21,6 +21,7 @@ import {
 import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
 import { orNull, rowsOf } from "./found.ts";
+import { holdsKept, keptAt } from "./kept.ts";
 import { READING_WORK } from "./ops.ts";
 import { keepPart, type PartKept, partShown } from "./parts.ts";
 import {
@@ -90,6 +91,11 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
 const wordsUnder = (state: State, ctx: CallContext, document: string, proposes: Proposes): string | null =>
   proposes.of === "cleaned" ? digestAt(state, ctx, document, placeHeld(proposes.place)) : null;
 
+/** Whether a member asked for work on a document by that request. */
+const isAsked = (state: State, request: string | null, document: string): boolean =>
+  state.rows(sql`SELECT 1 AS held FROM ${READING_ASK} WHERE request = ${request} AND document = ${document}`).length >
+  0;
+
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 export function proposeRun(state: State, ctx: CallContext, { request, proposal }: Proposed<C.ReadingProposal>) {
   const form = proposalForm(proposal);
@@ -97,6 +103,10 @@ export function proposeRun(state: State, ctx: CallContext, { request, proposal }
   const { document, machine, proposes } = proposal;
   const text = textRead(state, ctx, document);
   if (!text.ok) return text;
+  // Whether some words stand at a kept place would tell what does: only what a member asked for is held to them.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (holdsKept(keptAt(state, ctx)(document), proposes) && !isAsked(state, request, document))
+    return refuse("not_a_session");
   const isMachine = ctx.class === "assistant";
   const isNamed = machine !== null && shows(machine.function) && shows(machine.version);
   if (isMachine ? !isNamed : machine !== null) return refuse("program_misstated");
@@ -191,16 +201,28 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
   const isAssistant = ctx.class === "assistant";
   const most = isAssistant ? Math.min(limit, ASSISTANT_READS.items) : limit;
   let left = isAssistant ? ASSISTANT_READS.characters : Number.POSITIVE_INFINITY;
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const keptIn = keptAt(state, ctx);
+  // A run has a credential of its own, so what its caller proposed is the run's.
+  const isKept = (row: Row): boolean =>
+    row.by_actor !== ctx.caller &&
+    holdsKept(keptIn(String(row.document)), sentOf(state, String(row.proposal)).proposes);
+  let leftOut: { readonly membersOnly?: true } = {};
   const items: C.ReadingProposed[] = [];
   for (const row of openAfter(state, ctx, asked, from)) {
+    if (isKept(row)) {
+      leftOut = { membersOnly: true };
+      continue;
+    }
     const next = items.at(-1)?.id ?? null;
-    if (items.length === most) return accept({ items, next });
+    if (items.length === most) return accept({ items, next, ...leftOut });
     const shown = shownOf(state, ctx, row);
     left -= JSON.stringify(shown).length;
-    if (items.length > 0 && left < 0) return accept({ items, next });
+    if (items.length > 0 && left < 0) return accept({ items, next, ...leftOut });
     items.push(shown);
   }
-  return accept({ items, next: null });
+  if (items.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
+  return accept({ items, next: null, ...leftOut });
 }
 
 // ---- deciding one ----

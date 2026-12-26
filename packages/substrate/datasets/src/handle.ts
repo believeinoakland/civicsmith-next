@@ -6,7 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { RosterAnswer, RosterEntry, RosterSource } from "@civicsmith/substrate-organisations";
 import type { Column, Datasets, HypothesisTest, SlotClosed, TableKey, Vintage } from "../contract.ts";
-import { rosterMatches, rowsOf, tableRow, tableSeen } from "./datasets.ts";
+import { isTableKept, rosterMatches, rowsOf, tableRow, tableSeen } from "./datasets.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
@@ -40,6 +40,8 @@ export function rosterSource(datasets: Datasets): RosterSource {
       const organisation = at("roster_organisation");
       const key = text(row.key);
       if (organisation < 0 || read.has(key) || !tableSeen(state, ctx, row)) continue;
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      if (isTableKept(state, ctx, key)) continue;
       const told = (column: Column | undefined) =>
         !(column?.resolves && "crosswalk" in column.resolves) ||
         tableRow(state, ctx, column.resolves.crosswalk) !== null;

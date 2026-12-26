@@ -1,12 +1,13 @@
 // What a document says: what its kind's reader found, a page of it at a time, and which documents name something.
 import type { Extent } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "@civicsmith/intake-text";
+import { ACQUISITION_PAGE_MAX, ASSISTANT_READS, keptFrom } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factsHeld, foundHeld, type Thing, thingsHeld } from "./found.ts";
+import { keptAt } from "./kept.ts";
 import { findsKey, findsWord, numbersIn, wordsOf } from "./names.ts";
 import { placeAfter, positionAt } from "./positions.ts";
 import { State, seesDocument, textStands } from "./state.ts";
@@ -43,8 +44,15 @@ function factsWithin(facts: Facts, most: number): Facts {
   return notShown.length === 0 ? facts : { ...Object.fromEntries(kept), notShown };
 }
 
-export const contentRead: typeof C.contentRead = (interpreting, ctx, { document, after, limit }) => {
-  const state = State.of(interpreting);
+type Reading = Parameters<typeof C.contentRead>[2];
+/** What is found of a document, all of it but what a test says is kept. A thing is kept with any of its places, and
+ *  where nothing says where it stands; the facts of the whole, which have no place, wherever any of the text is. */
+function contentTold(
+  state: State,
+  ctx: CallContext,
+  { document, after, limit }: Reading,
+  isKept: ReturnType<ReturnType<typeof keptFrom>>,
+) {
   const text = textStands(state, ctx, document);
   if (!text.ok) return text;
   // The reader of a kind runs over the whole text, so while a first reading lands there is nothing to tell.
@@ -56,19 +64,30 @@ export const contentRead: typeof C.contentRead = (interpreting, ctx, { document,
   if (!from.ok) return from;
   const isAssistant = ctx.class === "assistant";
   const most = limitOf(limit, isAssistant ? ASSISTANT_READS.items : ACQUISITION_PAGE_MAX);
-  const held = factsHeld(state, document);
+  const all = factsHeld(state, document);
+  const held = isKept === null ? all : {};
+  let isLeftOut = isKept !== null && Object.keys(all).length > 0;
   const room = found.count === 0 ? ASSISTANT_READS.characters : ASSISTANT_READS.characters / 2;
   const facts = isAssistant ? factsWithin(held, room) : held;
   let left = isAssistant ? ASSISTANT_READS.characters - sizeOf(facts) : Number.POSITIVE_INFINITY;
   const items: C.Named[] = [];
   let last = from.value === null ? -1 : Number(from.value);
+  let isMore = false;
   for (const { n, thing } of thingsHeld(state, document, last + 1)) {
+    if (isKept !== null && (thing.places.length === 0 || thing.places.some(isKept))) {
+      isLeftOut = true;
+      continue;
+    }
     const named = namedOf(thing);
     if (isAssistant) left -= sizeOf(named);
-    if (items.length === most || (items.length > 0 && left < 0)) break;
+    if (items.length === most || (items.length > 0 && left < 0)) {
+      isMore = true;
+      break;
+    }
     items.push(named);
     last = n;
   }
+  if (isLeftOut && items.length === 0) return refuse("not_a_session");
   return accept({
     type: found.type,
     facts,
@@ -76,9 +95,19 @@ export const contentRead: typeof C.contentRead = (interpreting, ctx, { document,
     why: found.why,
     ofPart: found.ofPart,
     items,
-    next: last + 1 < found.count ? positionAt(state, list, String(last)) : null,
+    next: isMore ? positionAt(state, list, String(last)) : null,
+    ...(isLeftOut ? { membersOnly: true as const } : {}),
   });
+}
+/** All of it, whatever the call: whoever answers the call by it asks what is kept. */
+export const contentRead: typeof C.contentRead = (interpreting, ctx, asked) => {
+  const told = contentTold(State.of(interpreting), ctx, asked, null);
+  if (!told.ok && told.code === "not_a_session") throw new TypeError("interpretation: nothing was to be left out");
+  return told as Exclude<typeof told, { readonly code: "not_a_session" }>;
 };
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const contentRun = (state: State, ctx: CallContext, asked: Reading) =>
+  contentTold(state, ctx, asked, keptFrom(state.given.text, ctx)(asked.document));
 
 // ---- which documents name something ----
 
@@ -133,8 +162,16 @@ function isResolved(state: State, { document, stated }: Place, { key, label }: P
   );
   return drawn.length > 0;
 }
-/** How a document that the call sees names something, `null` where nothing may be told of that now. */
-function namingOf(state: State, ctx: CallContext, at: Place, n: number): C.DocumentNaming | null {
+/** How a document that the call sees names something, `null` where nothing may be told of that now, and `kept` where the
+ *  words that name it are kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function namingOf(
+  state: State,
+  ctx: CallContext,
+  at: Place,
+  n: number,
+  isKept: ReturnType<ReturnType<typeof keptAt>>,
+): C.DocumentNaming | "kept" | null {
   const document = at.document as C.DocumentNaming["document"];
   const text = textStands(state, ctx, document);
   const complete = text.ok ? text.value.complete : null;
@@ -142,6 +179,7 @@ function namingOf(state: State, ctx: CallContext, at: Place, n: number): C.Docum
     // A member's word stands whether or not the text is read now, but not while its quote may not be told.
     const one = statedName(state, ctx, at.stated, n);
     if (one === null) return null;
+    if (isKept?.(one.place) === true) return "kept";
     const { kind, key, label } = one.name;
     const named = { kind, key, label, machineRead: one.machineRead };
     const resolved = isResolved(state, at, one.name);
@@ -150,6 +188,7 @@ function namingOf(state: State, ctx: CallContext, at: Place, n: number): C.Docum
   if (!text.ok || foundHeld(state, document) === null) return null;
   for (const { thing } of thingsHeld(state, document, n)) {
     const { kind, key, label, machineRead, places } = thing;
+    if (isKept !== null && (places.length === 0 || places.some(isKept))) return "kept";
     const [place = null] = places;
     const named = { kind, key, label, machineRead };
     const resolved = isResolved(state, at, thing);
@@ -158,9 +197,8 @@ function namingOf(state: State, ctx: CallContext, at: Place, n: number): C.Docum
   return null;
 }
 
-/** The first thing that holds every word in one name, `null` where none does; or `undefined` where some word is in no
- *  name of it. */
-function firstHolding(state: State, others: readonly string[], at: Place & { readonly row: Row }) {
+/** The things that hold every word in one name, by their numbers; or `undefined` where some word is in no name of it. */
+function holding(state: State, others: readonly string[], at: Place & { readonly row: Row }) {
   let numbers = numbersIn(at.row);
   for (const find of others) {
     const [row] = state.rows(
@@ -170,7 +208,7 @@ function firstHolding(state: State, others: readonly string[], at: Place & { rea
     const here = new Set(numbersIn(row));
     numbers = numbers.filter((n) => here.has(n));
   }
-  return numbers[0] ?? null;
+  return numbers;
 }
 
 export function namingRun(
@@ -190,11 +228,21 @@ export function namingRun(
   const most = limitOf(asked.limit, ACQUISITION_PAGE_MAX);
   const [rarest = "", ...others] = finds;
   const items: C.DocumentNaming[] = [];
+  const keptIn = keptAt(state, ctx);
+  /** The first that may be told, of those that hold every word. */
+  const told = (at: Place, numbers: readonly number[]): C.DocumentNaming | null => {
+    const isKept = keptIn(at.document);
+    for (const n of numbers) {
+      const one = namingOf(state, ctx, at, n, isKept);
+      if (one !== "kept") return one;
+    }
+    return null;
+  };
   let passed = 0;
   for (const at of rowsAfter(state, rarest, placeOf(from.value))) {
-    const n = firstHolding(state, others, at);
-    if (n === undefined) continue;
-    const one = n === null ? null : namingOf(state, ctx, at, n);
+    const numbers = holding(state, others, at);
+    if (numbers === undefined) continue;
+    const one = told(at, numbers);
     if (one !== null) items.push(one);
     // What the call may not see is passed over uncounted, so that it never makes a search stop short.
     // canon:m3nb22 — A count is a disclosure

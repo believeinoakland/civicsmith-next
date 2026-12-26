@@ -7,12 +7,15 @@ import {
   acceptReading,
   askForReading,
   CLEANED_MAX,
+  cellsIn,
+  compareCaptures,
   contentOf,
   declineReading,
   documentsNaming,
   interpretedParts,
   NAMES_MAX,
   type NameStated,
+  openPart,
   openReadingProposals,
   proposeReading,
   type ReadingProposal,
@@ -47,6 +50,7 @@ const machine = { function: "a-model", version: "4" };
 type Proposes = ReadingProposal["proposes"];
 const names = (...of: readonly NameStated[]): Proposes => ({ of: "names", names: of });
 const TIP = { question: null, project: TIPS } as const;
+const KEPT = ["not_a_session", {}];
 const AS_PROPOSED = { uptake: "as_proposed" } as const;
 
 const read = async (w: World, limitedTo: readonly Id<string>[] | null = null, text = TEXT) => {
@@ -332,44 +336,125 @@ export const Cases = casesObject({
   },
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  "work asked for goes to the members' list, and what answers it is told as such to who asked": async (state, env) => {
-    const w = await world(state, env, { text: true });
-    const document = await read(w);
-    const asked = { document, part: null, seeks: "names", for: null } as const;
-    assert.deepEqual(told(await w.ask("dee", askForReading, asked)), ["capability_missing", {}]);
-    const aimless = await w.ask("bo", askForReading, { ...asked, seeks: "parts" });
-    assert.deepEqual(told(aimless), ["arguments_malformed", {}]);
-    const { request } = await w.done("bo", askForReading, asked);
-    assert.deepEqual(
-      w.requests.map(({ id, ask, subject }) => [id, ask, subject]),
-      [[request, asked, document]],
-    );
-    await propose(w, document, names(trust));
-    await w.done("assistant", proposeReading, { request, proposal: sent(document, names(contract)) });
-    const answering = async (who: Who, of: WorkRequestId | null, after: string | null = null, limit = 9) =>
-      w.done(who, openReadingProposals, { request: of, document: null, after, limit });
-    assert.deepEqual(
-      (await answering("bo", request)).items.map((one) => one.request),
-      [request],
-    );
-    assert.deepEqual(
-      (await answering("ann", null)).items.map((one) => one.request),
-      [null, null],
-    );
-    const page = await answering("ann", null, null, 1);
-    const rest = await answering("ann", null, page.next, 1);
-    assert.deepEqual([rest.items.map(({ proposal }) => proposal.proposes), rest.next], [[names(trust)], null]);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "work asked for goes to the members' list, and what answers it is told as such to who asked, and to no run the words of a text kept inside the team":
+    async (state, env) => {
+      const w = await world(state, env, { text: true });
+      const document = await read(w);
+      const asked = { document, part: null, seeks: "names", for: null } as const;
+      assert.deepEqual(told(await w.ask("dee", askForReading, asked)), ["capability_missing", {}]);
+      const aimless = await w.ask("bo", askForReading, { ...asked, seeks: "parts" });
+      assert.deepEqual(told(aimless), ["arguments_malformed", {}]);
+      const { request } = await w.done("bo", askForReading, asked);
+      assert.deepEqual(
+        w.requests.map(({ id, ask, subject }) => [id, ask, subject]),
+        [[request, asked, document]],
+      );
+      await propose(w, document, names(trust));
+      await w.done("assistant", proposeReading, { request, proposal: sent(document, names(contract)) });
+      const answering = async (who: Who, of: WorkRequestId | null, after: string | null = null, limit = 9) =>
+        w.done(who, openReadingProposals, { request: of, document: null, after, limit });
+      assert.deepEqual(
+        (await answering("bo", request)).items.map((one) => one.request),
+        [request],
+      );
+      assert.deepEqual(
+        (await answering("ann", null)).items.map((one) => one.request),
+        [null, null],
+      );
+      const page = await answering("ann", null, null, 1);
+      const rest = await answering("ann", null, page.next, 1);
+      assert.deepEqual([rest.items.map(({ proposal }) => proposal.proposes), rest.next], [[names(trust)], null]);
 
-    // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-    w.route.ends = true;
-    await assert.rejects(w.ask("bo", askForReading, asked), /the program ended/);
-    const unanswered = w.requests[1]?.id ?? assert.fail("nobody was asked");
-    await w.done("assistant", proposeReading, { request: unanswered, proposal: sent(document, names(contract)) });
-    assert.deepEqual(
-      (await answering("bo", unanswered)).items.map((one) => one.request),
-      [unanswered],
-    );
-  },
+      // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+      w.route.ends = true;
+      await assert.rejects(w.ask("bo", askForReading, asked), /the program ended/);
+      const unanswered = w.requests[1]?.id ?? assert.fail("nobody was asked");
+      await w.done("assistant", proposeReading, { request: unanswered, proposal: sent(document, names(contract)) });
+      assert.deepEqual(
+        (await answering("bo", unanswered)).items.map((one) => one.request),
+        [unanswered],
+      );
+
+      // What the speaker says is kept inside the team from here on. Only what a member asked for is held to its words.
+      w.keptIn.set(document, (place) => place.kind !== "doc-para" || place.para === 5);
+      for (const quote of [trust.quote, "the Harbor Bank"]) {
+        const proposal = sent(document, names({ ...trust, quote }));
+        assert.deepEqual(told(await w.ask("assistant", proposeReading, { request: null, proposal })), KEPT);
+      }
+      await w.done("assistant", proposeReading, { request, proposal: sent(document, names(trust)) });
+      const mine = (await answering("assistant", null)).items.length;
+      const theirs = await propose(w, document, names(trust), "bo");
+      const [now, all] = [await answering("assistant", null), await answering("bo", null)];
+      assert.deepEqual([now.items.length, now.membersOnly], [mine, true], "a run's own stays, and no other is given");
+      assert.deepEqual([all.items[0]?.id, all.items.length, all.membersOnly], [theirs, mine + 1, undefined]);
+
+      const states = { document, justification: "I read it." };
+      await w.done("ann", stateReading, { ...states, names: [trust] });
+      const list = { document, after: null, limit: 9 } as const;
+      assert.deepEqual(told(await w.ask("assistant", statedReadings, list)), KEPT);
+      const paving = { ...trust, kind: "item", label: "Street paving", quote: "Street paving", place: line(2) };
+      await w.done("ann", stateReading, { ...states, names: [paving] });
+      const readings = async (who: Who) => {
+        const { items, membersOnly } = await w.done(who, statedReadings, list);
+        const labels = items.map(({ holds }) => holds.of === "names" && holds.names[0]?.label);
+        return [labels, membersOnly];
+      };
+      assert.deepEqual(await readings("assistant"), [["Street paving"], true]);
+      assert.deepEqual(await readings("ann"), [["Street paving", "Harbor Trust"], undefined]);
+      const naming = async (who: Who, label: string) =>
+        (await w.done(who, documentsNaming, { names: { label }, after: null, limit: 9 })).items.length;
+      assert.deepEqual([await naming("ann", "harbor"), await naming("assistant", "harbor")], [1, 0]);
+      assert.equal(await naming("assistant", "paving"), await naming("ann", "paving"));
+
+      const says = async (who: Who) => {
+        const { items, facts, membersOnly } = await w.done(who, contentOf, list);
+        return [items.map(({ key }) => key), Object.keys(facts).length > 0, membersOnly];
+      };
+      assert.deepEqual(
+        [await says("ann"), await says("assistant")],
+        [
+          [["25-0457"], true, undefined],
+          [["25-0457"], false, true],
+        ],
+      );
+      w.keptIn.set(document, () => true);
+      assert.deepEqual(told(await w.ask("assistant", contentOf, list)), KEPT);
+
+      const rows = "Fund,Amount\nGeneral,100\nRoads,250";
+      const sheet = await w.bring(rows);
+      await w.read(sheet, "delimited", rows);
+      const part = { kind: "sheet-range", ref: "A1:B2", sheet: "csv", range: "A1:B2" };
+      await w.done("ann", openPart, { document: sheet, part });
+      const cells = async (who: Who) => {
+        const { cells: given, membersOnly } = await w.done(who, cellsIn, { document: sheet, part, fromRow: null });
+        return [given.map(({ text }) => text), membersOnly];
+      };
+      w.keptIn.set(sheet, (place) => place.kind !== "sheet-cell" || place.cell === "B2");
+      assert.deepEqual(await cells("assistant"), [["Fund", "Amount", "General"], true]);
+      assert.deepEqual(await cells("ann"), [["Fund", "Amount", "General", "100"], undefined]);
+      w.keptIn.set(sheet, () => true);
+      assert.deepEqual(told(await w.ask("assistant", cellsIn, { document: sheet, part, fromRow: null })), KEPT);
+
+      const at = "https://www.oaklandca.gov/agenda";
+      const captured = async (text: string) => {
+        const one = await w.capture(at, `at one address: ${text}`, "text/plain");
+        await w.read(one, "text", text);
+        return one;
+      };
+      const two = {
+        before: await captured(TEXT),
+        after: await captured(`${TEXT}\nSubject: Trees\nRecommendation: Receive\n25-0458`),
+      };
+      w.keptIn.set(two.after, () => true);
+      const changed = async (who: Who) => {
+        const { changes, verdict, membersOnly, trail } = await w.done(who, compareCaptures, two);
+        const told_ = [changes, trail].map((one) => JSON.stringify(one)).join();
+        return [verdict, changes.map(({ type }) => type), told_.includes("Trees"), membersOnly];
+      };
+      assert.deepEqual(await changed("ann"), ["routine", ["item_added"], true, undefined]);
+      assert.deepEqual(await changed("assistant"), ["routine", ["item_added"], false, true]);
+    },
   "a document expunged takes its proposals and stated readings with it": async (state, env) => {
     const w = await world(state, env, { text: true });
     const document = await read(w);

@@ -1,7 +1,7 @@
 // What a member may determine and what is refused; a determination in another's place; and a look at one again.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
+import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
@@ -253,6 +253,41 @@ export const Cases = casesObject({
     assert.deepEqual(await read("ann", known), [[[null, "in_force", "benchmark", 1]], false]);
     const [[[, force]], withheld] = (await read(assistant, known)) as [[[null, string | null]], boolean];
     assert.deepEqual([force, withheld], [null, true]);
+
+    // What a member noted on a row of a kept text is in the page alone, and in nothing that a search reads; and so is it
+    // once a text that was free comes to be kept.
+    const free = await norm(w, "LP 402");
+    const { act: itsAct, norms: rowed } = await stating(w, {
+      ...of,
+      norms: [
+        { ...its, outcome: "noncompliant" },
+        { ...free, outcome: "compliant" },
+      ],
+    });
+    const noted = rowed.map((one, n) => ({
+      ...one,
+      rows: one.rows.map((row) => ({ ...row, note: says(n === 0 ? "On the code." : "On the policy.") })),
+    }));
+    const { determination: notes } = await w.done("ann", determine, { ...asked, act: itsAct, norms: noted });
+    const searched = async (who: Who) => {
+      const { body } = value(readBundle(w.reader, await w.as(who), notes));
+      return ["On the code.", "On the policy."].map((words) => body.includes(words));
+    };
+    const onPage = async (who: Who) =>
+      (await held(w, notes, who)).norms.flatMap(({ rows }) => rows.map(({ note }) => note?.words));
+    assert.deepEqual([await searched(assistant), await onPage(assistant)], [[false, true], ["On the policy."]]);
+    await w.settle();
+    assert.deepEqual(await searched("ann"), [false, true]);
+    await norm(w, "Harbour Code 3", undefined, null, null, "standard", [free.document]);
+    await w.settle();
+    assert.deepEqual(
+      [await searched(assistant), await searched("ann")],
+      [
+        [false, false],
+        [false, false],
+      ],
+    );
+    assert.deepEqual(await onPage("ann"), ["On the code.", "On the policy."]);
 
     // Why it is to be looked at again is told where what moved is: that it binds the office no more, or was put back.
     const standing = async (who: Who) => (await held(w, determination, who)).standing;
