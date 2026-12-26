@@ -66,12 +66,14 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * always, and hold as a venue does. A system that publishes the meetings and records of the bodies of some levels alone
  * says so in its `bodies`. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
  * named in `level`, which such an entry has in place of `body`; or, where `body` is `*`, of each body of the levels in
- * its `bodies` that no other entry names, and it is the one taken where nobody is named. No level is in two of them.
+ * its `bodies` that no other entry names, and it is the one taken where nobody is named. No level is in two of them, in a
+ * view either: where one profile gives a level's year by its `level` and another by its `*`, the two are compared, and the
+ * view has the level's own entry, or, where they differ, neither, with the conflict `fiscal_year[<level>]`.
  *
  * A deadline whose last day the law moves past a day on which the office asked is itself closed all day says by whose
  * list that is told, in `office_closures`: for each group of levels (`bodies`) its closure list (`closures`), with the
  * law's `citation`. Such a last day moves past those days and past the ones of the deadline's own `closures`. A level in
- * none of them has its closed days held nowhere, so a last day told for it may be too early, and is never too late.
+ * none of them has its closed days held nowhere, so a last day for it isn't certain: it may be a later one.
  *
  * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
  * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,

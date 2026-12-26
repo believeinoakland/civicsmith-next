@@ -329,6 +329,9 @@ export type NoteCode =
   | "close_of_business_no_opening"
   /** The jurisdiction holds no hours for the office, so it is due on the day. */
   | "close_of_business_no_hours"
+  /** The profiles disagree on the office's hours or its zone (`at`), so when it closes is withheld, and it is due on the
+   *  day. */
+  | "close_of_business_withheld"
   /** Due at the office's close of business (`time`). */
   | "close_of_business_at"
   /** The target month has no such day, so both readings are kept (`day`). */
@@ -352,6 +355,10 @@ export type NoteCode =
    *  aren't known, the earliest leaves out weekends alone, and the latest passes over the rule's list alone: a day on
    *  which only that office is closed may make it later. */
   | "business_days_open"
+  /** The law moves the last day past a day on which the office itself is closed all day, and that office's closed days
+   *  aren't known, so both days are kept: the last day by the rule's own list, and the next open one (`from`, `to`: the
+   *  earliest day and the latest). An office closed for more than that one day has a later one still. */
+  | "office_closures_open"
   /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
    *  condition holds (`when`), so it is counted from both. */
   | "start_may_be_later"
@@ -947,8 +954,10 @@ export const validAt: (
  * office, where the profiles give it a zone of its own, and else by the jurisdiction's; so is an office's close of
  * business, which is then answered in its own zone. Where the rule says that the days on which the office itself is
  * closed all day are holidays for its last day (`office_closures`), and by which list for an office of that `level`, the
- * last day moves past those too. Where the level isn't known, or no list is held for it or for that year, the last day
- * is by the rule's own list alone: it may then be too early, and is never too late.
+ * last day moves past those too. Where the level isn't known, or no list is held for it or for that year, the office may
+ * be closed on the last day that the rule's own list gives, so the due date is uncertain between that day and the next
+ * open one (the note `office_closures_open`). An anchor of whole days, by `day` or `edtf`, is the days it names, whatever
+ * the clock of the office.
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way

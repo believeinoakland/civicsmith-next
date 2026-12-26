@@ -68,6 +68,8 @@ export const civilTime = vocabulary<Met>()({
   anchor_spans_days: "What it is counted from may lie on several days.",
   close_of_business_no_opening: "The office is closed that day, so it is due on the day.",
   close_of_business_no_hours: "The office's hours are not known, so it is due on the day.",
+  close_of_business_withheld:
+    "The places your team works in disagree on when this office closes, so it is due on the day.",
   close_of_business_at: "It is due when the office closes, at {time}.",
   month_day_missing: "That month has no day {day}, so both readings are kept.",
   tolled_days_added: "Days on which the time stood still were added: {count}",
@@ -81,6 +83,8 @@ export const civilTime = vocabulary<Met>()({
     "The office counts what comes to it on {from} as received later, on {to}. That is its own rule, and the law doesn't say so. Both readings are kept.",
   business_days_open:
     "The law counts business days and doesn't say whose, so holidays that may count as business days leave it open: from {from} to {to}.",
+  office_closures_open:
+    "A last day on which the office is closed moves to its next open day, and this office's closed days aren't known. It may be due from {from} to {to}, or later if the office is closed for longer.",
   start_may_be_later:
     "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",

@@ -21,18 +21,48 @@ test("The first profile's city and county bodies keep a July 1 fiscal year named
 });
 
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
-test("The first profile says of which level each year is: July's of the state, a county and the city, and October's of a federal body, 31 U.S.C. § 1102; a district's is not said", () => {
+test("The first profile says of which level each year is: July's of the state and a county, and October's of a federal body, 31 U.S.C. § 1102; a city's or a district's is not said, and Oakland's own bodies have their Charter's", () => {
   const view: any = combine([get(FIRST) as any]).view;
   const of: any = (level: any) =>
     view.fiscal_year.find((f: any) => f.level === level || (f.body === "*" && f.bodies.includes(level)));
   for (const [level, year] of [
     ["state", ["07-01", "start"]],
     ["county", ["07-01", "start"]],
-    ["city", ["07-01", "start"]],
+    ["city", undefined],
     ["federal", ["10-01", "end"]],
     ["district", undefined],
   ] as any[])
     assert.deepEqual(of(level) && [of(level).start, of(level).named_by], year, level);
+  const city = [...view.counterparties, ...view.standard_sources].filter((e: any) => e.level === "city");
+  for (const { body, issuer } of city)
+    assert.equal(view.fiscal_year.find((f: any) => f.body === (body ?? issuer))?.start, "07-01", body ?? issuer);
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("A level's year given by one profile for the level and by another for whoever is not named is one fact: kept once with both bases, or withheld with both values", () => {
+  const p: any = { ...(get(FIRST) as any), fiscal_year: [(get(FIRST) as any).fiscal_year[0]] };
+  p.fiscal_year[0].bodies = ["state", "district"];
+  const { body: _, bodies: __, ...year } = p.fiscal_year[0];
+  const beside: any = (start: string) =>
+    combine([p, { ...p, id: "oakland-alameda-two", fiscal_year: [{ ...year, level: "district", start }] }]);
+  const same = beside("07-01");
+  assert.deepEqual(same.conflicts, []);
+  assert.deepEqual(
+    same.view.fiscal_year.map((f: any) => [f.level ?? f.bodies, f.start, f.bases.length]),
+    [
+      [["state"], "07-01", 1],
+      ["district", "07-01", 2],
+    ],
+  );
+  const apart = beside("10-01");
+  assert.deepEqual(
+    apart.conflicts.map((c: any) => [c.at, c.values.map((v: any) => v.value.start)]),
+    [["fiscal_year[district]", ["07-01", "10-01"]]],
+  );
+  assert.deepEqual(
+    apart.view.fiscal_year.map((f: any) => f.bodies),
+    [["state"]],
+  );
 });
 
 test("A year for whoever is not named says of which levels it is, and no level has two", () => {

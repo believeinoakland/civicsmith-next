@@ -2069,19 +2069,27 @@ export const oaklandAlameda: Profile = {
     },
   ],
 
-  // The state's year is of Gov. Code § 13290, a county's of § 29001(e), and the City's of its Charter, § 800. A district
-  // may adopt another than July's (§ 970(a)), so one that isn't named here has none.
+  // The state's year is of Gov. Code § 13290, a county's of § 29001(e), and the City's of its Charter, § 800, which is
+  // Oakland's alone. A city or a district may have another than July's (§§ 970(a), (c), 43120), so one that isn't named
+  // here has none.
   fiscal_year: [
     {
       body: "*",
-      bodies: ["state", "county", "city"],
+      bodies: ["state", "county"],
       start: "07-01",
       named_by: "start",
       label: "FY{start}-{end2}",
       status: "researched",
       basis: "NOT_YET_REREAD",
     },
-    ...["Finance Department", "Oakland City Council", "Office Of The City Auditor"].map((body) => ({
+    ...[
+      "Finance Department",
+      "Oakland City Council",
+      "Office Of The City Auditor",
+      "City of Oakland",
+      "City Administrator",
+      "Office of Chief of Police, Oakland Police Department",
+    ].map((body) => ({
       body,
       start: "07-01",
       named_by: "start",

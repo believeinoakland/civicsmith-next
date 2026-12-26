@@ -11,6 +11,7 @@ import {
   entity,
   event,
   fact,
+  HARBOR,
   issued,
   looked,
   onPage,
@@ -177,6 +178,40 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), { related: TWO, consistent: true });
   },
+
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  "a body's fiscal year is suggested where the profiles agree on it, and not by another of its names where they disagree on one":
+    async (s) => {
+      const office = (body: string) => ({ role: body, body, level: "city", elected: false, basis: "TEST" });
+      const by = (start: string) => (h: typeof HARBOR) => ({
+        ...h,
+        id: start === "07-01" ? h.id : "test-harbor-two",
+        counterparties: [...h.counterparties, office("Harbor Works"), office("Old Works")],
+        fiscal_year: [
+          { ...h.fiscal_year[0], body: "Harbor Works", start },
+          { ...h.fiscal_year[0], body: "Old Works" },
+        ],
+      });
+      const w = await world(s);
+      w.reprofile(by("07-01"), by("10-01"));
+      const works = await entity(w, "body", "Harbor Works", ["Old Works"]);
+      const over = (dates: string) =>
+        fact(w, document(w), {
+          period: {
+            period: { value: dates, precision: "edtf", zone: ZONE },
+            fiscal: { label: "FY2026", body: works },
+          },
+        });
+      const facts = [await over("2025-08"), await over("2026-02")];
+      const differs = [{ axis: "period", values: ["FY2026 (2025-08)", "FY2026 (2026-02)"] }];
+      assert.deepEqual(await looked(w, summable, { facts, chosen: null }), no(differs));
+      w.reprofile(by("07-01"));
+      const year = { start: "2025-07-01", end: "2026-06-30" };
+      assert.deepEqual(
+        await looked(w, summable, { facts, chosen: null }),
+        no(differs, [], { over: { unit: "fiscal_year", body: "Harbor Works" }, ...year }),
+      );
+    },
 
   // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
   // canon:vg7kd8 — Amounts at different precision are not a contradiction

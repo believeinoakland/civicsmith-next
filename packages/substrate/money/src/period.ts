@@ -60,10 +60,10 @@ type FiscalYear = {
   readonly bases?: readonly { readonly profile?: unknown }[];
 };
 
-/** A fiscal year as an undetermined period cites it: its body, first day, how a year is named, and the profiles
- *  giving it (none for the team's own statement). */
-const cited = (f: FiscalYear): FiscalYearUnread["years"][number] => ({
-  body: f.body,
+/** A fiscal year as an undetermined period cites it: its body, or the level whose every body has it, its first day, how a
+ *  year is named, and the profiles giving it (none for the team's own statement). */
+const cited = (f: FiscalYear | LevelYear): FiscalYearUnread["years"][number] => ({
+  ...("body" in f ? { body: f.body } : { body: "*", level: f.level }),
   start: f.start,
   namedBy: f.named_by,
   profiles: [...new Set((f.bases ?? []).flatMap((b) => (typeof b.profile === "string" ? [b.profile] : [])))],
@@ -79,18 +79,41 @@ const heldYears = (j: Jurisdiction): readonly unknown[] =>
 const yearsOf = (j: Jurisdiction): readonly FiscalYear[] =>
   heldYears(j).filter((f): f is FiscalYear => isObject(f) && typeof f.body === "string" && typeof f.start === "string");
 
+/** Whether the profiles disagree on the fiscal year of one of those bodies, by its name (`*`: where nobody is named). */
+const isWithheld = (j: Jurisdiction, bodies: readonly string[]): boolean =>
+  j.conflicts.some(({ at }) => at === "fiscal_year" || bodies.some((body) => at === `fiscal_year[${body}]`));
+
+const isYear = (f: unknown): f is FiscalYear | LevelYear =>
+  isObject(f) && typeof f.start === "string" && (typeof f.body === "string" || typeof f.level === "string");
+
+/** Every fiscal year the profiles give, cited: those they agree on, and each one's own where they disagree. */
+const everyYear = (j: Jurisdiction): FiscalYearUnread["years"] => [
+  ...heldYears(j).filter(isYear).map(cited),
+  ...j.conflicts
+    .filter(({ code }) => code === "fiscal_year")
+    .flatMap(({ values }) => values)
+    .flatMap(({ profile, value }) => {
+      const year: unknown = value;
+      return isYear(year) ? [cited({ ...year, bases: [{ profile }] })] : [];
+    }),
+];
+
+const yearForm = (f: FiscalYear): string => `${f.start}|${f.named_by}|${f.label ?? "FY{year}"}`;
+
 /** Any day does: what is asked is by which year a body goes. */
 const ANY_DAY = "2001-01-01";
 
 /** The profiles' fiscal year for a body, by its label or an alias: the one they give it by name, else that of the
- *  bodies of its level, as `found/civil-time` finds it; or, where they give none, disagree on it, or put its names at
- *  different levels, why, citing each year they do give. */
+ *  bodies of its level, as `found/civil-time` finds it; or, where they give none, disagree on it by any of its names, or
+ *  put its names at different levels, why, citing each year they do give. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:8ghvb1 — Undetermined is a first-class answer
 function profileYear(j: Jurisdiction, names: readonly string[]): FiscalYear | FiscalYearUnread {
   const years = yearsOf(j);
-  const unread: FiscalYearUnread = { why: "body_year_unstated", years: years.map(cited) };
-  const own = years.find((f) => f.body !== "*" && names.includes(f.body));
-  if (own !== undefined) return own;
+  const unread: FiscalYearUnread = { why: "body_year_unstated", years: everyYear(j) };
+  if (isWithheld(j, names)) return unread;
+  const [own, ...others] = years.filter((f) => f.body !== "*" && names.includes(f.body));
+  if (own !== undefined) return others.every((f) => yearForm(f) === yearForm(own)) ? own : unread;
   const asked = names.map((body) => ({ body, found: fiscalPeriod({ date: ANY_DAY, body, jurisdiction: j }) }));
   if (asked.some(({ found }) => "code" in found && found.code === "fact_withheld")) return unread;
   const read = asked.flatMap(({ body, found }) =>
@@ -112,13 +135,13 @@ function profileYear(j: Jurisdiction, names: readonly string[]): FiscalYear | Fi
  *  citing each, so a label is never placed by a guess between bodies. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function jurisdictionYear(j: Jurisdiction): FiscalYear | FiscalYearUnread {
+  if (isWithheld(j, ["*"])) return { why: "years_differ", years: everyYear(j) };
   const years = yearsOf(j);
   const every = years.find((f) => f.body === "*");
   if (every !== undefined) return every;
   const [first] = years;
   if (first === undefined) return { why: "year_unstated", years: [] };
-  const form = (f: FiscalYear) => `${f.start}|${f.named_by}|${f.label ?? "FY{year}"}`;
-  return years.every((f) => form(f) === form(first)) ? first : { why: "years_differ", years: years.map(cited) };
+  return years.every((f) => yearForm(f) === yearForm(first)) ? first : { why: "years_differ", years: years.map(cited) };
 }
 
 /** The fiscal year a label is placed by, read afresh: the named body's in the profiles (by its label or an alias),

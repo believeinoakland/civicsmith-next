@@ -4,7 +4,7 @@
 // the first profile's.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { day, evaluateRule, first, HFX, minute, port, ruleOf } from "./support.ts";
+import { day, edtf, evaluateRule, first, HFX, minute, port, ruleOf } from "./support.ts";
 
 const Z = "America/Los_Angeles";
 const court = (over: any) => ({
@@ -178,20 +178,39 @@ const asked: [string, string, string, string[], string[]][] = [
   ["city", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_own"]],
   ["city", "records_response", "2026-08-03", ["2026-08-13"], []],
   ["city", "records_response", "2026-09-25", ["2026-10-05"], []],
-  ["county", "records_response", "2026-08-01", ["2026-08-11"], []],
-  ["county", "records_response", "2026-08-03", ["2026-08-13"], []],
-  ["county", "records_response", "2026-09-25", ["2026-10-05"], []],
+  ["county", "records_response", "2026-08-01", ["2026-08-11", "2026-08-12"], ["office_closures_open"]],
+  ["county", "records_response", "2026-08-03", ["2026-08-13", "2026-08-14"], ["office_closures_open"]],
+  ["county", "records_response", "2026-09-25", ["2026-10-05", "2026-10-06"], ["office_closures_open"]],
   ["city", "records_response", "2027-02-01", ["2027-02-16", "2027-02-17"], ["business_days_open"]],
-  ["county", "records_response", "2027-02-01", ["2027-02-16", "2027-02-17"], ["business_days_open"]],
-  ["state", "records_response", "2026-08-01", ["2026-08-11"], []],
-  ["state", "records_response", "2026-08-03", ["2026-08-13"], []],
-  ["unknown", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_open"]],
-  ["unknown", "records_response", "2026-08-03", ["2026-08-13"], []],
-  // Wed 2026-09-09 and Thu 2027-09-09, Admission Day, close the City and not the courts.
+  [
+    "county",
+    "records_response",
+    "2027-02-01",
+    ["2027-02-16", "2027-02-18"],
+    ["office_closures_open", "business_days_open"],
+  ],
+  ["state", "records_response", "2026-08-01", ["2026-08-11", "2026-08-12"], ["office_closures_open"]],
+  ["state", "records_response", "2026-08-03", ["2026-08-13", "2026-08-14"], ["office_closures_open"]],
+  [
+    "unknown",
+    "records_response",
+    "2026-08-01",
+    ["2026-08-11", "2026-08-14"],
+    ["receipt_rule_open", "office_closures_open"],
+  ],
+  ["unknown", "records_response", "2026-08-03", ["2026-08-13", "2026-08-14"], ["office_closures_open"]],
+  // Wed 2026-09-09 and Thu 2027-09-09, Admission Day, close the City and not the courts. An office whose own closed days
+  // aren't held may be closed on any last day, which is then the next open one.
   ["city", "records_response", "2026-08-30", ["2026-09-10"], ["receipt_rule_own"]],
-  ["county", "records_response", "2026-08-30", ["2026-09-09"], []],
+  ["county", "records_response", "2026-08-30", ["2026-09-09", "2026-09-10"], ["office_closures_open"]],
   ["city", "records_response", "2027-08-25", ["2027-09-10"], []],
-  ["county", "records_response", "2027-08-25", ["2027-09-08", "2027-09-09"], ["business_days_open"]],
+  [
+    "county",
+    "records_response",
+    "2027-08-25",
+    ["2027-09-08", "2027-09-10"],
+    ["office_closures_open", "business_days_open"],
+  ],
   ["federal", "foia_response", "2026-08-01", ["2026-08-28", "2026-09-09"], ["start_may_be_later"]],
   ["federal", "foia_response", "2026-08-03", ["2026-08-31", "2026-09-11"], ["start_may_be_later"]],
 ];
@@ -215,22 +234,32 @@ for (const [level, rule, received, expected, notes] of asked) {
 
 // A day on which the office itself is closed all day is a holiday for the last day (Code Civ. Proc. §§ 12a(a), 12b), as
 // Wed 2026-09-09 is at the City; a suit is filed in court, which is open.
-const closing: [string, string, string, string][] = [
+const closing: [string, string, string, string, string?][] = [
   ["claim_presentation_injury", "2026-03-09", "city", "2026-09-10"],
-  ["claim_presentation_injury", "2026-03-09", "county", "2026-09-09"],
+  ["claim_presentation_injury", "2026-03-09", "county", "2026-09-09", "2026-09-10"],
   ["claim_board_action", "2026-07-26", "city", "2026-09-10"],
   ["brown_act_demand_agenda", "2026-08-10", "city", "2026-09-10"],
-  ["brown_act_demand_agenda", "2026-08-10", "unknown", "2026-09-09"],
+  ["brown_act_demand_agenda", "2026-08-10", "unknown", "2026-09-09", "2026-09-10"],
+  // Fri 2026-09-04 is before a weekend and Labor Day, and the City is closed on none of the four days after them.
+  ["claim_board_action", "2026-07-21", "unknown", "2026-09-04", "2026-09-08"],
   ["claim_suit_after_rejection", "2026-03-09", "city", "2026-09-09"],
 ];
-for (const [rule, from, level, expected] of closing) {
+for (const [rule, from, level, expected, later] of closing) {
   // canon:z3v9ry — Rules count the law's way
-  test(`the last day of ${rule} from ${from}, at an office whose level is ${level}, is ${expected}`, () => {
+  test(`the last day of ${rule} from ${from}, at an office whose level is ${level}, is ${expected}${later ? ` or ${later}` : ""}`, () => {
     const r = run(ruleOf(first(), rule), day(from, Z), { level });
-    assert.equal(dueOf(r), expected);
+    assert.deepEqual(candidates(r.due), later ? [expected, later] : [expected]);
     assert.equal(r.trace.officeClosures?.closures, expected === "2026-09-10" ? "city" : undefined);
   });
 }
+
+// 14 days from Wed 2026-09-09 is Wed 09-23, and from Thu 09-10 is Thu 09-24, on which the office may be closed too; Fri
+// 09-25 closes the courts, so the next open day is Mon 09-28.
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an extension of a last day on which the office may be closed runs to the latest day it may end on", () => {
+  const { extension } = run(cpra(), day("2026-08-30", Z), { level: "county" });
+  assert.deepEqual(candidates(extension.due), ["2026-09-23", "2026-09-28"]);
+});
 
 // The made-up town's office takes requests until 16:30 by its own clock, half an hour ahead of the place's. Tue 03-17 is
 // closed, and Sundays alone are the weekend.
@@ -254,6 +283,36 @@ test("a cutoff, and the day of receipt, go by the clock of the office's own zone
     code: "receipt_withheld",
     fills: { at },
   });
+  // A whole day has no time of day for a clock to move, however it is written.
+  const whole = { ...examiner, anchor: edtf("2026-03-16", HFX) };
+  assert.equal(dueOf(asked("2026-03-16T12:00", whole)), dueOf(asked("2026-03-16T12:00", examiner)));
+  // Another body's office of the same role says nothing of this one's zone, and its own does.
+  const zoneOf = (body: string) => ({
+    ...j,
+    conflicts: [{ code: "counterparties", at: `counterparties[Examiner of Accounts/${body}].time_zone`, values: [] }],
+  });
+  assert.equal(dueOf(asked("2026-03-17T23:15", examiner, zoneOf("Another Body"))), "2026-03-23");
+  const { body } = j.view.counterparties.find((c: any) => c.role === "Examiner of Accounts");
+  assert.equal(asked("2026-03-17T23:15", examiner, zoneOf(body)).why.code, "receipt_withheld");
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("where the profiles disagree on an office's zone or its hours, its close of business is told as withheld, and never as not held", () => {
+  const j = port();
+  const clerk = j.view.counterparties.find((c: any) => c.role === "Town Clerk");
+  const rule = { ...ruleOf(j, "claim_notice"), due_at: "close_of_business" };
+  for (const fact of ["time_zone", "hours"]) {
+    const at = `counterparties[Town Clerk/${clerk.body}].${fact}`;
+    const r = evaluateRule({
+      rule,
+      anchor: day("2026-03-16", HFX),
+      jurisdiction: { ...j, conflicts: [{ code: "counterparties", at: at, values: [] }] as any },
+      level: "city",
+      office: "Town Clerk",
+    });
+    assert.deepEqual(r.trace.notes, [{ code: "close_of_business_withheld", fills: { at } }]);
+    assert.equal(r.due.precision, "day");
+  }
 });
 
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
@@ -263,7 +322,7 @@ test("the practice held beside the records rule is the City's, so the County has
     ["unknown", [["city", undefined, "practice_unstated"]]],
   ]) {
     const r = run(cpra(), day("2026-09-15", Z), { level });
-    assert.deepEqual(candidates(r.due), ["2026-09-28"]);
+    assert.deepEqual(candidates(r.due), ["2026-09-28", "2026-09-29"]);
     assert.deepEqual(
       (r.observed ?? []).map((o: any) => [o.closures, o.due, o.why.code]),
       practices,
@@ -285,12 +344,12 @@ test("a practice that the profiles disagree on is undetermined for each office i
   const { observed, ...rule } = cpra();
   const values = [observed, { ...observed, bodies: ["city", "county"] }].map((value) => ({ profile: "p", value }));
   j.conflicts = [{ code: "x", at: "deadlines[records_response/records_request].observed", values }];
-  for (const [level, told] of [
-    ["city", [["city", "practice_withheld"]]],
-    ["state", undefined],
-  ]) {
+  for (const [level, told, due] of [
+    ["city", [["city", "practice_withheld"]], ["2026-09-28"]],
+    ["state", undefined, ["2026-09-28", "2026-09-29"]],
+  ] as const) {
     const r: any = evaluateRule({ rule, anchor: day("2026-09-15", Z), jurisdiction: j, level } as any);
-    assert.deepEqual(candidates(r.due), ["2026-09-28"]);
+    assert.deepEqual(candidates(r.due), due);
     assert.deepEqual(
       r.observed?.map((o: any) => [o.closures, o.why.code]),
       told,

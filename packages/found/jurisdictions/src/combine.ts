@@ -13,7 +13,7 @@ import type {
 import { apart, isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
 import { copy, deepFreeze, get } from "./held.ts";
 import { addressingKey } from "./legislative.ts";
-import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
+import { bodyLevels, idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { townFacts, townNames } from "./localities.ts";
 import { registerLists } from "./registers.ts";
 import { validate } from "./validate.ts";
@@ -54,7 +54,6 @@ function normalDeadline(d: Raw) {
 // The sections whose entries hold one value per key, with each entry's key.
 const onePerKey: [string, (e: Raw) => string][] = [
   ["computation", (e: Raw) => e.key],
-  ["fiscal_year", (e: Raw) => e.body ?? e.level],
   ["law_ranks", (e: Raw) => `${e.kind}\u0000${e.level}`],
   ["proceeding_flows", (e: Raw) => e.kind],
   ["lawful_demands", (e: Raw) => e.kind],
@@ -138,6 +137,33 @@ const keep = (given: Raw) => ({
 function agree(given: Raw) {
   const ks = [...new Set(given.map((g: Raw) => canon(g.value)))];
   return ks.length <= 1;
+}
+
+// The fiscal years as one: of each body named, and of whoever isn't (`*`); and of each level that a profile gives an
+// entry of its own, compared with what the others say of that level, by such an entry or by their `*`. The `*` that is
+// kept leaves such a level out, so no level's year stands twice.
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function fiscalYears(profiles: readonly Raw[], conflict: (at: string, values: Raw) => void): Raw[] {
+  const given: Raw[] = profiles.flatMap((p: Raw) =>
+    (p.fiscal_year || []).map((e: Raw) => ({ profile: p.id, value: e, basis: e.basis })),
+  );
+  const kept: Raw[] = [];
+  for (const body of new Set(given.filter((g: Raw) => own(g.value, "body")).map((g: Raw) => g.value.body))) {
+    const its = given.filter((g: Raw) => g.value.body === body);
+    if (agree(its)) kept.push(keep(its));
+    else conflict(`fiscal_year[${body}]`, its);
+  }
+  const every = kept.find((e: Raw) => e.body === "*");
+  for (const level of bodyLevels) {
+    const its = given.filter((g: Raw) => g.value.level === level);
+    if (!its.length) continue;
+    const all = given.filter((g: Raw) => its.includes(g) || (g.value.body === "*" && g.value.bodies.includes(level)));
+    const years = all.map((g: Raw) => (({ body, bodies, level: _, ...year }) => ({ value: year }))(g.value));
+    if (agree(years)) kept.push({ ...keep(its), bases: all.map((g: Raw) => basisOf(g.profile, g.basis, g.value)) });
+    else conflict(`fiscal_year[${level}]`, all);
+    if (every) every.bodies = every.bodies.filter((one: Raw) => one !== level);
+  }
+  return kept;
 }
 
 /** Combines the active profiles in order into one view, reporting each one-value fact the profiles disagree on. */
@@ -923,6 +949,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       } else conflict(`${sec}[${k.replace(/\u0000/g, "/")}]`, given);
     }
   }
+  if (has("fiscal_year")) view.fiscal_year = fiscalYears(profiles, conflict);
   if (has("action_kinds")) {
     const kindsIn = (entries: Raw) => new Set((entries || []).map((g: Raw) => g.kind));
     const held = kindsIn(view.procedure_guides);

@@ -380,8 +380,9 @@ export type Basis = "budgetary" | "cash" | "modified_accrual" | "accrual" | "und
 
 /** Why a fiscal label's year cannot be read, with each fiscal year that bears on it, cited by the profiles that give
  *  it (none for the team's own statement): `body_year_unstated`, the profiles give no year for the body the label
- *  names, by its name or by the level they put it at, as where they don't know it, or they disagree (each year they
- *  give a body by name is cited, and as `*` the one for where nobody is named); `year_unstated`, the label names no
+ *  names, by its name or by the level they put it at, as where they don't know it, or they disagree (every year they
+ *  give is cited: a body's; as `*` the one for where nobody is named; as `*` with a `level` that of every body of the
+ *  level; and each profile's own where they disagree); `year_unstated`, the label names no
  *  body, the team states no year and the profiles give none; `years_differ`, the label names no body, the team states
  *  no year and the years the profiles give differ (each cited); `label_outside_year`, a year is read now, but the label
  *  names no period in it (answered only on a later read: at recording, such a label is refused as `period_malformed`).
@@ -392,6 +393,7 @@ export type FiscalYearUnread = {
   readonly why: "body_year_unstated" | "year_unstated" | "years_differ" | "label_outside_year";
   readonly years: readonly {
     readonly body: string;
+    readonly level?: string;
     readonly start: string;
     readonly namedBy: string;
     readonly profiles: readonly string[];

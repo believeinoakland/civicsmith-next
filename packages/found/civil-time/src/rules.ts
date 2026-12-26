@@ -221,41 +221,40 @@ function rollIfAsked(
 
 const find = (list: unknown, pred: (x: Obj) => boolean): Obj | null => arr(list).filter(isObj).find(pred) ?? null;
 
-// The governing office's hours: a counterparty by its role, or a venue by its action kind.
-function officeHours(j: Jurisdiction, office: Office | null): Obj | null {
-  if (office === null) return null;
-  if (typeof office === "string") {
-    const c = find(j.view.counterparties, (x) => x.role === office);
-    return c && isObj(c.hours) ? c.hours : null;
-  }
-  const k = find(j.view.action_kinds, (x) => x.kind === office.venue);
-  return k && isObj(k.venue) && isObj(k.venue.hours) ? k.venue.hours : null;
+type OfficeFact = { readonly said: readonly Obj[] } | { readonly at: string };
+
+// What the profiles say of one fact of an office, a counterparty by its role or a venue by its action kind; or, where
+// they disagree, on what (`at`). A disagreement about another body's office of the same role isn't about this one.
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function officeFact(j: Jurisdiction, office: Office, fact: "hours" | "time_zone"): OfficeFact {
+  const isRole = typeof office === "string";
+  const its = isRole
+    ? arr(j.view.counterparties).filter((x): x is Obj => isObj(x) && x.role === office)
+    : arr(j.view.action_kinds).flatMap((x) => (isObj(x) && x.kind === office.venue && isObj(x.venue) ? [x.venue] : []));
+  const paths = isRole
+    ? its.map((x) => `counterparties[${office}/${String(x.body)}].${fact}`)
+    : [
+        `action_kinds[${String(office.venue)}].venue.${fact}`,
+        ...(fact === "hours" ? [`action_kinds[${String(office.venue)}].venue`] : []),
+      ];
+  const withheld = j.conflicts.map((c) => c.at).filter((at) => paths.includes(at));
+  if (withheld.length) return { at: withheld.join(", ") };
+  return { said: its.flatMap((x) => (isObj(x[fact]) ? [x[fact]] : [])) };
 }
 
 type ZoneRead = { readonly zone: string | null } | { readonly at: string };
-
-const zoneIn = (zs: Zones, one: unknown): string[] =>
-  isObj(one) && isObj(one.time_zone) && typeof one.time_zone.value === "string" && zs.isZone(one.time_zone.value)
-    ? [one.time_zone.value]
-    : [];
 
 // The zone that the profiles give an office of its own, null where they give none; or, where they disagree, on what (`at`).
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 function officeZone(zs: Zones, j: Jurisdiction, office: Office | null): ZoneRead {
   if (office === null) return { zone: null };
-  const [section, name] =
-    typeof office === "string" ? ["counterparties", office] : ["action_kinds", String(office.venue)];
-  const [opens, closes] =
-    typeof office === "string" ? [`${section}[${name}/`, "].time_zone"] : [`${section}[${name}]`, ".venue.time_zone"];
-  const withheld = j.conflicts.map((c) => c.at).filter((at) => at.startsWith(opens) && at.endsWith(closes));
-  if (withheld.length) return { at: withheld.join(", ") };
-  const held = arr(j.view[section]).filter(isObj);
-  const zones =
-    typeof office === "string"
-      ? held.filter((x) => x.role === name).flatMap((x) => zoneIn(zs, x))
-      : held.filter((x) => x.kind === name).flatMap((x) => zoneIn(zs, x.venue));
+  const read = officeFact(j, office, "time_zone");
+  if ("at" in read) return read;
+  const zones = read.said.flatMap(({ value }) => (typeof value === "string" && zs.isZone(value) ? [value] : []));
   const [zone, ...others] = [...new Set(zones)];
-  return others.length ? { at: section } : { zone: zone ?? null };
+  return others.length
+    ? { at: typeof office === "string" ? "counterparties" : "action_kinds" }
+    : { zone: zone ?? null };
 }
 
 // The action kind the rule applies to.
@@ -354,8 +353,14 @@ function dueAtTime(
   if (rule.due_at === "close_of_business") {
     // An office's hours are by its own clock, so where its zone can't be told, neither can the time it closes.
     const its = officeZone(zs, j, office);
+    const hours: OfficeFact = office === null ? { said: [] } : officeFact(j, office, "hours");
+    const withheld = [its, hours].flatMap((one) => ("at" in one ? [one.at] : []));
+    if (withheld.length) {
+      trace.notes.push(note("close_of_business_withheld", { at: withheld.join(", ") }));
+      return dayDt(n, zone);
+    }
     if ("zone" in its) zone = its.zone ?? zone;
-    const h = "zone" in its ? officeHours(j, office) : null;
+    const h = ("said" in hours && hours.said[0]) || null;
     const wd = weekdayOf(n);
     const closes = h
       ? arr(h.weekly)
@@ -468,8 +473,11 @@ function anchorDays(
   if (lo === null || s.hi === null)
     return undetermined("anchor_undetermined", reason("anchor_open_end", { value: s.dt.value }));
   const end = s.hi - 1;
-  const isDay = s.dt.precision === "day";
+  // Whole days have no time of day to read by another clock: they are the days they name, in their own zone.
+  const isDay = s.dt.precision === "day" || s.dt.precision === "edtf";
   const daysIn = (of: string): AnchorDays => {
+    if (s.dt.precision === "edtf")
+      return { first: zs.localDayNumber(lo, s.dt.zone), last: zs.localDayNumber(end, s.dt.zone) };
     if (!isDay) return { first: zs.localDayNumber(lo, of), last: zs.localDayNumber(end, of) };
     const n = parseDay(s.dt.value) ?? 0;
     return { first: n, last: n };
@@ -523,7 +531,11 @@ function anchorDays(
   return { first: days.first, last: latest.day };
 }
 
-type DueDay = { unrolled: number; day: number };
+// `isLater` marks the day that a last day may move on to, where the office itself may be closed on it.
+type DueDay = { unrolled: number; day: number; isLater?: boolean };
+
+// The day that a last day may move on to, null where it is sure to stay.
+type MayMove = (n: number) => { day: number } | Undetermined | null;
 
 // A day rule's due day from anchor day `a` (exclusive), before any extension: business days by `days`, the roll by `cal`.
 function dueDay(
@@ -637,6 +649,7 @@ interface Base {
   results?: DueDay[];
   cal: Calendar;
   days: Calendar;
+  mayMove?: MayMove;
 }
 
 // One evaluation of a read rule against one closure list, the day of receipt being moved on the venue's own. `by` says
@@ -660,7 +673,8 @@ function evaluateOn(
   const listed = calendar(j, list, office, factOf);
   const counting = by.days ?? listed;
   // The office's own closed days move the law's last day alone: a practice is by its own list.
-  const closing = by.isPractice || !r.roll ? null : (officeClosing(rule, level) ?? null);
+  const isMoved = !by.isPractice && r.roll && closesByOffice(j, rule);
+  const closing = isMoved ? (officeClosing(rule, level) ?? null) : null;
   const own = closing === null ? null : calendar(j, closing.closures, office, factOf);
   if (closing !== null) trace.officeClosures = closing;
   const cal = own === null ? listed : closedAlso(listed, own);
@@ -699,6 +713,18 @@ function evaluateOn(
     if (!rule.applies_on.includes(wd))
       return undetermined("rule_not_applicable", reason("not_applicable_day", { days, weekday: wd }));
   }
+  // Where the office's own closed days aren't known, it may be closed on the last day, which is then the next open one.
+  // An office whose level isn't known may go by any of the lists that the rule names.
+  const dir = r.direction === "backward" ? -1 : 1;
+  const others =
+    isMoved && level === "unknown"
+      ? arr(rule.office_closures).flatMap((x) =>
+          isObj(x) && typeof x.closures === "string" ? [calendar(j, x.closures, office, factOf)] : [],
+        )
+      : [];
+  const anyOf = others.reduce(closedAlso, cal);
+  const mayMove: MayMove = (n) =>
+    !isMoved || (own !== null && !("undetermined" in own.closedOn(n))) ? null : rollDay(n + dir, dir, anyOf, []);
   trace.anchorDay = a.first === a.last ? dayText(a.first) : [dayText(a.first), dayText(a.last)];
   const results: DueDay[] = [];
   for (const n of a.first === a.last ? [a.first] : [a.first, a.last]) {
@@ -707,11 +733,26 @@ function evaluateOn(
     if ("candidates" in d) results.push(...d.candidates);
     else results.push(d);
   }
+  const moved = laterDays(
+    results.map(({ day }) => day),
+    mayMove,
+    trace,
+  );
+  if ("undetermined" in moved) return moved;
+  results.push(...results.flatMap((d) => moved.of(d.day).map((day) => ({ ...d, day, isLater: true }))));
   trace.skipped = once(trace.skipped);
   trace.roll = once(trace.roll);
   const stated = calendarStated({
     ...cal,
-    read: [...new Set([...cal.read, ...counting.read, ...(own?.read ?? []), ...(venueCal?.read ?? [])])],
+    read: [
+      ...new Set([
+        ...cal.read,
+        ...counting.read,
+        ...(own?.read ?? []),
+        ...others.flatMap((one) => one.read),
+        ...(venueCal?.read ?? []),
+      ]),
+    ],
   });
   const days = results.map((x) => x.day).sort((x, y) => x - y);
   const lo = days[0] ?? 0;
@@ -725,7 +766,33 @@ function evaluateOn(
             dueAtTime(zs, rule, hi, zone, j, office, trace),
           ],
         };
-  return { due, trace: { ...trace, calendar: stated }, results, cal, days: counting };
+  return { due, trace: { ...trace, calendar: stated }, results, cal, days: counting, mayMove };
+}
+
+// The later day that each of those last days may move on to, noted where one may.
+// canon:8ghvb1 — Undetermined is a first-class answer
+function laterDays(
+  days: readonly number[],
+  mayMove: MayMove,
+  trace: Trace,
+): { of(day: number): readonly number[] } | Undetermined {
+  const later = new Map<number, number>();
+  for (const day of days) {
+    const to = mayMove(day);
+    if (to === null) continue;
+    if ("undetermined" in to) return to;
+    later.set(day, to.day);
+  }
+  const all = [...later].flat().sort((x, y) => x - y);
+  const [first, last] = [all[0], all[all.length - 1]];
+  if (first !== undefined && last !== undefined)
+    trace.notes.push(note("office_closures_open", { from: dayText(first), to: dayText(last) }));
+  return {
+    of: (day) => {
+      const to = later.get(day);
+      return to === undefined ? [] : [to];
+    },
+  };
 }
 
 // The extension counted from the original due as the rule counts; the sources leave open whether it starts from the
@@ -757,11 +824,14 @@ function extend(
   }
   t.skipped = once(t.skipped);
   t.roll = once(t.roll);
-  const out = [...from.values()].sort((x, y) => x - y);
+  const moved = laterDays([...from.values()], base.mayMove ?? (() => null), t);
+  if ("undetermined" in moved) return moved;
+  const out = [...from.values()].flatMap((day) => [day, ...moved.of(day)]).sort((x, y) => x - y);
   const lo = out[0] ?? 0;
   const hi = out[out.length - 1] ?? lo;
   // An uncertain due day leaves the extension's uncertain too, and that is no silence of the rule on where it starts.
-  if (results.some((x) => from.get(x.unrolled) !== from.get(x.day))) t.notes.push(note("extension_start_open"));
+  if (results.some((x) => !x.isLater && from.get(x.unrolled) !== from.get(x.day)))
+    t.notes.push(note("extension_start_open"));
   const trace: ExtensionTrace = { days, count, when: json(ext.when), citation: json(ext.citation), ...t };
   const due: Due =
     lo === hi ? dueAtTime(zs, rule, lo, zone, j, office, t) : { candidates: [dayDt(lo, zone), dayDt(hi, zone)] };
@@ -810,6 +880,12 @@ function ownList(j: Jurisdiction, rule: TimeRule, level: LevelGiven): string | n
   if (!isObj(own) || typeof own.closures !== "string") return null;
   return practiceHolds(j, rule, own, level) === "yes" ? own.closures : null;
 }
+
+// Whether the law moves the rule's last day past a day on which the office itself is closed: the profiles say by whose
+// list, or disagree on it.
+const closesByOffice = (j: Jurisdiction, rule: TimeRule): boolean =>
+  arr(rule.office_closures).length > 0 ||
+  j.conflicts.some(({ at }) => at === `deadlines[${String(rule.rule)}/${String(rule.applies_to)}].office_closures`);
 
 // Whose closed days are holidays for the rule's last day beside its own list, where the rule says so for an office of
 // that level: the law makes them so where the office asked is itself closed all day.
@@ -863,7 +939,8 @@ export function evaluateRule(q: RuleQuery): RuleAnswer | RuleUndetermined | Span
       ? { ...extended, due: either(extended.due, later.extension.due) }
       : (extended ?? later.extension);
   // What leaves the later text's own day open leaves the day between the two texts open too.
-  const openDays = (t: { readonly notes: readonly Note[] }) => t.notes.filter((n) => n.code === "business_days_open");
+  const openDays = (t: { readonly notes: readonly Note[] }) =>
+    t.notes.filter((n) => n.code === "business_days_open" || n.code === "office_closures_open");
   const [was, is] = [held.trace.extension, later.trace.extension];
   const extensionTrace =
     was && is && !isUndetermined(was) && !isUndetermined(is)

@@ -191,6 +191,10 @@ function fiscalYear(
   labelled: readonly AccountingPeriod[],
 ): readonly Suggested[] {
   const jurisdiction = state.jurisdiction();
+  const isWithheld = (bodies: readonly string[]): boolean =>
+    jurisdiction.conflicts.some(
+      ({ at }) => at === "fiscal_year" || bodies.some((body) => at === `fiscal_year[${body}]`),
+    );
   const named = new Set(labelled.flatMap(({ fiscal }) => fiscal?.body ?? []));
   const [body] = named;
   if (named.size > 1) return [];
@@ -198,16 +202,23 @@ function fiscalYear(
     const entity = entityOf(state.entities, ctx, body);
     if (!entity.ok) return [];
     // The profiles' own year of the body, by any name of its, before that of the bodies of its level.
-    const found = [entity.value.label, ...entity.value.aliases].flatMap((name) => {
-      const year = fiscalPeriod({ date, body: name, jurisdiction });
-      return "start" in year && (year.trace.body === name || year.trace.body === "*") ? [year] : [];
-    });
-    const its = found.find(({ trace }) => trace.level === undefined && trace.body !== "*");
+    // One that they disagree on, by any of its names, is not passed over for the year another name gives.
+    // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+    const names = [entity.value.label, ...entity.value.aliases];
+    if (isWithheld(names)) return [];
+    const asked = names.map((name) => ({ name, year: fiscalPeriod({ date, body: name, jurisdiction }) }));
+    const found = asked.flatMap(({ name, year }) =>
+      "start" in year && (year.trace.body === name || year.trace.body === "*") ? [year] : [],
+    );
+    const [its, ...others] = found.filter(({ trace }) => trace.level === undefined && trace.body !== "*");
+    if (its && others.some(({ start, label }) => start !== its.start || label !== its.label)) return [];
+    if (!its && asked.some(({ year }) => "code" in year && year.code === "fact_withheld")) return [];
     const isOneLevel = new Set(found.map(({ trace }) => trace.level)).size === 1;
     const year = its ?? (isOneLevel ? found[0] : undefined);
     return year === undefined ? [] : [{ over: { unit: "fiscal_year", body: year.trace.body }, ...daysOf(year) }];
   }
   const own = state.fiscalYear();
+  if (own === null && isWithheld(["*"])) return [];
   const given = jurisdiction.view.fiscal_year;
   // The profiles' year for where nobody is named, else that of the bodies they name. The year of a whole level, as the
   // federal one, is of whoever is at that level, and nobody here is known to be.

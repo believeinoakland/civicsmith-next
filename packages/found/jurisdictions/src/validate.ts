@@ -1519,6 +1519,9 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
   if (own(p, "fiscal_year")) {
     const seen = new Set<Raw>();
     const levels = new Set<Raw>();
+    const issuers = new Set<Raw>(
+      (Array.isArray(p.standard_sources) ? p.standard_sources : []).filter(isObj).map((s: Raw) => s.issuer),
+    );
     // Each level's year is given once: by an entry of its own, or by the one for every body that no other names.
     const holds = (path: Raw, level: Raw) => {
       if (levels.has(level)) err(path, "fiscal_year_invalid");
@@ -1543,7 +1546,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(f, "level") && !own(f, "body")) {
         if (!oneOf(bodyLevels, f.level)) err(`${at}.level`, "level_unknown");
         else holds(`${at}.level`, f.level);
-      } else if (f.body !== "*" && !bodies.has(f.body)) err(`${at}.body`, "fiscal_year_invalid");
+      } else if (f.body !== "*" && !bodies.has(f.body) && !issuers.has(f.body))
+        err(`${at}.body`, "fiscal_year_invalid");
       else if (seen.has(f.body)) err(`${at}.body`, "fiscal_year_invalid");
       else seen.add(f.body);
       if (!isMonthDay(f.start)) err(`${at}.start`, "fiscal_year_invalid");

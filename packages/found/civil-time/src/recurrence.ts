@@ -409,10 +409,19 @@ const yearForm = (f: Obj): string => JSON.stringify([f.start, f.named_by, f.labe
 // canon:8ghvb1 — Undetermined is a first-class answer
 function yearOfBody(j: Jurisdiction, body: string, given: LevelGiven | undefined): YearRead | NoYear {
   const list = arr(j.view.fiscal_year).filter(isObj);
-  const withheld = (...keys: readonly string[]): NoYear | null => {
+  const withheld = (key: string, level?: OfficeLevel): NoYear | null => {
+    // The year of whoever is not named is a level's too, where one of the profiles says that it is for that level.
+    const isOfLevel = (values: Jurisdiction["conflicts"][number]["values"]): boolean =>
+      values.length === 0 ||
+      values.some(({ value }) => !isObj(value) || !Array.isArray(value.bodies) || value.bodies.includes(level));
     const at = j.conflicts
-      .map((c) => c.at)
-      .filter((one) => one === "fiscal_year" || keys.some((key) => one === `fiscal_year[${key}]`));
+      .filter(
+        (c) =>
+          c.at === "fiscal_year" ||
+          c.at === `fiscal_year[${key}]` ||
+          (level !== undefined && c.at === "fiscal_year[*]" && isOfLevel(c.values)),
+      )
+      .map((c) => c.at);
     if (!at.length) return null;
     return undetermined("fact_withheld", reason("fiscal_year_withheld", { body, at: [...new Set(at)].join(", ") }));
   };
@@ -426,14 +435,12 @@ function yearOfBody(j: Jurisdiction, body: string, given: LevelGiven | undefined
   // One that says of no level was stated by the caller for whatever is asked: no profile holds such a one.
   if (every && !Array.isArray(every.bodies)) return { year: every };
   const atLevel = (level: OfficeLevel): YearRead | NoYear => {
-    const its = list.filter((x) => x.level === level || (x === every && arr(x.bodies).includes(level)));
-    const no = withheld(level, ...(its.length ? [] : ["*"]));
+    // An entry of the level's own is held only where every profile that speaks of the level agrees with it.
+    const its = list.find((x) => x.level === level);
+    if (its) return { year: its, level };
+    const no = withheld(level, level);
     if (no) return no;
-    const [year] = its;
-    if (!year) return absent;
-    if (its.some((x) => yearForm(x) !== yearForm(year)))
-      return undetermined("fact_withheld", reason("fiscal_year_withheld", { body, at: `fiscal_year[${level}]` }));
-    return { year, level };
+    return every && arr(every.bodies).includes(level) ? { year: every, level } : absent;
   };
   const level = given !== undefined && given !== "unknown" ? given : bodyLevel(j.view, body);
   if (level !== null) return atLevel(level);

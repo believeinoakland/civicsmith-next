@@ -24,6 +24,7 @@ import {
   event,
   fact,
   factArgs,
+  HARBOR,
   hex,
   inquiry,
   looked,
@@ -439,7 +440,46 @@ export const Cases = casesObject({
         assert.equal(period.period?.value, expected, name);
         const why = "undetermined" in period ? period.undetermined.why : undefined;
         assert.equal(why, expected === undefined ? "body_year_unstated" : undefined, name);
+        if ("undetermined" in period)
+          assert.deepEqual(
+            period.undetermined.years.map(({ body, level, start }) => [body, level, start]),
+            [
+              ["*", undefined, "07-01"],
+              ["*", "district", "10-01"],
+            ],
+          );
       }
+    },
+
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  "a body on whose year the profiles disagree by one of its names isn't given the year of another name, and each profile's year is cited":
+    async (s) => {
+      const office = (body: string) => ({ role: body, body, level: "city", elected: false, basis: "TEST" });
+      const by = (start: string) => (h: typeof HARBOR) => ({
+        ...h,
+        id: start === "07-01" ? h.id : "test-harbor-two",
+        counterparties: [...h.counterparties, office("Harbor Works"), office("Old Works")],
+        fiscal_year: [
+          { ...h.fiscal_year[0], body: "Harbor Works", start },
+          { ...h.fiscal_year[0], body: "Old Works" },
+        ],
+      });
+      const w = await world(s);
+      w.reprofile(by("07-01"), by("10-01"));
+      const works = await entity(w, "body", "Harbor Works", ["Old Works"]);
+      const written = await fact(w, document(w), {
+        period: { period: null, fiscal: { label: "FY2026", body: works } },
+      });
+      const { period } = (await looked(w, readFact, { fact: written })).fact;
+      assert.deepEqual("undetermined" in period && period.undetermined, {
+        why: "body_year_unstated",
+        years: [
+          { body: "Old Works", start: "07-01", namedBy: "end", profiles: ["test-harbor", "test-harbor-two"] },
+          { body: "Harbor Works", start: "07-01", namedBy: "end", profiles: ["test-harbor"] },
+          { body: "Harbor Works", start: "10-01", namedBy: "end", profiles: ["test-harbor-two"] },
+        ],
+      });
     },
 
   // canon:6cneqw — A party the source does not state reads "not stated in this source"
