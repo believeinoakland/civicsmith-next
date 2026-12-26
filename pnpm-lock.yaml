@@ -5117,6 +5117,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
@@ -5169,12 +5172,21 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
       '@civicsmith/world-docket':
         specifier: workspace:*
         version: link:../../../tools/world-docket
+      '@civicsmith/world-published':
+        specifier: workspace:*
+        version: link:../../../tools/world-published
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
