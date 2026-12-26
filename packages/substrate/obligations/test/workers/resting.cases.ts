@@ -498,6 +498,22 @@ export const Cases = casesObject({
         return (await looked(w, transitionsOf, ask)).items.map(({ at }) => at);
       };
       const swept = await reading("low tide", bylaw);
+      const accepted = value(
+        await act(w, acceptObligationsProposal, { proposal: await proposing("mist"), taken: { uptake: "as_proposed" } }),
+      ).written.obligation;
+      /** The letters named to a call as those that something read in them went from: of the office's duties, of the places
+       *  of the duty adopted from the letter's text, of why another was proposed, and of what was recorded of a third. */
+      const noted = async (ctx = w.ctx.ann) => {
+        const at = "2026-06-01";
+        const list = { entity: office, as: "obligor", modalities: null, at, withdrawn: false, after: null, limit: 10 };
+        const asked = { obligation: dated, asOf: "2026-06-01T00:00:00Z", from: null, to: null };
+        return [
+          (await looked(w, obligationsOf, list, ctx)).removed,
+          (await looked(w, readObligation, { obligation: swept, at }, ctx)).passagesRemoved,
+          (await looked(w, readObligation, { obligation: accepted, at }, ctx)).proposedBy?.whyRemoved ?? [],
+          (await looked(w, occurrencesOf, asked, ctx)).removed,
+        ].map((notes) => notes.map(({ document }) => document));
+      };
       const cites = async () =>
         (await looked(w, readObligation, { obligation: swept, at: "2026-06-01" })).fields.exceptions.map(
           (one) => one.cites?.extent.kind,
@@ -506,6 +522,7 @@ export const Cases = casesObject({
       later();
       await firePass(w);
       assert.deepEqual([await shown(first), await open(), await cites()], ["shown", [proposed], ["pdf-page"]]);
+      assert.deepEqual(await noted(), [[], [], [], []]);
       const [recorded] = await changes();
       assert.ok(recorded !== undefined);
       const { next } = obligationsChangedAfter(w.obligations, null, 500);
@@ -520,6 +537,10 @@ export const Cases = casesObject({
       const place = ["document"];
       assert.deepEqual([await shown(first), await open(), await cites()], ["hidden", [], place]);
       assert.deepEqual([await changes(), await shown(dated), told()], [[], "shown", []]);
+      // Who couldn't see what was removed is told of the duties that stay, and not that the letter named the office.
+      const all = [[letter], [letter], [letter], [letter]];
+      const some = [[], ...all.slice(1)];
+      assert.deepEqual([await noted(), await noted(w.ctx.bo)], [all, some]);
 
       // A duty being declared as the file gives way again is judged by the copy, and is of it.
       later();
@@ -539,12 +560,14 @@ export const Cases = casesObject({
       const [anew, ...more] = await changes();
       assert.deepEqual([recorded === anew, more], [false, []]);
       assert.deepEqual([kept("in a frost"), kept("Clause frost"), kept("page 7")], [true, true, true]);
+      assert.deepEqual(await noted(), all);
 
       // Once the hold has ended, what was read in the files that are gone goes, and the rest stays.
       w.litigation.stands = false;
       w.clock.set(w.clock.now() + 86_400_000);
       await firePass(w);
       assert.deepEqual([kept("frost"), kept("in a flood"), told().sort()], [false, true, told1]);
+      assert.deepEqual([await noted(), await noted(w.ctx.bo)], [all, some], "told alike once it is removed");
       assert.deepEqual([await shown(second), await shown(dated), await cites()], ["shown", "shown", place]);
       assert.deepEqual(await changes(), [anew]);
       const revising = { obligation: swept, changes: { matter: { document: letter } }, reason: "It arose there." };
@@ -574,7 +597,7 @@ export const Cases = casesObject({
       assert.deepEqual(await cites(), place);
       await firePass(w);
       assert.deepEqual([kept("in a gale"), kept("low tide")], [false, true]);
-      const all = told().filter(([, did]) => did === "withdrawn");
-      assert.deepEqual(all, withdrawn(first, second, ...[third, dated].sort()), "each once");
+      const ended = told().filter(([, did]) => did === "withdrawn");
+      assert.deepEqual(ended, withdrawn(first, second, ...[third, dated].sort()), "each once");
     },
 });

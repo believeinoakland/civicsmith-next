@@ -8,6 +8,7 @@
 // the occurrence again from what is left. What was read in the copy that took a file's place stays; and an obligation
 // that names the document as its matter alone, no place in it, stays with it too.
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
   despiteHold,
@@ -39,6 +40,7 @@ import type { Behind } from "./behind.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { tell, tellUnanswered, toldSince } from "./feed.ts";
 import { must } from "./outcome.ts";
+import { keepChangeNote, keepListNotes, keepWhyNotes } from "./removed.ts";
 import { canonical, json, placeless, text, whole } from "./shapes.ts";
 import { ObligationsState, runIn } from "./state.ts";
 import { CHANGED, EXPUNGED, MATCH, OBLIGATION, PROPOSAL, RUN, TRANSITION, VERSION } from "./tables.ts";
@@ -222,15 +224,18 @@ function takeRecorded(tx: Transaction, took: Take, went: Went, obligation: strin
 /** Writes each version that cites what went anew under its own key, its fields the document's id alone, or as they were
  *  with no place in it where the document is the text it was adopted from, whose recorded changes are so written anew in
  *  their order; and each with an untold place in it without that. Takes what was recorded of the obligation's
- *  occurrences by it (`takeRecorded`), and every other recorded change with a day read there. */
+ *  occurrences by it (`takeRecorded`), and every other recorded change with a day read there. What the lists of an entity
+ *  and the occurrences of a duty that stays lose is marked first, for whoever is told of it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function takeVersions(tx: Transaction, went: ExpungedDocument): void {
+function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext, went: ExpungedDocument): void {
   const { document } = went;
   const rows = inOpen(tx);
   const took = taking(tx, went);
   const versions = stillCiting(rows, went);
   const placed = placedIn(rows, went);
   const dated = datedBy(rows, went);
+  keepListNotes(state, tx, ctx, new Set(versions.map(({ obligation }) => text(obligation))));
   const cites = new Set(versions.map(({ obligation, version }) => `${obligation} ${version}`));
   const documents = new Set<string>([document]);
   for (const { obligation, version } of [
@@ -273,8 +278,14 @@ function takeVersions(tx: Transaction, went: ExpungedDocument): void {
       must(append(tx, TRANSITION, { ...row, derivation } as Row), "a recorded change without a place");
     }
   }
-  for (const { obligation, occurrence, state, as_of } of dated)
-    took(TRANSITION, { obligation, occurrence, state, as_of } as Row);
+  for (const { obligation, occurrence, state: became, as_of } of dated) {
+    for (const change of rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(obligation)} AND occurrence = ${text(occurrence)} AND state = ${text(became)} AND as_of = ${text(as_of)}`,
+    ))
+      for (const row of rows(sql`SELECT * FROM ${OBLIGATION} WHERE id = ${text(obligation)}`))
+        keepChangeNote(state, tx, row, change);
+    took(TRANSITION, { obligation, occurrence, state: became, as_of } as Row);
+  }
   // An occurrence of which a recorded change went is derived again.
   markDue(tx);
 }
@@ -288,10 +299,12 @@ function takeVersions(tx: Transaction, went: ExpungedDocument): void {
  *  cites it: one not decided goes whole, and one decided keeps who decided it, when, and as what. */
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-function takeWords(tx: Transaction, went: Went): void {
+function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, went: Went): void {
   const { document } = went;
   const rows = inOpen(tx);
   const versions = citing(rows, went);
+  const facts = byFact(rows, went);
+  keepListNotes(state, tx, ctx, new Set([...versions, ...facts].map(({ obligation }) => text(obligation))));
   const listed = (named: readonly unknown[]) => canonicalJson([...new Set(named.map(text))]);
   const adopted = listed(versions.flatMap(({ version, obligation }) => (Number(version) === 1 ? [obligation] : [])));
   runIn(tx, sql`UPDATE ${OBLIGATION} SET clause = '' WHERE id IN (SELECT value FROM json_each(${adopted}))`);
@@ -309,7 +322,6 @@ function takeWords(tx: Transaction, went: Went): void {
     tx,
     sql`UPDATE ${RUN} SET under = NULL, instance = NULL WHERE under IN (SELECT value FROM json_each(${every}))`,
   );
-  const facts = byFact(rows, went);
   for (const id of new Set(facts.map(({ obligation }) => text(obligation)))) {
     const from = new Set(facts.flatMap((row) => (row.obligation === id ? [Number(row.version)] : [])));
     const [row] = rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${id}`);
@@ -325,6 +337,7 @@ function takeWords(tx: Transaction, went: Went): void {
     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE uptake IS NOT NULL AND (made IN (SELECT value FROM json_each(${adopted})) OR id IN (SELECT value FROM json_each(${taken})))`,
   );
   const proposed = listed(proposedIn(rows, went).map(({ id }) => id));
+  keepWhyNotes(state, tx, proposed);
   runIn(
     tx,
     sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${proposed}))`,
@@ -356,12 +369,12 @@ export const obligationsExpunged = (state: ObligationsState): ConsumerSpec =>
     marks: (tx, _ctx, went) => {
       for (const one of went) tellGone(state, tx, one);
     },
-    remove: (tx, _ctx, went) => takeWords(tx, went),
+    remove: (tx, ctx, went) => takeWords(state, tx, ctx, went),
     under: [],
     stays: () => [],
     elsewhere: (went) =>
       isAny((statement) => state.rows(statement), went, OVER_THE_WHOLE)
-        ? [{ over: { form: "whole" }, remove: (tx, _ctx, gone) => takeVersions(tx, gone) }]
+        ? [{ over: { form: "whole" }, remove: (tx, ctx, gone) => takeVersions(state, tx, ctx, gone) }]
         : [],
   });
 

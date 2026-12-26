@@ -102,7 +102,7 @@ export const matchRests = (match: Match | null): Rests["match"] =>
 export const sameMatch = (a: Rests["match"], b: Rests["match"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The event and norm ids a source's in-force answer names, wherever in it they stand. */
-function idsIn(value: unknown, out: string[] = []): string[] {
+export function idsIn(value: unknown, out: string[] = []): string[] {
   if (typeof value === "string") {
     if (value.startsWith("EVT-") || value.startsWith("STD-")) out.push(value);
   } else if (Array.isArray(value)) for (const one of value) idsIn(one, out);

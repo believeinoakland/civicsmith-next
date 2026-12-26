@@ -10,7 +10,7 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
-import { type Binding, binds } from "@civicsmith/substrate-norm-binding";
+import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
 import { type Norm, type NormKind, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { amountNamed, namedIn, readFields, statedDayStands } from "@civicsmith/substrate-obligation-forms";
 import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
@@ -254,7 +254,7 @@ export function obligorBinding(
   ctx: CallContext,
   fields: ObligationFields,
   day: string,
-): Binding | null {
+): BindingRead | null {
   const s = fields.source;
   if (s.kind !== "norm" && s.kind !== "court") return null;
   const obligor = entityOf(state.entities, ctx, fields.obligor);

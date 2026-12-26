@@ -26,6 +26,7 @@ import type {
 } from "../contract.ts";
 import { type Behind, clauseKey } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
+import { passagesRemoved, whyRemoved } from "./removed.ts";
 import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
@@ -374,12 +375,14 @@ export function obligationView(
           by: text(row.proposed_by) as Actor,
           machine: Number(row.proposed_machine) === 1,
           why: whySeen(state, ctx, row) ? textOrNull(row.proposed_why) : null,
+          whyRemoved: whyRemoved(state, ctx, row),
         };
   return {
     id: text(row.id) as ObligationId,
     version: Number(row.version),
     fields: focusSeen(ctx, fields),
     versions: held.versions.map((one) => versionSeen(state, ctx, one)),
+    passagesRemoved: passagesRemoved(state, ctx, held),
     adoption: { by: text(row.adopted_by) as Actor, at: text(row.adopted_at) as Instant, clause: text(row.clause) },
     proposedBy: proposed,
     withdrawn: withdrawalOf(row),

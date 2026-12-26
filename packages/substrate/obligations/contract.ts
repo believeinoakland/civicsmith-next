@@ -25,7 +25,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { despiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -60,7 +60,7 @@ import type {
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { CommitmentsReader, Binding as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
+import type { CommitmentsReader, BindingRead as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type {
   ArgumentsMalformed,
@@ -452,7 +452,11 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law or an order,
  *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
- *  held uses the call may see. */
+ *  held uses the call may see. Of what was read in a letter a passage of which was removed since, whoever may see the
+ *  letter is told that it went, and the day (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
+ *  version cites, which it names whole then; by `proposedBy.whyRemoved`, why it was proposed; and by the binding's own
+ *  `removed`. Each is empty for anybody else, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Obligation = {
@@ -460,8 +464,14 @@ export type Obligation = {
   readonly version: number;
   readonly fields: ObligationFields;
   readonly versions: readonly ObligationVersion[];
+  readonly passagesRemoved: readonly RemovedNote[];
   readonly adoption: Adoption;
-  readonly proposedBy: { readonly by: Actor; readonly machine: boolean; readonly why: string | null } | null;
+  readonly proposedBy: {
+    readonly by: Actor;
+    readonly machine: boolean;
+    readonly why: string | null;
+    readonly whyRemoved: readonly RemovedNote[];
+  } | null;
   readonly withdrawn: Withdrawal | null;
   readonly inForce: InForceRead;
   readonly obligorBinding: NormBinding | null;
@@ -677,7 +687,13 @@ export const readObligation: Op<
 export type Place = "obligor" | "obligee" | "enforcer";
 
 /** Takes an entity, its place, modalities (`null` for all), a calendar date, whether withdrawn obligations are listed,
- *  a position and a limit (at most 500), and answers a page of obligations as read on that date. */
+ *  a position and a limit (at most 500), and answers a page of obligations as read on that date; and as `removed`, on
+ *  every page and whatever modalities are asked for, what the call is told went from the entity's standing obligations in
+ *  that place (`removedNotes` of `kernel/passages`): that one was read in a letter a passage of which was removed since,
+ *  and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to whoever
+ *  could see the document that was removed too. It is empty for anybody else, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const obligationsOf: Op<
   {
     readonly entity: string;
@@ -688,7 +704,7 @@ export const obligationsOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Obligation>,
+  Page<Obligation> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | VocabularyUnknown | DateMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = obligationsOfImpl;
@@ -765,7 +781,11 @@ export type SourceUnread = {
 
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
  *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
- *  from one put off, and for one canceled nothing is owed. None is passed over. */
+ *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a letter
+ *  that a recorded change went whose day was read in it, a passage of the letter having been removed, and the day
+ *  (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the occurrences are
+ *  derived anew from what is left, so their days may have moved. It is empty for anybody else, and where nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
   readonly obligation: ObligationId;
@@ -776,6 +796,7 @@ export type Occurrences = {
   readonly occurrences: readonly Occurrence[];
   readonly undated: readonly Occurrence[];
   readonly unread: readonly SourceUnread[];
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes an obligation, the instant it is read as of (required: nothing reads "now" for itself) and the window's
