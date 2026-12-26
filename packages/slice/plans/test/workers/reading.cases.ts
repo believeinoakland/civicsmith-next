@@ -1,0 +1,481 @@
+// Keeping a plan going and reading it: its notes and its history, the lists, where it stands and the copy kept as it
+// closes, each as a member who sees less of it reads it too; and the walk of every table of states.
+import assert from "node:assert/strict";
+import { stateClock } from "@civicsmith/slice-action-dates";
+import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
+import { linkWatch } from "@civicsmith/slice-watches";
+import { declareObligation } from "@civicsmith/substrate-obligations";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { aiIn, DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { opened as asked } from "@civicsmith/world/slice-inquiry";
+import {
+  changePlan,
+  closePlan,
+  commentOnPlan,
+  decideOptions,
+  expungeFromPlan,
+  judgeCheckpoint,
+  type PlanChange,
+  type PlanShown,
+  planHistory,
+  planNotes,
+  plans,
+  planWhole,
+  prepareOption,
+  readActionPlan,
+  saveReport,
+  setScenarioAside,
+  type WhereItStands,
+  whereItStands,
+} from "../../contract.ts";
+import { MATTER_MOVES, OPTION_MOVES, PLAN_MOVES, PREPARATION_STANDS, SCENARIO_MOVES } from "../../src/state.ts";
+import * as deeds from "./deeds.ts";
+import {
+  checkpoint,
+  decides,
+  judging,
+  lays,
+  opens,
+  option,
+  phase,
+  plansOf,
+  reads,
+  reviews,
+  started,
+  words,
+  world,
+  writes,
+} from "./world.ts";
+
+const breachOf = (one: deeds.Breach) => ({ determination: one.determination, norm: one.norm, portion: null });
+const suspecting = (question: string) => ({ question, infraction: false });
+const WHY = words("So we decided.");
+const on = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+const window_ = (day: string) => ({ basis: "window", date: on(day) }) as const;
+const firstMatter = ({ about }: PlanShown): string => about[0]?.matter ?? assert.fail("a plan with no matter");
+const secondMatter = ({ about }: PlanShown): string => about[1]?.matter ?? assert.fail("a plan with one matter");
+
+async function changes(w: World, plan: string, change: PlanChange, who: Who = "ann") {
+  await deeds.breathe();
+  const { seen } = await reads(w, plan, who);
+  return w.ask(who, changePlan, { plan, seen, change, reason: WHY });
+}
+const closing = async (w: World, plan: string, who: Who = "ann") => ({
+  ...{ plan, seen: (await reads(w, plan, who)).seen, reason: words("The office answered.") },
+  differently: words("Ask sooner."),
+});
+async function closes(w: World, plan: string, who: Who = "ann"): Promise<PlanShown> {
+  await deeds.breathe();
+  return (await w.done(who, closePlan, await closing(w, plan, who))).plan;
+}
+const stands = async (w: World, plan: string, who: Who = "ann") => w.done(who, whereItStands, { plan });
+const copy = async (w: World, plan: string, who: Who = "ann"): Promise<WhereItStands> =>
+  (await reads(w, plan, who)).closing ?? assert.fail("no copy is kept");
+const wordsOf = ({ matters }: WhereItStands) => matters.map((one) => one.stands);
+/** A walk by which each of some states is come to from each, itself too. */
+const everyMove = <T>(all: readonly T[]): readonly T[] =>
+  all.flatMap((from, n) => [from, from, ...all.slice(n + 1).flatMap((to) => [to, from])]);
+/** What was done to a plan, as a member is told it. */
+const history = async (w: World, plan: string, who: Who = "ann", decisions = false, after: string | null = null) =>
+  w.done(who, planHistory, { plan, decisions, after, limit: 200 });
+
+export const Cases = casesObject({
+  // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
+  // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+  // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+  "a plan closes with a copy of where it stood, which nothing moves later and each member reads as they may": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w);
+    const question = await asked(w, "Was the pier leased twice?");
+    const { plan } = await opens(w, { project: null, about: [breachOf(one), suspecting(question)] });
+    const [broken, suspected] = [firstMatter(plan), secondMatter(plan)];
+    const action = await started(w, plan.plan, [broken], one);
+    const stated = async (day: string) => {
+      await deeds.breathe();
+      const answer = { says: words("An answer"), owedBy: "them", law: null, proposed: null } as const;
+      const states = { ...answer, basis: window_(day) };
+      return (await w.done("ann", stateClock, { action, entry: null, states })).clock.clock;
+    };
+    const [late, early] = [await stated("2027-02-01"), await stated("2027-01-10")];
+    const letter = await deeds.recorded(w, action, "sent", "2026-12-01");
+    const { option: no } = await writes(w, plan.plan, option([suspected]));
+    await decides(w, plan.plan, [no], "declined");
+    const { scenario } = await lays(w, plan.plan, [
+      phase("ask", { checkpoint: checkpoint(3) }),
+      phase("sent", { starts: { on: "matter", matter: broken, reaches: "acting" }, checkpoint: checkpoint(5) }),
+      phase("then", { starts: { on: "judged", phase: "ask", met: true }, checkpoint: checkpoint(1) }),
+    ]);
+    const { scenario: other } = await lays(w, plan.plan, [phase("ask")]);
+    await deeds.breathe();
+    const asideArgs = { plan: plan.plan, scenario: other, aside: true, reason: WHY };
+    await w.done("ann", setScenarioAside, asideArgs);
+    const pressing = await deeds.open(w, one.determination);
+    await deeds.breathe();
+    const { hold } = await w.done("ann", placeHold, { on: { action }, why: WHY, from: null });
+    const none = { obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null };
+    const { obligation } = await w.done("ann", declareObligation, {
+      clause: "By the tenth.",
+      fields: {
+        ...{ ...none, reviews: null, focus: null, exceptions: [], observers: [], reported: [], modality: "duty" },
+        obligor: one.office,
+        performance: { act: "answer us", moneyFacts: [], reaches: [] },
+        source: { kind: "dependency", why: "They said so." },
+        ...{ trigger: { kind: "date", date: on("2026-12-20") }, due: window_("2027-01-10") },
+      },
+    } as never);
+    const watch = { of: "duty", id: obligation } as const;
+    const { link } = await w.done("ann", linkWatch, { plan: plan.plan, matters: null, watch });
+
+    const now = await stands(w, plan.plan);
+    const day = (key: string, at: string | null) => ({ scenario, phase: key, day: at });
+    assert.deepEqual(
+      {
+        ...now,
+        asOf: null,
+        waits: now.waits.map(({ clock, basis, due }) => [clock, basis?.basis, due !== null && "due" in due]),
+      },
+      {
+        asOf: null,
+        matters: [
+          { matter: broken, stands: "acting" },
+          { matter: suspected, stands: "nothing_yet" },
+        ],
+        waits: [
+          [early, "window", true],
+          [late, "window", true],
+        ],
+        checkpoints: [day("ask", "2026-12-25"), day("sent", "2026-12-27"), day("then", null)],
+        holds: [hold.hold],
+        overridden: [],
+        declined: [no],
+        aside: [other],
+        escalations: [{ escalation: pressing.escalation, stage: "documentation", state: "open", ended: null }],
+        watches: [{ link: link.link, until: null }],
+        withheld: false,
+      },
+    );
+    // Cy sees neither the determination nor what came of it.
+    const less = {
+      matters: [{ matter: suspected, stands: "nothing_yet" }],
+      ...{ holds: [hold.hold], declined: [no], aside: [other], escalations: [], withheld: true },
+    };
+    const kept = ({ matters, holds, declined, aside, escalations, withheld }: WhereItStands) => ({
+      ...{ matters, holds, declined, aside, escalations, withheld },
+    });
+    assert.deepEqual(kept(await stands(w, plan.plan, "cy")), less);
+
+    const stale = await closing(w, plan.plan);
+    await decides(w, plan.plan, [no], "declined");
+    assert.equal(await w.refused("ann", closePlan, stale), "plan_moved");
+    const closed = await closes(w, plan.plan);
+    assert.deepEqual(
+      [closed.state, closed.closed?.why.words, closed.closed?.differently?.words, closed.checks],
+      ["closed", "The office answered.", "Ask sooner.", []],
+    );
+    assert.deepEqual({ ...closed.closing, asOf: null }, { ...now, asOf: null });
+
+    // Everything goes on, and the copy stays.
+    await deeds.takenBack(w, action, letter);
+    await deeds.changed(w, pressing, "stop");
+    await w.done("ann", releaseLitigationHold, { hold: hold.hold, why: WHY });
+    await deeds.breathe();
+    assert.deepEqual({ ...(await copy(w, plan.plan)), asOf: null }, { ...now, asOf: null });
+    assert.deepEqual(wordsOf(await stands(w, plan.plan)), ["stopped", "nothing_yet"]);
+    assert.deepEqual(kept(await copy(w, plan.plan, "cy")), less);
+    assert.deepEqual((await copy(w, plan.plan, "cy")).checkpoints, [
+      day("ask", "2026-12-25"),
+      day("sent", null),
+      day("then", null),
+    ]);
+
+    // Nothing more is done to it, and another plan may have its matter.
+    const comment = { plan: plan.plan, on: null, says: words("Too late.") };
+    assert.equal(await w.refused("ann", commentOnPlan, comment), "plan_closed");
+    assert.equal(await w.refused("ann", closePlan, { ...stale, seen: closed.seen }), "plan_closed");
+    assert.equal((await opens(w, { project: null, about: [breachOf(one)] })).plan.state, "open");
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "a cure that a member may not see is told by nothing of a closed plan, and by all of it to who sees it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w, DUES);
+    const { plan } = await opens(w, { project: DUES, about: [breachOf(one)] });
+    const matter = firstMatter(plan);
+    const { scenario } = await lays(w, plan.plan, [
+      phase("fixed", { starts: { on: "matter", matter, reaches: "fixed" }, checkpoint: checkpoint(0) }),
+    ]);
+    await deeds.cured(w, one.determination, one.norm, await deeds.laterAct(w, one, TIPS));
+    await w.done("ann", judgeCheckpoint, await judging(w, plan.plan, scenario, "fixed", true));
+    await closes(w, plan.plan);
+    const [all, less] = [await copy(w, plan.plan), await copy(w, plan.plan, "cy")];
+    assert.deepEqual([wordsOf(all), all.checkpoints, all.withheld], [["fixed"], [], false]);
+    assert.deepEqual(
+      [wordsOf(less), less.checkpoints, less.withheld],
+      [["nothing_yet"], [{ scenario, phase: "fixed", day: null }], false],
+    );
+    const told = await history(w, plan.plan, "cy");
+    assert.deepEqual(
+      [told.items.map(({ did }) => did), told.withheld],
+      [["opened", "scenario_laid_out", "closed"], false],
+    );
+  },
+
+  // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  // canon:vgdj5n — Notes and comments inside a plan are never published
+  "a plan's history and its notes are told in order, page by page, as far as each member sees what they are on": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w);
+    const question = await asked(w, "Was the pier leased twice?");
+    const { plan } = await opens(w, { project: null, about: [breachOf(one), suspecting(question)] });
+    const id = plan.plan;
+    const [broken, suspected] = [firstMatter(plan), secondMatter(plan)];
+    const wants = { set: "wants", matter: broken, wants: words("The leases, published.") } as const;
+    assert.ok((await changes(w, id, wants)).ok);
+    const { option: made } = await writes(w, id, option([suspected]));
+    await decides(w, id, [made], "blocked");
+    const early = (await reads(w, id)).seen;
+    const comment = async (at: Parameters<typeof commented>[0], says: string) =>
+      (await w.done("ann", commentOnPlan, commented(at, says))).comment;
+    const commented = (at: { readonly matter: string } | { readonly option: string } | null, says: string) => ({
+      ...{ plan: id, on: at, says: words(says) },
+    });
+    const secret = await comment({ matter: broken }, "Their clerk told us.");
+    await comment({ option: made }, "Ask counsel first.");
+    const review = await reviews(w, id, early);
+    assert.deepEqual([review.is, review.says.words, review.on], ["review", "We go on.", null]);
+    const report = words("We wait for the office.");
+    await w.done("bo", saveReport, { plan: id, says: report });
+    await deeds.breathe();
+    assert.ok((await changes(w, id, { set: "paused", lookAgain: null })).ok);
+
+    const { items, next, withheld } = await history(w, id);
+    assert.deepEqual(
+      [items.map(({ did, on: of, decision, wrote }) => [did, of, decision, wrote?.words ?? null]), next, withheld],
+      [
+        [
+          ["opened", null, false, null],
+          ["wants", broken, false, "So we decided."],
+          ["option_written", made, false, "Write to the office"],
+          ["option_decided", made, true, "So we decided."],
+          ["reviewed", null, false, "We go on."],
+          ["paused", null, true, "So we decided."],
+        ],
+        null,
+        false,
+      ],
+    );
+    const log = await history(w, id, "ann", true);
+    assert.deepEqual(
+      log.items.map(({ did }) => did),
+      ["option_decided", "paused"],
+    );
+    // A review opens with what changed since the last.
+    const since = await history(w, id, "ann", false, review.historyAt);
+    assert.deepEqual(
+      since.items.map(({ did }) => did),
+      ["paused"],
+    );
+    const less = await history(w, id, "cy");
+    assert.deepEqual(
+      [less.items.map(({ did }) => did), less.withheld],
+      [["opened", "option_written", "option_decided", "reviewed", "paused"], true],
+    );
+
+    const notes = async (who: Who, after: string | null, limit: number, is: "comment" | null = null) =>
+      w.done(who, planNotes, { plan: id, is, after, limit });
+    const page = await notes("ann", null, 2);
+    const rest = await notes("ann", page.next, 2);
+    assert.deepEqual(
+      [...page.items, ...rest.items].map((note) => [note.is, note.on, note.says.words, note.by]),
+      [
+        ["report", null, "We wait for the office.", "bo"],
+        ["review", null, "We go on.", "ann"],
+        ["comment", made, "Ask counsel first.", "ann"],
+        ["comment", broken, "Their clerk told us.", "ann"],
+      ],
+    );
+    assert.equal(rest.next, null);
+    assert.equal((await notes("cy", null, 3)).next, null);
+    assert.deepEqual(
+      (await notes("cy", null, 9, "comment")).items.map(({ on: of }) => of),
+      [made],
+    );
+    assert.equal(
+      await w.refused("ann", planNotes, { plan: id, is: null, after: "no", limit: 1 }),
+      "position_malformed",
+    );
+    const theirs = commented({ matter: broken }, "What is this?");
+    assert.equal(await w.refused("cy", commentOnPlan, theirs), "matter_unknown");
+
+    await w.done("ann", expungeFromPlan, {
+      ...{ what: [{ act: secret.says.act }], ground: { ground: "unlawful_to_hold" }, reason: "It names the clerk." },
+    });
+    const gone = (await notes("ann", null, 9)).items.at(-1);
+    assert.deepEqual([gone?.says.words, gone?.says.gone], [null, "expunged"]);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "plans are listed to who may see them, by what they may see, and one read whole is read alike by every way": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w);
+    const [question, hidden] = [
+      await asked(w, "Was the pier leased twice?"),
+      await asked(w, "Who signed?", { project: MINE }),
+    ];
+    const about = [suspecting(question)];
+    const mine = (await opens(w, { project: MINE, title: "Mine", about: [suspecting(hidden)] })).plan.plan;
+    const team = (await opens(w, { project: null, title: "Ours", about })).plan.plan;
+    const tips = (await opens(w, { project: TIPS, title: "Tips", about: [breachOf(one)] })).plan.plan;
+    const mixed = (await opens(w, { project: DUES, title: "Dues", about: [...about, breachOf(one)] })).plan.plan;
+    const any = { project: null, about: null, state: null, after: null, limit: 50 } as const;
+    const listed = async (who: Who, by: object = {}) =>
+      (await w.done(who, plans, { ...any, ...by })).items.map((its) => [its.plan, its.matters, its.suspectedAlone]);
+    const all = [
+      [mixed, 2, false],
+      [tips, 1, false],
+      [team, 1, true],
+      [mine, 1, true],
+    ];
+    assert.deepEqual(await listed("ann"), all);
+    assert.deepEqual(await listed("bo"), all.slice(1, 3));
+    // To cy the plan rests on what is suspected alone, as far as can be told.
+    assert.deepEqual(await listed("cy"), [
+      [mixed, 1, "undetermined"],
+      [team, 1, true],
+    ]);
+    const pages = [];
+    for (let after: string | null = null, n = 0; n === 0 || after !== null; n += 1) {
+      const page: { readonly items: readonly { readonly plan: string }[]; readonly next: string | null } = await w.done(
+        "ann",
+        plans,
+        { ...any, after, limit: 3 },
+      );
+      pages.push(page.items.map((its) => its.plan));
+      after = page.next;
+    }
+    assert.deepEqual(pages, [[mixed, tips, team], [mine]]);
+    const ids = async (who: Who, by: object) => (await listed(who, by)).map(([plan]) => plan);
+    assert.deepEqual(await ids("ann", { about: question }), [mixed, team]);
+    assert.deepEqual(await ids("ann", { about: one.determination }), [mixed, tips]);
+    assert.deepEqual(await ids("cy", { about: one.determination }), []);
+    assert.deepEqual(await ids("bo", { project: MINE }), []);
+    await closes(w, team);
+    assert.deepEqual([await ids("bo", { state: "closed" }), await ids("bo", { state: "open" })], [[team], [tips]]);
+
+    for (const who of ["bo", "dee"] as const)
+      assert.equal(await w.refused(who, readActionPlan, { plan: mine }), "plan_unknown");
+    const read = await planWhole(plansOf(w), await w.as("ann"), tips as never);
+    assert.ok(read.ok);
+    assert.deepEqual(read.value, await reads(w, tips));
+    assert.equal((await reads(w, tips, aiIn(TIPS))).plan, tips);
+  },
+
+  // canon:wv4anf — An action plan's states
+  // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason
+  // canon:c9dcdt — State and its transitions are legal for the type
+  "every table of states is walked: what each allows from where goes, and nothing else does": async (state, env) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w);
+    const suspected = await asked(w, "Was the pier leased twice?");
+    const { plan } = await opens(w, { about: [breachOf(one), suspecting(suspected)] });
+    const id = plan.plan;
+    const matter = secondMatter(plan);
+
+    // A matter, by the two that lead between its states and the one that leads out.
+    const outcome = { determination: one.determination, norm: one.vote, portion: null };
+    const matters = {
+      matter_determined: { set: "matter_determined", matter, ...outcome },
+      matter_suspected: { set: "matter_suspected", matter },
+      matter_removed: { set: "matter_removed", matter },
+    } as const;
+    const isNow = async () => {
+      const held = (await reads(w, id)).about.find((its) => its.matter === matter);
+      return held === undefined ? "taken_off" : "question" in held.about ? "suspected" : "determined";
+    };
+    const goes = async (did: keyof typeof matters, answers = "accepted") => {
+      const from = await isNow();
+      const answer = await changes(w, id, matters[did]);
+      assert.equal(answer.ok ? "accepted" : answer.code, answers, `${did} from ${from}`);
+      const { from: allowed, to } = MATTER_MOVES[did];
+      if (answer.ok) assert.ok((allowed as readonly string[]).includes(from));
+      assert.equal(await isNow(), answer.ok ? to[0] : from);
+    };
+    await goes("matter_suspected", "not_its_determination");
+    await goes("matter_determined");
+    // Determined, it moves on only as its determination is superseded.
+    await goes("matter_determined", "not_its_determination");
+    await goes("matter_suspected");
+    await goes("matter_removed");
+    for (const did of ["matter_determined", "matter_suspected", "matter_removed"] as const)
+      await goes(did, "matter_unknown");
+
+    // An option, from each disposition to each.
+    const { option: made } = await writes(w, id, option([firstMatter(plan)]));
+    const all = Object.keys(OPTION_MOVES) as (keyof typeof OPTION_MOVES)[];
+    const decide = async (as: (typeof all)[number], why: typeof WHY | null) => {
+      const { seen } = await reads(w, id);
+      return w.ask("ann", decideOptions, { plan: id, seen, options: [made], as, why, remind: [] });
+    };
+    for (const to of all) {
+      const answer = await decide(to, null);
+      assert.equal(answer.ok ? "accepted" : answer.code, OPTION_MOVES[to].needsReason ? "reason_missing" : "accepted");
+    }
+    for (const to of everyMove(all)) {
+      assert.ok((await decide(to, WHY)).ok);
+      assert.equal((await reads(w, id)).options[0]?.disposition, to);
+      await deeds.breathe();
+    }
+
+    // An item of preparation, likewise.
+    const { preparation } = await w.done("ann", prepareOption, { plan: id, option: made, says: words("A lawyer.") });
+    assert.equal(preparation.stands, "wanted");
+    for (const is of everyMove(PREPARATION_STANDS)) {
+      const answer = await w.done("ann", prepareOption, { plan: id, item: preparation.item, stands: is });
+      assert.equal(answer.preparation.stands, is);
+    }
+
+    // A scenario.
+    const { scenario } = await lays(w, id, [phase("ask")]);
+    for (const from of ["in_use", "aside"] as const)
+      for (const did of ["scenario_aside", "scenario_restored"] as const) {
+        const aside = (is: boolean) => ({ plan: id, scenario, aside: is, reason: WHY });
+        const { scenarios } = await reads(w, id);
+        if ((scenarios[0]?.aside === null) !== (from === "in_use"))
+          await w.done("ann", setScenarioAside, aside(from === "aside"));
+        const answer = await w.refused("ann", setScenarioAside, aside(did === "scenario_aside"));
+        assert.equal(answer, SCENARIO_MOVES[did].from === from ? "accepted" : "aside_not_so");
+      }
+
+    // The plan itself, last, since nothing leads back out of closed.
+    const { plan: first } = await opens(w, { project: null, about: [breachOf(one)] });
+    const tries = async (at: string, did: "paused" | "resumed" | "closed") => {
+      const from = (await reads(w, at)).state;
+      const tried =
+        did === "closed"
+          ? await w.ask("ann", closePlan, await closing(w, at))
+          : await changes(w, at, did === "paused" ? { set: did, lookAgain: null } : { set: did });
+      const isAllowed = (PLAN_MOVES[did].from as readonly string[]).includes(from);
+      const refusal = from === "closed" ? "plan_closed" : "pause_not_so";
+      assert.equal(tried.ok ? "accepted" : tried.code, isAllowed ? "accepted" : refusal, `${did} from ${from}`);
+      assert.equal((await reads(w, at)).state, isAllowed ? PLAN_MOVES[did].to : from);
+    };
+    for (const did of ["resumed", "paused", "paused", "resumed", "closed", "paused", "resumed", "closed"] as const)
+      await tries(first.plan, did);
+    const { plan: second } = await opens(w, { project: null, about: [breachOf(one)] });
+    for (const did of ["paused", "closed"] as const) await tries(second.plan, did);
+  },
+});

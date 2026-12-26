@@ -9,7 +9,7 @@
 // | an option: what the team does with it, any to any; and started, once, from chosen | `OPTION_MOVES`, below |
 // | a scenario: laid out, again, set aside, restored | `SCENARIO_MOVES`, below |
 // | a phase, and its checkpoint | the contract's rule "how a phase starts", a row of it each in `STARTS` of `phases.ts` |
-// | a day of the plan's own | the contract's rule "the plan's own days", as data in the part that tells of them |
+// | a day of the plan's own | the contract's rule "the plan's own days", by `daysOf` of `days.ts`; which are due while it is paused, `DUE_WHILE_PAUSED` there |
 // | an item of preparation: wanted, done, dropped, each to any | `PREPARATION_STANDS`, below |
 // | a mark: stands, settled, gone with its reply | `marksStanding` of `sight.ts`; what settles it, `SETTLED_BY` below |
 // | a reply gone through; the daily round | the head of `consumer.ts` |
@@ -25,7 +25,10 @@
 // | F5 what was done about it, and when | `doneFor`, `standsOf` and `firstReached` of `done.ts` |
 // | F6 has a phase started, since when, and is its checkpoint's day come | `phasesOf` of `phases.ts`, by the layouts, the judgments and the decisions held; no start is kept |
 // | what a plan points out of itself | `checksOf` of `checks.ts` |
-// | F7 which day of the plan's own is due, and who is told | the part that tells of them |
+// | F7 which day of the plan's own is due, and who is told | `daysOf` and `isDue` of `days.ts`; `toldOf` of `told.ts` |
+// | by which projects a thing is seen | `seenBy` of `told.ts` |
+// | where a plan stands, now and as it closed | `gathered` of `stands.ts` once, `standsTold` there for each reader |
+// | is anything of a plan withheld | `Withheld` as its page is put together; `isWithheld` of `history.ts`, for its history and notes too |
 // | F8 when an option's date is due, and is it one on the action's clock | `dateNow` of `option-dates.ts` |
 // | what an option may state | `judgeStates` of `options.ts`, for a member's act, for `judgeOption` and for `adoptInto` |
 // | how an option stands, compared with how it stood | `comparedOf` of `compared.ts` |

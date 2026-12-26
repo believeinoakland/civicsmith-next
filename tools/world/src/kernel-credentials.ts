@@ -27,11 +27,7 @@ export const credentialsOf = starter("kernel-credentials", (w) => {
       ownFacts,
       async (ctx) => ({
         ok: true,
-        value: {
-          member: ctx.caller,
-          administrator: w.here.members.get(ctx.caller)?.administers === true,
-          cover: w.here.members.get(ctx.caller)?.cover ?? null,
-        } as never,
+        value: { member: ctx.caller, cover: w.here.members.get(ctx.caller)?.cover ?? null } as never,
       }),
       null,
       null,

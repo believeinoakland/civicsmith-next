@@ -196,7 +196,7 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
   const escalations = new Map(matters.flatMap(({ by: { escalation: its } }) => (its ? [[its.escalation, its]] : [])));
   const waits = held.waits.flatMap(({ clock, action, due }) => {
     const entry = clockOf(eyes, action)?.find((one) => one.clock === clock);
-    if (entry === undefined) return withheld.without();
+    if (entry === undefined || eyes.tellsOfSource(clock)) return withheld.without();
     if (entry.withheld) withheld.note();
     // Its day is told where the call may see the event it goes by, which is asked of the entry as it stands; and how it
     // was counted, with its words, only where it still falls so.
@@ -216,7 +216,9 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     matters: matters.map(({ matter, by }) => ({ matter, stands: standsOf(by) })),
     waits,
     checkpoints,
-    holds: held.holds?.filter((hold) => litigationHoldOf(state.given.holds, ctx, hold).ok) ?? null,
+    holds:
+      held.holds?.filter((hold) => litigationHoldOf(state.given.holds, ctx, hold).ok && !eyes.tellsOfSource(hold)) ??
+      null,
     overridden: withheld.among(held.overridden, (action) => eyes.action(action) !== null),
     declined: held.declined,
     aside: held.aside,
@@ -224,7 +226,10 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     watches:
       held.watches === null || watched === null
         ? null
-        : withheld.among(held.watches, ({ link }) => watched.some((one) => one.link === link)),
+        : withheld.among(
+            held.watches,
+            ({ link }) => watched.some((one) => one.link === link) && !eyes.tellsOfSource(link),
+          ),
     // Last, since every part above may note it.
     withheld: withheld.is || held.withheld,
   };

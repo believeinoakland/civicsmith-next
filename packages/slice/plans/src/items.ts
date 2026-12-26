@@ -2,7 +2,7 @@
 // those of a member who left. Each item is worked out at each reading, as the caller sees the plan; what a member wrote
 // is named by the act that wrote it, and a title is read as the item is.
 import type { ProjectId } from "@civicsmith/kernel-authority";
-import { ownFacts, ownProjects, participants, projectHistory } from "@civicsmith/kernel-authority";
+import { ownProjects, participants, projectHistory } from "@civicsmith/kernel-authority";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import {
   declareItemKind,
@@ -264,7 +264,7 @@ function leftItem({ member, at, project, days, milestones }: Leaving): Item<C.Pl
 async function everyLeaving(state: State, ctx: CallContext): Promise<readonly Leaving[]> {
   if (!inSession(ctx)) return [];
   const { ops, journal, activeMember } = state.given;
-  const [own, facts] = await Promise.all([call(ops, ctx, ownProjects, {}), call(ops, ctx, ownFacts, {})]);
+  const own = await call(ops, ctx, ownProjects, {});
   const owned = (own.ok ? own.value : []).filter(({ position }) => position === "owner");
   const ofProjects = await Promise.all(
     owned.map(async ({ project: id, name }) => {
@@ -277,7 +277,7 @@ async function everyLeaving(state: State, ctx: CallContext): Promise<readonly Le
       }));
     }),
   );
-  const teams = facts.ok && facts.value.administrator ? await daysIn(plansOf(state, ctx, null)) : [];
+  const teams = ctx.sight.administers ? await daysIn(plansOf(state, ctx, null)) : [];
   const gone = [...new Set(teams.flatMap(({ day }) => day.first))].filter((member) => !activeMember(member));
   const ofTeam = gone.map((member) => ({
     ...{ member, at: null, project: null, milestones: [] },

@@ -1,6 +1,6 @@
 # `slice/plans`
 
-The contract is `contract.ts`; it is this package's only export. Its code is written part by part; an item still declared has none yet. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/plans-build.md` and `docs/engineering/slices/port/owed/six-plans-contracts.md`, with `six-names-3.md` beside it, and why what is proposed for a plan is a package above it in `docs/engineering/slices/splits/plans.md`. The contract stands at the size at which a package is cut again: nothing is added to it without as much taken out.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/plans-build.md` and `docs/engineering/slices/port/owed/six-plans-contracts.md`, with `six-names-3.md` beside it, and why what is proposed for a plan is a package above it in `docs/engineering/slices/splits/plans.md`. The contract stands at the size at which a package is cut again: nothing is added to it without as much taken out.
 
 ## Keys this package implements
 
@@ -58,6 +58,14 @@ What goes through states, and which one place answers each fact, stand at the he
 | `src/consumer.ts`       | The consumer: its table of work, where each goes on from, and when it is due                                                                                |
 | `src/promises.ts`       | Whether what was promised in replies was kept, asked and noted                                                                                              |
 | `src/rebuild.ts`        | What is done once a team's copy is put back                                                                                                                 |
+| `src/days.ts`           | The plan's own days: which hasn't ended, whether it has come, and whose it is; the next review's day                                                        |
+| `src/told.ts`           | To whom a day goes, or would go had one stayed; and by which projects a thing is seen                                                                       |
+| `src/stands.ts`         | Where a plan stands: gathered as one door sees it, and told to a call by what it may see                                                                    |
+| `src/closing.ts`        | Closing a plan, with the copy of where it stood                                                                                                             |
+| `src/keeping.ts`        | Preparation, taking up, and the notes: reviews, comments, reports                                                                                           |
+| `src/history.ts`        | What was done to a plan, a page of any read here, and whether anything of a plan is withheld                                                                |
+| `src/reading.ts`        | The reads: a plan whole, the lists, where one stands                                                                                                        |
+| `src/items.ts`          | What members are told, as items                                                                                                                             |
 | `src/slots.ts`          | The readers for the slots of others                                                                                                                         |
 | `src/answers.ts`        | The types of what the parts of matters and of scenarios answer for all the others                                                                           |
 
@@ -72,6 +80,8 @@ What goes through states, and which one place answers each fact, stand at the he
 - Whatever leaves an option or a phase with no row in `baseline` makes work for the consumer, which notes how it stands and marks nothing: an option taken up from a proposal, and all of them in a copy put back.
 - The consumer asks first what must be waited for, and compares inside its transaction only where nobody wrote to the plan since. A mark names what the change turned on (`Named`), so a new kind of change says what a call must see to be given it.
 - `Eyes` of a call and those of the whole record (`wholeDoor`) never mix: the first for what is shown, the second for what is compared.
+- Where a plan stands is told in two steps, now and of a closed plan alike: `gathered` names what each word turned on, and `standsTold` asks the reader's sight of all of it. So a word added there is given what it turned on, and holds none of a member's words.
+- A day of the plan's own is told only where the call's own eyes show it: one that hangs on what is withheld, or can't be told, is no day to that call.
 - The title, the options and the scenarios' names stand once more in the plan's document in the record, since a search is given a bundle and no handle. `tellRecord` makes it anew in every commit, and an expunging removes the versions that held the words. It holds what the record takes in one document: past some 900 KB of words the oldest options' details aren't found by a search.
 
 ## Dependencies
