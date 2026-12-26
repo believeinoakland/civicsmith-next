@@ -31,3 +31,9 @@
 - small-m (nea9st6mn) started 18:15 on sm-b2-y1
 - 904 pushed e81920499 with both mends; merged.sh 904 nep78n9wa runs; then t2 (merge main in), then d
 - 888 on main. X (small-x) started 18:20 in sm-b2-x (fec2e19bd). 908 merged; small-m can land then.
+- 904 merged. t2 = PR 911, auto-merge on. NEXT: nxbavn8mg (receipt/observed name whose list; found/jurisdictions + civil-time) right after small-d, on its branch
+- small-r5 (nxbavn8mg) script ready; start when small-d's workflow has ended, from claude/sm-b2-d
+- 911 merged. Arch 18:27: small-y2.json ready (with Port 22's two findings); starts once 912 (success-records) AND V are on main
+- 913 (882) HELD: 912 goes first; then merge main in (CLAUDE.md of norms conflicts), auto-merge on, merged.sh 913 nh596912c,n631n4n6g,nrah7pgd8,n1jefq0qm,n3qty8m6p,nv4a1nm3n,nyy9xds6b,n0t3wpkep,n9znwb0vy,ngxcg5aav,nh1gf1m87. Q for Bob: qxpa8yp9k. 914 (d) finishing
+- 914 auto-merge on, merged.sh runs. small-r5 started 18:40. 913 read by me, OK.
+- 912 merged. 913: main merged in (checks passed); worker shortens norms contract (100,114 B) to <=98,300; then I check, push, PATCH body (add a line), auto-merge, merged.sh. ntcysax42: feasibility worker -> p19/design/ntcysax42.md, then tell Arch

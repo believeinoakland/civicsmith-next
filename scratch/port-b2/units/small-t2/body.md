@@ -28,6 +28,10 @@ A person's number beside such a word is covered without anyone's help. In return
 - `contactFinder`: its comment alone; more numbers are found by the rule its users go by already. Must act: none.
 - `languageWordKinds`, `LanguageWordKind`, `LanguageWords`: `phone_figure_words` is gone. No other package names it. Must act: none.
 
+## Left open
+
+`nxbavn8mg` (`validate`, same package): a venue's receipt rule doesn't say on whose closed days a request waits. This branch doesn't touch it, and it is taken next, with `found/civil-time`.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_018BhcedE2NdB7SmU4kW4U9S
