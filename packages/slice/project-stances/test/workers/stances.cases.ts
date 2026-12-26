@@ -100,6 +100,8 @@ export const Cases = casesObject({
     await w.done("ann", drawOn, mine);
     for (const act of Object.keys(table) as Act[])
       for (const [i, from] of states.entries()) {
+        // Nothing in the walk waits for the platform, which gives up a write that it couldn't end for half a minute.
+        await state.storage.sync();
         for (let now = (await read()).stance; now.state !== from; now = (await read()).stance)
           assert.ok((await acts[towards(now.state, from)](now.act)).ok);
         const before = await read();

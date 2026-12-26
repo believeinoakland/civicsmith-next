@@ -12,7 +12,6 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type {
   CapturedAsSent,
-  CourtOrder,
   DeletionGround,
   DocketEntry,
   DocketFormat,
@@ -21,8 +20,6 @@ import type {
   EntryCopy,
   EntryFrom,
   EntryMalformed,
-  OrderEffect,
-  OrderedPart,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -86,32 +83,9 @@ const captureFields: Fields<EntryCapture> = {
 const capture = object<EntryCapture>(captureFields);
 const captureSent = object<CapturedAsSent>({ ...captureFields, sealed: word(false), copy: none, carried: word(true) });
 
-const part: Shape<OrderedPart> = tagged<OrderedPart, "part">("part", {
-  edition: object({ part: word("edition") }),
-  material: object({ part: word("material"), material: digest }),
-  file: object({ part: word("file"), edition: ordinal, path: text }),
-  field: object({ part: word("field"), edition: ordinal, at: text }),
-  entry: object({ part: word("entry"), entry: ordinal }),
-});
-const hold = <E extends OrderEffect>(effect: E) => object({ effect: word(effect), parts: some(part) });
-const order: Shape<CourtOrder> = tagged<CourtOrder, "effect">("effect", {
-  remove: hold("remove"),
-  redact: hold("redact"),
-  seal: hold("seal"),
-  delete: hold("delete"),
-  unseal: object({ effect: word("unseal"), order: ordinal, parts: orNull(some(part)) }),
-});
-
 const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-const byOrder = object<Extract<DeletionGround, { is: "court_order" }>>({
-  is: word("court_order"),
-  order: object({ case: caseId, entry: ordinal }),
-});
-const ground: Shape<DeletionGround> = tagged<DeletionGround, "is">("is", {
-  court_order: byOrder,
-  unlawful_to_hold: object({ is: word("unlawful_to_hold") }),
-});
+const ground: Shape<DeletionGround> = object({ is: word("unlawful_to_hold") });
 
 const listed = { shelf: word("listed") } as const;
 const outcomes: Readonly<Record<string, true>> = { success: true, harm_addressed: true, cure: true };
@@ -152,14 +126,11 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
     captured: orNull(capture),
   }),
   withdrawal: object({ kind: word("withdrawal"), ...listed, reason: text }),
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  deletion: object({ kind: word("deletion"), ...listed, ground: byOrder, reason: text }),
   document_deletion: object({ kind: word("document_deletion"), ...listed, material: digest, ground, reason: text }),
   copy_deletion: object({ kind: word("copy_deletion"), ...listed, entry: ordinal, ground, reason: text }),
   standing_granted: object({ kind: word("standing_granted"), ...listed, holder: text, reason: text }),
   standing_withdrawn: object({ kind: word("standing_withdrawn"), ...listed, grant: ordinal, reason: text }),
   take_back: object({ kind: word("take_back"), ...listed, entry: ordinal, reason: text }),
-  court_order: object({ kind: word("court_order"), ...listed, captured: capture, order, says: text }),
 });
 
 const throughEdition = object<{ readonly through: number }>({ through: ordinal });
@@ -190,7 +161,7 @@ function capturedMisjoined({ sha256, sealed, copy, carried }: EntryCapture): str
 export const fileOf = ({ sha256, copy }: EntryCapture): Sha256Hex => copy?.copy ?? sha256;
 
 /** The kinds of entry that may concern every edition through one. */
-const THROUGH: ReadonlySet<EntryBody["kind"]> = new Set(["withdrawal", "court_order", "document_deletion"]);
+const THROUGH: ReadonlySet<EntryBody["kind"]> = new Set(["withdrawal", "document_deletion"]);
 
 /** What one field must be because of another, or the path of the one that is not. */
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
@@ -201,10 +172,6 @@ function misjoined({ entry, previous, edition, body }: DocketEntry): string | nu
   if (body.kind === "copy_deletion" && body.entry >= entry) return "body.entry";
   const captured = "captured" in body && body.captured !== null ? capturedMisjoined(body.captured) : null;
   if (captured !== null) return captured;
-  // Its archived copy would show what goes without one.
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  if (body.kind === "court_order" && !body.captured.carried && body.captured.archived !== null)
-    return "body.captured.archived";
   // A newer edition is newer than the one its entry is about.
   return body.kind === "new_edition" && typeof edition === "number" && body.newer <= edition ? "body.newer" : null;
 }

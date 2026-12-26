@@ -1,8 +1,11 @@
 // Time's tables in the meaning scope, under no project. Dated facts name the document they were read from as their
-// bundle column, so purging that document takes them (the whens resting on them are then rebuilt by `when-rebuild`);
-// every other row is team data a whole-store purge clears. A withdrawal or a correction is written beside what it ends,
-// never in its place, save a source's row: it stands for the row as the source now publishes it, so a re-import writes
-// the date the row now states over the one it stated, the earlier date kept in the event's history.
+// bundle column, so purging that document takes them (the whens resting on them are then rebuilt by `when-rebuild`), and
+// `when-expunged` removes them once it is expunged; every other row is team data a whole-store purge clears. A withdrawal
+// or a correction is written beside what it ends, never in its place, save a source's row: it stands for the row as the
+// source now publishes it, so a re-import writes the date the row now states over the one it stated, the earlier date
+// kept in the event's history.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
+import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -103,7 +106,8 @@ export const EVENT = table(
  *  form (`dated_fact`, `source_row` or `testimony`), the dated fact and the passage stating the happening (as JSON),
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
- *  the bound its passage went unchecked at, or `null`, who held it and when. */
+ *  the document its dated fact was read from, which stays when a purge takes the fact (`null` where it did before that
+ *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -130,8 +134,41 @@ export const ATTESTATION = table(
       statements: (t) => [
         sql`CREATE INDEX ${t}_by_passage ON ${t} (json_extract(passage, '$.document')) WHERE passage IS NOT NULL`,
       ],
+    })
+    .concat({
+      step: 4,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN fact_from TEXT`,
+        sql`UPDATE ${t} SET fact_from = (SELECT f.document FROM ${DATED_FACT} f WHERE f.id = ${t}.dated_fact) WHERE dated_fact IS NOT NULL`,
+      ],
     }),
 );
+
+/** Each attestation of an event that names a passage, under the document of that passage, whose purge takes the row: an attestation
+ *  left without its row is one that nobody may see any more, though its dated fact stands in another document. It is
+ *  derived from the attestations whose passage's document the record holds. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const PASSAGE_ON = table(
+  "attested_passage",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (attestation TEXT PRIMARY KEY, document TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`INSERT INTO ${t} (attestation, document) SELECT id, json_extract(passage, '$.document') FROM ${ATTESTATION} WHERE passage IS NOT NULL AND event IS NOT NULL`,
+  ]),
+  ["attestation", RECORD_PACKAGE.name],
+);
+
+/** How time follows the documents that are expunged (`declareExpungedTables` of `kernel/passages`). */
+export const EXPUNGED = declareExpungedTables();
+
+/** Each document the record holds no more by an expunging, while time's rows of it stand: what rests on it counts for
+ *  nobody, as though a purge had taken it, and what that moved has been told. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const GONE = EXPUNGED.gone;
 
 /** Every choice of an event's governing attestation, in the order made, with its reason; the latest still on the
  *  event governs. */
@@ -349,6 +386,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   STALE,
   EVENT,
   ATTESTATION,
+  PASSAGE_ON,
+  GONE,
+  EXPUNGED.read,
   CHOICE,
   WHEN,
   CONCERN,

@@ -12,7 +12,6 @@ import {
   EDITION_SECTIONS,
   fixedWords,
   gradingMethodText,
-  orderedWords,
   writeCaseDocument,
   writeCompleteEdition,
 } from "../contract.ts";
@@ -379,19 +378,6 @@ test("a standard says how its text may be had and whether it binds, and one whos
   const materials = section(every, "materials");
   assert.ok(materials.includes(opening("travels.passages_only")));
   assert.ok(materials.includes("Buy it from the pier institute") && materials.includes("Pier Code 12, 2020 edition"));
-});
-
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-test("what an order withholds of the edition before is said to be withheld by it, each in its own place, and never stated", () => {
-  const every = everyForm();
-  assert.ok(every.previous);
-  const by = { case: every.case, entry: 9 };
-  const doc = { ...every, previous: { ...every.previous, title: { withheldBy: by } } };
-  const changed = section(editionOf(doc), "what_changed");
-  assert.ok(changed.includes(orderedWords(by, CASE_FORMAT)));
-  for (const [place, entry] of [31, 32, 33].entries())
-    assert.ok(changed.includes(`${entry}`) && changed.includes(`CASE-2025-000${7 + place}-pier`), `${entry}`);
-  assert.notEqual(orderedWords(by, CASE_FORMAT), orderedWords({ ...by, entry: 10 }, CASE_FORMAT));
 });
 
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so

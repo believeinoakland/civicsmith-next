@@ -7,6 +7,12 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -35,6 +41,24 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/money-sums"
+    },
+    {
+      "path": "../../substrate/organisations"
     },
     {
       "path": "../aspirations"
@@ -80,18 +104,6 @@
     },
     {
       "path": "../understanding"
-    },
-    {
-      "path": "../../substrate/calendar"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/money"
-    },
-    {
-      "path": "../../substrate/organisations"
     }
   ]
 }

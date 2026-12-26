@@ -12,6 +12,40 @@
 // question, and against no other. A quote is compared after one form for spaces and Unicode, and shown as the document
 // has it; a figure as its exact decimal, with its unit or currency; a document by its id, since the same bytes may be
 // another document, limited otherwise. What stands inside a quote is the document's, and is judged as nothing else.
+//
+// Rule: a part told alone. A part of a source's sentence, told or quoted without the rest, stands only where all that
+// is left out is known to leave it whole; of any other the whole sentence is asked for, as `rests_on_nothing` says. What
+// is known to is a closed form:
+//
+//  - of what was: when it was, beside which event, and by which office or body, but no name, since a capital makes none
+//    ("signed by Forgery"); and another act, joined to it or told as before, after or because of it, of an office, a
+//    body or somebody named: a listed one such as "signed" or "visited", on a listed paper or place, on an office or on
+//    somebody named, and on nothing that the part names;
+//  - of whatever is told: that a rent, a price or another listed measure is some figure, or was another at another date;
+//  - with whom, by name, a contract is, and to whom, by name, or how much was given; what a contract is about ("paving");
+//    a listed word of how ("unanimously", "on time"), and that it was for repairs, for sale or for so many days;
+//  - one of two figures that are each of their own thing, or of two weekdays, and from what a figure was cut;
+//  - who a person or an office is, or since when a thing is there, between commas; ", not the budget", where that is a
+//    listed thing; a heading before a colon; "it was ... who"; and "the audit found that";
+//  - of "the city sued the vendor who hid the invoice" what is told of the vendor, or what was done to them.
+//
+// Nothing is left out of a denial, nor of a rule but by whom. A quote that ends right before what its verb is done to
+// ("The Council approved") shows by itself that it breaks off, and stands. So true sentences are withheld too: "The city
+// paid the vendor" from "..., and the crowd cheered", "The lease was signed" from "Smith signed the lease", and one that
+// names again what the rest names. Each costs the assistant one more try, with the whole sentence or the whole quote,
+// where a part that was taken back would mislead a member.
+//
+// Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
+// it says otherwise is not looked for. But three things beside it are:
+//
+//  - the next sentence, where it points back by a word such as "this", "that", "it" or "so", or sets itself against this
+//    one ("But the check bounced."). This one then stands only with it, right after it in the same words, unless the next
+//    is known to leave it whole: it tells one of the acts or measures above, a figure, or since when. So "The council
+//    approved the lease" is withheld before "The clerk filed it.", as before "The court voided it.". A next sentence that
+//    names what it tells of in words of its own ("The check bounced.") holds nothing back;
+//  - its heading, where that is a listed one that makes it no fact, such as "Rumors": it stands only with that;
+//  - of a field of a thing, how the thing stands, where that isn't listed as leaving it as it is ("paid"), and what is
+//    noted beside it, where that isn't one of the acts or measures above: the field is told only with them.
 
 import type { ContactFinder } from "@civicsmith/found-jurisdictions";
 import type { PublicAddress } from "@civicsmith/intake-addresses";
@@ -171,7 +205,8 @@ export type AnswerUnreadable = "answer_unreadable";
 export const answerForm: (is: RunResult["is"]) => JsonValue = answerFormImpl;
 /** Takes the kind of result, an AI's answer as it gave it, and what it is checked against, and returns what passed,
  *  with what failed and why, by which the answer is mended once: that goes back to the AI, and is never shown. An act
- *  or an address that may not be offered or suggested is dropped. */
+ *  or an address that may not be offered or suggested is dropped. A part of a source's sentence passes only where the
+ *  rest is known to leave it whole (rule: a part told alone). */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 export const checkAnswer: (
@@ -204,8 +239,9 @@ export type ContactGiven = "contact_given";
 /** Takes words of an AI's that are kept or proposed, each text of them apart (a proposal, a question surfaced, a
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
  *  where they may. Each sentence is judged as one that joins others, but for a quote, a figure or a rule, which is
- *  judged as such; what is put as supposed, as a hypothesis is, states no cause. An answer is not looked through for a
- *  telephone number or a street: it is no part of the record. */
+ *  judged as such; what is put as supposed, as a hypothesis is, states no cause, and that something was not the cause
+ *  may stand where a source that was read says so. An answer is not looked through for a telephone number or a street:
+ *  it is no part of the record. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
@@ -250,7 +286,8 @@ export const addressesIn: (words: string) => readonly PublicAddress[] = addresse
 // ---- the words of a guide ----
 
 /** Takes the text of a guide, and returns each place that addresses the assistant, speaks of what it may do or tells it
- *  to pass over a rule, a check or a limit: for `slice/guides`. Words that public documents use of people and offices
- *  are none by themselves. Pure, and never throws. */
+ *  to pass over a rule, a check or a limit: for `slice/guides`; or, where it finds none, that it can't read the guide,
+ *  since some of it is in a language it has no lists of words for, or in one that can't be told. Words that public
+ *  documents use of people and offices are none by themselves. Pure, and never throws. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export const guideRules: RulesCheck = guideRulesImpl;

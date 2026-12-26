@@ -142,7 +142,12 @@ import {
   whatIf as whatIfImpl,
 } from "./src/declare.ts";
 import { INQUIRY_FIND_FIELDS as INQUIRY_FIND_FIELDSImpl } from "./src/find.ts";
-import { flagOf as flagOfImpl, movesSeen as movesSeenImpl, settleFlag as settleFlagImpl } from "./src/flag.ts";
+import {
+  flagOf as flagOfImpl,
+  movesOn as movesOnImpl,
+  movesSeen as movesSeenImpl,
+  settleFlag as settleFlagImpl,
+} from "./src/flag.ts";
 import { questionMarkable as questionMarkableImpl } from "./src/history.ts";
 import {
   citableStill as citableStillImpl,
@@ -1248,6 +1253,15 @@ export const movesSeen: (
   question: Id<string>,
   instants: readonly Instant[],
 ) => readonly ("seen" | "withheld")[] = movesSeenImpl;
+/** `movesOn` of `slice/question-keeping`, by this handle: takes the handle, a question and instants as `movesSeen` does,
+ *  and answers of each, in the order given, the ids of what the acts were on; none for an act on the question itself. It
+ *  applies no sight, and is for a removal alone: no member is told what it answers. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const movesOn: (
+  reading: QuestionReading,
+  question: Id<string>,
+  instants: readonly Instant[],
+) => readonly (readonly Id<string>[])[] = movesOnImpl;
 /** The question carries no flag any longer, or another event came under it since it was read. */
 // canon:343836 — A write over a stale base is never silently applied
 export type FlagMoved = "flag_moved";

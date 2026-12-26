@@ -26,6 +26,12 @@ export function textReadable(state: NormsState, ctx: CallContext, kind: string, 
   return kept === null || isMember(ctx) || ctx.away || !kept(detail as never);
 }
 
+/** Whether the call is told what is held about a norm's text beside it, its portions, forces and known-through records:
+ *  who may read the text, and the scheduler, whose asker keeps from its own caller what that one may not see. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const textKnown = (state: NormsState, ctx: CallContext, norm: Row): boolean =>
+  ctx.class === "scheduler" || textReadable(state, ctx, text(norm.kind), json(norm.detail));
+
 /** A period's bound as the call may read it: one resting on a passage or an event it may not see reads not stated. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function boundSeen(state: NormsState, ctx: Asker, bound: C.PeriodBound): C.PeriodBound {
@@ -247,24 +253,21 @@ export const portionPassages = (row: Row): readonly CitedPassage[] => [
   ...json<CitedPassage[]>(row.requires),
 ];
 
-/** Whether the call may see a portion of the norm: the norm's text is one it may read, and every passage the portion
+/** Whether the call may see a portion of the norm: the norm's text is one it is told of, and every passage the portion
  *  names lies in a document it may see. `false` for no portion. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function portionSeen(state: NormsState, ctx: CallContext, norm: Row, portion: Row | null): boolean {
-  if (portion === null || !textReadable(state, ctx, text(norm.kind), json(norm.detail))) return false;
+  if (portion === null || !textKnown(state, ctx, norm)) return false;
   return portionPassages(portion).every((one) => state.sees(ctx, one.document));
 }
 
-/** Whether the call may see a force on a provision of the norm: the norm's text is one it may read, and the passage
+/** Whether the call may see a force on a provision of the norm: the norm's text is one it is told of, and the passage
  *  the force cites lies in a document it may see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force: Row): boolean {
-  return (
-    textReadable(state, ctx, text(norm.kind), json(norm.detail)) &&
-    state.sees(ctx, json<CitedPassage>(force.cites).document)
-  );
+  return textKnown(state, ctx, norm) && state.sees(ctx, json<CitedPassage>(force.cites).document);
 }
 
 /** Whether the call may see a known-through record of the norm: its source lies in a document the call may see, and not
@@ -274,7 +277,7 @@ export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force:
 export function knownSeen(state: NormsState, ctx: CallContext, norm: Row, known: Row): boolean {
   const source = json<CitedPassage>(known.source);
   if (!state.sees(ctx, source.document)) return false;
-  return textReadable(state, ctx, text(norm.kind), json(norm.detail)) || !within(source, heldText(norm) ?? []);
+  return textKnown(state, ctx, norm) || !within(source, heldText(norm) ?? []);
 }
 
 /** The fact's index row: its kind and the norm it is about. */

@@ -152,6 +152,7 @@ import {
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
   officeReadAs as officeReadAsImpl,
+  officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
   partyReader as partyReaderImpl,
@@ -587,7 +588,7 @@ export type TextMalformed = "text_malformed";
 /** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
  *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
  *  is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 
 /** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
@@ -868,7 +869,8 @@ export const sectorsOf: Op<
 
 /** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
  *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
- *  the key that keeps seeding idempotent), machine-written, and when. */
+ *  the key that keeps seeding idempotent), machine-written, and when. `rule.entry` is written
+ *  `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export type SeededOffice = {
   readonly office: EntityId;
@@ -934,6 +936,15 @@ export const correctOffice: Op<
  *  itself (rule: an office). It answers at once. Internal: it applies no sight. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
+
+/** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
+ *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
+ *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
+ *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
+ *  long it was knows how often that changed since. Internal: it applies no sight, and is told to nobody. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
+  officesReadForImpl;
 
 // ---- reads of lines and structure ----
 

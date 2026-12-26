@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { versionStanding } from "@civicsmith/slice-citing";
 import type * as C from "../contract.ts";
 import { type ActKept, actKept, barKept, type Did, stanceOn, type VersionNamed, writeAct } from "./documents.ts";
+import { flagLookSeen } from "./flag-events.ts";
 import { actingIn, eyesOf, gate } from "./gate.ts";
 import { ask } from "./needs-look.ts";
 import { pageAfter } from "./pages.ts";
@@ -39,6 +40,10 @@ export const stanceWords: typeof C.stanceWords = (joining, ctx, project, after, 
   const state = Joining.of(joining);
   const eyes = eyesOf(state, ctx, project);
   if (!eyes.ok) return { words: [], next: null, withheld: false, sourceWithheld: false };
+  const { project: of, ctx: reads } = eyes.value;
+  const isTold = (act: ActKept, bundle: Id<string>): boolean =>
+    act.did !== "flag_looked_at" ||
+    flagLookSeen(state as unknown as C.ProjectStances, reads, of, bundle, act.settled) === "seen";
   const wordsIn = (acts: readonly ActKept[]): readonly Kept[] =>
     acts.flatMap((act, i) => {
       const as = WORDS_ON[act.did];
@@ -53,9 +58,10 @@ export const stanceWords: typeof C.stanceWords = (joining, ctx, project, after, 
   let withheld = false;
   let sourceWithheld = false;
   const kept = [...wordsIn(barKept(state, eyes.value.project)?.acts ?? [])];
-  for (const { question, acts } of new Reader(state, eyes.value).stances()) {
+  for (const { bundle, question, acts } of new Reader(state, eyes.value).stances()) {
     const seenAs = questionSeen(state, eyes.value, question);
-    if (seenAs === "seen" || seenAs === "gone") kept.push(...wordsIn(acts));
+    // A look they aren't told of is left out before what stands is said, or their own would be told as replaced by it.
+    if (seenAs === "seen" || seenAs === "gone") kept.push(...wordsIn(acts.filter((act) => isTold(act, bundle))));
     else if (wordsIn(acts).length > 0) {
       if (seenAs === "source") sourceWithheld = true;
       else withheld = true;
@@ -68,10 +74,11 @@ export const stanceWords: typeof C.stanceWords = (joining, ctx, project, after, 
 
 // ---- whether anything was written, and since when ----
 
+/** The last act but for looks at a flag, which change nothing, and of which not every member may be told. */
 const lastAct = (state: State, project: Id<string>): ActKept | null => {
   const [row] = state.rows(
     project,
-    sql`SELECT bundle, act FROM ${ACT} WHERE project = ${project} ORDER BY n DESC LIMIT 1`,
+    sql`SELECT bundle, act FROM ${ACT} WHERE project = ${project} AND did <> 'flag_looked_at' ORDER BY n DESC LIMIT 1`,
   );
   return row === undefined ? null : actKept(state, project, String(row.bundle), String(row.act));
 };
@@ -114,7 +121,7 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
       const still = actingIn(state, ctx, project, "owner");
       if (!still.ok) return still;
       write(tx);
-      return accept({ withheld: false, noRoom: false });
+      return accept({ withheld: false, noRoom: false, stayed: [] });
     });
 
   const bar = reader.bar();
@@ -126,13 +133,21 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
     if (!brought.ok) return brought;
   }
   let withheld = false;
+  let isVersionLeft = false;
   for (const stance of reader.stances().filter(({ state: stands }) => stands !== "left")) {
     const { question } = stance;
     if (reader.question(question).told === null) {
       withheld = true;
       continue;
     }
+    // Set aside there; asked after the sight, since saying nothing of one withheld would tell that it was.
+    if (stance.state === "deferred" || stance.state === "dismissed") continue;
     const version = versionBrought(state, reader, stance);
+    // One that the project has already either came with its version before this start was cut off, or was drawn on there
+    // by a member and wasn't brought; only one that the caller drew on and that stands on none may have come without.
+    const there = stanceOn(state, project, question);
+    const isBrought = there === null || (there.stands === null && there.drawn.by === ctx.caller);
+    if (stance.stands !== null && version === null && isBrought) isVersionLeft = true;
     const brought = piece((tx) => {
       if (stanceOn(state, project, question) !== null) return;
       const on = { kind: "stance", question } as const;
@@ -145,5 +160,5 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
     if (!brought.ok) return brought;
   }
   await arm(state.given.scheduler);
-  return accept({ withheld, noRoom: false });
+  return accept({ withheld, noRoom: false, stayed: isVersionLeft ? ["version"] : [] });
 };

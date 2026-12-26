@@ -11,7 +11,7 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { type RecordHold, registerCheck, registerFileReferences } from "@civicsmith/kernel-record";
+import { type RecordHold, registerCheck, registerFileReferences, registerFocusReader } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { Entities, EntityId, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type {
@@ -91,6 +91,10 @@ export function startContracts(
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const files = registerFileReferences(record, CONTRACT_TYPE, contractFileReferences(state));
   if (!files.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: files.code });
+  // A contract is about no project; one kept to projects' sight would be of those, and still once it is released.
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  const focus = registerFocusReader(record, CONTRACT_TYPE, (_contract, restrictedTo) => accept(restrictedTo ?? []));
+  if (!focus.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: focus.code });
   const registered = registerDimension(dimension, {
     recordTypes: [CONTRACT_TYPE],
     relationshipKinds: [{ name: "subcontract_of", graded: true, hubBound: HUB_BOUND, class: "evidenced" }],

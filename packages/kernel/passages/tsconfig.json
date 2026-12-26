@@ -20,6 +20,12 @@
     },
     {
       "path": "../record-declared"
+    },
+    {
+      "path": "../scheduler"
+    },
+    {
+      "path": "../store"
     }
   ]
 }

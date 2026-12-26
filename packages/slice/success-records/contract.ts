@@ -464,8 +464,8 @@ export const outcomesPublished: (
  *  checks, as every sentence of it is, and what a determination names is stated as the case says it may be.
  *
  *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination on the case's
- *  findings, and each outcome carried to the case, stands at that moment, so that one which fell is told though nobody
- *  noted it yet. A question by which a success is shown counts as a change whenever anything under it moved. One that
+ *  findings, and each outcome carried to the case, stands and reads at that moment, so that one which fell, or whose act
+ *  came to another day, is told though nobody noted it yet. A question by which a success is shown counts as a change whenever anything under it moved. One that
  *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
  *  stands, and nothing else that may ask it is asked here. */

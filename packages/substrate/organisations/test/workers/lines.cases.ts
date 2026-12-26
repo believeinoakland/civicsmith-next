@@ -15,6 +15,7 @@ import {
   type OfficeState,
   officeReadAs,
   officesAsHeld,
+  officesReadFor,
   readLine,
   recordLine,
   type SectorHeld,
@@ -67,7 +68,7 @@ async function seated(w: World) {
 }
 
 export const Cases = casesObject({
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "no telephone number is taken into a line's title, nor an address into what a member states of it, and a title that only resembles one is":
     async (s) => {
       const w = await world(s);
@@ -724,6 +725,36 @@ export const Cases = casesObject({
         [named, null],
       );
     },
+
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "every office read in an office's place is told in order, one for each act that made it read as another": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const named = async (label: string) => (await entity(w, "office", label)) as EntityId;
+    const [first, second, third] = [await named("Clerk's Office"), await named("Clerk"), await named("Town Clerk")];
+    const confirm = (...offices: EntityId[]) => wrote(w, confirmOffices, { offices }, w.ctx.admin);
+    const correct = (office: EntityId, to: EntityId) => wrote(w, correctOffice, { office, to }, w.ctx.admin);
+    const read = () => officesReadFor(w.organisations, first);
+    await confirm(first, second);
+    assert.deepEqual(read(), [first], "a first confirmation changes nothing");
+    await correct(third, first);
+    await confirm(third);
+    await correct(first, second);
+    await confirm(first);
+    assert.deepEqual(read(), [first, second, first]);
+    await correct(first, second);
+    await confirm(second);
+    await correct(second, third);
+    assert.deepEqual(
+      read(),
+      [first, second, first, second, third],
+      "and one that its corrections lead to is corrected",
+    );
+    assert.deepEqual(officesReadFor(w.organisations, second), [second, third]);
+    await confirm(second, first);
+    assert.deepEqual(read(), [first, second, first, second, third, first], "both confirmed at once is one act");
+  },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
   "two seedings at once create each office once, each entry claimed before its entity is made": async (s) => {

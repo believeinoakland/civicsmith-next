@@ -89,6 +89,7 @@ import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import {
   inForce as inForceImpl,
   inForceResolver as inForceResolverImpl,
+  overridesAt as overridesAtImpl,
   versionInForce as versionInForceImpl,
 } from "./src/inforce.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
@@ -1146,6 +1147,27 @@ export const writeOverride: (
   >
 > = writeOverrideImpl;
 
+/** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then, as
+ *  `inForce` would; and `ends`, each thing that may end it, with whether it has by then: its event, or each norm that
+ *  may be a later revision of the overriding norm's key. It displaces the portion while `own` is in force and none has
+ *  ended it. */
+export type OverrideHeld = {
+  readonly override: Override;
+  readonly own: InForceAnswer["answer"];
+  readonly ends: readonly { readonly by: EventId | NormId; readonly ended: "yes" | "no" | "undetermined" }[];
+};
+
+/** Takes the handle, the call's context, a norm, a path and a date, and answers every standing override of that portion
+ *  the call may see, oldest first, whether or not it displaces it on the date. For a package that keeps an answer of
+ *  `inForce` and has to know that it may have been another for a while; writes nothing. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+// canon:7twzkr — The in-force read writes nothing
+export const overridesAt: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly path: PortionPath; readonly date: string },
+) => Outcome<readonly OverrideHeld[], NormUnknown | PortionUnknown | DateMalformed> = overridesAtImpl;
+
 // ---- releasing a restricted norm ----
 
 /** Takes a layer's hold, the call's context, a restricted norm of one of the layer's kinds and a reason, one
@@ -1220,7 +1242,7 @@ export const recordKnownThrough: Op<
 
 /** Takes the handle, the call's context and a norm, and answers every day through which it was recorded as known in
  *  force: the latest day first, withdrawn records included, each marked; one whose source the call may not see, or lies
- *  in a text kept from it, is left out. */
+ *  in a text kept from it, is left out; no text is kept from the scheduler here (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const knownThroughOf: (
@@ -1272,7 +1294,9 @@ export type InForceAsk =
 
 /** Takes the handle, the call's context and what is asked, and answers what was in force; writes nothing. A whole
  *  norm is never answered overridden: an override is a portion's. A version or an overriding norm the call may not
- *  see is neither read, applied nor named (`NormUnknown`). */
+ *  see is neither read, applied nor named (`NormUnknown`). A portion, an override and a known-through record of a text
+ *  kept inside the team are read in the scheduler's call as in a member's (`portionOf`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
@@ -1297,8 +1321,10 @@ export type VersionInForce = {
 
 /** Takes the handle, the call's context, a norm and a date, and answers whether that version, the whole of it, was in
  *  force, read alone as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the
- *  date too leaves the answer as it is, where `inForce` is undetermined. For a package that keeps an answer resting on
- *  it, and shows that only to who may see what states it; writes nothing. */
+ *  date too leaves the answer as it is, where `inForce` is undetermined. A known-through record whose source lies in a
+ *  text kept inside the team is read in the scheduler's call as in a member's (`portionOf`). For a package that keeps an
+ *  answer resting on it, and shows that only to who may see what states it; writes nothing. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:7twzkr — The in-force read writes nothing
 export const versionInForce: (
@@ -1420,7 +1446,10 @@ export const normHeld: (norms: Norms, norm: unknown, date: string) => NormHeld |
 export const withNewerCaptures: (norms: Norms, ctx: CallContext, norm: NormId) => Promise<Outcome<Norm, NormUnknown>> =
   withNewerCapturesImpl;
 
-/** Takes the handle, the call's context, a norm and a path, and answers the portion held at it. */
+/** Takes the handle, the call's context, a norm and a path, and answers the portion held at it. One of a text kept inside
+ *  the team is answered to a member's call, and to the scheduler's, whose asker keeps from its own caller what that one
+ *  may not see; to any other it is as one not held. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const portionOf: (
   norms: Norms,
   ctx: CallContext,
@@ -1429,7 +1458,8 @@ export const portionOf: (
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = portionOfImpl;
 
 /** Takes the handle, the call's context and a norm, and answers its portions the call may see, oldest first: none where
- *  the norm's text is kept from the caller. */
+ *  the norm's text is kept from the caller, which it is not from the scheduler (`portionOf`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const portionsOf: (
   norms: Norms,
   ctx: CallContext,
@@ -1438,7 +1468,7 @@ export const portionsOf: (
 
 /** Takes the handle, the call's context and a norm, and answers its provisions' forces whose passage the call may see,
  *  withdrawn ones included, each marked, whatever the call's class: none where the norm's text is kept from the
- *  caller. */
+ *  caller, which it is not from the scheduler (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 export const forcesOf: (
   norms: Norms,
@@ -1505,15 +1535,25 @@ export type NormsPosition = Branded<number, "NormsPosition">;
 
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
  *  successor; or released to the team. To a fact beside norms: recorded, or withdrawn, with what it is and every norm
- *  it names, the one it is about first. */
+ *  it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
+ *  portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them, by which
+ *  whoever is told knows whether it bears on when that norm is in force, or on whom it binds. */
 export type NormChanged = { readonly position: NormsPosition; readonly at: Instant } & (
   | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" }
-  | {
+  | ({
       readonly fact: FactId;
-      readonly is: "portion" | "force" | "relation" | "override" | "known_through";
       readonly norms: readonly NormId[];
       readonly did: "recorded" | "withdrawn";
-    }
+    } & (
+      | { readonly is: "portion" | "force" | "known_through" }
+      | { readonly is: "override"; readonly on: Relation["to"] }
+      | {
+          readonly is: "relation";
+          readonly on: Relation["to"];
+          readonly set: Relation["set"];
+          readonly kind: Relation["kind"];
+        }
+    ))
 );
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and

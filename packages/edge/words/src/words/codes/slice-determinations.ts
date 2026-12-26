@@ -81,7 +81,7 @@ export const determinations = vocabulary<Met | Told>()({
   source_moved: "The team that published a finding it rests on withdrew or replaced it since.",
   acceptance_ended: "The acceptance of another team's finding ended, or began anew.",
   acceptance_unread: "The acceptance of another team's finding can't be read right now.",
-  edition_withdrawn: "A published edition it rests on was withdrawn or deleted.",
+  edition_withdrawn: "A published edition it rests on was withdrawn.",
   norm_moved: "A rule it names was found not to apply to the act, or was changed more than once since.",
   finding_reopened: "A question it rests on was reopened, or something under it changed.",
   norm_reads_otherwise: "Whether a rule was in force that day, or binds the office, reads otherwise now.",

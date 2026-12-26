@@ -1,236 +1,316 @@
-// Removing for good what a filing, a mark or a suggestion holds: gone from every table, what was done kept, and the
-// inbox said to hold it still.
+// Removing for good what may not be held of a filing, what goes with it and what stays; and what the packages above read
+// of what was done here.
 import assert from "node:assert/strict";
-import { expungeItem } from "@civicsmith/intake-inbox";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import * as C from "../../contract.ts";
+import { DUES, TIPS, value } from "@civicsmith/world-docket";
 import {
-  CONFIDENTIAL,
-  OFFICE,
-  outcome,
-  PAGE,
-  published,
-  reaction,
-  response,
-  UNLAWFUL,
-  WEIGHED,
-  type World,
-  world,
-} from "./support.ts";
+  arrivalsToName,
+  type DocketMoved,
+  declineFiling,
+  docketExpungedUnderHold,
+  docketMovedAfter,
+  type ExpungedPlace,
+  entryMoved,
+  expungeFromDocket,
+  type FilingExpunged,
+  fileFor,
+  filingFor,
+  filingsOwed,
+  foreseeFiling,
+  markPressure,
+  mayPublish,
+  pressureOf,
+  readFiling,
+  registerFilingExpunged,
+  registerPlacings,
+  restateFiling,
+  takeBackFiling,
+  weigh,
+} from "../../contract.ts";
+import { type World, world } from "./world.ts";
 
-const WHY = "It was asked for.";
-const PRIVATE = "Quillfeather";
-const expunge = (w: World, place: C.ExpungedPlace, ground: object = UNLAWFUL) =>
-  w.ask("dee", C.expungeFromDocket, { places: [place], ground: ground as never, reason: WHY });
-/** Every text a table holds that isn't what a consumer is told of. */
-const left = (w: World) => w.keeps(PRIVATE);
+const DPLC = "DPLC-0000000000000001" as never;
+const REASON = "It told of somebody who has no part in this.";
+const unlawful = { ground: "unlawful_to_hold" } as const;
+const at = (filing: string): ExpungedPlace => ({ at: "filing", filing });
+type Ground = Parameters<typeof asked>[2];
+const asked = (
+  w: World,
+  places: readonly ExpungedPlace[],
+  ground: { readonly ground: string; readonly [field: string]: string } = unlawful,
+  over: { readonly reason?: string; readonly who?: "ann" | "bo" | "dee" } = {},
+) => w.ask(over.who ?? "ann", expungeFromDocket, { places, ground: ground as never, reason: over.reason ?? REASON });
+async function expunge(
+  w: World,
+  places: readonly ExpungedPlace[],
+  ground?: Ground,
+  over?: Parameters<typeof asked>[3],
+) {
+  const answer = await asked(w, places, ground, over);
+  return answer.ok ? "expunged" : answer.code;
+}
 
 export const Cases = casesObject({
-  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  "a filing's words and every reason on it go, with what was done, on what ground and by whom kept": async (
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  "every word of a filing goes and how it stood stays, and only what a statement needs may then be done": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const states = response(edition, { reason: `${PRIVATE} brought it.`, origin: `a letter ${PRIVATE} sent` });
-    const filing = await w.filed(states, { document });
-    const moving = { filing, seen: await w.seen(filing), states: states as never, why: `${PRIVATE} asked again.` };
-    await w.done("dee", C.restateFiling, { ...moving, states: { ...states, contests: true } as never });
-    await w.done("dee", C.markPressure, { filing, pressure: "legal", note: `${PRIVATE} threatened us.` });
-    assert.ok(left(w).length >= 3);
-    const seen = await w.seen(filing);
-
-    const place = { at: "filing", filing } as const;
-    assert.deepEqual(await expunge(w, place), { ok: true, value: { stillInInbox: [] } });
-    const read = await w.shown(filing);
-    const by = "dee";
-    const at = read.removed?.at;
-    assert.deepEqual([read.states, read.removed, read.bars], [null, { ground: UNLAWFUL, by, at }, ["expunged"]]);
+    const stopped: string[] = [];
+    value(registerPlacings(w.docket, (_, filing) => void stopped.push(filing)));
+    const document = await w.read(w.letter());
+    const { filing } = await w.file(w.states("response", { contests: true }), w.on(document));
+    const anew = async (states: object, why: string) => {
+      const { seen } = await w.shown(filing);
+      return w.done("ann", restateFiling, { filing, seen, states: states as never, why, copy: null });
+    };
+    await anew(w.states("response", { contests: true, origin: "A letter of theirs" }), "It says where it came from.");
+    await w.done("ann", markPressure, { filing, pressure: "legal", note: "They will sue the clerk." });
+    assert.equal(await expunge(w, [at(filing)]), "expunged");
+    const left = await w.shown(filing, "dee");
+    assert.deepEqual([left.states, left.removed?.ground, left.removed?.by], [null, unlawful, "ann"]);
     assert.deepEqual(
-      read.history.map(({ did, reason }) => [did, reason]),
+      [left.stands, left.owed, left.bars, left.document],
+      [{ is: "to_place" }, true, ["expunged"], document],
+    );
+    assert.deepEqual([left.pressure?.kind, left.pressure?.note], ["legal", null]);
+    assert.deepEqual(
+      left.history.map(({ did, reason }) => [did, reason]),
       [
         ["filed", null],
         ["restated", null],
-        ["marked_pressure", `${PRIVATE} threatened us.`],
-        ["expunged", WHY],
+        ["marked_pressure", null],
+        ["expunged", REASON],
       ],
     );
-    assert.equal(read.pressure?.note, `${PRIVATE} threatened us.`, "a mark's note is named by itself");
-    assert.equal(left(w).length, 1);
-    assert.deepEqual((await expunge(w, { at: "pressure", filing })).ok, true);
-    assert.deepEqual(left(w), []);
-    const { pressure } = await w.shown(filing);
-    assert.deepEqual([pressure?.kind, pressure?.note], ["legal", null]);
-    assert.equal(await w.refused("dee", C.restateFiling, { ...moving, seen }), "filing_moved");
-    const nothing = await expunge(w, place);
-    assert.deepEqual(nothing.ok ? null : [nothing.code, nothing.items], ["nothing_there", [filing]]);
+    assert.deepEqual(stopped, [filing]);
+    assert.equal(await expunge(w, [at(filing)]), "nothing_there");
+    const ctx = await w.as("bo");
+    const { items } = await filingsOwed(w.docket, ctx, w.edition.case, null, 10);
+    assert.deepEqual([items[0]?.filing, items[0]?.from, items[0]?.bars], [filing, null, ["expunged"]]);
 
-    // It stays owed until an owner ends it, on that ground alone.
-    assert.equal(read.owed, true);
-    assert.equal(await w.refused("bo", C.prepareEntry, { place: "filing", filing }), "filing_barred");
-    const ending = { filing, seen: await w.seen(filing), reason: WHY };
-    assert.equal(await w.refused("bo", C.declineFiling, { ...ending, because: "redacted" }), "accepted");
-  },
+    // Its sender's withdrawal is still known, by the arrival it came by, and is then all that may be said of it.
+    const { arrivals } = await w.done("ann", arrivalsToName, { document });
+    const source = await w.gave(document, arrivals[0]?.at ?? "");
+    await w.pass(1000);
+    await w.withdrew(source);
+    const { seen } = await w.shown(filing);
+    const declining = { filing, seen, because: "expunged", reason: "Nothing is left to list." } as const;
+    assert.equal(await w.refused("bo", declineFiling, declining), "must_be_listed");
+    const may = async (as: "receipt" | "withdrawn") =>
+      mayPublish(w.docket, ctx, value(await weigh(w.docket, ctx, { filing, as })));
+    assert.equal((await may("withdrawn")).may, true);
+    assert.deepEqual(await may("receipt"), { may: false, why: [{ bar: "sender_withdrew" }, { bar: "expunged" }] });
 
-  "one whose words were removed is ended as that, and the ground is what an owner gives": async (state, env) => {
-    const w = await world(state, env);
-    const edition = await published(w);
-    const filing = await w.filed(response(edition), { document: await w.read("We voted on it.\n") });
-    await expunge(w, { at: "filing", filing });
-    const args = { filing, seen: await w.seen(filing), because: "expunged", reason: WHY } as const;
-    const { stands } = await w.done("bo", C.declineFiling, args);
-    assert.ok(stands.is === "declined" && stands.because === "expunged");
-    assert.deepEqual((await w.owed()).items, []);
+    // Stated anew it is a filing like any other; one whose sender withdrew nothing is declined as expunged alone.
+    await anew(w.states("response"), "It is worded without the name.");
+    assert.equal((await w.shown(filing)).states?.kind, "response");
+    const { filing: other } = await w.file(w.states("statement"), w.on(await w.fetched("said", w.letter())));
+    assert.equal(await expunge(w, [at(other)]), "expunged");
+    const now = await w.shown(other);
+    const still = { ...declining, filing: other, seen: now.seen };
+    assert.equal(await w.refused("bo", declineFiling, { ...still, because: "redacted" }), "cause_not_so");
+    const answer = await w.done("bo", declineFiling, still);
+    assert.equal(answer.stands.is, "declined");
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "a ground is held to what it names, a hold stops one for confidentiality alone, and nothing goes when any place is unknown":
-    async (state, env) => {
-      const w = await world(state, env);
-      const edition = await published(w);
-      const [one, two] = [
-        await w.filed(outcome(edition, { says: `${PRIVATE} resigned.` }), null),
-        await w.filed(outcome(edition, { says: `${PRIVATE} was sworn in.` }), null),
-      ];
-      const place = { at: "filing", filing: one } as const;
-      const code = async (ground: object, at: C.ExpungedPlace = place) => {
-        const answer = await expunge(w, at, ground);
-        return answer.ok ? "accepted" : answer.code;
-      };
-      assert.equal(await code({ ground: "court_order", order: " " }), "ground_incomplete");
-      const demand = { ground: "lawful_demand", demandKind: "records_act_order", demand: "" };
-      assert.equal(await code(demand), "ground_incomplete");
-      assert.equal(await code({ ...demand, demand: "No. 7", demandKind: "a wish" }), "demand_kind_unlisted");
-      const both = {
-        places: [place, { at: "filing", filing: "DFIL-2026-0a1b2c3d4e5f6a7b" }] as const,
-        ground: UNLAWFUL,
-        reason: WHY,
-      };
-      assert.equal(await w.refused("dee", C.expungeFromDocket, both), "nothing_there");
-      assert.equal(
-        await w.refused("dee", C.expungeFromDocket, { ...both, places: [place], reason: "" }),
-        "text_malformed",
-      );
-      assert.equal(await w.refused("unsigned", C.expungeFromDocket, { ...both, places: [place] }), "not_a_session");
-      assert.equal(await code(UNLAWFUL, { at: "pressure", filing: one }), "nothing_there");
-      w.here.hold = null;
-      assert.equal(await code(CONFIDENTIAL), "hold_unknown");
-      w.here.hold = true;
-      assert.equal(await code(CONFIDENTIAL), "hold_in_place");
-      assert.equal(left(w).length > 0, true, "nothing went");
-      assert.equal(await code({ ...demand, demand: "No. 7" }), "accepted");
-      const { expunged } = C.docketExpungedUnderHold(w.docket, null, 10);
-      assert.deepEqual(
-        expunged.map(({ what, ground, by, hold }) => [what, ground, by, hold]),
-        [[{ filing: one }, "lawful_demand", "dee", "in_place"]],
-      );
-      w.here.hold = false;
-      assert.equal(await code(CONFIDENTIAL, { at: "filing", filing: two }), "accepted");
-      assert.deepEqual(left(w), []);
-      assert.equal(C.docketExpungedUnderHold(w.docket, null, 10).expunged.length, 1);
-    },
-
-  // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
-  "a filing of what somebody sent answers that the inbox holds what they wrote still, until it is expunged there":
-    async (state, env) => {
-      const w = await world(state, env);
-      const edition = await published(w);
-      const sent = { case: edition.case, edition: 1, as: "subject", name: OFFICE, contact: null } as const;
-      const { receipt: item } = await w.done("stranger", C.sendToDocket, {
-        ...sent,
-        handed: { text: "We voted on it." },
-      });
-      const args = { states: response(edition) as never, rests: { item, stated: WEIGHED } };
-      const { filing } = await w.done("dee", C.fileToDocket, args);
-      const place = { at: "filing", filing } as const;
-      assert.deepEqual(await expunge(w, place), { ok: true, value: { stillInInbox: [item] } });
-      const gone = await w.ask("ann", expungeItem, { item, ground: UNLAWFUL, reason: WHY });
-      assert.ok(gone.ok, JSON.stringify(gone));
-    },
-
-  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "why a claim was set aside goes, and the claim stays set aside": async (state, env) => {
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an expunging is refused whole for its ground, its reason, a hold or a place that holds nothing": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const sent = { case: edition.case, edition: 1, as: "subject", name: OFFICE, contact: null } as const;
-    const handed = { text: "We voted on it." };
-    const { receipt: item } = await w.done("stranger", C.sendToDocket, { ...sent, handed });
-    const place = { at: "claim", item } as const;
-    const nothing = await expunge(w, place);
-    assert.deepEqual(nothing.ok ? null : [nothing.code, nothing.items], ["nothing_there", [item]]);
-    const reason = `${PRIVATE} wrote it, not the Port.`;
-    await w.done("bo", C.setClaimAside, { item, because: "not_from_them", reason });
-    assert.deepEqual(left(w), ["claim_reason"]);
+    const document = await w.fetched("said", w.letter());
+    const { filing } = await w.file(w.states("statement"), w.on(document));
+    const second = await w.file(w.states("disclosure"), null);
+    const confidential = { ground: "confidential" };
+    const marks: ExpungedPlace = { at: "pressure", filing };
+    assert.equal(await expunge(w, [at(filing), marks]), "nothing_there");
+    assert.equal(await expunge(w, []), "arguments_malformed");
+    assert.equal(await expunge(w, [at(filing)], { ground: "court_order", order: " " }), "ground_incomplete");
+    const demand = { ground: "lawful_demand", demandKind: "no such kind", demand: "Letter 7" };
+    assert.equal(await expunge(w, [at(filing)], demand), "demand_kind_unlisted");
+    const reason = "https://news.example.org/story it was";
+    assert.equal(await expunge(w, [at(filing)], unlawful, { reason }), "text_malformed");
     w.here.hold = true;
-    assert.deepEqual(await expunge(w, place), { ok: true, value: { stillInInbox: [] } });
-    assert.deepEqual(left(w), []);
+    assert.equal(await expunge(w, [at(filing)], confidential), "hold_in_place");
+    w.here.hold = null;
+    assert.equal(await expunge(w, [at(filing)], confidential), "hold_unknown");
+    assert.notEqual((await w.shown(filing)).states, null);
+    assert.deepEqual(docketExpungedUnderHold(w.docket, null, 10), { expunged: [], next: null });
+
+    // The other grounds go on, and whoever keeps the holds reads that they did.
+    assert.equal(await expunge(w, [at(filing)]), "expunged");
+    w.here.hold = true;
+    const order = { ground: "court_order", order: "Order 12" };
+    assert.equal(await expunge(w, [at(second.filing)], order, { who: "bo" }), "expunged");
+    const first = docketExpungedUnderHold(w.docket, null, 1);
+    const rest = docketExpungedUnderHold(w.docket, first.next, 10);
     assert.deepEqual(
-      C.docketExpungedUnderHold(w.docket, null, 10).expunged.map(({ what }) => what),
-      [{ claim: item }],
+      [...first.expunged, ...rest.expunged].map(({ position: _, at: __, ...one }) => one),
+      [
+        { filing, project: TIPS, over: document, ground: "unlawful_to_hold", by: "ann", hold: "unknown" },
+        { filing: second.filing, project: TIPS, over: null, ground: "court_order", by: "bo", hold: "in_place" },
+      ],
     );
-    const args = { states: response(edition) as never, rests: { item, stated: WEIGHED } };
-    assert.equal(await w.refused("bo", C.fileToDocket, args), "submission_standing");
-    assert.equal(
-      await w.atDoor("dee", "expunge_from_docket", { places: [place], ground: UNLAWFUL }),
-      "arguments_malformed",
-    );
+
+    // A mark's note goes alone, and no hold on another document keeps what was said on this one.
+    w.here.hold = await w.fetched("minutes", w.letter());
+    await w.done("ann", markPressure, { filing, pressure: "other", note: "They rang the clerk at home." });
+    await w.limit(document, [DUES]);
+    assert.equal(await expunge(w, [marks], confidential, { who: "dee" }), "nothing_there");
+    assert.equal(await expunge(w, [marks], confidential), "expunged");
+    assert.deepEqual([(await w.shown(filing)).pressure?.kind, (await w.shown(filing)).pressure?.note], ["other", null]);
   },
 
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "that a filing was expunged is told, and ends what is owed of it, though a purge took its newest words before":
+    async (state, env) => {
+      const w = await world(state, env);
+      const page = await w.fetched("minutes", w.letter());
+      const { filing } = await w.file(w.states("disclosure"), w.on(page));
+      const copy = await w.redacted(page, "identity", "The minutes, the street left out.\n");
+      const { seen } = await w.shown(filing);
+      const states = w.states("disclosure") as never;
+      await w.done("ann", restateFiling, { filing, seen, states, why: "The street is covered.", copy });
+      await w.purged(copy);
+      assert.equal(await expunge(w, [at(filing)]), "expunged");
+      // A note that goes later on another ground doesn't say why the filing went.
+      await w.done("ann", markPressure, { filing, pressure: "other", note: "They rang the clerk." });
+      assert.equal(await expunge(w, [{ at: "pressure", filing }], { ground: "confidential" }), "expunged");
+      const left = await w.shown(filing);
+      assert.deepEqual([left.removed?.ground, left.removed?.by, left.owed], [unlawful, "ann", true]);
+      assert.ok(left.bars.includes("expunged"));
+      const declining = { filing, seen: left.seen, because: "expunged", reason: "Nothing is left to list." } as const;
+      assert.equal((await w.done("bo", declineFiling, declining)).stands.is, "declined");
+    },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "a filing taken up from a suggestion takes the suggestion's words with it": async (state, env) => {
+  "the entry under way and the suggestion go in the same commit, or nothing does": async (state, env) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("The Gazette on the lease.\n");
-    const from = { who: "other", name: "The Gazette" } as const;
-    const words = `It quoted ${PRIVATE}.`;
-    const about = { case: edition.case, edition: 1, document, kind: "reaction", from, why: "It is on it." } as const;
-    const proposing = { request: null, proposal: { ...about, summary: words } as never };
-    const { proposal } = await w.done("run", C.suggestResponse, proposing);
-    const states = reaction(edition, { from, summary: { words, drafted: null } }) as never;
-    const { filing } = await w.done("dee", C.takeUpResponse, {
-      proposal: proposal as never,
-      taken: { uptake: "as_proposed" },
-      states,
-    });
-    assert.deepEqual([...left(w)].sort(), ["stated", "suggested"]);
-    assert.ok((await expunge(w, { at: "filing", filing })).ok);
-    assert.deepEqual(left(w), []);
-    assert.equal((await w.shown(filing)).found, "assistant", "how it was taken up is kept");
+    const ann = await w.as("ann");
+    const found = { by: "assistant" } as const;
+    const foreseen = value(
+      await foreseeFiling(w.docket, ann, { states: w.states("disclosure") as never, rests: null, found }),
+    );
+    const { filing } = value(w.above((tx) => fileFor(w.docket, tx, ann, foreseen)));
+    // Nothing would take the suggestion it came from, so nothing goes.
+    await assert.rejects(asked(w, [at(filing)]));
+    assert.notEqual((await w.shown(filing)).states, null);
+
+    const gone: Parameters<FilingExpunged>[1][] = [];
+    let fails = true;
+    value(
+      registerFilingExpunged(w.docket, (_, one) => {
+        gone.push(one);
+        if (fails) throw new Error("the suggestion can't be taken");
+      }),
+    );
+    assert.deepEqual(
+      registerFilingExpunged(w.docket, () => {}),
+      { ok: false, code: "filing_expunged_registered" },
+    );
+    value(
+      registerPlacings(w.docket, (tx, one) => {
+        value(entryMoved(w.docket, tx, one, { placing: DPLC, did: "stopped" }));
+      }),
+    );
+    const going = value(filingFor(w.docket, ann, filing));
+    value(w.above((tx) => entryMoved(w.docket, tx, filing, { placing: DPLC, did: "going_on", seen: going.seen })));
+    await assert.rejects(asked(w, [at(filing)]));
+    const still = await w.shown(filing);
+    assert.deepEqual([still.stands.is, still.states === null], ["placing", false]);
+    fails = false;
+    assert.equal(await expunge(w, [at(filing)]), "expunged");
+    const now = await w.shown(filing);
+    assert.deepEqual([now.stands.is, now.states], ["to_place", null]);
+    // What the hold's check answered goes along, by which alone what goes with it can be expunged.
+    const { hold, ...went } = gone.at(-1) ?? assert.fail();
+    assert.deepEqual(went, { filing, ground: unlawful, by: "ann", at: now.history.at(-1)?.at });
+    assert.deepEqual({ ...hold }, { over: { form: "whole" }, stands: false });
   },
 
-  "a suggestion's words go whether it is open or was decided": async (state, env) => {
+  // canon:3r4djs — How responses are found and placed after publication
+  // canon:2ch1t7 — Pressure is evidence
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "what contests an edition and what is marked as pressure is read in order, wherever a page ends": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
-    const edition = await published(w);
-    const document = await w.read("We put the lease to a vote in committee.\n");
-    const suggestion = {
-      case: edition.case,
-      edition: 1,
-      document,
-      kind: "response",
-      from: { who: "subject", name: OFFICE },
-      why: `${PRIVATE} signed it.`,
-      summary: null,
-    } as const;
-    const suggest = async () =>
-      String((await w.done("run", C.suggestResponse, { request: null, proposal: suggestion as never })).proposal);
-    const first = await suggest();
-    assert.equal((await expunge(w, { at: "suggestion", suggestion: first } as never)).ok, true);
-    assert.deepEqual(left(w), []);
-    assert.deepEqual(await w.done("dee", C.openSuggestedResponses, { request: null, ...PAGE }), []);
-    const second = await suggest();
-    await w.done("dee", C.setResponseAside, { proposal: second as never, reason: `${PRIVATE} did not.` });
-    w.here.hold = true;
-    assert.equal((await expunge(w, { at: "suggestion", suggestion: second } as never)).ok, true);
-    assert.deepEqual(left(w), []);
+    const document = await w.fetched("post", w.letter());
+    const from = { who: "other", name: "The Harbor Post" } as const;
+    const { filing } = await w.file(w.states("reaction", { from, contests: true }), w.on(document));
+    const restate = async (contests: boolean) => {
+      const { seen } = await w.shown(filing);
+      const states = w.states("reaction", { from, contests }) as never;
+      await w.done("ann", restateFiling, { filing, seen, states, why: "It is read anew.", copy: null });
+    };
+    await restate(true);
+    await restate(false);
+    await restate(true);
+    await w.done("ann", markPressure, { filing, pressure: "legal", note: "It threatens to sue." });
+    await w.done("bo", markPressure, { filing, pressure: null, note: "It was no threat." });
+    await w.done("ann", markPressure, { filing, pressure: "discrediting", note: "It calls the clerk a liar." });
+    await w.file(w.states("disclosure"), null);
+    const { seen } = await w.shown(filing);
+    await w.done("ann", takeBackFiling, { filing, seen, reason: "It is of another case." });
+    const read: DocketMoved[] = [];
+    for (let after: Parameters<typeof docketMovedAfter>[1] = null; ; ) {
+      const { moved, next } = docketMovedAfter(w.docket, after, 1);
+      if (moved.length === 0) {
+        assert.equal(next, after);
+        break;
+      }
+      read.push(...moved);
+      after = next;
+    }
+    assert.deepEqual(docketMovedAfter(w.docket, null, 50).moved, read);
     assert.deepEqual(
-      C.docketExpungedUnderHold(w.docket, null, 10).expunged.map(({ what }) => what),
-      [{ suggestion: second }],
+      read.map((one) => (one.happened === "contests" ? one.stands : one.kind)),
+      [true, false, true, "legal", null, "discrediting", false, null],
     );
-    const again = await expunge(w, { at: "suggestion", suggestion: second } as never);
-    assert.equal(again.ok ? "accepted" : again.code, "nothing_there");
+    const { position: _, at: __, ...first } = read[0] as DocketMoved;
+    assert.deepEqual(first, { ...w.edition, project: TIPS, filing, happened: "contests", stands: true });
+
+    const marked = value(pressureOf(w.docket, await w.as("dee"), filing));
+    assert.deepEqual([marked.case, marked.project], [w.edition.case, TIPS]);
+    assert.deepEqual(
+      marked.marks.map(({ kind, note, by }) => [kind, note, by]),
+      [
+        [null, "It is of another case.", "ann"],
+        ["discrediting", "It calls the clerk a liar.", "ann"],
+        [null, "It was no threat.", "bo"],
+        ["legal", "It threatens to sue.", "ann"],
+      ],
+    );
+    await w.limit(document, [DUES]);
+    assert.equal(pressureOf(w.docket, await w.as("dee"), filing).ok, false);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a document isn't limited out of the sight of those who see a filing on it, until that is taken back": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const given = { came: "given", from: "a neighbor", where: null } as const;
+    const document = await w.read(w.letter(), { arrival: given });
+    const from = { who: "other", name: "Kim Lee" } as const;
+    const { filing } = await w.file(w.states("response", { from }), w.on(document));
+    const limit = () =>
+      w.refused("ann", limitToProjects, { documents: [document], projects: [TIPS], reason: "It came in confidence." });
+    assert.equal(await limit(), "rests_elsewhere");
+    const { seen } = await w.shown(filing);
+    await w.done("ann", takeBackFiling, { filing, seen, reason: "It is of another case." });
+    assert.equal(await limit(), "accepted");
+    assert.equal(await w.refused("dee", readFiling, { filing }), "filing_unknown");
   },
 });

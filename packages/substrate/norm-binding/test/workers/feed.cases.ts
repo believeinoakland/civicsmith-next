@@ -51,6 +51,7 @@ export const Cases = casesObject({
         fact,
         is,
         norms,
+        body: board,
         did,
         at,
       });

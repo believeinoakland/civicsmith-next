@@ -1,23 +1,12 @@
-// One document under two fingerprints: plain where it went as it came, sealed where a copy of it travels. An order that
-// names it in either form holds it in both, in editions and on dockets, whatever is deleted since; and so does its being
-// unlawful to hold, until an owner lets it in again.
+// One document under two fingerprints: plain where it went as it came, sealed where a copy of it travels. Deleted in one
+// as unlawful to hold, it is kept out in both, in editions and on dockets, until an owner lets it in again.
 import assert from "node:assert/strict";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { caseFilePath } from "@civicsmith/slice-case-judging";
-import {
-  docketEntryAt,
-  type EntryBody,
-  type EntryRef,
-  foreseeEntry,
-  letInAgain,
-  type OrderedPart,
-  orderOver,
-  type PublishedPosition,
-  unlawfulOver,
-} from "@civicsmith/slice-public-docket";
+import { type EntryBody, letInAgain, type PublishedPosition, unlawfulOver } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { publishedEdition, readPosition, readPublishedFile, type Stands, whereStands } from "../../contract.ts";
+import { placesCarrying, readPosition, type Stands, whereStands } from "../../contract.ts";
 import {
   ANA_M,
   at,
@@ -27,30 +16,25 @@ import {
   clearing,
   clearingEntry,
   contentLeg,
-  deleteEdition,
+  copyDeletion,
   document,
   documentDeletion,
   entryOf,
   file,
   finding,
   id,
-  LEASE,
   LEASE_ID,
   newCase,
-  order,
   own,
   place,
   publish,
   refused,
   response,
   runCaseFiles,
-  unseal,
   value,
   type World,
   world,
 } from "./support.ts";
-
-const whole = { offset: 0, length: 4_000_000 };
 
 /** A document as one act brings it: what it states of it, and the words an edition then quotes. */
 type Form = {
@@ -58,8 +42,6 @@ type Form = {
   readonly material: Sha256Hex;
   readonly file: Sha256Hex;
   readonly text: Sha256Hex;
-  readonly container: Sha256Hex | null;
-  readonly path: string;
   readonly words: string;
   readonly over: object;
 };
@@ -76,8 +58,6 @@ function formsOf(w: World, name: string): { readonly plain: Form; readonly seale
       material: original,
       file: original,
       text,
-      container,
-      path: caseFilePath({ is: "original", material: original }),
       words: `Plain words of ${name}.`,
       over: { text, travels: { as: "whole", container } },
     },
@@ -86,8 +66,6 @@ function formsOf(w: World, name: string): { readonly plain: Form; readonly seale
       material,
       file: copy,
       text: covered,
-      container: null,
-      path: caseFilePath({ is: "copy", material }),
       words: `Covered words of ${name}.`,
       over: {
         text: covered,
@@ -135,21 +113,6 @@ const stating = (form: Form): EntryBody => {
 };
 const facts = ({ document: brings }: Form) => ({ brings });
 
-/** A court order's entry whose own document is what another entry brings. */
-const ordersBy = (body: EntryBody) =>
-  ({
-    ...order("seal", [{ part: "edition" }]),
-    captured: "captured" in body ? body.captured : null,
-  }) as EntryBody;
-
-const copyDeletion = (entry: number, by: EntryRef | null): EntryBody => ({
-  kind: "copy_deletion",
-  shelf: "listed",
-  entry,
-  ground: by === null ? { is: "unlawful_to_hold" } : { is: "court_order", order: by },
-  reason: "Nobody may hold it.",
-});
-
 /** Asserts that no edition and no entry brings the document again, in either form, carried or only stated. */
 async function neverAgain(
   w: World,
@@ -175,208 +138,48 @@ async function neverAgain(
 }
 
 export const Cases = casesObject({
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-  "by whichever part an order names a document, both its forms are withheld and refused, in editions and on dockets, before a deletion and after":
-    async (state, env) => {
-      const w = await world(state, env);
-      const naming: Readonly<Record<string, (form: Form, entry: number) => OrderedPart>> = {
-        fingerprint: ({ material }) => ({ part: "material", material }),
-        carried: ({ file: material }) => ({ part: "material", material }),
-        file: ({ path }) => ({ part: "file", edition: 1, path }),
-        text: ({ material }) => ({
-          part: "file",
-          edition: 1,
-          path: caseFilePath({ is: "extracted_text", material }),
-        }),
-        entry: (_, entry) => ({ part: "entry", entry }),
-      };
-      for (const [how, partOf] of Object.entries(naming))
-        for (const is of ["plain", "sealed"] as const) {
-          const name = `${how}-${is}`;
-          const { plain, sealed } = formsOf(w, name);
-          const [named, other] = is === "plain" ? [plain, sealed] : [sealed, plain];
-          const one = await published(w, named, `${name}-one`);
-          const two = await published(w, other, `${name}-two`);
-          const docket = await published(w, formsOf(w, `${name}-else`).plain, `${name}-docket`);
-          const mine = { case: one, entry: await place(w, one, bringing(named), {}, facts(named)) };
-          const theirs = { case: docket, entry: await place(w, docket, bringing(other), {}, facts(other)) };
-
-          const part = partOf(named, mine.entry);
-          const by: EntryRef = { case: one, entry: await place(w, one, order("delete", [part])) };
-          for (const form of [plain, sealed])
-            for (const digest of [form.file, form.text, form.container])
-              if (digest !== null)
-                refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by }, name);
-          for (const { case: of, entry } of [mine, theirs])
-            assert.deepEqual(value(docketEntryAt(w.docket, of, entry)).says, { withheld: by }, name);
-          for (const [of, form] of [
-            [one, named],
-            [two, other],
-          ] as const) {
-            const its = value(publishedEdition(w.publication, at(of)));
-            const isMaterial = part.part === "material";
-            assert.equal(its.document.shown, isMaterial ? "in_part" : "whole", name);
-            assert.equal(JSON.stringify(its.document).includes(form.words), !isMaterial, name);
-            assert.deepEqual(
-              its.standing.stamps.map((stamp) => stamp.is === "ordered" && stamp.by),
-              [by],
-              name,
-            );
-          }
-          assert.deepEqual(orderOver(w.docket, named.document), by, name);
-          await neverAgain(w, docket, [plain, sealed], "material_under_order", { order: by }, name);
-
-          const ground = { is: "court_order", order: by } as const;
-          await place(w, one, documentDeletion(named.material, ground));
-          await place(w, two, documentDeletion(other.material, ground));
-          for (const { case: of, entry } of [mine, theirs]) await place(w, of, copyDeletion(entry, by));
-          assert.deepEqual(orderOver(w.docket, named.document), by, name);
-          await neverAgain(w, docket, [plain, sealed], "material_under_order", { order: by }, `${name}-deleted`);
-          // Another court's order over the same document is complied with at once, without its copy, and only so.
-          const ordering = (form: EntryBody) =>
-            clearingEntry(w, entryOf(w, docket, ordersBy(form)), ANA_M, facts(other));
-          assert.ok((await ordering(stating(other))).ok, name);
-          assert.equal((await ordering(bringing(other))).ok, false, name);
-        }
-    },
-
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "a whole edition, a field, a container and a signature name no document, which may be published again": async (
+  "where a document stands, in either form, is told by pages, and is still told once it was deleted there": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const { plain, sealed } = formsOf(w, "free");
-    const one = await published(w, plain, "free-one");
-    const { material, container } = plain;
-    assert.ok(container !== null);
-    const parts: readonly OrderedPart[] = [
-      { part: "edition" },
-      { part: "field", edition: 1, at: "materials[0].title" },
-      { part: "file", edition: 1, path: caseFilePath({ is: "container", material, sha256: container }) },
-      { part: "file", edition: 1, path: caseFilePath({ is: "material_signature", material }) },
+    const { plain, sealed } = formsOf(w, "told");
+    const [one, two] = [await published(w, plain, "told-one"), await published(w, sealed, "told-two")];
+    const covered = { case: two, entry: await place(w, two, bringing(sealed), {}, facts(sealed)) };
+    const sent = { case: two, entry: await place(w, two, bringing(plain), {}, facts(plain)) };
+    const all = (): readonly Stands[] => {
+      const found: Stands[] = [];
+      for (let after: PublishedPosition | null = null; ; ) {
+        const { items, next } = whereStands(w.publication, plain.document, after, 1);
+        found.push(...items);
+        if (next === null) return found;
+        after = value(readPosition({ of: "whereStands", document: plain.document }, next));
+      }
+    };
+    const [first, second, third, fourth] = [
+      { material: plain.material, file: plain.file, at: at(one) },
+      { material: sealed.material, file: sealed.file, at: at(two) },
+      { material: sealed.material, file: sealed.file, docket: covered },
+      { material: plain.material, file: plain.file, docket: sent },
     ];
-    for (const part of parts) {
-      const entry = await place(w, one, order("seal", [part]));
-      assert.equal(orderOver(w.docket, plain.document), null);
-      for (const form of [plain, sealed])
-        value(await clearingEntry(w, entryOf(w, one, bringing(form)), ANA_M, facts(form)));
-      await place(w, one, unseal(entry));
-    }
-  },
+    assert.deepEqual(all(), [first, second, third, fourth]);
 
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
-  "an owner is told of the forms an order doesn't give, its end frees each, and where a document stands is told by pages":
-    async (state, env) => {
-      const w = await world(state, env);
-      const { plain, sealed } = formsOf(w, "told");
-      const [one, two] = [await published(w, plain, "told-one"), await published(w, sealed, "told-two")];
-      const covered = { case: two, entry: await place(w, two, bringing(sealed), {}, facts(sealed)) };
-      const sent = { case: two, entry: await place(w, two, bringing(plain), {}, facts(plain)) };
-      const all = (): readonly Stands[] => {
-        const found: Stands[] = [];
-        for (let after: PublishedPosition | null = null; ; ) {
-          const { items, next } = whereStands(w.publication, plain.document, after, 1);
-          found.push(...items);
-          if (next === null) return found;
-          after = value(readPosition({ of: "whereStands", document: plain.document }, next));
-        }
-      };
-      const [first, second, third, fourth] = [
-        { material: plain.material, file: plain.file, at: at(one) },
-        { material: sealed.material, file: sealed.file, at: at(two) },
-        { material: sealed.material, file: sealed.file, docket: covered },
-        { material: plain.material, file: plain.file, docket: sent },
-      ];
-      assert.deepEqual(all(), [first, second, third, fourth]);
-
-      const parts = [
-        { part: "field", edition: 1, at: "title" },
-        { part: "material", material: plain.material },
-      ] as const;
-      const foreseen = (given: Parameters<typeof order>[1]) => {
-        const entry = entryOf(w, one, order("seal", given));
-        return value(foreseeEntry(w.docket, entry, ANA_M, { brings: id("INFO-2026-0043-order") }));
-      };
-      const { reaches, entries, otherForms } = foreseen(parts);
-      assert.deepEqual(
-        [reaches, entries],
-        [
-          [at(one), at(two)],
-          [covered, sent],
+    // The copy is the file that stands there, and the fingerprint of what it was made from is no file's.
+    assert.deepEqual(placesCarrying(w.publication, [sealed.file, sealed.material]), [
+      {
+        file: sealed.file,
+        at: [
+          { at: at(two), path: caseFilePath({ is: "copy", material: sealed.material }) },
+          { docket: covered, as: "captured_copy" },
         ],
-      );
-      assert.deepEqual(otherForms, [{ material: sealed.material, part: 1, editions: [at(two)], entries: [covered] }]);
+      },
+      { file: sealed.material, at: [] },
+    ]);
 
-      // Two documents of the same bytes stand under one plain fingerprint, and the owner is told of both.
-      const { plain: sent1, sealed: covered1 } = formsOf(w, "alike");
-      const { sealed: covered2 } = formsOf(w, "alike-other");
-      const sent2 = { ...sent1, document: covered2.document };
-      w.now.bytes.set(covered2.document, sent1.material);
-      const [alike1, alike2] = [await published(w, sent1, "alike-1"), await published(w, sent2, "alike-2")];
-      const docket = await published(w, formsOf(w, "alike-else").plain, "alike-3");
-      for (const form of [covered1, covered2]) await place(w, docket, bringing(form), {}, facts(form));
-      const alike = entryOf(
-        w,
-        docket,
-        order("seal", [
-          { part: "material", material: covered1.material },
-          { part: "material", material: covered2.material },
-        ]),
-      );
-      const told = foreseeEntry(w.docket, alike, ANA_M, { brings: id("INFO-2026-0043-order") });
-      assert.deepEqual(value(told).otherForms, [
-        { material: sent1.material, part: 0, editions: [at(alike1), at(alike2)], entries: [] },
-      ]);
-      const both = [...parts, { part: "material", material: sealed.material }] as const;
-      refused(
-        await clearingEntry(w, entryOf(w, one, order("seal", both))),
-        "order_unmatched",
-        { part: 2 },
-        "another case's fingerprint is not this one's to give",
-      );
-
-      // An order may not carry what it names itself, though the copy it would carry was never published.
-      const cut = bringing({ ...sealed, file: file("told, cut otherwise") });
-      const path = { part: "file", edition: 1, path: plain.path } as const;
-      const itself = { ...ordersBy(cut), order: { effect: "seal", parts: [path] } } as EntryBody;
-      refused(await clearingEntry(w, entryOf(w, one, itself), ANA_M, facts(sealed)), "material_under_order", {
-        file: sealed.material,
-        order: { case: one, entry: 1 },
-      });
-
-      const ordered = await place(w, one, order("seal", parts));
-      assert.deepEqual(all(), [first, second, third, fourth], "whatever an order withholds");
-      await place(w, one, unseal(ordered, [parts[1]]));
-      assert.equal(orderOver(w.docket, plain.document), null);
-      for (const form of [plain, sealed])
-        value(await clearing(w, caseOn(newCase(w), form, `told-${form.material.slice(0, 6)}`)));
-
-      await place(w, one, documentDeletion(plain.material));
-      await place(w, two, copyDeletion(sent.entry, null));
-      assert.deepEqual(all(), [{ ...first, file: null }, second, third, { ...fourth, file: null }]);
-      await deleteEdition(w, one);
-      assert.deepEqual(all(), [second, third, { ...fourth, file: null }], "an edition deleted states nothing");
-    },
-
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "an archive that the record learns of after the order is withheld at the next firing": async (state, env) => {
-    const w = await world(state, env);
-    const one = newCase(w);
-    await publish(w, caseOf(one));
-    const zipped = "the lease, zipped";
-    await place(w, one, response(zipped));
-    const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: LEASE }])) };
-    await runCaseFiles(w);
-    value(await readPublishedFile(w.publication, file(zipped), whole));
-    const archive = id<string>("INFO-2026-0042-zipped");
-    w.now.bytes.set(archive, file(zipped));
-    w.now.archives.set(LEASE, [archive]);
-    await runCaseFiles(w);
-    refused(await readPublishedFile(w.publication, file(zipped), whole), "file_withheld", { order: by });
+    await place(w, one, documentDeletion(plain.material));
+    await place(w, two, copyDeletion(sent.entry));
+    assert.deepEqual(all(), [{ ...first, file: null }, second, third, { ...fourth, file: null }]);
   },
 
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
@@ -389,23 +192,21 @@ export const Cases = casesObject({
     const one = await published(w, plain, "both");
     const by = { case: one, entry: await place(w, one, documentDeletion(plain.material)) };
     const sent = await place(w, docket, bringing(letter), {}, facts(letter));
-    const gone = { case: docket, entry: await place(w, docket, copyDeletion(sent, null)) };
+    const gone = { case: docket, entry: await place(w, docket, copyDeletion(sent)) };
     await runCaseFiles(w);
 
-    for (const [forms, order] of [
+    for (const [forms, deletion] of [
       [[plain, sealed], by],
       [[letter, letterCovered], gone],
     ] as const) {
       const document = forms[0].document;
-      assert.deepEqual(unlawfulOver(w.docket, document), order);
-      await neverAgain(w, docket, forms, "material_unlawful", { order }, document.slice(15));
-      const complied = ordersBy(stating(forms[1]));
-      assert.ok((await clearingEntry(w, entryOf(w, docket, complied), ANA_M, facts(forms[1]))).ok);
+      assert.deepEqual(unlawfulOver(w.docket, document), deletion);
+      await neverAgain(w, docket, forms, "material_unlawful", { by: deletion }, document.slice(15));
     }
     // The same bytes held as another document are the same file.
     refused(await clearingEntry(w, entryOf(w, docket, bringing(letter))), "material_unlawful", {
       file: letter.file,
-      order: gone,
+      by: gone,
     });
     assert.equal(unlawfulOver(w.docket, id(LEASE_ID)), null);
     value(await clearing(w, caseOf(newCase(w))));

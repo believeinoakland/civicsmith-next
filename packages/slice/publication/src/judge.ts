@@ -13,15 +13,7 @@ import {
 import { recordId, sql } from "@civicsmith/kernel-store";
 import type { CaseDocument, PreviousEdition } from "@civicsmith/slice-case-document";
 import { type CaseMoment, dayOf } from "@civicsmith/slice-case-facts";
-import {
-  type ActBrings,
-  barsOver,
-  deletionsOf,
-  editionStanding,
-  numbersOf,
-  type OrderRef,
-  type RefusalDetail,
-} from "@civicsmith/slice-public-docket";
+import { type ActBrings, barsOver, numbersOf, type RefusalDetail } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
 import type { EditionForeseen, EditionRefusal, NextEdition, SignedAct } from "../contract.ts";
 import { evidenceFiles, findingText } from "./contents.ts";
@@ -30,36 +22,24 @@ import { beingDestroyed } from "./dropping.ts";
 import { numberOf } from "./findings.ts";
 import { Kernel, text } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { deletedBy, documentAt, newestOf, type Standing, withheldFrom, withheldWithin } from "./standing.ts";
+import { documentAt, newestOf } from "./standing.ts";
 import { CASE_KIND, EDITIONS, SYSTEM } from "./tables.ts";
 import { written } from "./texts.ts";
 import { readEdition } from "./verify.ts";
-import { wordsOfDocument } from "./words.ts";
 
 // ---- what the next edition states ----
 
-/** The edition before as the next one must state it, each thing an order withholds said to be withheld by it. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-function statedAgain(document: CaseDocument, digest: Sha256Hex, standing: readonly Standing[]): PreviousEdition {
-  const orWithheld = <T>(at: string, given: T): T | { readonly withheldBy: OrderRef } => {
-    const by = withheldWithin(standing, at);
-    return by === null ? given : { withheldBy: by };
-  };
+/** The edition before as the next one must state it. */
+function statedAgain(document: CaseDocument, digest: Sha256Hex): PreviousEdition {
   return {
     edition: document.edition,
     document: digest,
     preparedAt: document.preparedAt,
-    title: orWithheld("title", document.title),
-    findings: document.findings.map(({ key, role, strength }, i) => {
-      const at = document.chain.findIndex((one) => one.key === key);
-      const finding = document.chain[at];
+    title: document.title,
+    findings: document.findings.map(({ key, role, strength }) => {
+      const finding = document.chain.find((one) => one.key === key);
       if (finding === undefined) throw new Error("publication: a published finding is not in its chain");
-      return {
-        inquiry: finding.inquiry,
-        claim: orWithheld(`chain[${at}].claim`, finding.claim),
-        role: orWithheld(`findings[${i}].role`, role),
-        strength: orWithheld(`findings[${i}].strength`, strength),
-      };
+      return { inquiry: finding.inquiry, claim: finding.claim, role, strength };
     }),
   };
 }
@@ -67,24 +47,14 @@ function statedAgain(document: CaseDocument, digest: Sha256Hex, standing: readon
 // canon:krb8v7 — A published case is revised only as a new edition
 export function nextEditionOf(kernel: Kernel, of: Id<"CASE">): NextEdition {
   const edition = newestOf(kernel, of);
-  if (edition === null) return { edition: 1, previous: null, withheld: [] };
+  if (edition === null) return { edition: 1, previous: null };
   const ref = { case: of, edition };
   const row = kernel.one(sql`SELECT document FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`);
   if (row === null) throw new Error("publication: its newest edition is not held");
   const digest = text(row, "document") as Sha256Hex;
-  const standing = withheldFrom(kernel, ref);
-  const withheld = standing.map(({ withholding }) => withholding);
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  const { whole: gone } = deletionsOf(kernel.start.docket, ref);
-  if (gone !== null) {
-    const stamp = editionStanding(kernel.start.docket, ref).stamps.find((one) => one.is === "deleted");
-    if (stamp === undefined) throw new Error("publication: an edition is deleted with no stamp");
-    const said = { entry: gone.by.entry, on: gone.on, ground: stamp.ground };
-    return { edition: edition + 1, previous: { edition, document: digest, deletedBy: said }, withheld };
-  }
   const document = documentAt(kernel, ref);
   if (document === null) throw new Error("publication: its newest edition is not held");
-  return { edition: edition + 1, previous: statedAgain(document, digest, standing), withheld };
+  return { edition: edition + 1, previous: statedAgain(document, digest) };
 }
 
 export const nextEdition: typeof Contract.nextEdition = (publication, of) => nextEditionOf(Kernel.of(publication), of);
@@ -124,13 +94,12 @@ export const documentsOf = ({ materials }: CaseDocument): ActBrings["documents"]
   materials.map((one) => ({ document: one.document, material: one.sha256, sealed: "sealed" in one && one.sealed }));
 
 /** What an edition brings, as the docket judges it. A document only named is refused as one carried is, and so is a
- *  finding's text that an order names. */
+ *  finding's text of the same bytes as one deleted. */
 const broughtBy = ({ document, owed }: Judging): ActBrings => ({
   documents: documentsOf(document),
   files: [
     ...new Set([...document.chain.map((one) => findingText(document, one).sha256), ...owed.map((one) => one.sha256)]),
   ],
-  words: wordsOfDocument(document).map((one) => ({ at: one.at, says: one.text })),
 });
 
 type Refusal = Refused<EditionRefusal, RefusalDetail>;
@@ -152,11 +121,8 @@ function* against(
   );
   const same = rows.find((row) => row["edition"] === document.edition);
   if (same !== undefined) {
-    const gone = deletedBy(kernel, { case: of, edition: document.edition });
-    // Nothing of it is carried again, though the act is the one it was published by.
-    if (gone !== null) yield no("edition_deleted", { order: gone });
-    else if (same["document"] === act.text.sha256 && (key === null || same["signing_key"] === key)) return yield "held";
-    else yield no("edition_held");
+    if (same["document"] === act.text.sha256 && (key === null || same["signing_key"] === key)) return yield "held";
+    yield no("edition_held");
   }
 
   // A lost edition can be stated by nobody, so none comes after it.
@@ -213,13 +179,12 @@ export const askDrawn =
     drawn(kernel, id);
 
 // canon:36t8tj — The checks before signing
-// canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
 export const foreseeEdition: typeof Contract.foreseeEdition = (publication, given, signer) => {
   const kernel = Kernel.of(publication);
   const read = readEdition(kernel, given);
   if (!read.ok) return read;
   const document = read.value;
-  // Nobody but an owner is told what an order or a deletion has against a case.
+  // Nobody but an owner is told what a deletion has against a case.
   if (!kernel.owns(signer, document.project)) return accept([{ refused: "signer_not_owner", detail: {} }]);
   const act: Judging = { document, signer, owed: evidenceFiles(document), text: written(given), key: null };
   const foreseen: EditionForeseen[number][] = [];

@@ -12,6 +12,7 @@ import type { Wording } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { basesOf, legsOf } from "./bases.ts";
 import { actRead, closingsOf, keepAct, keepClosed, noteHeld, notesOnPurged, questionOfAct, seenNow } from "./closed.ts";
+import { type Between, between } from "./conflicts.ts";
 import { isTold } from "./found.ts";
 import { EVERYTHING, removeNotes } from "./leaving.ts";
 import { owe } from "./met.ts";
@@ -83,7 +84,14 @@ export async function recordRun(
   const look = looked.value;
   const causes = look.causes.filter((one) => asked.has(one.cause) && isTold(one));
   const standing = new Set<string>(causes.map(({ cause }) => cause));
-  const unknown = [...asked].filter((one) => !standing.has(one));
+  const unknown: string[] = [...asked].filter((one) => !standing.has(one));
+  const sides = new Map<C.CauseId, Between>();
+  for (const { cause, code, says } of causes) {
+    if (code !== "found_wrong" && code !== "conflict_found") continue;
+    const its = await between(state, ctx, String(says.candidate));
+    if (its === null) unknown.push(cause);
+    else sides.set(cause, its);
+  }
   if (unknown.length > 0) return naming("cause_unknown", "cause", unknown);
   const words = lineOf(args.note.words, TEXT_MAX.reason);
   if (words === null) return malformed("note", args.note.words);
@@ -104,7 +112,7 @@ export async function recordRun(
     const answered = (look.flag?.events ?? []).flatMap(({ key, by }) =>
       by !== null && isClosed(by) ? [{ key, by }] : [],
     );
-    keepClosed(state, tx, act, question, causes, answered);
+    keepClosed(state, tx, act, question, causes, answered, sides);
     for (const { code, thing } of causes) {
       if (code !== "rests_on_weaker" && code !== "weakened") continue;
       const read = look.strengths.find(({ strength }) => strength === thing);

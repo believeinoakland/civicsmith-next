@@ -320,7 +320,7 @@ function originOf(
   };
 }
 
-/** Every edition that has the finding, those withdrawn, deleted or withheld counted. */
+/** Every edition that has the finding, those withdrawn counted. */
 export function editionsHaving(state: State, question: C.QuestionId): readonly EditionRef[] {
   const editions: EditionRef[] = [];
   let after: Parameters<typeof editionsOfFinding>[3] = null;

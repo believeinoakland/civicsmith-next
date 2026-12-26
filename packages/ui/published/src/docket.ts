@@ -42,11 +42,9 @@ import {
 import { AT, caseAddress, docketAddress, editionAddress, entryAddress, fileAt } from "./addresses.ts";
 import { toCases } from "./cases.ts";
 import { DOCKET_OPS } from "./docket-ops.ts";
-import { withheldBy } from "./facts.ts";
 import { OPS } from "./ops.ts";
 import {
   asked,
-  given,
   identityOf,
   laterNote,
   line,
@@ -160,7 +158,6 @@ function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
         body.captured === null ? null : capturedAs(body.captured, isDeleted),
       );
     // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-    case "deletion":
     case "document_deletion":
     case "copy_deletion":
       return paragraph(
@@ -169,9 +166,6 @@ function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
           ? together(link(entryAddress({ case: id, entry: body.entry }), entryNamed(body.entry)), called(" · "))
           : null,
         said(codeWord("public-docket", body.ground.is)),
-        body.ground.is === "court_order"
-          ? together(called(" · "), link(entryAddress(body.ground.order), said("screen.published.by-order")))
-          : null,
         called(" · "),
         written(body.reason),
       );
@@ -191,12 +185,6 @@ function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
       );
     case "withdrawal":
       return paragraph(written(body.reason));
-    case "court_order":
-      return together(
-        paragraph(said(codeWord("public-docket", body.order.effect))),
-        paragraph(written(body.says)),
-        capturedAs(body.captured, isDeleted),
-      );
   }
 }
 const entryNamed = (n: number): View => said({ key: "screen.docket-public.entry", values: { n } });
@@ -217,7 +205,7 @@ const entryOf = (id: string, one: PublishedEntry): View =>
       strong(day(one.date)),
       link(entryAddress({ case: id, entry: one.entry }), entryNamed(one.entry)),
       said(codeWord("public-docket.entry-body.kind", one.kind)),
-      "withheld" in one.says ? null : concerns(one.says.entry),
+      concerns(one.says.entry),
     ),
     end: said("screen.front.signed"),
     beneath: [
@@ -236,14 +224,10 @@ const entryOf = (id: string, one: PublishedEntry): View =>
             link(entryAddress({ case: id, entry: one.copyDeleted.by }), entryNamed(one.copyDeleted.by)),
           ),
     ],
-    says:
-      "withheld" in one.says
-        ? withheldBy(one.says.withheld)
-        : bodyOf(id, one.says.entry.body, one.copyDeleted !== null),
+    says: bodyOf(id, one.says.entry.body, one.copyDeleted !== null),
   });
 
-const isReaction = ({ says }: PublishedEntry): boolean =>
-  !("withheld" in says) && says.entry.body.shelf === "reactions";
+const isReaction = ({ says }: PublishedEntry): boolean => says.entry.body.shelf === "reactions";
 
 /** The entries on the shelves the public sees. */
 // canon:cn9keg — The docket has three shelves
@@ -265,24 +249,18 @@ const shelves = (id: string, entries: readonly PublishedEntry[]): View => {
 };
 
 /** What anyone needs to check one entry by itself. */
-const signedAs = (one: PublishedEntry): ViewPart =>
-  "withheld" in one.says
-    ? null
-    : subsection(
-        "screen.docket-public.signed-text",
-        paragraph(said(codeWord("public-docket", one.delivered)), called(" · "), moment(one.publishedAt)),
-        identifier(one.key),
-        toKeep({ text: one.says.text, file: `entry-${one.entry}.txt`, shown: false }),
-        toKeep({ text: one.says.signature, file: `entry-${one.entry}.txt.sig`, shown: false }),
-      );
+const signedAs = (one: PublishedEntry): View =>
+  subsection(
+    "screen.docket-public.signed-text",
+    paragraph(said(codeWord("public-docket", one.delivered)), called(" · "), moment(one.publishedAt)),
+    identifier(one.key),
+    toKeep({ text: one.says.text, file: `entry-${one.entry}.txt`, shown: false }),
+    toKeep({ text: one.says.signature, file: `entry-${one.entry}.txt.sig`, shown: false }),
+  );
 
 /** A case's docket, by the case's title. */
 const namedAs = ({ title }: DocketPage): View =>
-  together(
-    given(title, (shown) => called(shown)),
-    called(" · "),
-    said("screen.docket-public.title"),
-  );
+  together(called(title), called(" · "), said("screen.docket-public.title"));
 
 const MEBIBYTE = 1_048_576;
 /** Answering the case: how a docket works, and then what the sender gives. */
@@ -301,6 +279,8 @@ function answering(view: Shown, id: string): ViewPart {
           line(said("screen.doorbell.receipt-at"), moment(memory.sent.received)),
         ]),
         toKeep({ text: JSON.stringify(memory.sent, null, 2), file: "receipt.json", shown: false }),
+        // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
+        layout("note", said(codeWord("docket-inbox", "tell_us_to_take_back"))),
       ),
     );
   if (!memory.answering)
@@ -324,7 +304,7 @@ function answering(view: Shown, id: string): ViewPart {
     state(asked(readings.door), (door) => {
       const most = Math.floor(door.bytesMax / MEBIBYTE);
       return together(
-        list(door.told.map((one) => said(codeWord("docket", one)))),
+        list(door.told.map((one) => said(codeWord("docket-inbox", one)))),
         form(
           field({
             name: "edition",
@@ -343,7 +323,7 @@ function answering(view: Shown, id: string): ViewPart {
             takes: {
               one: (["subject", "holder", "other"] as const).map((value) => ({
                 value,
-                words: said(codeWord("docket", value)),
+                words: said(codeWord("docket-inbox", value)),
               })),
             },
             choices: "plain",
@@ -373,7 +353,7 @@ function answering(view: Shown, id: string): ViewPart {
           field({
             name: "contact",
             label: "screen.doorbell.contact",
-            help: codeWord("docket", "contact_stays"),
+            help: codeWord("docket-inbox", "contact_stays"),
             takes: "line",
           }),
           bounds(door),
@@ -426,7 +406,7 @@ const bounds = ({ bounds: { claimed, unclaimed } }: Door): View =>
     ).map(([who, { bounds: most, inEffect }]) =>
       layout(
         "stack",
-        paragraph(strong(line(...who.map((one) => said(codeWord("docket", one)))))),
+        paragraph(strong(line(...who.map((one) => said(codeWord("docket-inbox", one)))))),
         inEffect === null
           ? null
           : paragraph(said("screen.docket-public.bound-until"), called(" "), moment(inEffect.until)),

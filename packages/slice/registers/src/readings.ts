@@ -1,49 +1,44 @@
-// What registers' exported rows say to whoever checks an export, and what it does once a copy is put back.
-import { type OwnerReadings, type OwnerRebuild, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
-import type { Registers } from "../contract.ts";
-import { PACKAGE_NAME } from "./names.ts";
-import { sumArrived, uncount } from "./reading.ts";
-import { RegistersState, runIn } from "./state.ts";
-import { FILE, READING, SEGMENT, TABLES } from "./tables.ts";
-import { textOrNull } from "./values.ts";
+// What the exported rows name, and what is done over the tables once a team's copy is put back.
 
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { PACKAGE_NAME } from "./declare.ts";
+import { moveKept, runIn, State } from "./state.ts";
+import { KEPT_FILE, TABLES } from "./tables.ts";
+import { accept } from "./values.ts";
+
 export const REGISTERS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze(
     Object.fromEntries(
-      TABLES.filter(({ exportClass }) => exportClass !== "never").map((table) => [table.name, SAYS_NOTHING]),
+      TABLES.filter((table) => table.exportClass !== "never").map((table) => [table.name, SAYS_NOTHING]),
     ),
   ),
   accounts: () => ({ items: [], texts: [] }),
 });
 
-/** Has the index of every kept file made again as each is released here, since none travels, and has a reading under way
- *  as the copy was taken begin the file it was at anew: what it had set aside does not travel either. */
-export function registersRebuild(registers: Registers): OwnerRebuild {
-  const state = RegistersState.of(registers);
-  return Object.freeze({
+const AT_A_TIME = 500;
+/** No table is made from others: a kept file waits again for its index, which is a derived file that no copy has. Both
+ *  feeds go on by themselves, since each one's last number comes back with the rows. */
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+export const registersRebuild: typeof C.registersRebuild = (registers) => {
+  const state = State.of(registers);
+  return {
     owner: PACKAGE_NAME,
-    tables: Object.freeze([]),
-    inPart: Object.freeze([]),
-    rebuild: (): null => {
-      state.write(null, (tx) => {
-        runIn(tx, sql`UPDATE ${SEGMENT} SET changes = 'again' WHERE state = 'ready' AND changes IS NULL`);
-        runIn(tx, sql`UPDATE ${SEGMENT} SET state = 'filed' WHERE state = 'ready'`);
-        // Each such file is counted from its beginning again, so what was counted of it goes with it.
-        const files = runIn(
-          tx,
-          sql`SELECT f.reading, f.cursor FROM ${FILE} f JOIN ${READING} r ON r.reading = f.reading WHERE f.doing <> 'done' AND r.doing NOT IN ('done', 'cut')`,
-        );
-        for (const { reading, cursor } of files) uncount(tx, Number(reading), textOrNull(cursor));
-        runIn(
-          tx,
-          sql`UPDATE ${FILE} SET doing = 'todo', cursor = NULL, tally = NULL, source = NULL WHERE doing <> 'done' AND reading IN (SELECT reading FROM ${READING} WHERE doing NOT IN ('done', 'cut'))`,
-        );
-        for (const reading of new Set(files.map((file) => Number(file.reading)))) sumArrived(tx, reading);
-        runIn(tx, sql`UPDATE ${READING} SET claim = NULL, due = ${state.now()} WHERE doing IN ('waiting', 'reading')`);
+    tables: [],
+    rebuild: (after) => {
+      const rows = state.rows(
+        sql`SELECT n FROM ${KEPT_FILE} WHERE n > ${Number(after ?? 0)} ORDER BY n LIMIT ${AT_A_TIME}`,
+      );
+      state.transact(null, (tx) => {
+        for (const { n } of rows) {
+          moveKept(tx, Number(n), "put_back");
+          runIn(tx, sql`UPDATE ${KEPT_FILE} SET searched = NULL WHERE n = ${Number(n)}`);
+        }
+        return accept(true);
       });
-      return null;
+      const last = rows.at(-1);
+      return last === undefined ? null : String(last.n);
     },
-  });
-}
+  };
+};

@@ -779,7 +779,10 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         e.templates = [] as Raw[];
         for (const [purpose, vs] of byPurpose) {
           if (agree(vs)) e.templates.push(keep(vs));
-          else conflict(`action_kinds[${kind}].templates[${purpose}]`, vs);
+          else {
+            conflict(`action_kinds[${kind}].templates[${purpose}]`, vs);
+            if (purpose === "initial") delete e.template;
+          }
         }
       }
       e.basis = given[0].k.basis;

@@ -89,7 +89,6 @@ import {
   type CapturedAsSent,
   type ClearedEntry,
   clearEntry,
-  type DeletionGround,
   type Delivered,
   DOCKET_FORMAT,
   type DocketEntry,
@@ -97,10 +96,7 @@ import {
   type EntryBody,
   type EntryCapture,
   type EntryFacts,
-  type EntryRef,
   nextDocketEntry,
-  type OrderEffect,
-  type OrderedPart,
   PUBLIC_DOCKET_PACKAGE,
   type PublicDocket,
   type PublicDocketStart,
@@ -333,7 +329,6 @@ export const document = (sha: Sha256Hex, its: string, over: object = {}): Materi
     captureGrade: "B",
     releases: [],
     sealed: false,
-    leftVisible: [],
     ...over,
   }) as unknown as Material;
 
@@ -832,41 +827,22 @@ export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody 
   received: "2026-12-21",
   captured: captured(text),
 });
-export const order = (
-  effect: OrderEffect,
-  parts: readonly [OrderedPart, ...OrderedPart[]],
-  says = "A judge ordered that part of this case be withheld.",
-): EntryBody => ({
-  kind: "court_order",
+export const UNLAWFUL = "It showed something nobody may hold.";
+const ground = { is: "unlawful_to_hold" } as const;
+export const documentDeletion = (material: Sha256Hex): EntryBody => ({
+  kind: "document_deletion",
   shelf: "listed",
-  captured: { ...captured(`an order to ${effect} ${JSON.stringify(parts)}`), carried: false },
-  order: { effect, parts },
-  says,
+  material,
+  ground,
+  reason: UNLAWFUL,
 });
-export const unseal = (earlier: number, parts: readonly [OrderedPart, ...OrderedPart[]] | null = null): EntryBody => ({
-  kind: "court_order",
+export const copyDeletion = (entry: number): EntryBody => ({
+  kind: "copy_deletion",
   shelf: "listed",
-  captured: captured(`an order that ends ${earlier}`),
-  order: { effect: "unseal", order: earlier, parts },
-  says: "The judge ended the earlier order.",
+  entry,
+  ground,
+  reason: UNLAWFUL,
 });
-
-export const deletion = (order: EntryRef, reason = "A judge ordered it."): EntryBody => ({
-  kind: "deletion",
-  shelf: "listed",
-  ground: { is: "court_order", order },
-  reason,
-});
-/** Has one edition of a case ordered deleted, whole, and deletes it; returns the entry that did. */
-export async function deleteEdition(w: World, of: Id<"CASE">, edition = 1): Promise<EntryRef> {
-  const ordered = await place(w, of, order("delete", [{ part: "edition" }]), { edition });
-  return { case: of, entry: await place(w, of, deletion({ case: of, entry: ordered }), { edition }) };
-}
-export const documentDeletion = (
-  material: Sha256Hex,
-  ground: DeletionGround = { is: "unlawful_to_hold" },
-  reason = "It showed something nobody may hold.",
-): EntryBody => ({ kind: "document_deletion", shelf: "listed", material, ground, reason });
 
 /** The next entry of a case's docket. */
 export function entryOf(

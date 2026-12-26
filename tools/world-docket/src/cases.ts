@@ -114,7 +114,6 @@ const material = ({ document, body }: Paper, at: string): Material =>
     captureGrade: "B",
     releases: [],
     sealed: false,
-    leftVisible: [],
   }) as unknown as Material;
 
 /** The case with its one document carried as a covered copy, so that it names it, and each passage of it, by a sealed

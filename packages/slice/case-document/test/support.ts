@@ -147,7 +147,6 @@ export const document = (
     captureGrade: "B",
     releases: [],
     sealed: isSealed(over.travels as Material["travels"] | undefined),
-    leftVisible: [],
     ...over,
   } as Documentary;
 };
@@ -158,8 +157,6 @@ export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
   as: "fact",
   ...over,
 });
-/** What says that an edition was deleted, as the next one states it. */
-export const DELETED = { entry: 4, on: "2026-09-04", ground: "court_order" } as const;
 /** A day by itself, as a case may state one. */
 export const day = (written: string): CaseDay => written as CaseDay;
 /** A letter from a source the case does not name, which came in on March 9, 2024. */
@@ -201,7 +198,6 @@ export const unnamed = (
   captureGrade: "B",
   releases: [],
   sealed: isSealed(over.travels ?? { as: "cleaned_copy", copy: sha, nothingToClean: false }),
-  leftVisible: [],
   earlierTimestamp: "left_out",
   ...over,
 });
@@ -870,9 +866,9 @@ export function everyForm(): CaseDocument {
         { inquiry: QUESTION, claim: "The lease was rushed", role: "supporting", strength: graded("C", "D") },
         {
           inquiry: DREDGING,
-          claim: { withheldBy: { case: "CASE-2025-0007-pier" as Id<"CASE">, entry: 31 } },
-          role: { withheldBy: { case: "CASE-2025-0008-pier" as Id<"CASE">, entry: 32 } },
-          strength: { withheldBy: { case: "CASE-2025-0009-pier" as Id<"CASE">, entry: 33 } },
+          claim: "The dredging was never put to a vote",
+          role: "relied_on",
+          strength: graded("B", "C"),
         },
       ],
     },

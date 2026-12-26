@@ -144,15 +144,13 @@ export function goesOnFrom(
   readonly entry: number;
   readonly sha256: Sha256Hex | null;
   readonly newest: number;
-  readonly isLost: boolean;
 } | null {
   const stand = standOf(kernel, of);
   if (stand.numbers === "to_compare") return null;
   const { entry, sha256 } = lastEntry(kernel, of);
-  if (stand.numbers === "sure") return { entry, sha256, newest: heldEditions, isLost: false };
+  if (stand.numbers === "sure") return { entry, sha256, newest: heldEditions };
   return {
     ...(stand.entry > entry ? { entry: stand.entry, sha256: stand.entrySha256 } : { entry, sha256 }),
     newest: Math.max(heldEditions, stand.edition),
-    isLost: true,
   };
 }

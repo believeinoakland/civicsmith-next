@@ -23,17 +23,44 @@ const latestAct = (state: OrgState, office: string): Row | undefined =>
 /** The office an office is corrected to, or `null`. */
 const correctedTo = (act: Row | undefined): EntityId | null => textOrNull(act?.corrected_to) as EntityId | null;
 
-/** The last office that corrections lead to from an office, itself where it is not corrected. No act makes corrections
- *  lead back to an office they passed; were they to, this ends at the last one before that. */
-export function lastOf(state: OrgState, office: EntityId): EntityId {
+/** An office and each that corrections lead to from it, in that order, by the latest act on each as `latest` gives it.
+ *  No act makes corrections lead back to an office they passed; were they to, this ends at the last one before that. */
+function followed(office: EntityId, latest: (office: EntityId) => Row | undefined): ReadonlySet<EntityId> {
   const passed = new Set<EntityId>();
-  let last = office;
   for (let next: EntityId | null = office; next !== null && !passed.has(next); ) {
     passed.add(next);
-    last = next;
-    next = correctedTo(latestAct(state, next));
+    next = correctedTo(latest(next));
   }
-  return last;
+  return passed;
+}
+const followedNow = (state: OrgState, office: EntityId): ReadonlySet<EntityId> =>
+  followed(office, (one) => latestAct(state, one));
+
+/** The last office that corrections lead to from an office, itself where it is not corrected. */
+export const lastOf = (state: OrgState, office: EntityId): EntityId => [...followedNow(state, office)].at(-1) ?? office;
+
+/** Every office read in an office's place, itself first, worked out by going through the acts again: those on each
+ *  office that a correction ever led to from it, since no other act could bear on how it reads. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export function readFor(state: OrgState, office: EntityId): readonly EntityId[] {
+  const reached = new Set([office]);
+  const acts: Row[] = [];
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const one of reached)
+    for (const act of state.rows(sql`SELECT * FROM ${OFFICE_ACT} WHERE office = ${one}`)) {
+      acts.push(act);
+      const to = correctedTo(act);
+      if (to !== null) reached.add(to);
+    }
+  acts.sort((one, other) => Number(one.seq) - Number(other.seq));
+  const latest = new Map<EntityId, Row>();
+  const read = [office];
+  for (const act of acts) {
+    latest.set(text(act.office) as EntityId, act);
+    const last = [...followed(office, (one) => latest.get(one))].at(-1) ?? office;
+    if (last !== read.at(-1)) read.push(last);
+  }
+  return read;
 }
 
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
@@ -100,7 +127,10 @@ export async function confirmOfficesRun(
   const offices = officesNamed(state, ctx, args.value.offices);
   if (!offices.ok) return offices;
   return inTransaction(state, ctx, (tx) => {
-    for (const office of new Set(offices.value)) {
+    // One that leads to another of them goes first, so that none is read meanwhile as an office it leads to no more.
+    const leading = (office: EntityId): number => followedNow(state, office).size;
+    const inTurn = [...new Set(offices.value)].map((office) => ({ office, leads: leading(office) }));
+    for (const { office } of inTurn.sort((one, other) => other.leads - one.leads)) {
       const act = latestAct(state, office);
       if (act === undefined || correctedTo(act) !== null) hold(state, tx, ctx, office, null);
     }

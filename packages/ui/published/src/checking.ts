@@ -41,8 +41,8 @@ import {
   specificationAt,
 } from "./addresses.ts";
 import { documentCalled, findingCalled } from "./cites.ts";
-import { type Facts, told, withheldBy } from "./facts.ts";
-import { credited, deletedBy, isGiven, joined, line, named, sentences } from "./parts.ts";
+import type { Facts } from "./facts.ts";
+import { credited, deletedBy, joined, line, named, sentences } from "./parts.ts";
 
 const hexOf = (bytes: ArrayBuffer): string =>
   [...new Uint8Array(bytes)].map((one) => one.toString(16).padStart(2, "0")).join("");
@@ -54,11 +54,8 @@ export const digestOf = async (bytes: BufferSource): Promise<string> =>
  *  doesn't fit; or this browser couldn't tell, which says nothing of the case. */
 export type SignatureCheck = "fits" | "text_differs" | "does_not_fit" | "cannot_tell";
 
-/** The signature over the case itself, where the page gives it. */
-const signatureOf = ({ signatures }: CasePage) =>
-  isGiven(signatures)
-    ? (signatures.flatMap((one) => (isGiven(one) && one.over === "case" ? [one] : []))[0] ?? null)
-    : null;
+/** The signature over the case itself. */
+const signatureOf = ({ signatures }: CasePage) => signatures.find((one) => one.over === "case") ?? null;
 
 /** Checks that the text here has the edition's digest, that the statement signed names this case, this edition and that
  *  digest, and that the signature over it is by the edition's key. */
@@ -66,7 +63,7 @@ const signatureOf = ({ signatures }: CasePage) =>
 export async function checkSignature(page: CasePage): Promise<SignatureCheck> {
   const { edition } = page;
   const signed = signatureOf(page);
-  if (edition.document.shown !== "whole" || signed === null || signed.signature === null) return "cannot_tell";
+  if (signed === null) return "cannot_tell";
   try {
     const encoded = new TextEncoder();
     const digest = sha256Hex(await digestOf(encoded.encode(edition.document.text)));
@@ -115,7 +112,7 @@ const withChecker = (reading: Reading<CheckerPage>): View =>
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export function signatureSection(
   page: CasePage,
-  facts: Facts | null,
+  facts: Facts,
   checker: Reading<CheckerPage>,
   came: SignatureCheck | null,
 ): View {
@@ -125,24 +122,20 @@ export function signatureSection(
     "screen.published.signature",
     together(
       namesWithValues([
-        ...(facts === null ? [] : [["screen.published.signed-by", credited(facts.publisher)] as const]),
+        ["screen.published.signed-by", credited(facts.publisher)],
         ["screen.published.delivered", said(codeWord("public-docket", edition.delivered))],
         ["screen.published.signing-key", identifier(edition.key)],
         ["screen.published.text-digest", identifier(edition.sha256)],
       ]),
-      isGiven(page.signatures)
-        ? signed === null || signed.signature === null
-          ? layout("note", said("screen.published.signature-withheld"))
-          : together(
-              paragraph(strong(said("screen.published.statement"))),
-              toKeep({ text: signed.statement, file: "statement.txt", shown: false }),
-              paragraph(strong(said("screen.published.signature-itself"))),
-              toKeep({ text: signed.signature, file: "statement.txt.sig", shown: false }),
-              layout("links", link(KEYS_FILE, said("screen.published.keys-file"))),
-            )
-        : "withheld" in page.signatures
-          ? withheldBy(page.signatures.withheld)
-          : deletedBy(page.signatures.deleted),
+      signed === null
+        ? null
+        : together(
+            paragraph(strong(said("screen.published.statement"))),
+            toKeep({ text: signed.statement, file: "statement.txt", shown: false }),
+            paragraph(strong(said("screen.published.signature-itself"))),
+            toKeep({ text: signed.signature, file: "statement.txt.sig", shown: false }),
+            layout("links", link(KEYS_FILE, said("screen.published.keys-file"))),
+          ),
       came === null
         ? null
         : came === "fits"
@@ -169,51 +162,43 @@ export const checkButton = (page: CasePage, answer: (came: SignatureCheck) => vo
  *  of these will miss, since they were deleted from it, each with the entry that says why. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-export const filesOf = ({ edition, caseFile }: CasePage): View =>
-  isGiven(caseFile)
-    ? together(
-        layout(
-          "links",
-          link(completeAddress(edition.case, edition.edition), withIcon("document", said("screen.published.complete"))),
-          ...(caseFile.archives.state === "written"
-            ? caseFile.archives.parts.map(({ sha256 }, at, all) =>
-                link(
-                  fileAt(sha256),
-                  withIcon(
-                    "document",
-                    said({ key: "screen.published.case-file", values: { n: at + 1, all: all.length } }),
-                  ),
-                ),
-              )
-            : []),
+export const filesOf = ({ edition, caseFile: { archives, filesDeleted } }: CasePage): View =>
+  together(
+    layout(
+      "links",
+      link(completeAddress(edition.case, edition.edition), withIcon("document", said("screen.published.complete"))),
+      ...(archives.state === "written"
+        ? archives.parts.map(({ sha256 }, at, all) =>
+            link(
+              fileAt(sha256),
+              withIcon("document", said({ key: "screen.published.case-file", values: { n: at + 1, all: all.length } })),
+            ),
+          )
+        : []),
+    ),
+    // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+    archives.state === "written"
+      ? null
+      : layout(
+          "note",
+          said(
+            archives.state === "being_written"
+              ? "screen.published.case-file-coming"
+              : "screen.published.case-file-stopped",
+          ),
         ),
-        // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
-        caseFile.archives.state === "written"
-          ? null
-          : layout(
-              "note",
-              said(
-                caseFile.archives.state === "being_written"
-                  ? "screen.published.case-file-coming"
-                  : "screen.published.case-file-stopped",
-              ),
+    filesDeleted.length === 0
+      ? null
+      : layout(
+          "stack",
+          layout("note", said("screen.published.files-deleted")),
+          list(
+            filesDeleted.map(({ path, by }) =>
+              line(identifier(path), link(entryAddress(by), said("screen.published.deleted-why"))),
             ),
-        caseFile.filesDeleted.length === 0
-          ? null
-          : layout(
-              "stack",
-              layout("note", said("screen.published.files-deleted")),
-              list(
-                caseFile.filesDeleted.map(({ path, by }) =>
-                  line(
-                    typeof path === "string" ? identifier(path) : withheldBy(path.withheld),
-                    link(entryAddress(by), said("screen.published.deleted-why")),
-                  ),
-                ),
-              ),
-            ),
-      )
-    : deletedBy(caseFile.deleted);
+          ),
+        ),
+  );
 
 // ---- a file somebody holds ----
 
@@ -223,20 +208,15 @@ export type HeldFile = { readonly sha256: string } | { readonly missing: Phrase 
 
 /** Where in the case a document of that digest stands, and the findings that rest on it. */
 function restingOn(facts: Facts, sha256: string): ViewPart {
-  const materials = told(facts.materials) ?? [];
-  const found = materials.flatMap((one) => {
-    const held = told(one) as Readonly<Record<string, unknown>> | null;
-    const travels = held === null ? null : (told(held.travels) as { readonly copy?: unknown } | null);
-    return held !== null && (held.sha256 === sha256 || travels?.copy === sha256) ? [String(held.sha256)] : [];
-  })[0];
+  const found = facts.materials.find(
+    (one) => one.sha256 === sha256 || ("copy" in one.travels && one.travels.copy === sha256),
+  )?.sha256;
   if (found === undefined) return null;
-  const findings = (told(facts.chain) ?? []).flatMap((one) => {
-    const held = told(one) as { readonly key?: unknown; readonly legs?: unknown } | null;
-    const legs = (told(held?.legs ?? []) ?? []) as readonly { readonly version?: { readonly capture?: unknown } }[];
-    return Array.isArray(legs) && legs.some((leg) => leg.version?.capture === found) && typeof held?.key === "string"
-      ? [held.key]
-      : [];
-  });
+  const findings = facts.chain
+    .filter(({ legs }) =>
+      legs.some((leg) => "version" in leg && leg.version !== "undetermined" && leg.version.capture === found),
+    )
+    .map(({ key }) => key);
   return together(
     called(" "),
     documentCalled(facts, found),
@@ -258,15 +238,13 @@ type Place = Extract<FingerprintPage, { readonly found: "published" }>["places"]
 function placeOf(one: Extract<Place, { readonly at: unknown }>): ViewPart {
   if ("sealOf" in one) return line(said("screen.published.file-seal"), identifier(one.sealOf));
   if ("archive" in one) return said({ key: "screen.published.file-archive", values: { n: one.archive } });
-  if (!("path" in one)) return null;
-  return typeof one.path === "string" ? identifier(one.path) : withheldBy(one.path.withheld);
+  return "path" in one ? identifier(one.path) : null;
 }
 
 /** Whether the team published it, and whether it is this edition's: never that it is true, nor that a file not
  *  published is at fault. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
-const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintPage): ViewPart => {
-  if (page.found === "withheld") return withheldBy(page.by);
+const answerOf = ({ edition }: CasePage, facts: Facts, page: FingerprintPage): ViewPart => {
   if (page.found === "not_published")
     return layout(
       "note",
@@ -281,9 +259,9 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
     (one) => "at" in one && one.at.case === edition.case && one.at.edition === edition.edition,
   );
   const held = here.filter((one) => !("fingerprintOnly" in one || "deletedBy" in one));
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   const gone = here.flatMap((one) => ("deletedBy" in one ? [one.deletedBy] : []))[0];
-  const rests = facts === null ? null : restingOn(facts, page.sha256);
+  const rests = restingOn(facts, page.sha256);
   const only = page.places.every((one) => "fingerprintOnly" in one);
   return together(
     held.length > 0
@@ -292,9 +270,7 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
           strong(said("screen.published.file-here")),
           rests,
           ...held.flatMap((one) =>
-            rests !== null && "path" in one && typeof one.path === "string"
-              ? []
-              : [called(" "), "at" in one ? placeOf(one) : null],
+            rests !== null && "path" in one ? [] : [called(" "), "at" in one ? placeOf(one) : null],
           ),
         )
       : gone !== undefined
@@ -325,7 +301,7 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
                   ),
                   "deletedBy" in one ? deletedBy(one.deletedBy) : null,
                   "fingerprintOnly" in one ? said(codeWord("case-facts", "fingerprint")) : null,
-                  "path" in one && typeof one.path === "string" ? null : placeOf(one),
+                  "path" in one ? null : placeOf(one),
                 )
               : line(
                   link(
@@ -346,7 +322,7 @@ const answerOf = ({ edition }: CasePage, facts: Facts | null, page: FingerprintP
 /** Where a reader finds out whether a file they hold is one of the case's. The file never leaves their browser. */
 export const fileSection = (
   page: CasePage,
-  facts: Facts | null,
+  facts: Facts,
   held: HeldFile | null,
   answer: Reading<FingerprintPage>,
   give: (held: HeldFile) => void,

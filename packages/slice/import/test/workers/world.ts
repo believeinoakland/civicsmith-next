@@ -90,6 +90,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const { as, done, settle } = w;
   const component = value(parsePackageName("@civicsmith/slice-above"));
   const now = () => instantOf(w.clock.now());
+  /** When the publisher declared its stake, which each page says alike. */
+  const began = now();
 
   // ---- what the package that brings cases in does ----
 
@@ -156,7 +158,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         team: { slug: TEAM, displayName: "Harbor Watch" },
         domain: null,
         logo: null,
-        stake: { says: "Two of us rent a berth", since: now() },
+        stake: { says: "Two of us rent a berth", since: began },
       },
       matterStake: "stake_none",
       address: `${PUBLISHER}/`,

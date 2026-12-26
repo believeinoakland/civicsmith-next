@@ -58,7 +58,7 @@ import {
   within,
 } from "./shapes.ts";
 import { appendRow, type BindingState, isMember, runIn } from "./state.ts";
-import { ADOPTION, BENCHMARK, IMPOSITION, WITHDRAWAL } from "./tables.ts";
+import { ADOPTION, BENCHMARK, IMPOSITION, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
 import { acted, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
@@ -384,13 +384,6 @@ export async function declareBenchmarkRun(
 }
 
 // ---- withdrawal, and a fact's sight ----
-
-/** The table that holds each kind of fact. */
-export const TABLE_OF: Readonly<Record<FactKind, Parameters<typeof appendRow>[1]>> = {
-  adoption: ADOPTION,
-  imposition: IMPOSITION,
-  benchmark: BENCHMARK,
-};
 
 /** The norms, the passages and the events a fact names. */
 type Named = {

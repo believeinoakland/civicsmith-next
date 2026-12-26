@@ -1,6 +1,6 @@
 # `fg-registers-papers`: a register's files by period, date and standing, on paper, and the registers cut a second time
 
-The papers: [`slice-register-list.ts`](../../splits/contracts/slice-register-list.ts) (new), [`slice-registers.ts`](../../splits/contracts/slice-registers.ts), [`slice-register-imports.ts`](../../splits/contracts/slice-register-imports.ts). The cut: [`register-list.md`](../../splits/register-list.md), which Bob is to see before any code. Sizes, order and what each piece owes: [`w9-registers-contracts.md`](w9-registers-contracts.md), brought into step. No package has changed.
+The papers: [`slice-register-list.ts`](../../../../../packages/slice/register-list/contract.ts) (new; its contract now), [`slice-registers.ts`](../../../../../packages/slice/registers/contract.ts), [`slice-register-imports.ts`](../../../../../packages/slice/register-imports/contract.ts). The cut: [`register-list.md`](../../splits/register-list.md), which Bob is to see before any code. Sizes, order and what each piece owes: [`w9-registers-contracts.md`](w9-registers-contracts.md), brought into step. No package has changed.
 
 ## Met
 
@@ -18,21 +18,7 @@ From [`rulings-figures.md`](rulings-figures.md), "the files of a register (713)"
 
 ## Owed by others
 
-- `found/civil-time`: `CivilPeriod` (`unit`, `start`, `end`) and `comparePeriods`, whose `same` says whether two periods are one. Written to claude/fg-civil-time at 38c02b20c (no change of the two at 11320f598), and type-checked with it.
-- `found/calc`: `FigureStanding`, the five codes. No branch had it; it was declared in a scratch copy.
-- `substrate/time`: `teamTime` as it is, for the day a document states it was published, which is noted as the file's date when it is first read. `statedOrder` isn't used: it answers by what the call may see and by today's dated facts, and by kinds of date that are no file's, while a file has one place for every member, by the date noted with it. `compare` of `found/civil-time` tells the later of two.
-- `intake/gathering`, `admitRegisterPart`: *one item:* that it takes why a file comes in where a better one is held: the reason, that none was given yet, or that none is needed (`WhyLesser` here), and keeps it with the document, wherever that is decided to be. Nothing waits for it: until then `slice/registers` keeps it with the file. The question for a reason not given is the one that all such documents get.
-- `found/calc`: nothing more. That `final` and `amended` are more final than `partial` and `preliminary` is said at `WhyLesser`; where `found/calc` comes to say it, that is asked.
-- `found/register-files`, *not needed, and asked of nobody:* it gives no line above a file's headings and none at its foot, so a period or a date said there is stated by the member (`FileSaid`).
-- `slice/case-facts`: `RegisterFile` lacks what the file covers, whether a member confirmed that, its own date with how it is known, and its standing; `RegisterExtract` lacks what the other files say of the row (`says`) and whether another row amends it, or it one, and whether that one is held. `FileTraveling` and `RowExtract` have them. It names no member, and doesn't give the reason a member dated a file by.
-- `slice/case-document`: states them; a difference reads as one statement that names both files, by the two extracts or the one.
-- `tool/case-checker`, `slice/case-judging`: hold a quoted difference to `says`, and say that both files are to be obtained from their source to go further.
-- `slice/case-evidence`, `slice/case-checks` (papers): take `RowExtract` as it is now. What they judge by (`extractOf`, `rowsMovedAfter`) reads as before, but that `laterVersion` says whether the row reads otherwise in the last version than as cited, and that a line may be `period_corrected`, after which the row's id answers as before; no line comes for a file that isn't the last to speak of a row.
-- `substrate/money`, `substrate/datasets`, when rows are read into facts: two rows joined by `RegisterRow.amendment` are two states of one figure, the file's standing goes with each, and its period is `RegisterRow.of`.
-- `found/jurisdictions`: a register's columns in the profiles may say `amendment`. The names it gives parts are read for a period (`fileSaid`), so they are the source's own.
-- `edge/words`, in the landing: `source_file_unknown`, `file_misstated`, `file_being_kept`, `not_same_data`, `no_difference`, `difference_untold`, `period_unconfirmed` (a refusal, and why a reading ended); the codes of `WhyLesser`, `not_held` of `RowAmendment`, and of `FilePassage.in`; the codes of `FileOrder`, of `FileDate.dated`, of `FileCovers`, of `RowBetween.did` and `RowExtract.says`; the role `amendment`; the facts `field` (of a file) and `part`. The standings and units are worded with `found/calc` and `found/civil-time`.
-- `ui/find`, in the landing: before a register comes in, what each file covers, shown with the words it was read from, confirmed or corrected; its date, stated with a reason where none is known; the reason for a file less good than one held, asked again where the file says that none was given; and, where a reading ended since its file says another period, that period to confirm. The files of a register, by period and in order, with the mark that nobody confirmed one. A row's versions in the order of their files, those out of order apart, and what it amends. Two files side by side, and citing a row's difference. Where a difference can't be cited yet, that a reading for the team of that file makes it so.
-- `app/plane`, in the landing: `startRegisterList`, first of the three (`w9-registers-contracts.md`).
+What is still owed stands on [`w9-registers-family.md`](w9-registers-family.md).
 
 ## Owes
 

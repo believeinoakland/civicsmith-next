@@ -1,7 +1,7 @@
 // What each cite of a case holds, for its sentences to be checked against.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CASE_FORMAT, type Cite, caseEvidence, fixedWords, orderedWords } from "../contract.ts";
+import { CASE_FORMAT, type Cite, caseEvidence, fixedWords } from "../contract.ts";
 import {
   ANA,
   CLAIM,
@@ -59,14 +59,7 @@ test("each cite of a case holds what the document states of it and nothing furth
       { to: "contradiction", item: 2 },
       ["With no vote", "ana-ruiz", "We stand by the minutes", fixed["contradiction.not_shown"]],
     ],
-    [
-      { to: "previous_edition" },
-      [
-        "The lease was rushed",
-        "2026-08-01",
-        orderedWords({ case: "CASE-2025-0007-pier" as never, entry: 31 }, CASE_FORMAT),
-      ],
-    ],
+    [{ to: "previous_edition" }, ["The lease was rushed", "2026-08-01", "The dredging was never put to a vote"]],
     [{ to: "action", item: 0 }, ["void the lease", "2024-05-01"]],
     [
       { to: "leg", finding: "lease", leg: 8 },

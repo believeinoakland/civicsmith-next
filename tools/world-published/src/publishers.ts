@@ -37,7 +37,6 @@ import {
   type EntryBody,
   type EntryFacts,
   nextDocketEntry,
-  type OrderedPart,
   readyEntry,
   type SignedEntry,
   verifyDocketEntry,
@@ -208,7 +207,6 @@ const material = ({ document, file }: Paper, at: string): Material =>
     captureGrade: "B",
     releases: [],
     sealed: false,
-    leftVisible: [],
   }) as unknown as Material;
 
 /** The next edition of a case, sound as it stands, of one finding; `over` puts some of its facts in place of the usual
@@ -364,28 +362,6 @@ export function nextEntry(
   const team = w.team;
   return { format: DOCKET_FORMAT, team, case: of, entry, previous, date, edition: 1, body, ...over } as DocketEntry;
 }
-
-/** What an order that seals parts of a case says, and brings: an order the team doesn't carry, as it was sent. */
-export const sealing = (
-  parts: readonly [OrderedPart, ...OrderedPart[]],
-): { readonly body: EntryBody; readonly facts: EntryFacts } => ({
-  body: {
-    kind: "court_order",
-    shelf: "listed",
-    captured: {
-      sha256: held("the order"),
-      sealed: false,
-      copy: null,
-      origin: "a letter to the team",
-      grade: null,
-      archived: null,
-      carried: false,
-    },
-    order: { effect: "seal", parts },
-    says: "A judge ordered that part of this case be withheld.",
-  },
-  facts: { brings: "INFO-2026-0900-court-order" as Id<string> },
-});
 
 /** The text of an entry with its signature, by one key. */
 export async function signedEntry(by: Key, entry: DocketEntry): Promise<SignedEntry> {

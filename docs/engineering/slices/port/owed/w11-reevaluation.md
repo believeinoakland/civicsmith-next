@@ -1,11 +1,16 @@
 # `w11-reevaluation`: `slice/reevaluation` with its code
 
-Written from its contract, which is the paper of [`w11-understanding-contracts.md`](w11-understanding-contracts.md); there was no code of today's. All of it is written, and joined to `app/plane` and `edge/words`, but for the two causes that wait for `slice/docket-signing`.
+Written from its contract, which is the paper of [`w11-understanding-contracts.md`](w11-understanding-contracts.md); there was no code of today's. All of it is written, and joined to `app/plane` and `edge/words`.
 
 ## Met
 
 - "Owes" of `w11-understanding-contracts.md`, all four points on `slice/reevaluation`: one function (`lookAt`) works out every cause from everything, `toldOf` filters once, and `reachedFrom`, `causesOn`, the closed ones, the items and the consumer are filters over it; which question rests on what is kept from `basesHeld` (`rests`), and made again from `questionsChangedAfter`; `settleFlag` is called in the act's transaction with the stamp that was looked at, and `flag_moved` is no refusal; who is told is worked out in `src/items.ts` alone.
 - `w11-beneath.md`: `obligations` at the start, and the row of its table told by `obligationsChangedAfter`.
+- `w11-names.md`, "Owes": `signing: DocketSigning` in `ReevaluationStart`, and the two causes that `undisclosedOf` tells of, `conflict_found` and `conflict_found_unseen`.
+- [`w10-docket-family.md`](w10-docket-family.md), "Owed by others": `signing` for `undisclosedOf`, and `docket` for `docketMovedAfter`.
+- [`ct-1.md`](ct-1.md), "Owed by others": a leg on a whole norm is asked of `tensionsOn` as any other, and the documents an amount was read from (`readFrom`) have what cites them looked at.
+- [`qk-1.md`](qk-1.md), "Owed by others": an event withheld from the whole record's own context too holds no flag back, and its cause is told to nobody.
+- [`dk-1.md`](dk-1.md), "Must act": `mayBeDisclosed` is left, as below.
 - The row of `OWED.md` on a note that begins with a web address asks nothing any more: `settleFlag` is given the id of the re-evaluation alone (788). The reason of `expungeFromReevaluations` is refused so.
 - `w8-question-family.md`, the words of `flag_moved`: none are bound, since no member ever meets the code; `test/unmet-types.ts` of `edge/words` says so.
 - "Every package that raises items", of `OWED.md`: `FindingMovedCode` states the values that come with each code.
@@ -13,9 +18,6 @@ Written from its contract, which is the paper of [`w11-understanding-contracts.m
 
 ## Owed by others
 
-- `slice/docket-signing`, by the run that lands this unit: `undisclosedOf` for `conflict_found` and `conflict_found_unseen`, which `CAUSES` marks as read nowhere, and the field `signing` of `ReevaluationStart`, here and in `app/plane`. They fit the shape there is: a cause by published edition, as `weakened` is, in `lookAt` and in `toldNow`. The feeds that tell of them are read already, and their words are written.
-  It is refused to any but a member's call until `slice/contradiction` mends `njjmwtr9r`: the consumer needs that too. With the conflicts, `Look.unseen` and the places of `lookedAt` take what may be told as `conflict_found_unseen`, as they do `found_wrong_unseen`.
-- `slice/contradiction`, by the flaw notice `nwkk2zgnv` on `tensionsOn`: the marks of a norm cited whole, and of the amounts read from a cited passage. Until then a finding that rests on either is not told that such a side was found wrong, and nothing says so.
 - The package that keeps litigation holds, with its code: `reevaluationExpungedUnderHold` as one of its sources.
 
 ## Decided
@@ -41,13 +43,23 @@ Written from its contract, which is the paper of [`w11-understanding-contracts.m
 - **An item's summary** is `nobody_looked` once any cause the reader is told of is 30 days old, and else its newest cause; its detail is always the newest cause.
 - **The reason of an expunging** is kept apart in a table that is only added to (`removal`), and for something purged only where words went.
 
+- **A conflict that an edition doesn't disclose** is one thing for each case: its id is made of the conflict, the case and when it began. The contract names the conflict alone, by which the owners of a second case with the same finding would be told nothing. *Tradeoff:* a finding of two cases has two causes for one conflict.
+- **Where a part of an edition's conflicts couldn't be read,** none of that edition is told, those that were answered among them, since one of them may be disclosed all the same. *Tradeoff:* a conflict told before is not told until the whole is read again; the edition is said to be unread meanwhile.
+- **`conflict_found_unseen` tells no instant,** since when a conflict began says something of its other side, as with `found_wrong_unseen`. Its id is made of that instant, so that each time it begins is one cause. The 30 days are counted from when the consumer met it.
+- **Since when a conflict stands undisclosed** `undisclosedOf` says of one edition, and of a later edition from its publishing at the earliest. So the editions before it are asked too, back to the one with which it began, and it keeps its id and its instant. *Tradeoff:* where an edition before can't be read, a conflict that was never closed is told from the later publishing, and stays closed once it was closed so, though the edition before can be read again; and of one that was closed the edition is said to be unread, since nobody can say whether it began again.
+- **A conflict that a disclosure may be of** (`mayBeDisclosed` of `undisclosedOf`) is told as any other, as the docket owes it.
+- **Which project of theirs is told** is the one that published the finding, where they take part in it, whether or not it draws on the question now; and else the one that the marks on the finding's claim and on what its legs name give, by the version its edition pins. Where the claim has more marks than are given, the edition is unread for a session told by the marks, whether or not anything was found, so that it says nothing of a conflict they may not be told of.
+- **Whatever entry is placed on a case's docket** has its findings looked at, whatever its kind, since which entry discloses is `slice/docket-signing`'s to say. *Tradeoff:* a look for an entry that discloses nothing.
+- **An event that nobody may be told of any more** is known by the record at once where the very thing it happened to was purged. Of an act on another question, what that act was on having been purged, only a look that sees everything can tell; a purge wakes the consumer for it, and `recordReevaluation` says so.
+
 ## Questions
 
 - *Settled, on `zj8j2j`* (`Cause`, `rests_on_weaker`): that falls count "whether or not the call may see them" could not be kept together with "whether a cause stands is ... never taken from here" of `startReevaluation`, since this package is given no context that sees everything. Built by the first, and `startReevaluation` now says so: "and for what stands on a question that the call may not see".
 - `tools/world` could have served these tests: it rests on nothing that rests on this package, so Turborepo has no circle to refuse. The unit's task said not to use it, so the tests' world is this package's own (`test/workers/beneath.ts`), made from `startBeneathDocket` of `tools/world-docket`, which keeps to itself the handles that read questions, norms, obligations and calculations. Once that starter gives them, `beneath.ts`, `using.ts` and `callers.ts` can go.
-- **Not shown by a test:** `calculation_stale`, `underived`, `source_moved`, `annotated`, `date_moved` and `participant_corrected`. The first two would need a calculation and a connection made in the tests' world; the others come by the feed and the paths that `set_aside` and `record_flagged` show.
+- **Not shown by a test:** `calculation_stale`, `underived`, `source_moved`, `annotated`, `date_moved` and `participant_corrected`; nor a whole norm or an amount found wrong, nor what is told where an edition's conflicts can't be read whole. The first two would need a calculation and a connection made in the tests' world; the others come by the feed and the paths that `set_aside` and `record_flagged` show.
 - **Asked of Bob:** nothing.
 
 ## Must act
 
-- `slice/reevaluation` * -> none: every item stands as its contract had it, now with its code; `FindingMovedCode` says besides which values come with each code, and nobody uses it. The comment of `reevaluations` says how many findings it has sooner than the consumer; nobody uses that op. The comment of `startReevaluation` says what is taken from the consumer's last look; `app/plane`, which calls it, has nothing to change.
+- `slice/reevaluation` * -> none: every item stands as its contract had it, now with its code; `FindingMovedCode` says besides which values come with each code, and nobody uses it. The comment of `reevaluations` says how many findings it has sooner than the consumer, and that of `recordReevaluation` that an event withheld from everybody holds no flag back, and from when; nobody uses either op. The comment of `startReevaluation` says what is taken from the consumer's last look.
+- `slice/reevaluation` `ReevaluationStart` -> none: it takes `signing`, which `app/plane`, its one user, gives here.

@@ -1,10 +1,10 @@
-// One document of a published edition destroyed, on either ground, while the edition stays: what is gone from the commit
+// One document of a published edition destroyed, as unlawful to hold, while the edition stays: what is gone from the commit
 // on, what is destroyed after wherever the work is stopped, and what readers and later acts are told.
 import assert from "node:assert/strict";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { caseFilePath, writeExtractedText } from "@civicsmith/slice-case-judging";
-import { barsOver, deletionsOf, editionStanding, foreseeEntry, letInAgain } from "@civicsmith/slice-public-docket";
+import { barsOver, editionStanding, foreseeEntry, letInAgain } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armCaseFiles,
@@ -31,7 +31,6 @@ import {
   clearing,
   clearingEntry,
   contentLeg,
-  deleteEdition,
   document,
   documentDeletion,
   entryOf,
@@ -48,7 +47,6 @@ import {
   MINUTES_TEXT,
   newCase,
   now,
-  order,
   overAsking,
   place,
   publish,
@@ -57,7 +55,7 @@ import {
   revised,
   runCaseFiles,
   sound,
-  unseal,
+  UNLAWFUL,
   value,
   type World,
   world,
@@ -108,8 +106,8 @@ export const Cases = casesObject({
     const paths = (["extracted_text", "original"] as const).map((is) => caseFilePath({ is, material: MINUTES })).sort();
     const stands = async () => {
       const edition = value(publishedEdition(w.publication, at(of)));
-      assert.ok(edition.document.shown === "whole" && edition.document.text === signed);
-      assert.deepEqual([edition.sha256, edition.standing.deletedBy], [receipt.document, null]);
+      assert.ok(edition.document.text === signed);
+      assert.equal(edition.sha256, receipt.document);
       assert.deepEqual(edition.standing.stamps, [
         {
           at: edition.standing.stamps[0]?.at,
@@ -117,7 +115,7 @@ export const Cases = casesObject({
           entry: by.entry,
           ground: "unlawful_to_hold",
           material: MINUTES,
-          reason: "It showed something nobody may hold.",
+          reason: UNLAWFUL,
         },
       ]);
       assert.equal(value(findingAt(w.publication, at(of), LEASE_Q)).claim, CLAIM);
@@ -131,7 +129,7 @@ export const Cases = casesObject({
       for (const digest of [MINUTES, MINUTES_TEXT]) {
         const [place] = value(whereIs(w.publication, digest));
         assert.deepEqual(place, { at: at(of), deletedBy: by });
-        refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { order: by });
+        refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { by });
       }
       assert.deepEqual(
         placesCarrying(w.publication, [MINUTES, MINUTES_TEXT]).flatMap((one) => one.at),
@@ -143,8 +141,7 @@ export const Cases = casesObject({
     const holding = new Set(before.manifest.files.filter(({ path }) => paths.includes(path)).map(({ part }) => part));
     const went = olds.filter((_, i) => holding.has(i + 1));
     assert.ok(went.length > 0 && went.length < olds.length);
-    for (const digest of went)
-      refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { order: by });
+    for (const digest of went) refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { by });
     assert.equal(archives(w, of).state, "being_written");
     assert.equal(destroyedAt(w.publication, by), null);
 
@@ -170,7 +167,7 @@ export const Cases = casesObject({
       ],
     );
 
-    refused(await clearing(w, caseOf(newCase(w))), "material_unlawful", { file: MINUTES, order: by });
+    refused(await clearing(w, caseOf(newCase(w))), "material_unlawful", { file: MINUTES, by });
     value(letInAgain(w.docket, by, ANA_M));
     // Carried for an act that comes to nothing, it doesn't stay: the edition it was destroyed in needs it no more.
     await carry(w, value(await clearing(w, caseOf(newCase(w)))));
@@ -186,8 +183,7 @@ export const Cases = casesObject({
   },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "a document an order requires deleted goes from every edition of the case, sealed or plain, and from inside an archive":
+  "a document goes from every edition its entry concerns, sealed or plain, and from inside an archive, and another case's stays":
     async (state, env) => {
       const w = await world(state, env);
       const [one, two] = [newCase(w), newCase(w)];
@@ -229,20 +225,13 @@ export const Cases = casesObject({
       await publish(w, caseOf(two, { title: "The same lease again" }));
       await runCaseFiles(w);
 
-      const ordered = {
-        case: one,
-        entry: await place(w, one, order("delete", [{ part: "material", material: MINUTES }]), {
-          edition: { through: 2 },
-        }),
-      };
-      refused(await readPublishedFile(w.publication, MINUTES, range), "file_withheld", { order: ordered });
-      const ground = { is: "court_order", order: ordered } as const;
-      const deleting = documentDeletion(MINUTES, ground, "A judge ordered it.");
+      const deleting = documentDeletion(MINUTES);
       const by = { case: one, entry: await place(w, one, deleting, { edition: { through: 2 } }) };
       await runCaseFiles(w);
       const left = await held(w);
       for (const digest of [covered, zipped]) assert.ok(!left.has(digest));
       assert.ok(left.has(MINUTES), "another case carries it still");
+      value(await readPublishedFile(w.publication, MINUTES, range));
       assert.ok(destroyedAt(w.publication, by) !== null);
       const folder = (material: Sha256Hex, is: "original" | "copy" | "extracted_text") =>
         caseFilePath({ is, material });
@@ -253,44 +242,21 @@ export const Cases = casesObject({
         goneFrom(2),
         [folder(sealedAs, "copy"), caseFilePath({ is: "container", material: LEASE, sha256: zipped })].sort(),
       );
-      // What its own text says of it is withheld by the order still, and the edition is no deleted one.
-      for (const edition of [1, 2]) {
-        const { document: its, standing } = value(publishedEdition(w.publication, at(one, edition)));
-        assert.deepEqual([its.shown, standing.deletedBy], ["in_part", null]);
-      }
-      assert.deepEqual(
-        value(whereIs(w.publication, covered)),
-        [{ at: at(one, 2), deletedBy: by }],
-        "gone, not withheld",
-      );
-      refused(await readPublishedFile(w.publication, MINUTES, range), "file_withheld", { order: ordered });
+      assert.deepEqual(value(whereIs(w.publication, covered)), [{ at: at(one, 2), deletedBy: by }]);
 
-      const there = documentDeletion(MINUTES, ground, "A judge ordered it.");
-      const last = { case: two, entry: await place(w, two, there) };
-      refused(await readPublishedFile(w.publication, MINUTES, range), "file_deleted", { order: by });
+      const last = { case: two, entry: await place(w, two, deleting) };
+      refused(await readPublishedFile(w.publication, MINUTES, range), "file_deleted", { by });
       await runCaseFiles(w);
       assert.ok(destroyedAt(w.publication, last) !== null);
       const none = await held(w);
       for (const digest of [MINUTES, MINUTES_TEXT]) assert.ok(!none.has(digest));
       assert.deepEqual(
         editionStanding(w.docket, at(two)).stamps.map((one) => one.is),
-        ["ordered", "document_deleted"],
+        ["document_deleted"],
       );
-      refused(
-        await clearingEntry(w, entryOf(w, two, response("the minutes of the port board"))),
-        "material_under_order",
-        {
-          file: MINUTES,
-          order: ordered,
-        },
-      );
-      await place(w, one, unseal(ordered.entry), { edition: { through: 2 } });
+      const again = response("the minutes of the port board");
+      refused(await clearingEntry(w, entryOf(w, two, again)), "material_unlawful", { file: MINUTES, by });
       for (const edition of [1, 2]) await sound(w, one, edition);
-      assert.deepEqual(
-        value(whereIs(w.publication, covered)),
-        [{ at: at(one, 2), deletedBy: by }],
-        "nothing comes back",
-      );
     },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
@@ -329,17 +295,23 @@ export const Cases = casesObject({
         [mail],
       );
       const by = { case: of, entry: await place(w, of, deleting) };
-      assert.deepEqual(deletionsOf(w.docket, at(of)).documents, [
-        { material: MINUTES, by },
-        { material: mail, by },
-      ]);
+      assert.deepEqual(
+        editionStanding(w.docket, at(of)).stamps.map((one) => [
+          one.is === "document_deleted" && one.material,
+          one.entry,
+        ]),
+        [
+          [MINUTES, by.entry],
+          [mail, by.entry],
+        ],
+      );
       await runCaseFiles(w);
       for (const digest of [MINUTES, mail, mailText, askedFile])
-        refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { order: by });
+        refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { by });
       for (const digest of [LEASE, LEASE_TEXT, scan, wordless, rentFile])
         value(await readPublishedFile(w.publication, digest, range));
       await sound(w, of);
-      const barred = barsOver(w.docket, { documents: [], files: [askedFile, wordless], words: [] });
+      const barred = barsOver(w.docket, { documents: [], files: [askedFile, wordless] });
       assert.deepEqual(
         barred.map(({ code, file: its }) => [code, its]),
         [["material_unlawful", askedFile]],
@@ -347,35 +319,32 @@ export const Cases = casesObject({
     },
 
   // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
-  "whoever would build on an edition is told what is gone from it now, and the newest later one that lacks nothing":
-    async (state, env) => {
-      const w = await world(state, env);
-      const of = newCase(w);
-      await publish(w, caseOf(of));
-      for (const _ of [2, 3]) {
-        w.clock.advance(1_000);
-        await publish(w, revised(w, of, {}, [{ key: "lease" }]));
-      }
-      const told = (edition: number) => {
-        const its = value(removedFrom(w.publication, at(of, edition)));
-        return its === null ? null : [its.by.map((one) => one.is), its.conclusions, its.next];
-      };
-      assert.deepEqual([1, 2, 3].map(told), [null, null, null]);
-      refused(removedFrom(w.publication, at(of, 4)), "edition_unknown");
+  "whoever would build on an edition is told what is gone from it, and the newest later one that lacks nothing": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of));
+    for (const _ of [2, 3]) {
+      w.clock.advance(1_000);
+      await publish(w, revised(w, of, {}, [{ key: "lease" }]));
+    }
+    const told = (edition: number) => {
+      const its = value(removedFrom(w.publication, at(of, edition)));
+      return its === null ? null : [its.by.map((one) => one.is), its.conclusions, its.next];
+    };
+    assert.deepEqual([1, 2, 3].map(told), [null, null, null]);
+    refused(removedFrom(w.publication, at(of, 4)), "edition_unknown");
 
-      // An order reaches every edition that carries the document, so none is left to rely on.
-      const ordered = await place(w, of, order("delete", [{ part: "material", material: MINUTES }]));
-      assert.deepEqual([told(1), told(3)], Array(2).fill([["ordered"], "unchanged", null]));
-      await place(w, of, documentDeletion(MINUTES, { is: "court_order", order: { case: of, entry: ordered } }));
-      assert.deepEqual(told(1), [["ordered", "document_deleted"], "unchanged", null]);
-      await place(w, of, unseal(ordered));
-      assert.deepEqual([told(1), told(2)], [[["document_deleted"], "unchanged", 3], null]);
-
-      await place(w, of, { kind: "withdrawal", shelf: "listed", reason: "We were wrong." }, { edition: 3 });
-      assert.deepEqual(told(1), [["document_deleted"], "unchanged", 2]);
-      await deleteEdition(w, of, 2);
-      assert.deepEqual([told(1), told(2)], [[["document_deleted"], "unchanged", null], null]);
-    },
+    const gone = (next: number | null) => [["document_deleted"], "unchanged", next];
+    await place(w, of, documentDeletion(MINUTES));
+    assert.deepEqual([1, 2, 3].map(told), [gone(3), null, null]);
+    await place(w, of, { kind: "withdrawal", shelf: "listed", reason: "We were wrong." }, { edition: 3 });
+    assert.deepEqual(told(1), gone(2));
+    await place(w, of, documentDeletion(MINUTES), { edition: 2 });
+    assert.deepEqual([1, 2, 3].map(told), [gone(null), gone(null), null]);
+  },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   // canon:5mwm51 — Recovery from interruption, and overlapping runs
