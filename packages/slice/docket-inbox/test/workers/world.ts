@@ -48,6 +48,7 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
       work: w.workOf(DOCKET_INBOX_PACKAGE, [RESPONSE_WORK]),
       items: w.itemsOf(DOCKET_INBOX_PACKAGE, [...DOCKET_ITEMS]),
       docket,
+      record: w.recordOf(DOCKET_INBOX_PACKAGE),
     }),
   );
   await w.open();

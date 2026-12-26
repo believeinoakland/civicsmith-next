@@ -13,7 +13,7 @@ import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops
 import type { PositionMalformed } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import { fileSubmission, PACKAGE_NAME, setClaimAside } from "./declare.ts";
-import { readAbout, type SentKind } from "./sent.ts";
+import { mayMove, readAbout, type SentKind, standsAs } from "./sent.ts";
 import { isSession, limitOf, owns, projectOf, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -57,6 +57,8 @@ const itemOf = (state: State, ctx: CallContext, kind: SentKind, sent: InboxItem)
   const about = readAbout(sent.about);
   const project = projectOf(state, about.case);
   if (project === null || !owns(state, ctx, project)) return [];
+  // One filed or set aside by an act that was stopped before the inbox marked it waits no more.
+  if (!mayMove(standsAs(state, ctx, sent), "file_submission")) return [];
   const subject: ItemRef = { kind: "inbox_item", id: sent.item };
   const says = { code: SAYS[kind], values: {} };
   return [

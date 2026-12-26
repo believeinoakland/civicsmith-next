@@ -12,6 +12,7 @@ import {
   type DocketInboxPlace,
   docketInboxExpungedUnderHold,
   expungeFromDocketInbox,
+  openSuggestedResponses,
   setClaimAside,
   takeUpResponse,
 } from "../../contract.ts";
@@ -34,9 +35,11 @@ async function heldIn(w: World) {
   const document = await w.read("The Rowing Club says that nobody voted.");
   const other = await w.read("The Rowing Club says so again.");
   const open = await suggested(w, "run", reaction(of, document));
+  w.clock.advance(1000);
   const taken = await suggested(w, "run", reaction(of, document, { why: "It speaks of the lease." }));
   const up = { proposal: taken, taken: AS_PROPOSED, states: statedOf(w, of), came: null };
   const { filing } = await w.done("dee", takeUpResponse, up);
+  w.clock.advance(1000);
   const elsewhere = await suggested(w, "run", reaction(of, other));
   const asked = (over: object, who: CallerName = "dee") =>
     w.refused(who, expungeFromDocketInbox, { places: [], ground: CONFIDENTIAL, reason: REASON, ...over });
@@ -67,7 +70,12 @@ export const Cases = casesObject({
     assert.equal(await asked({ places }, "unsigned"), "not_a_session");
     assert.equal(await asked({ places: [] }), "arguments_malformed");
     assert.equal(await asked({ places, reason: "https://paid.example.org/search?q=dana" }), "text_malformed");
-    assert.equal(await asked({ places, ground: { ground: "court_order", order: " " } }), "ground_incomplete");
+    const order = { places, ground: { ground: "court_order", order: " " } as const, reason: REASON };
+    assert.deepEqual(await w.ask("dee", expungeFromDocketInbox, order), {
+      ok: false,
+      code: "ground_incomplete",
+      facts: [{ name: "field", code: "order" }],
+    });
     const demand = { ground: "lawful_demand", demandKind: "retention", demand: "No. 4" };
     assert.equal(await asked({ places, ground: demand }), "demand_kind_unlisted");
     const none = at.suggestion(`proposal-${"0".repeat(32)}`);
@@ -77,6 +85,10 @@ export const Cases = casesObject({
     assert.equal(await asked({ places }), "accepted");
     assert.equal(await why(), null);
     assert.deepEqual(await openTo(w, "dee"), [elsewhere]);
+    assert.deepEqual(await openTo(w, "dee", 50, open), [elsewhere], "read on from one expunged since");
+    assert.deepEqual(await openTo(w, "dee", 50, elsewhere), []);
+    const unknown = { request: null, after: none.at === "suggestion" ? none.suggestion : null, limit: 50 };
+    assert.equal(await w.refused("dee", openSuggestedResponses, unknown), "arguments_malformed");
     assert.deepEqual(gone(w).sort(), [claim, open, taken].sort());
     for (const place of places) assert.equal(await asked({ places: [place] }), "nothing_there");
     assert.deepEqual(underHold(w), []);
@@ -88,7 +100,9 @@ export const Cases = casesObject({
       const { claim, document, open, elsewhere, asked, why } = await heldIn(w);
       const places = [at.claim(claim), at.suggestion(open)];
       w.here.hold = document;
-      assert.equal(await asked({ places }), "hold_in_place");
+      const all = { places, ground: CONFIDENTIAL, reason: REASON };
+      const kept = { ok: false, code: "hold_in_place", items: [open] };
+      assert.deepEqual(await w.ask("dee", expungeFromDocketInbox, all), kept, "only what is held is named");
       assert.equal(await why(), "It is a sales letter.");
       assert.equal(await asked({ places: [at.suggestion(elsewhere)] }), "accepted", "the hold isn't on this one");
       assert.equal(await asked({ places, ground: UNLAWFUL }), "accepted");
@@ -98,13 +112,42 @@ export const Cases = casesObject({
       const { next } = docketInboxExpungedUnderHold(w.docketInbox, null, 1);
       assert.deepEqual(docketInboxExpungedUnderHold(w.docketInbox, next, 1), { expunged: [], next });
     },
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an expunging of several things that has begun is ended, though its member lost the right and a hold came between":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { claim, open, elsewhere, asked } = await heldIn(w);
+      // Both come true as soon as the first of what is named has gone.
+      let isHeld = true;
+      Object.defineProperty(w.here, "hold", {
+        get: () => {
+          if (gone(w).length === 0) return false;
+          w.here.idle.add("dee");
+          return isHeld;
+        },
+      });
+      assert.equal(
+        await asked({ places: [at.suggestion(open), at.suggestion(elsewhere), at.claim(claim)] }),
+        "accepted",
+      );
+      assert.deepEqual(gone(w), [open]);
+      await w.pass(2 * DAY);
+      assert.deepEqual(gone(w), [open], "the hold still stands");
+      isHeld = false;
+      await w.pass(2 * DAY);
+      assert.deepEqual(gone(w).sort(), [open, elsewhere, claim].sort());
+      for (const { by, ground } of tombstones(w.own, 0, 1000).tombstones)
+        assert.deepEqual([by, ground], ["dee", CONFIDENTIAL]);
+    },
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   "what was suggested of a document goes with it, taken up or not, and waits for a hold alone, stopping nothing else":
     async (state, env) => {
       const w = await world(state, env);
-      const { document, other, open, taken, elsewhere } = await heldIn(w);
+      const { document, other, open, taken, elsewhere, asked } = await heldIn(w);
+      await w.limit(document, [TIPS]);
       await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: REASON });
       await w.done("ann", expungeDocument, { document: other, ground: UNLAWFUL, reason: REASON });
       w.here.hold = document;
@@ -112,10 +155,16 @@ export const Cases = casesObject({
       assert.deepEqual(gone(w), [elsewhere]);
       await w.pass(2 * DAY);
       assert.deepEqual(gone(w), [elsewhere], "it is tried again, and the hold still stands");
+      const unlawful = { places: [at.suggestion(open)], ground: UNLAWFUL };
+      assert.equal(await asked(unlawful), "nothing_there", "dee never saw the document as it last was");
+      assert.equal(await asked(unlawful, "bo"), "accepted", "whoever saw it may still find the words unlawful to hold");
       w.here.hold = false;
       await w.pass(2 * DAY);
       assert.deepEqual(gone(w).sort(), [elsewhere, open, taken].sort());
-      assert.deepEqual(underHold(w), []);
+      assert.deepEqual(
+        underHold(w).map(({ what }) => what),
+        [{ suggestion: open }],
+      );
       const [first] = tombstones(w.own, 0, 1000).tombstones.filter(({ key }) => key.suggestion === elsewhere);
       assert.deepEqual([first?.by, first?.ground], ["ann", UNLAWFUL]);
     },

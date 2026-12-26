@@ -98,16 +98,28 @@ export const ACT_SESSION = table(
 );
 /** That the words of a suggestion or of a claim set aside were expunged: on what ground, why, by whom and when; and what
  *  the hold's check answered of it, and of what it was asked (`over`, null for the whole store), or that they went with
- *  a filing, of whose expunging the docket tells. Nothing removes a row, a purge included. It is for administrators
+ *  a filing, of whose expunging the docket tells. When a suggestion was made is kept, so that a reader who had read as
+ *  far as it reads on from there. Nothing removes a row, a purge included. It is for administrators
  *  alone in a copy, since it names what was suggested over a hidden project, and what never travels while it is open. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const EXPUNGED = table(
   "expunged",
   (t) => [
-    sql`CREATE TABLE ${t} (thing TEXT PRIMARY KEY, what TEXT NOT NULL, project TEXT NOT NULL, over TEXT, ground_json TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, write_order INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (thing TEXT PRIMARY KEY, what TEXT NOT NULL, suggested_at TEXT, project TEXT NOT NULL, over TEXT, ground_json TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, write_order INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_by_hold ON ${t} (hold, write_order)`,
   ],
   { key: ["thing"], purge: "exempt", exportClass: "administrators_only" },
+);
+/** What a member's expunging named and that hasn't gone yet: what it is, the bundle its hold is asked of, the ground, the
+ *  reason, the member, the session and the instant of the act, and when it is tried again. A row is written in the
+ *  commit in which the first of what was named goes, and leaves with the words. */
+export const TO_EXPUNGE = table(
+  "to_expunge",
+  (t) => [
+    sql`CREATE TABLE ${t} (thing TEXT PRIMARY KEY, what TEXT NOT NULL, bundle TEXT NOT NULL, removal_json TEXT NOT NULL, again TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_time ON ${t} (again)`,
+  ],
+  { mode: "mutable", key: ["thing"], bundleColumn: "bundle", exportClass: "administrators_only" },
 );
 /** The secret positions are sealed under, how far the consumer has read, and what it couldn't expunge yet. It never leaves the team, so a copy put
  *  back reads its feed from the start. */
@@ -125,5 +137,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DECIDED_OVER,
   ACT_SESSION,
   EXPUNGED,
+  TO_EXPUNGE,
   KEPT,
 ]);

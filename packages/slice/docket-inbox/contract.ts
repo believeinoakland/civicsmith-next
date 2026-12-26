@@ -11,7 +11,8 @@
 // package knows nothing.
 //
 // It lives in the meaning scope. What was sent to a docket is seen by every member, in the inbox; a suggestion by
-// whoever may see its document, and one made in a run over a hidden project by who sees that project alone.
+// whoever may see its document, or could as that last was where it is held no longer, and one made in a run over a
+// hidden project by who sees that project alone.
 //
 // Rule: what becomes of what somebody sent. An item's state is `intake/inbox`'s, and what it was filed as is asked of
 // `slice/docket` (`filingOfItem`); this package holds neither.
@@ -85,6 +86,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -113,6 +115,7 @@ import type {
 } from "@civicsmith/kernel-work";
 import type {
   CameNamed,
+  CopyNotFitting,
   DemandKindReader,
   DemandKindUnlisted,
   Docket,
@@ -177,8 +180,9 @@ export type DocketInbox = Branded<object, "DocketInbox">;
 /** What the package is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
  *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture and withholding, by
  *  which it knows a document held and one expunged, of the published editions, of the public docket, for the standing
- *  given on it, and of the docket; authority's readers of who holds contribute, who owns a project and whether one is
- *  hidden; the kinds of lawful demand; the clock; and randomness. */
+ *  given on it, and of the docket; the record's hold, by which it asks who saw a document since removed; authority's
+ *  readers of who holds contribute, who owns a project and whether one is hidden; the kinds of lawful demand; the
+ *  clock; and randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DocketInboxStart = {
   readonly store: PackageStore;
@@ -192,6 +196,7 @@ export type DocketInboxStart = {
   readonly publication: Publication;
   readonly publicDocket: PublicDocket;
   readonly docket: Docket;
+  readonly record: RecordHold;
   readonly contribute: ContributeReader;
   readonly owners: ProjectReader;
   readonly hidden: HiddenReader;
@@ -222,7 +227,8 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **Consumer.** `docket-expunged` expunges what was suggested of a document that `intake/withholding` expunged, taken
  *  up or not, on the same ground and by the same member; one that a litigation hold stops it tries again. What a filing
- *  states stays the members' to expunge (`expungeFromDocket` of `slice/docket`). It takes a bounded batch a firing,
+ *  states stays the members' to expunge (`expungeFromDocket` of `slice/docket`). It also ends what
+ *  `expungeFromDocketInbox` began and was stopped in. It takes a bounded batch a firing,
  *  keeps its own position, does its work before it marks it done, may run twice or be stopped at any instant, and wants
  *  no wake with nothing to do. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
@@ -551,6 +557,7 @@ export const suggestResponse: Op<
   | NotNamedInCase
   | NoStanding
   | FiledAlready
+  | CopyNotFitting
   | TextMalformed,
   "propose"
 > = suggestResponseImpl;
@@ -627,7 +634,10 @@ export type DocketInboxPlace =
  *  stood. A suggestion that was taken up goes with the words of its filing (`expungeFromDocket` of `slice/docket`), and
  *  by itself here. Why a claim was set aside goes though its item is locked, expunged or not held here
  *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. Under a litigation hold
- *  the confidential ground waits, and the other three go on. Admitted to a session of a member who holds contribute and
+ *  the confidential ground waits, and the other three go on. All that is named is judged before anything goes. What is
+ *  of several documents, or a claim beside a suggestion, then goes one after another, since a hold is asked of each
+ *  alone: once the first is gone the act stands, and what a stop, or a hold placed since, left of it goes later, on
+ *  the same ground and in the same name, by the consumer. Admitted to a session of a member who holds contribute and
  *  may see what is named. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

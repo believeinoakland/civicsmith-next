@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
-import { asideAt, itemId, mayMove, type Sent, sentItem } from "./sent.ts";
+import { isAside, isFiled, itemId, mayMove, type Sent, sentItem } from "./sent.ts";
 import {
   actRefused,
   add,
@@ -65,7 +65,7 @@ const mayFile = (
   { item, about, claimed }: Sent,
   states: FilingStated,
 ): Outcome<true, C.SubmissionStanding | "owner_decides", OffendingItems> => {
-  if (asideAt(state, item) !== null) return refuse("submission_standing", { items: [item] });
+  if (isAside(state, item)) return refuse("submission_standing", { items: [item] });
   if (claimed && !takesClaim(states) && !owns(state, ctx, projectOf(state, about.case)))
     return refuse("owner_decides", { items: [item] });
   return accept(true);
@@ -108,6 +108,8 @@ async function fileNow(
   const states = args.states as FilingStated;
   const sent = await sentItem(state, ctx, item);
   if (sent === null) return refuse("submission_unknown", { items: [item] });
+  // An owner's call stopped after its commit left the item waiting.
+  if (sent.stands === "set_aside" && sent.waiting) recorded(state, ctx, item);
   if (sent.fileStayed || !mayMove(sent.stands, "file_submission"))
     return refuse("submission_standing", { items: [item] });
   for (const field of ["case", "edition"] as const)
@@ -158,6 +160,19 @@ async function fileNow(
 
 // ---- claims set aside ----
 
+/** When the caller set the claim aside for that and in those words; `null` where nobody did, or it was said otherwise. */
+const asideAs = (
+  state: State,
+  ctx: CallContext,
+  item: InboxId,
+  { because, reason }: ArgsOf<typeof C.setClaimAside>,
+): Instant | null => {
+  const [row] = state.rows(
+    sql`SELECT a.at FROM ${CLAIM} a JOIN ${CLAIM_REASON} r ON r.item = a.item WHERE a.item = ${item} AND a.because = ${because} AND a.by_actor = ${ctx.caller} AND r.reason = ${reason}`,
+  );
+  return row === undefined ? null : (String(row.at) as Instant);
+};
+
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export async function setAsideRun(
   state: State,
@@ -171,17 +186,15 @@ export async function setAsideRun(
   if (sent === null || item === null) return refuse("submission_unknown", item === null ? {} : { items: [item] });
   // From here to the commit nothing is waited for, so what is judged is what is written on.
   const project = projectOf(state, sent.about.case);
-  if (project === null || !owns(state, ctx, project)) return refuse("not_an_owner");
+  if (project === null || !owns(state, ctx, project)) return refuse("not_an_owner", { items: [item] });
   if (!sent.claimed) return refuse("no_claim_made", { items: [item] });
-  const before = asideAt(state, item);
-  if (before !== null && sent.waiting) {
-    // A call stopped after its commit left the item waiting.
-    recorded(state, ctx, item);
-    return accept({ item, at: before as Instant });
-  }
-  const filing = filingOfItem(state.given.docket, ctx, item);
-  if (!mayMove(sent.stands, "set_claim_aside") || !filing.ok || filing.value !== null)
-    return refuse("submission_standing", { items: [item] });
+  const before = asideAs(state, ctx, item, args);
+  const isOver = isAside(state, item) || isFiled(state, ctx, item);
+  // A call stopped after its commit left the item waiting. Whoever comes to it next has it marked, and only the same
+  // owner saying the same again is answered as they were: what anyone else says would be kept nowhere.
+  if (isOver && sent.waiting) recorded(state, ctx, item);
+  if (before !== null && sent.waiting) return accept({ item, at: before });
+  if (isOver || !mayMove(sent.stands, "set_claim_aside")) return refuse("submission_standing", { items: [item] });
   if (because === "file_stayed" && !sent.fileStayed) return refuse("file_there", { items: [item] });
   const malformed = textRefused("reason", reason, DOCKET_TEXT_MAX.reason, "prose");
   if (malformed !== null) return malformed;

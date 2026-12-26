@@ -3,6 +3,7 @@
 import { documentFacts } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   askForWork,
@@ -16,7 +17,7 @@ import { DOCKET_TEXT_MAX, type FilingStated, fileFor, foreseeFiling, judgeOutlin
 import type * as C from "../contract.ts";
 import { type ArgsOf, RESPONSE_WORK, type Result } from "./declare.ts";
 import { actRefused, add, caseOf, keepSession, runIn, type State } from "./state.ts";
-import { DECIDED, DECIDED_OVER, DECIDED_WORDS, SUGGESTION } from "./tables.ts";
+import { DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION } from "./tables.ts";
 import { accept, must, naming, refuse, textRefused, wrongField } from "./values.ts";
 
 // ---- who sees one ----
@@ -26,7 +27,8 @@ type Seeable = { readonly document: Id<string>; readonly over: string | null };
 /** The most documents `intake/capture` tells of at once. */
 const FACTS = 200;
 /** Those of at most 200 that the call may see: it sees the document, as that is limited now, and, of one made in a run
- *  over a hidden project, that project. One whose document is held no longer is seen by nobody. */
+ *  over a hidden project, that project. One whose document is held no longer, as while a litigation hold keeps the
+ *  suggestion, is seen as that document last was, so that whoever finds its words unlawful to hold can remove them. */
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContext, all: readonly S[]): readonly S[] {
   const { projects, keptAway = [] } = ctx.sight;
@@ -35,10 +37,10 @@ export function suggestionsSeen<S extends Seeable>(state: State, ctx: CallContex
     state.given.capturing,
     all.map(({ document }) => document),
   );
-  return all.filter(({ over }, i) => {
+  return all.filter(({ document, over }, i) => {
+    if (over !== null && !inSight(over)) return false;
     const held = facts[i];
-    if (held == null || (over !== null && !inSight(over))) return false;
-    const { limitedTo } = held;
+    const limitedTo = held == null ? wholeRestriction(state.given.record, document) : held.limitedTo;
     return limitedTo === null || (limitedTo.some(inSight) && !limitedTo.some((one) => keptAway.includes(one)));
   });
 }
@@ -103,6 +105,7 @@ const BARRED: Readonly<Record<Barred, true>> = {
   not_named_in_case: true,
   no_standing: true,
   filed_already: true,
+  copy_not_fitting: true,
   text_malformed: true,
 };
 const isBarred = (code: string): code is Barred => Object.hasOwn(BARRED, code);
@@ -115,11 +118,8 @@ export async function suggestRun(
 ): Promise<Result<typeof C.suggestResponse>> {
   const { case: of, edition, document, kind, from, why, summary } = proposal;
   const outline = judgeOutline(state.given.docket, ctx, { document, case: of, edition, kind, from });
-  // An outline can also be told that its document is a copy that doesn't fit, for which this op's contract has no code:
-  // such a one is held, and the member who would take it up is told.
   if (!outline.ok && isBarred(outline.code)) return { ...outline, code: outline.code };
-  if (!outline.ok && outline.code !== "copy_not_fitting")
-    throw new TypeError(`docket-inbox: a suggestion was refused for what none states (${outline.code})`);
+  if (!outline.ok) throw new TypeError(`docket-inbox: a suggestion was refused for what none states (${outline.code})`);
   const malformed =
     textRefused("why", why, DOCKET_TEXT_MAX.reason, "prose") ??
     (summary === null ? null : textRefused("summary", summary, DOCKET_TEXT_MAX.summary, "prose"));
@@ -149,6 +149,8 @@ export async function openRun(
 ): Promise<Result<typeof C.openSuggestedResponses>> {
   const found: OpenProposal<C.ResponseSuggestion>[] = [];
   let from = after === null ? null : timeOf(state, after);
+  // Reading from the start instead would tell again what was read, and not say so.
+  if (after !== null && from === null) return refuse("arguments_malformed");
   for (;;) {
     const rows = state
       .rows(
@@ -166,11 +168,11 @@ export async function openRun(
     from = last;
   }
 }
-/** Where the suggestion that a reader names as the last it read stands in the order, decided meanwhile or not. One that
- *  is not known any more is read as the start, so that nothing is passed over. */
+/** Where the suggestion that a reader names as the last it read stands in the order, decided or expunged meanwhile or
+ *  not; `null` for one that nothing here knows. */
 const timeOf = (state: State, id: string): { readonly id: string; readonly at: string } | null => {
   const [row] = state.rows(
-    sql`SELECT at FROM ${SUGGESTION} WHERE suggestion = ${id} UNION ALL SELECT at FROM ${DECIDED} WHERE suggestion = ${id}`,
+    sql`SELECT at FROM ${SUGGESTION} WHERE suggestion = ${id} UNION ALL SELECT at FROM ${DECIDED} WHERE suggestion = ${id} UNION ALL SELECT suggested_at FROM ${EXPUNGED} WHERE thing = ${id} AND what = 'suggestion'`,
   );
   return row === undefined ? null : { id, at: String(row.at) };
 };
@@ -212,7 +214,8 @@ const otherThan = (
   return (["case", "edition", "document"] as const).find((field) => taken.content[field] !== proposal[field]) ?? null;
 };
 
-/** The filing as stated, a summary that began as the machine's marked as that, and as edited where its words differ. */
+/** The filing as stated, a summary that began as the machine's marked as that, and as edited where its words differ from
+ *  what was proposed, however the call marks it. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 const marked = (
   state: State,
@@ -221,11 +224,12 @@ const marked = (
   uptake: Uptake<C.ResponseSuggestion>["uptake"],
 ): FilingStated => {
   if (machine !== 1 || proposal.summary === null) return states;
-  if (states.kind !== "reaction" || states.summary === null || states.summary.drafted !== null) return states;
-  const { words } = states.summary;
+  if (states.kind !== "reaction" || states.summary === null) return states;
+  const { words, drafted } = states.summary;
   const edited = words !== proposal.summary;
-  if (edited && uptake === "own_words") return states;
-  return { ...states, summary: { words, drafted: { draft: newDraftId(state.given.randomness), edited } } };
+  if (edited && drafted === null && uptake === "own_words") return states;
+  const draft = drafted?.draft ?? newDraftId(state.given.randomness);
+  return { ...states, summary: { words, drafted: { draft, edited } } };
 };
 
 /** How it was taken up, as the record keeps it: what is filed as another kind, from another or with another summary than

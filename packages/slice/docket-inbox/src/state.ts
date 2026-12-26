@@ -33,6 +33,8 @@
 // | what a suggestion says | `suggestion` while it is open, `suggestion_words` after |
 // | which filing a suggestion was taken up as | `suggestion_decided` |
 // | that words were expunged, on what ground, why, and whether a hold stood | `expunged` |
+// | what an expunging named and that hasn't gone yet | `to_expunge` |
+// | who may see a suggestion whose document is gone | `wholeRestriction` of `kernel/record` |
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, instantAt, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -111,9 +113,14 @@ export const add = (tx: Transaction, table: TableDeclaration, row: Row): void =>
   void must(append(tx, table, row), `a row of ${table.name}`);
 /** Keeps the session that delivered an act, by the act and what it was on. */
 // canon:xx89t3 — Every authored act is attributed
-export const keepSession = (tx: Transaction, ctx: CallContext, act: string, on: string): void => {
-  if (ctx.session === null) throw new TypeError("docket-inbox: a member's act came through no session");
-  add(tx, ACT_SESSION, { act, done_on: on, session: ctx.session });
+export const keepSession = (
+  tx: Transaction,
+  { session }: Pick<CallContext, "session">,
+  act: string,
+  on: string,
+): void => {
+  if (session === null) throw new TypeError("docket-inbox: a member's act came through no session");
+  add(tx, ACT_SESSION, { act, done_on: on, session });
 };
 
 // ---- who may do what ----

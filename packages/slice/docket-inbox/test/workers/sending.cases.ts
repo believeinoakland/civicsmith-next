@@ -77,6 +77,15 @@ export const Cases = casesObject({
           { name: "bound", value: 200 },
         ],
       });
+      assert.deepEqual(await send({ contact: "x".repeat(301) }), {
+        ok: false,
+        code: "words_malformed",
+        facts: [
+          { name: "field", code: "contact" },
+          { name: "size", value: 301 },
+          { name: "bound", value: 300 },
+        ],
+      });
       const all = { kind: null, status: null, order: "received", descending: true, after: null, limit: 20 } as const;
       assert.equal((await w.done("dee", inbox, all)).items.length, 2, "what was refused is kept nowhere");
     },

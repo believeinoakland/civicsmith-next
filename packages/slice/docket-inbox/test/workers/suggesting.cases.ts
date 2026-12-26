@@ -1,5 +1,8 @@
 // What is suggested to be a response: held until a member decides, seen by who may see it, and decided once.
 import assert from "node:assert/strict";
+import { beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { approveRedaction, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { filings, readFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world-docket";
@@ -12,9 +15,39 @@ import {
   takeUpResponse,
 } from "../../contract.ts";
 import { AS_PROPOSED, openTo, reaction, SUMMARY, statedOf, suggested } from "./suggestions.ts";
-import { world } from "./world.ts";
+import { type World, world } from "./world.ts";
+
+const utf8 = (text: string) => new TextEncoder().encode(text);
 
 const NO_PROPOSAL = `proposal-${"0".repeat(32)}`;
+
+/** Has the team make a redacted copy of a document and open it, and answers the copy. */
+async function redacted(w: World, document: string): Promise<string> {
+  const bytes = utf8("The Rowing Club says that nobody voted there.");
+  const { upload } = await w.done("ann", beginUpload, {
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    name: "copy.txt",
+    mediaType: null,
+    arrival: { came: "given", from: "made by hand", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: null,
+  } as never);
+  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+  const place = { at: "metadata", field: "Author" } as const;
+  const removals = [{ place, class: "identity", reason: "It is not for everybody." }] as const;
+  await w.done("ann", redactDocument, { document, removals, copy: { made: "by_member", upload } });
+  await w.settle();
+  const [made] = (await w.done("ann", redactionsOf, { document })).redactions;
+  assert.ok(made !== undefined);
+  const approving = { redaction: made.redaction, copyTo: "team", reason: "The rest can be read." } as const;
+  const { approved } = await w.done("ann", approveRedaction, approving);
+  assert.ok(approved !== null);
+  return approved.document;
+}
 
 export const Cases = casesObject({
   // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -54,6 +87,8 @@ export const Cases = casesObject({
       assert.equal(await refused({ kind: "statement", summary: null }), "arguments_malformed", "anyone else's");
       assert.equal(await refused({ document: "INFO-2026-0123456789abcdef" }), "document_unknown");
       assert.equal(await refused({ edition: 2 }), "edition_unknown");
+      const copy = await redacted(w, document);
+      assert.equal(await refused({ document: copy }), "copy_not_fitting", "a member could file no reaction on it");
       assert.equal(await refused({ why: " " }), "text_malformed");
       assert.equal(await refused({ summary: "a".repeat(601) }), "text_malformed");
     },
@@ -92,11 +127,13 @@ export const Cases = casesObject({
     assert.equal(read.states.summary?.drafted?.edited, false);
 
     const again = await suggested(w, "run", reaction(of, second));
-    const edited = { ...taking, proposal: again, states: statedOf(w, of, `${SUMMARY} It rows there.`) };
+    const { drafted } = read.states.summary;
+    const other_words = { ...states, summary: { words: `${SUMMARY} It rows there.`, drafted } };
+    const edited = { ...taking, proposal: again, states: other_words };
     const { filing } = await w.done("dee", takeUpResponse, edited);
     const { states: kept } = await w.done("dee", readFiling, { filing });
     assert.ok(kept?.kind === "reaction");
-    assert.equal(kept.summary?.drafted?.edited, true);
+    assert.deepEqual(kept.summary?.drafted, { ...drafted, edited: true }, "though the call said it was not edited");
   },
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
   "one set aside, with a reason or none, is open no more and is never taken up": async (state, env) => {

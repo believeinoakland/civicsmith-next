@@ -2,12 +2,14 @@
 import assert from "node:assert/strict";
 import { discardItems, expungeItem, inboxItem, returnItem } from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { itemReader } from "@civicsmith/kernel-notice";
 import type { Op } from "@civicsmith/kernel-ops";
 import { fileToDocket, filings, readFiling, takeBackFiling } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { CallerName } from "@civicsmith/world-docket";
 import { OFFICE, published } from "@civicsmith/world-docket/cases";
 import { claimsSetAside, fileSubmission, setClaimAside } from "../../contract.ts";
+import { readAll } from "./todos.ts";
 import { type World, world } from "./world.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -46,6 +48,34 @@ const filed = async (w: World, who: CallerName, item: string, states: Filing["st
   return answer.ok ? answer.value.filing : answer.code;
 };
 const statusOf = async (w: World, item: string) => (await w.done("dee", inboxItem, { item })).status;
+/** The things sent that a caller's To-dos are of. */
+const waitingFor = async (w: World, who: CallerName) =>
+  (await readAll(w, itemReader(w.catalog), who)).map(({ subject }) => subject.id);
+/** Makes a call whose instance is stopped after its first commit that writes something. */
+async function stopped({ storage }: DurableObjectState, call: () => Promise<unknown>): Promise<void> {
+  const written = () => Number(storage.sql.exec("SELECT total_changes() AS n").one().n);
+  const usual = storage.transactionSync;
+  const before = written();
+  let isInside = false;
+  Object.defineProperty(storage, "transactionSync", {
+    configurable: true,
+    value: (work: () => unknown) => {
+      if (isInside) return Reflect.apply(usual, storage, [work]);
+      if (written() > before) throw new Error("the instance is stopped");
+      isInside = true;
+      try {
+        return Reflect.apply(usual, storage, [work]);
+      } finally {
+        isInside = false;
+      }
+    },
+  });
+  try {
+    await assert.rejects(call, /the instance is stopped/);
+  } finally {
+    Reflect.deleteProperty(storage, "transactionSync");
+  }
+}
 const howMany = async (w: World, of: string) =>
   (await w.done("dee", filings, { case: of, stands: null, after: null, limit: 50 })).items.length;
 
@@ -131,7 +161,9 @@ export const Cases = casesObject({
       const discard = { items: [first, none], reason: "It is a sales letter." };
       const codes = (await w.done("dee", discardItems, discard)).map((one) => (one.outcome.ok ? "" : one.outcome.code));
       assert.deepEqual(codes, ["item_standing", ""]);
-      assert.equal(await aside("ann", first), "not_an_owner");
+      const others = { item: first, because: "no_response", reason: "It is a sales letter." } as const;
+      const refused = { ok: false, code: "not_an_owner", items: [first] };
+      assert.deepEqual(await w.ask("ann", setClaimAside, others), refused);
       assert.equal(await aside("unsigned", first), "not_a_session");
       assert.equal(await aside("bo", first, { because: "file_stayed" }), "file_there");
       assert.equal(await aside("bo", first, { reason: "" }), "text_malformed");
@@ -156,6 +188,34 @@ export const Cases = casesObject({
       assert.equal(await filed(w, "dee", none, states), "submission_standing", "it is discarded");
       await w.done("dee", returnItem, { item: none, reason: "It answers the case after all." });
       assert.match(await filed(w, "dee", none, states), /^DFIL-/);
+    },
+  // canon:rmtktn — The consequences of a change are written before the record of the change
+  // canon:xx89t3 — Every authored act is attributed
+  "a claim set aside by a call that was stopped waits no more, is marked by whoever comes to it, and says what was said":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const item = await w.sent(of, "Buy our pumps.");
+      const second = await w.sent(of, "Buy our cranes.");
+      const said = { because: "no_response", reason: "It is a sales letter." } as const;
+      for (const one of [item, second]) {
+        await stopped(state, () => w.ask("bo", setClaimAside, { item: one, ...said }));
+        assert.equal(await statusOf(w, one), "new");
+      }
+      assert.deepEqual(await waitingFor(w, "bo"), []);
+      const otherwise = { item, because: "not_from_them", reason: "They never sent it." } as const;
+      assert.equal(await w.refused("bo", setClaimAside, otherwise), "submission_standing");
+      assert.equal(await filed(w, "dee", second, response(w, of)), "submission_standing");
+      assert.deepEqual([await statusOf(w, item), await statusOf(w, second)], ["handled", "handled"]);
+      const { items } = await w.done("dee", claimsSetAside, { case: of, after: null, limit: 2 });
+      for (const { because, reason } of items) assert.deepEqual({ because, reason }, said);
+
+      const third = await w.sent(of, "Buy our boats.");
+      await stopped(state, () => w.ask("bo", setClaimAside, { item: third, ...said }));
+      const again = await w.done("bo", setClaimAside, { item: third, ...said });
+      const [newest] = (await w.done("dee", claimsSetAside, { case: of, after: null, limit: 1 })).items;
+      assert.deepEqual([again.item, again.at], [third, newest?.at]);
+      assert.equal(await statusOf(w, third), "handled");
     },
   // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
   "however something sent stands, it is filed or set aside from where it may be, and from nowhere else": async (

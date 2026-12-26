@@ -1,5 +1,5 @@
 // What somebody outside is told and sends, and who has standing on a case's docket.
-import { boundOfKind, type Counted, type Handed, receiveItem } from "@civicsmith/intake-inbox";
+import { boundOfKind, CONTACT_MAX, type Counted, type Handed, receiveItem } from "@civicsmith/intake-inbox";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { DOCKET_TEXT_MAX, type DocketPageOf, subjectsNamed } from "@civicsmith/slice-docket";
 import {
@@ -13,7 +13,7 @@ import type * as C from "../contract.ts";
 import { type ArgsOf, type Result, SUBMISSION_BYTES_MAX } from "./declare.ts";
 import { aboutOf, KIND_OF } from "./sent.ts";
 import { caseOf, limitOf, type State } from "./state.ts";
-import { accept, must, refuse, textRefused, utf8 } from "./values.ts";
+import { accept, must, refuse, textRefused, utf8, wrongField } from "./values.ts";
 
 // ---- what they are told ----
 
@@ -149,11 +149,19 @@ export async function sendRun(
   if (malformed !== null) return malformed;
   const file = fileHanded(args.handed);
   if (file === null) return refuse("knock_empty");
-  return receiveItem(
+  const received = await receiveItem(
     state.sent[KIND_OF[as]],
     ctx,
     aboutOf({ case: published.case, edition, as }),
     { words: name, contact, file },
     countedBy(ctx, published.case),
   );
+  // The name was judged here, so of the words that can be refused only the contact is left.
+  if (received.ok || received.code !== "words_malformed" || contact === null) return received;
+  const size = [...contact].length;
+  const over = [
+    { name: "size", value: size },
+    { name: "bound", value: CONTACT_MAX },
+  ];
+  return { ...received, facts: [wrongField("contact"), ...(size > CONTACT_MAX ? over : [])] };
 }

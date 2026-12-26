@@ -23,6 +23,9 @@
       "path": "../../../../../tools/world-published"
     },
     {
+      "path": "../../../../intake/gathering"
+    },
+    {
       "path": "../../../../intake/inbox"
     },
     {

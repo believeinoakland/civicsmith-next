@@ -1,36 +1,14 @@
 // What members are told of what was sent: a To-do for the owners of the case's project.
 import assert from "node:assert/strict";
 import { discardItems } from "@civicsmith/intake-inbox";
-import {
-  type ItemReader,
-  itemProducers,
-  itemReader,
-  type ProducerReading,
-  type ReadItem,
-  readItemsAfter,
-} from "@civicsmith/kernel-notice";
+import { itemReader, type ReadItem } from "@civicsmith/kernel-notice";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type CallerName, TIPS, value } from "@civicsmith/world-docket";
+import { type CallerName, TIPS } from "@civicsmith/world-docket";
 import { published } from "@civicsmith/world-docket/cases";
-import { DOCKET_INBOX_PACKAGE, setClaimAside } from "../../contract.ts";
-import { type World, world } from "./world.ts";
+import { setClaimAside } from "../../contract.ts";
+import { readAll } from "./todos.ts";
+import { world } from "./world.ts";
 
-/** Nothing here is slow, so nobody stops waiting. */
-const NEVER = new Promise<never>(() => undefined);
-/** Every item this package's producer answers a caller, one item asked for at a time. */
-async function readAll(w: World, reader: ItemReader, who: CallerName): Promise<readonly ReadItem[]> {
-  const [producer] = itemProducers(reader).filter(({ owner }) => owner === DOCKET_INBOX_PACKAGE.name);
-  assert.ok(producer !== undefined);
-  const items: ReadItem[] = [];
-  let after: string | null = null;
-  do {
-    const page: ProducerReading = value(await readItemsAfter(reader, await w.as(who), producer.name, after, 1, NEVER));
-    assert.ok(page.answered, JSON.stringify(page));
-    items.push(...page.items);
-    after = page.next;
-  } while (after !== null);
-  return items;
-}
 const shown = ({ subject, summary, door }: ReadItem): string => {
   assert.ok(Array.isArray(door));
   return [subject.id, summary.code, ...door.map(({ op }) => op.name)].join(" ");
