@@ -1,12 +1,12 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 06:37 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 06:37 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), for Arch #14, which Bob starts from this page, perhaps on another account. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
 **The porting session is Port #21, `session_01RAN5ejo7mHJp7qf4ztwgAs`, depth 15,** started by Bob, since about 06:25 UTC on 26 December. **Port #20** (`session_01RAN5emhh9YZu8pKScEPNya`) starts nothing new, and finishes only what runs on its machine: the docket's family, `claude/bn-2`, `claude/st-2`, `claude/dt-1`, `claude/w13-case-checks` and `claude/w14-action-keeping`. Which branch is whose stands in [`HANDOFF.md`](HANDOFF.md), and newer in `scratch/p21/runs/todo-p21.md` on `claude/p21-scratch`, and, until Port #20 has ended, in `scratch/p20/runs/todo-p20.md` on `claude/p20-scratch`. A session on another account can't message one on this; then ask Bob who the porting session is.
 
 **Bob may move to another account at any moment.** Everything of this session's is on `main` or in the pull request that brings this page. Newest of the port on `main`: 839 to 849 (items [838](rulings/838.md) to [847](rulings/847.md); 849 is documents); newest answer of Bob's: item [837](rulings/837.md).
 
-**The order of work, as Arch #13 told it to Port #19, whom Port #20 follows, at about 22:00 UTC on 25 December.** It is the session's technical order (rule 10 of Bob's saved rules), not his words: the waves first; flaws that block no wave come behind them, unless one can lose or expose something.
+**The order of work, as Arch #13 told it to the port:** the waves first; flaws that block no wave come behind them, unless one can lose or expose something. It is the session's technical order (rule 10 of Bob's saved rules), not his words.
 
 ## To do first
 
@@ -65,13 +65,13 @@ By Arch #14:
 
 **To tell him, or to mend, not settled** (item [840](rulings/840.md)): a telephone number followed by two or three digits after the same sign, as "555-0100-12", an extension or a footnote, passes for a parcel's number, so it isn't covered in a draft or a published copy. What item [833](rulings/833.md) called not settled is mended otherwise. The exception is a session's; his words are that a person's number "must never be published" ([756](rulings/756.md)).
 
-**Asked by Port #20 in chat, not answered when it said so:** may one more blind reader go over `slice/answer-check` before `slice/assistant` is built (item [844](rulings/844.md))?
+**One question was put to him in chat and is not answered:** may one more blind reader go over `slice/answer-check` before the code of `slice/assistant` is written? The mends of the last reading's 30 findings were read by the session that landed them alone (item [844](rulings/844.md)). Arch #13 recommended it.
 
-**No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find` and `slice/contradiction` (90,808 bytes) have no room for an addition, nor has the paper of `slice/determinations` (89,940 bytes); `intake/interpretation` stands at 93,261 bytes. Each drawing goes to him first (528).
+**No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find` and `slice/contradiction` (91,833 bytes) have no room for an addition, nor has the paper of `slice/determinations` (89,940 bytes); `intake/interpretation` stands at 93,261 bytes. Each drawing goes to him first (528).
 
 **Beside the questions:**
 
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
-- **The port state page** is the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`, last updated on 26 December, 03:42 UTC (version 1798256597-edea). Each time he says "update port state", a worker updates that same artifact, by the rules and commands in [`port-state-notes.md`](port-state-notes.md). Its source is the live page: read it with `read_artifact` and edit that.
+- **The port state page** is the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`, last updated on 26 December, 06:37 UTC (version 1798267003-1f98). Each time he says "update port state", a worker updates that same artifact, by the rules and commands in [`port-state-notes.md`](port-state-notes.md). Its source is the live page: read it with `read_artifact` and edit that.
