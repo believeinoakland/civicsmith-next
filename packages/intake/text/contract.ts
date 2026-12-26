@@ -980,7 +980,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  - A page's part and an archive's file go by the page or the archive they came out of, and that goes by them. Two of
  *    one page or one archive don't go by each other, since each has a text of its own; but a file of an archive's
  *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be the
- *    same file covered. So it is of a page.
+ *    same file covered. So it is of a page. Two pages or archives that have one file in common don't go by each other.
  *  - A line of more than 500 documents is not followed further, and the document is kept whole wherever any text of the
  *    team's is kept.
  *  - A copy whose bytes the record held already as it was made is kept by its original, and doesn't keep it, since

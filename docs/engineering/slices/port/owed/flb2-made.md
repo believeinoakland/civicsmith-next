@@ -11,7 +11,7 @@ The flaw notice `nzyzy66w2` on `keptFrom` of `intake/text`, by `5cajqx`: a docum
 
 ## Owed by others
 
-- `intake/capture` `madeFrom`: it goes by a document's first arrival. A document that was held already as a redacted copy, a kept part or an archive's file with its bytes was made is not told of the original, though its own arrivals name that (a trial shows it, of a copy and of an archive's file); nor is one that `arrivalsUntold` tells of. So a text declared from such a copy isn't kept in the original. It needs to be answered by every arrival, and by what no arrival tells; it blocks the end of `nzyzy66w2`.
+- `intake/capture` `madeFrom`: it goes by a document's first arrival. A document that was held already as a redacted copy, a kept part or an archive's file with its bytes was made is not told of the original, though its own arrivals name that (a trial shows it, of a copy and of an archive's file); nor is one that `arrivalsUntold` tells of. So a text declared from such a copy isn't kept in the original. It needs to be answered by every arrival, and by what no arrival tells; it blocks the end of `nzyzy66w2`; a flaw notice, `nydta7erw`.
 
 ## Must act
 
