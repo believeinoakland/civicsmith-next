@@ -349,8 +349,9 @@ export const Cases = casesObject({
       ...{ check: "not_publishable", why: "material_unlawful", by: { case: "CASE-2026-0001", entry } },
       ...{ told: "owners", unmade: false },
     });
-    // Two documents by one entry, and a third by another.
-    const faults = [bars(3), bars(3), bars(5)] as never;
+    // Two documents by one entry, and a third by another; and one of which the published record could not be asked.
+    const unasked = { ...bars(3), why: null, by: null, unmade: true };
+    const faults = [bars(3), bars(3), bars(5), unasked] as never;
     const { facts } = ofPrepared(State.of(signingOf(w)), its, { code: "case_not_ready", faults });
     const entry = (value: number) => [
       { name: "case", value: "CASE-2026-0001" },

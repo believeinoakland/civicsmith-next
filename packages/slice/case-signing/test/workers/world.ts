@@ -277,6 +277,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     startCaseChecks({
+      cover: authority.cover,
       store: own.store,
       ops: own.ops,
       evidencing: evidenceOf(w),
@@ -333,7 +334,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
   /** One that a test made no number of can't be told. */
   const movedAfter = (which: keyof Slots["moved"]) => (_project: string, _of: object, after: string | null) => {
     const moved = slots.moved[which];
-    return Number.isNaN(moved) ? null : { moved: Number(after ?? 0) < moved, next: String(moved) };
+    return Number.isNaN(moved) ? null : { moved: Number(after ?? 0) < moved, expunged: false, next: String(moved) };
   };
   const seen = (_ctx: unknown, _project: string, named: readonly unknown[]) => named.map(() => true);
   value(registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));

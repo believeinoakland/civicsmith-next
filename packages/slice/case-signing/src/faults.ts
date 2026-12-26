@@ -65,12 +65,14 @@ export const unread = (): Fault<NotHeld> => notHeld(UNTOLD);
 /** The docket entry that stands in the way. */
 const entryFacts = (by: RefusalDetail["by"] | null) => [...fact("case", by?.case), ...fact("entry", by?.entry)];
 /** What fails and what is wanted, each once, by its code, with what is told of it; of what the published record would
- *  refuse, its own reason, and after it each docket entry that stands in the way. */
+ *  refuse, its own reason, and after it each docket entry that stands in the way. Where the published record could not
+ *  be asked, it refuses nothing that is known, so nothing is told of that. */
 function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string, readonly RefusalFact[]> {
   const failed = new Map<string, readonly RefusalFact[]>();
   const entries = new Set<string>();
   for (const one of faults)
     if (one.check === "not_publishable") {
+      if (one.why === null) continue;
       const before = failed.get(one.why) ?? [{ name: "why", code: one.why, owner: PUBLICATION }];
       const entry = canonicalJson([one.why, one.by]);
       failed.set(one.why, entries.has(entry) ? before : [...before, ...entryFacts(one.by)]);
