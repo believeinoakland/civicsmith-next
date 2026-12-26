@@ -2,9 +2,11 @@
 // answered.
 import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import { holdersOf } from "@civicsmith/intake-capture";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { readBundle } from "@civicsmith/kernel-record";
 import { parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "./declare.ts";
@@ -33,13 +35,33 @@ export function textFor(
  *  scheduler's own call, which answers nobody. */
 const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
+/** The documents that hold the bytes a document does, itself first, whoever may see each. */
+function ofSameBytes(state: State, ctx: CallContext, document: string): ReadonlySet<string> {
+  const view = readBundle(state.given.record, ctx, document as Id<string>);
+  const files = view.ok ? view.value.files : [];
+  const holders = files.flatMap((file) => (file.held === "large" ? holdersOf(state.given.capturing, file.sha256) : []));
+  return new Set([document, ...holders.map((one) => one.document)]);
+}
 /** What of each document's text is kept from a call, as `keptFrom` says. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function keptFor(state: State, ctx: CallContext): ReturnType<typeof C.keptFrom> {
   if (isGivenAll(ctx)) return () => null;
-  let read: ReturnType<C.KeptTexts> | null = null;
+  const { kept } = state;
   // Until the slot is filled nothing says which texts are kept, so all are.
-  return (document) => (state.kept === null ? () => true : (read ??= state.kept())(document));
+  if (kept === null) return () => () => true;
+  let read: ReturnType<C.KeptTexts> | undefined;
+  const known = new Map<string, ((place: Extent) => boolean) | null>();
+  return (document) => {
+    if (read === undefined) read = kept();
+    if (read === null) return null;
+    const before = known.get(document);
+    if (before !== undefined) return before;
+    // The same bytes hold the same text at the same places, whichever document it was declared from.
+    const tests = [...ofSameBytes(state, ctx, document)].flatMap((one) => read?.(one) ?? []);
+    const found = tests.length === 0 ? null : (place: Extent) => tests.some((holds) => holds(place));
+    known.set(document, found);
+    return found;
+  };
 }
 export const keptFrom: typeof C.keptFrom = (text, ctx) => keptFor(State.of(text), ctx);
 

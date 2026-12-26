@@ -40,6 +40,23 @@ export function isReadInPart(viewer: Viewer, piece: Piece): boolean {
   return parts === null || isNow === readInPart || gather(parts, place, 0).digest === piece.digest ? isNow : readInPart;
 }
 
+/** Whether a piece's words are kept from the call. Those read at its place may be of a wider one, so each is judged by the
+ *  place it is of; and of words that an earlier reading gave nothing tells where they stand by the current one, so they
+ *  are kept wherever anything of the document is. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function isKept(viewer: Viewer, piece: Piece): boolean {
+  const { rests, document, place } = piece;
+  const holds = viewer.keptIn(document);
+  if (holds === null) return false;
+  if (holds(place)) return true;
+  if (rests !== "reading" && rests !== "picture") return false;
+  const isNow = isCurrent(piece, viewer.current(document));
+  const parts = isNow ? partsAt(viewer.state, viewer.ctx, document, place) : null;
+  if (parts === null) return true;
+  for (const part of parts) if (holds(part.place)) return true;
+  return false;
+}
+
 /** A piece's words, at most so many characters of them, or why there are none. Those of one longer than is kept are
  *  read from the document's current reading while that gives them as they were. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
@@ -50,8 +67,7 @@ export function wordsOf(viewer: Viewer, piece: Piece, holder: Holder, most: numb
   if (holder.is === "document" && holder.heldFrom !== null) return { words: null, why: "held" };
   if (rests === "bytes") return { words: null, why: "cited_as_itself" };
   if (digest === null) return { words: null, why: isReadInPart(viewer, piece) ? "not_read" : "no_text" };
-  if (holder.is === "document" && viewer.isKept(piece.document, piece.place))
-    return { words: null, why: "held", membersOnly: true };
+  if (holder.is === "document" && isKept(viewer, piece)) return { words: null, why: "held", membersOnly: true };
   const kept = keptWith(viewer.state, piece);
   if (kept !== null) return { ...cutTo(kept.words, kept.stretches, most), digest, whole: characters <= most };
   const read = readOn(viewer, piece, most);

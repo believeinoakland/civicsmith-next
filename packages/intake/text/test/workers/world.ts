@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
@@ -91,7 +92,6 @@ import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
-  type KeptTexts,
   type ReadingChanged,
   type ReadingId,
   registerKeptTexts,
@@ -411,7 +411,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** Has the listener throw, as one that can't mark what rests on a reading. */
     listenerThrows: false,
     /** The documents that hold a text kept inside the team, each with the test of where. */
-    kept: new Map<string, ReturnType<ReturnType<KeptTexts>>>(),
+    kept: new Map<string, (place: Extent) => boolean>(),
   };
   if (!options.bare) {
     registerKeptTexts(text, () => (document) => here.kept.get(document) ?? null);

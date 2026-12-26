@@ -45,6 +45,23 @@ const SEEN = {
 const mark = (w: World, document: string, place: JsonValue = PARA(0), quote: string | null = null) =>
   w.done("ann", markCitable, { document, place, quote });
 
+/** A standard as a member declares it, by where its text is and how it is had. */
+const standard = (text: readonly { document: string; extent: object }[], access: string, supersedes: string | null) =>
+  ({
+    citation: "Harbour Code 9",
+    kind: "standard",
+    issuer: { name: "The harbour institute" },
+    held: { state: "text", text },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: false }, end: { stated: false } },
+    basis: null,
+    supersedes,
+    reason: "Conduct is held to it.",
+    inquiry: null,
+    restrictedTo: null,
+    detail: access,
+  }) as never;
+
 export const Cases = casesObject({
   // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
   // canon:rg6180 — Content comes into being on the first reference to it; searching creates none
@@ -251,20 +268,7 @@ export const Cases = casesObject({
 
       // Its second paragraph is declared the text of a standard that is paid for.
       const declared = async (access: string, supersedes: string | null) =>
-        w.done("ann", declareNorm, {
-          citation: "Harbour Code 9",
-          kind: "standard",
-          issuer: { name: "The harbour institute" },
-          held: { state: "text", text: [{ document, extent: PARA(1) }] },
-          copy: { declared: "official", saysOfItself: [], currentThrough: null },
-          period: { start: { stated: false }, end: { stated: false } },
-          basis: null,
-          supersedes,
-          reason: "Conduct is held to it.",
-          inquiry: null,
-          restrictedTo: null,
-          detail: access,
-        } as never);
+        w.done("ann", declareNorm, standard([{ document, extent: PARA(1) }], access, supersedes));
       const [first, second] = [await mark(w, document, PARA(0)), await mark(w, document, PARA(1))];
       const given = async (who: "ann" | "run" | "away", { address }: ContentShown) =>
         contentNamed(w.contents, await w.as(who), [{ document: id(document), address }])[0]?.text;
@@ -282,6 +286,35 @@ export const Cases = casesObject({
       // The declaration was wrong, and is corrected.
       await declared("free", (wrong as { readonly id: string }).id);
       assert.match((await given("run", second))?.words ?? "", /^1 word/);
+    },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "words given for a place beside a kept text are withheld where they hold it, and so are those of the same bytes held as another document":
+    async (state, env) => {
+      const w = await world(state, env, { standards: true });
+      const file = pdf([{ text: ["KEPT CLAUSE", "ordinary words"] }, { text: ["another page"] }]);
+      const limited = await w.read(file, {}, "ann");
+      await w.limit("ann", limited, [TIPS]);
+      const document = await w.read(file, {}, "bo");
+      assert.notEqual(document, limited);
+      const part = (at: number, rect?: readonly number[]) =>
+        ({ kind: "pdf-page", ref: `p. ${at + 1}`, page: at, ...(rect === undefined ? {} : { rect }) }) as const;
+      const beside = part(0, [0, 0, 600, 100]);
+      const pieces: ContentShown[] = [];
+      for (const one of [document, limited])
+        for (const place of [beside, part(1)]) pieces.push(await mark(w, one, place));
+      await w.done(
+        "ann",
+        declareNorm,
+        standard([{ document, extent: part(0, [0, 600, 600, 800]) }], "paywalled", null),
+      );
+      const given: (string | null)[] = [];
+      for (const { document, address } of pieces)
+        given.push((await w.done("run", readContent, { document, address })).text.words);
+      assert.deepEqual(given, [null, "another page", null, "another page"]);
+      for (const one of [document, limited]) {
+        const guess = { document: one, place: beside, quote: "ordinary words" };
+        assert.equal(await w.refused("run", proposeCitable, guess), "not_a_session");
+      }
     },
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
   // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read

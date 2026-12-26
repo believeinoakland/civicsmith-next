@@ -904,8 +904,8 @@ export type PassageText = {
  *  of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the
  *  words, the cap and `machineRead` of no place but its own; of a place that shows it, it may change `read` alone. Where
  *  no text stands there `parts` is empty, and `read` tells a place that holds none from one that was not read: whoever
- *  shows or keeps the passage says which. A place that is kept from the call (`keptFrom`) is refused as
- *  `not_a_session`. */
+ *  shows or keeps the passage says which. A place that is kept from the call (`keptFrom`), or whose text
+ *  here is of a wider place that is, is refused as `not_a_session`. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
@@ -956,8 +956,9 @@ export const textReader: (text: TextKeeping) => TextReader = passage.textReader;
 // ---- a text kept inside the team ----
 
 /** Reads which texts are kept inside the team, as they stand at the asking, and returns what tells of a document: `null`
- *  where no such text lies in it, and else a test of a place in it, `true` for one that lies in one or touches it. */
-export type KeptTexts = () => (document: string) => ((place: Extent) => boolean) | null;
+ *  where no such text was declared from it, and else a test of a place in it, `true` for one that lies in one or touches
+ *  it. It returns `null` in its place where no text at all is kept so. */
+export type KeptTexts = () => ((document: string) => ((place: Extent) => boolean) | null) | null;
 
 /** Takes the handle and the reader of the texts that are kept inside the team (`keptTexts` of `substrate/norms`, which
  *  stands above), and registers it. There is one, and a second is a defect and throws. Until it is registered every
@@ -969,9 +970,16 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  since they lie in a text kept inside the team: `null` for a document none of whose are, else a test of a place in it.
  *  Nothing is kept from a member's own session, from a member who is away, or from the scheduler's own call, which
  *  answers nobody: what it keeps is kept, in its turn, from whoever may not read it. It applies no sight, and is good for
- *  that call alone. Every package that gives a call words of a document, by whatever read, asks it. */
+ *  that call alone. What was declared from another document of the same bytes is kept in this one too, though the call
+ *  may not see that other: it isn't told which of them it was declared from.
+ *
+ *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are of:
+ *  what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the page. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const keptFrom: (text: TextKeeping, ctx: CallContext) => ReturnType<KeptTexts> = keptFromImpl;
+export const keptFrom: (
+  text: TextKeeping,
+  ctx: CallContext,
+) => (document: string) => ((place: Extent) => boolean) | null = keptFromImpl;
 
 // ---- the slots that follow a reading ----
 
