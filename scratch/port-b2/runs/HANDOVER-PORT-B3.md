@@ -9,7 +9,7 @@ Port B #2 is `session_018BhcedE2NdB7SmU4kW4U9S`. Arch #16 is `session_018Bhceetq
 | Unit | Branch, pull request | State |
 |---|---|---|
 | Item 882, a correction told from a new edition | claude/sm-b2-c2, 913 | auto-merge on, waits for ci; closes 11 notices |
-| `nxbavn8mg`, whose closed days a request waits on (found/jurisdictions, found/civil-time) | claude/sm-b2-r5 | built, in its check |
+| `nxbavn8mg`, whose closed days a request waits on (found/jurisdictions, found/civil-time) | claude/sm-b2-r5 | written and checked; lands after 913 (question `qp61ywgwg` before Bob) |
 | `ntcysax42`, another copy of a kept standard once the first is expunged (intake/text) | claude/sm-b2-e5 | built, in its check |
 | `nn54fvwh1`, the feed of determinations tells whether each rests on an unpublished finding (slice/determinations) | claude/sm-b2-h5 | built, in its check |
 | The last kept texts: `nh2xfqeqs` `n4v6swqf7` `nbnvd8dr9` `n07h8sw8j` `ny5j1sk55` `nec5t75vb` | claude/sm-b2-kept | being written |
@@ -19,7 +19,7 @@ Unit X (`nmsnp2n9k`) stands at claude/sm-b2-x, ca9b404f6. Port #23's M takes it 
 **Port B #3 takes what isn't begun, in this order, each when what it waits for is on main:**
 
 1. **The second unit of `nn1h913mj`** (with `njyba7fef`, `nxh1d8dm8`): substrate/norms, substrate/norm-binding, slice/determinations, slice/success-records. Run `small-y2.json` is ready (made by mk-y2.py). It waits for claude/sm-b2-h5, which changes the same package: you may begin on that branch once it stands, and land after it. The design is on main: docs/engineering/slices/port/owed/flb2-y-what-moved.md; the first unit was 908, and 921 after it. Bob decided the mark beside a judgment that still stands (item 891, "option 2"). A look settles only what that member was shown (Arch #15; 891 (3) corrected). substrate/norms stands at 98,237 bytes with 913: measure before you add.
-2. **`n81025sf8`**, four facts of a profile that hold for one body and are applied to others (found/jurisdictions, found/civil-time, found/recognisers). Run `small-j5.json` is ready. It waits for claude/sm-b2-r5 in the same way.
+2. **`n81025sf8`**, four facts of a profile that hold for one body and are applied to others (found/jurisdictions, found/civil-time, found/recognisers). Run `small-j5.json` is ready. **Its point 1 (the 10 business days of 2027) is met by claude/sm-b2-r5 already: take it out of the task,** and keep points 2 to 4. The branch stands (3cb168028) and lands after 913.
 3. **slice/find, slice/contradiction, slice/contradiction-acts:** they tell the assistant whether a document names an entity, by `referencesIn`, without asking `keptFrom`. One small unit, straight after the last kept texts, by V's one rule. No script yet: make one from mk-t.py. What each must do: docs/engineering/slices/port/owed/flb2-x.md on claude/sm-b2-x, "Must act". On main at 18:57 UTC their contracts stood at 96,219, 94,211 and 61,142 bytes. **If the mend doesn't fit, write to Arch before you draw a cut:** Bob sees each one first.
 
 Beyond these, take only what Arch assigns.
