@@ -13,7 +13,7 @@ As of 26 December 2026, 18:38 UTC, `main` with every pull request up to 912 (913
 - **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`) has landed `slice/success-records` (912, item [910](rulings/910.md)), its last piece, and stops.
 - **Port B #1** (`session_018BhcegKj1EgVTmKtMV5wac`) has landed 888 (item [906](rulings/906.md)) and finishes unit V, pull request 915, then stops.
 - **Port B #2** (`session_018BhcedE2NdB7SmU4kW4U9S`) took over from it. *Its list:*
-  - `nep78n9wa` is done, by pull request 904 (item [907](rulings/907.md)), and 911 has every word for a telephone count (item [909](rulings/909.md)); `nf5xgbknc`, how the days of such a request are counted, is pull request 914, open, and `nxbavn8mg` goes with it on `claude/sm-b2-d`;
+  - `nep78n9wa` is done, by pull request 904 (item [907](rulings/907.md)), and 911 has every word for a telephone count (item [909](rulings/909.md)); `nf5xgbknc`, how the days of such a request are counted, is pull request 914, open; `nxbavn8mg`, the closed days that a receipt waits on, is still to be mended in `found/jurisdictions`;
   - `nrsw9aafg` is done, by pull request 907 (item [901](rulings/901.md));
   - `nn1h913mj`, what a member is told has moved under a determination: `substrate/time` is done, by pull request 908 (item [903](rulings/903.md)); then the rest, which may begin now that `slice/success-records` is on `main`. Its design B, approved by Arch #15, is `scratch/port-b2/runs/HANDOVER-design-nn1h913mj.md` on `claude/port-b2-scratch`, **with the mark of item [891](rulings/891.md) added** (`fgqh1e`), whose reading (3) has changed;
   - item [882](rulings/882.md), a correction told from a later edition, by [its page](../engineering/slices/port/owed/882-correction-or-edition.md): pull request 913, open;
