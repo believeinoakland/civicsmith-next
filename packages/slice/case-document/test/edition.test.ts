@@ -334,22 +334,32 @@ test("the section says that it reaches one level, whether or not any contradicti
 });
 
 // canon:g2hjvc — The disclosure reaches one level, and says so
-test("where a finding stands beneath the case's own, the section names it and says that what it rests on was not looked through", () => {
+test("where findings stand beneath the case's own, in its chain or named by a leg, the section names each and says how far they were looked through", () => {
   const every = everyForm();
   const own = every.findings.filter(({ key }) => key === "lease");
-  const beneath = words["contradiction.beneath"].replace(
-    "{findings}",
-    words["part.finding"].replace("{finding}", "dredging"),
-  );
-  for (const [doc, isSaid] of [
-    [{ ...every, findings: own }, true],
-    [{ ...every, findings: own, contradictions: [] }, true],
-    [every, false],
-    [caseOf(), false],
+  const inChain = words["part.finding"].replace("{finding}", "dredging");
+  const elsewhere = [
+    words["label.on_published"]
+      .replace("{finding}", "INQ-2025-0001-old-lease")
+      .replace("{case}", "CASE-2025-0001-old-lease")
+      .replace("{edition}", "2"),
+    words["label.on_imported"]
+      .replace("{finding}", "f1")
+      .replace("{case}", "CASE-9")
+      .replace("{edition}", "1")
+      .replace("{team}", "Pier Watch")
+      .replace("{imported}", "IMP-2026-0001-pier-watch"),
+  ];
+  for (const [doc, beneath] of [
+    [{ ...every, findings: own }, [inChain, ...elsewhere]],
+    [{ ...every, findings: own, contradictions: [] }, [inChain, ...elsewhere]],
+    [every, elsewhere],
+    [caseOf(), []],
   ] as const)
     for (const page of [section(editionOf(doc), "contradictions"), writeCaseDocument(doc)]) {
-      assert.equal(page.includes(beneath), isSaid);
-      assert.equal(page.includes(opening("contradiction.beneath")), isSaid);
+      const said = words["contradiction.beneath"].replace("{findings}", beneath.join("; "));
+      assert.equal(page.includes(said), beneath.length > 0);
+      assert.equal(page.includes(opening("contradiction.beneath")), beneath.length > 0);
     }
 });
 

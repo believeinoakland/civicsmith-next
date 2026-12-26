@@ -632,9 +632,9 @@ export type CaseDocument = {
   /** What members carried into this edition of what came of it. */
   readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
-  /** Those looked for in what `findings` claim and rest on directly, and no deeper. What a finding of `chain` that is not
-   *  among `findings` rests on was not looked through, and the page says so wherever there is one, with none disclosed
-   *  too. */
+  /** Those looked for in what `findings` claim and rest on directly, and no deeper. A finding beneath them, which is one
+   *  of `chain` that is not among `findings` or one that a leg names of a published edition or of another team, was not
+   *  looked through further, and the page says so wherever there is one, with none disclosed too. */
   // canon:g2hjvc — The disclosure reaches one level, and says so
   readonly contradictions: readonly DisclosedContradiction[];
   readonly people: readonly NamedPerson[];
@@ -1369,8 +1369,8 @@ export type FixedWordKey =
   | "contradiction.not_carried"
   // canon:g2hjvc — The disclosure reaches one level, and says so
   | "contradiction.one_level"
-  /** Said beside it wherever the chain holds a finding that is not among the case's own: which those are, and that what
-   *  they rest on was not looked through. */
+  /** Said beside it wherever a finding stands beneath the case's own, in the chain or named by a leg: which those are,
+   *  and that they were looked through only where one of the case's own rests on the same thing directly. */
   // canon:g2hjvc — The disclosure reaches one level, and says so
   | "contradiction.beneath"
   // canon:renb8p — Recreating is not endorsing

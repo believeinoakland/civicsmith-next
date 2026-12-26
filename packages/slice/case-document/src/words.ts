@@ -493,7 +493,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "contradiction.one_level":
     "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
   "contradiction.beneath":
-    "This case also holds findings that those it puts forward rest on: {findings}. What these rest on in their turn was not looked through for contradictions, so there may be some that are not listed here.",
+    "The findings this case puts forward rest, directly or through others, on findings that it does not put forward: {findings}. What these claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed here.",
   // canon:renb8p — Recreating is not endorsing
   "check.what_it_shows": "Recreating is not endorsing: it shows the case intact and consistent, not true.",
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
