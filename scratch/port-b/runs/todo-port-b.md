@@ -83,3 +83,6 @@
 - 888 pushed again after K (906): conflict settled, keptTexts handles expunged passages; merged.sh 888 (bparhisw6); V mender told to merge sm-22-s anew
 - 888 LANDED. Only V left.
 - V = PR 915 on its way; merged.sh 915 with 8 ids; raised ntcysax42 (intake/text keptFrom, same bytes after expunge)
+- V: merged success-records (912), pushed, auto-merge on; merged.sh again
+- 915: failed only on follow-readings; main with 918 merged in, pushed; merged.sh. Arch is now #16: session_018BhceetqmC1yjDNhG3iEyb (verified by ARCH-HANDOFF.md)
+- 915 LANDED. Port B #1 is done; nothing left in work.
