@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers"
   },
-  "include": ["*.ts", "stand-in/*.ts"],
+  "include": ["*.ts"],
   "references": [
     {
       "path": "../.."
@@ -120,6 +120,12 @@
       "path": "../../../../kernel/work"
     },
     {
+      "path": "../../../../slice/action"
+    },
+    {
+      "path": "../../../../slice/action-keeping"
+    },
+    {
       "path": "../../../../slice/aspirations"
     },
     {
@@ -175,6 +181,9 @@
     },
     {
       "path": "../../../../slice/inquiry"
+    },
+    {
+      "path": "../../../../slice/litigation-holds"
     },
     {
       "path": "../../../../slice/looks"

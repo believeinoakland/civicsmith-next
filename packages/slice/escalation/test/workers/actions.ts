@@ -2,8 +2,8 @@
 // escalation is moved along by them.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
-import type { ActionId, EntryId } from "@civicsmith/slice-action";
-import type { ClockHeld } from "@civicsmith/slice-action-dates";
+import { ACTION_PACKAGE, type ActionId, type EntryId } from "@civicsmith/slice-action";
+import { type ClockId, settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import {
   type ActionOpening,
   type ActionSays,
@@ -24,7 +24,7 @@ import {
   type Stage,
 } from "../../contract.ts";
 import { type Breach, wrote } from "./breaches.ts";
-import { ABOVE, actionsOf, datesOf } from "./world.ts";
+import { keptOf } from "./family.ts";
 
 export const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" }) as const;
 const SILENT = {
@@ -36,8 +36,12 @@ type Answer = { readonly ok: true; readonly value: unknown } | { readonly ok: fa
 /** Runs an act as the package that writes actions does, in a transaction of its own. */
 async function acting<R extends Answer>(w: World, who: Who, work: (tx: Transaction, ctx: never) => R): Promise<R> {
   const ctx = await w.as(who);
-  const by = { producedBy: { component: ABOVE.name, version: "0.1.0" }, actor: ctx.caller };
-  return transact(w.holds(ABOVE).store, by as never, ((tx: Transaction) => work(tx, ctx as never)) as never) as R;
+  const by = { producedBy: { component: ACTION_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller };
+  return transact(
+    w.holds(ACTION_PACKAGE).store,
+    by as never,
+    ((tx: Transaction) => work(tx, ctx as never)) as never,
+  ) as R;
 }
 type Opening = Partial<ActionSays> & { readonly project?: Id<string> | null; readonly kind?: string };
 /** A member starts an action to the office that acted, claiming its breach, but for what a case says otherwise. */
@@ -49,7 +53,7 @@ export async function started(
 ): Promise<ActionId> {
   const made = await acting(w, who, (tx, ctx) => ({
     ok: true as const,
-    value: openAction(actionsOf(w).writing, tx, ctx, {
+    value: openAction(keptOf(w).writing, tx, ctx, {
       ...({ project, kind, follows: null, step: null, from: null } as Omit<ActionOpening, "says">),
       says: {
         ...{ name: wrote("The lease of the pier"), to: { is: "office", office: id(office) as never } },
@@ -62,7 +66,7 @@ export async function started(
   return value(made).action;
 }
 export const written = async (w: World, action: ActionId, write: ActionWrite, who: Who = "ann") =>
-  value(await acting(w, who, (tx, ctx) => writeAction(actionsOf(w).writing, tx, ctx, action, write)));
+  value(await acting(w, who, (tx, ctx) => writeAction(keptOf(w).writing, tx, ctx, action, write)));
 const ENTRY: EntryKept = {
   ...{ is: "sent", at: day("2026-12-01"), by: null, held: null, note: null, stage: null, answers: null },
   ...{ spokenBy: null, receipt: null, saidBy: null, came: null, decided: null, fee: null, pressure: null },
@@ -90,41 +94,24 @@ export async function said(
   set: Extract<ActionWrite, { write: "says" }>["set"],
   says: Partial<ActionSays>,
 ) {
-  const { seen } = value(actionOf(actionsOf(w).held, await w.as("ann"), action));
+  const { seen } = value(actionOf(keptOf(w).held, await w.as("ann"), action));
   return written(w, action, { write: "says", set, says, seen, why: null });
 }
-/** States a date of an action, as it stands. */
-export function dated(
+/** A member states the day by which something is due under an action. */
+export async function dated(
   w: World,
   action: ActionId,
-  stands: ClockHeld["stands"],
-  given: { readonly on?: string; readonly owedBy?: ClockHeld["owedBy"]; readonly entry?: EntryId } = {},
-): ClockHeld["clock"] {
-  const dates = datesOf(w);
-  const clock = `CLOCK-2026-${String(dates.held.length).padStart(16, "a")}` as ClockHeld["clock"];
-  const { on = "2026-12-10", owedBy = "them", entry = null } = given;
-  const due = { due: day(on), basisKind: "commitment", lawSet: false, statedBy: "body" };
-  const held = {
-    ...{
-      clock,
-      action,
-      entry,
-      says: { act: "a", words: "An answer", drafted: null },
-      basis: null,
-      due,
-      owedBy,
-      stands,
-    },
-    ...{ lawSets: false, law: null, metOn: null, why: null, step: null, proposed: null, statedBy: "ann" },
-    ...{ at: "2026-12-01T12:00:00.000Z", reminder: null, withheld: false },
-  } as unknown as ClockHeld;
-  dates.held = [...dates.held, held];
-  return clock;
+  on: string,
+  given: { readonly owedBy?: "us"; readonly entry?: EntryId; readonly precision?: "edtf" } = {},
+): Promise<ClockId> {
+  const { owedBy = "them", entry = null, precision = "day" } = given;
+  const basis = { basis: "window", date: { value: on, precision, zone: "America/Halifax" } };
+  const states = { says: wrote("An answer"), basis, owedBy, law: null, proposed: null } as const;
+  return (await w.done("ann", stateClock, { action, entry, states })).clock.clock;
 }
-export function restated(w: World, clock: ClockHeld["clock"], stands: ClockHeld["stands"]) {
-  const dates = datesOf(w);
-  dates.held = dates.held.map((one) => (one.clock === clock ? { ...one, stands } : one));
-}
+type Settling = { readonly met: string } | { readonly waived: true } | { readonly open: true };
+export const settled = (w: World, clock: ClockId, as: Settling) =>
+  w.done("ann", settleClock, { clock, as, why: wrote("So it is.") });
 
 // ---- moving an escalation ----
 

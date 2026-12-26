@@ -17,7 +17,7 @@ import {
   attachAction,
   beforeAttaching,
   type EscalationShown,
-  takeUpEscalation,
+  readEscalation,
 } from "../../contract.ts";
 import { answered, attached, attaching, judged, recorded, started } from "./actions.ts";
 import { breach, changed, ended, judgedAnew, open, wrote } from "./breaches.ts";
@@ -181,7 +181,7 @@ export const Cases = casesObject({
       // The line it went by is told though it was withdrawn since.
       await w.done("ann", withdrawLine, { line: placed, reason: "It was another council." });
       const now = async (who: "ann" | "bo") =>
-        (await w.done(who, takeUpEscalation, { escalation: at.escalation })).escalation;
+        (await w.done(who, readEscalation, { escalation: at.escalation })).escalation;
       at = await now("ann");
       assert.deepEqual([page()?.office, at.withheld], [{ is: true, by: placed }, false]);
 

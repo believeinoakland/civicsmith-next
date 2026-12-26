@@ -7,7 +7,7 @@ import {
   actionsHeld,
   type EntryShown,
 } from "@civicsmith/slice-action";
-import * as dates from "@civicsmith/slice-action-dates";
+import { courseOf } from "@civicsmith/slice-action-dates";
 import type { OpeningFacts } from "../contract.ts";
 import { actionSeen, type Reader, tells } from "./eyes.ts";
 import type { Line } from "./line.ts";
@@ -16,7 +16,7 @@ import { must } from "./values.ts";
 
 /** The letters and dates of an action, each in its order; `null` where the call may not see it. */
 export function courseSeen(state: State, reader: Reader, action: string) {
-  const course = dates.courseOf(state.given.dates, reader.ctx, action);
+  const course = courseOf(state.given.dates, reader.ctx, action);
   return course.ok ? course.value : null;
 }
 /** Whether an entry is something sent that stands. */

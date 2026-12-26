@@ -8,9 +8,9 @@ import {
   type EscalationShown,
   escalationHistory,
   evaluateResponse,
+  readEscalation,
   STAGE_EDGES,
   type Stage,
-  takeUpEscalation,
 } from "../../contract.ts";
 import {
   answered,
@@ -22,8 +22,8 @@ import {
   judged,
   judging,
   recorded,
-  restated,
   said,
+  settled,
   started,
   takenBack,
 } from "./actions.ts";
@@ -31,10 +31,10 @@ import { breach, change, changed, ended, harmless, judgedAnew, open } from "./br
 import { world } from "./world.ts";
 
 const STAGES = Object.keys(STAGE_EDGES) as readonly Stage[];
-/** An escalation as a member reads it now, who takes it up to do so. */
+/** An escalation as a member reads it now. */
 async function now(w: World, { escalation }: Pick<EscalationShown, "escalation">, who: "ann" | "bo" = "ann") {
   await breathe();
-  return (await w.done(who, takeUpEscalation, { escalation })).escalation;
+  return (await w.done(who, readEscalation, { escalation })).escalation;
 }
 const edge = (one: EscalationShown, to: Stage) => {
   const found = one.edges.find((each) => each.to === to);
@@ -202,20 +202,22 @@ export const Cases = casesObject({
         );
       };
       await lacks("stated_date");
-      dated(w, notice, "overdue", { owedBy: "us" });
+      await dated(w, notice, "2026-12-10", { owedBy: "us" });
       await lacks("date_of_theirs");
-      const clock = dated(w, notice, "pending", { entry: letter });
-      await lacks("date_passed");
-      for (const uncertain of ["possibly_overdue", "undetermined"] as const) {
-        restated(w, clock, uncertain);
-        await lacks("date_uncertain");
-      }
-      restated(w, clock, "met_late");
-      await lacks("date_passed");
-      restated(w, clock, "taken_back");
+      const second = await recorded(w, notice, "sent", "2026-12-02");
+      await dated(w, notice, "2026-12-11", { entry: second });
+      await takenBack(w, notice, second);
       await lacks("date_of_theirs");
       assert.equal(at.attached[0]?.dates.length, 1);
-      restated(w, clock, "overdue");
+      const clock = await dated(w, notice, "2026-12-23", { entry: letter });
+      await lacks("date_passed");
+      const wide = await dated(w, notice, "2026-12-21/2026-12-30", { precision: "edtf" });
+      await lacks("date_uncertain");
+      await settled(w, wide, { waived: true });
+      await w.pass(2 * DAY);
+      await settled(w, clock, { met: "2026-12-24" });
+      await lacks("date_passed");
+      await settled(w, clock, { open: true });
       const silent = await recorded(w, notice, "no_response", "2026-12-12");
       at = await now(w, at);
       assert.deepEqual(edge(at, "response_evaluation").by, [{ entry: silent }, { clock }]);
@@ -235,9 +237,9 @@ export const Cases = casesObject({
       await takenBack(w, notice, silent);
       at = await judged(w, at, "none", []);
       assert.equal(edge(at, "legal_tools").proposed, true);
-      restated(w, clock, "pending");
+      await settled(w, clock, { met: "2026-12-24" });
       assert.equal(await w.refused("ann", evaluateResponse, judging(at, "none", [])), "not_unanswered");
-      restated(w, clock, "overdue");
+      await settled(w, clock, { open: true });
       // A reply that came, though it came late, is judged; and that nothing came can't be found of what was answered.
       const late = await recorded(w, notice, "received", "2026-12-20");
       assert.equal(await w.refused("ann", evaluateResponse, judging(at, "none", [])), "escalation_moved");
@@ -318,7 +320,7 @@ export const Cases = casesObject({
     assert.deepEqual(edge(theirs, "clock").lacks, ["attached_action", "sending"]);
     assert.equal(await w.refused("bo", answerStage, answering(theirs, "clock")), "stage_not_proposed");
 
-    const clock = dated(w, hidden, "overdue");
+    const clock = await dated(w, hidden, "2026-12-10");
     at = await answered(w, await now(w, at), "clock");
     const reply = await recorded(w, hidden, "received", "2026-12-20");
     // What they can't see moves nothing of how it read to them.

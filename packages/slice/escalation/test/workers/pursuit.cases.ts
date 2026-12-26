@@ -11,6 +11,7 @@ import {
   escalations,
   openEscalation,
   type PursuitChange,
+  readEscalation,
   takeUpEscalation,
   whetherEscalated,
 } from "../../contract.ts";
@@ -89,7 +90,7 @@ export const Cases = casesObject({
       const one = await breach(w);
       let last = one.determination;
       const { escalation } = await open(w, last);
-      const now = async () => (await w.done("ann", takeUpEscalation, { escalation })).escalation;
+      const now = async () => (await w.done("ann", readEscalation, { escalation })).escalation;
       const refusals = async () => {
         const read = await now();
         const asked = async (as: "restored" | "no_breach") => {

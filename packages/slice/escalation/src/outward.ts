@@ -19,6 +19,7 @@ import {
 } from "@civicsmith/slice-action";
 import {
   type DeterminationHeld,
+  type DeterminationsChanged,
   type DeterminationsPosition,
   determinationsChangedAfter,
 } from "@civicsmith/slice-determinations";
@@ -66,7 +67,7 @@ function saidOf(
         ? null
         : told(`We moved our escalation with ${office} on to ${MOVED_TO[to]}`);
     case "attached":
-      return told(`We made something we had sent part of our escalation with ${office}`);
+      return told(`We made an action of ours part of our escalation with ${office}`);
     case "stop":
       return { is: "stopped_pursuing", what: `Our escalation with ${office}`, when, reason: null };
     case "reopen":
@@ -178,18 +179,27 @@ function changesAfter<T, P>(
   }
 }
 
-/** What happened to the determinations since: the place of each as it was made, and as a case it rests on was published. */
-type Since = { readonly made: ReadonlyMap<string, number>; readonly cameOut: ReadonlyMap<string, number> };
+/** What happened to the determinations since: the place of each as it was made, and as a case it rests on was published;
+ *  and when each came to read settled again. */
+type Since = {
+  readonly made: ReadonlyMap<string, number>;
+  readonly cameOut: ReadonlyMap<string, number>;
+  readonly settled: ReadonlyMap<string, ReadonlySet<string>>;
+};
 /** Whether an escalation, public or not at the start, was the other for a while since. A determination that was made on a
- *  finding not yet published says so for good, in that the edition it moved to keeps when it was checked. */
-function wavered(one: Held, wasOpen: boolean, { made, cameOut }: Since): boolean {
+ *  finding not yet published says so for good, in that the edition it moved to keeps when it was checked. What one rested
+ *  on before a member looked again is kept nowhere: of two such looks, or one beside its making or its replacing, that
+ *  can't be told, and it is taken as moved. */
+function wavered(one: Held, wasOpen: boolean, { made, cameOut, settled }: Since): boolean {
   const { line } = one;
   const stood = line.findLastIndex(({ determination }) => !made.has(determination));
   const states = new Set([wasOpen]);
   for (const [at, held] of line.entries()) {
     if (at < stood) continue;
-    const { determination, rests } = held;
+    const { determination, rests, lookedAgain } = held;
     const next = line[at + 1];
+    const looks = lookedAgain.filter((look) => settled.get(determination)?.has(look.at)).length;
+    if (looks > 1 || (looks === 1 && (made.has(determination) || next !== undefined))) return true;
     const out = cameOut.get(determination);
     if (made.has(determination))
       states.add(!rests.some((rest) => rest.from === "held" || (rest.from === "published" && rest.checkedAt !== null)));
@@ -245,7 +255,7 @@ function wentToAndFro(
 type Moved = { readonly moved: boolean; readonly next: string } | null;
 function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const { actions, determinations } = state.given;
-  const judged = changesAfter<{ position: number; determination: string; project: string; did: string }, number>(
+  const judged = changesAfter<DeterminationsChanged, number>(
     (after) => determinationsChangedAfter(determinations, after as DeterminationsPosition | null, 200),
     from.determinations,
   );
@@ -270,7 +280,10 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const next: Place = { ...at, told: markOf(told), open };
   const placed = (did: string) =>
     new Map(ofLines.flatMap((one) => (one.did === did ? [[one.determination, one.position] as const] : [])));
-  const since: Since = { made: placed("made"), cameOut: placed("republished") };
+  const settled = new Map<string, Set<string>>();
+  for (const { did, determination, at: when } of ofLines)
+    if (did === "settled") settled.set(determination, (settled.get(determination) ?? new Set()).add(when));
+  const since: Since = { made: placed("made"), cameOut: placed("republished"), settled };
   const count = (action: string) => ofActions.filter((one) => one.action === action).length;
   const moved =
     next.told !== from.told ||

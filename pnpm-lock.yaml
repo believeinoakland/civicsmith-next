@@ -7000,6 +7000,9 @@ importers:
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
+      '@civicsmith/slice-case-drafts':
+        specifier: workspace:*
+        version: link:../case-drafts
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
@@ -7108,9 +7111,6 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       typescript:
         specifier: 7.1.2
         version: 7.1.2
