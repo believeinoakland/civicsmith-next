@@ -1,24 +1,24 @@
 # The discussion session: handoff
 
-As of 26 December 2026, @NOW@ UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 02:31 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #20, `session_01RAN5emhh9YZu8pKScEPNya`, depth 14,** started by Bob, since about 01:24 UTC on 26 December. Port #19 (`session_01RAN5emo7ZpmN9Vde1ZVC14`) starts nothing new, and only finishes `slice/register-imports`, `slice/answer-check` and `slice/run-kinds` (`claude/w9-register-imports`, `six-answer-check`, `six-run-kinds`). Newest on `main`: 816 to @LAST@ (items [828](rulings/828.md) to [832](rulings/832.md)). **`slice/contradiction`'s and `slice/import`'s families are whole, with their screen's part (817, 820, 827); the contracts of waves 11 to 14 stand in their places.** Being written on branches: the docket's three, `slice/reevaluation`, `understanding`, `project-stances`, `case-evidence` and `determinations`. Two older pull requests stay open on the docket (407, 410).
+**The porting session is Port #20, `session_01RAN5emhh9YZu8pKScEPNya`, depth 14,** started by Bob, since about 01:24 UTC on 26 December. Port #19 (`session_01RAN5emo7ZpmN9Vde1ZVC14`) starts nothing new, and only finishes `slice/register-imports`, `slice/answer-check` and `slice/run-kinds` (`claude/w9-register-imports`, `six-answer-check`, `six-run-kinds`). Newest on `main`: 816 to 828 (items [828](rulings/828.md) to [832](rulings/832.md)). **`slice/contradiction`'s family is whole, with its screen (817), and so is `slice/import`'s (820, 827); the contracts of waves 11 to 14 stand in their places.** Being written on branches: the docket's three, `slice/reevaluation`, `understanding`, `project-stances`, `case-evidence` and `determinations`. Two older pull requests stay open on the docket (407, 410).
 
 **The order of work, as Arch #13 told it to Port #19, whom Port #20 follows, at about 22:00 UTC on 25 December.** It is the session's technical order (rule 10 of Bob's saved rules), not his words: the waves first; flaws that block no wave come behind them, unless one can lose or expose something.
 
-Bob's last answer in the viewer is of 21:03 UTC that day, and no question is open. To Port #20 he typed, as its list has it (`scratch/p20/runs/todo-p20.md` on `claude/p20-scratch`), at 02:14 UTC on 26 December: "Let's hold off adding any more workflows until the ones already running are completed (or at least closed to being completed) so that we can get a sense for how much work can be done here given out token allowance."
+Bob's last answer in the viewer is of 21:03 UTC that day, and no question is open. By Port #20's list (`scratch/p20/runs/todo-p20.md` on `claude/p20-scratch`) he told it at 02:14 UTC on 26 December to add no more workflows until those running are done or nearly done.
 
 ## To do first
 
 1. Tell Port #20 that you have taken over from Arch #13, and nothing more.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 21:03:26 UTC on 25 December is recorded (items 753 to 774, and 799), folded and marked applied, but for one that is applied with a later fold ("Folds"): `qr37stc50` (item [772](rulings/772.md)). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 833.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787 to 791, 794, 796 to 801, 803 to 809, 811, and 816 to @LAST@, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721, 724, 792, 793, 795, 802, 810 and 812 to 815 hold none of their own).
-4. Number each porting pull request merged after @LAST@. The fiscal year as a choice of its own is in (803, item [819](rulings/819.md)).
+3. **Next free item: 833.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787 to 791, 794, 796 to 801, 803 to 809, 811, and 816 to 828, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721, 724, 792, 793, 795, 802, 810 and 812 to 815 hold none of their own).
+4. Number each porting pull request merged after 828. The fiscal year as a choice of its own is in (803, item [819](rulings/819.md)).
 5. Fold for the port when it asks ("Folds").
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at @SHA@; "on a branch" is what GitHub shows, not that it is sound.
+**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at f92b075a2; "on a branch" is what GitHub shows, not that it is sound.
 
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
@@ -28,7 +28,7 @@ Bob's last answer in the viewer is of 21:03 UTC that day, and no question is ope
 | 11 | what it needs beneath (660); the three contracts (816, item [828](rulings/828.md)) | `slice/understanding` and `reevaluation`, being written; `aspirations` |
 | 12 | the three contracts, and their users in step (818, 821) | `slice/project-stances`, being written; `project-journal`, `projects` |
 | 13 | the marks beneath the family (798, item [815](rulings/815.md)), and the three contracts (822) | `slice/case-evidence`, being written; `case-checks`, `case-preparation` |
-| 14 | the contracts of `slice/determinations` and `success-records` (824) and @W14@ | `slice/determinations`, being written; then `success-records`, `action`, `action-keeping`, `litigation-holds`, `action-dates` |
+| 14 | the contracts of `slice/determinations` and `success-records` (824) and of the four of `slice/action`'s family (826, 828) | `slice/determinations`, being written; then `success-records`, `action`, `action-keeping`, `litigation-holds`, `action-dates` |
 | beside them | what `slice/steps` and `guides` owe (651); `kernel/record-forms` (748); `intake/safe-views` (771) and `intake/file-tools` (782); `substrate/money` in two, with the rule on figures (778), its screens (790) and what a choice and a table's standing need (787); the choice for a calculation, on its screen and in a case's form (799, 800, items [816](rulings/816.md) and [817](rulings/817.md)); `substrate/obligation-forms` (780) | `slice/case-signing`; `escalation`; `filings` with `counsel-packets`; `plans` with `plan-replies`; `assistant` with `answer-check` and `run-kinds` (Port #19's), `run-web` |
 
 **The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) and the key by which sources' secrets are known (732, items [736](rulings/736.md) and [737](rulings/737.md)) are on `main`, as is what is kept of a removed source link (753, item [783](rulings/783.md)); so are the words that may name a giver (item [753](rulings/753.md)), `tool/team-copy` (767, item [794](rulings/794.md)) and the screens (772, item [798](rulings/798.md)). All its units are in.
@@ -61,7 +61,7 @@ All that wait are in `docs/canon-index/population/rulings/`:
 
 ## With Bob
 
-**No question is open in the viewer (0),** as `canon questions` said at @NOW@ UTC on 26 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
+**No question is open in the viewer (0),** as `canon questions` said at 02:31 UTC on 26 December. A new one is raised there first, and gets its place here by subject, those that hold work back first.
 
 He answered the last three between 21:00 and 21:03 UTC that day, each "As recommended." (item [799](rulings/799.md)): how the code of `slice/register-imports` treats the removing of an import waits for nothing any more.
 
