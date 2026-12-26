@@ -298,6 +298,21 @@ test("Practice: minutes_due_days with count calendar or business, or unstated; t
     }).ok,
     "count is optional",
   );
+  for (const [bad, code, at] of [
+    [undefined, "value_invalid", ""],
+    [[], "value_invalid", ""],
+    [["realm"], "level_unknown", "[0]"],
+  ] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          p.practice.minutes_due_days.bodies = bad;
+        }),
+        code,
+        `practice.minutes_due_days.bodies${at}`,
+      ),
+      "whose practice it is is always said",
+    );
   for (const bad of ["working", "", 1] as any[])
     assert.ok(
       hasError(
@@ -310,6 +325,7 @@ test("Practice: minutes_due_days with count calendar or business, or unstated; t
     );
   assert.deepEqual(get(FIRST).practice.minutes_due_days, {
     value: 10,
+    bodies: ["city"],
     count: "business",
     closures: "city",
     basis: "NOT_YET_REREAD",

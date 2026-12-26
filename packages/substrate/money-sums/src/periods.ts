@@ -181,7 +181,8 @@ export function beside(periods: readonly Placed[]): Beside {
 }
 
 /** The fiscal year that holds a period, as it is suggested: that of the body the facts' labels name; where they name
- *  none, the team's own, or else that of its profiles where they agree on the day it begins, by its two days. */
+ *  none, the team's own, or else that of its profiles: every body's, or the one they agree on the first day of; by its
+ *  two days. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 function fiscalYear(
   state: SumsState,
@@ -196,25 +197,31 @@ function fiscalYear(
   if (body !== undefined) {
     const entity = entityOf(state.entities, ctx, body);
     if (!entity.ok) return [];
-    // The profiles' own year of the body, by any name of its, before every body's.
+    // The profiles' own year of the body, by any name of its, before that of the bodies of its level.
     const found = [entity.value.label, ...entity.value.aliases].flatMap((name) => {
       const year = fiscalPeriod({ date, body: name, jurisdiction });
       return "start" in year && (year.trace.body === name || year.trace.body === "*") ? [year] : [];
     });
-    const year = found.find(({ trace }) => trace.body !== "*") ?? found[0];
+    const its = found.find(({ trace }) => trace.level === undefined && trace.body !== "*");
+    const isOneLevel = new Set(found.map(({ trace }) => trace.level)).size === 1;
+    const year = its ?? (isOneLevel ? found[0] : undefined);
     return year === undefined ? [] : [{ over: { unit: "fiscal_year", body: year.trace.body }, ...daysOf(year) }];
   }
   const own = state.fiscalYear();
   const given = jurisdiction.view.fiscal_year;
-  const begins = new Set(
-    own !== null
-      ? [own.start]
-      : (Array.isArray(given) ? given : []).flatMap((year) =>
-          typeof year === "object" && year !== null && "start" in year && typeof year.start === "string"
-            ? [year.start]
-            : [],
-        ),
+  // The profiles' year for where nobody is named, else that of the bodies they name. The year of a whole level, as the
+  // federal one, is of whoever is at that level, and nobody here is known to be.
+  const stated = (Array.isArray(given) ? given : []).filter(
+    (year): year is { readonly body: string; readonly start: string } =>
+      typeof year === "object" &&
+      year !== null &&
+      "body" in year &&
+      typeof year.body === "string" &&
+      "start" in year &&
+      typeof year.start === "string",
   );
+  const every = stated.filter(({ body: of }) => of === "*");
+  const begins = new Set(own !== null ? [own.start] : (every.length ? every : stated).map(({ start: day }) => day));
   const [start] = begins;
   if (start === undefined || begins.size > 1) return [];
   const view = { ...jurisdiction.view, fiscal_year: [{ body: "*", start, named_by: "start", label: "{year}" }] };

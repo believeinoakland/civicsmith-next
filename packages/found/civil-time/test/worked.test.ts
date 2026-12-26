@@ -4,7 +4,7 @@
 // the first profile's.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { day, evaluateRule, first, minute, ruleOf } from "./support.ts";
+import { day, evaluateRule, first, HFX, minute, port, ruleOf } from "./support.ts";
 
 const Z = "America/Los_Angeles";
 const court = (over: any) => ({
@@ -187,6 +187,11 @@ const asked: [string, string, string, string[], string[]][] = [
   ["state", "records_response", "2026-08-03", ["2026-08-13"], []],
   ["unknown", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_open"]],
   ["unknown", "records_response", "2026-08-03", ["2026-08-13"], []],
+  // Wed 2026-09-09 and Thu 2027-09-09, Admission Day, close the City and not the courts.
+  ["city", "records_response", "2026-08-30", ["2026-09-10"], ["receipt_rule_own"]],
+  ["county", "records_response", "2026-08-30", ["2026-09-09"], []],
+  ["city", "records_response", "2027-08-25", ["2027-09-10"], []],
+  ["county", "records_response", "2027-08-25", ["2027-09-08", "2027-09-09"], ["business_days_open"]],
   ["federal", "foia_response", "2026-08-01", ["2026-08-28", "2026-09-09"], ["start_may_be_later"]],
   ["federal", "foia_response", "2026-08-03", ["2026-08-31", "2026-09-11"], ["start_may_be_later"]],
 ];
@@ -207,6 +212,49 @@ for (const [level, rule, received, expected, notes] of asked) {
     );
   });
 }
+
+// A day on which the office itself is closed all day is a holiday for the last day (Code Civ. Proc. §§ 12a(a), 12b), as
+// Wed 2026-09-09 is at the City; a suit is filed in court, which is open.
+const closing: [string, string, string, string][] = [
+  ["claim_presentation_injury", "2026-03-09", "city", "2026-09-10"],
+  ["claim_presentation_injury", "2026-03-09", "county", "2026-09-09"],
+  ["claim_board_action", "2026-07-26", "city", "2026-09-10"],
+  ["brown_act_demand_agenda", "2026-08-10", "city", "2026-09-10"],
+  ["brown_act_demand_agenda", "2026-08-10", "unknown", "2026-09-09"],
+  ["claim_suit_after_rejection", "2026-03-09", "city", "2026-09-09"],
+];
+for (const [rule, from, level, expected] of closing) {
+  // canon:z3v9ry — Rules count the law's way
+  test(`the last day of ${rule} from ${from}, at an office whose level is ${level}, is ${expected}`, () => {
+    const r = run(ruleOf(first(), rule), day(from, Z), { level });
+    assert.equal(dueOf(r), expected);
+    assert.equal(r.trace.officeClosures?.closures, expected === "2026-09-10" ? "city" : undefined);
+  });
+}
+
+// The made-up town's office takes requests until 16:30 by its own clock, half an hour ahead of the place's. Tue 03-17 is
+// closed, and Sundays alone are the weekend.
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+// canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
+test("a cutoff, and the day of receipt, go by the clock of the office's own zone, and are undetermined where the profiles disagree on it", () => {
+  const ST_JOHNS = "America/St_Johns";
+  const j = port();
+  j.view.action_kinds.find((k: any) => k.kind === "records_request").venue.time_zone = { value: ST_JOHNS };
+  const asked = (at: string, extra: any, of = j) =>
+    evaluateRule({ rule: ruleOf(of, "records_answer"), anchor: minute(at, HFX), jurisdiction: of, ...extra });
+  const late = asked("2026-03-16T16:15", { level: "city" });
+  assert.deepEqual([dueOf(late), late.trace.officeZone], ["2026-03-24", ST_JOHNS]);
+  assert.equal(dueOf(asked("2026-03-16T15:55", { level: "city" })), "2026-03-23");
+  const examiner = { level: "county", office: "Examiner of Accounts" };
+  assert.equal(dueOf(asked("2026-03-17T23:45", examiner)), "2026-03-24");
+  assert.equal(dueOf(asked("2026-03-17T23:15", examiner)), "2026-03-23");
+  const at = "action_kinds[records_request].venue.time_zone";
+  const apart = { ...j, conflicts: [{ code: "action_kinds", at, values: [] }] };
+  assert.deepEqual(asked("2026-03-16T16:15", { level: "city" }, apart).why, {
+    code: "receipt_withheld",
+    fills: { at },
+  });
+});
 
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 test("the practice held beside the records rule is the City's, so the County has none, and for an office of unknown level it is undetermined", () => {

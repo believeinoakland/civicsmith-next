@@ -46,7 +46,7 @@ import {
   refuse,
   undetermined,
 } from "./answers.ts";
-import { type Calendar, calendar, calendarStated, missing, weekendsOf } from "./calendar.ts";
+import { type Calendar, calendar, calendarStated, closedAlso, missing, weekendsOf } from "./calendar.ts";
 import { addMonths, civil, daySeconds, dayText, pad, parseDay, weekdayOf } from "./days.ts";
 import { type Span, type SpanRefusal, spanOf, viewZone, zoneRefusal } from "./values.ts";
 import { instantText, newZones, parseInstant, runtimeVersions, type Zones } from "./zone.ts";
@@ -232,6 +232,32 @@ function officeHours(j: Jurisdiction, office: Office | null): Obj | null {
   return k && isObj(k.venue) && isObj(k.venue.hours) ? k.venue.hours : null;
 }
 
+type ZoneRead = { readonly zone: string | null } | { readonly at: string };
+
+const zoneIn = (zs: Zones, one: unknown): string[] =>
+  isObj(one) && isObj(one.time_zone) && typeof one.time_zone.value === "string" && zs.isZone(one.time_zone.value)
+    ? [one.time_zone.value]
+    : [];
+
+// The zone that the profiles give an office of its own, null where they give none; or, where they disagree, on what (`at`).
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+function officeZone(zs: Zones, j: Jurisdiction, office: Office | null): ZoneRead {
+  if (office === null) return { zone: null };
+  const [section, name] =
+    typeof office === "string" ? ["counterparties", office] : ["action_kinds", String(office.venue)];
+  const [opens, closes] =
+    typeof office === "string" ? [`${section}[${name}/`, "].time_zone"] : [`${section}[${name}]`, ".venue.time_zone"];
+  const withheld = j.conflicts.map((c) => c.at).filter((at) => at.startsWith(opens) && at.endsWith(closes));
+  if (withheld.length) return { at: withheld.join(", ") };
+  const held = arr(j.view[section]).filter(isObj);
+  const zones =
+    typeof office === "string"
+      ? held.filter((x) => x.role === name).flatMap((x) => zoneIn(zs, x))
+      : held.filter((x) => x.kind === name).flatMap((x) => zoneIn(zs, x.venue));
+  const [zone, ...others] = [...new Set(zones)];
+  return others.length ? { at: section } : { zone: zone ?? null };
+}
+
 // The action kind the rule applies to.
 const kindOf = (j: Jurisdiction, rule: TimeRule): Obj | null =>
   find(j.view.action_kinds, (x) => x.kind === rule.applies_to);
@@ -326,7 +352,10 @@ function dueAtTime(
   if (rule.due_at === undefined) return dayDt(n, zone);
   let hhmm = String(rule.due_at);
   if (rule.due_at === "close_of_business") {
-    const h = officeHours(j, office);
+    // An office's hours are by its own clock, so where its zone can't be told, neither can the time it closes.
+    const its = officeZone(zs, j, office);
+    if ("zone" in its) zone = its.zone ?? zone;
+    const h = "zone" in its ? officeHours(j, office) : null;
     const wd = weekdayOf(n);
     const closes = h
       ? arr(h.weekly)
@@ -353,6 +382,8 @@ interface FullTrace extends Trace {
   cutoff?: NonNullable<RuleTrace["cutoff"]>;
   receipt?: NonNullable<RuleTrace["receipt"]>;
   startDelay?: NonNullable<RuleTrace["startDelay"]>;
+  officeZone?: string;
+  officeClosures?: NonNullable<RuleTrace["officeClosures"]>;
 }
 
 type Counted = Undetermined | SpanRefusal;
@@ -363,7 +394,8 @@ interface AnchorDays {
 }
 
 // The days of receipt as the kind's venue moves them: past its cutoff, then by its receipt rule, each to the next day
-// that is open by the closure list which that rule names (`cal`; null where it names none).
+// that is open by the closure list which that rule names (`cal`; null where it names none). `zone` is the venue's own,
+// by whose clock its cutoff is.
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 function movedByVenue(
   zs: Zones,
@@ -423,6 +455,7 @@ function anchorDays(
   rule: TimeRule,
   delay: ReadRule["startDelay"],
   j: Jurisdiction,
+  office: Office | null,
   level: LevelGiven,
   cal: Calendar,
   venueCal: Calendar | null,
@@ -434,30 +467,43 @@ function anchorDays(
   const { lo } = s;
   if (lo === null || s.hi === null)
     return undetermined("anchor_undetermined", reason("anchor_open_end", { value: s.dt.value }));
-  let days: AnchorDays;
-  if (s.dt.precision === "day") {
+  const end = s.hi - 1;
+  const isDay = s.dt.precision === "day";
+  const daysIn = (of: string): AnchorDays => {
+    if (!isDay) return { first: zs.localDayNumber(lo, of), last: zs.localDayNumber(end, of) };
     const n = parseDay(s.dt.value) ?? 0;
-    days = { first: n, last: n };
-  } else days = { first: zs.localDayNumber(lo, zone), last: zs.localDayNumber(s.hi - 1, zone) };
-  if (days.first !== days.last)
-    trace.notes.push(note("anchor_spans_days", { from: dayText(days.first), to: dayText(days.last) }));
+    return { first: n, last: n };
+  };
   const kind = rule.starts === "received" ? kindOf(j, rule) : null;
   const withheld = kind && receiptWithheld(j, kind, level);
   if (withheld) return withheld;
   const venue = kind && isObj(kind.venue) ? kind.venue : null;
   const holds = kind && venue ? holdsFor(j, kind, venue.bodies, level) : "no";
+  // A request is received on the day it is where it arrives: at the venue, or else at the office.
+  const its = rule.starts === "received" && !isDay ? officeZone(zs, j, office) : { zone: null };
+  const there = kind && holds !== "no" && !isDay ? officeZone(zs, j, { venue: String(kind.kind) }) : { zone: null };
+  const unsaid = "at" in there ? there : "at" in its && !(holds === "yes" && there.zone) ? its : null;
+  if (unsaid && "at" in unsaid) return undetermined("fact_withheld", reason("receipt_withheld", { at: unsaid.at }));
+  const officeIn = ("zone" in its ? its.zone : null) ?? zone;
+  const venueIn = ("zone" in there ? there.zone : null) ?? officeIn;
+  let days = daysIn(holds === "yes" ? venueIn : officeIn);
+  const own = holds === "no" ? officeIn : venueIn;
+  if (own !== zone) trace.officeZone = own;
+  if (days.first !== days.last)
+    trace.notes.push(note("anchor_spans_days", { from: dayText(days.first), to: dayText(days.last) }));
   if (venue && holds !== "no") {
-    const moved = movedByVenue(zs, { ...s, lo }, days, zone, venue, venueCal, trace);
+    const moved = movedByVenue(zs, { ...s, lo }, daysIn(venueIn), venueIn, venue, venueCal, trace);
     if ("undetermined" in moved) return moved;
     if (holds === "yes" && (isPractice || isMovedByLaw(venue, trace))) days = moved;
     else if (moved.first !== days.first || moved.last !== days.last) {
+      // The venue's day may be the earlier one, where its zone is behind the office's.
+      days = { first: Math.min(days.first, moved.first), last: Math.max(days.last, moved.last) };
       trace.notes.push(
         note(holds === "yes" ? "receipt_rule_own" : "receipt_rule_open", {
           from: dayText(days.first),
-          to: dayText(moved.last),
+          to: dayText(days.last),
         }),
       );
-      days = { first: days.first, last: moved.last };
     }
   }
   if (delay === null) return days;
@@ -611,8 +657,13 @@ function evaluateOn(
   by: { readonly isPractice?: boolean; readonly days?: Calendar } = {},
 ): Base | Counted {
   const trace: FullTrace = { closures: list, skipped: [], roll: [], notes: [] };
-  const cal = calendar(j, list, office, factOf);
-  const counting = by.days ?? cal;
+  const listed = calendar(j, list, office, factOf);
+  const counting = by.days ?? listed;
+  // The office's own closed days move the law's last day alone: a practice is by its own list.
+  const closing = by.isPractice || !r.roll ? null : (officeClosing(rule, level) ?? null);
+  const own = closing === null ? null : calendar(j, closing.closures, office, factOf);
+  if (closing !== null) trace.officeClosures = closing;
+  const cal = own === null ? listed : closedAlso(listed, own);
   const needsCal = r.units === "business_hours" || r.count === "business" || r.roll;
   if (needsCal && !(isObj(j.view.weekend) && Array.isArray(j.view.weekend.days)))
     return missing(j, "weekend", "weekend_counting");
@@ -638,8 +689,8 @@ function evaluateOn(
     return { due, trace: { ...trace, calendar: calendarStated(cal) }, cal, days: counting };
   }
   const waits = venueList(j, rule);
-  const venueCal = waits === null ? null : waits === list ? cal : calendar(j, waits, office, factOf);
-  const a = anchorDays(zs, anchor, zone, rule, r.startDelay, j, level, cal, venueCal, trace, by.isPractice);
+  const venueCal = waits === null ? null : waits === list ? listed : calendar(j, waits, office, factOf);
+  const a = anchorDays(zs, anchor, zone, rule, r.startDelay, j, office, level, listed, venueCal, trace, by.isPractice);
   if (isNo(a)) return a;
   if (Array.isArray(rule.applies_on)) {
     const wd = weekdayOf(a.first);
@@ -660,7 +711,7 @@ function evaluateOn(
   trace.roll = once(trace.roll);
   const stated = calendarStated({
     ...cal,
-    read: [...new Set([...cal.read, ...counting.read, ...(venueCal?.read ?? [])])],
+    read: [...new Set([...cal.read, ...counting.read, ...(own?.read ?? []), ...(venueCal?.read ?? [])])],
   });
   const days = results.map((x) => x.day).sort((x, y) => x - y);
   const lo = days[0] ?? 0;
@@ -760,6 +811,13 @@ function ownList(j: Jurisdiction, rule: TimeRule, level: LevelGiven): string | n
   return practiceHolds(j, rule, own, level) === "yes" ? own.closures : null;
 }
 
+// Whose closed days are holidays for the rule's last day beside its own list, where the rule says so for an office of
+// that level: the law makes them so where the office asked is itself closed all day.
+function officeClosing(rule: TimeRule, level: LevelGiven): RuleTrace["officeClosures"] | null {
+  const its = find(rule.office_closures, (x) => arr(x.bodies).includes(level));
+  return its && typeof its.closures === "string" ? { closures: its.closures, citation: json(its.citation) } : null;
+}
+
 // The local days a rule's time starts on, or null where they can't be told.
 function startDays(q: RuleQuery): { first: string; last: string } | null {
   if (isUndetermined(q.anchor)) return null;
@@ -774,7 +832,7 @@ function startDays(q: RuleQuery): { first: string; last: string } | null {
   const trace: FullTrace = { closures: list, skipped: [], roll: [], notes: [] };
   const waits = venueList(j, rule);
   const venueCal = waits === null ? null : calendar(j, waits, q.office ?? null, q.factOf ?? null);
-  const a = anchorDays(zs, anchor, zone, rule, delay, j, q.level, cal, venueCal, trace);
+  const a = anchorDays(zs, anchor, zone, rule, delay, j, q.office ?? null, q.level, cal, venueCal, trace);
   return isNo(a) ? null : { first: dayText(a.first), last: dayText(a.last) };
 }
 

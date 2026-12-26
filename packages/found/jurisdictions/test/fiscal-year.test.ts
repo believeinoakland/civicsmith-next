@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { combine, get, validate } from "./support.ts";
+import { bodyLevel, combine, get, validate } from "./support.ts";
 
 const FIRST: any = "oakland-alameda";
 const CITY: any = ["Finance Department", "Oakland City Council", "Office Of The City Auditor"];
@@ -20,11 +20,57 @@ test("The first profile's city and county bodies keep a July 1 fiscal year named
   }
 });
 
-test("Every entry is researched, not yet re-read since shipped, and a body with no sourced year (the State Controller) has no entry of its own", () => {
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("The first profile says of which level each year is: July's of the state, a county and the city, and October's of a federal body, 31 U.S.C. § 1102; a district's is not said", () => {
+  const view: any = combine([get(FIRST) as any]).view;
+  const of: any = (level: any) =>
+    view.fiscal_year.find((f: any) => f.level === level || (f.body === "*" && f.bodies.includes(level)));
+  for (const [level, year] of [
+    ["state", ["07-01", "start"]],
+    ["county", ["07-01", "start"]],
+    ["city", ["07-01", "start"]],
+    ["federal", ["10-01", "end"]],
+    ["district", undefined],
+  ] as any[])
+    assert.deepEqual(of(level) && [of(level).start, of(level).named_by], year, level);
+});
+
+test("A year for whoever is not named says of which levels it is, and no level has two", () => {
+  const faults: any = (change: any) => {
+    const p: any = get(FIRST);
+    change(p.fiscal_year);
+    return validate(p).errors.map((e: any) => [e.path, e.code]);
+  };
+  const last: any = (get(FIRST) as any).fiscal_year.length - 1;
+  for (const [change, fault] of [
+    [(y: any) => delete y[0].bodies, ["fiscal_year[0].bodies", "value_invalid"]],
+    [(y: any) => y[0].bodies.push("federal"), [`fiscal_year[${last}].level`, "fiscal_year_invalid"]],
+    [(y: any) => Object.assign(y[last], { level: "realm" }), [`fiscal_year[${last}].level`, "level_unknown"]],
+    [(y: any) => Object.assign(y[1], { bodies: ["city"] }), ["fiscal_year[1].bodies", "unknown_section"]],
+  ] as any[])
+    assert.deepEqual(faults(change), [fault]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("A body's level is the one its office or its sources give it, whatever its capitals, and null where none does or they differ", () => {
+  const view: any = combine([get(FIRST) as any]).view;
+  for (const [name, level] of [
+    ["oakland city council", "city"],
+    ["Alameda County", "county"],
+    ["California State Controller's Office", "state"],
+    ["United States Congress", "federal"],
+    ["Nowhere Board", null],
+  ] as any[])
+    assert.equal(bodyLevel(view, name), level, name);
+  view.counterparties.push({ role: "Clerk", body: "Alameda County", level: "city" });
+  assert.equal(bodyLevel(view, "Alameda County"), null);
+});
+
+test("Every entry is researched, only the federal one read since shipped, and a body with no sourced year (the State Controller) has no entry of its own", () => {
   const p: any = get(FIRST);
   for (const f of p.fiscal_year) {
     assert.equal(f.status, "researched");
-    assert.equal(f.basis, "NOT_YET_REREAD");
+    if (f.level !== "federal") assert.equal(f.basis, "NOT_YET_REREAD");
   }
   const view: any = combine([p]).view;
   assert.equal(

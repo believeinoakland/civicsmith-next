@@ -35,6 +35,7 @@ const deadlineOneValue: readonly string[] = [
   "tolling",
   "start_delay",
   "observed",
+  "office_closures",
   "applies_on",
   "due_at",
   "owed_by",
@@ -53,7 +54,7 @@ function normalDeadline(d: Raw) {
 // The sections whose entries hold one value per key, with each entry's key.
 const onePerKey: [string, (e: Raw) => string][] = [
   ["computation", (e: Raw) => e.key],
-  ["fiscal_year", (e: Raw) => e.body],
+  ["fiscal_year", (e: Raw) => e.body ?? e.level],
   ["law_ranks", (e: Raw) => `${e.kind}\u0000${e.level}`],
   ["proceeding_flows", (e: Raw) => e.kind],
   ["lawful_demands", (e: Raw) => e.kind],
@@ -425,14 +426,16 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
       .map((p: Raw) => ({
         profile: p.id,
         value: p.practice.minutes_due_days.value,
+        bodies: p.practice.minutes_due_days.bodies,
         count: p.practice.minutes_due_days.count ?? null,
         closures: p.practice.minutes_due_days.closures,
         written: p.practice.minutes_due_days,
         basis: p.practice.minutes_due_days.basis,
       }));
-    if (given.length && agree(given.map((g: Raw) => ({ value: [g.value, g.count, g.closures ?? null] }))))
+    if (given.length && agree(given.map((g: Raw) => ({ value: [g.value, g.bodies, g.count, g.closures ?? null] }))))
       view.practice.minutes_due_days = {
         value: given[0].value,
+        bodies: [...given[0].bodies],
         ...(own(given[0].written, "count") ? { count: given[0].count } : {}),
         ...(own(given[0].written, "closures") ? { closures: given[0].closures } : {}),
         basis: given[0].basis,

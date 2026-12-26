@@ -1638,6 +1638,9 @@ importers:
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../formats-container
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../id-spaces
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../jurisdictions

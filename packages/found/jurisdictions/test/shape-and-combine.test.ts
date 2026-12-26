@@ -161,7 +161,7 @@ function sample(): any {
       recommendation_openers: [{ pattern: { re: "We propose" }, basis: "2026-10-01 source 7" }],
       template_blanks: [{ pattern: { re: "\\[BLANK\\]" }, basis: "2026-10-01 source 7" }],
     },
-    practice: { minutes_due_days: { value: 14, basis: "UNMEASURED" } },
+    practice: { minutes_due_days: { value: 14, bodies: ["city"], basis: "UNMEASURED" } },
     locale: { value: "en-CA", basis: "2026-10-01 source 10" },
     time_zone: { value: "America/Toronto", status: "researched", basis: "2026-10-01 source 14" },
     search_terms: [{ term: "sample", basis: "UNMEASURED" }],

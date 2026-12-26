@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { combine, get, type ProfileId } from "@civicsmith/found-jurisdictions";
+import type { LevelGiven } from "../contract.ts";
 import { day, edtf, expandRecurrence, first, fiscalPeriod, HFX, LA, minute, port } from "./support.ts";
 
 const ex = (rrule: string, dtstart: string, zone: string, from: string, to: string) => {
@@ -289,6 +290,40 @@ test("the fiscal period holding a date follows the body's fiscal year with its s
   const form = fiscalPeriod({ date: day("2026-10-05", HFX), body: "Odd Body", jurisdiction: bad });
   assert.deepEqual([form.code, form.why], ["fact_invalid", { code: "fiscal_year_form", fills: { body: "Odd Body" } }]);
 });
+
+// The state's year begins on 1 July (Gov. Code § 13290), a county's too (§ 29001(e)), and the federal one on 1 October
+// (31 U.S.C. § 1102); a district may adopt another than July's (Gov. Code § 970(a)).
+const JULY = ["FY2026-27", "2026-07-01", "2027-06-30"];
+const OCTOBER = ["FY2026", "2025-10-01", "2026-09-30"];
+const levels: [string, LevelGiven | undefined, string[] | null][] = [
+  ["Oakland City Council", undefined, JULY],
+  ["Alameda County", undefined, JULY],
+  ["California State Controller's Office", undefined, JULY],
+  ["United States Congress", undefined, OCTOBER],
+  ["Some Agency", "federal", OCTOBER],
+  ["Some Agency", "city", JULY],
+  ["Some Agency", "district", null],
+  ["Some Agency", "unknown", null],
+  ["Some Agency", undefined, null],
+  ["*", undefined, JULY],
+];
+for (const [body, level, expected] of levels) {
+  // canon:8x80j0 — Fiscal period
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  test(`August 2026 is in ${expected?.[0] ?? "no fiscal year that is known"} of ${body}, whose level is ${level ?? "not given"}`, () => {
+    const query = { date: edtf("2026-08", LA), jurisdiction: first(), ...(level ? { level } : {}) };
+    const found = fiscalPeriod({ ...query, body });
+    if (expected === null) assert.deepEqual(found.why, { code: "fiscal_year_absent", fills: { body } });
+    else {
+      assert.deepEqual([found.label, found.start, found.end], expected);
+      assert.equal(
+        fiscalPeriod({ ...query, body: found.trace.body }).label,
+        found.label,
+        "asked again, it is the same",
+      );
+    }
+  });
+}
 
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 test("a body on whose fiscal year the profiles disagree is undetermined, and never given every body's; one that no profile names is", () => {

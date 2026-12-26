@@ -362,6 +362,18 @@ export const Cases = casesObject({
         await sum([august, february]),
         no([{ axis: "period", values: ["2025-08", "2026-02"] }], [], { over: { unit: "named", ...fiscal }, ...fiscal }),
       );
+      // So does the year of whoever is not named, though the bodies of another level have another.
+      w.reprofile((h) => ({
+        ...h,
+        fiscal_year: [
+          { ...h.fiscal_year[0], body: "*", bodies: ["state", "county", "city"] },
+          { level: "federal", start: "10-01", named_by: "end", label: "FY{end}", status: "researched", basis: "TEST" },
+        ],
+      }));
+      assert.deepEqual(
+        await sum([august, february]),
+        no([{ axis: "period", values: ["2025-08", "2026-02"] }], [], { over: { unit: "named", ...fiscal }, ...fiscal }),
+      );
       const balances = [
         await over("2026-01", { kind: "balance", stage: null, phase: "adopted" }),
         await over("2026-02", { kind: "balance", stage: null, phase: "adopted" }),

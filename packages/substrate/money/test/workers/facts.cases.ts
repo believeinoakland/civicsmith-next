@@ -391,7 +391,7 @@ export const Cases = casesObject({
       const every = await world(s, {
         profile: (h) => ({
           ...h,
-          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "*", start: "10-01" }],
+          fiscal_year: [...h.fiscal_year, { ...h.fiscal_year[0], body: "*", bodies: ["city"], start: "10-01" }],
         }),
       });
       assert.equal(await placed(every), "2025-10-01/2026-09-30");
@@ -403,6 +403,43 @@ export const Cases = casesObject({
         }),
       });
       assert.equal(await placed(agreeing), "2025-07-01/2026-06-30");
+    },
+
+  // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a body with no year of its own takes that of the bodies of its level, and never another level's; one whose level nobody says is held undetermined":
+    async (s) => {
+      const office = (body: string, level: string) => ({ role: body, body, level, elected: false, basis: "TEST" });
+      const w = await world(s, {
+        profile: (h) => ({
+          ...h,
+          counterparties: [...h.counterparties, office("Harbor Works", "city"), office("Bay Board", "district")],
+          fiscal_year: [
+            { ...h.fiscal_year[0], body: "*", bodies: ["state", "county", "city"] },
+            {
+              level: "district",
+              start: "10-01",
+              named_by: "end",
+              label: "FY{end}",
+              status: "researched",
+              basis: "TEST",
+            },
+          ],
+        }),
+      });
+      for (const [name, expected] of [
+        ["Harbor Works", "2025-07-01/2026-06-30"],
+        ["Bay Board", "2025-10-01/2026-09-30"],
+        ["Somewhere Else", undefined],
+      ] as const) {
+        const written = await fact(w, document(w), {
+          period: { period: null, fiscal: { label: "FY2026", body: await entity(w, "body", name) } },
+        });
+        const { period } = (await looked(w, readFact, { fact: written })).fact;
+        assert.equal(period.period?.value, expected, name);
+        const why = "undetermined" in period ? period.undetermined.why : undefined;
+        assert.equal(why, expected === undefined ? "body_year_unstated" : undefined, name);
+      }
     },
 
   // canon:6cneqw — A party the source does not state reads "not stated in this source"

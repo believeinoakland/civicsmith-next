@@ -264,8 +264,8 @@ export type ReasonCode =
   | "rule_start_delay"
   /** A rule's later text is not an object with the day it holds from. */
   | "rule_amended"
-  /** The profiles disagree on the kind's venue, or on its cutoff or receipt rule, so when the office counts something as
-   *  received is withheld (`at`). */
+  /** The profiles disagree on the kind's venue, on its cutoff or receipt rule, or on the zone of the venue or the office,
+   *  so when the office counts something as received is withheld (`at`). */
   | "receipt_withheld"
   /** Whether a rule's practice calendar is the usual practice of the office asked isn't known: the office's level isn't,
    *  or the rule doesn't say whose practice it is. */
@@ -477,7 +477,10 @@ export interface ExtensionTrace {
  * `receipt` say how the venue moved the day of receipt; beside the note `receipt_rule_open` or `receipt_rule_own` they
  * are one of the two readings, the later, and the note's `from` is the earlier. `calendar` tells of every entry read, those of the list that
  * the venue's receipt rule names too where the day of receipt was looked up in it. `startDelay` is the profile's
- * `start_delay`: from the day received (`from`) to the last day the time may start (`to`).
+ * `start_delay`: from the day received (`from`) to the last day the time may start (`to`). `officeZone` is there where
+ * the day of receipt, and the venue's cutoff, were read by a clock of the venue's or the office's own, in another zone
+ * than `zone`. `officeClosures` is there where the last day also moves past the days on which the office itself is
+ * closed: by which list, and by what law (the profile's `office_closures`).
  */
 export interface RuleTrace extends RuleHead {
   readonly closures: string | null;
@@ -501,6 +504,8 @@ export interface RuleTrace extends RuleHead {
     readonly from: string;
     readonly to: string;
   };
+  readonly officeZone?: string;
+  readonly officeClosures?: { readonly closures: string; readonly citation: JsonValue };
   readonly extension?: ExtensionTrace | Undetermined;
   /** Where a rule's text changes while the time runs, the trace of the count by its later text. */
   readonly amended?: RuleTrace;
@@ -720,9 +725,13 @@ export interface FiscalPeriod {
   readonly end: string;
 }
 
-/** How a fiscal period was found: the fiscal-year fact read (its body, start, naming, status and basis) and the runtime. */
+/** How a fiscal period was found: the fiscal-year fact read (its body, start, naming, status and basis), the level of the
+ *  body where it was found by that, and the runtime. `body` is the body or the `*` that the fact names, and for the year
+ *  of a whole level, which names none, the body asked; so the same year is found by asking for `body` again, with the
+ *  same `level` where the caller gave one. */
 export interface FiscalTrace {
   readonly body: string;
+  readonly level?: OfficeLevel;
   readonly start: string;
   readonly namedBy: "start" | "end";
   readonly status: JsonValue;
@@ -933,6 +942,13 @@ export const validAt: (
  * it and may not hold for the office, or is the office's own and not the law's (its `set_by`); where the law lets the
  * time start later than the receipt it is counted from (the rule's `start_delay`); and where it counts business days
  * without saying whose (the rule's `business_days`). The trace says which, and why.
+ *
+ * The day of receipt and a venue's cutoff are read by the clock of the venue where it holds for the office, else of the
+ * office, where the profiles give it a zone of its own, and else by the jurisdiction's; so is an office's close of
+ * business, which is then answered in its own zone. Where the rule says that the days on which the office itself is
+ * closed all day are holidays for its last day (`office_closures`), and by which list for an office of that `level`, the
+ * last day moves past those too. Where the level isn't known, or no list is held for it or for that year, the last day
+ * is by the rule's own list alone: it may then be too early, and is never too late.
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way
@@ -1017,16 +1033,24 @@ export const expandRecurrence: (query: {
   | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported" | "rrule_unsupported"> = expandRecurrenceImpl;
 
 /**
- * The fiscal period holding a date under the body's fiscal year in the jurisdiction (or every body's, `*`, where no
- * profile names the body: one whose own is withheld is undetermined, `fact_withheld`); undetermined, with both
- * candidates and how they were found, where the date spans two.
+ * The fiscal period holding a date under the body's fiscal year in the jurisdiction; undetermined, with both candidates
+ * and how they were found, where the date spans two.
+ *
+ * A body goes by the year that a profile gives it by name, and else by the one given for the bodies of its level. The
+ * level is `level`, where the caller knows it, and else what the profiles say of the body's name (`bodyLevel` of
+ * `found/jurisdictions`). Where neither tells, or no year is held for that level, it is undetermined (`fact_absent`),
+ * unless bodies of every level have one year; and where the profiles disagree on it, `fact_withheld`. The body `*` asks
+ * for the year taken where nobody is named, whoever's figures are placed in it. A `*` entry that names no levels, which
+ * no profile holds, is a caller's own statement of the one year to go by, and is every body's.
  */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:8x80j0 — Fiscal period
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const fiscalPeriod: (query: {
   readonly date: When;
   readonly body: string;
+  readonly level?: LevelGiven;
   readonly jurisdiction: Jurisdiction;
 }) =>
   | (FiscalPeriod & { readonly trace: FiscalTrace })
