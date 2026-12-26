@@ -6706,6 +6706,9 @@ export const SCREEN_WORDS = {
   "screen.money.say-two": { en: "They state two payments" },
   "screen.money.says": { en: "Follow money from where it came from to where it went, one figure at a time." },
   "screen.money.search": { en: "Search" },
+  "screen.money.share-source-gone": {
+    en: "because the source of the share it is measured against is no longer held; the share may be stated again from another source",
+  },
   "screen.money.some-unread": {
     en: "Some figures of this trail could not be read just now, or are no longer there for you to see.",
   },

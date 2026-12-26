@@ -1701,11 +1701,16 @@ test("what was committed against what was paid is noticed at the level looked at
       checks: checked([
         { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
         { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
+        {
+          ...{ check: "change_orders_against_award", undetermined: "no_threshold_stated", shareSourceGone: true },
+          ...{ waitsOn: [], suggested: null },
+        },
       ]),
     },
   });
-  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"])
-    assert.ok(keys.includes(key), key);
+  const told = ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"];
+  for (const key of [...told, "screen.money.share-source-gone"]) assert.ok(keys.includes(key), key);
+  assert.ok(!keys.includes("money-sums.no_threshold_stated"));
 });
 
 const BEGUN_TRAIL = {
