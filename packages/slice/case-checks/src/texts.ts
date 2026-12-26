@@ -5,7 +5,7 @@ import { isObject } from "./values.ts";
 
 type Place = Extract<C.CaseFault, { readonly check: "not_publishable" }>;
 /** Where something stands in a case, as a fault says it. */
-export type Where = Omit<Place, "check" | "told" | "why" | "entry" | "name" | "hour">;
+export type Where = Omit<Place, "check" | "told" | "unmade" | "why" | "by" | "name" | "hour">;
 export const NOWHERE: Where = Object.freeze({
   finding: null,
   leg: null,

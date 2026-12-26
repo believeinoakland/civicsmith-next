@@ -1184,8 +1184,8 @@ export const arrivalsGiven: (
 /** Takes the handle and a document, and returns the days, by UTC, `YYYY-MM-DD`, each once and in order, of each arrival in
  *  which a person gave it, or may have, as `arrivalsGiven` counts them: when it came into the record, and, of one that came
  *  through the inbox, when it reached the team, the day of the knock. `whole` is false where something it was made from,
- *  or in which its bytes came untold, was expunged, so that there may be others. None for a document not held, or that
- *  no person gave.
+ *  or in which its bytes came untold, was expunged, or where the item of one isn't kept (`reached` is `null`), so that
+ *  there may be others. None for a document not held, or that no person gave.
  *
  *  It applies no sight, since a case states an instant of such a day by the day alone whatever its preparer may see. It is
  *  for the package that states a case's instants, to judge by: it tells the days to nobody, nor that there are any. */

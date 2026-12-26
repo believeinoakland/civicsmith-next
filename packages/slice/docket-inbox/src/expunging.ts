@@ -1,0 +1,317 @@
+// Removing for good what is said in words here: by a member's act; with a filing that was taken up from a suggestion; and
+// with a document (`consumer.ts`). Each leaves what was done, and a row that says that the words went.
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { arm } from "@civicsmith/kernel-scheduler";
+import {
+  type Actor,
+  askHold,
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  joinTransaction,
+  type Row,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import { DOCKET_TEXT_MAX, type FilingExpunged } from "@civicsmith/slice-docket";
+import type * as C from "../contract.ts";
+import type { ArgsOf, Result } from "./declare.ts";
+import { actRefused, add, caseOf, keepSession, projectOf, runIn, State } from "./state.ts";
+import { suggestionsSeen } from "./suggestions.ts";
+import { CLAIM_REASON, DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION, TO_EXPUNGE } from "./tables.ts";
+import { accept, naming, refuse, textRefused, wrongField } from "./values.ts";
+
+/** Something whose words are held: its id; when it was suggested, for a suggestion; the bundle its rows go with, of which
+ *  the hold is asked; the project of its case; and the one table its words are in. */
+type Held = {
+  readonly what: "suggestion" | "claim";
+  readonly thing: string;
+  readonly suggested: string | null;
+  readonly bundle: Id<string>;
+  readonly project: string;
+  readonly words: typeof SUGGESTION;
+};
+/** By what act words go. `session` is the one that delivered a member's act on them, `null` where they go with something
+ *  else. */
+type Removal = {
+  readonly ground: ExpungeGround;
+  readonly reason: string | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly session: CallContext["session"];
+};
+
+// ---- what is held ----
+
+/** The suggestions a statement finds, open or decided, whose words are held. */
+const suggestionsHeld = (state: State, words: typeof SUGGESTION, rows: readonly Row[]): readonly Held[] =>
+  rows.map((row) => {
+    const published = caseOf(state, String(row.case_id));
+    const project = published === null ? null : projectOf(state, published.case);
+    if (project === null) throw new TypeError("docket-inbox: a suggestion is of a case that isn't published");
+    const bundle = String(row.document) as Id<string>;
+    const suggested = String(row.at);
+    return { what: "suggestion", thing: String(row.suggestion), suggested, bundle, project, words };
+  });
+/** What was suggested of a document, whoever may see it. */
+export const suggestedOf = (state: State, document: string): readonly Held[] => [
+  ...suggestionsHeld(state, SUGGESTION, state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document}`)),
+  ...suggestionsHeld(
+    state,
+    DECIDED_WORDS,
+    state.rows(
+      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE w.document = ${document}`,
+    ),
+  ),
+];
+
+/** What stands at a place, as the call may see it, or, for no call, whoever may; `null` where no words are held there. */
+const heldAt = (state: State, ctx: CallContext | null, place: C.DocketInboxPlace): Held | null => {
+  if (place.at === "claim") {
+    const [row] = state.rows(sql`SELECT * FROM ${CLAIM_REASON} WHERE item = ${place.item}`);
+    if (row === undefined) return null;
+    const project = String(row.project);
+    return {
+      what: "claim",
+      thing: place.item,
+      suggested: null,
+      bundle: project as Id<string>,
+      project,
+      words: CLAIM_REASON,
+    };
+  }
+  const { suggestion } = place;
+  const open = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${suggestion}`);
+  const decided = state.rows(
+    sql`SELECT d.*, o.project AS over FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion LEFT JOIN ${DECIDED_OVER} o ON o.suggestion = d.suggestion WHERE d.suggestion = ${suggestion}`,
+  );
+  const seen = (rows: readonly Row[]) => {
+    if (ctx === null) return rows;
+    return suggestionsSeen(
+      state,
+      ctx,
+      rows.map((row) => ({
+        row,
+        document: String(row.document) as Id<string>,
+        over: row.over === null ? null : String(row.over),
+      })),
+    ).map(({ row }) => row);
+  };
+  const [one] = [
+    ...suggestionsHeld(state, SUGGESTION, seen(open)),
+    ...suggestionsHeld(state, DECIDED_WORDS, seen(decided)),
+  ];
+  return one ?? null;
+};
+const idAt = (place: C.DocketInboxPlace): string => (place.at === "claim" ? place.item : place.suggestion);
+
+// ---- removing ----
+
+/** Says that something's words went, in the commit in which they go. */
+const tell = (
+  tx: Transaction,
+  { thing, what, suggested, project }: Held,
+  { ground, reason, by, at }: Removal,
+  hold: "none" | "in_place" | "unknown" | "with_filing",
+  over: string | null,
+): void => {
+  add(tx, EXPUNGED, {
+    thing,
+    what,
+    suggested_at: suggested,
+    project,
+    over,
+    ground_json: JSON.stringify(ground),
+    reason,
+    by_actor: by,
+    at,
+    hold,
+  });
+  runIn(tx, sql`DELETE FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
+};
+
+/** Which field of a ground says what the ground needs. */
+const GROUND_FIELD = { court_order: "order", lawful_demand: "demand" } as const;
+/** Expunges the words of each, as the hold's check answered of them, or refuses, and the transaction then keeps nothing. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function removeWords(tx: Transaction, all: readonly Held[], removal: Removal, hold: HoldAnswer) {
+  for (const one of all) {
+    const key = one.what === "claim" ? { item: one.thing } : { suggestion: one.thing };
+    const left = expunge(tx, one.words, key, removal.ground, removal.by, hold);
+    if (!left.ok) {
+      const { code } = left;
+      // All are of the one bundle that the hold was asked of.
+      if (code === "hold_in_place" || code === "hold_unknown")
+        return refuse(code, naming(...all.map(({ thing }) => thing)));
+      const { ground } = removal.ground;
+      if (code === "ground_incomplete" && (ground === "court_order" || ground === "lawful_demand"))
+        return refuse(code, { facts: [wrongField(GROUND_FIELD[ground])] });
+      throw new TypeError(`docket-inbox: an expunging was refused (${code})`);
+    }
+    // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+    const { over, stands } = hold;
+    const stood = stands === null ? "unknown" : stands ? "in_place" : "none";
+    tell(tx, one, removal, stood, over.form === "bundle" ? over.bundle : null);
+    if (removal.session !== null) keepSession(tx, removal, "expunge_from_docket_inbox", one.thing);
+  }
+  return accept(true);
+}
+
+/** What the docket calls as it expunges a filing: the words of the suggestion it was taken up from go in that commit, by
+ *  the hold's answer that the filing goes by. That was asked of the suggestion's own document, on which the filing was
+ *  filed, or of the whole store. Of one whose words went before nothing is said again. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const filingExpunged =
+  (state: State): FilingExpunged =>
+  (open, { filing, ground, by, at, hold }) => {
+    const tx = joinTransaction(open, state.given.store);
+    const rows = state.rows(
+      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE d.filing = ${filing}`,
+    );
+    for (const one of suggestionsHeld(state, DECIDED_WORDS, rows)) {
+      const left = expunge(tx, DECIDED_WORDS, { suggestion: one.thing }, ground, by, hold);
+      // The docket judged the ground and the hold; what the store refuses all the same undoes the whole act.
+      if (!left.ok) throw new TypeError(`docket-inbox: an expunging with a filing was refused (${left.code})`);
+      tell(tx, one, { ground, reason: null, by, at, session: null }, "with_filing", null);
+    }
+  };
+
+// ---- a member's act ----
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export async function expungeRun(
+  state: State,
+  ctx: CallContext,
+  { places, ground: stated, reason }: ArgsOf<typeof C.expungeFromDocketInbox>,
+): Promise<Result<typeof C.expungeFromDocketInbox>> {
+  const { store, demandKinds } = state.given;
+  const ground = stated as ExpungeGround;
+  const named = [...new Map(places.map((one) => [`${one.at} ${idAt(one)}`, one])).values()];
+  /** All that is named, held and in the call's sight; asked again in the commit that begins it. */
+  const judge = () => {
+    const barred = actRefused(state, ctx);
+    if (barred !== null) return refuse(barred);
+    const held = named.map((place) => ({ place, one: heldAt(state, ctx, place) }));
+    const missing = held.filter(({ one }) => one === null).map(({ place }) => idAt(place));
+    if (missing.length > 0) return refuse("nothing_there", naming(...missing));
+    return accept(held.flatMap(({ one }) => (one === null ? [] : [one])));
+  };
+  const first = judge();
+  if (!first.ok) return first;
+  const malformed = textRefused("reason", reason, DOCKET_TEXT_MAX.reason, "prose");
+  if (malformed !== null) return malformed;
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  if (beginsWithAddress(reason)) return refuse("text_malformed", { facts: [wrongField("reason")] });
+  if (ground.ground === "lawful_demand" && !demandKinds().includes(ground.demandKind))
+    return refuse("demand_kind_unlisted", { facts: [wrongField("demand_kind")] });
+
+  const kept = ground.ground === "confidential" ? await keptByHold(state, first.value) : null;
+  if (kept !== null) return kept;
+  const [begins] = first.value;
+  if (begins === undefined) throw new TypeError("docket-inbox: an expunging names nothing");
+  const at = state.instant();
+  const removal: Removal = { ground, reason, by: ctx.caller, at, session: ctx.session };
+  // No answer of the hold's check covers two bundles, but one of the whole store, which tells nothing of either. So the
+  // first goes in a commit that also keeps what is still to go, and from there on the act stands: nothing is judged
+  // again but the hold.
+  const begun = await askHold(store, { form: "bundle", bundle: begins.bundle }, (hold) =>
+    state.transact(ctx, (tx): Result<typeof C.expungeFromDocketInbox> => {
+      const now = judge();
+      if (!now.ok) return now;
+      const isFirst = ({ bundle }: Held) => bundle === begins.bundle;
+      const removed = removeWords(tx, now.value.filter(isFirst), removal, hold);
+      if (!removed.ok) return removed;
+      for (const one of now.value) if (!isFirst(one)) keepToExpunge(tx, one, removal, at);
+      return accept({ at });
+    }),
+  );
+  if (!begun.ok) return begun;
+  const rest = first.value.filter(({ bundle }) => bundle !== begins.bundle);
+  let gone = 0;
+  try {
+    for (const one of rest) if (await expungeLeft(state, one)) gone += 1;
+  } finally {
+    if (gone < rest.length) await arm(state.given.scheduler);
+  }
+  return begun;
+}
+
+/** Refuses, by those of what is named that a hold covers or may cover; `null` where none does. */
+async function keptByHold(state: State, all: readonly Held[]) {
+  const stood = new Map<Id<string>, boolean | null>();
+  for (const bundle of new Set(all.map((one) => one.bundle)))
+    stood.set(bundle, await askHold(state.given.store, { form: "bundle", bundle }, (hold) => hold.stands));
+  for (const [stands, code] of [[true, "hold_in_place"] as const, [null, "hold_unknown"] as const]) {
+    const covered = all.filter(({ bundle }) => stood.get(bundle) === stands);
+    if (covered.length > 0) return refuse(code, naming(...covered.map(({ thing }) => thing)));
+  }
+  return null;
+}
+
+// ---- what an act that has begun still has to remove ----
+
+/** Nothing tells this package that a hold ended, so what one keeps is tried once a day. */
+const AGAIN_AFTER = 24 * 60 * 60_000;
+export const againAt = (state: State): Instant => instantAt(state.given.clock.now() + AGAIN_AFTER, "millisecond");
+
+const keepToExpunge = (tx: Transaction, { thing, what, bundle }: Held, removal: Removal, again: Instant): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${TO_EXPUNGE} (thing, what, bundle, removal_json, again) VALUES (${thing}, ${what}, ${bundle}, ${JSON.stringify(removal)}, ${again}) ON CONFLICT (thing) DO UPDATE SET removal_json = excluded.removal_json, again = excluded.again`,
+  );
+type Left = Pick<Held, "what" | "thing" | "bundle">;
+/** What is still to go, the one tried soonest first. */
+export const leftToExpunge = (state: State, limit: number): readonly (Left & { readonly again: Instant })[] =>
+  state.rows(sql`SELECT * FROM ${TO_EXPUNGE} ORDER BY again, thing LIMIT ${limit}`).map((row) => ({
+    what: row.what === "claim" ? "claim" : "suggestion",
+    thing: String(row.thing),
+    bundle: String(row.bundle) as Id<string>,
+    again: String(row.again) as Instant,
+  }));
+/** Removes one that an act named and left, as that act said, or has it wait for the hold that keeps it; answers whether
+ *  it is gone. Another run may have removed it meanwhile. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export const expungeLeft = (state: State, { what, thing, bundle }: Left): Promise<boolean> =>
+  askHold(state.given.store, { form: "bundle", bundle }, (hold) => {
+    const done = state.transact(null, (tx) => {
+      const [row] = state.rows(sql`SELECT removal_json FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
+      if (row === undefined) return accept(true);
+      const place: C.DocketInboxPlace =
+        what === "claim" ? { at: "claim", item: thing } : { at: "suggestion", suggestion: thing };
+      const one = heldAt(state, null, place);
+      if (one !== null) return removeWords(tx, [one], JSON.parse(String(row.removal_json)) as Removal, hold);
+      runIn(tx, sql`DELETE FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
+      return accept(true);
+    });
+    if (!done.ok)
+      state.transact(null, (tx) => {
+        runIn(tx, sql`UPDATE ${TO_EXPUNGE} SET again = ${againAt(state)} WHERE thing = ${thing}`);
+        return accept(true);
+      });
+    return done.ok;
+  });
+
+// ---- for the package that keeps the holds ----
+
+type Told = ReturnType<typeof C.docketInboxExpungedUnderHold>;
+const FEED_MAX = 200;
+export const docketInboxExpungedUnderHold: typeof C.docketInboxExpungedUnderHold = (handle, after, limit) => {
+  const most = Number.isSafeInteger(limit) && limit >= 1 ? Math.min(limit, FEED_MAX) : 1;
+  const expunged = State.of(handle)
+    .rows(
+      sql`SELECT * FROM ${EXPUNGED} WHERE hold IN ('in_place', 'unknown') AND write_order > ${after ?? 0} ORDER BY write_order LIMIT ${most}`,
+    )
+    .map((row) => ({
+      position: Number(row.write_order),
+      what: row.what === "claim" ? { claim: String(row.thing) } : { suggestion: String(row.thing) },
+      project: String(row.project),
+      over: row.over === null ? null : String(row.over),
+      ground: (JSON.parse(String(row.ground_json)) as ExpungeGround).ground,
+      by: String(row.by_actor),
+      at: String(row.at),
+      hold: String(row.hold),
+    })) as unknown as Told["expunged"];
+  return { expunged, next: expunged.at(-1)?.position ?? after };
+};

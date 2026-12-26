@@ -20,7 +20,6 @@ type Met = Codes<
   | At<PublicRead.CasesPage, "at">
   | At<PublicRead.CasePage, "at">
   | At<PublicRead.CasePage, "asked">
-  | At<PublicRead.EditionShown, "document.shown">
   | At<PublicRead.SignedStatement, "over">
   | At<PublicRead.FindingPage, "at">
   | At<PublicRead.DocketPage, "at">
@@ -76,10 +75,6 @@ export const publicRead = vocabulary<Met, typeof UNMET>()({
   not_checked: "It has not been checked yet.",
   this_edition: "You asked for this edition.",
   newest: "You asked for the newest edition.",
-  whole: "The whole document",
-  in_part: "The document, with parts withheld",
-  withheld: "Withheld",
-  deleted: "Deleted",
   published: "A file with this fingerprint is published here.",
   not_published: "No file with this fingerprint is published here.",
 });

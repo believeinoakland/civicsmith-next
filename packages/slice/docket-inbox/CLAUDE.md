@@ -27,12 +27,23 @@ Rules a change must keep:
 
 ## How it is built
 
-No code is written yet: `src/later.ts` stands for every item but those that `src/declare.ts` and `src/readings.ts` bind, and throws when one is called. `src/tables.ts` declares no table. Each item written is bound in the place of its `later`, and the file goes with the last.
+- `src/state.ts` begins with what goes through states and with which one place answers each fact: read it before adding a row or a column. `src/sent.ts` has the states of what was sent as data, and is the only way to an item.
+- `src/filing.ts`: filing what was sent has three commits, the document, the filing, the item marked. A stop between any two is mended by the same call, which asks `filingOfItem` before anything and again after any refusal. An item stays waiting in the inbox until it is marked, so what this package or the docket has of it is asked first (`standsAs` of `src/sent.ts`): one that is over is no To-do, and either act has it marked.
+- A claim's row is written before the inbox marks its item; from the last wait to that commit nothing is waited for, so what is judged is what is written on.
+- `src/outside.ts`: the door, what is sent, and standing, read from the public docket at each call and kept nowhere.
+- `src/stated.ts` reads the form of what a member states; the docket judges the content.
+- `src/tables.ts`: members' words stand apart from what was done, so that an expunging takes the first and leaves the second. An open suggestion never travels; once decided it moves to tables that do.
+- `src/suggestions.ts`: how a suggestion stands is told by the table it is in. Who sees one is judged in one place, `suggestionsSeen`, by its document as that is limited now, or last was once it is gone, and by the hidden project whose run it came from. Taking one up judges again inside the filing's own commit. An uptake is kept as `edited` where what is filed isn't what was proposed, whatever the call says.
+- `src/expunging.ts`: words go by the store's `expunge`, which leaves its tombstone, and `EXPUNGED` keeps why, and what the hold's check answered. A suggestion that goes with its filing goes by the answer that the docket hands on, in the docket's commit.
+- An answer of the hold's check covers one bundle, so places of several go one after another. The first commit judges the whole act and keeps in `TO_EXPUNGE` what is still to go; from then on only the hold is judged, and the consumer ends what a stop or a later hold left.
+- `src/consumer.ts`: a document whose suggestions a hold keeps is set apart and tried again once a day, so that the feed goes on. What an act left waits the same way. Its wake is then an instant to come, never the present one, which would keep the alarm firing.
+- `src/items.ts`: a To-do is read from the inbox itself. A page may be empty and still have a next.
 
 ## Dependencies
 
+- `kernel/record`: who could see a document since removed.
 - `kernel/store`, `kernel/ops`, `kernel/scheduler`, `kernel/work`, `kernel/notice`, `kernel/authority`, `kernel/grammar`: its tables, ops, consumer, kind of work, items, who the caller is and the shared shapes. `kernel/provenance`: whether a reason begins with a web address.
 - `intake/inbox`: where what is sent lies. `intake/capture`, `intake/captured-files`, `intake/gathering`, `intake/file-safety`, `intake/withholding`: a document held, how its file is stated, and one expunged.
-- `slice/docket`: every filing. `slice/public-docket`, `slice/publication`: the published case and the standing given on it.
+- `slice/docket`: every filing, and what it calls as one is expunged. `slice/public-docket`, `slice/publication`: the published case and the standing given on it.
 
 No third-party dependency.

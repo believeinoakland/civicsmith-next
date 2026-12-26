@@ -3,7 +3,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
-import type { EditionStanding, EntryRef, OrderRef } from "@civicsmith/slice-public-docket";
+import type { EditionStanding, EntryRef } from "@civicsmith/slice-public-docket";
 import type { CasePage, LaterMissing, MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import {
   called,
@@ -26,10 +26,8 @@ import {
   undetermined,
   type View,
   type ViewPart,
-  written,
 } from "@civicsmith/ui-shell";
 import { editionAddress, entryAddress } from "./addresses.ts";
-import { type Partly, seen, withheldBy } from "./facts.ts";
 
 export const space = called(" ");
 export const joined = (all: readonly (ViewPart | null)[], by: string): View =>
@@ -47,41 +45,27 @@ export const layer = (printing: boolean, name: string, title: Phrase, ...body: r
 /** When something was, as a case states it: its instant, or, by its day alone, some time on that day. */
 export const caseWhen = (at: string): View =>
   at.length > 10 ? moment(at) : sentences(said("screen.published.some-time"), day(at));
-export const when = (at: Partly<CaseMoment>): ViewPart => seen(at, (value) => caseWhen(value as string));
+export const when = (at: CaseMoment): View => caseWhen(at);
 /** A date of the world, as finely as it is held, with the zone it is read in where it gives a time. */
-export const worldTime = (time: Partly<DateTime>): ViewPart =>
-  seen(time, ({ value, precision, zone }) =>
-    seen(value, (text) =>
-      precision === "day"
-        ? day(text as string)
-        : precision === "edtf"
-          ? called(text as string)
-          : together(
-              called(`${(text as string).replace("T", " ")} `),
-              seen(zone, (name) => called(name as string)),
-            ),
-    ),
-  );
+export const worldTime = (time: DateTime): View =>
+  time.precision === "day"
+    ? day(time.value)
+    : time.precision === "edtf"
+      ? called(time.value)
+      : called(`${time.value.replace("T", " ")} ${time.zone}`);
 
 /** Who did something, as they chose to be credited. */
 // canon:zyv5at — Other members are named by their handle, as the record shows them
-export const credited = (credit: Partly<Credit>): ViewPart =>
-  seen(credit, (one) =>
-    "name" in one
-      ? seen(one.name, (name) => called(name as string))
-      : said(one.level === "team" ? "screen.published.credit-team" : "screen.published.credit-project"),
-  );
-
-/** Words people wrote, or that they are withheld. */
-export const quoted = (text: Partly<string>): ViewPart => seen(text, (value) => written(value as string));
-export const plain = (text: Partly<string>): ViewPart => seen(text, (value) => called(value as string));
-export const coded = (text: Partly<string>): ViewPart => seen(text, (value) => identifier(value as string));
+export const credited = (credit: Credit): View =>
+  "name" in credit
+    ? called(credit.name)
+    : said(credit.level === "team" ? "screen.published.credit-team" : "screen.published.credit-project");
 
 /** A digest, short enough to stand in a line: its first and last letters. */
 export const shortly = (digest: string): View => identifier(`${digest.slice(0, 4)}…${digest.slice(-4)}`);
 
 /** That something was deleted for cause, and the entry that says why. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export const deletedBy = (entry: EntryRef): View =>
   sentences(said("screen.published.deleted"), link(entryAddress(entry), said("screen.published.deleted-why")));
 
@@ -121,11 +105,8 @@ export const lacksDocument = ({ stamps }: EditionStanding): boolean =>
 /** What has become of an edition named elsewhere than on its own page, in a word for each, or nothing where it stands. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 export const stoodAs = (standing: EditionStanding): ViewPart => {
-  const { deletedBy: gone, withdrawn, withheld } = standing;
   const marks = [
-    gone === null ? null : changed(codeWord("public-docket", "deleted")),
-    withdrawn ? changed(codeWord("public-docket", "withdrawn")) : null,
-    withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
+    standing.withdrawn ? changed(codeWord("public-docket", "withdrawn")) : null,
     lacksDocument(standing) ? changed(codeWord("public-docket", "document_deleted")) : null,
   ].filter((one) => one !== null);
   return marks.length === 0 ? null : line(...marks);
@@ -179,25 +160,6 @@ export const toBuildOn = (
               said("screen.published.removed-next-differs"),
             ),
       );
-
-/** The order that withholds an edition's title, where a page gives none and the edition wasn't deleted. */
-export const titleOrder = ({ withheld }: EditionStanding): OrderRef | null =>
-  (withheld.find(({ at }) => at === "title") ?? withheld.find(({ at }) => at === null) ?? withheld[0])?.by ?? null;
-
-/** Something a page gives, or that an order withholds it, or that its edition was deleted. */
-export const given = <T>(
-  value: T | { readonly withheld: OrderRef } | { readonly deleted: EntryRef },
-  draw: (value: T) => ViewPart,
-): ViewPart => {
-  if (typeof value === "object" && value !== null) {
-    if ("withheld" in value) return withheldBy(value.withheld as OrderRef);
-    if ("deleted" in value) return deletedBy(value.deleted as EntryRef);
-  }
-  return draw(value as T);
-};
-/** Whether a page gives it. */
-export const isGiven = <T>(value: T): value is Exclude<T, { withheld: OrderRef } | { deleted: EntryRef }> =>
-  !(typeof value === "object" && value !== null && ("withheld" in value || "deleted" in value));
 
 /** The team, by its name with its short name, and its website while it is verified, with the day it was. */
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug

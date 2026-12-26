@@ -178,7 +178,7 @@ export const Cases = casesObject({
       const { faults, foreseen, ready } = await judged(w, made);
       assert.deepEqual([made.text, foreseen, ready], [null, false, false]);
       assert.deepEqual(
-        faults.flatMap((one) => (one.check === "not_publishable" ? [[one.why, one.entry?.case, one.told]] : [])),
+        faults.flatMap((one) => (one.check === "not_publishable" ? [[one.why, one.by?.case, one.told]] : [])),
         [["material_unlawful", first.case, "owners"]],
       );
     },

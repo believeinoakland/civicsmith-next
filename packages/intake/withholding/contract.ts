@@ -847,7 +847,7 @@ export type PublishedPlace =
   | { readonly case: Id<"CASE">; readonly entry: number };
 
 /** Takes the digest of a document's own bytes as the document is removed, and answers each place in public that carries
- *  those bytes then, each once, whatever a court order withholds. It is asked in the transaction that removes the
+ *  those bytes then, each once. It is asked in the transaction that removes the
  *  document, before anything of it goes, and never of a removal on the confidential ground. It awaits nothing, writes
  *  nothing and keeps nothing of the digest; a throw undoes the whole removal. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening

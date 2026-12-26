@@ -147,7 +147,7 @@ export const Cases = casesObject({
       ok: false,
       code: "document_unknown",
       items: [unheld.copy],
-      facts: [{ name: "field", code: "copy" }],
+      facts: [{ name: "field", code: "copy", owner: "@civicsmith/slice-docket" }],
     });
     const copy = await w.redacted(page, "identity", "The minutes, covered.\n");
     await w.done("ann", markPressure, { filing, pressure: "legal", note: "The clerk's street is on page 2." });

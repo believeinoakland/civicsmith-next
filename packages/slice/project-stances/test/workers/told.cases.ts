@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { cascade, type RecordHold } from "@civicsmith/kernel-record";
-import { type PackageStore, transact } from "@civicsmith/kernel-store";
-import { expungeFromQuestion, moveVersion } from "@civicsmith/slice-citing";
+import { concludeQuestion } from "@civicsmith/slice-citing";
+import { readCandidate, type SideAsked } from "@civicsmith/slice-contradiction";
+import { sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { setQuestionAside } from "@civicsmith/slice-inquiry";
 import { drawingsOf, readQuestion } from "@civicsmith/slice-question-reading";
-import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { DUES, MINE, SECOND, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import { conflict } from "@civicsmith/world/slice-contradiction";
+import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import {
   conclude,
   drawOn,
@@ -25,7 +25,20 @@ import {
   standOn,
   withdrawConclusion,
 } from "../../contract.ts";
-import { asideForAll, CLAIM, concludedOn, concluding, last, on, PAGE, question, resting, wrote } from "./support.ts";
+import {
+  asideForAll,
+  CLAIM,
+  concludedOn,
+  concluding,
+  expungeVersion,
+  last,
+  on,
+  PAGE,
+  question,
+  resting,
+  restingOnLimited,
+  reworded,
+} from "./support.ts";
 import { aboveOf, joiningOf, stancesOf, world } from "./world.ts";
 
 const reason = "We read it again.";
@@ -125,11 +138,7 @@ export const Cases = casesObject({
     await concludedOn(w, its);
     await w.settle();
     assert.equal((await drawing(w, its))?.concluded?.claim, CLAIM);
-    const { seen } = await w.done("ann", readQuestion, { question: its });
-    await w.done("ann", expungeFromQuestion, {
-      ...{ question: its, seen, places: [{ at: "version", version: "first" }], reason: "It names her." },
-      ground: { ground: "confidential" },
-    } as never);
+    await expungeVersion(w, its);
     await w.settle();
     const now = await drawing(w, its);
     assert.deepEqual([now?.stands, now?.concluded?.claim], [{ version: digest, digest }, null]);
@@ -147,32 +156,72 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const { question: its } = await question(w);
-    const { document } = await bring(w, "What Mrs Vole gave us.", { limitedTo: [MINE] });
-    const says = { stated: { capture: null, connection: "D" }, note: "She was there." } as const;
-    await cited(w, its, { document, place: null }, { ...says, limited: true });
-    await wrote(w, its, "second", CLAIM);
-    const version = "second";
-    await w.done("ann", moveVersion, { question: its, version, to: "accepted", reason, limited: true });
+    const { document } = await restingOnLimited(w, its);
     const { stance } = await w.done("ann", drawOn, on(its));
-    await w.done("ann", conclude, concluding(its, stance.act, { version, limited: true }));
+    await w.done("ann", conclude, concluding(its, stance.act, { version: "second", limited: true }));
     await w.settle();
     const ground = { ground: "confidential" } as const;
     await w.done("ann", expungeDocument, { document, ground, reason: "She asked us." });
     await w.settle();
-    // What went is a cause for ann alone; that the question itself was flagged is one for both.
+    // What went is a cause for ann alone, and so is that the question's evidence moved as it was cited.
     const whose = async (who: string) =>
-      (await items(w, who)).map(({ summary, instances }) => [summary.code, instances.length]);
-    const both = [[["finding_moved", 2]], [["flagged", 1]]];
-    assert.deepEqual([await whose("ann"), await whose("bo")], both);
+      (await items(w, who)).map(({ instances }) => instances.filter(({ id }) => id !== "flagged").length);
+    const found = async () => [await whose("ann"), await whose("bo")];
+    assert.deepEqual(await found(), [[1], []]);
     const { lookAgain } = await w.done("bo", readStance, { ...on(its), ...PAGE });
-    assert.deepEqual([lookAgain.causes.map(({ is }) => is), lookAgain.withheld], [["flagged"], true]);
+    assert.deepEqual([lookAgain.causes, lookAgain.withheld], [[], true]);
 
     aboveOf(w).closed.add(TIPS);
     assert.deepEqual(await whose("ann"), []);
     const words = "The minutes of the Port Board, on another matter.";
     const paper = { document: (await bring(w, words)).document, bytes: new TextEncoder().encode(words) };
     await published(w, { project: TIPS, question: its, papers: [paper] });
-    assert.deepEqual([await whose("ann"), await whose("bo")], both);
+    assert.deepEqual(await found(), [[1], []]);
+  },
+
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+  "what one member settled is still an item for another, whom it was told under another name": async (state, env) => {
+    const w = world(state, env);
+    const says = { stated: { capture: null, connection: "D" }, note: "It says so of this very matter." } as const;
+    const concludedIn = async (words: string, project?: typeof MINE) => {
+      const { document } = await bring(w, `The minutes, on this: ${words}`);
+      const its = await opened(w, words, project === undefined ? {} : { project });
+      await cited(w, its, { document, place: null }, says);
+      await accepted(w, its, `${words} At noon.`);
+      const { seen } = await w.done("ann", readQuestion, { question: its });
+      const falsifier = { stated: "Minutes that say otherwise" };
+      await w.done("ann", concludeQuestion, {
+        question: its,
+        seen,
+        version: "first",
+        falsifier,
+        drafted: null,
+      } as never);
+      return { claim: { question: its, version: "first" } } as SideAsked & { claim: { question: string } };
+    };
+    const wrong = await concludedIn("When was the vote?");
+    const hidden = await concludedIn("When did it meet?", MINE);
+    const { question: above } = await resting(w, wrong.claim.question);
+    await concludedOn(w, above);
+    await w.done("ann", drawOn, on(wrong.claim.question));
+    await w.settle();
+    const candidate = await conflict(w, wrong, hidden);
+    const { a } = await w.done("ann", readCandidate, { candidate });
+    const side = JSON.stringify(a.side).includes(wrong.claim.question) ? "a" : "b";
+    await w.done("ann", sayOneIsWrong, { candidate, wrong: side, reason });
+    await w.settle();
+    assert.deepEqual([(await items(w)).length, (await items(w, "bo")).length], [1, 1]);
+    const { stance, lookAgain } = await w.done("ann", readStance, { ...on(above), ...PAGE });
+    const note = { words: "It holds.", drafted: null };
+    await w.done("ann", lookedAgain, { ...on(above), note, seen: lookAgain.stamp, was: stance.act });
+    await w.settle();
+    const { lookAgain: bos } = await w.done("bo", readStance, { ...on(above), ...PAGE });
+    assert.deepEqual(
+      bos.causes.map((one) => (one.is === "finding" ? one.cause.why : one.is)),
+      ["found_wrong_unseen"],
+    );
+    assert.deepEqual([(await items(w)).length, (await items(w, "bo")).length], [0, 1]);
   },
 
   // canon:cqpe2q — A cascade flags every direct dependent
@@ -185,20 +234,10 @@ export const Cases = casesObject({
     await concludedOn(w, its);
     const { stance } = await w.done("ann", drawOn, on(other));
     await w.settle();
-    const { store, record } = w.holds(REEVALUATION_PACKAGE);
-    const ctx = await w.as("ann");
     await w.pass(SECOND);
-    for (const source of [its, other])
-      transact(
-        store as unknown as PackageStore,
-        { producedBy: { component: REEVALUATION_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller },
-        (tx) => {
-          value(cascade(record() as RecordHold, tx, ctx, { cause: "source_status", source } as never));
-          return { ok: true, value: true } as const;
-        },
-      );
+    for (const source of [its, other]) await reworded(w, source);
     await w.settle();
-    const { flags } = stanceFlags(joiningOf(w), ctx, TIPS, null, 10);
+    const { flags } = stanceFlags(joiningOf(w), await w.as("ann"), TIPS, null, 10);
     assert.deepEqual(
       flags.map(({ on, moved }) => [on, moved.map(({ source }) => source)]),
       [[stance.stance, [other]]],

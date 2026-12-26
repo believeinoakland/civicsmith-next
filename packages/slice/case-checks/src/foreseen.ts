@@ -40,7 +40,7 @@ function unlawfulIn({ state, document, reached, statedAs }: Asked) {
     const by = [material, ...behind].map((one) => unlawfulOver(state.given.docket, one as Id<string>)).find(Boolean);
     const stated = document.materials.find((one) => one.document === material)?.sha256;
     const at = stated ?? statedAs(material)?.stated ?? null;
-    return by == null ? [] : [{ material: at, why: "material_unlawful", entry: by }];
+    return by == null ? [] : [{ material: at, why: "material_unlawful", by }];
   });
 }
 
@@ -64,7 +64,7 @@ export function foresee(asked: Asked, text: string | null, isNew: boolean): Fore
     return [
       {
         why,
-        entry: by ?? null,
+        by: by ?? null,
         ...(finding === undefined ? {} : { finding: findingKey(finding) }),
         ...(file === undefined ? {} : { material: file as Sha256Hex }),
       },

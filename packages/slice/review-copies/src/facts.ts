@@ -67,9 +67,10 @@ export const statementFacts: typeof C.statementFacts = (copies, { project, state
       else read.push({ by: { member }, at });
       continue;
     }
-    const recipient = saidBy(shelf, String(row.grant_id));
+    const grant = String(row.grant_id) as C.GrantId;
+    const recipient = saidBy(shelf, grant);
     if (recipient === null) leftOut.undetermined += 1;
-    else read.push({ by: { recipient }, at });
+    else read.push({ by: { recipient, grant }, at });
   }
   return { writer, read, leftOut, draft: tied };
 };

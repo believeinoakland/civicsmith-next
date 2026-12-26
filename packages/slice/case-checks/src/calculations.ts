@@ -4,6 +4,7 @@
 import { type Evaluation, evaluate, type Figure, type TableInput } from "@civicsmith/found-calc";
 import { ADDRESS_LEFT_OUT, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import {
   type CalculationInput,
@@ -13,6 +14,7 @@ import {
   calculationResults,
   evaluationOptions,
   type RecipeCalculation,
+  type WorkbookCalculation,
   writeCalculationInput,
 } from "@civicsmith/slice-case-facts";
 import { coveredText } from "@civicsmith/slice-renditions";
@@ -21,7 +23,10 @@ import {
   type ComputedOver,
   calculationForCase,
   type EvaluationSettings,
+  type GradeFacts,
   gradeFactsOf,
+  type Recompute,
+  readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
 import { citeKey, type Making } from "./making.ts";
@@ -37,23 +42,23 @@ export async function calculationsStated(making: Making): Promise<CaseDocument["
   const stated: CaseDocument["calculations"][number][] = [];
   let isWhole = true;
   for (const { calculation } of making.reach.calculations) {
-    const one = calculationStated(making, calculation);
+    const one = await calculationStated(making, calculation);
     if (one === null) isWhole = false;
     else stated.push(one);
   }
   return isWhole ? stated : null;
 }
 
-function calculationStated(making: Making, id: Calculation): RecipeCalculation | null {
+async function calculationStated(
+  making: Making,
+  id: Calculation,
+): Promise<CaseDocument["calculations"][number] | null> {
   const { analysis } = making.state.given;
   const read = calculationForCase(analysis, making.ctx, id);
   const facts = gradeFactsOf(analysis, making.ctx, id);
   if (!read.ok || !facts.ok) return null;
   const { calculation, inputs: given, settings: under } = read.value;
   const recipe = calculation.recipe as RecipeCalculation["recipe"] | null;
-  // Of a workbook nothing says in which of its cells its results stand, and a case names them (the unit's page).
-  if (recipe === null) return null;
-
   const over = new Map(given.map((input) => [input.name, overOf(input)]));
   const documents = new Map(facts.value.restsOn().map((one) => [one.name, one.documents]));
   const inputs: CalculationInput[] = [];
@@ -62,24 +67,18 @@ function calculationStated(making: Making, id: Calculation): RecipeCalculation |
     if (from.some((document) => making.stated(document) === null)) return null;
     inputs.push(inputStated(making, name, value, from, under.people.includes(name)));
   }
+  if (recipe === null) return workbookStated(making, read.value, inputs, facts.value.grade.inputs);
   const isCarried = inputs.every(({ carried }) => carried === true);
   const readings = new Map(under.spaces.map((space) => [space.space, readingsTable(space.readings)]));
   const settings = settingsStated(under, readings);
   const results = resultsStated({ calculation, recipe, inputs, settings, over, readings });
   if (results === null) return null;
 
-  for (const { name, sha256: digest } of inputs)
-    if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "input" });
+  rested(making, calculation, inputs);
   if (isCarried)
     for (const { sha256: digest } of settings.identifiers)
       if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "readings" });
   if (calculation.methodNote !== null) making.notes.push({ calculation: id, by: calculation.by });
-  making.places.set(citeKey({ to: "calculation", calculation: id }), { to: "calculation", calculation: id });
-  making.rests.calculations.push({
-    calculation: id,
-    mark: standingMark(analysis, id),
-    stale: calculation.status === "stale",
-  });
 
   const { counts, population, definition, measuresOn, figures: chosen } = calculation.terms;
   const { figures, transfersBetweenFunds: transfers, apart } = calculation.results;
@@ -115,6 +114,16 @@ function calculationStated(making: Making, id: Calculation): RecipeCalculation |
   } as RecipeCalculation;
 }
 
+/** Notes what any calculation stated brings: the files of its inputs, its place for a sentence that cites it, and how it
+ *  stood. */
+function rested(making: Making, { id, status }: Held, inputs: readonly CalculationInput[]): void {
+  for (const { sha256: digest } of inputs)
+    if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "input" });
+  making.places.set(citeKey({ to: "calculation", calculation: id }), { to: "calculation", calculation: id });
+  const mark = standingMark(making.state.given.analysis, id);
+  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale" });
+}
+
 /** The publisher's words on a calculation that didn't come to the same again. */
 // canon:s6dgdk — Checks other parts assign to publication run with these
 const disclosedOf = (making: Making, id: Calculation): string | null =>
@@ -132,6 +141,90 @@ function isOverMoney(making: Making, id: Calculation, seen: readonly string[] = 
       ({ ref }) => "moneyFacts" in ref || ("calculation" in ref && isOverMoney(making, ref.calculation, [...seen, id])),
     )
   );
+}
+
+// ---- by a member's workbook ----
+
+/** A calculation by a workbook, with the cells its results stand in; `null` where the file gives none, where nobody had
+ *  it recomputed or its file couldn't be read then, or where no copy of it may travel whole: one in which something is
+ *  covered tells less than the workbook does. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+async function workbookStated(
+  making: Making,
+  { calculation, workbook }: CalculationForCase,
+  inputs: readonly CalculationInput[],
+  grades: GradeFacts["inputs"],
+): Promise<WorkbookCalculation | null> {
+  const { id } = calculation;
+  if (workbook === null || workbook.results.cells.length === 0) return null;
+  const files = filesOf(making, workbook.document);
+  const recompute = recomputeStated(making, workbook.recompute);
+  const read = await call(making.state.given.ops, making.ctx, readWorkbook, { calculation: id });
+  if (files === null || recompute === null || !read.ok) return null;
+
+  rested(making, calculation, inputs);
+  if (!files.nothingToClean) making.files.push({ sha256: files.copy, calculation: id, is: "workbook" });
+  const note = read.value.methodNotes.at(-1);
+  if (note !== undefined) making.notes.push({ calculation: id, by: note.by });
+  const recomputed = grades.some(({ why }) => why === "testimony")
+    ? "unbound"
+    : workbook.bindings.some(({ differ }) => differ > 0)
+      ? "differs"
+      : "agrees";
+  const { counts, population, definition, measuresOn } = calculation.terms;
+  return {
+    calculation: id,
+    question: calculation.question,
+    terms: { counts, population, definition, measuresOn },
+    period: calculation.period,
+    kind: calculation.kind,
+    inputs,
+    method: calculation.method,
+    recomputed,
+    disclosed: recomputed === "agrees" && recompute.outcome === "agrees" ? null : disclosedOf(making, id),
+    recipe: null,
+    methodNote:
+      note === undefined
+        ? null
+        : { purpose: note.purpose, sources: note.sources, steps: note.steps, limitations: note.limitations },
+    workbook: {
+      ...files,
+      bindings: workbook.bindings.map(({ sheet, range, source, differ }) => ({
+        sheet,
+        range,
+        input: source.input,
+        inputRange: source.range,
+        agreed: differ === 0,
+      })),
+      results: workbook.results.cells.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
+      recompute,
+      checks: read.value.checks.map(({ outcome, at }) => ({ outcome, at: making.moment(at) })),
+    },
+  } as WorkbookCalculation;
+}
+type Carried = WorkbookCalculation["workbook"];
+/** The workbook's file as the case has it: its cleaned copy, or the file itself where it travels whole. */
+function filesOf(making: Making, document: Id<string>): Pick<Carried, "copy" | "original" | "nothingToClean"> | null {
+  const [travels, original] = [making.travelling.get(document), making.stated(document)?.stated];
+  if (original === undefined) return null;
+  if (travels?.as === "whole") return { copy: original, original, nothingToClean: true };
+  return travels?.as === "cleaned_copy"
+    ? { copy: travels.copy, original, nothingToClean: travels.nothingToClean }
+    : null;
+}
+/** What the last recompute of a workbook found. */
+function recomputeStated(making: Making, last: Recompute | null): Carried["recompute"] | null {
+  if (last === null) return null;
+  const at = making.moment(last.at);
+  if (last.outcome === "not_recomputed_here") {
+    const why = last.why?.why;
+    return why === undefined || why === "file_unread" ? null : { at, outcome: last.outcome, why };
+  }
+  if (last.engine === null) return null;
+  const { name, version, agreement } = last.engine;
+  return { at, outcome: last.outcome, engine: { name, version, agreement } };
 }
 
 // ---- its inputs ----

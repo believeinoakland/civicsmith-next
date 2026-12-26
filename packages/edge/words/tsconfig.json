@@ -202,6 +202,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-checks"
+    },
+    {
       "path": "../../slice/case-evidence"
     },
     {
@@ -274,6 +277,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/project-journal"
+    },
+    {
       "path": "../../slice/project-stances"
     },
     {
@@ -314,6 +320,9 @@
     },
     {
       "path": "../../slice/run-kinds"
+    },
+    {
+      "path": "../../slice/run-web"
     },
     {
       "path": "../../slice/seal-format"

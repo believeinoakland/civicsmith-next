@@ -12,6 +12,7 @@ import {
   citeDifference,
   citeRow,
   extractOf,
+  type FileSettled,
   keptFileOf,
   keptOf,
   matchRow,
@@ -28,6 +29,7 @@ import {
   rowsNamed,
   rowsRemovedUnderHold,
   searchRegisters,
+  settleFile,
 } from "../../contract.ts";
 import { ADA, BEN, CID, countsOf, csv, did, filesOf, NONE, rowNamed, told, written } from "./support.ts";
 import {
@@ -250,9 +252,46 @@ export const Cases = casesObject({
       extract.says.map(({ says, stands }) => [says, stands]),
       [["otherwise", "later"]],
     );
+    // By its two ids whoever keeps them finds in the feed what moved of the row it is of.
+    const moved = rowsMovedAfter(registersOf(w), null, 5).moved.filter(({ did }) => did === "changed");
+    assert.deepEqual(
+      moved.map(({ row, register }) => [row, register]),
+      [[extract.row, extract.registerId]],
+    );
     const range = (at: string) => ({ kind: "sheet-range", ref: `csv!${at}`, sheet: "csv", range: at }) as never;
     const whose = extractOf(registersOf(w), ctx, documentOf(first) as never, range("A1:C1"));
     assert.deepEqual(await whose, { ok: false, code: "not_a_row" });
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+  "a cited place that shows another row, since its file's period was corrected, is told of by the id it had": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA), { on: "2024-02-01" });
+    await reads(w, read, csv(ADA, ""), { on: "2024-06-01" });
+    const shown = async () =>
+      value(await extractOf(registersOf(w), await w.as("bo"), documentOf(first) as never, lineAt(2))).row;
+    const settled = async (covers: FileSettled["covers"]) => {
+      const file = (await filesOf(w, read)).find(({ sha256: digest }) => digest === first.file.from.sha256);
+      const said = { covers, date: null, standing: null };
+      await w.done("ann", settleFile, { file: String(file?.file), said, reason: null });
+      await w.settle();
+    };
+    const feed = () => rowsMovedAfter(registersOf(w), null, 9).moved.map(({ row, did }) => [row, did]);
+    const was = await shown();
+    await settled({ covers: "period", period: { unit: "year", start: "2023-01-01", end: "2023-12-31" } });
+    const now = await shown();
+    assert.notEqual(now, was);
+    assert.deepEqual(feed(), [[was, "period_corrected"]]);
+    await reads(w, read, csv("Ada Lane,120.00,F-1"), { on: "2024-09-01", year: 2023 });
+    assert.deepEqual(feed().slice(1), [[now, "changed"]]);
+    await settled(first.file.data.covers);
+    assert.equal(await shown(), was);
+    assert.deepEqual(feed().slice(2), [[now, "period_corrected"]]);
   },
 
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not

@@ -911,11 +911,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.determinations.flatMap(({ act, norms: judged, cause }, determination) => {
         const isCalled = judged.some(
           ({ asked, done }, norm) =>
-            [asked.says, done?.says ?? ""].some(saysViolation) && unfit(norms.judgedBy(determination, norm)),
+            [asked.says, done?.says ?? ""].map(ownWords).some(saysViolation) &&
+            unfit(norms.judgedBy(determination, norm)),
         );
         // The act, in words, and why it fell short are of every norm it is judged by.
         const ofAll = [act.what, ...(cause === "not_established" ? [] : [cause.says])];
-        const isWhole = ofAll.some(saysViolation) && unfit(norms.judgedBy(determination));
+        const isWhole = ofAll.map(ownWords).some(saysViolation) && unfit(norms.judgedBy(determination));
         return isCalled || isWhole ? [{ determination }] : [];
       }),
       ...doc.outcomes.flatMap(({ says }, outcome) =>

@@ -68,6 +68,8 @@ type Resting = Pick<
   | "imported"
   | "editions"
   | "people"
+  | "comments"
+  | "grants"
 >;
 type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
   readonly leftOut: { events: number };
@@ -103,6 +105,8 @@ export class Making {
     imported: [],
     editions: [],
     people: [],
+    comments: [],
+    grants: [],
     leftOut: { events: 0 },
   };
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
@@ -273,6 +277,13 @@ export class Making {
     }
   }
 }
-/** What a draft calls something, one spelling for each. */
-export const citeKey = (cite: Exclude<DraftCite, { readonly to: "material" | "level" | "previous_edition" }>): string =>
-  JSON.stringify(cite.to === "lens" ? [cite.to, cite.statement] : Object.values(cite));
+/** What a draft calls something, one spelling for each, whatever the order in which the fields of its cite stand. */
+export function citeKey(cite: Exclude<DraftCite, { readonly to: "material" | "level" | "previous_edition" }>): string {
+  if (cite.to === "leg") return JSON.stringify([cite.to, cite.question, cite.leg]);
+  if (cite.to === "lens") {
+    const { set, statement } = cite.statement;
+    return JSON.stringify([cite.to, { set, statement }]);
+  }
+  const { to, ...named } = cite;
+  return JSON.stringify([to, ...Object.values(named)]);
+}

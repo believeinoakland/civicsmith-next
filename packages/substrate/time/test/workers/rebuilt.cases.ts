@@ -13,7 +13,7 @@ import {
   TIME_PACKAGE,
   timeRebuild,
 } from "../../contract.ts";
-import { act, datedFact, document, event, testimony, value, type World, world, wrote } from "./support.ts";
+import { act, datedFact, document, event, testimony, value, type World, whole, world, wrote } from "./support.ts";
 
 const BY = TIME_PACKAGE.name;
 const own = (table: string) => `meaning/substrate-time/${table}`;
@@ -24,7 +24,8 @@ export const Cases = casesObject({
   // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
   "in a copy put back each event is read with the when it had": async (s) => {
     const old = await world(s);
-    const cited = { datedFact: (await datedFact(old, document(old), "2026-12-03")).id, passage: null };
+    const words = document(old);
+    const cited = { datedFact: (await datedFact(old, document(old), "2026-12-03")).id, passage: whole(words) };
     const dated = await wrote(old, holdEvent, {
       ...{ kind: "meeting", status: "scheduled", attestation: cited, where: null, concerns: [], within: null },
     });
@@ -53,7 +54,7 @@ export const Cases = casesObject({
     const w = await world(s);
     putBack(kernelStore, w.store, BY, copy);
     const ofTime = () => differing(s, copy).filter((table) => table.startsWith(own("")));
-    assert.deepEqual(ofTime(), [own("event_when")]);
+    assert.deepEqual(ofTime(), [own("attested_passage"), own("event_when")]);
     assert.equal(rebuilt(timeRebuild(w.time)), 2, "so many events a call");
     assert.deepEqual(ofTime(), []);
     assert.deepEqual(await read(w), before);

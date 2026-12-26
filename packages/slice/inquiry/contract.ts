@@ -48,6 +48,7 @@ import type {
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
+  PackageName,
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
@@ -791,8 +792,10 @@ export const INQUIRY_ITEMS: readonly [ItemKind<SurfacedCode>, ItemKind<WaitDueCo
 
 // ---- for the packages above ----
 
-/** A question as another package is given it: its id, words, state and origin; its own conclusion as it was made; what
- *  it is about; and the projects it is limited to that the call sees, or `null`. */
+/** A question as another package is given it: its id, words, state and origin; its own conclusion as it was made; the
+ *  package that alone concludes it, as a contradiction's is concluded, or `null` for any other and once that package
+ *  handed it back; what it is about; and the projects it is limited to that the call sees, or `null`. */
+// canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 export type Question = {
   readonly id: QuestionId;
   readonly words: string;
@@ -800,6 +803,7 @@ export type Question = {
   readonly origin: QuestionOrigin;
   readonly about: readonly Subject[];
   readonly conclusion: ConclusionMade | null;
+  readonly concludedBy: PackageName | null;
   readonly limitedTo: readonly Id<string>[] | null;
 };
 /** Takes the handle, the call's context and an id from outside, and returns the question, or refuses. */

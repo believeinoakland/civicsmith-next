@@ -1162,6 +1162,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkProductKindMalformed",
     ],
   },
+  "slice/case-checks": {
+    starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
+    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+  },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
     names: ["Moments"],
@@ -1209,15 +1213,21 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/contradiction": {
     starting: ["RegistrationRefused"],
-    between_packages: ["ActToKeep", "ToDisclose"],
+    between_packages: ["ActToKeep", "SideNamed", "ToDisclose"],
   },
   "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
     between_packages: ["Measured"],
   },
   "slice/docket": {
+    starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
+    between_packages: ["DocketMoved", "EntryDid", "FilingToMake", "ToPublish"],
+  },
+  "slice/docket-inbox": {
+    starting: ["RegistrationRefused"],
+  },
+  "slice/docket-signing": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
-    between_packages: ["DocketMoved"],
   },
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
@@ -1346,8 +1356,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "AlreadyWithdrawn",
       "BytesUnknown",
       "DeletionPlaced",
-      "EditionDeleted",
-      "EditionReached",
       "EntryFile",
       "EntryFinal",
       "EntryMalformed",
@@ -1357,17 +1365,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileBeingDestroyed",
       "FileNotCarried",
       "KeyNotAccepted",
-      "MaterialUnderOrder",
       "MaterialUnknown",
       "MaterialUnlawful",
       "NumbersUnsure",
-      "OrderUnmatched",
       "QuoteDiffers",
       "SignatureRefused",
-      "SignatureWhy",
       "SignerNotOwner",
       "TeamDiffers",
-      "WordsUnderOrder",
     ],
   },
   "slice/publication": {
@@ -1386,11 +1390,18 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["PublishedList"],
   },
+  "slice/project-journal": {
+    starting: ["RegistrationRefused"],
+    names: ["ProjectJournalConsumer"],
+    between_packages: ["JournalChanged"],
+  },
   "slice/project-stances": {
     starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
     names: ["ProjectStancesConsumer"],
-    // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
+    // The last two become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
+      "FlagEventSeen",
+      "FlagLookSeen",
       "LifeReader",
       "OpenedTo",
       "ProjectChanged",
@@ -1398,7 +1409,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ThingSeen",
       "CauseWithheld",
       "NotFlaggedHere",
-      "ThingUnknown",
     ],
   },
   "slice/question-keeping": {
@@ -1462,6 +1472,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     shape: ["SaidBefore"],
     starting: ["DraftField", "ProposesOf", "ToolGiven"],
   },
+  "slice/run-web": {
+    between_packages: ["AddressStands"],
+    shape: ["SearchedBy"],
+  },
   "slice/seal-format": {
     between_packages: [
       "OpeningFormatUnknown",
@@ -1489,7 +1503,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["UnderstandingChanged"],
   },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings"],
+    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

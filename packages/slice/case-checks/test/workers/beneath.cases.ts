@@ -2,7 +2,7 @@
 // again.
 import assert from "node:assert/strict";
 import { evaluate } from "@civicsmith/found-calc";
-import { type Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { bytesOf } from "@civicsmith/slice-case-evidence";
 import {
   calculationKey,
@@ -11,9 +11,17 @@ import {
   type RecipeCalculation,
   readCalculationInput,
 } from "@civicsmith/slice-case-facts";
+import {
+  addWorkbook,
+  exportCalculation,
+  recomputeWorkbook,
+  recordMethodNote,
+  recordSecondCheck,
+} from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value, type World } from "@civicsmith/world";
-import { calculated, column, composed, drafted, finding, sheet, wants } from "./support.ts";
+import { bring } from "@civicsmith/world/intake-capture";
+import { calculated, column, composed, drafted, finding, judged, period, sheet, wants } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 /** The one calculation of a case whose finding rests on it. */
@@ -146,6 +154,54 @@ export const Cases = casesObject({
       );
       assert.deepEqual(
         made.files.filter((file) => "calculation" in file),
+        [],
+      );
+    },
+
+  // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+  "a member's workbook is stated by its cleaned copy, the cells its results stand in, and what checking it found":
+    async (state, env) => {
+      const w = world(state, env);
+      const paid = await sheet(w, "paid.csv", [column("vendor")], ["V-000500", "V-501"]);
+      const steps = [{ as: "count", op: "count", from: "paid" }];
+      const recipe = { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" };
+      const counted = await calculated(w, { inputs: [{ name: "paid", ref: paid.ref }], recipe });
+      // The program's own export of a calculation is a workbook like any other.
+      const { file, name } = await w.done("ann", exportCalculation, { calculation: counted });
+      const { document, bytes } = await bring(
+        w,
+        Uint8Array.from(atob(file), (letter) => letter.charCodeAt(0)),
+        { name },
+      );
+      const question = "How many were paid?";
+      const { calculation } = await w.done("ann", addWorkbook, {
+        capture: sha256(bytes),
+        question,
+        period,
+        focus: null,
+      });
+      const words = { purpose: "To count them.", sources: "The sheet.", steps: "A count.", limitations: "None known." };
+      await w.done("ann", recordMethodNote, { calculation, ...words });
+      await w.done("ann", recomputeWorkbook, { calculation });
+      await w.done("bo", recordSecondCheck, { calculation, outcome: "agrees", note: null });
+      await w.settle();
+
+      const target = { kind: "calculation", calculation };
+      const made = await composed(w, await drafted(w, [await finding(w, [{ target } as never])], [document]));
+      const [one] = made.evidence.facts.calculations ?? assert.fail(wants(made).join(", "));
+      if (one?.workbook == null) assert.fail("no workbook");
+      const [material] = made.evidence.facts.materials ?? [];
+      const { copy, original, results, recompute, checks } = one.workbook;
+      assert.deepEqual([one.recomputed, one.recipe, one.methodNote], ["unbound", null, words]);
+      assert.deepEqual([original, material?.travels.as], [material?.sha256, "cleaned_copy"]);
+      assert.ok(made.files.some((each) => "calculation" in each && each.is === "workbook" && each.sha256 === copy));
+      assert.ok(results.some(({ value: found }) => found === "2"));
+      assert.deepEqual([recompute.outcome, checks.map(({ outcome }) => outcome)], ["not_recomputed_here", ["agrees"]]);
+      const { faults } = await judged(w, made);
+      assert.deepEqual(
+        faults.filter(({ check, calculation: at }) => at !== null && check !== "calculation_undisclosed"),
         [],
       );
     },

@@ -100,6 +100,7 @@ import {
   hiddenReader,
   joinedReader,
   joinedSinceReader,
+  lastJoinedReader,
   ownerAdditionBallotsReader,
   ownerlessProjectsReader,
   ownerRemovalBallotsReader,
@@ -110,6 +111,7 @@ import {
   registerKeepAway,
   requestsAnsweredReader,
   requestsWaitingReader,
+  stakeReader,
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
@@ -224,6 +226,12 @@ import {
   startBias,
 } from "@civicsmith/slice-bias";
 import {
+  CASE_CHECKS_PACKAGE,
+  registerDeterminations,
+  registerOutwardActs,
+  startCaseChecks,
+} from "@civicsmith/slice-case-checks";
+import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
   DRAFTING_WORK,
@@ -264,15 +272,14 @@ import {
   CONTRADICTION_WORK,
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
+import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_INBOX_PACKAGE, DOCKET_ITEMS, RESPONSE_WORK, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
-  DOCKET_ITEMS,
-  DOCKET_PACKAGE,
-  restingReader as docketResting,
+  DOCKET_SIGNING_ITEMS,
+  DOCKET_SIGNING_PACKAGE,
   publishedLane,
-  RESPONSE_WORK,
-  startDocket,
-} from "@civicsmith/slice-docket";
-import { DOCKET_INBOX_PACKAGE, startDocketInbox } from "@civicsmith/slice-docket-inbox";
+  startDocketSigning,
+} from "@civicsmith/slice-docket-signing";
 import {
   EXPORT_ITEMS,
   EXPORT_PACKAGE,
@@ -325,6 +332,7 @@ import {
   LOOKS_PACKAGE,
   leadsLeftOut,
   registerEntityReader,
+  registerFrontierSource,
   startLooks,
 } from "@civicsmith/slice-looks";
 import {
@@ -342,6 +350,14 @@ import {
   registerRestingSources,
   startOperations,
 } from "@civicsmith/slice-operations";
+import {
+  PROJECT_JOURNAL_ITEMS,
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_TEAM_TEXTS,
+  PROJECT_JOURNAL_TYPES,
+  projectsTimeline,
+  startProjectJournal,
+} from "@civicsmith/slice-project-journal";
 import {
   findingsUnderLens,
   importReader,
@@ -407,6 +423,7 @@ import {
   REVIEW_COPIES_PACKAGE,
   startReviewCopies,
 } from "@civicsmith/slice-review-copies";
+import { placesProposed, RUN_WEB_PACKAGE, startRunWeb } from "@civicsmith/slice-run-web";
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
 import {
   standingBehind as actsBehind,
@@ -768,6 +785,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     activeProject: activeProjectReader(projects),
     joined: joinedReader(projects),
     joinedSince: joinedSinceReader(projects),
+    lastJoined: lastJoinedReader(projects),
     custody: custodyReader(members),
     fence: projectFence(projects),
     hidden: hiddenReader(projects),
@@ -845,7 +863,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
   const hosting =
     env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
-  kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));
+  const search = kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));
 
   // ---- the registries that what is captured leans on ----
 
@@ -1316,7 +1334,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
-  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
+  const standards = kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgments = kept(
     startJudgments({
       ...holds(JUDGMENTS_PACKAGE),
@@ -1791,38 +1809,57 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       acts,
     }),
   );
+  const today = () => teamDay(new Date(clock.now()).toISOString());
   const docket = kept(
     startDocket({
       ...holds(DOCKET_PACKAGE),
       ...common,
-      ...intake,
-      reviewing,
+      record: recordOf(DOCKET_PACKAGE),
+      sources,
+      capturing,
       withholding,
       attesting,
-      record: recordOf(DOCKET_PACKAGE),
-      work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
-      items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
-      inbox,
-      sources,
-      contents,
-      inquiries,
-      contradictions,
+      safety,
+      renditions,
       docket: publicDocket,
       publication,
-      team,
-      today: () => teamDay(new Date(clock.now()).toISOString()),
+      today,
     }),
   );
   kept(
     startDocketInbox({
       ...holds(DOCKET_INBOX_PACKAGE),
       ...common,
+      record: recordOf(DOCKET_INBOX_PACKAGE),
+      work: workOf(DOCKET_INBOX_PACKAGE, [RESPONSE_WORK]),
+      items: itemsOf(DOCKET_INBOX_PACKAGE, DOCKET_ITEMS),
       inbox,
       capturing,
       withholding,
       publication,
       publicDocket,
       docket,
+    }),
+  );
+  const signing = kept(
+    startDocketSigning({
+      ...holds(DOCKET_SIGNING_PACKAGE),
+      ...common,
+      record: recordOf(DOCKET_SIGNING_PACKAGE),
+      items: itemsOf(DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_ITEMS),
+      docket,
+      capturing,
+      withholding,
+      reviewing,
+      safety,
+      contents,
+      renditions,
+      inquiries,
+      contradictions,
+      publicDocket,
+      publication,
+      team,
+      today,
     }),
   );
   const reevaluating = kept(
@@ -1838,6 +1875,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       publication,
       published: publicDocket,
       docket,
+      signing,
       importing,
       contents,
       withholding,
@@ -1882,6 +1920,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
     }),
   );
+  const { journal } = kept(
+    startProjectJournal({
+      ...holds(PROJECT_JOURNAL_PACKAGE),
+      ...common,
+      record: recordOf(PROJECT_JOURNAL_PACKAGE, PROJECT_JOURNAL_TYPES),
+      items: itemsOf(PROJECT_JOURNAL_PACKAGE, PROJECT_JOURNAL_ITEMS),
+      stances,
+      inquiries,
+      steps,
+      understanding,
+      contents,
+      finding,
+      entities,
+      acts,
+    }),
+  );
   const standing = kept(
     startStanding({
       ...holds(STANDING_PACKAGE),
@@ -1917,7 +1971,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inbox,
       sources,
       inquiries,
-      docket: publicDocket,
       publication,
       publicRead,
       projects: everyProject,
@@ -1936,6 +1989,44 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stances,
       reading,
       everyProject,
+    }),
+  );
+  const checking = kept(
+    startCaseChecks({
+      ...holds(CASE_CHECKS_PACKAGE),
+      ...common,
+      ...{ withholding, safety, text, sources, provenance, contents, renditions, registers, looks },
+      ...{ entities, organisations, ties, time, money, analysis, norms, bindings, standards, obligations },
+      ...{ evidencing, stances, inquiries, reading, contradictions, importing, network, bias },
+      caseDrafts: drafts,
+      copies: reviewCopies,
+      docketSigning: signing,
+      docket: publicDocket,
+      publication,
+      publicRead,
+      stake: stakeReader(projects),
+      team,
+    }),
+  );
+  // Until the packages that keep a team's outward acts and its determinations are here, there are none of either.
+  const unmoved = () => ({ moved: false, next: "0" });
+  const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
+  kept(
+    registerOutwardActs(checking, {
+      read: () => ({ acts: [], risk: "undetermined" }),
+      sees: unseen,
+      movedAfter: unmoved,
+    }),
+  );
+  kept(
+    registerDeterminations(checking, {
+      read: async () => ({
+        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
+        unseen: false,
+      }),
+      sees: unseen,
+      published: () => undefined,
+      movedAfter: unmoved,
     }),
   );
   const preparing = kept(
@@ -1959,11 +2050,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
 
+  // ---- the open web, in a run of the assistant's ----
+
+  const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
+
   // ---- the slots: what one package makes for another ----
 
   kept(registerDemandKinds(members, profiles.demandKnown));
   // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
   kept(registerRulesCheck(guides, guideRules));
+  // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
+  for (const level of ["internet", "documents"] as const)
+    kept(registerFrontierSource(looks, level, "proposal", placesProposed(runWeb, level)));
   kept(registerConfidentialReader(members, heldInConfidence(withholding)));
   kept(registerPauseReader(members, "sweep", actsBehind(acts, "sweep")));
   kept(
@@ -2063,7 +2161,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
-    () => registerTimelineSource(time, "published", publishedLane(docket)),
+    () => registerTimelineSource(time, "published", publishedLane(signing)),
+    () => registerTimelineSource(time, "projects", projectsTimeline(journal)),
     () => registerInForceResolver(calendar, inForceResolver(norms)),
     () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
@@ -2117,6 +2216,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     biasSetText(bias),
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
+    ...PROJECT_JOURNAL_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
@@ -2199,6 +2299,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     reevaluating,
     stances,
     evidencing,
+    checking,
+    journal,
     preparing,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));

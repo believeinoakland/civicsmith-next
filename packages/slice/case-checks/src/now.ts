@@ -76,7 +76,7 @@ function foundBy<A>(judge: (of: A) => readonly Found[], of: A): readonly Found[]
   try {
     return judge(of);
   } catch {
-    return [{}];
+    return [{ isUnmade: true }];
   }
 }
 function composedLooked(composed: C.CaseComposed): Looked {

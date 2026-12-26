@@ -183,6 +183,9 @@ test("a cause is stated only as a source or a concluded finding states it", () =
     [null, says("quote", 'The report says "Completion slipped because heavy rain flooded the site."', rain)],
     [null, says("joins", "Cause not established.")],
     [null, says("joins", "The cause of the delay is not established.")],
+    // The canon's own answer, whatever it rests on.
+    [null, says("figure", "900 days since the notice to proceed; cause not established.", held("CALC-1"))],
+    ["rests_on_nothing", says("figure", "The mayor left; cause not established.", held("CALC-1"))],
     ["cause_not_sourced", says("quote", "Completion slipped because the mayor flooded the site.", rain)],
     ["cause_not_sourced", says("quote", "The contract was approved, so the price rose.", approved)],
     ["cause_not_sourced", says("joins", "The delay was due to the approval.")],
@@ -272,6 +275,16 @@ test("nothing says that something was done, but the record of it", () => {
       "The clerk has your question.",
       "This is in the record now.",
       "The record now holds this.",
+      "I did it.",
+      "I did what you asked.",
+      "We did it.",
+      "It was done for you.",
+      "I will do that.",
+      "I'll have it for you.",
+      "You have a copy.",
+      "It is in the file.",
+      "The list is set.",
+      "The search is over.",
     ].map((said): Row => ["act_claimed", says("joins", said)]),
   ]);
 });

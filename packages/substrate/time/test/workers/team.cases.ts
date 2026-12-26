@@ -37,7 +37,17 @@ import {
   TIME_PACKAGE,
   teamTime,
 } from "../../contract.ts";
-import { ATTESTATION, CHOICE, CONCERN, DRAWN_FOR, EVENT, STATED, WHEN } from "../../src/tables.ts";
+import {
+  ATTESTATION,
+  CHOICE,
+  CONCERN,
+  DATED_FACT,
+  DRAWN_FOR,
+  EVENT,
+  PASSAGE_ON,
+  STATED,
+  WHEN,
+} from "../../src/tables.ts";
 import {
   act,
   actor,
@@ -417,11 +427,13 @@ export const Cases = casesObject({
       [CONCERN, 1],
       [STATED, 1],
     ]);
-    const tables = TIME_PACKAGE.tables.map((one) =>
-      steps.has(one)
-        ? value(declareTable({ ...one, migrations: one.migrations.slice(0, steps.get(one)) } as never))
-        : one,
-    );
+    const tables = TIME_PACKAGE.tables
+      .filter((one) => one !== PASSAGE_ON)
+      .map((one) =>
+        steps.has(one)
+          ? value(declareTable({ ...one, migrations: one.migrations.slice(0, steps.get(one)) } as never))
+          : one,
+      );
     const was = (table: TableDeclaration) => tables.find(({ name }) => name === table.name) ?? table;
     const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
     const at = (hour: number) => `2026-12-01T0${hour}:00:00Z`;
@@ -438,6 +450,10 @@ export const Cases = casesObject({
       author: "ann",
       made_at: at(1),
     };
+    const fact = {
+      ...{ id: "f1", document: "DOC-2", passage, kind: "meeting", value: "2027-01-05", precision: "day", zone: "UTC" },
+      ...{ method: "read", grade: "{}", unchecked: null, author: "ann", made_at: at(1) },
+    };
     value(
       transact(before, { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") }, (tx) => {
         for (const statement of [
@@ -445,6 +461,7 @@ export const Cases = casesObject({
           attested(2, "source_row", "2027-01-08", 1),
           attested(3, "dated_fact", null, 1),
           attested(4, "testimony", "2027-01-17", 3),
+          sql`INSERT INTO ${was(ATTESTATION)} (id, event, form, dated_fact, directness, grade, author, made_at) VALUES (${"att-5"}, ${"EVT-2"}, ${"dated_fact"}, ${"f1"}, ${"direct"}, ${"{}"}, ${"ann"}, ${at(1)})`,
           chosen(2),
           chosen(3),
           sql`INSERT INTO ${WHEN} (event, governing, value, days) VALUES (${"EVT-1"}, ${"att-3"}, ${when}, ${"[]"})`,
@@ -452,12 +469,21 @@ export const Cases = casesObject({
         ])
           value(run(tx, statement));
         value(append(tx, was(DRAWN_FOR), drawn));
+        value(append(tx, DATED_FACT, fact));
         return { ok: true as const, value: null };
       }),
     );
     const after = value(bindPackage(opened(), TIME_PACKAGE));
     const attests = sql`SELECT id FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${"DOC-1"}`;
     assert.deepEqual(value(read(after, attests)), [{ id: "att-3" }]);
+    assert.deepEqual(value(read(after, sql`SELECT attestation, document FROM ${PASSAGE_ON}`)), [
+      { attestation: "att-3", document: "DOC-1" },
+    ]);
+    const from = sql`SELECT id, fact_from FROM ${ATTESTATION} WHERE form = 'dated_fact' ORDER BY id`;
+    assert.deepEqual(value(read(after, from)), [
+      { id: "att-3", fact_from: null },
+      { id: "att-5", fact_from: "DOC-2" },
+    ]);
     assert.deepEqual(value(read(after, sql`SELECT asked_by, proposal, member FROM ${DRAWN_FOR}`)), [
       { asked_by: "FIND-1", proposal: 0, member: 0 },
     ]);

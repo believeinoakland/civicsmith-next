@@ -32,6 +32,15 @@
       "path": "../../../docket"
     },
     {
+      "path": "../../../docket-inbox"
+    },
+    {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
       "path": "../../../public-docket"
     },
     {
@@ -63,6 +72,9 @@
     },
     {
       "path": "../../../../slice/contradiction"
+    },
+    {
+      "path": "../../../../slice/contradiction-acts"
     },
     {
       "path": "../../../../slice/inquiry"

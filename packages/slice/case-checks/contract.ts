@@ -382,6 +382,9 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  - `instant`, `order`: nothing by a member. Preparing states each such moment by its day and lists the material in
  *    the order of the digests, so one of these is a fault of ours.
  *
+ *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
+ *  it is undetermined.
+ *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -391,7 +394,7 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-export type CaseFault = { readonly told: MissingToldTo } & (
+export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean } & (
   | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
       readonly [Place in keyof FaultPlace]: null;
     })
@@ -404,7 +407,7 @@ export type CaseFault = { readonly told: MissingToldTo } & (
   | ({
       readonly check: "not_publishable";
       readonly why: EditionRefusal;
-      readonly entry: EntryRef | null;
+      readonly by: EntryRef | null;
       readonly name: null;
       readonly hour: null;
     } & FaultPlace)
@@ -553,7 +556,7 @@ export type MovedCause =
   /** A photo's marks or a document's copy changed, or a member decided anew what is covered in a document or
    *  whether something is a person's; or something was left out for the hour it tells, or put back. */
   | "copy_lapsed"
-  /** A document or a question it states was removed or taken out of use. */
+  /** A document, a question or a comment it states was removed, or a document taken out of use. */
   | "material_removed"
   /** A member chose another level of credit. */
   | "credit_changed"
@@ -597,7 +600,8 @@ export type MovedCause =
  *    origin.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
- *    (`foreseeEdition` of `slice/publication`), whether whoever prepared the case is an owner still and may see what it
+ *    (`foreseeEdition` of `slice/publication`), whether the words of a comment it carries or a reader's name were
+ *    expunged (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
  *    states, and the basis and cites of each person it names, as its draft has them (`draftHeld` of
  *    `slice/case-drafts`). Of a thing not open to every member the case keeps which projects open it: it is seen by
  *    whoever has joined one, or, of a question, while one isn't hidden. One made and undone between two looks goes
@@ -661,7 +665,11 @@ export const CHECKED: EachOnce<{
     ["conflict_moved"],
     ["conflicts", "acknowledged"]
   >;
-  readonly material_not_in_use: CheckedLine<[], ["material_removed"], ["file_use", "removals", "questions"]>;
+  readonly material_not_in_use: CheckedLine<
+    [],
+    ["material_removed"],
+    ["file_use", "removals", "questions", "stances", "now"]
+  >;
   readonly source_not_consented: CheckedLine<[], ["source_lapsed"], ["sources", "now"]>;
   readonly withheld_source_misstated: CheckedLine<
     ["knows_source", "genuine_stated"],
@@ -1103,13 +1111,15 @@ export const judgeCase: (
 export type MovedMark = Branded<JsonValue, "MovedMark">;
 
 /** What moved for a prepared case: every cause found; the findings concerned; `untold`, whether something could not be
- *  read, or moved in a way whose bearing on the case only its preparer's own session can work out; and how far this
- *  look went. */
+ *  read, or moved in a way whose bearing on the case only its preparer's own session can work out; `expunged`, whether
+ *  something the case states or quotes was removed for good, a comment's words or a reader's name included, so that its
+ *  text is given to nobody; and how far this look went. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CaseMoved = {
   readonly causes: readonly MovedCause[];
   readonly findings: readonly QuestionId[];
   readonly untold: boolean;
+  readonly expunged: boolean;
   readonly mark: MovedMark;
 };
 

@@ -16,11 +16,11 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { EXPORT_PACKAGE, exportLog, exportProgress } from "../../contract.ts";
 import { OWNER, signedFor } from "./signing.ts";
-import { looked, testClock, value, world } from "./support.ts";
+import { looked, PROBE, testClock, value, world } from "./support.ts";
 
 const NEW = ["asking", "withdrawal", "asking_here", "source_page"];
 /** How many steps of each changed table the release before had. */
-const STEPS: Readonly<Record<string, number>> = { log: 2, tally: 1, run: 1 };
+const STEPS: Readonly<Record<string, number>> = { log: 2, tally: 1, run: 1, part: 2, page: 2 };
 const EARLIER = {
   ...EXPORT_PACKAGE,
   tables: EXPORT_PACKAGE.tables
@@ -57,6 +57,8 @@ export const Cases = casesObject({
           const rows: readonly Statement[] = [
             sql`INSERT INTO ${earlier("tally")} (export, rows, markers, files, last_at) VALUES (${id}, 3, 0, 1, ${began})`,
             sql`INSERT INTO ${earlier("run")} (export, ends) VALUES (${id}, ${ends})`,
+            sql`INSERT INTO ${earlier("part")} (export, part, shape, pages, done, stale) VALUES (${id}, ${`corpus:${PROBE}:audit`}, ${'["administrators_only",1,["id"]]'}, 1, 1, 0)`,
+            sql`INSERT INTO ${earlier("page")} (export, part, page, held, unread, size, fingerprint, moves) VALUES (${id}, ${`corpus:${PROBE}:audit`}, 0, 0, 0, 2, ${"0".repeat(64)}, '[0]')`,
           ];
           for (const row of rows) value(run(tx, row));
           return append(tx, earlier("log"), log);
@@ -68,7 +70,11 @@ export const Cases = casesObject({
         [entry?.kind, entry?.signed, entry?.withdrawn, entry?.taken],
         ["reduced", null, null, { rows: 3, markers: 0, files: 1, sourcePages: 0, lastAt: began }],
       );
-      assert.equal((await looked(w, exportProgress, { export: id })).kind, "reduced");
+      const { kind, tables } = await looked(w, exportProgress, { export: id });
+      assert.equal(kind, "reduced");
+      // Whether a table was written in since is not known of a page the release before took.
+      const pages = tables.filter((one) => one.pages > 0).map((one) => [String(one.table), one.done, one.written]);
+      assert.deepEqual(pages, [["audit", true, true]]);
       assert.equal((await signedFor(w)).stands, "waits");
     },
 });

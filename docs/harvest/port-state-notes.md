@@ -4,6 +4,8 @@ For the worker who updates the private artifact "Civicsmith port state" ([`ARCH-
 
 **The page.** Read the live one with `read_artifact`, change it, and publish to the same slug with the version just read. Keep its form: what is built, moved, written and held, the waves, the known flaws, what needs Bob. It says at which moment and commit it was counted, what moved since the last version, and what couldn't be confirmed. It gives no finishing date. What a document alone says is marked so; where a document and `main` or GitHub differ, `main` and GitHub hold, also against what a porting session says has merged.
 
+**On another account** the page may not open, since it is private to the account that made it. Then make a new one by these notes, with the title "Civicsmith port state", from the old page's source text if Bob gives it, and put its slug in `ARCH-HANDOFF.md`.
+
 **Packages.** Run in a checkout of `origin/main`. A package is a folder `packages/<group>/<name>`; `tools/*` isn't counted.
 
 - All: `ls -d packages/*/* | wc -l`

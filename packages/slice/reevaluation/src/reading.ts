@@ -3,6 +3,7 @@
 // not be told of leaves by `isTold`, there and nowhere else.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { purgedBundle } from "@civicsmith/kernel-record";
 import {
   type FrozenStrength,
   freezeStrength,
@@ -10,7 +11,7 @@ import {
   gradeFinding,
   type LegTarget,
 } from "@civicsmith/slice-basis";
-import { MARKED_MAX, type Side, tensionsOn } from "@civicsmith/slice-contradiction";
+import { MARKED_MAX, type SideRestedOn, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type FilingId, readFiling } from "@civicsmith/slice-docket";
 import { type ImportedEditionId, movesOf } from "@civicsmith/slice-import";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
@@ -27,14 +28,16 @@ import {
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { basesOf, legsOf } from "./bases.ts";
-import { isNewer, mayWeaken } from "./causes.ts";
+import { causeId, isNewer, mayWeaken } from "./causes.ts";
 import { type AllClosings, closingsOf } from "./closed.ts";
+import { seesBoth, thingOfConflict, undisclosedIn, unseenOn } from "./conflicts.ts";
 import { editionsNow, editionsOf, readsNow, signedAt } from "./editions.ts";
-import { type EventKey, flagRead } from "./events.ts";
+import { type EventKey, eventKey, flagRead } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { Gathered, type HeldCause, held, type LegHeld, newestFirst, thingOf } from "./found.ts";
-import { contestsOf } from "./heard.ts";
-import { heldBackAtLastLook, metSince } from "./met.ts";
+import { actsSince, contestsOf } from "./heard.ts";
+import { actedAt, heldBackAtLastLook, metSince, seenByNobody } from "./met.ts";
+import { isOwnSession, takesPart } from "./sight.ts";
 import type { State } from "./state.ts";
 import { AXES, fallNow, isWeaker, type Letter, strongestOf } from "./strengths.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
@@ -63,10 +66,16 @@ export type Look = {
   readonly flag: {
     readonly stamp: FlagStamp;
     readonly events: readonly { readonly key: EventKey; readonly by: C.CauseId | null }[];
+    /** For the consumer: the events that not even it is told of, since everything they happened to was purged. */
+    readonly nobodys: readonly EventKey[];
   } | null;
   readonly strengths: readonly StrengthRead[];
-  /** Whether a cause stands on it by which it may read weaker, newer than the last act of a member there. */
+  /** Whether what moved beneath it is its own to look at first: a cause stands on it by which it may read weaker, newer
+   *  than the last act of a member there, or will once a question beneath was looked at. */
   readonly heldBack: boolean;
+  /** Every side found wrong and every conflict not disclosed, closed or not, that may still be told by the code for it
+   *  that ends in `_unseen` to whoever sees one side. */
+  readonly unseen: readonly HeldCause[];
 };
 
 /** The conditions of a leg that are causes as they are, by the code each is told by; the others are told otherwise. */
@@ -125,6 +134,7 @@ export class Reading {
   readonly ctx: CallContext;
   readonly #moved = new Map<string, Promise<Moved | null>>();
   readonly #going = new Set<string>();
+  #acts: ReadonlyMap<string, Instant> | null = null;
   constructor(state: State, ctx: CallContext) {
     this.state = state;
     this.ctx = ctx;
@@ -137,6 +147,14 @@ export class Reading {
     const made = this.#read(question);
     this.#moved.set(question, made);
     return made;
+  }
+
+  /** When a member last changed a question's basis or its conclusion, whoever asks: an act on a leg that this call may
+   *  not see counts too, so that what is held back is held back for all alike. */
+  // canon:m3nb22 — A count is a disclosure
+  #actedOn(question: string): Instant | null {
+    this.#acts ??= actsSince(this.state);
+    return latestOf([actedAt(this.state, question), this.#acts.get(question)]);
   }
 
   /** Whether what moved beneath a question is its own to look at first, so that nothing is told yet of how it reads. Two
@@ -191,12 +209,22 @@ export class Reading {
     const conditions = gathered.all();
     const flag = flagOf(state.given.reading, ctx, id as Id<string>);
     const raised = flag.ok ? flag.value : null;
-    const { causes: weaker, strengths, unread: beneath } = await this.#restsOnWeaker(id, bases, legs, chains);
+    const { causes: falls, strengths, unread: beneath, waiting } = await this.#restsOnWeaker(id, bases, legs, chains);
     unread.push(...beneath);
-    const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, closings);
+    const weaker = falls.filter(({ cause }) => !waiting.has(cause));
+    const kept = isSystem(ctx)
+      ? (raised?.events ?? []).filter(({ seen }) => !seen).map(eventKey)
+      : seenByNobody(state, id);
+    const nobodys = new Set(kept);
+    const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, {
+      ...closings,
+      isFlaggedAlone: (thing) => metSince(state, id, "record_flagged", thing) !== null,
+      isSeenByNobody: ({ source }, key) => nobodys.has(key) || purgedBundle(state.given.record, source as Id<string>),
+    });
     const standing = [...conditions, ...read.causes, ...weaker].filter(({ cause }) => !closings.has(cause));
-    const live = bases.find(({ version }) => version === null);
-    const lastAct = latestOf([live?.at, asked.value.conclusion?.at, closings.lastAct]);
+    const lastAct = latestOf([this.#actedOn(id), closings.lastAct]);
+    // A fall that waits for a question beneath to be looked at will stand here next, so what rests on this one waits too.
+    const isToCome = falls.some(({ cause }) => waiting.has(cause) && !closings.has(cause));
     this.#going.delete(id);
     return {
       question: asked.value,
@@ -207,8 +235,8 @@ export class Reading {
       standing,
       unread,
       strengths,
-      flag: raised === null ? null : { stamp: raised.stamp, events: read.events },
-      heldBack: standing.some((one) => mayWeaken(one) && isNewer(one.since, lastAct)),
+      flag: raised === null ? null : { stamp: raised.stamp, events: read.events, nobodys: kept },
+      heldBack: isToCome || standing.some((one) => mayWeaken(one) && isNewer(one.since, lastAct)),
     };
   }
 
@@ -276,7 +304,8 @@ export class Reading {
     return found;
   }
 
-  /** The questions it rests on that read weaker than when each leg was cited, a cause for each question and axis. */
+  /** The questions it rests on that read weaker than when each leg was cited, a cause for each question and axis; and
+   *  which of the causes wait, since what moved beneath that question is its own to look at first. */
   // canon:zj8j2j — The obligation is derived on read from facts about the target
   async #restsOnWeaker(
     question: string,
@@ -298,6 +327,7 @@ export class Reading {
       }
     const causes: HeldCause[] = [];
     const strengths: StrengthRead[] = [];
+    const waiting = new Set<C.CauseId>();
     for (const [beneath, all] of reads) {
       const isWaiting = all.some(({ now, cited }) => AXES.some((axis) => isWeaker(now.strength[axis], cited[axis])))
         ? await this.#isHeldBack(beneath)
@@ -315,19 +345,19 @@ export class Reading {
         const strength = `${beneath}/${axis}`;
         strengths.push({ strength, now, then: cited });
         const falls = letters.filter((one) => isWeaker(now, one.cited[axis]));
-        if (falls.length === 0 || isWaiting) continue;
-        causes.push(
-          held(question, "rests_on_weaker", {
-            thing: strength,
-            move: fallNow(this.state, question, strength, now, cited),
-            since: null,
-            says: { axis, cited, now },
-            legs: falls.map(({ leg }) => leg),
-          }),
-        );
+        if (falls.length === 0) continue;
+        const cause = held(question, "rests_on_weaker", {
+          thing: strength,
+          move: fallNow(this.state, question, strength, now, cited),
+          since: null,
+          says: { axis, cited, now },
+          legs: falls.map(({ leg }) => leg),
+        });
+        causes.push(cause);
+        if (isWaiting) waiting.add(cause.cause);
       }
     }
-    return { causes, strengths, unread };
+    return { causes, strengths, unread, waiting };
   }
 }
 
@@ -361,19 +391,23 @@ function couldNotRead(chain: Chain, question: string, leg: LegHeld): boolean {
 // ---- what is told beside the legs' own conditions ----
 
 /** The sides that a leg rests on, as `slice/contradiction` names one. */
-function sideOf(state: State, chains: ReadonlyMap<string | null, Chain>, { target, version }: LegHeld): Side | null {
+function sideOf(
+  state: State,
+  chains: ReadonlyMap<string | null, Chain>,
+  { target, version }: LegHeld,
+): SideRestedOn | null {
   switch (target.kind) {
     case "content":
       return { passage: { document: target.document, address: target.address } };
     case "standard":
-      return target.portion === null ? null : ({ rule: { norm: target.norm, portion: target.portion } } as Side);
+      return { rule: { norm: target.norm, portion: target.portion } } as SideRestedOn;
     case "inquiry": {
       const read = chains.get(version)?.findings.get(target.inquiry)?.version ?? null;
-      return read === null ? null : ({ claim: { question: target.inquiry, version: read } } as Side);
+      return read === null ? null : ({ claim: { question: target.inquiry, version: read } } as SideRestedOn);
     }
     case "published_case": {
       const read = signedAt(state, target)?.chain.get(target.finding);
-      return read === undefined ? null : ({ claim: { question: target.finding, version: read } } as Side);
+      return read === undefined ? null : ({ claim: { question: target.finding, version: read } } as SideRestedOn);
     }
     default:
       return null;
@@ -388,6 +422,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
   });
   const causes: HeldCause[] = [];
   const unread: HeldUnread[] = [];
+  const unseen: HeldCause[] = [];
   for (let i = 0; i < sides.length; i += MARKED_MAX) {
     const page = sides.slice(i, i + MARKED_MAX);
     const marked = tensionsOn(
@@ -403,7 +438,10 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
         if (one.mark === "stale") {
           const { candidate, by, reason, at } = one;
           const says = { candidate, by, reason };
-          causes.push(held(question, "found_wrong", { thing, move: at, since: at, says, legs: [leg] }));
+          const cause = held(question, "found_wrong", { thing, move: at, since: at, says, legs: [leg] });
+          causes.push(cause);
+          const { last } = closings.of("found_wrong_unseen", thing);
+          if (last === null || isAfter(at, last)) unseen.push(cause);
         } else if (one.mark === "found_wrong_unseen") {
           const move = timesFoundWrong(state, question, thing, closings);
           const says = { project: one.project };
@@ -412,7 +450,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
       }
     });
   }
-  return { causes, unread };
+  return { causes, unread, unseen };
 }
 /** Which time a side was found wrong, for whoever is told no instant: one more than those closed, where the consumer met
  *  one since the last was; else the last of those closed. */
@@ -492,6 +530,69 @@ async function weakened({ state, ctx }: Reading, question: string, editions: rea
   return { causes, unread, strengths };
 }
 
+/** The conflicts that the published editions don't disclose of the finding, the call being told of each by both sides or
+ *  by its own alone. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+async function conflicted(
+  { state, ctx }: Reading,
+  question: string,
+  { legs, chains, closings }: Moved,
+  published: readonly FindingPublished[],
+) {
+  const causes: HeldCause[] = [];
+  const unread: HeldUnread[] = [];
+  const unseen: HeldCause[] = [];
+  for (const { at, project } of editionsNow(published)) {
+    const edition = { case: at.case, edition: at.edition };
+    const about = signedAt(state, at)?.chain.get(question) ?? null;
+    const before = published
+      .flatMap((one) => (one.at.case === at.case && one.at.edition < at.edition ? [one.at] : []))
+      .sort((one, other) => other.edition - one.edition);
+    const found = await undisclosedIn(state, edition, before, question);
+    if (found === null) unread.push({ of: "edition", edition, about });
+    // The project that published it rests on the finding by what it signed, whether or not it draws on it now.
+    const isTheirs = isOwnSession(ctx) && takesPart(state, ctx, project);
+    const its = legs.filter(({ version }) => version === about);
+    // Asked whether or not anything was found, so that a side with too many marks to tell by says nothing of what was.
+    const theirs =
+      about === null || isTheirs || !isOwnSession(ctx)
+        ? null
+        : unseenOn(
+            state,
+            ctx,
+            { claim: { question, version: about } } as SideRestedOn,
+            its.flatMap((leg) => sideOf(state, chains, leg) ?? []),
+          );
+    if (theirs?.hasMore === true) unread.push({ of: "edition", edition, about });
+    // Whether one that was closed has begun again can't be said where an earlier edition couldn't be read.
+    let isInDoubt = false;
+    for (const { candidate, since, isSure, over } of found ?? []) {
+      const thing = thingOfConflict(candidate, edition);
+      const isClosed = (code: C.CauseCode) =>
+        [since, ...over].some((from) => closings.has(causeId(question, code, thing, from)));
+      const add = (one: HeldCause) => {
+        if (isClosed(one.code)) return;
+        if (isSure || closings.of(one.code, thing).times === 0) causes.push(one);
+        else isInDoubt = true;
+      };
+      if (isSystem(ctx) || (await seesBoth(state, ctx, candidate))) {
+        const says = { edition, candidate };
+        const cause = held(question, "conflict_found", { thing, move: since, since, says, about });
+        add(cause);
+        if (!isClosed("conflict_found_unseen")) unseen.push(cause);
+        continue;
+      }
+      const theirProject = isTheirs ? project : theirs?.projects.get(candidate);
+      if (theirProject === undefined) continue;
+      // When it began says something of the other side.
+      const says = { edition, project: theirProject };
+      add(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }));
+    }
+    if (isInDoubt) unread.push({ of: "edition", edition, about });
+  }
+  return { causes, unread, unseen };
+}
+
 /** Of a look, what comes through some of the legs alone, and what is about the finding itself where it is asked for. */
 export function narrowed(
   look: Look,
@@ -532,8 +633,15 @@ export async function lookAt(
   const wrong = foundWrong(reading, id, its);
   const flags = await flagged(reading, id, its);
   const reads = await weakened(reading, id, editionsNow(published));
+  const conflicts = await conflicted(reading, id, its, published);
   const beside = new Gathered();
-  for (const one of [...wrong.causes, ...flags.causes, ...(await contested(reading, id, published)), ...reads.causes])
+  for (const one of [
+    ...wrong.causes,
+    ...flags.causes,
+    ...(await contested(reading, id, published)),
+    ...reads.causes,
+    ...conflicts.causes,
+  ])
     beside.add(one);
   const { bases, legs, closings, flag, heldBack } = its;
   return accept({
@@ -544,7 +652,8 @@ export async function lookAt(
     flag,
     heldBack,
     causes: [...its.standing, ...beside.all().filter(({ cause }) => !closings.has(cause))].sort(newestFirst),
-    unread: [...its.unread, ...wrong.unread, ...flags.unread, ...reads.unread],
+    unread: [...its.unread, ...wrong.unread, ...flags.unread, ...reads.unread, ...conflicts.unread],
     strengths: [...its.strengths, ...reads.strengths],
+    unseen: [...wrong.unseen, ...conflicts.unseen],
   });
 }

@@ -5,16 +5,16 @@ import { registerRegisterFiles } from "@civicsmith/intake-text";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
 import { registerRowPlaces } from "@civicsmith/slice-content";
-import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import {
   ALERT_KEY,
+  REGISTER_IMPORTS_BUNDLES,
+  REGISTER_IMPORTS_PACKAGE,
   REGISTER_WORK,
-  REGISTERS_BUNDLES,
   REGISTERS_ITEMS,
-  REGISTERS_PACKAGE,
-  rowPlaces,
-  startRegisters,
-} from "@civicsmith/slice-registers";
+  startRegisterImports,
+} from "@civicsmith/slice-register-imports";
+import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
+import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value, type World } from "@civicsmith/world";
@@ -50,7 +50,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
-import { docketOf, importingOf } from "@civicsmith/world-stances/reevaluating";
+import { docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
 export const evidenceOf = starter("slice-case-evidence", (w) => {
@@ -96,88 +96,81 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
   );
 });
 
-/** The public registers whose rows a finding may cite. What brings a register in unasked is not started, since
- *  `tools/world` answers for every unattended fetch: a test brings a file in as a member. */
+/** The public registers whose rows a finding may cite, with their list and what brings them in. What brings one in
+ *  unasked is not started, since `tools/world` answers for every unattended fetch: a test brings a file in as a
+ *  member. */
 export const registersOf = starter("slice-registers", (w) => {
-  const own = w.holds(REGISTERS_PACKAGE);
-  const { contribute, position, joined, owners, activeProject, activeMember } = w.authority;
+  const { contribute, position, joined, owners, activeProject, hidden, activeMember } = w.authority;
   const contents = contentsOf(w);
+  const alike = {
+    capturing: capturingOf(w),
+    reviewing: reviewingOf(w),
+    withholding: withholdingOf(w),
+    safety: safetyOf(w),
+    entities: entitiesOf(w),
+    view: () => w.jurisdiction().view,
+    zone: () => null,
+    contribute,
+    demandKnown: w.demandKnown,
+    clock: w.clock,
+    randomness: w.randomness,
+  };
+  const its = w.holds(REGISTER_LIST_PACKAGE);
+  const list = value(
+    startRegisterList({
+      ...alike,
+      store: its.store,
+      ops: its.ops,
+      record: its.record(REGISTERS_BUNDLES),
+      fetching: fetchingOf(w),
+      time: timeOf(w),
+      listed: () => ({ registers: [], limits: [], words: [] }),
+    }),
+  );
+  const own = w.holds(REGISTERS_PACKAGE);
   const registers = value(
     startRegisters({
+      ...alike,
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,
       derived: w.files("derived", REGISTERS_PACKAGE.name),
-      record: own.record(REGISTERS_BUNDLES),
-      work: own.work([REGISTER_WORK]),
-      items: own.items(REGISTERS_ITEMS),
-      secrets: value(bindSecretsPackage(credentialsOf(w).sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
-      fetching: fetchingOf(w),
-      capturing: capturingOf(w),
+      record: own.record(),
+      list,
       gathering: gatheringOf(w),
-      reviewing: reviewingOf(w),
-      withholding: withholdingOf(w),
-      safety: safetyOf(w),
-      provenance: provenanceOf(w),
-      looks: looksOf(w),
-      acts: {} as never,
-      following: {} as never,
       contents,
-      entities: entitiesOf(w),
-      view: () => w.jurisdiction().view,
-      listed: () => ({ registers: [], limits: [] }),
-      zone: () => null,
-      contribute,
-      position,
-      joined,
-      owners,
-      activeProject,
-      activeMember,
-      demandKnown: w.demandKnown,
-      clock: w.clock,
-      randomness: w.randomness,
     }),
   );
   value(registerRowPlaces(contents, rowPlaces(registers)));
   value(registerRegisterFiles(textKeepingOf(w), rowPlaces(registers).holds));
-  return registers;
-});
-
-/** The docket as its owners sign it. */
-const docketSigningOf = starter("slice-docket-signing", (w) => {
-  const today = () => new Date(w.clock.now()).toISOString().slice(0, 10) as never;
-  const { contribute, owners, counselMatter } = w.authority;
-  const own = w.holds(DOCKET_SIGNING_PACKAGE);
-  return value(
-    startDocketSigning({
-      capturing: capturingOf(w),
-      withholding: withholdingOf(w),
-      safety: safetyOf(w),
-      renditions: renditionsOf(w),
-      publication: publicationOf(w),
-      contribute,
+  const mine = w.holds(REGISTER_IMPORTS_PACKAGE);
+  value(
+    startRegisterImports({
+      ...alike,
+      store: mine.store,
+      ops: mine.ops,
+      scheduler: mine.scheduler,
+      derived: w.files("derived", REGISTER_IMPORTS_PACKAGE.name),
+      record: mine.record(REGISTER_IMPORTS_BUNDLES),
+      work: mine.work([REGISTER_WORK]),
+      items: mine.items(REGISTERS_ITEMS),
+      secrets: value(bindSecretsPackage(credentialsOf(w).sealed, REGISTER_IMPORTS_PACKAGE.name, [ALERT_KEY])),
+      registers,
+      list,
+      fetching: fetchingOf(w),
+      provenance: provenanceOf(w),
+      looks: looksOf(w),
+      acts: {} as never,
+      following: {} as never,
+      position,
+      joined,
       owners,
-      jurisdiction: w.jurisdiction,
-      demandKinds: w.demandKinds,
-      today,
-      clock: w.clock,
-      randomness: w.randomness,
-      store: own.store,
-      ops: own.ops,
-      scheduler: own.scheduler,
-      record: own.record(),
-      items: own.items(DOCKET_SIGNING_ITEMS),
-      docket: docketOf(w),
-      reviewing: reviewingOf(w),
-      contents: contentsOf(w),
-      inquiries: inquiriesOf(w),
-      contradictions: contradictionsOf(w),
-      publicDocket: publicDocketOf(w),
-      counselMatter,
-      team: w.team,
-      whole: w.whole,
+      activeProject,
+      hidden,
+      activeMember,
     }),
   );
+  return registers;
 });
 
 /** What the two slots answer of a case, and the project's stake as it stands, which a test may change at any moment. */
@@ -307,7 +300,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
 export const HOME = "https://oakland.example.org";
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
-  const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name];
+  const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name, REGISTER_IMPORTS_PACKAGE.name];
   const w = begin(state, env, { forgetters, ...given });
   DOORS.set(w, HOME);
   checksOf(w);

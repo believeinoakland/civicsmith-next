@@ -431,7 +431,7 @@
       "path": "packages/slice/docket/test"
     },
     {
-      "path": "packages/slice/docket-inbox"
+      "path": "packages/slice/docket-inbox/test"
     },
     {
       "path": "packages/slice/docket-signing/test"
@@ -465,6 +465,9 @@
     },
     {
       "path": "packages/slice/run-kinds/test"
+    },
+    {
+      "path": "packages/slice/run-web/test"
     },
     {
       "path": "packages/slice/litigation-holds/test"

@@ -4,10 +4,12 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { CommentId } from "@civicsmith/slice-case-drafts";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
 import type { EntryRef } from "@civicsmith/slice-public-docket";
 import { type EditionRefusal, editionAsSigned, editionsOf, editionsOfFinding } from "@civicsmith/slice-publication";
+import { type GrantId, saidExpunged } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
 import type { Composition } from "./compose.ts";
@@ -22,7 +24,9 @@ import { asJson } from "./values.ts";
 export type Found = Partial<Where> & {
   readonly name?: string;
   readonly why?: EditionRefusal;
-  readonly entry?: EntryRef | null;
+  readonly by?: EntryRef | null;
+  /** That the check could not be made, and found nothing. */
+  readonly isUnmade?: boolean;
 };
 /** A case as it is judged. `document` is the one judged; `now` what the record gives now, which is the case itself where
  *  it was composed just now; and `kept` what one prepared before rests on, `null` for one composed. */
@@ -105,6 +109,13 @@ export function peopleMoved(was: Pins["people"], now: Pins["people"], document: 
     return stands.has(JSON.stringify([key, stood])) ? [] : [name === undefined ? {} : { name }];
   });
 }
+/** Whether the words of a comment the case carries, or the name of a reader it gives, were expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const saidGone = ({ given }: State, project: Id<string>, { comments, grants }: Pins): boolean =>
+  saidExpunged(given.copies, project, {
+    comments: comments as readonly CommentId[],
+    grants: grants as readonly GrantId[],
+  });
 type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
 /** The checks that go by the case's own text and what is published, and by nothing composed, so that the last look can
  *  ask them of a case prepared before. */
@@ -202,7 +213,8 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
             const of = (material: typeof one) => ("releases" in material ? material.releases : null);
             return read === undefined || same(of(one), of(read)) ? [] : [{ material: one.sha256 }];
           });
-    return [...out, ...lapsed(judging, "material_removed"), ...released];
+    const gone = kept !== null && saidGone(judging.state, judging.project, kept) ? [{}] : [];
+    return [...out, ...lapsed(judging, "material_removed"), ...released, ...gone];
   },
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   source_not_consented: (judging) =>

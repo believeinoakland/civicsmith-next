@@ -15,7 +15,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   counsel_matter: line([], ["counsel_matter"], ["now"]),
   finding_moved: line([], ["finding_moved", "bar_changed"], ["stances", "questions"]),
   contradiction_undisclosed: line(["conflict_acknowledged"], ["conflict_moved"], ["conflicts", "acknowledged"]),
-  material_not_in_use: line([], ["material_removed"], ["file_use", "removals", "questions"]),
+  material_not_in_use: line([], ["material_removed"], ["file_use", "removals", "questions", "stances", "now"]),
   source_not_consented: line([], ["source_lapsed"], ["sources", "now"]),
   withheld_source_misstated: line(["knows_source", "genuine_stated"], ["source_lapsed"], ["sources", "evidence"]),
   self_attested_misstated: lineAs([], ["check_fails"], ["acknowledged"], "prepared", true),

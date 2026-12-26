@@ -1,11 +1,11 @@
 // What the cases do again and again: a project that draws on a question with evidence, stands on an account of it and
 // concludes; and a statement of its own lens in force.
 import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet, type StatementRef } from "@civicsmith/slice-bias";
-import { writeVersion } from "@civicsmith/slice-citing";
-import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
+import { expungeFromQuestion, moveVersion, writeVersion } from "@civicsmith/slice-citing";
+import { reopenQuestion, rewordQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
-import { type ArgsOf, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, MINE, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -54,6 +54,38 @@ export async function asideForAll(w: World, question: string, isAside: boolean):
   else await w.done("ann", reopenQuestion, { ...given, acknowledged: [] });
   await w.settle();
   await w.pass(SECOND);
+}
+
+/** Rewords a question for the team, by which the record flags every stance on it and which is no other cause. */
+export async function reworded(w: World, question: string): Promise<void> {
+  const { seen, question: words } = await w.done("ann", readQuestion, { question });
+  const more = { words: `${words} And when?`, reason: "It asks that too.", acknowledged: [], drafted: null };
+  await w.done("ann", rewordQuestion, { question, seen, ...more });
+}
+/** A document that one project alone sees. */
+export const limitedPaper = async (w: World, words = "What Mrs Vole gave us.") =>
+  (await bring(w, words, { limitedTo: [MINE] })).document as string;
+/** Cites on the live basis of a question of the team's a document that is limited. */
+export async function citedLimited(w: World, question: string, document: string): Promise<string> {
+  const says = { stated: { capture: null, connection: "D" }, note: "She was there." } as const;
+  const rests = { document, place: null } as Parameters<typeof cited>[2];
+  return (await cited(w, question, rests, { ...says, limited: true })) as string;
+}
+/** Has an account of a question expunged where it is held. */
+export async function expungeVersion(w: World, question: string, version = "first"): Promise<void> {
+  const { seen } = await w.done("ann", readQuestion, { question });
+  const ground = { ground: "confidential" } as const;
+  const asked = { question, seen, places: [{ at: "version", version }], ground, reason: "It names her." };
+  await w.done("ann", expungeFromQuestion, asked as never);
+}
+/** Cites on a question of the team's a document limited to one project, in an account `second` that is accepted. */
+export async function restingOnLimited(w: World, question: string) {
+  const document = await limitedPaper(w);
+  const leg = await citedLimited(w, question, document);
+  await wrote(w, question, "second", CLAIM);
+  const version = "second";
+  await w.done("ann", moveVersion, { question, version, to: "accepted", reason, limited: true });
+  return { document, leg };
 }
 
 export const on = (question: string, project = TIPS) => ({ project, question });

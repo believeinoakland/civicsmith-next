@@ -146,7 +146,7 @@ async function extractsStated(making: Making, { material }: Stated): Promise<Tra
   for (const { address, place } of making.cited.get(material)?.values() ?? []) {
     const read = await extractOf(making.state.given.registers, making.ctx, material, place);
     if (!read.ok) return null;
-    const { register, cells, leftOut, source, line, standing, laterVersion, useLimit } = read.value;
+    const { row, registerId, register, cells, leftOut, source, line, standing, laterVersion, useLimit } = read.value;
     const { origin, inside, bytes, sha256, of } = source;
     rows.push({
       address,
@@ -154,10 +154,9 @@ async function extractsStated(making: Making, { material }: Stated): Promise<Tra
       cells: cells.map(({ heading, written }) => ({ heading, written })),
       leftOut: [...leftOut],
       file: {
-        // An address that the record tells no more is empty there, and is stated as none.
         origin:
           origin.came === "served"
-            ? { came: "served", address: origin.address || null, at: moment(origin.at), changed: origin.changed }
+            ? { came: "served", address: origin.address, at: moment(origin.at), changed: origin.changed }
             : { came: "given", at: moment(origin.at), published: origin.published },
         inside,
         bytes,
@@ -170,7 +169,7 @@ async function extractsStated(making: Making, { material }: Stated): Promise<Tra
       laterVersion,
       useLimit: useLimit === null ? null : { law: useLimit.law, words: useLimit.words },
     });
-    making.rests.rows.push(address);
+    making.rests.rows.push({ material, address, row, register: registerId });
     const named = making.rowNames.get(material) ?? [];
     making.rowNames.set(material, [...new Set([...named, ...read.value.names])]);
   }

@@ -13,7 +13,7 @@ import { affectedBy, OBSERVATION_ID, type PieceNamed, survivesIn } from "@civics
 import type { EditionRef, PublishedPosition } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, movesAfter, restingDocuments } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { caseOwned, newestHeld, pageSize, placeAfter } from "./owed.ts";
+import { caseOwned, isLaterLost, newestHeld, newestStanding, pageSize, placeAfter } from "./owed.ts";
 import { forget, isSession, keep, type State } from "./state.ts";
 import { TOLD_CITED } from "./tables.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
@@ -112,6 +112,7 @@ type MovedPage = {
   readonly items: readonly C.CitationMoved[];
   readonly next: string | null;
   readonly untold: readonly { readonly document: Id<string>; readonly why: C.CitedUntold }[];
+  readonly laterLost: boolean;
   readonly of: "copies_you_may_see";
 };
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
@@ -126,7 +127,9 @@ export async function citationsMovedRun(
   if (!isSession(ctx)) return refuse("not_a_session");
   const named = caseOwned(state, ctx, args.case);
   if (!named.ok) return named;
-  const ref = newestHeld(state, named.value);
+  const held = newestHeld(state, named.value);
+  const laterLost = held !== null && isLaterLost(state, held);
+  const ref = newestStanding(state, named.value);
   const passages = ref === null ? [] : passagesOf(state, ref);
   // A position names the edition, the passage and the newer copy last shown.
   const after = placeAfter(args.after);
@@ -160,7 +163,7 @@ export async function citationsMovedRun(
   const page = items.slice(0, limit);
   const next = items.length > limit ? `${named.value}~${names[page.length - 1]}` : null;
   const cannot = [...untold].map(([document, why]) => ({ document: document as Id<string>, why }));
-  return accept({ items: page, next, untold: cannot, of: "copies_you_may_see" });
+  return accept({ items: page, next, untold: cannot, laterLost, of: "copies_you_may_see" });
 }
 /** What names a passage, whichever edition quotes it: its place in its document. The address an edition states of it is
  *  another once the document's fingerprint is sealed there. */
@@ -212,7 +215,7 @@ async function tellEdition(
   ref: EditionRef,
   only: { readonly document: string; readonly newer: readonly (InformationId | null)[] } | null,
 ): Promise<void> {
-  if (newestHeld(state, ref.case)?.edition !== ref.edition) return;
+  if (newestStanding(state, ref.case)?.edition !== ref.edition) return;
   for (const one of passagesOf(state, ref)) {
     if (only !== null && one.document !== only.document) continue;
     for (const copy of only?.newer ?? newerSeen(state, ctx, one.document) ?? [null])

@@ -30,7 +30,7 @@ import {
   whereStands,
 } from "@civicsmith/slice-publication";
 import { CONFLICTS_READ, conflictsToKeep } from "./conflicts.ts";
-import { keep, runIn, type State } from "./state.ts";
+import { forget, keep, runIn, type State } from "./state.ts";
 import { BROUGHT, TOLD_HELD, TOLD_PUBLISHED } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
@@ -214,8 +214,9 @@ function tellDeletion(state: State, tx: Transaction, by: EntryRef): void {
 
 // ---- the consumer ----
 
-/** How many removals, moves and files a firing takes. */
+/** How many removals, deletions told of, moves and files a firing takes. */
 const GONE = 10;
+const KNOWN = 10;
 const MOVES = 20;
 const FILES = 200;
 const GONE_TO = "late_gone";
@@ -223,6 +224,7 @@ const MOVED_TO = "late_moves";
 const FILES_TO = "late_files";
 const FACTS_TO = "late_facts";
 const DELETIONS = "late_deletions";
+const LEARNING = "late_learning";
 const feedAt = (state: State, name: string): CaptureFeedPosition | null => {
   const held = state.kept(name);
   return held === null ? null : (Number(held) as unknown as CaptureFeedPosition);
@@ -274,48 +276,71 @@ function deletedSince(state: State): boolean {
   });
   return true;
 }
-/** The removals told of already whose bytes documents of the record hold yet, where one of these files is such a
+/** The next removals told of already whose bytes documents of the record hold yet, where one of these files is such a
  *  document's own; each with every document that is known to hold them by now, an archive that one was cut from among
- *  them. */
+ *  them; and after which removal the next firing goes on, `null` once all were looked at. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-function removalsMet(state: State, came: ReadonlySet<string>) {
+function removalsMet(state: State, came: ReadonlySet<string>, after: number | null) {
   const upTo = Number(feedAt(state, GONE_TO) ?? 0);
   const met: { readonly removal: Removal; readonly documents: readonly Id<string>[] }[] = [];
-  let after: CaptureFeedPosition | null = null;
-  do {
-    const page: ReturnType<typeof documentsGone> = documentsGone(state.given.withholding, after, GONE);
-    for (const { position, ground, at, stillHeld } of page.gone) {
-      if (Number(position) > upTo || ground.ground === "confidential") continue;
-      const files = (stillHeld ?? []).flatMap((one) => captureOf(state, one));
-      if (!files.some((one) => came.has(one))) continue;
-      const documents = holdersNow(state, { documents: stillHeld ?? [], files }).map((one) => one.document);
-      met.push({ removal: { name: nameOfGone(position), ground: ground.ground, at }, documents });
-    }
-    after = page.gone.length === 0 ? null : page.next;
-  } while (after !== null && Number(after) < upTo);
-  return met;
+  const page = documentsGone(state.given.withholding, after as CaptureFeedPosition | null, GONE);
+  for (const { position, ground, at, stillHeld } of page.gone) {
+    if (Number(position) > upTo || ground.ground === "confidential") continue;
+    const files = (stillHeld ?? []).flatMap((one) => captureOf(state, one));
+    if (!files.some((one) => came.has(one))) continue;
+    const documents = holdersNow(state, { documents: stillHeld ?? [], files }).map((one) => one.document);
+    met.push({ removal: { name: nameOfGone(position), ground: ground.ground, at }, documents });
+  }
+  const isMore = page.gone.length > 0 && page.next !== null && Number(page.next) < upTo;
+  return { met, next: isMore ? Number(page.next) : null };
 }
-/** The next files taken in, and the next documents seen once more: the record may learn by one that an archive, or a
- *  document, holds what was deleted here, or what it gave up. */
+/** How far the look at what came in has got: the last file taken in and the last change that it looks for, how many of
+ *  the deletions known were looked at, and after which removal it goes on, `null` for the first. What comes in while it
+ *  goes on waits for the next. */
+type Learning = {
+  readonly files: number | null;
+  readonly facts: number | null;
+  readonly known: number;
+  readonly gone: number | null;
+};
+/** Goes on looking at the next files taken in, and the next documents seen once more: the record may learn by one that
+ *  an archive, or a document, holds what was deleted here, or what it gave up. A firing looks for them in the next
+ *  deletions known and, once those are done, in the next removals, however many there ever were. */
 function learnedSince(state: State): boolean {
-  const { files, next } = filesArrived(state.given.capturing, feedAt(state, FILES_TO), FILES);
-  const { changed, next: seen } = factsChanged(state.given.capturing, feedAt(state, FACTS_TO), FILES);
+  const { files } = filesArrived(state.given.capturing, feedAt(state, FILES_TO), FILES);
+  const { changed } = factsChanged(state.given.capturing, feedAt(state, FACTS_TO), FILES);
   if (files.length === 0 && changed.length === 0) return false;
-  const [lastFile, lastSeen] = [next ?? files.at(-1)?.position, seen ?? changed.at(-1)?.position];
-  // A file of an archive whose bytes a document held already is no file taken in, but that document seen again.
-  const again = changed.flatMap((one) => captureOf(state, one.document));
-  const came = new Set<string>([...files.map((one) => one.capture), ...again]);
-  const met = deletionsKnown(state).filter((by) => {
+  const kept = state.kept(LEARNING);
+  const learning: Learning =
+    kept === null
+      ? { files: files.at(-1)?.position ?? null, facts: changed.at(-1)?.position ?? null, known: 0, gone: null }
+      : JSON.parse(kept);
+  const isIn = (position: number, last: number | null): boolean => last !== null && position <= last;
+  const came = new Set<string>([
+    ...files.filter((one) => isIn(one.position, learning.files)).map((one) => one.capture),
+    // A file of an archive whose bytes a document held already is no file taken in, but that document seen again.
+    ...changed.filter((one) => isIn(one.position, learning.facts)).flatMap((one) => captureOf(state, one.document)),
+  ]);
+  const known = deletionsKnown(state);
+  const looked = known.slice(learning.known, learning.known + KNOWN);
+  const met = looked.filter((by) => {
     const { documents, files: taken } = takenBy(state, by);
     return [...taken, ...documents.flatMap((one) => captureOf(state, one))].some((one) => came.has(one));
   });
-  const removals = removalsMet(state, came);
+  const upTo = learning.known + looked.length;
+  const isKnownDone = upTo === known.length;
+  const removals = isKnownDone ? removalsMet(state, came, learning.gone) : { met: [], next: null };
   state.transact(null, (tx) => {
     for (const by of met) tellDeletion(state, tx, by);
-    for (const { removal, documents } of removals)
+    for (const { removal, documents } of removals.met)
       tellPublished(state, tx, removal, carryingNow(state, { documents, files: [] }));
-    if (lastFile !== undefined) keep(tx, FILES_TO, lastFile);
-    if (lastSeen !== undefined) keep(tx, FACTS_TO, lastSeen);
+    if (!isKnownDone || removals.next !== null) {
+      keep(tx, LEARNING, JSON.stringify({ ...learning, known: upTo, gone: removals.next }));
+      return accept(true);
+    }
+    forget(tx, LEARNING);
+    if (learning.files !== null) keep(tx, FILES_TO, learning.files);
+    if (learning.facts !== null) keep(tx, FACTS_TO, learning.facts);
     return accept(true);
   });
   return true;

@@ -61,10 +61,18 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const mine = await asked(w, "bo", { project: MINE, about: [{ document: await w.document([MINE], "bo") }] });
       const [bo, cy] = [await w.as("bo"), await w.as("cy")];
-      const { id: _, words, state: stands, origin, limitedTo, about } = value(questionOf(w.inquiries, bo, mine));
+      const {
+        id: _,
+        words,
+        state: stands,
+        origin,
+        limitedTo,
+        about,
+        concludedBy,
+      } = value(questionOf(w.inquiries, bo, mine));
       assert.deepEqual(
-        [words, stands, origin, limitedTo, about.length],
-        ["Was the harbor lease put to a vote?", "open", { from: "member" }, [MINE], 1],
+        [words, stands, origin, limitedTo, about.length, concludedBy],
+        ["Was the harbor lease put to a vote?", "open", { from: "member" }, [MINE], 1, null],
       );
       for (const unseen of [mine, "INQ-2026-aaaaaaaaaaaaaaaa", null])
         assert.deepEqual(questionOf(w.inquiries, cy, unseen), { ok: false, code: "question_unknown" });

@@ -216,7 +216,7 @@ export const CHECKER = {
     "The finding {finding} (reason {leg}) rests on another published case. Look for it at {address}. The fingerprint of its list of contents is {manifest}.",
   "rests_on.determined":
     "The determination {determination} (number {on}) rests on another published case. Look for it at {address}. The fingerprint of its list of contents is {manifest}.",
-  docket: "Whether this case still stands, or was withdrawn or deleted, is told in its docket at {address}.",
+  docket: "Whether this case still stands, or was withdrawn, is told in its docket at {address}.",
   "program.usage":
     "To check a case, name its file, or every part of it:  <part> [<part> ...] [--document <file> ...] [--keys <file> [--keys-after]] [--lens removed|<file>] [--seal <file> ...] [--json]",
   "program.file_not_read": "{file} can't be read.",
@@ -279,7 +279,7 @@ export const CHECKER = {
   "check.original_carried": "The case carries an original where it should carry a copy.",
   "check.original_fingerprint_told":
     "The case gives an original's own fingerprint where it carries a copy, or leaves it out where it carries the original.",
-  "check.cover_unexplained": "It isn't said what a copy covers, or why something is left visible.",
+  "check.cover_unexplained": "It isn't said what a copy covers.",
   "check.extract_differs": "Rows from a register, or the file they come from, are not stated as they must be.",
   "check.standard_text_carried": "The case carries the text of a standard that must be paid for.",
   "check.standard_passage_unrelied": "The case quotes a standard where nothing rests on it.",
@@ -348,6 +348,8 @@ export const TEAM_COPY = {
   "remark.table_unexpected": "The copy holds a part this program does not recognize: {what}",
   "remark.table_unsettled":
     "One part of the record kept changing while it was copied. Something in it may be missing or there twice: {what}",
+  "remark.table_apart":
+    "One part of the record was changed, or may have been, after it was copied and before the copy was finished. Something done then may be in the copy only in part, so look at this part once it is put back: {what}",
   "unchecked.fingerprint_unknown":
     "You gave no fingerprint, so it can't be told whether this is the copy your team took. It is shown with the copy in Civicsmith.",
   "unchecked.signer_unknown":
@@ -356,6 +358,8 @@ export const TEAM_COPY = {
     "This machine can't check the signature that this complete copy was signed for with, so it isn't known whether it matches. Check the copy on another machine.",
   "unchecked.parts_sealed":
     "The locked parts can't be looked into, so it isn't known what they hold, whose they are, or whether anything stayed out of them.",
+  "unchecked.moment_unstated":
+    "The copy was made before copies said whether anything was changed while they were taken, so it can't be told whether something is in it only in part.",
   "unchecked.tables_unknown":
     "It isn't known which parts this copy should have, so it can't be told whether one is missing.",
   "refused.unreachable": "Your team's Civicsmith can't be reached. Run this again to go on.",
@@ -458,8 +462,6 @@ export const TEAM_COPY = {
 
 export const FEED = {
   "feed.title": "{team}: {title}",
-  "feed.title_withheld": "{team}: a case whose title a court order withholds ({orderEntry})",
-  "feed.title_deleted": "{team}: a case that was deleted ({orderEntry})",
   "feed.stake": "The team's stake, declared since {since}: {stake}",
   "feed.matter_stake": "The team's stake in this matter, declared since {since}: {stake}",
   "feed.matter_stake_untold": "The case does not say whether the team has a stake in this matter.",
@@ -473,14 +475,11 @@ export const FEED = {
   "entry.disclosure": "Disclosure by the team",
   "entry.outcome": "Outcome",
   "entry.withdrawal": "Case withdrawn",
-  "entry.deletion": "Edition deleted",
   "entry.document_deletion": "A document of an edition destroyed",
   "entry.copy_deletion": "Copy of a document deleted",
   "entry.standing_granted": "Somebody was given the right to have their responses listed",
   "entry.standing_withdrawn": "Somebody's right to have their responses listed has ended",
   "entry.take_back": "An entry was taken back",
-  "entry.court_order": "Court order",
-  "entry.withheld": "An entry that a court order withholds ({orderEntry})",
   "entry.taken_back": "{what}, taken back on {byDate} by the entry {by}",
 } satisfies FeedWords;
 

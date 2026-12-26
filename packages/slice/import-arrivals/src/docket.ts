@@ -70,8 +70,7 @@ type Judged = PublishedEntry & {
   readonly said: DocketEntry | null;
 };
 /** The kinds of entry this release tells of. One that `slice/public-docket` adds compiles before it is told of here, and
- *  is refused until then as an entry of a format not read here, as it is by a release that can't read it at all. So are
- *  a court's order and the deletion of a whole edition, which leave that package with wave 10's unit. */
+ *  is refused until then as an entry of a format not read here, as it is by a release that can't read it at all. */
 export const ENTRY_KINDS = [
   "response",
   "statement",
@@ -95,8 +94,6 @@ const isToldOf = (kind: string): boolean => ENTRY_KINDS.some((one) => one === ki
 async function judged(one: PublishedEntry, before: PublishedEntry | null, of: Imported): Promise<Judged> {
   const { says } = one;
   const faulty = (fault: EntryFault): Judged => ({ ...one, fault, said: null });
-  // One that an order withholds goes from `slice/public-docket` with wave 10's unit; until then it is one not read here.
-  if ("withheld" in says) return faulty("entry_malformed");
   const { text } = says;
   if (sha256(text) !== one.sha256) return faulty("entry_other");
   const read = readDocketEntry(text);
@@ -267,16 +264,14 @@ async function newerShown(
   const held = of.editions[0]?.edition ?? 0;
   if (newest <= held || announced || of.announced.includes(newest)) return null;
   const came = await askPage(asking, publisher.address, { at: "case", case: of.case, edition: newest });
-  if (!("page" in came) || came.page.edition.document.shown !== "whole") return null;
+  if (!("page" in came)) return null;
   const { edition, signatures } = came.page;
-  const text = came.page.edition.document.shown === "whole" ? came.page.edition.document.text : "";
+  const { text } = edition.document;
   const read = readCaseDocument(text);
   if (!read.ok || read.value.team.slug !== of.team || read.value.case !== of.case || read.value.edition !== newest)
     return null;
   const changed = read.value.statements.what_changed;
-  const signature = Array.isArray(signatures)
-    ? signatures.find((one) => "over" in one && one.over === "case")?.signature
-    : null;
+  const signature = signatures.find(({ over }) => over === "case")?.signature;
   const document = sha256(text) as Sha256Hex;
   const signer = await editionSigner({ case: of.case, edition: newest, document }, signature ?? null, [edition.key]);
   return signer === null ? null : { edition: newest, whatChanged: changed.map((one) => one.text), signer };

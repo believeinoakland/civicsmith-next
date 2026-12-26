@@ -8,7 +8,7 @@ export const questionOf: typeof C.questionOf = (inquiries, ctx, asked) => {
   const { held, fence } = State.of(inquiries).given;
   const found = heldQuestion(held, ctx, asked);
   if (!found.ok) return found;
-  const { id, words, state, origin, about, conclusion, limitedTo } = found.value;
+  const { id, words, state, origin, about, conclusion, concludedBy, limitedTo } = found.value;
   return accept({
     id,
     words,
@@ -16,6 +16,7 @@ export const questionOf: typeof C.questionOf = (inquiries, ctx, asked) => {
     origin,
     about: about.flatMap(({ subject, seen }) => (seen ? [subject] : [])),
     conclusion,
+    concludedBy,
     limitedTo: limitedTo?.filter((project) => fence(ctx, project) === "open") ?? null,
   });
 };

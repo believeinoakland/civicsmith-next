@@ -4,14 +4,13 @@ import assert from "node:assert/strict";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { recordDisclosure } from "@civicsmith/intake-sources";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { citeRow, importRegister, nameRegister, planImport, searchRegisters } from "@civicsmith/slice-registers";
 import { markPhoto } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { SECOND, type World } from "@civicsmith/world";
+import { SECOND } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
-import { composed, drafted, finding, wants } from "./support.ts";
+import { composed, drafted, finding, LICENSES, LICENSES_AT, rowFrom, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 /** A picture of one point. */
@@ -25,60 +24,6 @@ function documentOf(made: Awaited<ReturnType<typeof composed>>) {
   return one === undefined || one.is === "observation" ? assert.fail("no document") : one;
 }
 
-const FILE = "https://board.example.gov/licenses.txt";
-const LICENSES = {
-  kind: "licenses",
-  name: "Dock licenses",
-  source: "The harbor board",
-  address: "https://board.example.gov/licenses",
-  access: "open",
-  useLimit: { law: "The board's terms", words: "For the board's own records only." },
-  read: {
-    files: [{ name: "all", address: FILE, inside: null }],
-    form: {
-      as: "delimited",
-      encoding: null,
-      delimiter: "pipe",
-      headings: { stand: "given", headings: ["NO", "WHO", "FEE"] },
-    },
-    columns: [
-      { heading: "NO", role: { holds: "identifier", is: "license", space: null } },
-      { heading: "WHO", role: { holds: "organization" } },
-      { heading: "FEE", role: { holds: "amount", currency: "USD" } },
-    ],
-    key: ["NO"],
-  },
-};
-const NO_FILTER = {
-  names: null,
-  organizations: null,
-  identifiers: null,
-  amount: null,
-  days: null,
-  places: null,
-  entryKinds: null,
-};
-/** A register brought in from a document the team holds, and its first row, cited. */
-async function rowFrom(w: World, document: string) {
-  const { register } = await w.done("ann", nameRegister, LICENSES as never);
-  const from = { at: "document", document };
-  const asked = { register, parts: null, filter: NO_FILTER, from, for: "team", by: "count" };
-  const { plan } = await w.done("ann", planImport, asked as never);
-  await w.settle();
-  await w.done("ann", importRegister, { plan });
-  await w.settle();
-  const { items } = await w.done("ann", searchRegisters, {
-    registers: null,
-    filter: NO_FILTER,
-    standing: false,
-    order: "as_filed",
-    after: null,
-    limit: 10,
-  } as never);
-  const [row] = items as unknown as readonly { readonly row: string }[];
-  return await w.done("ann", citeRow, { row: row?.row ?? assert.fail("no row came in"), document: null });
-}
-
 export const Cases = casesObject({
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -87,7 +32,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const { document: file, bytes } = await capture(w, FILE, "7|Harbor Tugs|10.00\n8|Quay Cranes|20.00\n");
+    const { document: file, bytes } = await capture(w, LICENSES_AT, "7|Harbor Tugs|10.00\n8|Quay Cranes|20.00\n");
     const { document, address } = await rowFrom(w, file);
     const target = { kind: "content", document, address };
     const draft = await drafted(w, [await finding(w, [{ target } as never])], []);
@@ -107,7 +52,7 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual([row.file.sha256, row.useLimit], [sha256(bytes), LICENSES.useLimit]);
-    assert.equal("address" in row.file.origin && row.file.origin.address, FILE);
+    assert.equal("address" in row.file.origin && row.file.origin.address, LICENSES_AT);
   },
 
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing

@@ -52,7 +52,7 @@ import { type Answered, answersOwed } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
-import { accept, digestOf, fact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
+import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
 export type Refusal = Told<C.PlaceRefused | NotAnOwner>;
@@ -221,16 +221,16 @@ const CONTROL = /[^\P{Cc}\t\n\r]/u;
 /** Text the owner gives: kept as it is, and refused where it is blank, too long or holds what can't be kept. */
 export function given(field: string, value: string, most: number, isLine = false): Result<string> {
   const size = lengthOf(value);
-  if (size > most) return refuseWith("text_malformed", [fact("field", field), fact("size", size), fact("bound", most)]);
+  if (size > most) return refuseWith("text_malformed", [fieldFact(field), fact("size", size), fact("bound", most)]);
   if (!shows(value) || CONTROL.test(value) || (isLine && /[\n\r\u2028\u2029]/u.test(value)))
-    return refuseWith("text_malformed", [fact("field", field)]);
+    return refuseWith("text_malformed", [fieldFact(field)]);
   return accept(value);
 }
 /** Why something is done, which is public for good. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const reasonGiven = (value: string): Result<string> =>
   beginsWithAddress(value)
-    ? refuseWith("text_malformed", [fact("field", "reason")])
+    ? refuseWith("text_malformed", [fieldFact("reason")])
     : given("reason", value, DOCKET_TEXT_MAX.reason);
 
 /** An entry of a case's docket that another names, or that there is none of that number. */
@@ -357,7 +357,7 @@ function ofDeletion(state: State, of: Id<"CASE">, { what, ground, reason }: C.De
     });
   }
   const material = digestOf(what.material);
-  if (material === null) return refuseWith("material_unknown", [fact("field", "material")]);
+  if (material === null) return refuseWith("material_unknown", [fieldFact("material")]);
   const body = { kind: "document_deletion", shelf: "listed", material, ground, reason } as const;
   return accept({ edition: what.from, body });
 }
@@ -524,7 +524,7 @@ export function compose(
     if (code === "entry_malformed") {
       const field = OWNERS_WORDS.exec(at ?? "")?.[1];
       if (field === undefined) throw new TypeError(`docket-signing: an entry was made that is none (${at})`);
-      return refuseWith("text_malformed", [fact("field", field)]);
+      return refuseWith("text_malformed", [fieldFact(field)]);
     }
     return entryRefused({ ...foreseen, code }, entry, document);
   }
@@ -553,8 +553,7 @@ export function compose(
 
 // ---- what an owner is told of it ----
 
-/** Every text of an entry that may hold a number or an address, but for what is quoted of an edition or is the format's
- *  own. */
+/** Every text of an entry that the team wrote for it: all but what is quoted of an edition or is the format's own. */
 function wordsIn(body: EntryBody): readonly (readonly [C.ContactTold["in"], string])[] {
   if (body.kind === "response_withdrawn" || body.kind === "new_edition") return [];
   return [
@@ -575,15 +574,10 @@ function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
   );
   return { found, readsStreets: finder.readsStreets };
 }
-/** The persons whom what the owner wrote may name. */
+/** The persons whom the team's own words in an entry may name, whoever of the team wrote them. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-async function personsIn(state: State, ctx: CallContext, asked: C.EntryAsked) {
-  const words = [
-    ...("says" in asked ? [asked.says] : []),
-    ...("holder" in asked ? [asked.holder] : []),
-    ...("reason" in asked ? [asked.reason] : []),
-    ...("document" in asked && asked.document?.origin != null ? [asked.document.origin] : []),
-  ];
+async function personsIn(state: State, ctx: CallContext, body: EntryBody) {
+  const words = wordsIn(body).map(([, one]) => one);
   if (words.length === 0) return { persons: [], truncated: false };
   return personsNamedIn(state.given.inquiries, ctx, words.join("\n"), []);
 }
@@ -610,7 +604,7 @@ export async function tell(state: State, ctx: CallContext, composed: Composed): 
   const contacts = contactsIn(state, entry.body);
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
-  const { persons, truncated } = await personsIn(state, ctx, composed.asked);
+  const { persons, truncated } = await personsIn(state, ctx, entry.body);
   return { ...told, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
 }
 

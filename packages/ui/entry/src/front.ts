@@ -10,7 +10,6 @@ import {
   facts,
   fold,
   forWidth,
-  gap,
   heading,
   identifier,
   layout,
@@ -136,19 +135,10 @@ function signingKeys({ keys, owners }: TeamPage["keys"]): View {
   );
 }
 
-/** What a case is listed by: its title; that this is withheld; or, of an edition deleted, which has no title any more,
- *  its number. */
-// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
-const listedAs = ({ case: id, title, standing }: CasesPage["cases"][number]): View =>
-  title !== null ? called(title) : standing.deletedBy === null ? gap("withheld") : identifier(id);
-
 /** What stands of an edition beside its title: nothing where it simply stands. */
 // canon:jz05sp — Change weighs as much as state
-function standingOf({ standing }: CasesPage["cases"][number]): View | null {
-  if (standing.deletedBy !== null) return changed("screen.front.case-deleted");
-  if (standing.withdrawn) return changed("screen.front.case-withdrawn");
-  return null;
-}
+const standingOf = ({ standing }: CasesPage["cases"][number]): View | null =>
+  standing.withdrawn ? changed("screen.front.case-withdrawn") : null;
 
 /** That something later of a case may be missing here, or nothing where none is. */
 // canon:krb8v7 — A published case is revised only as a new edition
@@ -162,10 +152,9 @@ const lacksDocument = ({ standing }: CasesPage["cases"][number]): View | null =>
     ? changed(codeWord("public-docket", "document_deleted"))
     : null;
 
-/** The first of the findings a case relies on, as its newest edition says it, or that an order withholds it. */
-// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+/** The first of the findings a case relies on, as its newest edition says it. */
 const findingOf = ({ firstReliedOn: first }: CasesPage["cases"][number]): ViewPart =>
-  first === null ? null : typeof first === "string" ? called(first) : gap("withheld");
+  first === null ? null : called(first);
 
 const published = (view: Front): View =>
   section(
@@ -180,7 +169,7 @@ const published = (view: Front): View =>
               row({
                 key: one.case,
                 mark: withIcon("case"),
-                words: strong(link(caseAddress(one.case), listedAs(one))),
+                words: strong(link(caseAddress(one.case), called(one.title))),
                 beneath: [
                   together(
                     said({ key: "screen.front.edition", values: { edition: one.newest } }),

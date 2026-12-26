@@ -36,6 +36,7 @@ export const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
       "slice-content",
       "slice-contradiction",
       "slice-docket",
+      "slice-docket-signing",
       "slice-import",
       "slice-inquiry",
       "slice-public-docket",

@@ -12,7 +12,8 @@ export const BEGINNING_DAYS_LEAST = 1;
 export const CHOOSING_DAYS_MOST = 10;
 export const PAGE_ROWS = 1000;
 export const PAGE_BYTES = 262_144;
-/** How often a table is begun again since rows of it moved while it was read. */
+/** How often a table is begun again since rows of it moved while it was read, and how often since it was written in once
+ *  it had been. */
 export const TAKEN_AGAIN_MAX = 2;
 export const FILES_LISTED = 1000;
 /** The file stores whose files travel, the one list of them. */
