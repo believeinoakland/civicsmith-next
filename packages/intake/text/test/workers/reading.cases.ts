@@ -4,8 +4,11 @@ import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type BesideItem,
+  beginBody,
   besideOf,
   besideText,
+  endBody,
+  landPiece,
   linesOf,
   passageText,
   readText,
@@ -18,7 +21,7 @@ import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./
 import { FILE, one, readOf, runs } from "./one.ts";
 import { OTHER, PLACE, painted, pictures, read } from "./pictures.ts";
 import { MAIN, OCR, PROFILE, reading } from "./pieces.ts";
-import { codeOf, value } from "./world.ts";
+import { codeOf, value, world } from "./world.ts";
 
 const json = (place: object): JsonValue => ({ ...place, ref: "a place" }) as unknown as JsonValue;
 const texts = (items: readonly Pick<UnitShown, "text">[]) => items.map(({ text }) => text);
@@ -192,6 +195,70 @@ export const Cases = casesObject({
       assert.equal((await w.done("ann", readText, all)).items.length, 1);
       assert.equal((await w.done("assistant", readText, all)).items.length, 1);
     },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  "a text kept inside the team is kept in every copy of its file once its own document is expunged": async (
+    state,
+    env,
+  ) => {
+    const project = "PROJ-2026-aaaaaaaaaaaaaaaa" as Id<"PROJ">;
+    const w = await world(state, env, { projects: [project] });
+    const scheduler = await w.as("scheduler");
+    /** Reads a document to its end, two pages with a word on each. */
+    const readWhole = (document: Id<string>) => {
+      const begun = { reads: "first", capture: w.digestOf(FILE), build: "b1", asked: null, again: null } as const;
+      const id = value(w.inTx((tx) => beginBody(w.landing, tx, scheduler, document, begun)));
+      const ladder = reading(2);
+      const given = ladder.piece({ 0: { words: ["zero"] }, 1: { words: ["one"] } });
+      value(w.inTx((tx) => landPiece(w.landing, tx, scheduler, document, id, given)));
+      value(w.inTx((tx) => endBody(w.landing, tx, scheduler, document, id, ladder.finished(), null)));
+    };
+    const readBy = async (who: "ann" | "assistant", document: Id<string>) => {
+      const answer = await w.ask(who, readText, { document, from: null, limit: 9 });
+      return answer.ok ? [...texts(answer.value.items), answer.value.membersOnly ?? false] : answer.code;
+    };
+    // A copy limited to a project and one open to the team are two documents; the other way round they would be one.
+    const second = await w.brought(FILE, "ann", [project]);
+    const declared = await w.brought(FILE);
+    assert.notEqual(second, declared);
+    readWhole(declared);
+    readWhole(second);
+    w.here.kept.set(declared, (place) => place.kind !== "pdf-page" || place.page === 0);
+    await w.expunged(declared);
+    assert.deepEqual(
+      [await readBy("assistant", second), await readBy("ann", second)],
+      [
+        ["one", true],
+        ["zero", "one", false],
+      ],
+    );
+    const later = await w.brought(FILE);
+    assert.notEqual(later, second);
+    readWhole(later);
+    assert.deepEqual(await readBy("assistant", later), ["one", true]);
+
+    // The entry is corrected, and keeps nothing of the document any more.
+    w.here.kept.delete(declared);
+    for (const copy of [second, later]) assert.deepEqual(await readBy("assistant", copy), ["zero", "one", false]);
+
+    // What names a passage of a document since expunged knows no place in it.
+    w.here.kept.set(declared, () => true);
+    await w.expunged(second);
+    assert.deepEqual(
+      [await readBy("assistant", later), await readBy("ann", later)],
+      ["not_a_session", ["zero", "one", false]],
+    );
+    assert.deepEqual(
+      w.tombstones().filter(({ table }) => table.startsWith("kept_copy")),
+      [],
+    );
+
+    // In a team's copy put back, which carries no row of this table, nobody can tell whose text it is.
+    state.storage.sql.exec("DELETE FROM corpus__intake_text__kept_copy_of");
+    w.here.kept.clear();
+    assert.equal(await readBy("assistant", later), "not_a_session");
+  },
 
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   "the units a search names are given while they stand, and while a first reading lands": async (state, env) => {

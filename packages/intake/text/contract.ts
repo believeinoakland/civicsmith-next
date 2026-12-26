@@ -973,9 +973,19 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  that call alone. What was declared from another document of the same bytes is kept in this one too, though the call
  *  may not see that other: it isn't told which of them it was declared from.
  *
+ *  It stays so once that other is expunged: in each copy of its file held then, and in one captured later for as long
+ *  as one of those is held, until what tells of kept texts says that nothing of the expunged document is kept, as once
+ *  the entry was corrected. In a team's copy put back such a copy is kept whole, and no correction opens it, since no
+ *  team's copy tells which document was expunged. Where no such copy is left as the same file comes again, or the last
+ *  is expunged before it was ever read, the file isn't known for what it is, and is read like any other until the text
+ *  is declared from it: to know it, the expunged document's digest would have to be kept, by which whoever has the
+ *  file could show that the team had held it.
+ *
  *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are of:
  *  what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the page. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const keptFrom: (
   text: TextKeeping,
   ctx: CallContext,
@@ -1143,9 +1153,11 @@ export const readingsAfter: (
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
- *  present. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is thrown, so
- *  that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the same
- *  transaction. */
+ *  present. Where a text kept inside the team was declared from it, or it was itself such a copy, the ids of the other
+ *  held copies of its file are written down first, with its own beside each, so that `keptFrom` keeps the text in them;
+ *  what was so written of the document itself goes without a tombstone. `startText` gives it to
+ *  `registerDocumentForgetter` of `intake/withholding`, where a refusal is thrown, so that nothing is removed;
+ *  `intake/interpretation` and `intake/acquisition` give their own, called in the same transaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetText: (

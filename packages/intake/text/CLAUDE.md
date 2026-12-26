@@ -57,7 +57,7 @@ Rules a change must keep:
 - `picture-places.ts`: which pictures stand beside a text, and where. `pictures.ts`: what was read of them, and how the words of one land. `places.ts`: one place against another.
 - `reading.ts`: the text in order, the units a search names and the lines an engine read. `beside.ts`: what stands beside the text, a kind at a time. `follows.ts`: the units the index asks for, the feed of readings, and what the log of looks is told.
 - `cited.ts`: what a citation is judged against, and whether a place lies in its document. `passages.ts`: the words at a place, and whether a text holds a value. `cells.ts`: the cells of a sheet, cut out of its rows. Pure.
-- `clearing.ts`: what goes, and what is forgotten. `start.ts`: the start and the registrations. `readings.ts` has the rebuild too.
+- `clearing.ts`: what goes, what is forgotten, and what the copies of an expunged document are written down as holding. `start.ts`: the start and the registrations. `readings.ts` has the rebuild too.
 
 What was read stands in two tables of one shape, since a table travels in a copy whole or not at all: `…_waiting` for a text still landing, and the other for the one its document holds. A text that ends well is moved. A change to one of a pair is made to both, with the columns in one order.
 
@@ -74,6 +74,8 @@ What a reader doesn't give isn't said to be absent: `besideText` answers `looked
 Whom a reading asked for pages (`triedBy`, those that `stood` in vain too) is kept as it lands, under `tried` in `SAYS`, and goes once the reading holds the document's text: only an attempt that ended in nothing is told by it. The pages it kept of the text before say whom an earlier one asked, and are left out.
 
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
+
+A copy of an expunged document whose text is kept inside the team is known by ids alone (`KEPT_COPY`, `KEPT_COPY_OF`), written as the document's rows are still here, since they say which file it was read from. Whether anything of it is still kept is asked of the slot each time, so a correction needs no write here. A copy with no id beside it is kept whole; so it is in a team's copy put back, where the second table has no rows. No digest is added for this: a copy that is itself expunged unread hands nothing on, since nothing here says what its bytes were.
 
 ## Dependencies
 

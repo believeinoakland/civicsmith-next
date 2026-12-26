@@ -1,11 +1,27 @@
 // What goes of a text: some of its units, all of it, and what is told of that. Nothing here goes without the index
 // being told; what another text of the document has too, under the same numbers, stays there.
+import { holdersOf } from "@civicsmith/intake-capture";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { keptCopies } from "./asking.ts";
 import { accountOf, BATCH, producersOf, wordsRead } from "./held.ts";
 import { completeOf } from "./missing.ts";
 import { type Body, LandingHold, State, Writing } from "./state.ts";
-import { BODY, ENDED, LANDING, OF_BODY, PAGE, PAGE_PAST, PICTURE_TRY, READING, TABLES, UNIT } from "./tables.ts";
+import {
+  BODY,
+  ENDED,
+  KEPT_COPY,
+  KEPT_COPY_OF,
+  LANDING,
+  OF_BODY,
+  PAGE,
+  PAGE_PAST,
+  PICTURE_TRY,
+  READING,
+  TABLES,
+  UNIT,
+} from "./tables.ts";
 import { accept, packed, refuse } from "./values.ts";
 
 /** A text as its row stands now. */
@@ -94,11 +110,49 @@ export const voidText: typeof C.voidText = (landing, tx, document) => {
   if (bodies.length > 0 && state.index !== null) w.index.current(tx, document, null);
 };
 
+/** The digests of the files a document was read from, its past readings and one under way among them. */
+const filesRead = (state: State, document: string): ReadonlySet<Sha256Hex> =>
+  new Set(
+    [READING.held, READING.waiting].flatMap((table) =>
+      state
+        .rows(sql`SELECT DISTINCT capture FROM ${table} WHERE document = ${document}`)
+        .map(({ capture }) => capture as Sha256Hex),
+    ),
+  );
+/** Writes down, before anything of a document goes, which other held copies of its file have a text of it that is kept
+ *  inside the team, and takes away what was written so of the document itself. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function handOnKept(w: Writing): void {
+  const { state, document } = w;
+  const copies = keptCopies(state);
+  const had = copies.get(document);
+  // Until the slot is filled nothing says which texts are kept, so all are.
+  const isKept = state.kept === null || (state.kept()?.(document) ?? null) !== null;
+  if (had === undefined && !isKept) return;
+  // Whose text a copy has is untold where it is for the document that goes, and stays so where it was for the copy.
+  const isUntold = had?.length === 0;
+  const gone = [...(had ?? []), ...(isKept ? [document] : [])];
+  for (const digest of filesRead(state, document))
+    for (const { document: copy } of holdersOf(state.given.capturing, digest)) {
+      if (copy === document || copies.get(copy)?.length === 0) continue;
+      // An archive or a page that has the file in it holds its bytes too, and has a text of its own.
+      const files = filesRead(state, copy);
+      if (files.size > 0 && !files.has(digest)) continue;
+      w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY} (document) VALUES (${copy})`);
+      if (isUntold) w.run(sql`DELETE FROM ${KEPT_COPY_OF} WHERE document = ${copy}`);
+      else
+        for (const id of gone)
+          w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY_OF} (document, gone) VALUES (${copy}, ${id})`);
+    }
+  for (const table of [KEPT_COPY, KEPT_COPY_OF]) w.run(sql`DELETE FROM ${table} WHERE document = ${document}`);
+}
+
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold) => {
   const state = State.of(text);
   const w = new Writing(state, tx, document);
+  handOnKept(w);
   const bodies = state.bodiesOf(document);
   const units = bodies.flatMap((body) => w.run(sql`SELECT n FROM ${UNIT[body.side]} WHERE body = ${body.body}`));
   for (const table of TABLES) {
