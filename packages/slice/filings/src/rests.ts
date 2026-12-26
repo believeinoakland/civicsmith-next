@@ -73,10 +73,10 @@ export function accountOf(state: State, question: Id<string>, version: string) {
     after = page.value.next;
   }
 }
-/** The document of an edition the team published, `null` where its text isn't shown whole. */
+/** The document of an edition the team published, `null` where that isn't held. */
 export function documentPublished(state: State, at: Extract<RestsOnHeld, { from: "published" }>["at"]) {
   const held = publishedEdition(state.given.publication, at);
-  return held.ok && held.value.document.shown === "whole" ? held.value.document.document : null;
+  return held.ok ? held.value.document.document : null;
 }
 /** The version of a question that an edition published it at. */
 export const versionPublished = (state: State, { at, finding }: Extract<RestsOnHeld, { from: "published" }>) =>

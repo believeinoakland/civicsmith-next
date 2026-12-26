@@ -61,7 +61,7 @@ import type { LensFingerprint, LensStamp, StatementRef } from "@civicsmith/slice
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
-import { linesSeen as linesSeenImpl, movesSeen as movesSeenImpl } from "./src/acts.ts";
+import { linesSeen as linesSeenImpl, movesOn as movesOnImpl, movesSeen as movesSeenImpl } from "./src/acts.ts";
 import {
   INQUIRY_ID as INQUIRY_IDImpl,
   INQUIRY_TYPES as INQUIRY_TYPESImpl,
@@ -1262,6 +1262,17 @@ export const movesSeen: (
   question: Id<string>,
   instants: readonly Instant[],
 ) => readonly ("seen" | "withheld")[] = movesSeenImpl;
+/** Takes the reading handle, a question and instants as `movesSeen` does, and answers of each, in the order given, the ids
+ *  of everything that the acts which set a cascade off then were on, by which `movesSeen` judges them: none for an act on
+ *  the question itself, for an instant at which none set one off, or once the question itself was purged. It applies no
+ *  sight, and is for a removal alone, which finds by it the words that a purge left withheld from every member: no member
+ *  is told what it answers. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const movesOn: (
+  held: HeldQuestions,
+  question: Id<string>,
+  instants: readonly Instant[],
+) => readonly (readonly Id<string>[])[] = movesOnImpl;
 /** Takes the reading handle, the open transaction of the package that settles, which it joins, the context of a
  *  member's own act, a question, and that package's id of their re-evaluation, and clears the flag by recording it,
  *  since the record lets only the owner of a type do so. Of an event under it that wasn't told of yet,

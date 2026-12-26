@@ -276,7 +276,7 @@ export const READ_AS: Readonly<
   },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
-    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "TooMany"],
+    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "ThingUnknown", "TooMany"],
   },
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
@@ -575,6 +575,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   not_asked: ["slice/contradiction"],
   not_the_author: ["slice/content", "slice/looks"],
   nothing_there: ["slice/contradiction", "slice/determinations", "slice/docket", "slice/steps"],
+  note_unknown: ["slice/project-journal", "slice/understanding"],
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/standing-acts"],
   other_project: ["slice/following", "slice/sweeps"],
   part_unknown: ["substrate/time"],
@@ -679,6 +680,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   too_many: ["slice/action", "slice/case-drafts", "slice/determinations"],
   version_unknown: ["slice/operations", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
+  withdrawn_already: ["slice/content", "slice/project-journal"],
   words_malformed: [],
   words_missing: ["slice/ai-catalog"],
 };

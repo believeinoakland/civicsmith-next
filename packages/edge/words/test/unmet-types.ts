@@ -1406,11 +1406,18 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
   },
+  "slice/project-journal": {
+    starting: ["RegistrationRefused"],
+    names: ["ProjectJournalConsumer"],
+    between_packages: ["JournalChanged"],
+  },
   "slice/project-stances": {
     starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
     names: ["ProjectStancesConsumer"],
-    // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
+    // The last two become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
+      "FlagEventSeen",
+      "FlagLookSeen",
       "LifeReader",
       "OpenedTo",
       "ProjectChanged",
@@ -1418,7 +1425,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ThingSeen",
       "CauseWithheld",
       "NotFlaggedHere",
-      "ThingUnknown",
     ],
   },
   "slice/question-keeping": {

@@ -59,6 +59,7 @@ import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
@@ -166,6 +167,7 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
@@ -1488,7 +1490,40 @@ export const REFUSALS = {
     "This figure is in another unit or currency than the part, or says none.",
     "Choose the unit the figure is in, or another figure.",
   ],
+  account_unknown: [
+    "The project has nothing of that kind that you can see.",
+    "Go back to what its members recalled and reported.",
+  ],
+  member_not_joined: ["This member takes no part in the project.", "Choose one of its members."],
+  milestone_unknown: [
+    "The project has no such milestone, or it was taken off.",
+    "Go back to the project's milestones.",
+  ],
+  not_in_account: [
+    "These words aren't in what they are said to be from, or that was taken back or removed.",
+    "Quote them exactly, or write the claim in your own words.",
+  ],
+  not_yours_to_withdraw: [
+    "Only whoever gave this can take it back, and a status report nobody takes back.",
+    "Ask its author. What may not be held at all can be removed for good.",
+  ],
+  nothing_to_undo: [
+    "There is nothing of that change left to undo.",
+    "Look at what the project has selected now, and change that.",
+  ],
+  own_words_unchecked: [
+    "Your words can't be checked here yet, so they aren't kept.",
+    "Keep them outside Civicsmith for now.",
+  ],
+  waits_for_nothing: [
+    "A milestone has to wait for something.",
+    "Choose a question or a step, or take the whole milestone off.",
+  ],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
+  set_moved: [
+    "What you chose from a search holds other things now than when you saw it.",
+    "Look at it again, or say that you want it as it is now.",
+  ],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
     "Read it again as it now stands, then decide.",
@@ -3450,6 +3485,12 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  "project-journal": {
+    person_unacknowledged: [
+      "These words name a person who holds no public role.",
+      "Say that you mean to name them, or leave the name out.",
+    ],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3781,6 +3822,7 @@ export const OWNERS_REFUSALS = {
 } as const satisfies {
   action: OwnRefusals<typeof Action>;
   "action-dates": OwnRefusals<typeof ActionDates>;
+  "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
