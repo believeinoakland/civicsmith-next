@@ -2,31 +2,31 @@
 // file as it came.
 import { letFilesGo, nameFile } from "@civicsmith/intake-captured-files";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import { recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
+import { forgetFile, recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
 import { cascade, replaceOriginal } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { pathOf } from "./record.ts";
-import { Hold, heldRow, ITSELF, nextOf, putChanged, putDue, runIn, type State } from "./state.ts";
+import { Hold, heldRow, ITSELF, putChanged, putDue, runIn, type State } from "./state.ts";
 import { DOCUMENT, GAVE_WAY } from "./tables.ts";
 import { must, textOrNull } from "./values.ts";
 
 /** What the copy is: text of this program's own making. */
 export const COPY_TYPE = "text/plain; charset=utf-8";
 
-const firstGone = (state: State, document: string) =>
-  state.rows(sql`SELECT capture, bytes FROM ${GAVE_WAY} WHERE document = ${document} ORDER BY n LIMIT 1`)[0];
+const cameGone = (state: State, document: string) =>
+  state.rows(sql`SELECT capture, bytes FROM ${GAVE_WAY} WHERE document = ${document}`)[0];
 /** Whether the file a document came as is held no more, and a copy without a passage stands in its place. */
-export const gaveWay = (state: State, document: string): boolean => firstGone(state, document) !== undefined;
+export const gaveWay = (state: State, document: string): boolean => cameGone(state, document) !== undefined;
 export const cameAs: typeof C.cameAs = (hold, document) => {
-  const row = firstGone(Hold.of(hold), document);
+  const row = cameGone(Hold.of(hold), document);
   if (row === undefined) return null;
   return { capture: String(row.capture) as Sha256Hex, bytes: Number(row.bytes) };
 };
 /** The digest a document came as, by which its arrivals, their receipts and what is attested of them go; `null` for one
  *  that holds no file. */
 export function captureCame(state: State, document: string): Sha256Hex | null {
-  const row = firstGone(state, document);
+  const row = cameGone(state, document);
   return row === undefined
     ? (textOrNull(heldRow(state, document).capture) as Sha256Hex | null)
     : (String(row.capture) as Sha256Hex);
@@ -34,10 +34,10 @@ export function captureCame(state: State, document: string): Sha256Hex | null {
 export const capturesOf: typeof C.capturesOf = (hold, document) => {
   const state = Hold.of(hold);
   const now = state.rows(sql`SELECT capture FROM ${DOCUMENT} WHERE document = ${document} AND capture IS NOT NULL`);
-  const gone = state.rows(sql`SELECT capture FROM ${GAVE_WAY} WHERE document = ${document} ORDER BY n`);
+  const gone = state.rows(sql`SELECT capture FROM ${GAVE_WAY} WHERE document = ${document}`);
   return [...gone, ...now].map((row) => String(row.capture) as Sha256Hex);
 };
-/** Whether a file is one that gave way, so that the bytes a document was known by are held no more. */
+/** Whether a file is the one a document came as, which gave way, so that the bytes it is known by are held no more. */
 export const hasGivenWay = (state: State, document: string, capture: string): boolean =>
   heldRow(state, document).capture !== capture &&
   state.rows(sql`SELECT 1 FROM ${GAVE_WAY} WHERE document = ${document} AND capture = ${capture}`).length > 0;
@@ -54,12 +54,14 @@ export const replaceFile: typeof C.replaceFile = (hold, open, ctx, asked, given)
   if (was === null || was === file.capture)
     throw new TypeError("capture: a document gives way to a copy that is another file than its own");
   const came = captureCame(state, document) ?? was;
+  const isFirst = !gaveWay(state, document);
   const tx = state.join(open);
   const at = state.instant();
-  runIn(
-    tx,
-    sql`INSERT INTO ${GAVE_WAY} (n, document, capture, bytes, at) VALUES (${nextOf(tx, GAVE_WAY)}, ${document}, ${was}, ${row.bytes ?? 0}, ${at})`,
-  );
+  if (isFirst)
+    runIn(
+      tx,
+      sql`INSERT INTO ${GAVE_WAY} (document, capture, bytes, at) VALUES (${document}, ${was}, ${row.bytes ?? 0}, ${at})`,
+    );
   // The bundle is held to this row by the check of the file it holds, so the row comes first.
   runIn(
     tx,
@@ -74,6 +76,9 @@ export const replaceFile: typeof C.replaceFile = (hold, open, ctx, asked, given)
     }),
     "the file in the place of a document's own",
   );
+  // The fingerprint of the letter as it was sent stays, and that of no copy of it.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  if (!isFirst) forgetFile(provenance, tx, document, was, answer);
   const broughtBy = textOrNull(row.brought_by) as Actor | null;
   must(
     registerBytes(provenance, tx, ctx, file.capture, document, [], ...(broughtBy === null ? [] : [broughtBy])),

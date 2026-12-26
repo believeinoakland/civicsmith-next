@@ -1,16 +1,17 @@
 // What still holds the bytes of a document that was removed, and what is kept beside the removal while anything does.
-import type { InformationId } from "@civicsmith/intake-capture";
+import { cameAs, type InformationId } from "@civicsmith/intake-capture";
 import { namingOf, waitsOutside } from "@civicsmith/intake-captured-files";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type RemovalNumber, removalHolders } from "@civicsmith/kernel-provenance";
+import { originalsOf } from "@civicsmith/kernel-record";
 import { type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { factsOf, runIn, type State } from "./state.ts";
-import { HELD, HELD_CONFIDED, REDACTION, REMAINS, REMOVED } from "./tables.ts";
+import { COPY_WENT, HELD, HELD_CONFIDED, REDACTION, REMAINS, REMOVED } from "./tables.ts";
 
 /** Keeps what holds a removed document's bytes, once the document itself is gone: by the numbers provenance gave for
  *  those that are homes of them, and by name for the rest; and beside that whom the document was limited to, where
  *  anything holds them at all. So too for the bytes of a document that stays, once its file gave way;
- *  and in both for those of its files that went before, of which nobody was told (`filesUntold`). */
+ *  and in both for those of its files that went before, of which nobody was told (`untoldOf`). */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function keepBeside(
   state: State,
@@ -40,13 +41,14 @@ export function keepBeside(
       tx,
       sql`INSERT INTO ${table} (removal, document, copy) SELECT ${removal}, document, redaction FROM ${REDACTION} WHERE document = ${holder} AND copy IN (SELECT value FROM json_each(${JSON.stringify(captures)})) AND state = 'waiting'`,
     );
-  const waiting = captures.find((capture) => waitsOutside(state.given.fileHold, capture));
-  if (named.length === 0 && waiting === undefined) return;
+  const waiting = captures.filter((capture) => waitsOutside(state.given.fileHold, capture));
+  if (named.length === 0 && waiting.length === 0) return;
   // A document of the same bytes says itself which they are; an archive and a file that waits don't.
-  const digest = waiting ?? others.find(({ as }) => as === "entry")?.capture ?? null;
+  const entry = others.find(({ as }) => as === "entry");
+  const digests = waiting.length > 0 || entry === undefined ? waiting : [entry.capture];
   runIn(
     tx,
-    sql`INSERT INTO ${REMAINS} (removal, document, limited_to, digest) VALUES (${removal}, ${document}, ${limitedTo === null ? null : JSON.stringify(limitedTo)}, ${digest})`,
+    sql`INSERT INTO ${REMAINS} (removal, document, limited_to, digests) VALUES (${removal}, ${document}, ${limitedTo === null ? null : JSON.stringify(limitedTo)}, ${JSON.stringify(digests)})`,
   );
 }
 
@@ -63,19 +65,21 @@ export function holdersYet(state: State, removal: number): readonly InformationI
   return [...new Set<string>([...homes, ...others.filter((_, at) => held[at] !== null)])] as InformationId[];
 }
 
-/** The digest of a removed document, where a file of the same bytes waits outside the record now. */
-const waitingYet = (state: State, digest: unknown): Sha256Hex | null =>
-  typeof digest === "string" && waitsOutside(state.given.fileHold, digest as Sha256Hex) ? (digest as Sha256Hex) : null;
+/** Of the digests kept beside a removal, those of which a file waits outside the record now. */
+const waitingYet = (state: State, digests: unknown): readonly Sha256Hex[] =>
+  (typeof digests === "string" ? (JSON.parse(digests) as readonly Sha256Hex[]) : []).filter((digest) =>
+    waitsOutside(state.given.fileHold, digest),
+  );
 
 /** What is kept beside a removal, `null` once nothing holds the bytes, whether or not it was cleared yet. */
 export function remainsOf(
   state: State,
   removal: number,
-): { readonly limitedTo: readonly Id<string>[] | null; readonly waits: Sha256Hex | null } | null {
-  const [row] = state.rows(sql`SELECT limited_to, digest FROM ${REMAINS} WHERE removal = ${removal}`);
+): { readonly limitedTo: readonly Id<string>[] | null; readonly waits: readonly Sha256Hex[] } | null {
+  const [row] = state.rows(sql`SELECT limited_to, digests FROM ${REMAINS} WHERE removal = ${removal}`);
   if (row === undefined) return null;
-  const waits = waitingYet(state, row.digest);
-  if (waits === null && holdersYet(state, removal).length === 0) return null;
+  const waits = waitingYet(state, row.digests);
+  if (waits.length === 0 && holdersYet(state, removal).length === 0) return null;
   return { limitedTo: row.limited_to === null ? null : JSON.parse(String(row.limited_to)), waits };
 }
 
@@ -91,8 +95,8 @@ export const keptAfter = (state: State, removal: number, most: number): readonly
  *  itself; and answers whether it did. */
 export function clearIfDone(state: State, tx: Transaction, removal: number): boolean {
   const isTold = state.rows(sql`SELECT n FROM ${REMOVED} WHERE n = ${removal}`).length > 0;
-  const [row] = state.rows(sql`SELECT digest FROM ${REMAINS} WHERE removal = ${removal}`);
-  if (isTold && (waitingYet(state, row?.digest) !== null || holdersYet(state, removal).length > 0)) return false;
+  const [row] = state.rows(sql`SELECT digests FROM ${REMAINS} WHERE removal = ${removal}`);
+  if (isTold && (waitingYet(state, row?.digests).length > 0 || holdersYet(state, removal).length > 0)) return false;
   for (const table of [REMAINS, HELD, HELD_CONFIDED]) runIn(tx, sql`DELETE FROM ${table} WHERE removal = ${removal}`);
   return true;
 }
@@ -108,3 +112,47 @@ export const copyFiled = (tx: Transaction, redaction: string, document: string):
   for (const table of [HELD, HELD_CONFIDED])
     runIn(tx, sql`UPDATE ${table} SET document = ${document}, copy = NULL WHERE copy = ${redaction}`);
 };
+
+// ---- the copies that stood in the place of a letter's file ----
+
+/** Whether anything holds a file now: a document, an archive, a copy that waits, or what waits outside the record. */
+const isHeldYet = ({ given: { fileHold } }: State, capture: Sha256Hex): boolean =>
+  namingOf(fileHold, capture).length > 0 || waitsOutside(fileHold, capture);
+
+/** Notes a copy that has just given way in a document, where something else holds that very file: which of the document's
+ *  files it was. Of one that nothing holds, nothing is kept. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function noteCopy(state: State, tx: Transaction, document: InformationId, capture: Sha256Hex): void {
+  if (!isHeldYet(state, capture)) return;
+  const n = originalsOf(state.given.record, document).gone.length - 1;
+  runIn(tx, sql`INSERT INTO ${COPY_WENT} (document, n, capture) VALUES (${document}, ${n}, ${capture})`);
+}
+const notedOf = (state: State, document: string) =>
+  state
+    .rows(sql`SELECT n, capture FROM ${COPY_WENT} WHERE document = ${document} ORDER BY n`)
+    .map((row) => ({ n: Number(row.n), capture: String(row.capture) as Sha256Hex }))
+    .filter(({ capture }) => isHeldYet(state, capture));
+export const copiesNoted = (state: State, document: string): readonly Sha256Hex[] =>
+  notedOf(state, document).map(({ capture }) => capture);
+
+/** The files that went from a document on the confidential ground since the last that went on another, the first first: of
+ *  these nobody who holds the same bytes was told. Whatever goes from the document later stood in them too, so once that
+ *  goes on a ground that is told of, their holders are told with those of the file that goes then. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function untoldOf(state: State, document: Id<string>): readonly Sha256Hex[] {
+  const { gone } = originalsOf(state.given.record, document);
+  const told = gone.findLastIndex(({ ground }) => ground.ground !== "confidential");
+  const came = cameAs(state.given.captureHold, document);
+  const files = [...(came === null ? [] : [{ n: 0, capture: came.capture }]), ...notedOf(state, document)];
+  return files.filter(({ n }) => n > told).map(({ capture }) => capture);
+}
+
+/** Whether a copy that went is noted. */
+export const isCopyNoted = (state: State): boolean => state.rows(sql`SELECT 1 FROM ${COPY_WENT} LIMIT 1`).length > 0;
+/** Forgets each copy that nothing holds any longer. */
+export function clearCopies(state: State, tx: Transaction): void {
+  for (const row of state.rows(sql`SELECT DISTINCT capture FROM ${COPY_WENT}`)) {
+    const capture = String(row.capture) as Sha256Hex;
+    if (!isHeldYet(state, capture)) runIn(tx, sql`DELETE FROM ${COPY_WENT} WHERE capture = ${capture}`);
+  }
+}

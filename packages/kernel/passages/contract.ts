@@ -364,7 +364,8 @@ export type FollowsDocuments = Following<Id<string>> & { readonly files: false }
 /** The package follows files that gave way too, as `whenExpunged` says. `stays` answers, of one of the tables in `under`,
  *  the rows of the document that were not read out of the file that went, each with every column as it is read: they
  *  are added again, in the order given, once the document's rows of that table are expunged, since those are found by
- *  the document alone. */
+ *  the document alone. In an append-only table they so stand last, behind later rows of other documents: a package that
+ *  takes the last written as the one that counts goes by a column of its own that says when, never by the place. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type FollowsFiles = Following<DocumentWent | FileWent> & {
   readonly files: true;
@@ -459,7 +460,9 @@ export type DespiteHold<P extends number> = {
  *  document expunged is told of with the document, and the tables in `under` are not named here. A document that stays
  *  may come under a hold after its file gave way and before what was read out of that goes, which nobody else tells of:
  *  the file's mark goes with those rows, by the same answer, so naming `gaveWay` gives one entry for each file, over the
- *  document. Where the hold stood already as the file gave way, that is told of there too. `P` is a type of the package's own, so that
+ *  document. Where the hold stood already as the file gave way, that is told of there too; and once the document is expunged
+ *  itself, the marks of its files that still wait go by that act, each with an entry beside what is told of the
+ *  document. `P` is a type of the package's own, so that
  *  a position of another's feed is never taken for one. A copy put back holds no answer of the hold's, so in it each
  *  made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

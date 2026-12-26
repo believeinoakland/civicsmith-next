@@ -44,25 +44,28 @@ export const REMOVED = table(
   { mode: "append-only", key: ["n"], bundleColumn: "document", exportClass: "administrators_only" },
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN passage INTEGER NOT NULL DEFAULT 0`],
 );
-/** One row for each document of which a passage was taken out of one that stays: when, by whose act and on what ground;
- *  the document whose expunging that was (`follows`), which is the source itself, or, of a source that stays while its
- *  file gave way, the one a passage of which had stood in it; when the file it was read in gave way (`went`), so that
- *  passages of two files of one source are told apart, and nothing where the source went whole; and the files that the
- *  document held then as an archive, by their documents (`within`, a list). The day alone is ever told, so that nobody
- *  learns from the document that stays which other it was. No purge clears it, since what was filled from the document
- *  into another before still has to go from there by the same act. */
+/** One row for each document of which a passage was taken out of one that stays: when, by whose act and on what ground,
+ *  which are those of that document's own expunging; and the files that the one that stays held then as an archive, by
+ *  their documents (`within`, a list). The day alone is ever told, so that nobody learns from the document that stays
+ *  which other it was. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const PASSAGE = table(
   "passage",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, went TEXT NOT NULL, follows TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source, went))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source))`,
   ],
-  {
-    key: ["document", "source", "went"],
-    bundleColumn: "document",
-    purge: "exempt",
-    exportClass: "administrators_only",
-  },
+  { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
+);
+/** Each copy that stood in the place of a letter's file and gave way in its turn, only while something else holds that
+ *  very file, by whose own rows its digest is held anyway: which of the document's files it was, from 0, and the digest.
+ *  Of any other such copy nothing is kept anywhere. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const COPY_WENT = table(
+  "copy_went",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, capture TEXT NOT NULL, PRIMARY KEY (document, n))`,
+  ],
+  { bundleColumn: "document", exportClass: "never" },
 );
 /** The places in public that carried the bytes of a removed document then, on any ground but the confidential. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -87,7 +90,8 @@ export const HELD = table("held", holding, { bundleColumn: "document", exportCla
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const HELD_CONFIDED = table("held_confided", holding, { bundleColumn: "document", exportClass: "never" });
 /** What is kept beside a removal while anything holds the bytes: the projects the document was limited to, as a list, or
- *  null for none; and the bytes' digest, where a file of them waited outside the record or an archive held them. */
+ *  null for none; and the digests, as a list, of its own bytes and of each file that gave way in it before (`untoldOf`)
+ *  of which a file waited outside the record, or else of those that an archive held. */
 export const REMAINS = table(
   "remains",
   (t) => [
@@ -95,6 +99,11 @@ export const REMAINS = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { bundleColumn: "document", exportClass: "never" },
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN digests TEXT NOT NULL DEFAULT '[]'`,
+    sql`UPDATE ${t} SET digests = json_array(digest) WHERE digest IS NOT NULL`,
+    sql`ALTER TABLE ${t} DROP COLUMN digest`,
+  ],
 );
 
 // ---- redaction ----
@@ -154,6 +163,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   REMOVED,
   PASSAGE,
+  COPY_WENT,
   PUBLISHED_IN,
   HELD,
   HELD_CONFIDED,

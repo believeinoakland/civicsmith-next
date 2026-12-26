@@ -2,7 +2,7 @@
 // of it: as a caller may be told, and by the package that made the removal.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { originalsOf, wholeExpunging } from "@civicsmith/kernel-record";
 import { append, type ExpungeGround, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Provenance, RemovalNumber, RemovedElsewhere } from "../contract.ts";
 import { holdsBytes, isHolding } from "./holding.ts";
@@ -67,20 +67,6 @@ export function keepRemovals(
 }
 
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export function filesUntold(provenance: Provenance, document: Id<string>): readonly Sha256Hex[] {
-  const kernel = Kernel.of(provenance);
-  const { gone } = originalsOf(kernel.hold, document);
-  const told = gone.findLastIndex(({ ground }) => ground.ground !== "confidential");
-  // The document is registered as a home of each of its files in the order that it held them.
-  return rows(
-    kernel,
-    sql`SELECT capture FROM ${REGISTER} WHERE document = ${document} ORDER BY write_order LIMIT ${gone.length}`,
-  )
-    .slice(told + 1)
-    .map((row) => text(row, "capture") as Sha256Hex);
-}
-
-// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:p832q6 — No transaction spans two scopes
 export function tellFileGone(
   provenance: Provenance,
@@ -90,11 +76,12 @@ export function tellFileGone(
 ): RemovalNumber | null {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
-  const act = originalsOf(kernel.hold, document).gone.at(-1);
-  if (act === undefined || holdsBytes(kernel, document, capture))
+  const last = originalsOf(kernel.hold, document).gone.at(-1);
+  if (last === undefined || holdsBytes(kernel, document, capture))
     throw new TypeError("provenance: a document's file is said to be gone that did not give way");
-  if (act.ground.ground === "confidential") return null;
-  const [removal] = keepRemovals(kernel, own, [capture], act.ground, null);
+  const { ground } = wholeExpunging(kernel.hold, document) ?? last;
+  if (ground.ground === "confidential") return null;
+  const [removal] = keepRemovals(kernel, own, [capture], ground, null);
   return removal ?? null;
 }
 

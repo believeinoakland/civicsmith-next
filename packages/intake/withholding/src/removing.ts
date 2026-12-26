@@ -6,7 +6,7 @@ import { forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { filesUntold } from "@civicsmith/kernel-provenance";
+import { tellFileGone } from "@civicsmith/kernel-provenance";
 import {
   append,
   askHold,
@@ -20,9 +20,9 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { holderGone, holdersYet, keepBeside } from "./remains.ts";
+import { holderGone, holdersYet, keepBeside, untoldOf } from "./remains.ts";
 import { actRefused, addressIn, factsOf, isSeen, keep, nextNumber, runIn, type State } from "./state.ts";
-import { APPROVAL, CANDIDATE, COPY_REFUSED, PASSAGE, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
+import { APPROVAL, CANDIDATE, COPY_REFUSED, COPY_WENT, PASSAGE, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
 import { accept, isReason, isSaid, isWords, must, refuse } from "./values.ts";
 
 type Expunging = { readonly document: string; readonly ground: ExpungeGround; readonly reason: string };
@@ -65,7 +65,7 @@ export function remove(
   const isAsked = capture !== null && ground.ground !== "confidential";
 
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-  const untold = isAsked ? filesUntold(given.provenance, document) : [];
+  const untold = isAsked ? untoldOf(state, document) : [];
   const places = isAsked && state.published !== null ? state.published(capture) : [];
   forgetAbove(state, tx, document, { ground, by }, hold, "document");
   forgetGathered(given.gathering, tx, document, ground, by, hold, "document");
@@ -86,7 +86,10 @@ export function remove(
       captures: [capture, ...untold],
       limitedTo: facts.limitedTo,
       ground,
-      numbers: gone.removals,
+      numbers: [
+        ...gone.removals,
+        ...untold.flatMap((file) => tellFileGone(given.provenance, tx, document, file) ?? []),
+      ],
     });
   return {
     expunged: facts.document,
@@ -162,6 +165,7 @@ function forgetOwn(
   );
   for (const table of [APPROVAL, PASSAGE]) removeFrom(tx, table, { document }, { ground, by }, hold);
   holderGone(tx, document);
+  runIn(tx, sql`DELETE FROM ${COPY_WENT} WHERE document = ${document}`);
 }
 const removeFrom = (
   tx: Transaction,
