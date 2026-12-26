@@ -13,7 +13,7 @@ import { offeredNow } from "./matters.ts";
 import { remindOf } from "./option-dates.ts";
 import { marksOn, optionShown, seesTo, serving } from "./option-shown.ts";
 import type { DateHeld, OptionHeld, OriginHeld, StatesHeld, ToHeld, WordsAt } from "./rows.ts";
-import { type Door, doorOf } from "./sight.ts";
+import { type Door, doorOf, wholeEyes } from "./sight.ts";
 import { appendTo, OPTION_MOVES, runIn, State } from "./state.ts";
 import { MARK, OPTION, OPTION_VERSION } from "./tables.ts";
 import { accept, must, naming, PLAN_MAX, refuse, type Text, telling, textOf } from "./values.ts";
@@ -109,12 +109,16 @@ function judgeLobbies(
   const was = before?.lobbies ?? null;
   return was !== null && !sees(was.restores) ? accept(was) : refuse("requirement_missing");
 }
-/** Whether one of its matters has the offer it takes up. One given back as it was read isn't judged anew where a matter
- *  that may have it is withheld. */
+/** Whether one of its matters has the offer it takes up, as the call sees them. One given back as it was read isn't judged
+ *  by that, since what made it stand may be withheld: it stays while the option serves all it served, or where the
+ *  whole record has it for one that it serves now. */
 function hasOffer(door: Door, serves: readonly string[], offer: C.StandingOffer["offer"], before: StatesHeld | null) {
-  const { seen, unseen } = serving(door, serves);
-  const givenBack = unseen.length > 0 && before?.takesUp === offer;
-  return givenBack || seen.some((matter) => offeredNow(door, matter).includes(offer));
+  const has = (by: Door): boolean => serving(by, serves).seen.some((matter) => offeredNow(by, matter).includes(offer));
+  if (has(door)) return true;
+  if (before?.takesUp !== offer) return false;
+  const { seen, unseen } = serving(door, before.serves);
+  const still = [...seen, ...unseen].every(({ matter }) => serves.includes(matter));
+  return still || has({ ...door, eyes: wholeEyes(door.eyes) });
 }
 
 /** Judges what an option is to state, over what it stated before or `null` for a new one, as the call may see it. It
@@ -278,7 +282,8 @@ export async function writeRun(
       if (!its.ok) return its;
       const before = its.value;
       if (before !== null && before.started !== null) return refuse("option_started", naming(before.option));
-      if (before !== null && given === null) return refuse("reason_missing");
+      if (before !== null && given === null)
+        return refuse("reason_missing", { ...naming(before.option), ...telling({ field: "reason" }) });
       const reason = given === null ? null : textOf(given, PLAN_MAX.note, "reason");
       if (reason !== null && !reason.ok) return reason;
       const states = judgeStates(working.door, asked, before?.states ?? null);
@@ -340,7 +345,8 @@ export async function decideRun(
         if (!option.ok) return option;
         chosen.push(option.value);
       }
-      if (given === null && OPTION_MOVES[as].needsReason) return refuse("reason_missing");
+      if (given === null && OPTION_MOVES[as].needsReason)
+        return refuse("reason_missing", { ...naming(...each), ...telling({ field: "why" }) });
       const reason = given === null ? null : textOf(given, PLAN_MAX.note, "why");
       if (reason !== null && !reason.ok) return reason;
       let why: WordsAt | null = null;

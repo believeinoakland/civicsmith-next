@@ -18,7 +18,8 @@
 // | `opened` | looks alone, none at a reminder, and none of a counsel matter's; what would tell of a source is withheld (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) |
 // | a refusal | nothing: it answers exactly as one that does not exist, and no list, count, place on a page, item or refusal turns on it |
 //
-// Rule: what is withheld. A matter is seen by whoever sees its plan and the question or determination it is about. One
+// Rule: what is withheld. A matter is seen by whoever sees its plan and the question it is about, or the determination
+// with its norm. One
 // the call may not see is left out whole, with each comment, mark, act, check and day on it, and its id wherever it
 // would stand. Anything else named that the call may not see is left out of a list, or reads `null`. The answer then
 // says that something is withheld (`withheld`), and not what or how many. A word that turns on what is withheld, or
@@ -86,8 +87,9 @@
 // the history alike; no act of any other settles it.
 //
 // Rule: whose words. What a member wrote is held once, under the act that wrote it (`Written`): the reason in a
-// dependency's basis too, and the text of a proposal beside the option adopted from it. Search, items, the history and
-// the closing copy name the act and hold no words; those of another package are read where they are held.
+// dependency's basis too, and the text of a proposal beside the option adopted from it. Items, the history and the
+// closing copy name the act and hold no words; what a search finds stands in the plan's document in the record too, each
+// text by its act, and goes from there with it; words of another package are read where they are held.
 //
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
 // writes reads again, without waiting, all it judged by. So of two plans of a project that take one matter the second
@@ -289,7 +291,8 @@ export type PlanState = "open" | "paused" | "closed";
 export const PLAN_TYPES: readonly BundleType[] = PLAN_TYPESImpl;
 /** What of a plan a search of the team's texts may find (`registerTeamText`): its title, its options and its
  *  scenarios' names. Whoever sees the plan finds them, so what is wanted of a matter, which fewer may see, is not
- *  among them, nor is a comment, a review or a report. */
+ *  among them, nor is a comment, a review or a report. It finds as much as one document of the record holds, some 900
+ *  KB: past that the longest-standing options' details are found no more, and stand on the plan's page alone. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const PLAN_TEAM_TEXTS: readonly TeamText[] = PLAN_TEAM_TEXTSImpl;
 /** Answers whether a finding a determination rests on falls short of the evidence bar of a project, `false` where
@@ -673,8 +676,8 @@ export type TierNotForThis = "tier_not_for_this";
  *  not see. */
 // canon:xhkyqk — What political accountability means, and lobbying only for legislation restoring an existing requirement
 export type RequirementMissing = "requirement_missing";
-/** The matters it serves have no such offer. An offer given back as it was read is not judged anew where one of them
- *  is withheld from the call. */
+/** The matters it serves have no such offer. One given back as it was read is not judged anew while the option serves all
+ *  it served, or where the whole record has it, since what made it stand may be withheld from the call. */
 export type OfferUnknown = "offer_unknown";
 /** The key is none of the option's dates; a fact names it (`date`). */
 export type OptionDateUnknown = "option_date_unknown";
@@ -1308,8 +1311,46 @@ export const plans: Op<
 /** Takes a plan, and answers where it stands now. */
 export const whereItStands: Op<{ readonly plan: string }, WhereItStands, ArgumentsMalformed | PlanUnknown, "look"> =
   whereItStandsImpl;
+/** What a matter is about, by its ids: its question; or its determination, the norm and the portion. */
+type MatterAbout =
+  | { readonly question: QuestionId }
+  | { readonly determination: DeterminationId; readonly norm: NormId; readonly portion: PortionPath | null };
+/** What an act put in the place of what stood, as it was put, so that what stood before is read at the act that put it
+ *  there: the plan's title; what a matter is about and was before (`null` for one added), whether it may be an infraction, what is wanted of it; the rhythm;
+ *  the day to look again; how an option was decided, a checkpoint judged; what an option states; or a scenario's
+ *  layout. What of it the call may not see is left out or `null`, as of the present. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export type PutByAct =
+  | { readonly title: Written }
+  | { readonly about: MatterAbout | null; readonly was: MatterAbout | null }
+  | { readonly infraction: boolean }
+  | { readonly wants: Written | null }
+  | { readonly rhythm: { readonly rule: string; readonly from: string } | null }
+  | { readonly lookAgain: string | null }
+  | { readonly as: Disposition }
+  | { readonly phase: PhaseKey; readonly met: boolean }
+  | {
+      readonly option: Pick<
+        OptionShown,
+        "summary" | "detail" | "category" | "serves" | "tier" | "lobbies" | "takesUp"
+      > & {
+        readonly to:
+          | Exclude<OptionTo, { readonly is: "office" }>
+          | { readonly is: "office"; readonly office: EntityId }
+          | null;
+        readonly dates: readonly Pick<OptionDate, "date" | "says" | "basis">[];
+      };
+    }
+  | {
+      readonly name: Written;
+      readonly phases: readonly (Pick<
+        ScenarioShown["phases"][number],
+        "key" | "name" | "options" | "starts" | "answersHostile"
+      > & { readonly checkpoint: { readonly afterDays: number; readonly condition: Written } | null })[];
+    };
 /** One act in a plan's history: its id; what was done; what it concerns, or `null`; whether it chose, declined or
- *  changed course; by whom, `null` for a mark of the machine's; when; and the words given for it, or `null`. */
+ *  changed course; by whom, `null` for a mark of the machine's; when; the words given for it, or `null`; and what it put
+ *  in the place of what stood, `null` for one that only adds. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type PlanAct = {
   readonly act: PlanActId;
@@ -1335,6 +1376,7 @@ export type PlanAct = {
   readonly by: Actor | null;
   readonly at: Instant;
   readonly wrote: Written | null;
+  readonly put: PutByAct | null;
 };
 /** Takes a plan, whether only its decisions, which make its log of them, a position (or `null`) and a limit, and
  *  answers what was done to it, oldest first, and whether anything of the plan is withheld. A reminder is no act on
@@ -1397,7 +1439,8 @@ export const plansReached: (
 ) => readonly PlanId[] = plansReachedImpl;
 /** Takes the handle, the call's context, a position (or `null`) and a limit, and returns each reply that marked an
  *  open plan, once for each plan, with when, the newest first: while the reply stands, and the call is given at
- *  least one of its marks (rule: how a mark stands), or would be had it not been settled since. */
+ *  least one of its marks (rule: how a mark stands), or would be had it not been settled since. After a position that it
+ *  never gave there is nothing. */
 export const repliesThatMarked: (
   plans: Plans,
   ctx: CallContext,

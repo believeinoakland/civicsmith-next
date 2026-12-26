@@ -23,7 +23,7 @@ import type { MatterHeld, OptionHeld } from "./rows.ts";
 import { type Door, doorOf } from "./sight.ts";
 import { runIn, STARTED_FROM, type State } from "./state.ts";
 import { OPTION } from "./tables.ts";
-import { accept, naming, PLAN_MAX, refuse, telling, textOf } from "./values.ts";
+import { accept, dispositionTold, naming, PLAN_MAX, refuse, telling, textOf } from "./values.ts";
 
 /** Whether anybody has begun to document a matter: an account of it is drafted, or an option that takes that offer up
  *  for it is started or done. */
@@ -54,7 +54,7 @@ export function judgeStart(door: Door, option: OptionHeld, reasoned: boolean) {
     ...(option.started === null ? [] : [refuse("option_started", its)]),
     ...(disposition === STARTED_FROM
       ? []
-      : [refuse("option_not_chosen", { ...its, ...telling({ state: disposition }) })]),
+      : [refuse("option_not_chosen", { ...its, ...telling({ state: dispositionTold(disposition) }) })]),
     ...(states.to === null ? [refuse("option_not_outward", its)] : []),
     ...(undocumented.length === 0
       ? []
@@ -101,7 +101,7 @@ export async function beforeRun(
   { plan, option: id }: ArgsOf<typeof C.beforeStartingOption>,
 ): Promise<Outcome<Before, C.PlanUnknown | C.OptionUnknown, OffendingItems>> {
   const door = doorOf(state, ctx, plan);
-  if (door === null) return refuse("plan_unknown");
+  if (door === null) return refuse("plan_unknown", naming(plan));
   const option = optionOf(door, id);
   if (!option.ok) return option;
   const { refused, rows } = door;

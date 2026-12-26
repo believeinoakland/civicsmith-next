@@ -31,7 +31,7 @@ function limitsOn(rows: PlanRows, eyes: Eyes, { kind, id }: Named): readonly (Pr
     const question = eyes.question(id);
     return question === null ? NOWHERE : [question.limitedTo];
   }
-  if (kind === "determination" || kind === "findings") {
+  if (kind === "determination" || kind === "findings" || kind === "cure") {
     const held = eyes.determination(id);
     return held === null ? NOWHERE : [[held.project]];
   }

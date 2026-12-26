@@ -238,6 +238,25 @@ export const Cases = casesObject({
       const aside = { plan: plan.plan, scenario, aside: true, reason: words("Another way is open.") };
       await w.done("ann", setScenarioAside, aside);
       assert.deepEqual(await marks(w, plan.plan), []);
+
+      // One that a member wasn't given stands, though they lay the scenario out again or set it aside.
+      const waits = { on: "matter", matter: hidden, reaches: "acting" } as const;
+      const { scenario: kept } = await lays(w, plan.plan, [phase("acted", { starts: waits })]);
+      const to = { is: "office", office: one.office } as const;
+      const { option: asks } = await writes(w, plan.plan, option([hidden], { to }));
+      await decides(w, plan.plan, [asks], "chosen");
+      await deeds.breathe();
+      const { action: theirs } = await w.done("ann", startOption, await starting(w, plan.plan, asks, to));
+      await deeds.recorded(w, theirs, "sent", "2026-12-01");
+      const last = await replied(w, action);
+      const acted = async (who: Who = "ann") => (await marks(w, plan.plan, who)).filter(([, of]) => of === "acted");
+      const stands = [["phase_opened", "acted", last]];
+      assert.deepEqual([await acted(), await acted("cy")], [stands, []]);
+      await lays(w, plan.plan, [phase("acted", { starts: null })], kept, "cy");
+      await w.done("cy", setScenarioAside, { ...aside, scenario: kept });
+      assert.deepEqual(await acted(), stands);
+      await lays(w, plan.plan, [phase("acted", { starts: waits })], kept);
+      assert.deepEqual(await acted(), []);
     },
 
   // canon:xenz0n — One date gives one reminder

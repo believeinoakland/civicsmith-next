@@ -10,6 +10,7 @@ import { type ArgsOf, DUES, id, TIPS, type Who } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { aboveOf } from "@civicsmith/world-actions";
 import {
   type AdoptedFrom,
   adoptedProposal,
@@ -172,6 +173,53 @@ export const Cases = casesObject({
       await w.refused("cy", writeOption, await writing(w, plan.plan, option([open, hidden]), own.option, "cy")),
       "matter_unknown",
     );
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "an offer that a cure withheld from a member made stand stays as they give the option back": async (state, env) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w, DUES);
+    const { plan } = await opens(w, { project: DUES, about: [breachOf(one)] });
+    const [{ matter } = { matter: "" }] = plan.about;
+    await deeds.cured(w, one.determination, one.norm, await deeds.laterAct(w, one, TIPS));
+    const made = await writes(w, plan.plan, option([matter], { takesUp: "recognition" }));
+    const again = { ...givenBack(await read(w, plan.plan, made.option, "cy")), summary: words("Thank the office") };
+    const after = await writes(w, plan.plan, again, made.option, "cy");
+    assert.deepEqual([after.takesUp, after.summary.words], ["recognition", "Thank the office"]);
+    const anew = await writing(w, plan.plan, option([matter], { takesUp: "recognition" }), null, "cy");
+    assert.equal(await w.refused("cy", writeOption, anew), "offer_unknown");
+  },
+
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "what of an option's date would tell of a source is kept from who a published case let in, and it is said": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await deeds.breach(w);
+    const { plan } = await opens(w, { about: [breachOf(one)] });
+    const [{ matter } = { matter: "" }] = plan.about;
+    const to = { is: "office", office: one.office } as const;
+    const why = { basis: "dependency", precedes: one.event, lead: 7, why: "Their clerk said so." };
+    const dates = [date("We end it", window_("2027-03-01")), date("The council meets", why)];
+    const made = await writes(w, plan.plan, option([matter], { dates, to }));
+    await decides(w, plan.plan, [made.option], "chosen");
+    const { action } = await w.done("ann", startOption, await starting(w, plan.plan, made.option, to));
+    const answer = { says: words("It is over"), owedBy: "us", law: null, proposed: null } as const;
+    const states = { ...answer, basis: window_("2027-03-01") };
+    const { clock } = (await w.done("ann", stateClock, { action, entry: null, states })).clock;
+    const { opened, tells } = aboveOf(w);
+    opened.set(TIPS, "team");
+    const isRead = async () => {
+      const its = await read(w, plan.plan, made.option, "cy");
+      return [its.dates[0]?.onClock, its.dates[1]?.basis?.basis ?? null, its.withheld];
+    };
+    assert.deepEqual(await isRead(), [clock, "dependency", false]);
+    tells.add(clock);
+    assert.deepEqual(await isRead(), [null, "dependency", true]);
+    tells.clear();
+    tells.add(made.summary.act);
+    assert.deepEqual(await isRead(), [clock, null, true]);
   },
 
   // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason

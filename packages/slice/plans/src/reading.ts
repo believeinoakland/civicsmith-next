@@ -10,7 +10,7 @@ import { type Door, doorOf, mattersSeen } from "./sight.ts";
 import { gathered, standsTold } from "./stands.ts";
 import { orderAfter, State } from "./state.ts";
 import { PLAN } from "./tables.ts";
-import { accept, PLANS_PAGE_MAX, refuse } from "./values.ts";
+import { accept, naming, PLANS_PAGE_MAX, refuse } from "./values.ts";
 
 export async function readRun(
   state: State,
@@ -18,7 +18,7 @@ export async function readRun(
   { plan }: ArgsOf<typeof C.readActionPlan>,
 ): Promise<Outcome<{ readonly plan: C.PlanShown }, C.PlanUnknown>> {
   const door = doorOf(state, ctx, plan);
-  return door === null ? refuse("plan_unknown") : accept({ plan: await planShown(door) });
+  return door === null ? refuse("plan_unknown", naming(plan)) : accept({ plan: await planShown(door) });
 }
 export const planWhole: typeof C.planWhole = async (plans, ctx, plan) => {
   const read = await readRun(State.of(plans), ctx, { plan });
@@ -30,7 +30,7 @@ export async function whereRun(
   { plan }: ArgsOf<typeof C.whereItStands>,
 ): Promise<Outcome<C.WhereItStands, C.PlanUnknown>> {
   const door = doorOf(state, ctx, plan);
-  return door === null ? refuse("plan_unknown") : accept(await standsTold(door, await gathered(door)));
+  return door === null ? refuse("plan_unknown", naming(plan)) : accept(await standsTold(door, await gathered(door)));
 }
 
 /** Whether a plan is about a thing, as the call sees it: by an id it may not see it is about nothing. */
@@ -60,8 +60,8 @@ function* seen(
 /** A plan as a list has it. That it withholds something is worked out only where it would turn what is said of it, and
  *  then as its page does. */
 async function listed(door: Door): Promise<C.PlanListed> {
-  const head = headOf(door, false);
-  return head.suspectedAlone === true ? headOf(door, (await planShown(door)).withheld) : head;
+  const head = headOf(door, true);
+  return head.suspectedAlone === "undetermined" ? headOf(door, (await planShown(door)).withheld) : head;
 }
 // canon:m3nb22 — A count is a disclosure
 export async function plansRun(

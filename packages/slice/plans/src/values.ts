@@ -2,8 +2,10 @@
 import type { PortionPath } from "@civicsmith/found-passages";
 import { type Accepted, frontMatterCarries, type Id, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
+import { parsePackageName } from "@civicsmith/kernel-store";
 import { type DraftMark, parseDraftMark } from "@civicsmith/kernel-work";
 import type { TextMalformed, Wording } from "@civicsmith/slice-action";
+import type { Disposition } from "../contract.ts";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -24,15 +26,20 @@ export function must<T>(
 
 /** The ids a refusal concerns, as its items. */
 export const naming = (...ids: readonly string[]) => ({ items: ids as readonly Id<string>[] });
-/** Anything else it tells, each by its name; a field at fault by its name as codes are written. */
+const NAME = must(parsePackageName("@civicsmith/slice-plans"), "the package's name");
+/** Anything else it tells, each by its name. A field at fault, as codes are written, and a state in the way are codes,
+ *  told with whose word they are, since a package above hands them on; every other is a value as it stands. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export const telling = (facts: Readonly<Record<string, string | number>>) => ({
   facts: Object.entries(facts).map(
-    ([name, value]): RefusalFact => ({
-      name,
-      value: name === "field" ? String(value).replace(/[A-Z]/gu, (letter) => `_${letter.toLowerCase()}`) : value,
-    }),
+    ([name, value]): RefusalFact =>
+      name === "field" || name === "state"
+        ? { name, code: String(value).replace(/[A-Z]/gu, (letter) => `_${letter.toLowerCase()}`), owner: NAME }
+        : { name, value },
   ),
 });
+/** The code of how an option is decided, where it is the state in the way: `open` is said of a plan. */
+export const dispositionTold = (as: Disposition): string => (as === "open" ? "undecided" : as);
 
 // ---- arguments ----
 

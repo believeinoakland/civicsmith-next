@@ -1,31 +1,32 @@
 // What `slice/plans` is given and gives: whether a finding falls short of a project's bar, made of the packages that keep
 // findings; and what the packages beneath are given of plans, once all have started.
-import { call, type PackageOps } from "@civicsmith/kernel-ops";
-import { againstBar, type FrozenStrength } from "@civicsmith/slice-basis";
+import {
+  againstBar,
+  type FrozenStrength,
+  freezeStrength,
+  GRADING_VERSION,
+  gradeFinding,
+} from "@civicsmith/slice-basis";
 import { acceptedFindings, type Importing } from "@civicsmith/slice-import";
 import { type Plans, planMarkable, planReader, type ShortReader } from "@civicsmith/slice-plans";
 import { barOf, type ProjectStances } from "@civicsmith/slice-project-stances";
 import { findingAt, type Publication } from "@civicsmith/slice-publication";
-import { type StrengthShown, strengthOf } from "@civicsmith/slice-question-reading";
+import { chainOf, type QuestionReading } from "@civicsmith/slice-question-reading";
 import { registerMarkable, registerPlanReader, type Watches } from "@civicsmith/slice-watches";
 
 type Short = {
-  readonly ops: PackageOps;
+  readonly reading: QuestionReading;
   readonly stances: ProjectStances;
   readonly publication: Publication;
   readonly importing: Importing;
 };
-const axis = ({ state, letter, sourceWithheld }: StrengthShown["axes"]["capture"]): FrozenStrength["capture"] =>
-  state === "graded" && letter !== null
-    ? { state, letter, sourceWithheld }
-    : { state: state === "unrated" ? state : "undetermined", letter: null };
 
 /** Whether a finding falls short of a project's bar, by the strength its own case froze: as the edition published it; as
  *  another team's edition did; and of one held and not published yet, as its version would be. `null` where the bar or
- *  the strength can't be read in the call, as a held one can't outside a member's session. */
+ *  the strength can't be read in the call. */
 // canon:mfsxfm — Action plan
 export const shortReader =
-  ({ ops, stances, publication, importing }: Short): ShortReader =>
+  ({ reading, stances, publication, importing }: Short): ShortReader =>
   async (ctx, project, finding) => {
     const bar = barOf(stances, ctx, project);
     if (!bar.ok) return null;
@@ -37,10 +38,12 @@ export const shortReader =
         return at.ok ? at.value.strength : null;
       }
       const { finding: question, version } = finding;
-      const held = await call(ops, ctx, strengthOf, { question, version, asPublished: true });
-      if (!held.ok) return null;
-      const { capture, connection, testimony } = held.value.axes;
-      return { capture: axis(capture), connection: axis(connection), testimony: axis(testimony) };
+      // As `strengthOf` grades it for a member, whatever the call's class: the plans' consumer asks it too.
+      const asked = { question, version, stands: new Map(), audience: "public", credits: [] } as const;
+      const chain = await chainOf(reading, ctx, asked);
+      if (!chain.ok) return null;
+      const strength = gradeFinding(GRADING_VERSION, chain.value.facts, question);
+      return strength.ok ? freezeStrength(strength.value) : null;
     };
     const strength = await frozen();
     return strength === null ? null : againstBar(bar.value.bar, strength).stands === "short";

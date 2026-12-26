@@ -10,7 +10,7 @@ import type { DoneAbout, PhaseStood, PhasesOf } from "./answers.ts";
 import { doneNow, firstReached, movesFor } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import type { ActHeld, JudgmentHeld, LayoutHeld, Named, PhaseHeld, PlanRows, ScenarioHeld, WordsAt } from "./rows.ts";
-import { type Door, type Eyes, wholeEyes } from "./sight.ts";
+import type { Door, Eyes } from "./sight.ts";
 import { conditionSpelled, daysAfter, everyItem, laterDay, PLANS_PAGE_MAX } from "./values.ts";
 import { heldAt } from "./words.ts";
 
@@ -142,6 +142,27 @@ export async function waitFor({ rows, eyes }: Door, wanted: readonly Wanted[]): 
   await Promise.all(each);
   return { moves, duties };
 }
+/** Whether a start waits on a duty, or an occurrence of one, or a matter, that the door may not see: of starts laid out
+ *  at any time, each asked once. */
+export async function hiddenStarts(
+  door: Door,
+  starts: readonly C.PhaseStart[],
+): Promise<(one: C.PhaseStart) => boolean> {
+  const { rows, eyes } = door;
+  // The first occurrence is nobody's to hide, so nothing is read of a duty by which one waits for it.
+  const { duties } = await waitFor(
+    door,
+    starts.flatMap((one) => (one.on === "occurrence" ? [{ starts: one, from: null }] : [])),
+  );
+  return (one) => {
+    if (one.on === "matter") {
+      const matter = rows.matter(one.matter);
+      return matter === null || !eyes.seesMatter(matter);
+    }
+    if (one.on !== "occurrence") return false;
+    return !seesDuty(rows, eyes, one.obligation) || duties.get(dutyKey(one, null))?.unseen === true;
+  };
+}
 export const seesDuty = (rows: PlanRows, eyes: Eyes, id: string): boolean => eyes.sees({ kind: "duty", id }, rows);
 /** What there is to wait for of a scenario as it is laid out. */
 export const wantedOf = (rows: PlanRows, { scenario, phases }: ScenarioHeld): readonly Wanted[] =>
@@ -269,12 +290,19 @@ const sameCondition = (rows: PlanRows, one: WordsAt, other: WordsAt): boolean =>
   const [first, second] = [heldAt(rows, one), heldAt(rows, other)];
   return first !== null && second !== null && conditionSpelled(first) === conditionSpelled(second);
 };
-/** The judgment of a started phase that counts: the last one made, while its phase is still the one judged and asks the
- *  same. */
+/** The judgment of a started phase that counts: the last one made that the door may be told of, while its phase is still
+ *  the one judged and asks the same. */
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
-function judgmentOf(rows: PlanRows, scenario: ScenarioHeld, phase: PhaseHeld, { there }: Laid): JudgmentHeld | null {
+function judgmentOf(
+  { rows, eyes }: Door,
+  scenario: ScenarioHeld,
+  phase: PhaseHeld,
+  { there }: Laid,
+): JudgmentHeld | null {
   if (scenario.aside !== null || phase.checkpoint === null) return null;
-  const last = rows.judgments.findLast((one) => one.scenario === scenario.scenario && one.phase === phase.key);
+  const last = rows.judgments.findLast(
+    (one) => one.scenario === scenario.scenario && one.phase === phase.key && !eyes.turnsOnHiddenCure(one.turnedOn),
+  );
   if (last === undefined || rows.act(last.act).n < there.n) return null;
   return sameCondition(rows, last.condition, phase.checkpoint.condition) ? last : null;
 }
@@ -299,7 +327,7 @@ export function standing(door: Door, scenario: ScenarioHeld, waited: Waited): re
     return {
       ...{ phase, started, at, on, turnedOn, unseen, untold },
       due: on === null || checkpoint === null || scenario.aside !== null ? null : daysAfter(on, checkpoint.afterDays),
-      judged: started === true ? judgmentOf(rows, scenario, phase, laid) : null,
+      judged: started === true ? judgmentOf(door, scenario, phase, laid) : null,
       opens: started === false ? laterDay(today, opens === undefined ? today : opens) : null,
     };
   };
@@ -321,25 +349,3 @@ export const phasesOf: PhasesOf = (door, scenario) =>
   door.eyes.once(`phases ${scenario.scenario}`, async () =>
     standing(door, scenario, await waitFor(door, wantedOf(door.rows, scenario))),
   );
-
-// ---- a cure that nothing tells of ----
-
-/** Whether a phase waits, itself or through one before it, on a cure that eyes may not see: to them it hasn't started, a
- *  judgment of it was never made, and nothing tells of either. It answers at once. */
-export function waitsOnHiddenCure(rows: PlanRows, eyes: Eyes, scenario: string, key: string): boolean {
-  const layout = rows.layoutsOf(scenario).findLast((one) => phaseOf(one, key) !== null);
-  const passed = new Set<string>();
-  for (let phase = layout === undefined ? null : phaseOf(layout, key); phase !== null && layout !== undefined; ) {
-    const { starts } = phase;
-    if (passed.has(phase.key)) return false;
-    passed.add(phase.key);
-    if (starts.on === "matter") {
-      const matter = starts.reaches === "fixed" ? rows.matter(starts.matter) : null;
-      if (matter === null || !eyes.seesMatter(matter)) return false;
-      const cured = (by: Eyes) => doneNow({ rows, eyes: by }, matter).done.some(({ did }) => did === "cured");
-      return cured(wholeEyes(eyes)) && !cured(eyes);
-    }
-    phase = starts.on === "after" || starts.on === "judged" ? phaseOf(layout, starts.phase) : null;
-  }
-  return false;
-}

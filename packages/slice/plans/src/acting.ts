@@ -13,7 +13,7 @@ import { seenOf } from "./seen.ts";
 import { type Door, doorOf, type Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { tellRecord } from "./surface.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, naming, refuse, telling } from "./values.ts";
 import { beginAct, type Writing } from "./words.ts";
 
 /** What an act writes by: the open transaction, the plan as it stands in it and what the caller sees. */
@@ -33,18 +33,21 @@ export type Working = {
 };
 export type DoorRefused = NotASession | CapabilityMissing | PositionCode | C.PlanUnknown | C.PlanClosed | C.PlanMoved;
 
+/** What a refusal to act names: the project where it is of the caller's place in it. */
+export const ofProject = (code: NotASession | CapabilityMissing | PositionCode, project: string | null) =>
+  code === "not_a_session" || code === "capability_missing" || project === null ? {} : naming(project);
 /** Why the caller may not do this act on the plan now, sight before position, and both before how the plan stands. */
 function judged(
   state: State,
   ctx: CallContext,
   { plan, seen, overStale }: { readonly plan: string; readonly seen?: string; readonly overStale?: true },
-): Outcome<{ readonly door: Door; readonly stillSo: boolean }, DoorRefused> {
+): Outcome<{ readonly door: Door; readonly stillSo: boolean }, DoorRefused, OffendingItems> {
   const door = doorOf(state, ctx, plan);
-  if (door === null) return refuse("plan_unknown");
-  if (door.refused !== null) return refuse(door.refused);
-  if (door.rows.is === "closed") return refuse("plan_closed");
+  if (door === null) return refuse("plan_unknown", naming(plan));
+  if (door.refused !== null) return refuse(door.refused, ofProject(door.refused, door.rows.project));
+  if (door.rows.is === "closed") return refuse("plan_closed", { ...naming(plan), ...telling({ state: "closed" }) });
   const stillSo = seen === undefined || seenOf(door.rows, door.eyes) === seen;
-  return stillSo || overStale === true ? accept({ door, stillSo }) : refuse("plan_moved");
+  return stillSo || overStale === true ? accept({ door, stillSo }) : refuse("plan_moved", naming(plan));
 }
 
 type Asked = { readonly plan: string; readonly seen?: string; readonly overStale?: true };

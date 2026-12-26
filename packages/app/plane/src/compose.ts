@@ -2375,7 +2375,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holds: litigation,
       determinations: determining,
       profiles: jurisdiction,
-      short: shortReader({ ops: ownOps, stances, publication, importing }),
+      short: shortReader({ reading, stances, publication, importing }),
     }),
   );
   for (const register of plansReaders(plans, { watches })) kept(register());

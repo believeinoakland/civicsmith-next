@@ -225,7 +225,7 @@ export async function notesRun(
   { plan, is, after, limit }: ArgsOf<typeof C.planNotes>,
 ): Promise<Outcome<C.PlansPage<C.PlanNote> & { readonly withheld: boolean }, C.PlanUnknown | "position_malformed">> {
   const door = doorOf(state, ctx, plan);
-  if (door === null) return refuse("plan_unknown");
+  if (door === null) return refuse("plan_unknown", naming(plan));
   const { rows, eyes } = door;
   const list = `notes ${rows.plan}`;
   const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);

@@ -7,7 +7,7 @@ import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { linkMatter, type Wording } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { actOn, type DoorRefused, type Working } from "./acting.ts";
+import { actOn, type DoorRefused, ofProject, type Working } from "./acting.ts";
 import { type ArgsOf, MATTER_ID } from "./declare.ts";
 import { lineBack } from "./done.ts";
 import { judgeAbout } from "./matters.ts";
@@ -91,8 +91,8 @@ export const freeKeys = (tx: Transaction, plan: string, matter: string | null = 
 
 // ---- adding a matter ----
 
-/** Writes a matter into a plan by an act, and links it with the reply it arose from, both ways, or refuses. The caller's
- *  act is written already, since the reply's side asks how the matter is seen. */
+/** Links a matter with the reply it arose from, both ways, or refuses. The caller's act is written already, since the
+ *  reply's side asks how the matter is seen. */
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
 function linked(
   { tx, state, ctx, eyes }: Pick<Working, "tx" | "state" | "ctx" | "eyes">,
@@ -105,6 +105,7 @@ function linked(
     ? refuse("entry_unknown", naming(arose))
     : linkMatter(state.given.actions, tx, ctx, reply.entry, matter);
 }
+/** Writes a matter into a plan by an act of the caller's, or refuses. */
 function added(
   working: Pick<Working, "tx" | "state" | "eyes">,
   rows: Pick<PlanRows, "plan" | "project">,
@@ -135,14 +136,18 @@ const tooMany = (size: number) => refuse("too_many", telling({ field: "matters",
 // ---- opening ----
 
 /** Whether the caller may open a plan for a project, by its gate; for none, whoever may contribute. */
-function projectFor(state: State, ctx: CallContext, project: string | null): Outcome<Id<string> | null, OpenCode> {
+function projectFor(
+  state: State,
+  ctx: CallContext,
+  project: string | null,
+): Outcome<Id<string> | null, OpenCode, OffendingItems> {
   const refused = callRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   if (project === null) return accept(null);
   const let_in = gate(state.given.stances, ctx, project);
-  if (!let_in.ok) return refuse(let_in.code);
+  if (!let_in.ok) return refuse(let_in.code, naming(project));
   const { project: held, acts } = let_in.value;
-  return acts.may ? accept(held) : refuse(acts.why);
+  return acts.may ? accept(held) : refuse(acts.why, ofProject(acts.why, held));
 }
 
 // canon:rk59kw — A plan may open as soon as an inquiry does, and may also rest on a compliant or unclear determination
@@ -162,7 +167,7 @@ export async function openRun(
     if (matters.length === 0) return refuse("matters_malformed", telling({ field: "matters", size: 0 }));
     if (matters.length > PLAN_MAX.matters) return tooMany(matters.length);
     const act = beginPlan(tx, state, ctx, { project: project.value, title: title.value });
-    act.done("opened", { on: null, said: {}, why: null });
+    act.done("opened", { on: null, said: { title: { act: act.act, slot: "title" } }, why: null });
     const working = { tx, state, ctx, eyes: new Eyes(state, ctx, null) };
     for (const one of matters) {
       const matter = added(working, { plan: act.plan, project: project.value }, one, act.act);
@@ -235,7 +240,7 @@ const CHANGE: { readonly [K in C.PlanChange["set"]]: (working: Changing, change:
     if (!words.ok) return words;
     const at = act.replace("title", words.value, rows.title, rows);
     runIn(tx, sql`UPDATE ${PLAN} SET title = ${at.act} WHERE plan = ${rows.plan}`);
-    act.done("title", { on: null, said: {}, why: why ?? at });
+    act.done("title", { on: null, said: { title: at }, why: why ?? at });
     return accept(true);
   },
   matter_added: (working, { matter: asked }) => {
@@ -272,7 +277,7 @@ const CHANGE: { readonly [K in C.PlanChange["set"]]: (working: Changing, change:
     const { about: was, was: question } = matter.value;
     // A question the call may not see reads as none, so to it the matter never was suspected.
     if (question === null || eyes.question(question) === null) return refuse("not_its_determination", naming(id));
-    act.done("matter_suspected", { on: matter.value.matter, said: { was }, why });
+    act.done("matter_suspected", { on: matter.value.matter, said: { was, is: { question } }, why });
     return becomes(working, matter.value, { question });
   },
   matter_removed: (working, { matter: id }) => {
@@ -300,7 +305,7 @@ const CHANGE: { readonly [K in C.PlanChange["set"]]: (working: Changing, change:
     const words = wants === null ? null : textOf(wants, PLAN_MAX.note, "wants");
     if (words !== null && !words.ok) return words;
     const at = words === null ? null : act.replace("wants", words.value, matter.value.wants, rows);
-    act.done("wants", { on: matter.value.matter, said: {}, why: why ?? at });
+    act.done("wants", { on: matter.value.matter, said: { wants: at }, why: why ?? at });
     runIn(tx, sql`UPDATE ${MATTER} SET wants = ${at?.act ?? null} WHERE matter = ${matter.value.matter}`);
     return accept(true);
   },
@@ -323,7 +328,8 @@ function reasonFor(
   set: C.PlanChange["set"],
   given: Wording | null,
 ): Outcome<Text | null, "text_malformed" | C.ReasonMissing, { readonly facts?: readonly RefusalFact[] }> {
-  if (given === null) return NEEDS_REASON.has(set) ? refuse("reason_missing") : accept(null);
+  if (given === null)
+    return NEEDS_REASON.has(set) ? refuse("reason_missing", telling({ field: "reason" })) : accept(null);
   return textOf(given, PLAN_MAX.note, "reason");
 }
 

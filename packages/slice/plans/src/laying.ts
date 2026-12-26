@@ -12,7 +12,7 @@ import { type ArgsOf, SCENARIO_ID } from "./declare.ts";
 import { phaseOf, sameStart, seesDuty, standing, type Waited, waitFor, wantedOf } from "./phases.ts";
 import { type PhaseHeld, type ScenarioHeld } from "./rows.ts";
 import { scenarioShown } from "./scenario-shown.ts";
-import { type Door, doorOf, wholeDoor } from "./sight.ts";
+import { type Door, doorOf, marksStanding, wholeDoor } from "./sight.ts";
 import { appendTo, runIn, SCENARIO_MOVES, type State } from "./state.ts";
 import { JUDGMENT, LAYOUT, MARK, SCENARIO } from "./tables.ts";
 import {
@@ -100,8 +100,13 @@ function startHeld(starts: C.PhaseStart): C.PhaseStart {
   }
 }
 
-const malformed = (phase: string | null, field: string) =>
-  refuse("phase_malformed", telling({ ...(phase === null ? {} : { phase }), field }));
+const malformed = (phase: string | null, field: string) => {
+  const its = phase === null ? {} : { phase };
+  // What no phase has is named as it was sent, being no code of ours.
+  return field === "phases" || Object.hasOwn(PHASE, field)
+    ? refuse("phase_malformed", telling({ ...its, field }))
+    : refuse("phase_malformed", { facts: [...telling(its).facts, { name: "field", value: field }] });
+};
 /** A refusal, with the phase it is of. */
 const within = <K extends string>(
   phase: string,
@@ -254,11 +259,10 @@ async function prepareLayout(state: State, door: Door, id: string | null, given:
   return accept<Prepared>({ phases, shown, occurrences, whole: all });
 }
 
-/** Settles every mark on a phase of a scenario, whoever was shown it: it tells of a layout that stands no more, or of a
- *  scenario out of use. */
-function settle(tx: Transaction, { marks }: Door["rows"], scenario: string, act: string): void {
-  for (const { marks: is, which, settled, act: mark } of marks)
-    if (is === "phase_opened" && settled === null && (JSON.parse(which) as readonly string[])[0] === scenario)
+/** Settles the marks on the phases of a scenario that the member was shown. */
+function settle(tx: Transaction, { rows, eyes }: Door, scenario: string, act: string): void {
+  for (const { marks: is, which, act: mark } of marksStanding(rows, eyes))
+    if (is === "phase_opened" && (JSON.parse(which) as readonly string[])[0] === scenario)
       runIn(tx, sql`UPDATE ${MARK} SET settled = ${act} WHERE act = ${mark}`);
 }
 
@@ -268,7 +272,7 @@ function putScenario(
   given: { readonly name: Text; readonly phases: readonly (PhaseJudged & { readonly starts: C.PhaseStart })[] },
   whole: Waited,
 ): C.ScenarioId {
-  const { tx, state, rows } = working;
+  const { tx, state, rows, door } = working;
   const act = working.begin();
   const scenario =
     before?.scenario ?? (must(allocateId(tx, SCENARIO_ID, state.year(), null), "a scenario's id") as C.ScenarioId);
@@ -296,7 +300,7 @@ function putScenario(
     );
   else {
     runIn(tx, sql`UPDATE ${SCENARIO} SET version = ${version} WHERE scenario = ${scenario}`);
-    settle(tx, rows, scenario, act.act);
+    settle(tx, door, scenario, act.act);
     forgetScenario(tx, rows.plan, before);
   }
   noteScenario(tx, state, rows.plan, scenario, whole);
@@ -361,7 +365,7 @@ export async function asideRun(
     // One restored in a copy put back was never compared there.
     ...(aside ? {} : { arms: true as const }),
     write: (working) => {
-      const { tx, rows } = working;
+      const { tx, door } = working;
       const held = scenarioOf(working, id);
       if (!held.ok) return held;
       const did = aside ? "scenario_aside" : "scenario_restored";
@@ -372,7 +376,7 @@ export async function asideRun(
       const act = working.begin();
       act.done(did, { on: id, said: {}, why: act.write("reason", reason.value) });
       runIn(tx, sql`UPDATE ${SCENARIO} SET aside = ${aside ? act.act : null} WHERE scenario = ${id}`);
-      if (aside) settle(tx, rows, id, act.act);
+      if (aside) settle(tx, door, id, act.act);
       return accept(true);
     },
   });
@@ -404,14 +408,16 @@ export async function judgeRun(
       if (stood === undefined || checkpoint === null) return refuse("checkpoint_unknown", its);
       const today = state.today();
       if (stood.due === null || today === null || stood.due > today) return refuse("checkpoint_not_due", its);
-      if (stood.judged !== null && given === null) return refuse("reason_missing");
+      if (stood.judged !== null && given === null)
+        return refuse("reason_missing", { ...naming(id), ...telling({ phase: key, field: "note" }) });
       const note = given === null ? null : reasonOf(given, "note");
       if (note !== null && !note.ok) return note;
       const act = working.begin();
       const why = note === null ? null : act.write("note", note.value);
       act.done("checkpoint_judged", { on: id, said: { phase: key, met }, why });
       const row = { act: act.act, plan: rows.plan, scenario: id, phase: key, met: met ? 1 : 0 };
-      appendTo(tx, JUDGMENT, { ...row, condition: JSON.stringify(checkpoint.condition) });
+      const turnedOn = JSON.stringify(stood.turnedOn);
+      appendTo(tx, JUDGMENT, { ...row, condition: JSON.stringify(checkpoint.condition), turned_on: turnedOn });
       return accept(true);
     },
   });

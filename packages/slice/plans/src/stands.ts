@@ -11,12 +11,17 @@ import type * as C from "../contract.ts";
 import type { DoneAbout, StandsBy } from "./answers.ts";
 import { doneFor, standsOf } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
-import { phasesOf, waitsOnHiddenCure } from "./phases.ts";
-import type { MatterHeld, Named } from "./rows.ts";
+import { phasesOf } from "./phases.ts";
+import type { MatterHeld, Named, ScenarioHeld } from "./rows.ts";
 import { type Door, type Eyes, Withheld } from "./sight.ts";
 import { everyItem, isObject, PLANS_PAGE_MAX } from "./values.ts";
 
 type Shown = C.WhereItStands;
+type Checkpoint = {
+  readonly day: string | null;
+  readonly turnedOn: readonly Named[];
+  readonly judged: boolean;
+};
 type Escalation = Shown["escalations"][number];
 /** Where a plan stood, as a door saw it, with what each word turned on. It names what it tells of and holds no words: a
  *  date's reason and the passage it was taken from are left out, since those are their own package's to remove. */
@@ -32,11 +37,10 @@ export type StoodHeld = {
     readonly escalation: Escalation | null;
   }[];
   readonly waits: readonly Pick<Shown["waits"][number], "clock" | "action" | "due">[];
-  /** Every checkpoint of a scenario in use, those judged too: one is still to be judged for a call that may see nothing of
-   *  the cure its phase started by. */
-  readonly checkpoints: readonly (Shown["checkpoints"][number] & {
-    readonly turnedOn: readonly Named[];
-    readonly judged: boolean;
+  /** Every checkpoint of a scenario in use, those judged too, as it stood; and then as it stood without the cure its phase
+   *  started by, and so on without each next one, for whoever may not see those. The last turned on no cure. */
+  readonly checkpoints: readonly (Pick<Shown["checkpoints"][number], "scenario" | "phase"> & {
+    readonly stood: readonly Checkpoint[];
   })[];
   readonly holds: Shown["holds"];
   readonly overridden: Shown["overridden"];
@@ -93,6 +97,36 @@ const watchesOf = ({ rows, eyes }: Door): Promise<readonly WatchLink[] | null> =
     ),
   );
 
+/** The checkpoints of a scenario, each as it stands and as it would without the cures that phases started by; and whether
+ *  something withheld is why one can't be told. */
+async function checkpointsOf(
+  door: Door,
+  held: ScenarioHeld,
+): Promise<{ readonly checkpoints: StoodHeld["checkpoints"]; readonly untold: boolean }> {
+  const all = await phasesOf(door, held);
+  const stood = new Map(all.map(({ phase }) => [phase.key, [] as Checkpoint[]]));
+  let eyes = door.eyes;
+  for (let phases = all; ; phases = await phasesOf({ ...door, eyes }, held)) {
+    const cures = new Set<string>();
+    for (const { phase, due, turnedOn, judged } of phases) {
+      const its = turnedOn.flatMap(({ kind, id }) => (kind === "cure" ? [id] : []));
+      for (const cure of its) cures.add(cure);
+      const before = stood.get(phase.key);
+      // Told without any cure already, it reads the same without another's.
+      if (before?.at(-1)?.turnedOn.every(({ kind }) => kind !== "cure") !== true)
+        before?.push({ day: due, turnedOn, judged: judged !== null });
+    }
+    if (cures.size === 0) break;
+    eyes = eyes.without([...cures]);
+  }
+  return {
+    checkpoints: all.flatMap(({ phase: { key, checkpoint } }) =>
+      checkpoint === null ? [] : [{ scenario: held.scenario, phase: key as C.PhaseKey, stood: stood.get(key) ?? [] }],
+    ),
+    untold: all.some(({ untold }) => untold),
+  };
+}
+
 /** Where a plan stands as a door sees it, put together from the record. It waits, and applies the door's sight alone. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export async function gathered(door: Door): Promise<StoodHeld> {
@@ -109,13 +143,10 @@ export async function gathered(door: Door): Promise<StoodHeld> {
   const seen = actions.filter((action) => action !== null);
   const [stood, checkpoints, watches] = await Promise.all([
     Promise.all(matters.map(async (matter) => ({ matter, about: await doneFor(door, matter) }))),
-    Promise.all(
-      rows.scenarios
-        .filter(({ aside }) => aside === null)
-        .map(async (held) => (await phasesOf(door, held)).map((phase) => ({ scenario: held.scenario, phase }))),
-    ),
+    Promise.all(rows.scenarios.filter(({ aside }) => aside === null).map((held) => checkpointsOf(door, held))),
     watchesOf(door),
   ]);
+  if (checkpoints.some(({ untold }) => untold)) withheld.note();
   const holds = holdsOver(state.given.holds, ctx, { project: rows.project, actions: seen });
   return {
     asOf,
@@ -139,11 +170,7 @@ export async function gathered(door: Door): Promise<StoodHeld> {
       .filter(({ stands }) => AWAITED.has(stands))
       .map(({ clock, action, due }) => ({ clock, action, due: wordless(due) }))
       .toSorted(byDay),
-    checkpoints: checkpoints.flat().flatMap(({ scenario, phase: { phase, due, judged, turnedOn, untold } }) => {
-      if (untold) withheld.note();
-      if (phase.checkpoint === null) return [];
-      return [{ scenario, phase: phase.key as C.PhaseKey, day: due, turnedOn, judged: judged !== null }];
-    }),
+    checkpoints: checkpoints.flatMap((of) => of.checkpoints),
     holds: holds?.map(({ hold }) => hold.hold) ?? null,
     overridden: seen.filter((action) => eyes.action(action)?.override != null),
     declined: rows.options.filter((option) => rows.dispositionOf(option) === "declined").map(({ option }) => option),
@@ -207,12 +234,13 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     const isSame = JSON.stringify(wordless(entry.due)) === JSON.stringify(due);
     return [{ clock, action, basis: entry.basis, due: entry.due === null || isSame ? entry.due : due }];
   });
-  const checkpoints = held.checkpoints.flatMap(({ scenario, phase, day, turnedOn, judged }) => {
-    const isHidden = waitsOnHiddenCure(rows, eyes, scenario, phase);
-    if (judged && !isHidden) return [];
-    const isSeen = turnedOn.every((named) => eyes.sees(named, rows));
-    if (!isSeen && !isHidden) withheld.note();
-    return [{ scenario, phase, day: isSeen && !isHidden ? day : null }];
+  const checkpoints = held.checkpoints.flatMap(({ scenario, phase, stood }) => {
+    const its = stood.find(({ turnedOn }) => !eyes.turnsOnHiddenCure(turnedOn));
+    if (its === undefined) throw new TypeError("plans: a checkpoint is kept with no reading that turned on no cure");
+    if (its.judged) return [];
+    const isSeen = its.turnedOn.every((named) => eyes.sees(named, rows));
+    if (!isSeen) withheld.note();
+    return [{ scenario, phase, day: isSeen ? its.day : null }];
   });
   const watched = held.watches === null ? null : await watchesOf(door);
   return {

@@ -33,13 +33,15 @@ import type { AboutHeld } from "./values.ts";
 export type WordsAt = { readonly act: C.PlanActId; readonly slot: string };
 
 /** Something a call must see to be given what turned on it. `findings` are all that a determination rests on, by its id:
- *  seen by a call from which nothing of it is withheld, as how well it is borne out is told to no other. */
+ *  seen by a call from which nothing of it is withheld, as how well it is borne out is told to no other. A `cure` is a
+ *  determination that shows a matter put right: where the call may not see it, nothing tells of what turned on it. */
 export type Named = {
   readonly kind:
     | "matter"
     | "question"
     | "determination"
     | "findings"
+    | "cure"
     | "reply"
     | "action"
     | "norm"
@@ -52,14 +54,14 @@ export type Named = {
 
 /** What an act says beside words, by what it did. A thing it names is told only to a call that sees it. */
 export type Said = {
-  opened: Record<string, never>;
-  title: Record<string, never>;
+  opened: { readonly title: WordsAt };
+  title: { readonly title: WordsAt };
   matter_added: { readonly about: AboutHeld };
   matter_determined: { readonly was: AboutHeld; readonly is: AboutHeld };
-  matter_suspected: { readonly was: AboutHeld };
+  matter_suspected: { readonly was: AboutHeld; readonly is: AboutHeld };
   matter_removed: Record<string, never>;
   infraction: { readonly infraction: boolean };
-  wants: Record<string, never>;
+  wants: { readonly wants: WordsAt | null };
   /** `null` where the rhythm was taken off. */
   rhythm: { readonly rhythm: { readonly rule: string; readonly from: string } | null };
   paused: { readonly lookAgain: string | null };
@@ -188,13 +190,19 @@ export type ScenarioHeld = {
   readonly aside: C.PlanActId | null;
 };
 /** One layout of a scenario, by the act that made it. */
-export type LayoutHeld = { readonly act: C.PlanActId; readonly phases: readonly PhaseHeld[] };
+export type LayoutHeld = {
+  readonly act: C.PlanActId;
+  readonly name: WordsAt;
+  readonly phases: readonly PhaseHeld[];
+};
 export type JudgmentHeld = {
   readonly act: C.PlanActId;
   readonly scenario: string;
   readonly phase: string;
   readonly met: boolean;
   readonly condition: WordsAt;
+  /** What the phase had started by, to whoever judged it, as it was judged. */
+  readonly turnedOn: readonly Named[];
 };
 export type PreparationHeld = {
   readonly item: C.PlanActId;
@@ -411,6 +419,18 @@ export class PlanRows {
   option(id: string): OptionHeld | null {
     return this.options.find(({ option }) => option === id) ?? null;
   }
+  /** What each act that wrote an option stated, the earlier versions too. */
+  get stated(): ReadonlyMap<string, StatesHeld> {
+    return this.#once(
+      "stated",
+      () =>
+        new Map(
+          this.state
+            .rows(sql`SELECT act, states FROM ${OPTION_VERSION} WHERE plan = ${this.plan}`)
+            .map((row) => [String(row.act), parsed<StatesHeld>(row.states)]),
+        ),
+    );
+  }
   /** What the team does with an option, by the last act that decided it. */
   // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason
   dispositionOf({ decided }: OptionHeld): C.Disposition {
@@ -449,8 +469,8 @@ export class PlanRows {
   layoutsOf(scenario: string): readonly LayoutHeld[] {
     return this.#once(`layouts ${scenario}`, () =>
       this.state
-        .rows(sql`SELECT act, phases FROM ${LAYOUT} WHERE scenario = ${scenario} ORDER BY version`)
-        .map((row) => ({ act: String(row.act) as C.PlanActId, phases: parsed(row.phases) })),
+        .rows(sql`SELECT act, name, phases FROM ${LAYOUT} WHERE scenario = ${scenario} ORDER BY version`)
+        .map((row) => ({ act: String(row.act) as C.PlanActId, name: parsed(row.name), phases: parsed(row.phases) })),
     );
   }
   /** Every decision on an option, in the order made. */
@@ -474,6 +494,7 @@ export class PlanRows {
             phase: String(row.phase),
             met: Number(row.met) === 1,
             condition: parsed(row.condition),
+            turnedOn: parsed(row.turned_on),
           }) as unknown as JudgmentHeld,
       ),
     );

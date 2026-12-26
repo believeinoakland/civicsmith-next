@@ -15,7 +15,7 @@ import {
   startCompared,
 } from "./compared.ts";
 import { namedBy } from "./option-dates.ts";
-import { standing, type Waited, waitsOnHiddenCure } from "./phases.ts";
+import { standing, type Waited } from "./phases.ts";
 import { type MarkHeld, type Named, type OptionHeld, phaseNamed } from "./rows.ts";
 import { type Door, doorOf, marksGiven, marksStanding, type Withheld, wholeEyes } from "./sight.ts";
 import { orderAfter, positionAt, runIn, State } from "./state.ts";
@@ -144,8 +144,7 @@ export function plansMarks(door: Door, withheld: Withheld): readonly C.PlanMark[
   const { rows, eyes } = door;
   const given = ofPlan(marksStanding(rows, eyes));
   const kept = ofPlan(marksStanding(rows, wholeEyes(eyes))).filter((mark) => !given.includes(mark));
-  if (kept.some(({ marks, which }) => marks === "next_routes" || !waitsOnHiddenCure(rows, eyes, ...phaseIn(which))))
-    withheld.note();
+  if (kept.some(({ turnedOn }) => !eyes.turnsOnHiddenCure(turnedOn))) withheld.note();
   return given.map(({ reply, marks, which, act, routes }): C.PlanMark => {
     const its = { because: reply as C.PlanMark["because"], at: rows.act(act).at };
     if (marks === "next_routes") return { ...its, marks, routes: routes ?? [] };

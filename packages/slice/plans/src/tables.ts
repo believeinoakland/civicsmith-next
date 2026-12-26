@@ -123,12 +123,13 @@ export const LAYOUT = table(
   ],
   ADDED_TO,
 );
-/** Each judgment of a phase's checkpoint, with the condition it was judged on, by where its words stand. */
+/** Each judgment of a phase's checkpoint, with the condition it was judged on, by where its words stand, and what the
+ *  phase had started by then (`Named`), by which it is told to whom the judgment is, whatever is laid out since. */
 export const JUDGMENT = table(
   "judgment",
   ["act"],
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL PRIMARY KEY, plan TEXT NOT NULL, scenario TEXT NOT NULL, phase TEXT NOT NULL, met INTEGER NOT NULL, condition TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL PRIMARY KEY, plan TEXT NOT NULL, scenario TEXT NOT NULL, phase TEXT NOT NULL, met INTEGER NOT NULL, condition TEXT NOT NULL, turned_on TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_plan ON ${t} (plan)`,
   ],
   ADDED_TO,

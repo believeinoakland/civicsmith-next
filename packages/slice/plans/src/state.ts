@@ -18,28 +18,29 @@
 //
 // | Fact | The one place that answers it |
 // |---|---|
-// | F1 may this call read this plan, and act on it | `doorOf` of `sight.ts` |
-// | F2 may this call see what a plan names | `Eyes` of `sight.ts` |
-// | F3 which matter it is; is it one to plan for | `matterKey` of `values.ts`, held by `MATTER_KEY`; `liveOf` of `matters.ts` |
-// | F4 how well it is borne out, and may it be an infraction | `groundOf` of `matters.ts` |
-// | F5 what was done about it, and when | `doneFor`, `standsOf` and `firstReached` of `done.ts` |
-// | F6 has a phase started, since when, and is its checkpoint's day come | `phasesOf` of `phases.ts`, by the layouts, the judgments and the decisions held; no start is kept |
+// | may this call read this plan, and act on it | `doorOf` of `sight.ts` |
+// | may this call see what a plan names | `Eyes` of `sight.ts` |
+// | which matter it is; is it one to plan for | `matterKey` of `values.ts`, held by `MATTER_KEY`; `liveOf` of `matters.ts` |
+// | how well it is borne out, and may it be an infraction | `groundOf` of `matters.ts` |
+// | what was done about it, and when | `doneFor`, `standsOf` and `firstReached` of `done.ts` |
+// | has a phase started, since when, and is its checkpoint's day come | `phasesOf` of `phases.ts`, by the layouts, the judgments and the decisions held; no start is kept |
 // | what a plan points out of itself | `checksOf` of `checks.ts` |
-// | F7 which day of the plan's own is due, and who is told | `daysOf` and `isDue` of `days.ts`; `toldOf` of `told.ts` |
+// | which day of the plan's own is due, and who is told | `daysOf` and `isDue` of `days.ts`; `toldOf` of `told.ts` |
 // | by which projects a thing is seen | `seenBy` of `told.ts` |
 // | where a plan stands, now and as it closed | `gathered` of `stands.ts` once, `standsTold` there for each reader |
+// | what an act put in the place of what stood | `putsOf` of `put.ts`, by the versions, layouts and acts held |
 // | is anything of a plan withheld | `Withheld` as its page is put together; `isWithheld` of `history.ts`, for its history and notes too |
-// | F8 when an option's date is due, and is it one on the action's clock | `dateNow` of `option-dates.ts` |
+// | when an option's date is due, and is it one on the action's clock | `dateNow` of `option-dates.ts` |
 // | what an option may state | `judgeStates` of `options.ts`, for a member's act, for `judgeOption` and for `adoptInto` |
 // | how an option stands, compared with how it stood | `comparedOf` of `compared.ts` |
-// | F9 which plans a reply reaches | `plansReached` of `reached.ts` |
-// | F11 what would refuse starting an option | `judgeStart` of `starting.ts` |
-// | F12 whose words, and are they gone | `Words` of `words.ts` |
-// | F14 which marks stand, for this reader | `marksStanding` of `sight.ts` |
+// | which plans a reply reaches | `plansReached` of `reached.ts` |
+// | what would refuse starting an option | `judgeStart` of `starting.ts` |
+// | whose words, and are they gone | `Words` of `words.ts` |
+// | which marks stand, for this reader | `marksStanding` of `sight.ts` |
 // | what changed after a reply, and what that turned on | `markPlan` of `marks.ts` |
 // | what the consumer is to do, and when | the table at the head of `consumer.ts` |
 // | were the promises that a matter rests on kept, and since when | `askPromises` of `promises.ts`, noted in `promises_met` |
-// | F15 what a member was shown | `seenOf` of `seen.ts` |
+// | what a member was shown | `seenOf` of `seen.ts` |
 // | a plan's state | `PlanRows.state` of `rows.ts`, by the act `plan.moved` names; the record is told of each move in the same commit (`move` of `surface.ts`), and nothing here asks it |
 // | who did a thing, and when | the row of `act` |
 // | the team's day | `State.today` |
@@ -109,8 +110,7 @@ export const SCENARIO_MOVES = {
 /** How an item of preparation stands, each leading to each. */
 export const PREPARATION_STANDS: readonly C.Preparation["stands"][] = ["wanted", "done", "dropped"];
 
-/** What settles a mark, where whoever acts was shown it. A new layout, or a setting aside, settles the marks of its
- *  phases whoever saw them, since they tell of what stands no more. */
+/** What settles a mark, where whoever acts was shown it, and nobody else. */
 export const SETTLED_BY = {
   date_changed: ["option_decided"],
   premise_changed: ["option_decided"],

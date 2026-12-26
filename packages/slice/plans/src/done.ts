@@ -102,8 +102,8 @@ function curesOf(eyes: Eyes, about: AboutHeld): readonly Done[] {
   if ("question" in about) return [];
   const read = [...lineOn(eyes, about.determination)].findLast((held) => isBroken(held, about));
   return (read?.curedBy ?? []).flatMap(({ norm, portion, by, at, stands }) =>
-    stands && norm !== null && normKey({ norm, portion }) === normKey(about) && !eyes.tellsOfSource(by)
-      ? [{ did: "cured", at, by: { kind: "determination", id: by } } as const]
+    stands && norm !== null && normKey({ norm, portion }) === normKey(about) && eyes.seesCure(by)
+      ? [{ did: "cured", at, by: { kind: "cure", id: by } } as const]
       : [],
   );
 }

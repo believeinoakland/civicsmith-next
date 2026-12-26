@@ -9,10 +9,9 @@ import { type DeterminationHeld, determinationOf, type NormShown } from "@civics
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { waitsOnHiddenCure } from "./phases.ts";
 import { type ActHeld, type MarkHeld, type MatterHeld, type Named, type PlanRows, rowsOf } from "./rows.ts";
 import { State } from "./state.ts";
-import { type AboutHeld, accept, refuse } from "./values.ts";
+import { type AboutHeld, accept, naming, refuse } from "./values.ts";
 
 /** Why a call may not act, whatever the plan: an act is a member's own, in their session, and asks contribute. */
 export function callRefused(state: State, ctx: CallContext): NotASession | CapabilityMissing | null {
@@ -54,7 +53,7 @@ export const wholeDoor = (state: State, id: unknown): Door | null => doorOf(stat
 
 export const planAt: typeof C.planAt = (plans, ctx, id) => {
   const door = doorOf(State.of(plans), ctx, id);
-  if (door === null) return refuse("plan_unknown");
+  if (door === null) return refuse("plan_unknown", typeof id === "string" ? naming(id) : {});
   const { rows, reads, refused } = door;
   return accept({
     plan: rows.plan,
@@ -72,11 +71,23 @@ export class Eyes {
   readonly ctx: CallContext;
   /** The project a published case alone let the call into, by which what would tell of a source is kept from it. */
   readonly #opened: Id<string> | null;
+  /** The cures these eyes are to see as none (`without`). */
+  readonly #cures: ReadonlySet<string>;
   readonly #asked = new Map<string, unknown>();
-  constructor(state: State, ctx: CallContext, opened: Id<string> | null) {
+  constructor(
+    state: State,
+    ctx: CallContext,
+    opened: Id<string> | null,
+    withoutCures: ReadonlySet<string> = new Set(),
+  ) {
     this.state = state;
     this.ctx = ctx;
     this.#opened = opened;
+    this.#cures = withoutCures;
+  }
+  /** The same eyes, but for some cures more, by their determinations: what whoever may not see those is told. */
+  without(cures: readonly string[]): Eyes {
+    return new Eyes(this.state, this.ctx, this.#opened, new Set([...this.#cures, ...cures]));
   }
   /** Answers what was asked before by the same name, so that one call works a thing out once. */
   once<T>(what: string, ask: () => T): T {
@@ -120,10 +131,20 @@ export class Eyes {
     }
     if (kind === "question") return this.question(id) !== null;
     if (kind === "determination") return this.determination(id) !== null;
+    if (kind === "cure") return this.seesCure(id);
     if (kind === "findings") return this.determination(id)?.withheld === false;
     if (kind === "reply") return this.entry(id) !== null;
     if (kind === "action") return this.action(id) !== null;
     return this.seesHeld(id);
+  }
+  /** Whether the call sees a cure, by the determination that shows it. */
+  seesCure(id: string): boolean {
+    return !this.#cures.has(id) && this.determination(id) !== null;
+  }
+  /** Whether something turned on a cure that the call may not see: to it that never was, and nothing tells of it. */
+  // canon:m3nb22 — A count is a disclosure
+  turnsOnHiddenCure(turnedOn: readonly Named[]): boolean {
+    return turnedOn.some(({ kind, id }) => kind === "cure" && !this.seesCure(id));
   }
   /** The same of what the record itself answers for: a norm, an entity, an event, a duty or a document. */
   seesHeld(id: string): boolean {
@@ -214,7 +235,10 @@ export function seesAct(rows: PlanRows, eyes: Eyes, act: ActHeld): boolean {
     const mark = rows.marks.find((one) => one.act === act.act);
     return mark !== undefined && seesMark(rows, eyes, mark);
   }
-  if (act.did === "checkpoint_judged") return act.on === null || !waitsOnHiddenCure(rows, eyes, act.on, act.said.phase);
+  if (act.did === "checkpoint_judged") {
+    const judgment = rows.judgments.find((one) => one.act === act.act);
+    return judgment !== undefined && !eyes.turnsOnHiddenCure(judgment.turnedOn);
+  }
   if (act.did !== "expunged") return true;
   const gone = rows.actHeld(act.said.act);
   return gone !== null && seesAct(rows, eyes, gone);

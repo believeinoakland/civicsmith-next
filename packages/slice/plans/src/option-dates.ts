@@ -14,7 +14,7 @@ import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.t
 import { type Door, doorOf, type Eyes, inSession, Withheld, wholeDoor } from "./sight.ts";
 import { judgeAhead, runIn, type State } from "./state.ts";
 import { OPTION_VERSION, REMINDER } from "./tables.ts";
-import { accept, isObject, naming, refuse, telling } from "./values.ts";
+import { accept, dispositionTold, isObject, naming, refuse, telling } from "./values.ts";
 import { writtenAt } from "./words.ts";
 
 // ---- what a basis names ----
@@ -125,23 +125,31 @@ const uncited = (date: DueDate): DueDate =>
     ? ({ ...date, trace: { ...date.trace, citation: null } } as DueDate)
     : date;
 
+/** The basis of a date as a call may see it, `null` where it names something withheld or its words are gone. */
+export function basisShown({ rows, eyes }: Door, { basis, why: at }: DateHeld, withheld: Withheld) {
+  const whole = namedBy(basis).every((named) => eyes.sees(named, rows));
+  const why = at === null ? null : writtenAt(rows, eyes, at);
+  // A reason expunged is gone for everybody, and withheld from nobody.
+  if (!whole || why?.gone === "source") withheld.note();
+  const its =
+    basis.basis !== "dependency" ? basis : why === null || why.words === null ? null : { ...basis, why: why.words };
+  return { whole, basis: (whole ? its : null) as C.OptionDate["basis"] };
+}
+
 /** A date as a call reads it. Its reminder is the caller's own, there or here, and none is told to a call that a
  *  published case alone let in. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withheld: Withheld): C.OptionDate {
   const { rows, eyes } = door;
   const { due: now, clock } = dateNow(door, option, date);
-  const whole = namedBy(date.basis).every((named) => eyes.sees(named, rows));
-  if (!whole) withheld.note();
-  const why = whyOf(rows, eyes, date);
-  const basis = date.basis.basis === "dependency" ? (why === null ? null : { ...date.basis, why }) : date.basis;
+  const { whole, basis } = basisShown(door, date, withheld);
   const reminder = clock?.reminder ?? reminderOf(eyes.state, option.option, date.date, eyes.ctx.caller);
   return {
     date: date.date,
     says: writtenAt(rows, eyes, date.says),
-    basis: (whole ? basis : null) as C.OptionDate["basis"],
+    basis,
     due: (now === null || whole ? now : uncited(now)) as C.OptionDate["due"],
-    onClock: clock?.clock ?? null,
+    onClock: clock === null || !eyes.tellsOfSource(clock.clock) ? (clock?.clock ?? null) : withheld.of(null),
     reminder: door.reads === "sees" ? reminder : null,
   };
 }
@@ -209,7 +217,7 @@ export function remindOf(
   const refused = (facts: Readonly<Record<string, string>>) =>
     refuse("reminder_refused", { ...naming(option.option), ...telling({ date, ...facts }) });
   if (rows.is === "closed") return refused({ state: rows.is });
-  if (as !== "chosen") return refused({ state: as });
+  if (as !== "chosen") return refused({ state: dispositionTold(as) });
   const held = dateOf(rows, option, date);
   if (held?.has !== true) return refused({});
   const { clock } = dateNow(door, option, held.date);
@@ -244,7 +252,7 @@ export async function remindRun(
   };
   const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof remindRun>> => {
     const door = read();
-    if (door === null) return refuse("plan_unknown");
+    if (door === null) return refuse("plan_unknown", naming(plan));
     const option = door.rows.option(id);
     if (option === null) return refuse("option_unknown", naming(id));
     const held = dateOf(door.rows, option, date);

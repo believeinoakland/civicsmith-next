@@ -4,12 +4,12 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { waitsOnHiddenCure } from "./phases.ts";
+import { putsOf } from "./put.ts";
 import type { ActHeld, PlanRows } from "./rows.ts";
 import { planShown } from "./shown.ts";
 import { type Door, doorOf, type Eyes, seesAct } from "./sight.ts";
 import { DECISIONS, orderAfter, positionAt, type State } from "./state.ts";
-import { accept, limitOf, PLANS_PAGE_MAX, refuse } from "./values.ts";
+import { accept, limitOf, naming, PLANS_PAGE_MAX, refuse } from "./values.ts";
 import { writtenOrNone } from "./words.ts";
 
 /** What stands in the order asked, up to the limit, and the position to read on from where more follows. */
@@ -42,18 +42,20 @@ function isKept(rows: PlanRows, eyes: Eyes, act: ActHeld): boolean {
     return gone !== null && isKept(rows, eyes, gone);
   }
   if (act.did !== "marked") return true;
-  const { reply, marks, which } = act.said;
-  if (eyes.entry(reply)?.stands === false) return false;
-  if (marks !== "phase_opened") return true;
-  const [scenario = "", phase = ""] = JSON.parse(which) as readonly string[];
-  return !waitsOnHiddenCure(rows, eyes, scenario, phase);
+  if (eyes.entry(act.said.reply)?.stands === false) return false;
+  return !eyes.turnsOnHiddenCure(rows.marks.find((mark) => mark.act === act.act)?.turnedOn ?? []);
 }
-/** Whether anything of a plan is withheld from a call: of what its page shows, or of what was done to it. */
+/** Whether anything of a plan is withheld from a call: of what its page shows, of what was done to it, or of what stood
+ *  before. */
 // canon:m3nb22 — A count is a disclosure
 export const isWithheld = (door: Door): Promise<boolean> =>
   door.eyes.once("withheld", async () => {
     const { rows, eyes } = door;
-    return rows.everyAct.some((act) => isKept(rows, eyes, act)) || (await planShown(door)).withheld;
+    return (
+      rows.everyAct.some((act) => isKept(rows, eyes, act)) ||
+      (await putsOf(door)).withheld ||
+      (await planShown(door)).withheld
+    );
   });
 
 // ---- the history ----
@@ -79,11 +81,12 @@ export async function historyRun(
   { plan, decisions, after, limit }: ArgsOf<typeof C.planHistory>,
 ): Promise<Outcome<C.PlansPage<C.PlanAct> & { readonly withheld: boolean }, C.PlanUnknown | "position_malformed">> {
   const door = doorOf(state, ctx, plan);
-  if (door === null) return refuse("plan_unknown");
+  if (door === null) return refuse("plan_unknown", naming(plan));
   const { rows, eyes } = door;
   const list = historyOf(rows.plan);
   const from = orderAfter(state, list, after, 0);
   if (!from.ok) return from;
+  const { puts } = await putsOf(door);
   const page = pageOf(
     state,
     list,
@@ -97,6 +100,7 @@ export async function historyRun(
       by: act.by,
       at: act.at,
       wrote: writtenOrNone(rows, eyes, act.why),
+      put: puts.get(act.act) ?? null,
     }),
   );
   return accept({ ...page, withheld: await isWithheld(door) });

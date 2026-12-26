@@ -274,7 +274,9 @@ export const Cases = casesObject({
       );
       const refusal = async (phases: readonly PhaseAsked[], who: Who = "cy") => {
         const answer = await w.ask(who, layOutScenario, await laying(w, plan.plan, phases, scenario, who));
-        return answer.ok ? "laid out" : [answer.code, answer.items ?? [], answer.facts?.map(({ value }) => value)];
+        return answer.ok
+          ? "laid out"
+          : [answer.code, answer.items ?? [], answer.facts?.map(({ code, value }) => code ?? value)];
       };
       const named = [phase("open", { starts: waits })];
       assert.deepEqual(await refusal(named), ["matter_unknown", [hidden], ["open"]]);
@@ -326,7 +328,7 @@ export const Cases = casesObject({
       const refusal = async (phases: readonly unknown[], again: string | null = null) => {
         const args = await laying(w, plan.plan, phases as readonly PhaseAsked[], again);
         const answer = await w.ask("ann", layOutScenario, args);
-        return answer.ok ? "laid out" : [answer.code, ...(answer.facts ?? []).map(({ value }) => value)];
+        return answer.ok ? "laid out" : [answer.code, ...(answer.facts ?? []).map(({ code, value }) => code ?? value)];
       };
       const after = (key: string): PhaseStart => ({ on: "after", phase: key });
       const owed = (of: string, which: string | null = null) =>

@@ -6,13 +6,14 @@ import type { AddresseeAsked } from "@civicsmith/slice-action";
 import { holderAt } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { groundOf, liveOf } from "./matters.ts";
-import { dateShown } from "./option-dates.ts";
+import { basisShown, dateShown } from "./option-dates.ts";
 import {
   type MatterHeld,
   type OptionHeld,
   type OriginHeld,
   type PlanRows,
   type PreparationHeld,
+  type StatesHeld,
   type ToHeld,
   thingTaken,
 } from "./rows.ts";
@@ -64,7 +65,15 @@ async function holderNow({ state, ctx }: Eyes, office: string): Promise<EntityId
   return held.ok ? held.value.holder : null;
 }
 // canon:01a54q — An action is addressed to a role, never to a private individual
-async function toShown(door: Door, to: ToHeld, withheld: Withheld): Promise<C.OptionTo | null> {
+async function toShown(door: Door, held: ToHeld, withheld: Withheld): Promise<C.OptionTo | null> {
+  const to = toNamed(door, held, withheld);
+  if (to?.is !== "office") return to;
+  const holder = await holderNow(door.eyes, to.office);
+  return { ...to, heldBy: holder === null || !door.eyes.tellsOfSource(holder) ? holder : withheld.of(null) };
+}
+type OptionPut = Extract<C.PutByAct, { readonly option: object }>["option"];
+/** Whom an option is to address, but for who holds an office now. */
+function toNamed(door: Door, to: ToHeld, withheld: Withheld): OptionPut["to"] {
   const { rows, eyes } = door;
   if (!seesTo(door, to)) {
     withheld.note();
@@ -72,7 +81,7 @@ async function toShown(door: Door, to: ToHeld, withheld: Withheld): Promise<C.Op
   }
   switch (to.is) {
     case "office":
-      return { is: to.is, office: to.office as EntityId, heldBy: await holderNow(eyes, to.office) };
+      return { is: to.is, office: to.office as EntityId };
     case "press": {
       const { is, role, outlet, name } = to;
       const words = { role: writtenAt(rows, eyes, role), name: writtenOrNone(rows, eyes, name) };
@@ -135,6 +144,38 @@ export function preparationShown(rows: PlanRows, eyes: Eyes, { item, option, sta
   };
 }
 
+type Stated = Pick<C.OptionShown, "summary" | "detail" | "category" | "tier" | "lobbies" | "takesUp">;
+/** What an option states, beside the matters it serves, whom it addresses and its dates, as a door reads it. */
+function statedShown({ rows, eyes }: Door, states: StatesHeld, withheld: Withheld): Stated {
+  const restores = states.lobbies?.restores ?? null;
+  const norm = restores === null || eyes.sees({ kind: "norm", id: restores }, rows) ? restores : withheld.of(null);
+  return {
+    summary: writtenAt(rows, eyes, states.summary),
+    detail: writtenOrNone(rows, eyes, states.detail),
+    category: states.category,
+    // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
+    tier: states.tier ?? (states.category === "legal" ? "undetermined" : null),
+    lobbies: states.lobbies === null ? null : { restores: norm as NonNullable<Stated["lobbies"]>["restores"] },
+    takesUp: states.takesUp,
+  };
+}
+/** What an act stated of an option, at whatever time, as a door may see it now. A matter taken off since is told by its
+ *  id to who sees what it was about. */
+export function optionPut(door: Door, states: StatesHeld, withheld: Withheld): OptionPut {
+  const { rows, eyes } = door;
+  const seen = withheld.among(states.serves, (id) => eyes.sees({ kind: "matter", id }, rows));
+  return {
+    ...statedShown(door, states, withheld),
+    serves: seen as OptionPut["serves"],
+    to: states.to === null ? null : toNamed(door, states.to, withheld),
+    dates: states.dates.map((date) => ({
+      date: date.date,
+      says: writtenAt(rows, eyes, date.says),
+      basis: basisShown(door, date, withheld).basis,
+    })),
+  };
+}
+
 /** An option as a door reads it. Who wrote it, and when, is told of what it states now; `withheld` is the whole plan's. */
 // canon:d5dve9 — Option
 export async function optionShown(
@@ -151,22 +192,14 @@ export async function optionShown(
     states.to === null ? null : toShown(door, states.to, withheld),
     supportOf(door, states.serves),
   ]);
-  const restores = states.lobbies?.restores ?? null;
-  const norm = restores === null || eyes.sees({ kind: "norm", id: restores }, rows) ? restores : withheld.of(null);
   const action = rows.actionOf(held);
   const { by, at } = rows.act(written);
   return {
     option,
-    summary: writtenAt(rows, eyes, states.summary),
-    detail: writtenOrNone(rows, eyes, states.detail),
-    category: states.category,
+    ...statedShown(door, states, withheld),
     serves: seen.map(({ matter }) => matter),
     to,
     dates: states.dates.map((date) => dateShown(door, held, date, withheld)),
-    // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-    tier: states.tier ?? (states.category === "legal" ? "undetermined" : null),
-    lobbies: states.lobbies === null ? null : { restores: norm as NonNullable<C.OptionShown["lobbies"]>["restores"] },
-    takesUp: states.takesUp,
     support,
     disposition: rows.dispositionOf(held),
     decided: decidedShown(rows, eyes, held.decided),
