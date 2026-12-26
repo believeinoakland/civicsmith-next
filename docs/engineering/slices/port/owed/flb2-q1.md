@@ -13,6 +13,7 @@ Once a letter's file gave way, since a passage of it was removed, `substrate/ent
 - `substrate/interest-checks`: a kept result judges the sector acts it rests on by the sight of their document alone (`sectorHolds`, `actsSince` in `src/told.ts`, `countedFor` in `src/checks.ts`). The letter stays, so an act read in its old file counts until the next pass, which `linesMark` sets off. It must ask `readBefore` of `kernel/passages` with the act's own time too.
 - `substrate/datasets` (`flb2-q2`): `substrate/money` hides each fact written from a table before the file of the document its binding names gave way, though the same binding is adopted over the copy. So it must call `expungeTableFacts` with the file for each such binding, even where an adoption over the copy stands, but not where the resolver names another document; else those facts keep their words, hidden. It calls with `null` first, as now.
 - `slice/projects` (`amountsFeed` in `src/reached.ts`): its amounts are read again by `factsChangedAfter`, which tells of no fact that went, with a document neither. Seen by reading, not tried: whether a condition on an amount is looked at again soon enough is to be checked.
+- `slice/determinations` (`FigurePin`, `src/figures.ts`): a pin keeps, of a fact named, each word said of its standing with the document's id, and nothing takes out what was read in a letter's old file, nor in a document that was expunged. Once it went, the figure reads as moved. Seen by reading, not tried: whether such a word may stay in the pin is to be checked.
 
 ## Decided
 

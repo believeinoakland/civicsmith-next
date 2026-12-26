@@ -62,6 +62,7 @@
 - `intake/attestations` `keepArrivalPlace`, `CameThrough` -> `intake/capture`: keep the place that an arrival was signed in at where nothing is owed over it; done here.
 - `intake/attestations` `oweDayEndTimestamp` -> `slice/case-evidence`: over the team's own copy it answers `null`, as where one is held, so ask `isTeamsCopy` of `kernel/provenance` first and promise no timestamp there; done here.
 - `intake/attestations` * -> none: over the team's own copy `retryAttestations` asks nothing; its users act by what it answers.
+- `slice/case-evidence` `readyEvidence` -> none: a comment; its users read `lacking`, which is as it was.
 - `intake/capture` `Arrived` -> `intake/sources`, `intake/withholding`: it has one field more, `address`, the arrival's own as it is kept now; take the address of a paid result from it and not from a receipt; done here.
 - `intake/capture` * -> none: a second sighting of the team's own copy has no receipt, and `AlreadyHeld` is as it was.
 - `kernel/provenance` * -> none: `isTeamsCopy` is new, for `intake/attestations` and `slice/case-evidence`; `Homed` has one field more, `emptied`, and its users read `documents`, which is as it was; `tellFileGone` and `forgetFile` are for `intake/withholding` and `intake/capture`, which call them here; `captureUnstated` answers as its comment said before; the others say of a home that holds nothing what they promised already.
