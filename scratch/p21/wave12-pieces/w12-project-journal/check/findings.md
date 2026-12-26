@@ -1,23 +1,16 @@
-# Blind check of slice/project-journal (paths under packages/slice/project-journal)
+# Second blind check, 00924df02 and 86c16c6dd..146c19e0c
 
-V1 defect. src/selection.ts:168-176 (unseen), src/reports.ts:120, src/accounts.ts:291. An entry of the registry can't be selected, rested on or tied: changeSelection with ENT-2026-0001 (held, visible) answers thing_unknown (probe). A set of find's with a subject in it is refused whole likewise. Cause: thingsSeen asks heldAndVisible, and substrate/entities registers no row kind (registerRowKind). Contract `Selected` ("an entry of the registry"), canon emc1p6 (entities).
+V1 (defect) packages/slice/project-journal/src/words.ts:64-67 (textsTold), src/flags.ts:55-90, src/acts.ts:73-79.
+A look at a flag whose cause is a thing (a document), not an act on a question, is told to everybody who may read the project, its words included, though the flag itself was withheld from them. `textsTold` asks only `flagLookSeen`, which answers `seen` for a `not_asked` event ("whether its source may be named is the asker's to judge"), and the look keeps only opaque names, so nothing judges the source. Probe (check/probe, first run): a document limited to MINE is selected in TIPS and expunged; bo's journalFlags is {flags: [], withheld: true}; ann looks with "SECRET Mrs Vole gave it."; bo's journalWords gives those words, by whom and when.
+Breaks: journalWords ("What was written on looking at a flag of which they aren't told is left out unsaid"); FlagEventSeen of slice/project-stances; canon aqdamk, s801ga; rule 3 of CLAUDE.md.
 
-V2 defect. src/documents.ts:209 (land), reached from selection.ts, reports.ts, accounts.ts. A thing thingsSeen answers `seen` whose edge can't resolve in this project's scope throws. Probe: an account of TIPS (PACCT id) given to changeSelection, keepReport.rests or tieToClaim.found in DUES throws TypeError "a write was refused ... edge_target_unresolved" in place of thing_unknown. Canon 19f91f, the ops' lists of codes.
+V2 (defect) src/flags.ts:67-71 (underFlag), 137-145 (clearSpent).
+The flag on a report whose question was purged stands for ever where it has a cause that is no act on a question. `eyes.of(question)` reads `untold` as withheld, from every caller, so nobody is shown the flag and lookAt answers not_flagged_here to all; the daily consumer clears only what is `nobody`'s or settled, and a document's event is `not_asked`. Probe (check/probe, second run): report on a question, resting on a document; document expunged (flag shown), question purged: ann and bo get no flag and `withheld`, ann's look is refused not_flagged_here, and after four days the record's flag still stands. It ages into a finding nobody can answer.
+Breaks: ProjectJournalConsumer ("those that nobody can be told of any more ... it clears the flag ... since no member is shown it and none could look"); lookAtJournalFlag; canon 92rbqw, a7tmjt.
 
-V3 defect. src/words.ts:258-290, 307-334 (takeOut, expungeJournalWords). A claim quoted from an account between askJournalWords and the account's removal (each waits on the hold) isn't found again: probe ends with the account expunged and the claim's quotation still shown to all. Contract RecalledClaim ("whose words they then stay, gone when those go"), expungeJournalWords ("leaves no quotation of what is gone"), canon 2tmbhk.
+V3 (gap) src/words.ts:165-195 (onPurged), 64-67.
+The words of a look at what moved in a document stay shown to every reader after that document is purged, and {purged: document} doesn't find them. flagLookPurged finds only looks that settled an act on a question. Same probe as V1, then a purge: bo and ann still read the look's words; askJournalWords {purged} answers held: []. The `why` of a selection of that document alone is withheld and found so.
+Breaks: canon arfayn; WordsNamed ("words that are withheld from every member since something they are on was purged"). Same root as V1: a look keeps nothing of what its events were on.
 
-V4 defect. packages/edge/words/src/words/items.ts:392-402. After a milestone's name is expunged the item's value `milestone` is null, as MilestoneCode promises; both sentences need {milestone}, and say() throws on null (edge/words/src/say.ts:25). No word stands for that case.
-
-V5 gap. src/reminders.ts:69-93 (forgetEnded, remindersLeft). A member who set a reminder, left, came back and left again with no write between: remindersLeft gives the first stay's milestone again (probe). It is forgotten only when somebody writes. Contract remindersLeft / head of milestones ("ended once they left, though they were back before anybody looked"), canon fvhdxe (once).
-
-V6 gap. src/words.ts:38 (textsTold). The reason for taking off a whole milestone all of whose things are withheld from the reader is given by journalWords with withheld:false (probe), while `milestones` leaves it out and says withheld. Contract head ("left out, and the answer says that something is"), Milestone.takenOff, s801ga.
-
-V7 gap. src/selection.ts:284-288 (projectSkeleton). A question's place in the page is its index after those left were filtered out: when the project leaves an earlier question between two pages the next page skips one that is drawn on (probe: B two? never given). Contract projectSkeleton ("the questions it draws on ... each once").
-
-V8 gap. src/told.ts:167 with src/bringing.ts:81. A milestone brought keeps its key, so the lane gives two items of one id and one source for two projects (probe). TimelineItem.id of substrate/time ("its id"), apz22m (never shared).
-
-V9 standard. src/milestones.ts:301. The comment says that one taken off is reminded of no more; items.ts:92 still raises the reminder of one taken off (probe), as the contract's table has it (a reminder ends when its member sets another or none, or leaves). 253mer.
-
-# From the account
-A1 gap. src/accounts.ts:151-163 (unacknowledged). `truncated` of personsNamedIn is dropped: a long interview or note may name a private person with no warning, and nobody is told the look was cut. The account gives "no code for that" and raises no notice or question. 11mkkm, q7x94s.
-A2 gap. src/selection.ts (writeChange). The selection's bound counts what is withheld from the caller, so a refusal at 5,000 tells a member who sees fewer how many are withheld. The account calls it a tradeoff and raises nothing. m3nb22 (every page limit and count through the member's own sight), contract head ("never what, how many").
+V4 (standard) src/reminders.ts:1-3 and src/tables.ts (KEPT).
+Comments made untrue by the change: "the package has no consumer, so what ends one is worked out as it is read" (it has project-journal-flags now), and KEPT "The last place given in a project's order of acts" (it keeps also when the flags were last read, src/consumer.ts). Breaks canon t0er24 (commenting).

@@ -1,34 +1,33 @@
-# six-case-signing: what part 2 must know (part 1 done, pushed on claude/six-case-signing)
+# six-case-signing: what is left (both parts written, pushed on claude/six-case-signing)
 
-Built from origin/claude/w13-case-checks at 31bb5fec9 with origin/main at PR 848 merged in (conflicts in plane own.ts, words unmet-types.ts and tsconfig.json: both sides kept). `edge/words` and `app/plane` don't type-check on that base (docket not whole there: `docketDoor`, `FileWithheld`, twice `moved`/`refusal.fact.act`): not ours, gone once w10-docket-family is merged. Look again after your merge.
+Last commit: see `git log`; `pnpm check packages/slice/case-signing` on 26 December, 07:35 UTC: its own tests pass (12 and 8 cases); two type-checks beneath fail by the docket alone (slice/docket-signing, slice/import-keeping).
+Merged in: origin/main at PR 853, claude/w13-case-checks 746e7b9d4 (its code whole), claude/w12-projects 44480b67e (its code whole, unchecked). claude/w10-docket-family is NOT merged in (it still gets mends, and conflicts with w13-case-checks): so `app/plane` and `edge/words` don't type-check on this branch, by the docket alone; none of the errors is ours.
 
-## Built (packages/slice/case-signing/src)
-- `tables.ts` storage of EVERY part. Yours: `reference` (rows written at signing, deleted at a stop; you write `linked_at`), `asking`, `judgment` + `covered`, `kept` (by project and name: feed position; nothing uses it yet). `state.ts`: head = which function answers which fact, and state tables of all parts; `FILE_MOVES` = the one table of files.
-- `door.ts` doorFor (owner), positionIn, isSession. `signings.ts` rows, standsOf, publicSince, marks, record, stop, metBy, owe/settled (`owing` row = something left to do), shown, reasonTold, endAskings. `statements.ts`. `faults.ts` (every refusal beneath -> code, facts, stop or try later). `files.ts`, `carrying.ts`. `road.ts` (heldBack = chainOf; checks; `publish` = only publishEdition). `following.ts`, `consumer.ts` (case-publishing), `acts.ts`, `readings.ts` (rebuild; marks judgments `lapsed`), `start.ts`.
-- `thinking.ts`: `publishedOf` (editions out, opens, withheld) and `movedSince` (ThinkingJudgedSince). Put the one function `judged(thing, against)` there, for registerOpened, judgeThinking, thinkingJudged. movedSince reads only last judgments with `tells`=1 by their `at` (take `at` inside the transaction).
-- bound in contract.ts: package, readings, rebuild, startCaseSigning, whatToSign, signCase, goOnPublishing, PUBLISHING_TRIED_HOURS, registerOpenRequests (slot done). Still `declare`: signings, CASE_SIGNING_PAGE_MAX, askToSign, THINKING_AT_ONCE, judgeThinking, thinkingJudged, CASE_SIGNING_ITEMS.
+## WAITS for the code of claude/w13-case-preparation (contract only on 26 December, 07:35 UTC), and for claude/w10-docket-family and claude/w13-case-checks joined to app/plane
+Nothing that loads this contract at run time works before slice/case-preparation has code (`heldStateOf` has none): neither app/plane nor test/bound.test.ts of edge/words, so `ci` can't pass either. Then, in this order:
 
-## Left for part 2
-1. The five ops above; `held-references` consumer; `registerOpened` in start.ts (start takes `stances`, unused till now; also `items`, `record`, `contribute`, `whole`, `reading` used only by heldBack); producer of the two items.
-2. `signings`: use `shown`; position by `place` (per project, so it tells nothing). An asking ends: `endAskings` is called at record and when published; set aside is yours (derive or end).
-3. Tests: heldBack + linking (a finding divided, over real questions; heldBack is NOT tested yet); judged thing after preparing -> `thinking_judged_since` (only the "another edition withholds" half is tested); T6 with two editions; who is told; walk of the tables. Export of `reference`/`judgment` in a copy.
-4. Then app/plane, edge/words, slice/restore's list, as the task says. Facts used in refusals: `state`(owner case-preparation), `check`(case-judging), `want`(case-checks), `why`(publication, public-docket or credentials), `finding`, `file`, `account`, `version`, `part`, `case`, `entry`. New words needed: `check`, `want`, `account`, `case`, `entry` where edge/words lacks them.
-5. `canon package-keys --check` was fine. Biome and tsc clean. test/signing.test.ts: 12 cases, all pass (about 1 min).
+1. Merge main and the three branches.
+2. The stand-ins go: delete `test/stand-in.ts`, `test/bundling.ts`, `test/workers/stand-in/`; `signing.test.ts` and `beside.test.ts` call `workersSuite` from `@civicsmith/workers-test`; `world.ts` starts evidence, checks and preparation for real (packages/slice/case-checks/test/workers/world.ts shows how, over world-drafts and world-stances) and slice/projects (its own test/workers/world.ts); `support.ts`'s `prepared()` prepares by `checkCase` and `prepareCase`. Cases that set `its.state`, `fails`, `failsLast`, `files`, `withheld`, `unseen` or `settles` by hand need real acts, or a bucket that fails (wrap `env.FILES`). All cases of `signing.cases.ts` (12) and all but the last-but-one (the table of files) of `beside.cases.ts` (8) take it. `tools/world` gives no `keyRoster`; world.ts provides it. `leaveOpened(w)` of tools/world-stances leaves this package its slot.
+3. app/plane, src/compose.ts, after `startCasePreparation` (`preparing`):
+   ```ts
+   const signingCases = kept(
+     startCaseSigning({
+       ...holds(CASE_SIGNING_PACKAGE),
+       ...common,
+       record: recordOf(CASE_SIGNING_PACKAGE),
+       items: itemsOf(CASE_SIGNING_PACKAGE, CASE_SIGNING_ITEMS),
+       preparing, publication, stances, reading, everyProject,
+       caseDrafts: drafts,
+       projects: pursued,
+     }),
+   );
+   ```
+   (`common` must give position, contribute, clock, randomness and `whole`; the record's hold is in the projects' scope.) If slice/action-dates stands: `kept(registerOpenRequests(signingCases, (ctx, findings) => openRequestsFor(<its handle>, ctx, findings)))`; else its unit fills it. No `awayCredentials`. `registerOpened` is filled by the start itself: nobody else may.
+   src/own.ts: `CASE_SIGNING_PACKAGE`, `CASE_SIGNING_READINGS`, `caseSigningRebuild(made.signingCases)`. `publishEdition` and the rest of the published record's writing go to nobody else.
+4. src/items.ts offers `prepareCase` on `{ kind: "case_draft" }` and `signCase` on `{ kind: "prepared_case" }`. If `prepareCase` declares another `target`, use that kind there, or kernel/notice withholds the items.
+5. edge/words: the words are written and type-check. Run `pnpm check packages/edge/words` once: `bound.test.ts` was never run with this package, and may name types still to be listed in `test/read.ts` or `test/unmet-types.ts`. case-checks' and case-preparation's codes (facts `check`, `want`, `state`; `VoidCause` and `failed` in `SigningStands`) take the words of their own units. If case-preparation's unit has written `preparation_unknown`, `prepared_by_another`, `case_not_ready`, `case_too_large` and the like too, keep one of each.
+6. slice/restore's test has no list that names this package: nothing to do.
+7. `pnpm check` of slice/case-signing, app/plane, edge/words; `canon merged --dry-run`; tools/world-stances changed, so its users' tests run in `ci`.
 
-## The stand-in (remove when the real code is merged)
-`test/stand-in.ts`, `test/bundling.ts`, `test/workers/stand-in/{case-preparation,projects}.ts`: bundles those two packages' contracts away. When claude/w13-case-preparation and claude/w12-projects have code: delete the four, `signing.test.ts` calls `workersSuite`, `world.ts` starts evidence, checks and preparation for real (packages/slice/case-checks/test/workers/world.ts shows how, over world-drafts and world-stances), and `support.ts`'s `prepared()` prepares by `checkCase`/`prepareCase`. Cases that set `its.state/fails/files/withheld` by hand then need real acts or a faulty bucket (wrap `env.FILES`).
-- `tools/world-stances` `stancesOf` fills `registerOpened` itself: this package's start will be refused `slot_filled`. It needs a world that leaves that slot (like `DOORS` in world-drafts); a small change in the tool.
-- `tools/world` gives no `keyRoster`; world.ts provides it.
-- package.json devDependencies and test/workers/tsconfig.json already list what those worlds need.
-
-## Contract changes (users: none)
-`CASE_SIGNING_PACKAGE` comment: why a signing was stopped is exported for administrators only.
-
-## Notices taken (close with the PR)
-nczn60sdx nfkf51p9g n83t174zr ndjefycm8 nnkqn7m54 n9wn4akjs ntnnz63wk n3ktxn40b
-
-## Decisions, with tradeoffs: docs/engineering/slices/port/owed/six-case-signing.md ("Decided")
-10 minutes a call and a 15-minute claim; a refusal after a wait gives way to another press's signing; the last day of an unnamed source by `hour_told`'s days; a lost file is carried by the next call; part size 8 MiB; the consumer's phase is 8, tries again after 1 minute doubling to 1 hour, 20 signings and 200 dropped files a firing.
-
-## Questions for Bob: none. qrk9qxynb is answered as recommended (761 (h)) and built so. Canon fold of 6b2qe8 is in.
-Lands after claude/w13-case-preparation: "WAITS TO LAND".
+Notices to close with the pull request: nczn60sdx nfkf51p9g n83t174zr ndjefycm8 nnkqn7m54 n9wn4akjs ntnnz63wk n3ktxn40b
+Lands after claude/w13-case-preparation: "WAITS TO LAND". Questions for Bob: none.

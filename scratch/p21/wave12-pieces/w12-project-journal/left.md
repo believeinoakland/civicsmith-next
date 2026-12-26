@@ -1,3 +1,19 @@
+# Newest (26 December, after the second blind check). For whoever lands it. What follows below is older.
+- The second blind check's four findings (V1 to V4) are mended in the commit after 146c19e0c: a look keeps what each event was of (`Settled` in src/acts.ts), `lookSeen` in src/flags.ts judges it, `clearSpent` clears the flag on a report whose question was purged, two comments. Two new cases in test/workers/flags.cases.ts.
+- Contract: comments of `journalWords` and `ProjectJournalConsumer`. The rest below on landing still holds; `pnpm check packages/slice/project-journal` was run whole on that commit.
+
+# Where it stands now (146c19e0c, pushed, 26 December 07:30 UTC). For whoever checks and lands it. What follows below is older.
+WAITS TO LAND: claude/st-2 (6ffa40cbe; in it claude/w12-project-stances and claude/w11-reevaluation) must be on main first. No pull request opened.
+- In it: claude/st-2, main at c57209ccf (853). The merges' conflicts are resolved; `pnpm install` done.
+- **To be read blind:** 00924df02 (the stamp) and 86c16c6dd..146c19e0c (the rest of owed/st-1.md, and owed/bn-1.md). Not read by anybody yet. The design is in p19/stamp/design.md.
+- New: src/consumer.ts (`project-journal-flags`), test/workers/flags.cases.ts; `scheduler` and `lastJoined` in ProjectJournalStart, both given by app/plane; `settled` in the act of a look; `recounts` to a claim's body.
+- Checked: `pnpm check packages/slice/project-journal` passed whole on 146c19e0c. app/plane and edge/words were type-checked, and test/bound.test.ts of edge/words passed.
+- **Still to run:** `pnpm check packages/edge/words packages/app/plane` (both changed here and by the merge), and `canon package-keys --check --since origin/main`.
+- edge/words, after the merge: `refusal.fact.act` had gone from both sides and stands again; `thing_unknown` stood twice, and main's sentence stays.
+- Both faults beneath are met: nap95d25e (847) and n26mb0d3c (847). The unit waits on no notice of a flaw any more.
+- pr.md is older than this: add the flags told by sight, the consumer, the entities and the reminders, and take out what it says of the two faults.
+- claude/w12-projects has claude/w12-project-journal only up to 00924df02: merge this one there. Its flagsOn and lookedAtFlag hand the stamp through already.
+
 WAITS TO LAND: claude/w12-project-stances must be on main first (with claude/w11-reevaluation in it). No pull request opened.
 
 # Where the lander left it (ee15118ca, pushed)
