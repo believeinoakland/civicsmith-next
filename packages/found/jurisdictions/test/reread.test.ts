@@ -50,10 +50,11 @@ test("A view's fact is due when the earliest of the profiles that gave it is due
   assert.deepEqual(due(bases({ basis: "entry 372vkk" }, { basis: "2026-05-01 a" })), { due: "on", date: "2027-05-01" });
 });
 
-test("The first profile's time rules are due at once: none of its sources has been read again since it was shipped", () => {
+test("The first profile's time rules are due at once, but for the federal ones, whose source was read again", () => {
   const v: any = combine([FIRST]).view;
   assert.ok(v.deadlines.length);
-  for (const d of v.deadlines) assert.deepEqual(due(d), { due: "now" }, d.rule);
+  for (const d of v.deadlines)
+    assert.deepEqual(due(d), d.rule.startsWith("foia_") ? { due: "on", date: "2027-12-26" } : { due: "now" }, d.rule);
 });
 
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
