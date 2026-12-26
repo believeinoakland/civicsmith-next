@@ -230,6 +230,12 @@ function versionConcluded(
   return accept({ held: now, named: { name: args.version, digest: now.digest } });
 }
 
+/** Why no project concludes on a question, whatever its version: it was divided, or the package that opened it alone
+ *  concludes it. `null` for any other. */
+// canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+const concludedNotHere = ({ state, concludedBy }: Question) =>
+  state === "divided" ? refuse("question_divided") : concludedBy !== null ? refuse("concluded_elsewhere") : null;
+
 /** Everything that can be refused is judged before the member's own version is accepted, which another package commits,
  *  and once more in the turn that writes, since what was shown is read in between. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
@@ -241,7 +247,8 @@ export async function concludeRun(state: State, ctx: CallContext, args: Conclude
   const { given } = state;
   const first = judge(state, ctx, args, "conclude");
   if (!first.ok) return first;
-  if (first.value.question.state === "divided") return refuse("question_divided");
+  const elsewhere = concludedNotHere(first.value.question);
+  if (elsewhere !== null) return elsewhere;
   const before = versionConcluded(state, ctx, first.value.question, args, false);
   if (!before.ok) return before;
   // What nobody wrote can't have begun as a machine's draft.
@@ -257,7 +264,8 @@ export async function concludeRun(state: State, ctx: CallContext, args: Conclude
 
   const again = judge(state, ctx, args, "conclude");
   if (!again.ok) return again;
-  if (again.value.question.state === "divided") return refuse("question_divided");
+  const elsewhereNow = concludedNotHere(again.value.question);
+  if (elsewhereNow !== null) return elsewhereNow;
   const version = versionConcluded(state, ctx, again.value.question, args, true);
   if (!version.ok) return version;
   const { project } = reader.eyes;

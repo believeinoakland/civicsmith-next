@@ -9,13 +9,13 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `slice/project-stances`, of [`w8-question-family.md`](w8-question-family.md): `conclude` passes on `question_earlier`; `drawingsWillBeTold` and `drawingsAllTold` are called.
 - `slice/project-stances`, of [`w9-import-lens.md`](w9-import-lens.md): `importReader` fills `registerProjects`.
 - `slice/project-stances`, of [`w14-action-contracts.md`](w14-action-contracts.md): `tellsOfSource` takes the id of any act, whoever keeps it.
+- `slice/inquiry`, `Question` (its flaw notice `nt8wx8g3m`): it says by `concludedBy` which package alone concludes a question, until that one hands it back; so `conclude` refuses `concluded_elsewhere`.
 - `slice/restore` needs no line: its test lists what never leaves of the packages that its own world starts, and that world starts none of the question family. That the rebuild puts back every act in its place, and has every drawing told anew, is shown here (`test/workers/told.cases.ts`).
 
 ## Owed by others
 
-- `slice/question-keeping`, `QuestionChanged` (a flaw notice of it stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
+- `slice/question-keeping`, `QuestionChanged` (its flaw notice `nhz76abt1` stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
 - `slice/project-journal`, before `slice/projects` is written: its answers beside `stanceFlags` and `stanceWords` say `withheld` alone, and `ProjectsPage` of `flagsOn` and `wordsKept` has `sourceWithheld` beside it. *Recommended:* they take `sourceWithheld`, as the two here have it.
-- `slice/inquiry`, `Question` (a flaw notice of it stands): nothing tells another package that a question is concluded by the package that opened it, until it is handed back. So `conclude` can't refuse `concluded_elsewhere`, which it promises, and a project can conclude on a contradiction's question. *Recommended:* `Question.concludedBy`; the refusal is then one line in `concludeRun` (`src/acts.ts`).
 
 ## Decided
 
@@ -58,3 +58,4 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 
 - `slice/project-stances` `stanceFlags`, `stanceWords` -> none: each answers `sourceWithheld` beside `withheld`, as `registerOpened` promises; `slice/projects`, which will join them, has no code yet.
 - `slice/project-stances` `ProjectStancesStart`, `openToAll` -> none: the comment of the start's `whole` says all that is read under it; `openToAll` says of a row held what it said of one gone, and nobody has code that calls it.
+- `slice/inquiry` `Question` -> none: a new field, `concludedBy`; those who read a question and conclude nothing need nothing of it.

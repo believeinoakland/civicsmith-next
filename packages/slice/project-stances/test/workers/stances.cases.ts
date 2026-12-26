@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
+import { transact } from "@civicsmith/kernel-store";
+import { armCiting, handBack, moveVersion, openFor, writeVersion } from "@civicsmith/slice-citing";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, SECOND, TIPS } from "@civicsmith/world";
+import { MINE, SECOND, TIPS, value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import { cited, citingOf, opened, openerOf } from "@civicsmith/world/slice-inquiry";
 import {
   applyInProject,
   conclude,
@@ -184,6 +186,36 @@ export const Cases = casesObject({
       acceptedBy: "bo",
       acceptedAt: again.stance.conclusion?.at,
     });
+  },
+
+  // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+  "no project concludes on a question that the package which opened it concludes, until it is handed back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const [ann, opener] = [await w.as("ann"), openerOf(w, REEVALUATION_PACKAGE.name)];
+    // Any package of the meaning scope that turns something of its own into a question.
+    const { store } = w.holds(REEVALUATION_PACKAGE);
+    const attribution = { producedBy: { component: REEVALUATION_PACKAGE.name, version: "0.1.0" }, actor: ann.caller };
+    const made = { words: "Which of the two dates holds?", drafted: null, project: null, about: [], acknowledged: [] };
+    const asked = { ...made, of: "the two dates", surfaced: null, legs: null, concludesItself: true };
+    const { question: its } = value(transact(store, attribution, (tx) => openFor(opener, tx, ann, asked)));
+    await armCiting(citingOf(w));
+    const { document } = await bring(w, "The minutes give the first date.");
+    const note = "It says so of this very matter.";
+    await cited(w, its, { document, place: null }, { stated: { capture: null, connection: "D" }, note });
+    await wrote(w, its, "mine", "The first date holds");
+    const { stance } = await w.done("ann", drawOn, on(its));
+    const asks = concluding(its, stance.act, { version: "mine" });
+    assert.equal(await w.refused("ann", conclude, asks), "concluded_elsewhere");
+    // Nothing was accepted by the act that was refused.
+    assert.equal(
+      await w.refused("bo", standOn, { ...on(its), version: "mine", reason, was: stance.act }),
+      "version_not_accepted",
+    );
+    value(transact(store, attribution, (tx) => handBack(opener, tx, ann, its)));
+    assert.equal((await w.done("ann", conclude, asks)).stance.state, "concluded");
   },
 
   // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt

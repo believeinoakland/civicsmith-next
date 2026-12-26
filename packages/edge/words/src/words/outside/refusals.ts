@@ -342,7 +342,6 @@ export const REFUSED_WORDS = {
   "refusal.fact.kind": "Kind",
   "refusal.fact.axis": "Grade on",
   "refusal.fact.earned": "Grade the record gives there",
-  "refusal.fact.act": "The latest there",
   "refusal.fact.leg": "Thing the answer rests on",
   "refusal.fact.legs": "Things it rests on",
   "refusal.fact.statement": "Statement",
