@@ -8,6 +8,14 @@ Mends the flaw notice `nr107z9pb` (`contactFinder` of `found/jurisdictions`), fo
 - `found/jurisdictions` `contactFinder`, North American numbers: found as before, but that what follows one by a blank after a word for a telephone is found with it, "call 555-0100 12 times".
 - `found/jurisdictions` `languageWordKinds`: the kinds `phone_words` and `reference_words` are new. Another language brings its own.
 
+## Known fault
+
+- `found/jurisdictions` `contactFinder`: a person's number written in a form that the contract lists as not found, "612 345 678" alone or "612 345 678 mobile", stays readable, so it is published where no member notices it, against `vkn739`. By their digits alone the first kind can't be told from figures: question `qa6bjj7rd` asks Bob what is done with them. The forms that do have a sign, as a bare word after the number, "M 612 345 678", "no. 0612345678" and "030 1234 567", could be found by more building.
+
+## Owed by others
+
+- `slice/renditions` `PrintedDetail`: its comment says that a number whose digits run together isn't taken for one. `contactFinder` finds "5105550100", and now "0612345678". The comment alone is to be mended.
+
 ## Must act
 
 - `found/jurisdictions` `contactFinder` -> none: more is found, by the one rule that `contactCutter` and every user go by already.
