@@ -31,7 +31,9 @@ function stem(word: string): string {
 }
 
 /** Forms of those that tell of what is, or of more than one, and not of what was. */
-const NOT_PAST = set("me us him her them tells has does children people men women feet");
+const NOT_PAST =
+  set(`me us him her them tells has does children people men women feet proceed exceed succeed need feed speed
+  seed deed weed hundred indeed embed shed`);
 /** Forms that tell what was, and go with no "was" or "has". */
 const ONLY_PAST = set(`
   took gave wrote went came saw knew grew rose fell began chose broke drew drove stole hid spoke withdrew ran`);
@@ -40,7 +42,7 @@ const NOW = set(`
   says tells takes gives pays holds knows wants goes comes gets makes shows asks owns owes hides steals lies spends keeps
   finds signs sells buys sends brings leaves lets hears sees thinks believes expires begins becomes belongs decides
   denies approves refuses serves sits stands lives costs plans agrees includes contains provides requires allows`);
-const isPast = (word: string): boolean => (FORMS.has(word) && !NOT_PAST.has(word)) || /(?<=[aeiouy].*)ed$/u.test(word);
+const isPast = (word: string): boolean => !NOT_PAST.has(word) && (FORMS.has(word) || /(?<=[aeiouy].*)ed$/u.test(word));
 
 /** Words by which a stretch says something, whatever verb it has. */
 const IS = set(`is are was were am isn't aren't wasn't weren't has have had does do did must shall may can could might
@@ -55,7 +57,14 @@ export const ENGLISH_GRAMMAR: Grammar = {
   denies: set("no not never nor none neither without cannot nothing nobody nowhere"),
   telling: set(`
     before after until till since during under over above below against from more less most least only all every each both
-    first last next another again still already same other very too beside besides beyond`),
+    first last next another again still already same other very too beside besides beyond off down out up away back even just
+    now yet then`),
+  standing: set(
+    "it itself this that these those others here there either which who whom what someone somebody anyone everyone ones both",
+  ),
+  determines: set("this that these those which either both"),
+  before: set("it its he she they them him his her their theirs this that these those"),
+  underway: set("being"),
   modals: new Map<string, string>([
     ...of("must", "must shall required requires require requirement obliged obligated mandates mandated mandatory"),
     ...of("may", "may can permitted permits permit allowed allows allow entitled authorized authorizes cannot"),
@@ -106,6 +115,8 @@ export const ENGLISH_GRAMMAR: Grammar = {
   by: set("by"),
   of: set("of"),
   where: set("in on at during"),
+  slight: set("to in of by"),
+  reaching: set("to"),
   places: set(
     "on in at for with to from after before under during against as over above below since until till between among",
   ),
@@ -113,7 +124,7 @@ export const ENGLISH_GRAMMAR: Grammar = {
     "of about on in at for with to from after before under during against as over above below since until till between among",
   ),
   wasDone: "was",
-  measures: set("time length period amount figure number sum count total value"),
+  measures: set("time length period term duration amount figure number sum count total value"),
   units: set("days weeks months years hours minutes percent dollars cents miles feet acres tons units"),
   persons: set("i we me us my our you your he she him his her hers they them their"),
   some: set("one some any many most few several part portion percent share member"),
@@ -144,6 +155,7 @@ export const ENGLISH_GRAMMAR: Grammar = {
   clauses: set(
     "how when where why what whether if because since while although though after before until unless once and but",
   ),
+  whoever: set("who which whose"),
   opens: set("whether if"),
   minds: set("know mean think suppose imagine say sure aware true possible"),
   speakers: set("i we you"),
