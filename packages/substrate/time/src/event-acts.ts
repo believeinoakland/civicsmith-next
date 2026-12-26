@@ -45,8 +45,6 @@ import {
   addConcerns,
   attestationOfEventSeen,
   datedInOrder,
-  daysHeld,
-  daysMoved,
   entityHeld,
   eventView,
   type GivenAttestation,
@@ -70,6 +68,7 @@ import {
   standing,
   withinLoops,
 } from "./events.ts";
+import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberReason, memberText, text, textOrNull } from "./shapes.ts";
@@ -88,6 +87,9 @@ import {
   WITHIN,
 } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
+
+/** An event as an act that may have moved its date answers it. */
+type EventTold = Event & { readonly cascade: CascadeReach };
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -285,8 +287,7 @@ export function writeEvent(
 }
 
 /** Adds a further attestation to an event, rebuilding its when in the same transaction; one the event already holds
- *  is not held twice. A date it moves is not cascaded: it moves only by a governing change, a merge, a split or a
- *  re-import. */
+ *  is not held twice. A first day that it gives, to everybody or to whoever sees no other, sets off the cascade. */
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 function attestNow(
   state: TimeState,
@@ -294,7 +295,7 @@ function attestNow(
   given: unknown,
   unchecked: UncheckedBound | null,
 ): Outcome<
-  Event,
+  EventTold,
   | "arguments_malformed"
   | "not_a_member"
   | "event_unknown"
@@ -316,11 +317,7 @@ function attestNow(
   if (typeof attestation === "string") return refuse(attestation);
   const fence = hypothesisFence(state, [attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
-  const done = inTransaction(state, ctx, (tx) => {
-    attestOnce(state, tx, ctx, event, attestation, unchecked);
-    return accept(true);
-  });
-  return done.ok ? accept(readBack(state, ctx, event)) : done;
+  return toldAfter(state, ctx, event, (tx) => attestOnce(state, tx, ctx, event, attestation, unchecked));
 }
 
 export const attestRun = (state: TimeState, ctx: CallContext, given: unknown) =>
@@ -343,6 +340,18 @@ function attestOnce(
   return id;
 }
 
+/** Runs an act on one event as one transaction, and answers the event as it then reads, with what the cascade reached where
+ *  the act moved its date. */
+function toldAfter(
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+  act: (tx: Transaction) => unknown,
+): Outcome<EventTold, never> {
+  const told = inTransaction(state, ctx, (tx) => accept(telling(state, tx, ctx, event, () => act(tx)).cascade));
+  return told.ok ? accept({ ...readBack(state, ctx, event), cascade: told.value }) : told;
+}
+
 /** An attestation named or given: an id of one the event holds, or one given from outside, held in the transaction. */
 function namedOrGiven(
   state: TimeState,
@@ -363,7 +372,7 @@ function setWhereNow(
   given: unknown,
   unchecked: UncheckedBound | null,
 ): Outcome<
-  Event,
+  EventTold,
   | "arguments_malformed"
   | "not_a_member"
   | "event_unknown"
@@ -390,18 +399,18 @@ function setWhereNow(
     "form" in attestation ? (attestation.passage?.document ?? null) : null,
   ]);
   if (fence !== null) return fence;
-  const done = inTransaction(state, ctx, (tx) => {
+  return toldAfter(state, ctx, event, (tx) => {
     const stating = "form" in attestation ? attestOnce(state, tx, ctx, event, attestation, unchecked) : attestation.id;
     holdStated(state, tx, ctx, event, stating, { place: where });
-    return accept(true);
   });
-  return done.ok ? accept(readBack(state, ctx, event)) : done;
 }
 
 export const setWhereRun = (state: TimeState, ctx: CallContext, given: unknown) =>
   attested(state, ctx, given, (unchecked) => setWhereNow(state, ctx, given, unchecked));
 
-/** Records an event's status, with the attestation that states it. */
+/** Records an event's status, with the attestation that states it; where the event then gives another date, or none, to
+ *  what is dated by it, the cascade is set off over its direct dependents. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
 function setStatusNow(
   state: TimeState,
@@ -409,7 +418,7 @@ function setStatusNow(
   given: unknown,
   unchecked: UncheckedBound | null,
 ): Outcome<
-  Event,
+  EventTold,
   | "arguments_malformed"
   | "not_a_member"
   | "event_unknown"
@@ -433,13 +442,11 @@ function setStatusNow(
   const fence = hypothesisFence(state, [attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
   const status = args.value.status;
-  const done = inTransaction(state, ctx, (tx) => {
+  return toldAfter(state, ctx, event, (tx) => {
     const before = datedInOrder(state, tx, event);
     const stating = attestOnce(state, tx, ctx, event, attestation, unchecked);
     holdStated(state, tx, ctx, event, stating, { status }, before);
-    return accept(true);
   });
-  return done.ok ? accept(readBack(state, ctx, event)) : done;
 }
 
 export const setStatusRun = (state: TimeState, ctx: CallContext, given: unknown) =>
@@ -472,12 +479,14 @@ function chooseGoverningNow(
     return refuse("part_unknown");
   const attestation = args.value.attestation;
   const reached = inTransaction(state, ctx, (tx) => {
-    runIn(
-      tx,
-      sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${event}, ${attestation}, ${reason}, ${ctx.caller}, ${state.now()})`,
-    );
-    const { moved } = rebuildWhen(state, tx, event);
-    return accept(moved ? setOff(state, tx, ctx, [{ fact: event, event, cause: "date_moved" }]) : NOTHING_MOVED);
+    const { cascade } = telling(state, tx, ctx, event, () => {
+      runIn(
+        tx,
+        sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${event}, ${attestation}, ${reason}, ${ctx.caller}, ${state.now()})`,
+      );
+      rebuildWhen(state, tx, event);
+    });
+    return accept(cascade);
   });
   return reached.ok ? accept({ event: readBack(state, ctx, event), cascade: reached.value }) : reached;
 }
@@ -542,7 +551,7 @@ function participantIn(
 
 /** Takes up a proposed participant, already judged: attests the event with the attestation given, unless it holds the
  *  same, and adds the participant citing it, the proposal marked taken up, in one transaction; returns the
- *  participant's id. */
+ *  participant's id, and what the cascade reached where the event was given a first day by it. */
 // canon:vehp3e — Each participant cites the attestation that states it
 export function attestParticipant(
   state: TimeState,
@@ -551,12 +560,14 @@ export function attestParticipant(
   given: GivenAttestation,
   unchecked: UncheckedBound | null,
   taking: Taking,
-): ParticipantId {
+): { readonly made: ParticipantId; readonly cascade: CascadeReach } {
   const held = inTransaction(state, ctx, (tx) => {
-    const attestation = attestOnce(state, tx, ctx, part.event, given, unchecked);
-    const id = participantIn(state, tx, ctx, { ...part, attestation, vote: null });
-    must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
-    return accept(id);
+    const { done: attestation, cascade } = telling(state, tx, ctx, part.event, () =>
+      attestOnce(state, tx, ctx, part.event, given, unchecked),
+    );
+    const made = participantIn(state, tx, ctx, { ...part, attestation, vote: null });
+    must(takeUp(state, tx, ctx, taking, made), "a proposal's uptake");
+    return accept({ made, cascade });
   });
   return must(held, "a participant taken up");
 }
@@ -670,7 +681,8 @@ export async function mergeEventsRun(
   if (reason === null) return refuse("text_malformed");
   const reached = inTransaction(state, ctx, (tx) => {
     const now = state.now();
-    const absorbedDays = daysHeld(tx, absorb);
+    for (const event of [keep, absorb]) settleFirst(state, tx, ctx, event);
+    const [kept, absorbed] = [dateHeld(tx, keep), dateHeld(tx, absorb)];
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
     // it still does.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -721,11 +733,12 @@ export async function mergeEventsRun(
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
     logChange(state, tx, ctx, absorb, "merged_into", keep, reason);
-    const { moved } = rebuildWhen(state, tx, keep);
-    const facts: Moved[] = [];
-    if (moved) facts.push({ fact: keep, event: keep, cause: "date_moved" });
-    if (daysMoved(state, tx, absorbedDays, daysHeld(tx, keep)))
-      facts.push({ fact: absorb, event: absorb, cause: "date_moved" });
+    rebuildWhen(state, tx, keep);
+    const merged = dateHeld(tx, keep);
+    const facts = [
+      ...movedEvent(keep, movedSince(state, tx, kept, merged)),
+      ...movedEvent(absorb, movedSince(state, tx, absorbed, merged)),
+    ];
     return accept(facts.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, facts));
   });
   return reached.ok ? accept({ event: readBack(state, ctx, keep), cascade: reached.value }) : reached;
@@ -768,32 +781,37 @@ export async function splitEventRun(
   if (reason === null) return refuse("text_malformed");
   const list = canonicalJson(moving);
   const done = inTransaction(state, ctx, (tx) => {
-    const id = newEventId(state, tx);
-    const now = state.now();
-    runIn(
-      tx,
-      sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) SELECT ${id}, kind, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
-    );
-    runIn(
-      tx,
-      sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
-    );
-    runIn(
-      tx,
-      sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} ORDER BY seq`,
-    );
-    runIn(
-      tx,
-      sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
-    );
-    runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
-    runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
-    runIn(tx, sql`UPDATE ${CHOICE} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
-    logChange(state, tx, ctx, event, "split_out", id, reason);
-    logChange(state, tx, ctx, id, "split_from", event, reason);
-    const { moved } = rebuildWhen(state, tx, event);
-    rebuildWhen(state, tx, id);
-    const cascade = moved ? setOff(state, tx, ctx, [{ fact: event, event, cause: "date_moved" }]) : NOTHING_MOVED;
+    const { done: id, cascade } = telling(state, tx, ctx, event, () => {
+      const id = newEventId(state, tx);
+      const now = state.now();
+      runIn(
+        tx,
+        sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) SELECT ${id}, kind, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+      );
+      runIn(
+        tx,
+        sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
+      );
+      runIn(
+        tx,
+        sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} ORDER BY seq`,
+      );
+      runIn(
+        tx,
+        sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
+      );
+      runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
+      runIn(
+        tx,
+        sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`,
+      );
+      runIn(tx, sql`UPDATE ${CHOICE} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
+      logChange(state, tx, ctx, event, "split_out", id, reason);
+      logChange(state, tx, ctx, id, "split_from", event, reason);
+      rebuildWhen(state, tx, event);
+      rebuildWhen(state, tx, id);
+      return id;
+    });
     return accept({ id, cascade });
   });
   if (!done.ok) return done;

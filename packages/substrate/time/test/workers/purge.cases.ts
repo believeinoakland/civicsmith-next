@@ -11,6 +11,8 @@ import {
   holdEvent,
   readEvent,
   sequence,
+  setStatus,
+  splitEvent,
   whoWasSent,
 } from "../../contract.ts";
 import {
@@ -112,5 +114,34 @@ export const Cases = casesObject({
       assert.deepEqual(cascadesFed(w), [["date_moved", held.id]]);
       const again = await fireOnce(w);
       assert.ok(!again.ran.includes("when-rebuild" as never), "nothing is left to rebuild");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a purge that takes the notice canceling an event tells of its date given again, once, though an act comes first":
+    async (s) => {
+      const w = await world(s);
+      const canceled = async () => {
+        const doc = document(w);
+        const notice = { datedFact: (await datedFact(w, doc, "2026-11-02")).id, passage: null };
+        const { id } = await event(w, "meeting", "2026-11-01");
+        const { attestations } = await wrote(w, setStatus, { event: id, status: "canceled", attestation: notice });
+        return { id, doc, notice: attestations.at(-1)?.id };
+      };
+      const [split, acted] = [await canceled(), await canceled()];
+      await wrote(w, attest, { event: split.id, attestation: testimony("I was there.") });
+      const parted = { event: split.id, attestations: [split.notice], reason: "It is another's." };
+      const other = (await wrote(w, splitEvent, parted)).split.id;
+      const before = cascadesFed(w).length;
+      await w.purgeBundle(split.doc);
+      await w.purgeBundle(acted.doc);
+      const { cascade } = await wrote(w, attest, { event: acted.id, attestation: testimony("So was I.") });
+      assert.deepEqual(cascade.unreached, [], "the act moved nothing itself");
+      await fireOnce(w);
+      assert.deepEqual(cascadesFed(w).slice(before), [
+        ["date_moved", acted.id],
+        ["date_moved", other],
+        ["date_moved", split.id],
+      ]);
     },
 });

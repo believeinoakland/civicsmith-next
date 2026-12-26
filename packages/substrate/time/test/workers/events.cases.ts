@@ -124,6 +124,50 @@ export const Cases = casesObject({
       assert.deepEqual(cascadesFed(w), [["date_moved", held.id]], "the record's feed carries it to other scopes");
     },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an act that changes the date an event gives, by its status or a first day, for all or for some, sets off one cascade":
+    async (s) => {
+      const w = await world(s);
+      const held = await event(w, "meeting", "2026-12-01");
+      const citer = finding(w, [held.id]);
+      const reached = { flagged: [citer], named: [], unreached: [{ fact: held.id, why: "other_scope" }] };
+      const nothing = { flagged: [], named: [], unreached: [] };
+      const state = async (id: string, status: string, attestation: unknown = testimony("Posted.")) =>
+        (await wrote(w, setStatus, { event: id, status, attestation })).cascade;
+      const secret = await datedFact(w, document(w, true), "2026-12-02");
+      const hidden = { datedFact: secret.id, passage: null };
+      for (const [status, told, attestation] of [
+        ["postponed", reached],
+        ["canceled", nothing, testimony("Then called off.")],
+        ["scheduled", reached],
+        ["moved_online", nothing],
+        ["canceled", reached, hidden],
+        ["canceled", reached],
+        ["postponed", nothing],
+      ] as const)
+        assert.deepEqual(await state(held.id, status, attestation), told, status);
+
+      const undated = await wrote(w, holdEvent, hold(testimony("Somebody said so.")));
+      const on = finding(w, [undated.id]);
+      const attested = async (attestation: unknown) =>
+        (await wrote(w, attest, { event: undated.id, attestation })).cascade.flagged;
+      assert.deepEqual(await attested(testimony("So did another.")), []);
+      assert.deepEqual(await attested(hidden), [on], "a first day, for whoever sees the document");
+      assert.deepEqual(await attested(testimony("I was there.", "2026-12-04")), [on], "and one for everybody else");
+      assert.deepEqual(await attested(testimony("I was there too.", "2026-12-05")), []);
+
+      const absorb = await event(w, "meeting", "2026-12-06");
+      await state(absorb.id, "canceled");
+      const merged = await wrote(w, mergeEvents, { keep: undated.id, absorb: absorb.id, reason: "They are one." });
+      assert.deepEqual(merged.cascade.unreached, [{ fact: absorb.id, why: "other_scope" }]);
+      assert.deepEqual(
+        cascadesFed(w),
+        [held, held, held, held, undated, undated, absorb, absorb].map(({ id }) => ["date_moved", id]),
+      );
+    },
+
   "choosing refuses a member's absence, an unknown event, an attestation not the event's or undated, and a blank reason":
     async (s) => {
       const w = await world(s);

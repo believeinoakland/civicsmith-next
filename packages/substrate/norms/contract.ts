@@ -1220,7 +1220,7 @@ export const recordKnownThrough: Op<
 
 /** Takes the handle, the call's context and a norm, and answers every day through which it was recorded as known in
  *  force: the latest day first, withdrawn records included, each marked; one whose source the call may not see, or lies
- *  in a text kept from it, is left out. */
+ *  in a text kept from it, is left out; no text is kept from the scheduler here (`portionOf`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const knownThroughOf: (
@@ -1272,7 +1272,9 @@ export type InForceAsk =
 
 /** Takes the handle, the call's context and what is asked, and answers what was in force; writes nothing. A whole
  *  norm is never answered overridden: an override is a portion's. A version or an overriding norm the call may not
- *  see is neither read, applied nor named (`NormUnknown`). */
+ *  see is neither read, applied nor named (`NormUnknown`). A portion, an override and a known-through record of a text
+ *  kept inside the team are read in the scheduler's call as in a member's (`portionOf`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:7twzkr — The in-force read writes nothing
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
@@ -1420,7 +1422,10 @@ export const normHeld: (norms: Norms, norm: unknown, date: string) => NormHeld |
 export const withNewerCaptures: (norms: Norms, ctx: CallContext, norm: NormId) => Promise<Outcome<Norm, NormUnknown>> =
   withNewerCapturesImpl;
 
-/** Takes the handle, the call's context, a norm and a path, and answers the portion held at it. */
+/** Takes the handle, the call's context, a norm and a path, and answers the portion held at it. One of a text kept inside
+ *  the team is answered to a member's call, and to the scheduler's, whose asker keeps from its own caller what that one
+ *  may not see; to any other it is as one not held. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const portionOf: (
   norms: Norms,
   ctx: CallContext,
@@ -1429,7 +1434,8 @@ export const portionOf: (
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = portionOfImpl;
 
 /** Takes the handle, the call's context and a norm, and answers its portions the call may see, oldest first: none where
- *  the norm's text is kept from the caller. */
+ *  the norm's text is kept from the caller, which it is not from the scheduler (`portionOf`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const portionsOf: (
   norms: Norms,
   ctx: CallContext,
@@ -1438,7 +1444,7 @@ export const portionsOf: (
 
 /** Takes the handle, the call's context and a norm, and answers its provisions' forces whose passage the call may see,
  *  withdrawn ones included, each marked, whatever the call's class: none where the norm's text is kept from the
- *  caller. */
+ *  caller, which it is not from the scheduler (`portionOf`). */
 // canon:rf0twj — Every read of a norm carries who declared it and when
 export const forcesOf: (
   norms: Norms,
