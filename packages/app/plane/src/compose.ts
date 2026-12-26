@@ -2135,6 +2135,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
       record: recordOf(ACTION_KEEPING_PACKAGE, ACTION_TYPES),
+      // Nothing takes a passage out of a document yet; what does so answers this.
+      passagesRemoved: () => null,
       determinations: determining,
       successes,
       steps,

@@ -13,6 +13,7 @@ import {
   actionsNaming,
   actionsResting,
   actionTimeline,
+  entryOf,
   linkedTo,
   noneExistsReader,
   ownActsReader,
@@ -23,7 +24,7 @@ import {
   responseOf,
   responsesAfter,
 } from "../../contract.ts";
-import { day, heldOf, opened, recorded, shown, words, world, wrote } from "./world.ts";
+import { day, heldOf, opened, recorded, removedFrom, shown, words, world, wrote } from "./world.ts";
 
 const NONE_EXISTS = {
   outcome: "none_stated",
@@ -104,6 +105,18 @@ export const Cases = casesObject({
     const ctx = await w.as("dee");
     const from = () => [asked, came].map(({ document }) => ownSendingCheck(held)(ctx, document as never));
     assert.deepEqual(from(), ["team_sending", null]);
+    // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+    // A passage went from the letter: its entry still names it, and says so; a reply's says nothing of its document's.
+    const gone = { came: "a digest" as never, removedOn: ["2026-05-21", "2026-06-02"] };
+    for (const { document } of [asked, came]) removedFrom(w).set(document, gone);
+    const told = [sent, reply].map((one) => value(entryOf(held, ctx, one)));
+    assert.deepEqual(
+      told.map((one) => [one.held, one.passageRemoved]),
+      [
+        [{ document: asked.document }, gone],
+        [{ document: came.document }, null],
+      ],
+    );
     const rests = (within: readonly (typeof TIPS)[]) =>
       actionsResting(held)([came.document], within, [TIPS, DUES, MINE]);
     assert.deepEqual([rests([TIPS]), rests([DUES])], [[], [action]]);
@@ -149,10 +162,10 @@ export const Cases = casesObject({
       await wrote(w, action, {
         write: "receipt",
         entry: sent,
-        receipt: { ...receipt, held: { account: words("He signed.") } },
+        receipt: { ...receipt, held: { document: document as never } },
       }),
     );
-    assert.deepEqual(await read(), [{ ref: sent, when: day("2026-05-04"), label: null }]);
+    assert.deepEqual(await read(), [{ ref: sent, when: day("2026-05-04"), label: null, documents: [document] }]);
     assert.deepEqual(await read({ from: "2026-05-05" }), []);
     assert.equal((await read({ from: "2026-05-05", ref: id(sent) as never })).length, 1);
     assert.deepEqual(value(requestsSent(heldOf(w))(await w.as("cy"), ask)), []);
