@@ -3,6 +3,7 @@
 import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
 import { DASHES, wordPiece, wordSources } from "./localities.ts";
+import { otherPhonesFinder } from "./phone-runs.ts";
 
 /** What stands between two groups of a telephone number, and what may after its area code. */
 const GAP = `(?:\\s?[${DASHES}./]\\s?|\\s)`;
@@ -213,6 +214,10 @@ export function contactFinder(view: View): ContactFinder {
   // An extension after a number is part of it.
   const more = new RegExp(`${ANOTHER}(?:,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}\\b)?`, "iy");
   const hideParcels = parcelsHider(view);
+  const extended = (text: string, place: ContactPlace): ContactPlace => {
+    more.lastIndex = place.to;
+    return { ...place, to: place.to + (more.exec(text)?.[0].length ?? 0) };
+  };
   const phonesIn = (text: string): ContactPlace[] => {
     let run: Run | null = null;
     return [...text.matchAll(phone)].flatMap((m) => {
@@ -221,17 +226,18 @@ export function contactFinder(view: View): ContactFinder {
       if (run === null || to > run.to) run = runAt(text, from, to);
       if (run.is === "another") return [];
       const place = run.is === "one" ? run : { from, to };
-      more.lastIndex = place.to;
-      return [{ is: "phone", from: place.from, to: place.to + (more.exec(text)?.[0].length ?? 0) }];
+      return [extended(text, { is: "phone", from: place.from, to: place.to })];
     });
   };
+  const othersIn = otherPhonesFinder(view);
   const readsStreets = languageWords(view).ok;
   const streetsIn = readsStreets ? streetsFinder(view) : () => [];
   return {
     readsStreets,
     in: (whole) => {
       const text = hideParcels(whole);
-      const found = [...phonesIn(text), ...streetsIn(text.replace(UNNAMED_PARCEL, hidden))].sort(
+      const known = [...phonesIn(text), ...streetsIn(text.replace(UNNAMED_PARCEL, hidden))];
+      const found = [...known, ...othersIn(text, known).map((one) => extended(text, one))].sort(
         (a, b) => a.from - b.from || b.to - a.to,
       );
       const apart: ContactPlace[] = [];

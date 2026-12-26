@@ -495,13 +495,9 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "the 5 members of the court",
     "Ropewalk",
     // Digits that are no telephone number: by their first ones, and by where they part and how many they are.
-    "0240481012",
     "15100240481",
-    "024-048-1012",
-    "024 048 1012",
     "510-024-0481",
     "(510) 024-0481",
-    "(012) 345-6789",
     "APN 024-0481-012",
     "024-0481-012-03",
     "024-0481-12",
@@ -570,10 +566,127 @@ test("telephone numbers and street addresses are found in a text as they are wri
     );
   const { language: _, language_words: __, ...wordless } = get(TEST);
   const without = contactFinder(viewOf(wordless));
+  assert.deepEqual(without.in("06 12 34 56 78, mobile 612 345 678"), [{ is: "phone", from: 0, to: 14 }]);
   assert.equal(without.readsStreets, false);
   // With no language nothing names a parcel's number.
   assert.deepEqual(without.in("APN 225-0110-045"), [{ is: "phone", from: 4, to: 16 }]);
   assert.deepEqual(without.in("APN 024-0481-012"), []);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a number of any country is found by a word beside it, or by its shape, and digits that are something else are not", () => {
+  const { in: find } = contactFinder(viewOf(TEST));
+  const found = (text: string) => find(text).map(({ from, to }) => text.slice(from, to));
+  // By its shape alone.
+  for (const phone of [
+    "06 12 34 56 78",
+    "06.12.34.56.78",
+    "06-12-34-56-78",
+    "06. 12. 34. 56. 78",
+    "0612345678",
+    "020 7946 0958",
+    "(020) 7946 0958",
+    "(0)20 7946 0958",
+    "0171/1234567",
+    "0171/1234567-12",
+    "0171 12 34 56 78",
+    "01632 960 123",
+    "098765 43210",
+    "021 345 678",
+    "021 345 678 2026",
+    "087 123 4567",
+    "024-048-1012",
+    "(012) 345-6789",
+    "0 532 123 45 67",
+    "0 (532) 123 45 67",
+    "0033 6 12 34 56 78",
+    "0033612345678",
+    "0044 (0)20 7946 0958",
+    "+44 (0)20 7946 0958",
+    "020 7946 0958 ext. 12",
+    "91 123 45 67",
+    "612 34 56 78",
+    "8 (912) 345-67-89",
+    "55 1234 5678",
+    "138 1234 5678",
+    "(11) 91234-5678",
+  ])
+    assert.deepEqual(found(`Pat Lee, ${phone}, Port Ellery`), [phone], phone);
+  // By a word right before it, or in parentheses right after.
+  for (const [text, ...phones] of [
+    ["Tel. 612 345 678", "612 345 678"],
+    ["phone (work): 12345", "12345"],
+    ["Mobile number is 12 34 56 78", "12 34 56 78"],
+    ["fax: 9123-4567", "9123-4567"],
+    ["ph. (91) 123.45.67", "(91) 123.45.67"],
+    ["WhatsApp 98765 43210", "98765 43210"],
+    ["call her cell 612345678", "612345678"],
+    ["reach Pat Lee any day at 5512 3456", "5512 3456"],
+    ["Call Pat on 612 345 678. 12 did.", "612 345 678"],
+    ["612 345 678 (mobile)", "612 345 678"],
+    ["12 34 56 78 (cell, evenings)", "12 34 56 78"],
+    ["Phones: 612 345 678, 612 345 679 or 612 345 680", "612 345 678", "612 345 679", "612 345 680"],
+    ["tel 612 345 678 x12, 612 345 679", "612 345 678 x12", "612 345 679"],
+    ["mobile 171-1234 5678", "171-1234 5678"],
+    ["telephone 510-024-0481", "510-024-0481"],
+    ["Tel: 91 123 45\n67", "91 123 45\n67"],
+    ["Tel: 612 34 56 78\n2026", "612 34 56 78"],
+    ["mobile 91 123 45 67 12/26/2026", "91 123 45 67"],
+    ["case no. 5, mobile 0612 345 678", "0612 345 678"],
+    // The nearer word before the digits says what they are.
+    ["APN, mobile 024-0481-012", "024-0481-012"],
+    ["mobile, APN 225-0110-045"],
+    ["APN 225-0110-045 (mobile)"],
+  ] as const)
+    assert.deepEqual(found(text), phones, text);
+  // Two numbers side by side, and what stands beside one.
+  for (const [text, ...phones] of [
+    ["06 12 34 56 78 06 98 76 54 32", "06 12 34 56 78", "06 98 76 54 32"],
+    ["0612345678/0698765432", "0612345678", "0698765432"],
+    ["0612345678,0698765432", "0612345678", "0698765432"],
+    ["please check 06 12 34 56 78", "06 12 34 56 78"],
+    ["Suite 12 06 12 34 56 78 22 people", "06 12 34 56 78"],
+    ["Port Ellery, QX 04999 510 555 0100", "510 555 0100"],
+    ["06 12 34 56 78 12 Quay Street", "06 12 34 56 78 12 Quay Street"],
+  ] as const)
+    assert.deepEqual(found(text), phones, text);
+  assert.deepEqual(find("reach us at 12345 Oak Street"), [{ is: "street_address", from: 12, to: 28 }]);
+  for (const other of [
+    "call 12/26/2026",
+    "text 2026-12-26",
+    "call 10:30",
+    "call 10,000 voters",
+    "call 911",
+    "hotel 612 345 678",
+    "the phones of 12345 people",
+    "01/05/2026 123456",
+    "01/05/26 1234567",
+    "05 06 2026 100 200",
+    "09.30 10.15 11.00",
+    "07-04 07-05 09-06",
+    "10:05 2026 1234",
+    "4,016 - 148 143",
+    "0.0612345678",
+    "$0612345678",
+    "#0612345678",
+    "Case No. 0612345678",
+    "account number: 06 1234 5678",
+    "receipt number 0090-5383035",
+    "011 - 0836 - 017",
+    "001-0001-001-00",
+    "0001193125-26-000123",
+    "0853110449d70418d5",
+    "03234436-19BA-4746",
+    "RG-06-12345-678",
+    "0 200 100 500",
+    // What another country's number may be, and a table's figures or a term's years as well.
+    "612 345 678",
+    "12 34 56 78",
+    "2025 2026",
+    "12 2025 2026",
+    "91 123 45 67 89",
+  ])
+    assert.deepEqual(found(other), [], other);
 });
 
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
@@ -588,6 +701,7 @@ test("a profile's words of any sound pattern find what they name: escapes, class
     parcel_words: words,
     unit_words: words,
     organization_words: words,
+    phone_words: words,
     street_words: ["Camino", "Camino\\s+Real", "Calle/Rúa"].map((re) => ({ pattern: { re }, basis: "TEST" })),
     conjunctions: ["pl\\u00fas", "as\\s+well"].map((re) => ({ pattern: { re }, value: "and", basis: "TEST" })),
   };
@@ -603,6 +717,7 @@ test("a profile's words of any sound pattern find what they name: escapes, class
   ])
     assert.deepEqual(find(text), [], text);
   assert.equal(find("12 Quay Street lee Société").length, 1);
+  assert.deepEqual(find("Soci\u00e9t\u00e9: 612 345 678"), [{ is: "phone", from: 9, to: 20 }]);
   // A street word of several words, or with a sign in it.
   for (const address of ["12 Old Camino Real", "12 old camino real, Apt 4", "12 Old Calle/Rúa"])
     assert.deepEqual(

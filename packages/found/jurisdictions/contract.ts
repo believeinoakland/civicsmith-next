@@ -533,8 +533,11 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
  *  pattern writes them. To a word of counting `#` and `%` are words too.
  *
- *  One more, `UNMEASURED` too, is what names a parcel of land's number right before it, "APN" or "parcel no."
- *  (`parcel_words`): by it `contactFinder` tells such a number from a telephone's. */
+ *  Three more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
+ *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
+ *  it or, in parentheses, right before, "tel", "mobile", "call", or "reach her at", its other words among it
+ *  (`phone_words`); and what names a number of another kind right before it, as a case's, an account's or a permit's
+ *  (`reference_words`), "case no." or "permit number". */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -751,25 +754,54 @@ export type ContactFinder = {
  * Street" loses "30 Oak Street", and a ratio, a decimal or a section of a law its last digits before a street's name.
  * None is one that begins with 0 there ("10:05"), a time's minutes before "am" or "pm", the year of a date such as
  * 12/26/2026, or any of an amount right after "$" or of a second that a dash joins to it ("$12.50-15.75").
- * Ten digits with no country code that can't be a North American number are none, where nothing more is joined to them:
- * those run together or with the area code in parentheses whose area code or exchange would begin with 0 or 1, those
- * parted 3-3-4 whose exchange would, and those that blanks alone part 3-4-3, the first of them 0 or 1. But where only
- * the first three can't be an area code, as in "Suite 100-555-0100", or a blank parts seven of them, written 3-4, from
- * the other three, the two may be two things. Then they are found: whole where a dash or a point joins them, else the
- * seven, `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a
- * point joins are judged together. Those of a parcel's shape, 3-4-3, 3-4-2 or 3-4-3-2 parted by one and the same sign,
- * are none in two cases alone. One is that the first of them is 0 or 1, as in `024-0481-012`, with which no North
- * American number begins. The other is that the text says they are a parcel's: a word of the language for one
- * (`parcel_words`) stands right before them on their line, with nothing but blanks, ":" or "#" between, as in "APN
- * 555-0481-012", or before the first of a list of them on that line, parted by commas, semicolons, "&" or the
- * language's words for "and" and "or"; what a list has on its next line is not told so. In doubt they are a number: a parcel's that nothing names so is found too, one that only a column's
- * heading names among them, since the finder is given no heading, and any in a view without such words. Where all that
- * is so joined is whole numbers, as in "555-0100-555-0101", each of them is found, also where a blank parts the last:
- * "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted, are found whole,
- * with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in "555-0100-0107", the two or
- * three digits of "555-0100-12"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An
- * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
- * court ("Division 3 Appellate Court"). Never throws.
+ *
+ * A number is found in four ways, and in doubt it is one: by the "+" and code of its country; as a North American one,
+ * of seven digits or ten; by a word; and by the way other countries group theirs.
+ *
+ * By a word: where one of the language's words for a telephone (`phone_words`) stands right before digits, with nothing
+ * but blanks, a note in parentheses and signs such as ":" between, or right after them in parentheses, as in
+ * "91 123 45 67 (mobile)", any 5 to 15 digits are a number, whatever their shape, run together or in groups that blanks,
+ * dashes, points, slashes or parentheses part. So are those of 7 digits or more that follow in one list on that line.
+ * Where a parcel's word is the nearer before them, they are the parcel's. None is a whole date ("call 12/26/2026"), a
+ * time, or an amount with commas. The number ends at a point that ends a sentence, at a line's end once it has nine
+ * digits, and before a date, a time, a street or a North American number of ten digits.
+ *
+ * By its shape alone: 9 to 12 digits, and what a dash or a point joins to them, that begin with 0, run together or
+ * in groups of two or more, as "06 12 34 56 78", "020 7946 0958", "(0)20 7946 0958", "0171/1234567" and "0 532 123
+ * 45 67"; "00", a country's code and the rest, 11 to 17 digits in all; and with no 0 before them, where no other
+ * digits stand beside them, "91 123 45 67", "612 34 56 78", "532 123 45 67" (an 8 or a 7 before it or not), "138
+ * 1234 5678", "55 1234 5678" but where one of the fours may be a year, and a code of two digits in parentheses with
+ * seven to nine more. Of those that begin with 0, these are none: what begins with a date; two times or two days of
+ * a month, as "09.30 10.15"; a postal code with four digits more, or with a number after it, which is found alone;
+ * what goes on past 17 digits by dashes or points; three, four and three digits, or two, parted by one sign or by
+ * blanks throughout, the shape of a parcel's number; "000"; what goes on in hexadecimal digits; and what stands
+ * right after a sign of an amount, "#", "§", capitals and a dash, or a word for a number of another kind
+ * (`reference_words`).
+ *
+ * So these are not found with neither a word nor a country's code: with no 0 before them "612 345 678", "12 34 56 78",
+ * "9123 4567" and "98765 43210", which a table's figures, two years or two postal codes may be, any run together that
+ * is no North American number, and any of eight digits or fewer that isn't grouped 3-4; and those named above as none.
+ *
+ * Ten digits with no 0 before them, no country code and no word that can't be a North American number are none,
+ * where nothing more is joined to them: those run together or with the area code in parentheses whose area code
+ * would begin with 1 or exchange with 0 or 1, those parted 3-3-4 whose exchange would, and those that blanks alone
+ * part 3-4-3, the first of them 1. But where only the first three can't be an area code, as in "Suite 100-555-0100",
+ * or a blank parts seven of them, written 3-4, from the other three, the two may be two things. Then they are found:
+ * whole where a dash or a point joins them, else the seven, `555-0100` in "Suite 100 555-0100", `555 0100` in "555
+ * 0100 123 copies". Digits that a dash or a point joins are judged together. Those of a parcel's shape, 3-4-3, 3-4-2
+ * or 3-4-3-2 parted by one and the same sign, with no word for a telephone by them, are none in two cases alone. One
+ * is that the first of them is 0 or 1, as in `024-0481-012`, with which no North American number begins. The other
+ * is that the text says they are a parcel's: a word of the language for one (`parcel_words`) stands right before
+ * them on their line, with nothing but blanks, ":" or "#" between, as in "APN 555-0481-012", or before the first of
+ * a list of them on that line, parted by commas, semicolons, "&" or the language's words for "and" and "or"; what a
+ * list has on its next line is not told so. In doubt they are a number: a parcel's that nothing names so is found
+ * too, one that only a column's heading names among them, since the finder is given no heading, and any in a view
+ * without such words. Where all that is so joined is whole numbers, as in "555-0100-555-0101", each of them is
+ * found, also where a blank parts the last: "555-0100-510 555-0101". Any other digits that hold a telephone number,
+ * one run together or parted, are found whole, with what is joined to it: a footnote's figure in "555-0100.12", the
+ * end of a range in "555-0100-0107", the two or three digits of "555-0100-12"; but ten digits that are a decimal's
+ * fraction, as in "0.5105550100", are none. An address that is part of an organization's name ("1221 Oak Street
+ * LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never throws.
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;

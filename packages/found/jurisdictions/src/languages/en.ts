@@ -44,6 +44,8 @@ export const en: {
     "other_address_heading_words",
     "counting_heading_words",
     "parcel_words",
+    "phone_words",
+    "reference_words",
   ],
   words: {
     months: [
@@ -730,6 +732,22 @@ export const en: {
     ],
     // The end of a longer name is enough: "parcel number" in "assessor's parcel number".
     parcel_words: [{ pattern: { re: R`(?:APN|parcel)s?(?:\s+(?:id|no|nos|num|number|numbers)\.?)?` } }],
+    phone_words: [
+      {
+        pattern: {
+          re: R`(?:telephones?|(?:cell)?phones?|tel|ph|mobile|cell|cellular|landline|fax|whatsapp)(?:\s+(?:phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+        },
+      },
+      { pattern: { re: R`(?:call|text|dial)(?:\s+(?:him|her|them|me|us)\b)?` } },
+      { pattern: { re: R`(?:call|text|reach|contact)(?:ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on)` } },
+    ],
+    reference_words: [
+      {
+        pattern: {
+          re: R`(?:docket|invoice|ordinance|resolution|(?:account|acct|case|check|claim|contract|docket|file|id|invoice|license|loan|order|ordinance|permit|receipt|resolution|routing)\s+(?:id|no|nos|num|number|numbers))`,
+        },
+      },
+    ],
     ...enPhrases,
   },
 };
