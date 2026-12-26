@@ -3,6 +3,7 @@
 ## Met
 
 - `kernel/passages`: `nyvvgkc2t`, by `whenExpunged` with `files: true`: it follows a document that stays while its file gave way, and takes what was read out of the old file and nothing read out of the copy. `readBefore` and `passageStands` hide such a passage at once.
+- `kernel/passages`: `nxxtarr6c`: the comment of `OnceExpunged` allows a digest by which the same text is known again, where a rule needs it.
 - `kernel/provenance`: `nzqt6b68z`: a home whose file gave way holds its bytes no more, as one function works out from the record (`originalsOf`), and every reader of a home asks it. It goes on refusing a second home of one sight. The comment of `Redacted` allows the package that made the copy.
 - `intake/withholding`: of the acts that one call of `removePassage` follows, the first that no hold stops is the one that is stated; and a passage taken over from a letter whose own file gave way goes too.
 

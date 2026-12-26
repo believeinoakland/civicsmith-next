@@ -383,7 +383,8 @@ export type FollowsFiles = Following<DocumentWent | FileWent> & {
  *    itself, while what was read before waits: that was told with the first.
  *  - `remove` takes out of rows that stay whatever was read out of the document or states what it says, where that
  *    stood, and each id that is a digest of it; it leaves who did what and when, a member's own reason, and what keeps a
- *    row unshown that nobody is shown any more. It is given the hold's answer of the document, or, once that is purged,
+ *    row unshown that nobody is shown any more. A digest may stay by which the same text is known again in another file,
+ *    where a rule of the canon needs it, it holds no word and no read answers it. It is given the hold's answer of the document, or, once that is purged,
  *    of the whole store.
  *  - `under` is each of its tables whose bundle column names the document: their rows of it are expunged after `remove`,
  *    but for those that `stays` answers where a file went.
