@@ -1,8 +1,8 @@
 // `project-moves`: for each project, what moved since it was last looked at on steps, on questions, in the stages of
 // flows, in the project, on watched sources, and in the amounts, resolutions and derived connections that its
-// condition is read by (`reached.ts`). It keeps which steps were taken there, whether the work is quiet, the news of watched sources still to
-// be told, and that the project's gaps must be read again. It reads with sight of everything, and nothing of it reaches
-// a member: whatever they are told is worked out under their own sight.
+// condition is read by (`reached.ts`). It keeps which steps were taken there, whether the work is quiet, the news of
+// watched sources still to be told, and that the project's gaps must be read again. It reads with sight of everything,
+// and nothing of it reaches a member: whatever they are told is worked out under their own sight.
 import { documentsAt } from "@civicsmith/intake-capture";
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";

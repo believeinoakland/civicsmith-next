@@ -1,6 +1,6 @@
-// What of the team's amounts, resolutions and derived connections reaches a project's condition. A register brought in whole tells of very
-// many facts at once, so each feed is read a page a firing, once for all projects, and a page is judged by each project
-// whose position it passes.
+// What of the team's amounts, resolutions and derived connections reaches a project's condition. A register brought in
+// whole tells of very many facts at once, so each feed is read a page a firing, once for all projects, and a page is
+// judged by each project whose position it passes.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
