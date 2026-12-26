@@ -45,16 +45,20 @@ export class Beneath {
   readonly #state: AnalysisState;
   readonly #under = new Map<string, ReadonlySet<string>>();
   readonly #isGone = new Map<string, boolean>();
+  /** Everything that has something noted, which spares asking of each id of a long set. */
+  readonly #noted: ReadonlySet<string>;
   /** Whether an id is of a package's row, which with no reader of rows given is all that can't be told. */
   readonly #isRow: (id: string) => boolean;
 
   constructor(state: AnalysisState) {
     this.#state = state;
     const stands = standsOutside(state.record, {})({ documents: [], within: [], projects: [] });
+    this.#noted = new Set(state.rows(sql`SELECT DISTINCT holder FROM ${BEHIND}`).map(({ holder }) => text(holder)));
     this.#isRow = (id) => stands(id as Id<string>) === null;
   }
 
-  /** Every document and every id behind a holder, down through each table, set, draw and calculation. */
+  /** Every document and every id behind a holder, down through each table, set, draw and calculation, and through what
+   *  an id is noted to have rested on. */
   under(holder: string): ReadonlySet<string> {
     const known = this.#under.get(holder);
     if (known !== undefined) return known;
@@ -67,7 +71,7 @@ export class Beneath {
   #at(name: string): Iterable<string> {
     if (isCalculation(name)) return [name, ...this.under(name)];
     const key = shaKey(name);
-    if (key === null) return [name];
+    if (key === null) return this.#noted.has(name) ? [name, ...this.under(name)] : [name];
     const known = this.#under.get(name);
     if (known !== undefined) return known;
     const found = new Set<string>();

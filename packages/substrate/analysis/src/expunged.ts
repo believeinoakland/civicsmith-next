@@ -104,23 +104,20 @@ const proposalsOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, d
 
 /** Notes, of documents newly deleted, what can't be told once more has gone: whom each was limited to, where it stands
  *  behind anything here; and what went with them unnamed, since an id that is answered to nobody any more doesn't say by
- *  which document, as a duty revised or an event attested after it was counted. Each such id, and whatever here rests on
- *  it, is noted under all of them; but for a calculation that was stale to everybody before, which may have lost it
- *  otherwise, as by a purge. */
+ *  which document, as a duty revised or an event attested after it was counted. Each such id is noted under all of them,
+ *  and so whatever rests on it; but not for the sake of a calculation that was stale to everybody before, which may have
+ *  lost it otherwise, as by a purge. */
 function noteDeleted(state: AnalysisState, tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]): void {
   const beneath = new Beneath(state);
   const named = new Set<Id<string>>();
-  const note = (holder: string): void => {
-    keepNames(tx, holder, documents);
-    for (const document of documents) named.add(document);
-  };
   const look = (holder: string, isLost: () => boolean): void => {
-    const on = documents.filter((document) => beneath.under(holder).has(document));
-    for (const document of on) named.add(document);
+    for (const document of documents) if (beneath.under(holder).has(document)) named.add(document);
     if (!isLost()) return;
-    const gone = beneath.gone(ctx, holder);
-    for (const id of gone) if (!isNoted(tx, id)) note(id);
-    if (gone.length > 0 && on.length === 0) note(holder);
+    for (const id of beneath.gone(ctx, holder)) {
+      if (isNoted(tx, id)) continue;
+      keepNames(tx, id, documents);
+      for (const document of documents) named.add(document);
+    }
   };
   for (const row of state.rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`))
     look(text(row.id), () => isUnseen(state, ctx, row) && (row.gone !== null || !isStaleToAll(state, text(row.id))));
