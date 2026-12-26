@@ -191,10 +191,24 @@ export const Cases = casesObject({
       // The scheduler reads the amounts too, as it works out the gaps that order the work.
       await w.settle();
       assert.equal(C.openGapReader(projectsOf(w))(board as never, null), false);
-      await set({ from: "2026-03-15" }, wide);
+      // Nor is what stands in the smaller one a source of the work.
+      const award = String(papers[0]);
+      const rests = () => C.restingReader(projectsOf(w))(null, 10)?.sources.map(({ document }) => document);
+      assert.deepEqual(rests(), [award]);
+      const { watched } = await w.done("ann", C.watchWork, { project: TIPS, watched: true, reason: "It isn't over." });
+      assert.deepEqual(
+        watched?.sources.map(({ document }) => document),
+        [award],
+      );
+      const late = await set({ from: "2026-03-15" }, wide);
       assert.deepEqual(await comesTo(), []);
       await w.settle();
       assert.equal(C.openGapReader(projectsOf(w))(board as never, null), true);
+      // A day far off, as by a slip in its year, leaves the condition readable all the same.
+      const early = await set({ to: "0206-06-30" }, late);
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
+      await set({ from: "9500-01-01" }, early);
+      assert.deepEqual(await comesTo(), [["undetermined", { total: null, why: "not_addable" }]]);
     },
 
   // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it

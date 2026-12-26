@@ -3,7 +3,7 @@
 // what a consumer kept says only where to look, and that alone where nothing a reader sees could stand without it.
 import { documentFacts, documentsAt } from "@civicsmith/intake-capture";
 import { type ProjectId, projectStanding } from "@civicsmith/kernel-authority";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type AnyOp, declareItemKind, type Item, type ItemAct, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -15,6 +15,7 @@ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { closeProject, PACKAGE_NAME, setCondition, stateObjective, watchWork } from "./declare.ts";
 import { type Eyes, eyesOf } from "./eyes.ts";
+import { keptAt } from "./kept.ts";
 import { isOpen } from "./life.ts";
 import { conditionHeld, conditionShown, needsHeld } from "./objective.ts";
 import { conditionRead, ofGap } from "./progress.ts";
@@ -83,7 +84,9 @@ async function quietItem(eyes: Eyes, name: string): Promise<Told[]> {
   // Work that is quiet to a reader who sees all of it is quiet to the consumer, so that nothing is missed by asking.
   if (state.rows(project, sql`SELECT since FROM ${QUIET} WHERE project = ${project}`).length === 0) return [];
   const { quietSince } = await workNow(eyes);
-  if (quietSince === null) return [];
+  // One that began before a copy was put back was told there.
+  const copied = keptAt(state, project, "copied") as Instant | null;
+  if (quietSince === null || (copied !== null && compareInstants(quietSince, copied) <= 0)) return [];
   const { progress } = await conditionRead(eyes.anew());
   const code = { code: progress.state, values: { project: name } };
   const isOwner = gate.acts.may && gate.acts.owns;

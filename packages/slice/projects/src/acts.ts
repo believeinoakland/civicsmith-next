@@ -16,6 +16,10 @@ const FROM_MAX = 10_000;
 export const fromKept = (from: readonly Id<string>[]): readonly Id<string>[] | null =>
   from.length > FROM_MAX ? null : from;
 
+/** Authority's own act that a closing as abandoned or a reopening landed as, or that a closing is kept beside: by whom
+ *  and when. */
+export type Landed = { readonly by: Actor; readonly at: Instant };
+
 export type Body =
   | {
       readonly did: "objective_stated";
@@ -33,9 +37,10 @@ export type Body =
       readonly why: Text | null;
       readonly supersededBy: Id<string> | null;
       readonly left: LeftHeld;
-      readonly lifecycle: Instant | null;
+      readonly landed: Landed | null;
     }
-  | { readonly did: "reopened"; readonly why: Text; readonly lifecycle: Instant | null }
+  /** `ends` is the instant of the deactivation it is to end, `null` where the project was active. */
+  | { readonly did: "reopened"; readonly why: Text; readonly ends: Instant | null; readonly landed: Landed | null }
   /** `why` is `null` where another act changed what is watched or ended it, whose reason it is. */
   | {
       readonly did: "watched";
@@ -76,16 +81,18 @@ export const SUBJECT_OF: Readonly<Record<Did, Subject>> = Object.freeze({
   expunged: "expunging",
 });
 /** What the index says of an act beside who, when and what it is on (`ACT`). */
-export const indexedOf = (body: Body): { readonly word: string | null; readonly lifecycle: Instant | null } => {
+type Word = { readonly word: string | null; readonly ends: Instant | null; readonly landed: Instant | null };
+export const indexedOf = (body: Body): Word => {
+  const none: Word = { word: null, ends: null, landed: null };
   switch (body.did) {
     case "closed":
-      return { word: body.as, lifecycle: body.lifecycle };
+      return { ...none, word: body.as, landed: body.landed?.at ?? null };
     case "reopened":
-      return { word: null, lifecycle: body.lifecycle };
+      return { ...none, ends: body.ends, landed: body.landed?.at ?? null };
     case "watched":
-      return { word: body.on ? "on" : "off", lifecycle: null };
+      return { ...none, word: body.on ? "on" : "off" };
     default:
-      return { word: null, lifecycle: null };
+      return none;
   }
 };
 

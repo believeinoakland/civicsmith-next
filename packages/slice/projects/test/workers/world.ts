@@ -7,6 +7,7 @@ import {
   deactivateProject,
   type ProjectId,
   type ProjectLifecycle,
+  projectHistory,
   projectStanding,
   reactivateProject,
 } from "@civicsmith/kernel-authority";
@@ -76,6 +77,7 @@ import {
 const authorityOf = starter("kernel-authority", (w) => {
   const { ops } = w.holds(AUTHORITY_PACKAGE);
   const last = new Map<Id<string>, { readonly by: string; readonly at: number }>();
+  const history = new Map<Id<string>, { kind: "abandoned" | "reopened"; by: string; at: number }[]>();
   const cut = { next: null as "before" | "after" | null };
   const lifecycle = (project: Id<string>): ProjectLifecycle | null => {
     const one = w.here.projects.get(project);
@@ -95,12 +97,25 @@ const authorityOf = starter("kernel-authority", (w) => {
       if (one?.owners.has(ctx.caller) !== true) return { ok: false, code: "not_an_owner" } as const;
       if (one.active === active) return { ok: false, code: "lifecycle_unchanged" } as const;
       one.active = active;
-      last.set(project, { by: ctx.caller, at: w.clock.now() });
+      const act = { by: ctx.caller, at: w.clock.now() };
+      last.set(project, act);
+      history.set(project, [...(history.get(project) ?? []), { kind: active ? "reopened" : "abandoned", ...act }]);
       if (next === "after") throw new Error("cut off");
       return { ok: true, value: { project } } as const;
     };
   value(provideOp(ops, deactivateProject, moves(false), null, async () => []));
   value(provideOp(ops, reactivateProject, moves(true), null, async () => []));
+  // Its own history is told to those who have joined alone.
+  const past = async (ctx: CallContext, { project }: { readonly project: ProjectId }) => {
+    const one = w.here.projects.get(project);
+    if (one === undefined || (!one.owners.has(ctx.caller) && !one.joined.has(ctx.caller)))
+      return { ok: false, code: "not_a_participant" } as const;
+    const entries = (history.get(project) ?? []).map(({ kind, by, at: when }) => ({
+      ...{ kind, by: actor(by), at: at(when), reason: null, words: null },
+    }));
+    return { ok: true, value: entries } as const;
+  };
+  value(provideOp(ops, projectHistory, past, null, null));
   // What a project is called, to a caller who sees it.
   const called = async (ctx: CallContext, { project }: { readonly project: ProjectId }) => {
     const one = w.here.projects.get(project);

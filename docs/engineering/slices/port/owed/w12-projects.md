@@ -14,7 +14,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 ## Owed by others
 
-- `substrate/calendar`, its next change: a feed of what is placed in stages, taken out and discharged. Without it `project-gaps` learns of such a change at the day's reading alone, so that `openGapReader`, `restingReader` and `measurements` may be a day behind. It blocks nothing: whatever a member is told is worked out as they ask.
+- `substrate/calendar` (flaw notice `n3nxbtj6b`): a feed of what is placed in stages, taken out and discharged. Without it `project-gaps` learns of such a change at the day's reading alone, as `ProjectsConsumer` says, so that `openGapReader`, `restingReader` and `measurements` may be a day behind. It blocks nothing: whatever a member is told is worked out as they ask.
 - `slice/question-keeping`, of `st-1.md`: which documents an act on a question was on. Until it says so, the words of a look at the flag on the work are not found by the id of a document purged, only by the act that wrote them. It blocks nothing else.
 - `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; `slice/action`: `registerNoneExists`; whoever runs the evaluations of a case: `registerEvaluations`.
 
@@ -22,7 +22,11 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 - `ProjectsStart` takes `whole`, the scheduler's own context, as the starts of the other two do and for the same reasons.
 - An entity is in the registry and nothing of the record's, so the edge `measured_by` leads to the questions a condition names, and to no entity. *Tradeoff:* none; an entity never goes, and nothing sets off a cascade over one. Whether a reader is told of an entity that the work names is asked of `entitySeen`.
-- A closing as abandoned notes on itself the instant of the deactivation it landed as. By who and when alone, one that landed and was undone by authority's own act would lend its words to the same owner's next. *Tradeoff:* one version more of the bundle.
+- A closing as abandoned, and a reopening that ends a deactivation, note on themselves authority's act that they landed as, by whom and when. By who and when alone, one that landed and was undone by authority's own act would lend its words to the same owner's next. One cut off before that was noted is found in authority's own history, which authority tells to those who have joined alone: `projectLife` reads it for them, and the next owner's act notes it for everybody. *Tradeoff:* one version more of the bundle for each.
+- Of two owners who close or open a project at once, the one whose act lands did it, and the other is refused `lifecycle_unchanged`. A closing kept beside authority's own deactivation is told in the history as that one's, by whom and when. What authority's own acts did with nothing kept beside them stays in its own history, as `projectLife` says.
+- An entity that nothing the member may see names is refused as `entity_unknown` in an objective and a condition: taken in, it would be withheld from them at once, and their next act would write it a second time. A need, and what an objective is about, that nobody may be told of any more goes with the next act.
+- A quiet spell that began before a copy was put back is not told: the rebuild keeps when it ran (`copied`).
+- The key of a need is made of its stages sorted, so that a flow defined anew in another order gives no other.
 - A closing or a reopening repeated by the same member in the same words, where the first was cut off, writes nothing more. In other words or by another it is another act, and takes the first one's place.
 - The history tells no closing and no reopening that never reached authority, since neither closed nor opened anything.
 - A need's place in a refusal is counted from 1.
@@ -31,12 +35,12 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - The stage counts evidence from when the project draws on the question, and a case withdrawn or deleted since still counts, as `hasPublished` has it.
 - A draft that was set aside is no case of the project's. A page of cases gives those published first, each by its id.
 - An instance of which no fact is held, or none that counts, comes to an amount that can't be told (`not_addable`), never to zero. *Tradeoff:* the code doesn't say that nothing is held; what is added up from says it.
-- A need with a day at one end asks for the sum over a period that runs from or to a far day at the other: the member gave no other end. Without a day, amounts of different periods aren't added.
+- A need with a day at one end asks for the sum over a period that runs from or to the furthest day that can be written at the other: the member gave no other end. Without a day, amounts of different periods aren't added.
 - An instance in which nothing is placed has no weak connection; one whose connections have no letter yet can't be told.
 - Where a stage was taken out of a flow since, an instance can't be told, until the condition is set anew.
 - `slice/action` answering `null` for a stage leaves it untold; while its slot is empty, the stage is lacking.
 - A gap that two needs share is told once, under the first of them.
-- An instance whose amount is known to lie outside the bounds is no instance of the need, as one of another kind is none; with none left the need is unmet, which is a gap (`any_instance`, whose key has the amount too). What was read to leave it out still counts among what the condition was read from. *Tradeoff:* `instancesOf` doesn't show it, so nobody is told there that it was looked at.
+- An instance whose amount is known to lie outside the bounds is no instance of the need, as one of another kind is none; with none left the need is unmet, which is a gap (`any_instance`, whose key has the amount too). Its documents are no sources of the work. What was read to leave it out, or what left its amount untold, still counts among what the condition was read from. *Tradeoff:* `instancesOf` doesn't show it, so nobody is told there that it was looked at.
 - What a closing or a measurement was read from is kept up to 10,000 ids. Past that nobody is told how the condition stood. *Tradeoff:* a closing over some thousands of instances reads `undetermined` later.
 - `ProjectsStart` takes `capturing`: which of the project's watches is of a source is told by the address, since what `watchInvestigation` answers names no watch that its caller may not see, and a kept answer grows old.
 - Which steps were taken in a project is kept by id (`taken`), and what the feed has since is read with it. *Tradeoff:* a row a step.
@@ -65,7 +69,8 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 - `slice/projects` `ProjectsStart` (`whole`, `capturing`) -> none: `app/plane`, which starts it, is brought into step here.
 - `slice/projects` `flagsOn`, `lookedAtFlag`, `FlagShown` -> none: `seen` is the stamp that `FlagStands` has since `claude/st-1`; no screen has either yet.
-- `slice/projects` `setCondition`, `ProjectsConsumer` -> none: a question dismissed for the team is refused; the daily clearing of a flag is said.
+- `slice/projects` `setCondition`, `stateObjective`, `ProjectsConsumer` -> none: a question dismissed for the team, and an entity that nothing the member may see names, are refused by codes that each has; a need on what was purged goes; the daily clearing of a flag, and that a change in a flow is met once a day, are said.
+- `slice/projects` `projectLife` -> none: which acts it tells is said; no screen has it yet.
 - `slice/projects` `PROJECTS_TYPES`, `startProjects` -> none: the edge leads to questions alone; nobody reads it.
 - `slice/project-stances` `NotBrought`, `StayedBehind`, `bringStances` -> none: `slice/project-journal`, `slice/projects` and `edge/words` are brought into step here.
 - `slice/project-journal` `bringJournal` -> none: `slice/projects` alone reads its answer.

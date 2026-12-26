@@ -6,9 +6,9 @@
 //   is the project open, and how was it closed        `lifeNow` (life.ts), by `lifeStands` (life-table.ts)
 //   the last act on a thing, which the next names     `lastOn` (documents.ts)
 //   the objective, the condition as they stand        `objectiveHeld`, `conditionHeld` (objective.ts)
-//   when a need is the same, and its key              `needKey` (needs.ts)
+//   when a need is the same, and its key              `keyed` (needs.ts)
 //   which sources the work names                      `sourcesNamed` (sources.ts)
-//   which instances a need on a flow reads            `flowRead` (sources.ts)
+//   which instances a need on a flow reads            `flowRead` (flows.ts)
 //   how an instance stands to a need, and why         `instancesRead` (instances.ts), its amount `amountRead` (amounts.ts)
 //   how the condition stands, and what is missing     `conditionRead` (progress.ts), for reads, closings and consumers
 //   whether the work is watched, by whom, since when  `watchHeld`; and as a reader is told it, `watchedShown` (watching.ts)

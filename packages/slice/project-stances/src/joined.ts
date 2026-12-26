@@ -143,7 +143,11 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
     // Set aside there; asked after the sight, since saying nothing of one withheld would tell that it was.
     if (stance.state === "deferred" || stance.state === "dismissed") continue;
     const version = versionBrought(state, reader, stance);
-    if (stance.stands !== null && version === null) isVersionLeft = true;
+    // One that the project has already either came with its version before this start was cut off, or was drawn on there
+    // by a member and wasn't brought; only one that the caller drew on and that stands on none may have come without.
+    const there = stanceOn(state, project, question);
+    const isBrought = there === null || (there.stands === null && there.drawn.by === ctx.caller);
+    if (stance.stands !== null && version === null && isBrought) isVersionLeft = true;
     const brought = piece((tx) => {
       if (stanceOn(state, project, question) !== null) return;
       const on = { kind: "stance", question } as const;

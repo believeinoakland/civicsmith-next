@@ -55,7 +55,7 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
   const eyes = must(eyesOf(state, whole, project), "the gate, for the scheduler");
   const read = await conditionRead(eyes);
   const needs = isKept ? needsHeld(state, project) : [];
-  const documents = isKept ? await sourcesNamed(state, whole, project) : [];
+  const documents = isKept ? await sourcesNamed(state, whole, project, [whole]) : [];
   const names = new Set(needs.map(namedByNeed));
   for (const need of needs) {
     if (need.needs !== "evidence") continue;

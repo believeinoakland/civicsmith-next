@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { checkNow } from "@civicsmith/slice-operations";
+import { declareBar } from "@civicsmith/slice-project-stances";
 import { endStep, startStep } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINE, MINUTE, SCHEDULER, STRANGER, TIPS, type Who, type World } from "@civicsmith/world";
@@ -61,6 +62,20 @@ export const Cases = casesObject({
     const { ended: later } = (await w.done("ann", endStep, { step: own, note: null })).step;
     await w.settle();
     assert.deepEqual([await quiet("ann"), await quiet("bo")], [[[later, "cannot_be_computed"]], []]);
+
+    // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+    // A spell from before a copy was put back is not told again once something moves; the next one is.
+    const { rebuild } = C.projectsRebuild(projectsOf(w));
+    for (let from = rebuild(null); from !== null; from = rebuild(from));
+    await w.pass(MINUTE);
+    const bar = { capture: "B", connection: "C" } as never;
+    await w.done("ann", declareBar, { project: TIPS, bar, reason: "It is enough.", was: null });
+    await w.settle();
+    assert.deepEqual(await quiet("ann"), []);
+    const next = await planned(w, "Ask again.", { on: "questions", questions: [question] }, true);
+    const { ended: last } = (await w.done("ann", endStep, { step: next, note: null })).step;
+    await w.settle();
+    assert.deepEqual(await quiet("ann"), [[last, "cannot_be_computed"]]);
     await w.done("ann", C.closeProject, closing);
     assert.deepEqual(await quiet("ann"), []);
   },

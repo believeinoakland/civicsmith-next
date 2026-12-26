@@ -66,10 +66,11 @@ export function needOf(asked: AsData<C.Need>, position: number) {
     : wrong(amount.field);
 }
 
-/** The need with its key: the same while it says the same. Its stages are given in the order of the flow's own
- *  definition, so that no other order makes another need of it. */
+/** The need with its key: the same while it says the same. The key is made of the stages in an order of their own, so
+ *  that neither the order given nor a flow defined anew in another makes another need of it. */
 export function keyed(need: C.Need): NeedHeld {
-  const key = `need-${sha256(canonicalJson(need as unknown as JsonValue)).slice(0, 24)}` as C.NeedKey;
+  const says = need.needs === "flow" ? { ...need, stages: need.stages.toSorted() } : need;
+  const key = `need-${sha256(canonicalJson(says as unknown as JsonValue)).slice(0, 24)}` as C.NeedKey;
   // The fields are picked, so that nothing else that was given is kept.
   return need.needs === "evidence"
     ? { key, needs: need.needs, question: need.question, capture: need.capture, connection: need.connection }

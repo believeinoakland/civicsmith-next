@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { deactivateProject, reactivateProject } from "@civicsmith/kernel-authority";
 import { lifeOf } from "@civicsmith/slice-project-stances";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
+import { at, DUES, MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
 import { stancesOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { FIRST, why } from "./support.ts";
@@ -153,5 +153,69 @@ export const Cases = casesObject({
       is: "open",
     });
     assert.equal(w.here.projects.get(TIPS)?.active, true);
+  },
+
+  // canon:tg3dnr — A project's states
+  // canon:5mwm51 — Recovery from interruption, and overlapping runs
+  "of two owners who close a project at once one closes it, and the other is refused": async (state, env) => {
+    const w = world(state, env);
+    w.here.projects.get(TIPS)?.owners.add("bo");
+    for (const [bos, anns] of [
+      ["resolved", "abandoned"],
+      ["resolved", "superseded"],
+      ["abandoned", "abandoned"],
+    ] as const) {
+      const both = await Promise.all([
+        why(w.ask("bo", C.closeProject, closing(bos, { why: "bo" }))),
+        why(w.ask("ann", C.closeProject, closing(anns, { why: "ann" }))),
+      ]);
+      const said = both.map((one) => one?.[0] ?? null);
+      assert.deepEqual([...said].sort(), ["lifecycle_unchanged", null].sort(), `${bos} and ${anns}`);
+      const [as, by] = said[0] === null ? [bos, "bo"] : [anns, "ann"];
+      const { life, history } = await lifeIn(w);
+      assert.deepEqual([wordsOf(life), life.is === "closed" && life.left !== null], [[as, by, by], true]);
+      const [last, before] = history.items;
+      assert.deepEqual([last, before?.is ?? "reopened"], [life, "reopened"]);
+      await w.pass(MINUTE);
+      await w.done("ann", C.reopenProject, { project: TIPS, reason: "Not yet." });
+      await w.pass(MINUTE);
+    }
+  },
+
+  // canon:tg3dnr — A project's states
+  // canon:5mwm51 — Recovery from interruption, and overlapping runs
+  "the history tells each closing and opening once, by whom authority holds it, whatever was cut off": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.here.projects.get(TIPS)?.owners.add("bo");
+    const past = async () =>
+      (await lifeIn(w)).history.items.map((one) => [one.is, one.by, one.at, one.why?.words ?? null]);
+    // Kept beside another owner's own act, it is told as that one's.
+    await w.done("bo", deactivateProject, { project: TIPS as never, reason: null });
+    const first = at(w.clock.now());
+    await w.pass(MINUTE);
+    await w.done("ann", C.closeProject, closing("abandoned", { why: "So be it." }));
+    const closed = ["closed", "bo", first, "So be it."];
+    assert.deepEqual(await past(), [closed]);
+    // Two reasons for opening it that never reached authority opened nothing.
+    for (const reason of ["One.", "Two."]) {
+      cutOff(w, "before");
+      await assert.rejects(w.ask("ann", C.reopenProject, { project: TIPS, reason }));
+      assert.deepEqual(await past(), [closed]);
+      await w.pass(MINUTE);
+    }
+    await w.done("ann", C.reopenProject, { project: TIPS, reason: "Two." });
+    const told = await past();
+    assert.deepEqual([told.length, told[0]?.[3], told[1]], [2, "Two.", closed]);
+    // One that landed and was cut off then stays, though authority alone opened the project again.
+    await w.pass(MINUTE);
+    cutOff(w, "after");
+    await assert.rejects(w.ask("ann", C.closeProject, closing("abandoned", { why: "No time." })));
+    const second = ["closed", "ann", at(w.clock.now()), "No time."];
+    await w.pass(MINUTE);
+    await w.done("bo", reactivateProject, { project: TIPS as never });
+    assert.deepEqual(await past(), [second, ...told]);
   },
 });

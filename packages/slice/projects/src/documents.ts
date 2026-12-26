@@ -71,7 +71,8 @@ export type Indexed = {
   readonly act: ActId;
   readonly did: Did;
   readonly word: string | null;
-  readonly lifecycle: Instant | null;
+  readonly ends: Instant | null;
+  readonly landed: Instant | null;
   readonly by: Actor;
   readonly at: Instant;
 };
@@ -80,7 +81,8 @@ export const indexed = (row: Row): Indexed => ({
   act: String(row.act) as ActId,
   did: String(row.did) as Did,
   word: row.word === null ? null : String(row.word),
-  lifecycle: row.lifecycle === null ? null : (String(row.lifecycle) as Instant),
+  ends: row.ends === null ? null : (String(row.ends) as Instant),
+  landed: row.landed === null ? null : (String(row.landed) as Instant),
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
 });
@@ -103,10 +105,10 @@ export function lastOn(state: State, project: Id<string>, subject: Subject): Ind
 /** Notes an act in the index, in the transaction that writes its file. */
 export function noteAct(tx: Transaction, project: Id<string>, bundle: Id<string>, held: Held): void {
   const { n, act, by, at, body } = held;
-  const { word, lifecycle } = indexedOf(body);
+  const { word, ends, landed } = indexedOf(body);
   runIn(
     tx,
-    sql`INSERT INTO ${ACT} (project, n, act, bundle, subject, did, word, lifecycle, by_actor, at) VALUES (${project}, ${n}, ${act}, ${bundle}, ${SUBJECT_OF[body.did]}, ${body.did}, ${word}, ${lifecycle}, ${by}, ${at}) ON CONFLICT (project, n) DO UPDATE SET word = excluded.word, lifecycle = excluded.lifecycle`,
+    sql`INSERT INTO ${ACT} (project, n, act, bundle, subject, did, word, ends, landed, by_actor, at) VALUES (${project}, ${n}, ${act}, ${bundle}, ${SUBJECT_OF[body.did]}, ${body.did}, ${word}, ${ends}, ${landed}, ${by}, ${at}) ON CONFLICT (project, n) DO UPDATE SET word = excluded.word, ends = excluded.ends, landed = excluded.landed`,
   );
 }
 

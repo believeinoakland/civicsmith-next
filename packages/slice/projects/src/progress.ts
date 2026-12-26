@@ -109,9 +109,11 @@ async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly need
     progression,
     of,
   };
+  // Where more are held than were read, that none is asked for can't be told.
+  const isNone = instances.length === 0 && !cut;
   return {
     progress: { key, needs: "flow", ...stands },
-    gaps: instances.length === 0 ? [{ gap: none, nth: 0, over: [of] }] : instances.flatMap((one) => gapsIn(need, one)),
+    gaps: isNone ? [{ gap: none, nth: 0, over: [of] }] : instances.flatMap((one) => gapsIn(need, one)),
     from: [of, ...from],
   };
 }

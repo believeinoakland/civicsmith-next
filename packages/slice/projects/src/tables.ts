@@ -26,13 +26,13 @@ const table = (
 
 /** Every act by its place in the project's order. Each row says again what the act's file says, so that what is asked by
  *  an act's id, its place or what it is on opens no file; it is made from the files, and made again from them in a copy
- *  put back. `word` is what a closing closed the project as, and whether a watching was begun or ended; `lifecycle` the
- *  instant of `kernel/authority`'s own act that a closing or a reopening goes with, `null` where it goes with none or
- *  that one is not known to have landed. */
+ *  put back. `word` is what a closing closed the project as, and whether a watching was begun or ended; `ends` the
+ *  instant of the deactivation that a reopening is to end; `landed` that of `kernel/authority`'s own act that a closing
+ *  or a reopening landed as, `null` where it goes with none or that isn't noted. */
 export const ACT = table(
   "act",
   (t) => [
-    sql`CREATE TABLE ${t} (project TEXT NOT NULL, n INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, bundle TEXT NOT NULL, subject TEXT NOT NULL, did TEXT NOT NULL, word TEXT, lifecycle TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, n))`,
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, n INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, bundle TEXT NOT NULL, subject TEXT NOT NULL, did TEXT NOT NULL, word TEXT, ends TEXT, landed TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, n))`,
     sql`CREATE INDEX ${t}_by_subject ON ${t} (project, subject, n)`,
   ],
   { key: ["act"], bundleColumn: "bundle" },

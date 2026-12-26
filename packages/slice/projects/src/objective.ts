@@ -67,8 +67,15 @@ async function unacknowledged(
   const items = persons.map(({ person }) => person).filter((person) => !acknowledged.includes(person));
   return items.length === 0 ? null : refuse("person_unacknowledged", { items });
 }
-const unknownOf = (state: State, ctx: CallContext, entities: readonly string[]): readonly Id<string>[] =>
-  entities.filter((entity) => !entityOf(state.given.entities, ctx, entity).ok) as Id<string>[];
+/** The entities that the member may not name: one that isn't held, and one that nothing they may see names, which they
+ *  could not be shown again. */
+const unknownOf = (eyes: Eyes, entities: readonly string[]): readonly Id<string>[] =>
+  (entities as readonly Id<string>[]).filter(
+    (entity) => !entityOf(eyes.state.given.entities, eyes.ctx, entity).ok || eyes.of(entity) !== "seen",
+  );
+/** Whether a revision leaves standing what the member didn't give: what they may not see they can't have meant to take
+ *  out. What nobody may be told of any more goes, since nobody could take it out else. */
+const stays = (eyes: Eyes, thing: Id<string>): boolean => !eyes.shows([thing]) && !eyes.isUntold(thing);
 
 export type ObjectiveAsked = {
   readonly project: string;
@@ -93,7 +100,7 @@ export async function stateObjectiveRun(state: State, ctx: CallContext, asked: O
   if (twice.length > 0) return refuse("too_many", { items: twice });
   const day = dayAtFault(scope.from, scope.to);
   if (day !== null) return refuse("day_malformed", facts({ field: { code: day } }));
-  const unknown = unknownOf(state, ctx, scope.about);
+  const unknown = unknownOf(first.value, scope.about);
   if (unknown.length > 0) return refuse("entity_unknown", { items: unknown });
   const named = statement.value.words ?? "";
   const persons = await unacknowledged(state, ctx, named, scope.about, asked.acknowledged);
@@ -101,9 +108,11 @@ export async function stateObjectiveRun(state: State, ctx: CallContext, asked: O
   return state.transact(ctx, project, (tx) => {
     const eyes = standing(state, ctx, project, "objective", was);
     if (!eyes.ok) return eyes;
+    // One may have been hidden from them since it was judged.
+    const over = unknownOf(eyes.value, scope.about);
+    if (over.length > 0) return refuse("entity_unknown", { items: over });
     const before = objectiveHeld(state, project)?.body.about ?? [];
-    // What the member may not see they can't have meant to take out.
-    const kept = before.filter((entity) => !eyes.value.shows([entity]));
+    const kept = before.filter((entity) => stays(eyes.value, entity));
     const about = [...new Set([...scope.about, ...kept])] as EntityId[];
     const body: BodyOf<"objective_stated"> = {
       did: "objective_stated",
@@ -119,7 +128,8 @@ export async function stateObjectiveRun(state: State, ctx: CallContext, asked: O
 }
 
 /** The needs as they are kept, each found to name what the member may see, or why one is refused. */
-async function needsAsked(state: State, ctx: CallContext, project: Id<string>, asked: readonly AsData<C.Need>[]) {
+async function needsAsked(eyes: Eyes, asked: readonly AsData<C.Need>[]) {
+  const { state, ctx, project } = eyes;
   const needs: NeedHeld[] = [];
   for (const [i, one] of asked.entries()) {
     const position = i + 1;
@@ -138,7 +148,7 @@ async function needsAsked(state: State, ctx: CallContext, project: Id<string>, a
     const defined = flow.value.stages.map(({ key }) => key);
     const stage = stages.find((one) => !defined.includes(one));
     if (stage !== undefined) return refuse("stage_unknown", facts({ position, progression, stage }));
-    if (unknownOf(state, ctx, [of]).length > 0) return refuse("entity_unknown", { items: [of] });
+    if (unknownOf(eyes, [of]).length > 0) return refuse("entity_unknown", { items: [of] });
     needs.push(keyed(inOrder(need.value, flow.value.key, of, defined)));
   }
   const twice = twiceIn(needs.map(({ key }) => key));
@@ -162,7 +172,7 @@ export async function setConditionRun(state: State, ctx: CallContext, asked: Con
   const why = textOf("reason", asked.reason, TEXT_MAX.reason);
   if (!why.ok) return why;
   if (asked.needs.length > OBJECTIVE_MAX.needs) return refuse("too_many", facts({ bound: OBJECTIVE_MAX.needs }));
-  const needs = await needsAsked(state, ctx, project, asked.needs);
+  const needs = await needsAsked(first.value, asked.needs);
   if (!needs.ok) return needs;
   const followed = needs.value.flatMap((need) => (need.needs === "flow" ? [need.of] : []));
   const persons = await unacknowledged(state, ctx, "", [...new Set(followed)], asked.acknowledged);
@@ -170,10 +180,12 @@ export async function setConditionRun(state: State, ctx: CallContext, asked: Con
   const written = state.transact(ctx, project, (tx) => {
     const eyes = standing(state, ctx, project, "condition", was);
     if (!eyes.ok) return eyes;
-    // One may have been dismissed for the team since it was judged.
+    // One may have been dismissed for the team since it was judged, or hidden from them.
     const over = questionsIn(needs.value).filter((question) => !isNameable(state, ctx, project, question));
     if (over.length > 0) return refuse("question_unknown", { items: over });
-    const kept = needsHeld(state, project).filter((need) => !eyes.value.shows([namedByNeed(need)]));
+    const unknown = unknownOf(eyes.value, followed);
+    if (unknown.length > 0) return refuse("entity_unknown", { items: unknown });
+    const kept = needsHeld(state, project).filter((need) => stays(eyes.value, namedByNeed(need)));
     const body: BodyOf<"condition_set"> = { did: "condition_set", needs: [...needs.value, ...kept], why: why.value };
     const also = { names: questionsIn(body.needs) };
     const held = writeAct<"condition_set">(state, tx, ctx, project, body, also);

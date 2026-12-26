@@ -153,6 +153,46 @@ export const Cases = casesObject({
       assert.equal(standing(TIPS), "deactivated");
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
+  "an amount that a member can't see all of tells them of the rest by no date and by no source left out": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    await purchase(w);
+    const pier = await entity(w, "body", "Pier one");
+    const [award, secret] = [await paper(w, "Paid 60 dollars."), await paper(w, "Paid 50 dollars.", MINE)];
+    await placed(w, pier, "award", award);
+    await paid(w, pier, award, "$60", "2026-03-01");
+    await stated(w, "Whether little was spent on the pier.");
+    const amount = { min: null, max: "100", currency: "USD", kind: "payment", phase: null, from: null, to: null };
+    const asked = (given: object) => [flow(pier, { stages: ["award"], amount: { ...amount, ...given } })];
+    const set = await w.done("ann", C.setCondition, condition(asked({})));
+    await w.settle();
+    const measured = async (who: Who) => {
+      const which = { aspiration: "ASP-x" as never, projects: [TIPS], before: null, limit: 10 };
+      return (await C.measurements(projectsOf(w))(await w.as(who), which))?.length;
+    };
+    assert.deepEqual([await measured("ann"), await measured("bo")], [1, 1]);
+    // Of two periods it can't be told now, but to one who doesn't see the second.
+    await paid(w, pier, secret, "$50", "2026-04-01");
+    await w.pass(DAY + MINUTE);
+    assert.deepEqual([await measured("ann"), await measured("bo")], [2, 1]);
+    const standsFor = async (who: Who) => (await w.done(who, C.progressOf, { project: TIPS })).state;
+    assert.deepEqual([await standsFor("ann"), await standsFor("bo")], ["undetermined", "met"]);
+    // Over the year it is too much, but to one who doesn't see the second.
+    await w.done("ann", C.setCondition, condition(asked({ from: "2026-01-01", to: "2026-12-31" }), { was: set.act }));
+    assert.deepEqual([await standsFor("ann"), await standsFor("bo")], ["not_met", "met"]);
+    await w.done("bo", C.watchWork, { project: TIPS, watched: true, reason: "It isn't over." });
+    const sources = async (who: Who) =>
+      (await w.done(who, C.readProject, { project: TIPS })).watched?.sources.map((one) => [
+        one.document,
+        "why" in one ? one.why : "watched",
+      ]);
+    assert.deepEqual([await sources("ann"), await sources("bo")], [[], [[award, "no_public_address"]]]);
+  },
+
   // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
   "the stake a project declares stands beside its published case, as it is told and where the word was lost": async (
     state,

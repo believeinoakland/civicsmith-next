@@ -182,6 +182,7 @@ import {
   projectWorkExpungedUnderHold as projectWorkExpungedUnderHoldImpl,
   workChangedAfter as workChangedAfterImpl,
 } from "./src/feed.ts";
+import { INSTANCES_MAX as INSTANCES_MAXImpl } from "./src/flows.ts";
 import { PROJECTS_ITEMS as PROJECTS_ITEMSImpl } from "./src/items.ts";
 import { OBJECTIVE_MAX as OBJECTIVE_MAXImpl } from "./src/objective.ts";
 import {
@@ -196,7 +197,6 @@ import {
   restingReader as restingReaderImpl,
   standingReader as standingReaderImpl,
 } from "./src/readers.ts";
-import { INSTANCES_MAX as INSTANCES_MAXImpl } from "./src/sources.ts";
 import { showStake as showStakeImpl, stakeWatcher as stakeWatcherImpl } from "./src/stake.ts";
 import {
   registerEvaluations as registerEvaluationsImpl,
@@ -324,7 +324,9 @@ export type ProjectsConsumer =
   // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
   // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
   | "project-moves"
-  /** Works out each project's gaps again when what its condition reads moved, and once a day besides, and keeps them for
+  /** Works out each project's gaps again when its objective, its condition or a question that this reads moved, and once
+   *  a day besides, by which alone it meets what changed in a flow (what is placed there, an amount, a relation), since
+   *  no feed tells of a stage. What the three readers below answer may be a day behind for that. It keeps them for
    *  the order of work (`openGapReader`), with the documents they were read from (`restingReader`), and as dated
    *  measurements (`measurements`). No answer about progress is taken from what it keeps. */
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -486,7 +488,11 @@ export const reopenProject: Op<
   "authored"
 > = reopenProjectImpl;
 /** Takes a project, a position (or `null`) and a limit, and answers how it stands and each time it was closed or opened
- *  again, newest first, with who, when, why and what was left unknown. */
+ *  again by an act of here, newest first, with who, when, why and what was left unknown. An act that never reached
+ *  authority closed and opened nothing, and is not told. What authority's own acts did, with nothing kept beside them,
+ *  is told by its `projectHistory`. By that history alone it can be known of an act cut off as it reached authority that
+ *  it did, once authority went on: such a one is told to those who may read it, and to everybody once an owner next
+ *  closes or opens the project. */
 // canon:tg3dnr — A project's states
 export const projectLife: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
@@ -686,7 +692,8 @@ export type NeedMalformed = "need_malformed";
 /** Takes a project, what it is to establish, what that is about, why, `null` only for a first, the persons in no public
  *  role the member means to name, and the act that wrote what they read; and writes the objective, earlier ones staying
  *  in its history. A project may be worked in before it has one, and every read says that it has none. It changes no
- *  condition. Rung: reasoned. */
+ *  condition. An entity that nothing the member may see names (`entitySeen` of `substrate/entities`) is refused as
+ *  `entity_unknown`, since they could not be shown it again. Rung: reasoned. */
 // canon:v93nft — Members write the objective and its condition, and may revise them with a reason
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:jdbv4c — Officials are investigated in their official acts, and an investigation may concern anyone whose acts bear on a public body's act
@@ -708,10 +715,11 @@ export type ObjectiveMissing = "objective_missing";
 /** Takes a project with an objective, its needs, or an empty list to have no condition, why, and the act that wrote the
  *  condition they read, or took it away; and writes the condition, earlier ones staying in its history, answering it
  *  with this act. A need withheld from the member stands as it was, though they send an empty list, and the answer says
- *  that something is withheld; the bound counts only what they give. A question that was
- *  dismissed for the team is refused as `question_unknown`, unless the condition names it already. It says what the
- *  record must hold, and no act says
- *  that it does. While the work is watched, the project's watches are made to fit what it now names, in the same act
+ *  that something is withheld; the bound counts only what they give. But a need on what nobody may be told of any more
+ *  (`untold` of `ThingSeen`), or on an entity that nothing held names now, goes, since nobody could take it out else. A
+ *  question that was dismissed for the team is refused as `question_unknown`, unless the condition names it already,
+ *  and an entity that nothing the member may see names as `entity_unknown`. It says what the record must hold, and no
+ *  act says that it does. While the work is watched, the project's watches are made to fit what it now names, in the same act
  *  (`watched`); a source watched already that the member may not see stays watched, and is not told of; with no need
  *  left, the watching ends with it, and `watched` is `null`. Rung: reasoned. */
 // canon:v93nft — Members write the objective and its condition, and may revise them with a reason

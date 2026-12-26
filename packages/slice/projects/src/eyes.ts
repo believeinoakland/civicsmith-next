@@ -62,6 +62,14 @@ export class Eyes {
     if (kept.includes("source")) this.left.sourceWithheld = true;
     return kept.length === 0;
   }
+  /** Whether nobody may be told of a thing any more, whatever they see: what the record keeps nothing of, and an entity
+   *  that nothing held names now. */
+  isUntold(thing: Id<string>): boolean {
+    const { stances, entities } = this.state.given;
+    const whole = this.state.whole();
+    if (parseId(ENTITY_ID, thing).ok) return !entitySeen(entities, whole, thing);
+    return thingsSeen(stances, whole, [thing])[0] === "untold";
+  }
   /** Whether what was read in the reader's own call may be told them. Nothing in it is hidden from them, so this asks
    *  only whether it would tell one whom a published case let in of a source. */
   tells(read: readonly Id<string>[]): boolean {

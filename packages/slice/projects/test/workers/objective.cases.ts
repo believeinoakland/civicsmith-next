@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { dependentsOf, onProject } from "@civicsmith/kernel-record";
 import { setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { declareRelation } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import * as C from "../../contract.ts";
@@ -194,4 +197,33 @@ export const Cases = casesObject({
       [over],
     ]);
   },
+
+  // canon:v93nft — Members write the objective and its condition, and may revise them with a reason
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an entity that a hidden document alone names is refused, and a need on what was purged goes with the next act":
+    async (state, env) => {
+      const w = world(state, env);
+      await purchase(w);
+      const [pier, board] = [await entity(w, "body", "Pier one"), await entity(w, "body", "The harbor board")];
+      const document = String((await bring(w, "Told in confidence.", { limitedTo: [MINE] } as never)).document);
+      await w.done("ann", declareRelation, {
+        ...{ from: pier, to: board, kind: "member_of", justification: "It says so." },
+        cites: { document, extent: paragraph(0) },
+      } as never);
+      const about = { about: [pier], from: null, to: null };
+      assert.deepEqual(await why(w.ask("bo", C.stateObjective, objective("It.", { scope: about }))), [
+        "entity_unknown",
+        [pier],
+      ]);
+      await stated(w, "Whether the pier was bought lawfully.", { scope: about });
+      assert.deepEqual(await why(w.ask("bo", C.setCondition, condition([flow(pier)]))), ["entity_unknown", [pier]]);
+      const question = await opened(w, "Who took the tips?");
+      const set = await w.done("ann", C.setCondition, condition([flow(pier), evidence(question)]));
+      await w.purge(question);
+      const left = await w.done("ann", C.setCondition, condition([flow(pier)], { was: set.act }));
+      assert.deepEqual([left.condition?.needs.length, left.condition?.withheld], [1, false]);
+      // What only this member may not see stands, as before.
+      const less = await w.done("bo", C.setCondition, condition([], { was: left.act }));
+      assert.deepEqual([less.condition?.needs, less.condition?.withheld], [[], true]);
+    },
 });

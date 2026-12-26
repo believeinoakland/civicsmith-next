@@ -67,6 +67,11 @@ export function endWatching(state: State, ctx: CallContext, project: Id<string>,
   }
 }
 
+/** What the work's watches are made to fit: the sources that the condition names to the member who acts, and those it
+ *  names with sight of everything, which stand though this member can't see them. */
+const sourcesWatched = (state: State, ctx: CallContext, project: Id<string>) =>
+  sourcesNamed(state, ctx, project, [state.whole(), ctx]);
+
 /** Makes the watches fit the condition as it stands, while the work is watched, and returns whether it still is. The
  *  condition and the life are read again after
  *  the note, since whoever wrote either meanwhile may have fitted the watches to what stood then. */
@@ -79,7 +84,7 @@ export async function fitWatches(state: State, ctx: CallContext, project: Id<str
       endWatching(state, ctx, project);
       return false;
     }
-    const sources = fitted(state, ctx, project, await sourcesNamed(state, ctx, project));
+    const sources = fitted(state, ctx, project, await sourcesWatched(state, ctx, project));
     if (!sources.ok) return false;
     const noted = noteWatch(state, ctx, project, { on: true, why: null, sources: sources.value }, last?.act ?? null);
     if (noted.ok && lastOn(state, project, "condition")?.act === condition && isOpen(state, project)) return true;
@@ -119,7 +124,7 @@ export async function watchedShown(eyes: Eyes): Promise<C.Watched | null> {
   const held = watchHeld(state, project);
   if (held === null) return null;
   // One they may not see is answered as one not held: it is left out, and nothing says so.
-  const seen = (await sourcesNamed(state, ctx, project)).filter((document) => eyes.of(document) === "seen");
+  const seen = (await sourcesNamed(state, ctx, project, [ctx])).filter((document) => eyes.of(document) === "seen");
   const watches = watchesOf(state, project);
   const { seen: mayRead, standing } = watchReader(state.given.operating);
   const shown = (document: Id<string>): SourceShown => {
@@ -175,7 +180,7 @@ export async function watchRun(state: State, ctx: CallContext, asked: WatchAsked
     if (needsHeld(state, project).length === 0) return refuse("condition_missing");
     const last = lastOn(state, project, "watch");
     const condition = lastOn(state, project, "condition")?.act;
-    const sources = fitted(state, ctx, project, await sourcesNamed(state, ctx, project));
+    const sources = fitted(state, ctx, project, await sourcesWatched(state, ctx, project));
     if (!sources.ok) return lost(state, ctx, project);
     const before = watchHeld(state, project);
     if (before !== null && isUnchanged(before.sources, sources.value)) return refuse("watch_unchanged");

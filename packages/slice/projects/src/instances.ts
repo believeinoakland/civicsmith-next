@@ -5,7 +5,7 @@ import type { Instance, StageReading } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import type { NeedHeld } from "./acts.ts";
 import { amountRead } from "./amounts.ts";
-import { type FlowNeed, flowRead } from "./sources.ts";
+import { type FlowNeed, flowRead } from "./flows.ts";
 import type { State } from "./state.ts";
 
 /** What each state of a stage does to the instance (the table before `ProgressState`): held by what stands in it, held
@@ -94,7 +94,7 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
       instance.entity,
       ...instance.stages.flatMap(({ placed }) => placed),
       ...noneExists.map(({ request }) => request),
-      ...(amount?.amount.total == null ? [] : amount.amount.from),
+      ...(amount?.from ?? []),
     ],
   };
 }

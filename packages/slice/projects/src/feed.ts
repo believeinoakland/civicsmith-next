@@ -118,6 +118,7 @@ function madeAgain(state: State, project: Id<string>): void {
     if (bundle !== null)
       for (const { path } of files) noteAct(tx, project, bundle, actInFile(state, project, bundle, path));
     noteTaken(tx, project, steps.changes);
+    keepAt(tx, project, "copied", state.instant());
     for (const [name, position] of Object.entries(reached))
       if (position !== null) keepAt(tx, project, name as KeptName, String(position));
     return accept(true);

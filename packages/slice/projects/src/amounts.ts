@@ -3,18 +3,24 @@
 import { addDecimals, compareDecimals, type Decimal, decimalText, parseDecimal } from "@civicsmith/found-calc";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Instance } from "@civicsmith/substrate-calendar";
-import { factOf, factsConcerning, type MoneyFact } from "@civicsmith/substrate-money";
+import { factOf, factsConcerning, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
 import { summable } from "@civicsmith/substrate-money-sums";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { must } from "./values.ts";
 
 type AmountRead = NonNullable<C.InstanceRead["amount"]>;
-/** What an instance comes to, and whether that lies within the bounds; `null` where it can't be told. */
-export type AmountJudged = { readonly amount: AmountRead; readonly fits: boolean | null };
+/** What an instance comes to; whether that lies within the bounds, `null` where it can't be told; and every fact that
+ *  this was read from, those among it that count for nothing or left it untold. */
+export type AmountJudged = {
+  readonly amount: AmountRead;
+  readonly fits: boolean | null;
+  readonly from: readonly MoneyFactId[];
+};
 
-/** The days that stand for a period left open at one end, since a sum is asked for over a period of two. */
-const [EARLIEST, LATEST] = ["1000-01-01", "9000-12-31"];
+/** The days that stand for a period left open at one end, since a sum is asked for over a period of two: the first and
+ *  the last that a day given can be, so that no day lies beyond them. */
+const [EARLIEST, LATEST] = ["0000-01-01", "9999-12-31"];
 /** What is chosen for the sum: the days the need gives, over which a member asked for it; and no state of any figure,
  *  so that one held in several of different amounts leaves the instance undetermined. */
 // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
@@ -30,11 +36,6 @@ const chosenFor = ({ from, to }: C.AmountWanted) =>
 /** A figure that is one amount, signed; `null` for a range, which is none. */
 const valueOf = ({ figure }: MoneyFact): Decimal | null =>
   "value" in figure ? parseDecimal(`${figure.sign === "-" ? "-" : ""}${figure.value}`) : null;
-const untold = (why: Extract<AmountRead, { readonly total: null }>["why"]): AmountJudged => ({
-  amount: { total: null, why },
-  fits: null,
-});
-
 /** Takes the call whose sight holds, an instance as it sees it and the amount wanted, and returns what the instance
  *  comes to. One of which no fact is held comes to nothing that can be told, not to zero. */
 export async function amountRead(
@@ -55,8 +56,12 @@ export async function amountRead(
         (wanted.kind === null || kind === wanted.kind) &&
         (wanted.phase === null || phase === wanted.phase),
     );
+  const from = facts.map(({ id }) => id);
+  const untold = (why: Extract<AmountRead, { readonly total: null }>["why"]): AmountJudged => ({
+    ...{ amount: { total: null, why }, fits: null, from },
+  });
   if (facts.length === 0) return untold("not_addable");
-  const asked = { facts: facts.map(({ id }) => id), chosen: chosenFor(wanted) };
+  const asked = { facts: from, chosen: chosenFor(wanted) };
   const answer = await state.ask(ctx, summable, asked);
   if (!answer.ok && answer.code === "facts_over") return untold("too_many");
   const sum = must(answer, "whether facts may be summed");
@@ -69,5 +74,5 @@ export async function amountRead(
   if (total === null || counted.length < sum.counted.length) return untold("not_addable");
   const [min, max] = [wanted.min, wanted.max].map((bound) => (bound === null ? null : parseDecimal(bound)));
   const fits = (!min || compareDecimals(total, min) >= 0) && (!max || compareDecimals(total, max) <= 0);
-  return { amount: { total: decimalText(total), from: sum.counted }, fits };
+  return { amount: { total: decimalText(total), from: sum.counted }, fits, from };
 }
