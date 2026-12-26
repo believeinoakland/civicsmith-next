@@ -156,7 +156,7 @@ export const Cases = casesObject({
     await expunged(w, b);
     const { flags } = C.journalFlags(joiningOf(w), await w.as("bo"), TIPS, null, 50);
     const flag = flags.find(({ on }) => on === kept.report);
-    const look = [kept.report, bare(said("look")), flag?.last ?? ""] as const;
+    const look = [kept.report, bare(said("look")), flag?.stamp ?? ""] as const;
     assert.equal(C.lookAtJournalFlag(joiningOf(w), await w.as("bo"), TIPS, ...look).ok, true);
     const { interview: account } = await interview(w, { what_happened: said("told") });
     const { claim: one } = await claim(w, said("told"), { from: account }, "bo");

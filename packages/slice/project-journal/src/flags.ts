@@ -4,7 +4,7 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { flagOn, recordReevaluation } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import { type FlagStands, TEXT_MAX, type Wording } from "@civicsmith/slice-project-stances";
+import { type FlagStands, flagEventsSeen, TEXT_MAX, type Wording } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Holds } from "./acts.ts";
 import { bundleOf, held, writeAct } from "./documents.ts";
@@ -40,6 +40,14 @@ function flaggable(state: State, project: Id<string>) {
   return [...one("selection", "project_selection", 0), ...one("milestones", "project_milestones", 1), ...accounts];
 }
 
+/** The stamp of the events a call is told of: their names, which hold no dot. */
+const stampOf = (names: readonly string[]): string => names.toSorted().join(".");
+/** Whether everything told now was in the stamp that was shown. */
+const isAllShown = (now: string, shown: string): boolean => {
+  const names = new Set(shown.split("."));
+  return now.split(".").every((name) => names.has(name));
+};
+
 /** What stands under a bundle's flag for one call; `null` where it carries none, or none that the call is told of,
  *  which `left` then says. */
 function flagStands(
@@ -51,18 +59,17 @@ function flagStands(
   const read = flagOn(state.record(project), state.given.whole(), bundle);
   if (!read.ok || read.value === null) return null;
   if (question !== null && !left.shows(eyes.of(question))) return null;
-  const { setAt, event, later } = read.value;
   const kept = new Left();
   let untold = false;
-  type Told = { readonly at: Instant; readonly moved: FlagStands["moved"][number] | null };
-  const told = [{ at: setAt, event }, ...later].flatMap((one): readonly Told[] => {
+  type Told = { readonly name: string; readonly at: Instant; readonly moved: FlagStands["moved"][number] | null };
+  const told = flagEventsSeen(state.given.stances, eyes.ctx, project, read.value).flatMap((one): readonly Told[] => {
     const stands = eyes.told(one.event.source);
     if (stands === "untold") {
       untold = true;
-      return [{ at: one.at, moved: null }];
+      return [{ name: one.name, at: one.at, moved: null }];
     }
     return kept.shows(stands)
-      ? [{ at: one.at, moved: { source: one.event.source, cause: one.event.cause, at: one.at } }]
+      ? [{ name: one.name, at: one.at, moved: { source: one.event.source, cause: one.event.cause, at: one.at } }]
       : [];
   });
   const last = told
@@ -74,7 +81,7 @@ function flagStands(
     return null;
   }
   const moved = told.flatMap((one) => (one.moved === null ? [] : [one.moved]));
-  return { moved, last, untold, withheld: kept.any };
+  return { moved, last, untold, withheld: kept.any, stamp: stampOf(told.map(({ name }) => name)) };
 }
 
 // canon:tnxf4b — The removal of cited material is never silent
@@ -110,7 +117,8 @@ export function lookAt(
     const stands = one === undefined ? null : flagStands(eyes, one, new Left());
     if (one === undefined || stands === null) return refuse("not_flagged_here");
     if (stands.withheld) return refuse("cause_withheld");
-    if (stands.last !== seen) return refuse("moved");
+    // By name and never by an instant, since an event may be told to them only now that came before the last they saw.
+    if (!isAllShown(stands.stamp, seen)) return refuse("moved");
     const { holds, bundle } = one;
     const written = writeAct(state, tx, ctx, project, { holds, bundle, body: { did: "looked", note: note.value } });
     const now = held(state, project, bundle);

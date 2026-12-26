@@ -1014,9 +1014,10 @@ export const journalFlags: (
   readonly sourceWithheld: boolean;
 } = journalFlagsImpl;
 
-/** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the last
- *  instant they were shown, and records it, as `lookedAtFlag` of `slice/projects` promises of this package's, clearing
- *  no other package's flag. The record's own note is a fixed sentence and never the member's words. */
+/** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the stamp
+ *  they were shown (`FlagStands`), and records it, as `lookedAtFlag` of `slice/projects` promises of this package's,
+ *  clearing no other package's flag; or refuses, `moved`, where they would be told now of anything that is not in that
+ *  stamp. The record's own note is a fixed sentence and never the member's words. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export const lookAtJournalFlag: (
   joining: JournalForProjects,
