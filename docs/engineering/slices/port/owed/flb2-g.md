@@ -20,6 +20,5 @@
 
 ## Must act
 
-- `slice/projects` `ProjectsStart` -> `app/plane`: it asks for `ties`, whose derivations are followed. Met in this unit, one line of `compose.ts`.
 - `slice/projects` `ProjectsConsumer` -> none: its comment alone changed; what the readers it names answer is only sooner.
 - `slice/projects` `measurements` -> none: its comment alone changed, to what it always answered; `slice/aspirations` shows a measurement by its date.
