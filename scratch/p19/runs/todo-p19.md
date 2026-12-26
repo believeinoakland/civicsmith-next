@@ -124,3 +124,5 @@ FINISHED claude/w10-docket-pieces 70424b77d (it has claude/w10-orders-beneath 33
 - claude/w11-names is pushed whole (af8e76c6f), 816 auto-merges: wave11-5, wave12-2 and wave11-3 can start from it now.
 - 816 (w11-names) MERGED: start wave11-5, wave12-2, wave11-3 with BASE=origin/main.
 - 817 (contradiction screen) auto-merges, closes n6s0zq7nm,na972pgv1,njpd79x0p,n7nr4k4zp,npyxt0kae (so n7nr4k4zp has its mend).
+- 817 MERGED: contradiction whole.
+- 820 (import-lens) MERGED, notices closed; 827 (import-arrivals) auto-merges: slice/import 58,382 bytes. With it six-2d and, once the docket's pieces are written, wave10-6 have their import.
