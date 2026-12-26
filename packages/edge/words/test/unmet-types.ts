@@ -1467,7 +1467,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["UnderstandingChanged"],
   },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings"],
+    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

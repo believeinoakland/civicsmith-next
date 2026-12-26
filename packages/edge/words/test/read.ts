@@ -502,6 +502,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
   matter_unknown: ["slice/watches"],
+  moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
   not_a_contributor: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],

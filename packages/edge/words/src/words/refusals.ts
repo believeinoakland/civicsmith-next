@@ -1328,10 +1328,6 @@ export const REFUSALS = {
   ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
-  moved: [
-    "Somebody has changed this since you read it, or there is something new to look at.",
-    "Read it again as it now stands, then decide.",
-  ],
   not_concluded_here: ["The project has no conclusion here that stands.", "Conclude first."],
   not_drawn_on: [
     "The project doesn't draw on this question, or no longer does.",
