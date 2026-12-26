@@ -22,22 +22,9 @@ import { documentsOf, judgeEdition } from "./judge.ts";
 import { add, type CasePart, change, inJson, Kernel, keyAsActor, text } from "./kernel.ts";
 import { tell } from "./moves.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { deletedBy, documentAt } from "./standing.ts";
-import {
-  CASE_KIND,
-  EDITIONS,
-  FILES,
-  FINDINGS,
-  KEYS,
-  LINKS,
-  NAMINGS,
-  RESTS,
-  SIGNATURES,
-  SYSTEM,
-  WORDS,
-} from "./tables.ts";
+import { documentAt } from "./standing.ts";
+import { CASE_KIND, EDITIONS, FILES, FINDINGS, KEYS, LINKS, NAMINGS, RESTS, SIGNATURES, SYSTEM } from "./tables.ts";
 import { putText, type Written, written } from "./texts.ts";
-import { wordsDigest, wordsOfDocument } from "./words.ts";
 
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d6fmy1 — The id ledger stays in the head, and an id is minted before the commit that uses it
@@ -183,11 +170,6 @@ export function keepNamings(tx: Transaction, document: CaseDocument): void {
       tx,
       sql`INSERT INTO ${RESTS} (capture, document, case_id, edition, inquiry) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), ${of}, ${edition}, json_extract(value, '$[2]') FROM json_each(${json})`,
     );
-  for (const json of inJson(new Set(wordsOfDocument(document).map((one) => wordsDigest(one.text)))))
-    change(
-      tx,
-      sql`INSERT INTO ${WORDS} (word, case_id, edition) SELECT value, ${of}, ${edition} FROM json_each(${json})`,
-    );
 }
 
 // canon:4tm890 — Publication cannot be undone, and below it nothing is undone silently
@@ -260,7 +242,6 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
       });
     }
     keepNamings(tx, document);
-    // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
     keepBytes(kernel.start.docket, tx, documentsOf(document));
     add(tx, KEYS, { signing_key: key });
     add(tx, EDITIONS, {
@@ -299,8 +280,6 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
 export const linkPublished: typeof Contract.linkPublished = (publication, link) => {
   const kernel = Kernel.of(publication);
   const { at, finding, as, to } = link;
-  const gone = deletedBy(kernel, at);
-  if (gone !== null) return refuse("edition_deleted", { order: gone });
   const document = documentAt(kernel, at);
   if (document === null) return refuse("edition_unknown");
   const stated = document.chain.find((one) => one.inquiry === finding);

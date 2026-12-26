@@ -1281,6 +1281,21 @@ test("what an act was, in words, and what came of it call nothing a violation of
   const benchmark = judged({ binding: loose, outcome: "compliant" });
   has(check, against(benchmark), { determination: 0 });
   clean(check, against(benchmark, judged({ portion: "section 4" })));
+  // Nor are words it quotes judged, of the act, of what was asked and done, and of the cause.
+  const violated = "The clerk wrote \u201cwe violated our own guide\u201d";
+  const { cause } = determination();
+  assert.ok(cause !== "not_established");
+  const quoting = (says: string) => {
+    const told = { ...benchmark, asked: { ...benchmark.asked, says }, done: { says, shownBy: [{ notCarried: true }] } };
+    return [
+      { act: { ...act, what: says }, norms: [benchmark], cause: "not_established" },
+      { norms: [{ ...told, done: benchmark.done }], cause: "not_established" },
+      { norms: [{ ...told, asked: benchmark.asked }], cause: "not_established" },
+      { norms: [benchmark], cause: { ...cause, says } },
+    ].map((over) => ({ determinations: [determination(over as Parameters<typeof determination>[0])] }));
+  };
+  for (const over of quoting(violated)) clean(check, over);
+  for (const over of quoting("The clerk violated the guide")) has(check, over, { determination: 0 });
 
   const measured = legs(minutesLeg, onStandard({ binding: { ...standard().binding, answer: "benchmark" } }));
   const on = (over: Parameters<typeof success>[0]) => ({ ...measured, outcomes: [success(over)] });

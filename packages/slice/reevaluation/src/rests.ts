@@ -5,7 +5,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FindingPublished } from "@civicsmith/slice-publication";
 import { idsOf, type LegHeld } from "./found.ts";
 import { runIn, type State } from "./state.ts";
-import { RESTS } from "./tables.ts";
+import { NAMED, RESTS } from "./tables.ts";
 
 /** How a question comes by an id: a leg names it, or it is a case published with the question as a finding. */
 export type How = "leg" | "finding";
@@ -23,6 +23,13 @@ export function writeRests(
   runIn(tx, sql`DELETE FROM ${RESTS} WHERE question = ${question}`);
   for (const [id, how] of all.values())
     runIn(tx, sql`INSERT INTO ${RESTS} (id, question, how) VALUES (${id}, ${question}, ${how})`);
+}
+
+/** Keeps what a question rests on or is about, though a leg on it be withdrawn since. A purge of one bundle is counted in
+ *  a scope where it cleared a row alone (`purgesSoFar`), and what a question names is held in another. */
+export function writeNamed(tx: Transaction, legs: readonly LegHeld[], about: readonly string[]): void {
+  for (const id of new Set([...legs.flatMap(({ target }) => idsOf(target)), ...about]))
+    runIn(tx, sql`INSERT INTO ${NAMED} (id) VALUES (${id}) ON CONFLICT DO NOTHING`);
 }
 
 /** The questions a move of any of these ids reaches, one step up and no further, in the order of their ids. */

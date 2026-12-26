@@ -398,6 +398,11 @@ test("a sentence of an item asks only for the values its package gives with that
     capture_ended: ["address"],
     removed_bytes_held: ["on"],
     domain_no_longer_shown: ["host"],
+    docket_owes: ["withdrawn", "newer", "edition"],
+    docket_placing_stopped: ["entry"],
+    published_citation_moved: ["edition"],
+    removed_still_published: ["on"],
+    deleted_still_held: ["on"],
     standing_found: ["things"],
     access_given: ["by", "who"],
     place_held_now: ["place", "named"],
@@ -455,9 +460,6 @@ test("the programs' words are in the list, and each asks only for what its contr
     "feed.title": ["title"],
     "feed.stake": ["stake", "since"],
     "feed.matter_stake": ["stake", "since"],
-    "feed.title_withheld": ["orderCase", "orderEntry"],
-    "feed.title_deleted": ["orderCase", "orderEntry"],
-    "entry.withheld": ["entry", "date", "orderCase", "orderEntry"],
     "entry.taken_back": ["entry", "date", "what", "by", "byDate"],
   };
   for (const [key, en] of Object.entries(FEED_WORDS))

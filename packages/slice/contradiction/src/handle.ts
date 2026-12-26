@@ -39,6 +39,7 @@ export function contradictionsChangedAfter(
         weight,
         state: stands,
         stale: stands === "resolved" ? (decided?.said.wrong ?? null) : null,
+        raised: one.at,
         at: String(row.at) as Instant,
       },
     ];

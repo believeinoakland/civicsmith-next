@@ -227,9 +227,6 @@ export const READ_AS: Readonly<
   "slice/find": {
     find: ["MarksReader"],
   },
-  "slice/docket": {
-    "public-docket": ["DeletionGround"],
-  },
   // What the packages above refuse with, of a version.
   "slice/inquiry": {
     refusal: ["VersionUnknown"],
@@ -419,7 +416,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   check_unknown: ["slice/ai-catalog"],
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
-  counsel_matter: ["slice/docket", "slice/review-copies"],
+  counsel_matter: ["slice/docket-signing", "slice/review-copies"],
   cover_absent: ["slice/review-copies", "substrate/organisations"],
   date_malformed: ["substrate/datasets", "substrate/norms", "substrate/organisations", "substrate/time"],
   day_malformed: ["slice/inquiry", "slice/review-copies", "slice/steps"],
@@ -624,7 +621,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
-  suggestion_unknown: ["intake/review", "slice/citing", "slice/docket"],
+  suggestion_unknown: ["intake/review", "slice/citing", "slice/docket-inbox"],
   task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [

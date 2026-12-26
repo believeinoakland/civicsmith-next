@@ -39,6 +39,7 @@ test("a change by the publisher is told beside its document's going out of use, 
       answering: new Set(answered.length === 0 ? [] : [outOfUse.cause]),
       flaggedBefore: () => 0,
       isFlaggedAlone: () => false,
+      isSeenByNobody: () => false,
     });
   const [own, publisher] = [event("2026-01-01T10:00:01.000Z"), event("2026-01-01T10:20:00.000Z")];
   const both = read([own, publisher]);

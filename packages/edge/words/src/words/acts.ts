@@ -422,11 +422,27 @@ export const ACTS = {
     "File on this case's docket",
     "Every member who may see the document sees it. It is public only once an owner of the project lists it.",
   ],
+  file_submission: [
+    "File what was sent",
+    "Its file becomes a document of your team's record, and it is filed on the case's docket as what you say it is. It is public only once an owner of the project lists it.",
+  ],
+  let_material_in: [
+    "Let this be published again",
+    "It can be brought into a case or a docket again, though it was deleted because it is unlawful to hold. Nothing that was deleted comes back. Members can read your reason.",
+  ],
   mark_pressure: ["Mark as pressure on your team", "The mark is seen by members and never published."],
   restate_filing: ["Change what is said of this", "What was said before stays in the record."],
   set_claim_aside: [
     "Say that this is no response of theirs",
     "It leaves the inbox without being filed, and your reason is kept.",
+  ],
+  settle_case_numbers: [
+    "Say what was published last",
+    "New editions and entries of this case are numbered after what you say. Members can read what you gave and how you know. You can say it again if something later comes to light.",
+  ],
+  settle_finding_numbers: [
+    "Say which later versions were published",
+    "New versions of this finding are numbered after those you name, in every case. Members can read what you gave and how you know. You can say it again if another comes to light.",
   ],
   suggest_response: ["Suggest this response", "It waits until a member decides."],
   take_back_filing: ["Take back", "It stays in the record, marked as taken back, and is no longer to be listed."],
@@ -1233,19 +1249,23 @@ export const WARNED_ACTS = {
   ],
   delete_for_cause: [
     "Delete for cause",
-    "Nobody can read it any more, and its files are destroyed. A public entry with your reason stays. If you chose one document, its edition stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
+    "Nobody can read it any more in the editions or the entry you name. Each of its files is destroyed once nothing else your team has published carries it, and stays public there until then. What an edition's own signed words say of it stays, and so does what your team's record holds of it, until that is removed there. A public entry with your reason stays. The edition a document goes from stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
   ],
-  enter_court_order: [
-    "Enter this court order",
-    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
+  expunge_reasons: [
+    "Remove this reason for good",
+    "Its words are destroyed in your team's record. What was done by it stands, and what is published stays as it is. Why you remove it is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_docket: [
     "Remove these words for good",
     "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
+  expunge_from_docket_inbox: [
+    "Remove these words for good",
+    "They are destroyed, and what was sent stays in the inbox. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   place_entry: [
     "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
   set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
   withdraw_editions: [

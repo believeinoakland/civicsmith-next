@@ -4,18 +4,15 @@ import { DAY } from "@civicsmith/clock";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { type ExportedRows, exportRows, exportTables, type NamedBytes, nameExporter } from "@civicsmith/kernel-store";
-import { caseFilePath } from "@civicsmith/slice-case-judging";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   appendDocketEntry,
-  barsOver,
   docketEntryAt,
   editionStanding,
   letInAgain,
   nextDocketEntry,
   numbersOf,
-  orderOver,
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
   publicDocketRebuild,
@@ -32,21 +29,19 @@ import {
   caseId,
   clearing,
   copyDeletion,
-  deletion,
   disclosure,
+  documentDeletion,
   documentOf,
   entryOf,
   file,
   id,
   nowOf,
-  order,
   PROJECT,
   place,
   publish,
   REPLY,
   refused,
   response,
-  unseal,
   value,
   type World,
   withdrawal,
@@ -67,8 +62,8 @@ async function backFrom(state: DurableObjectState, old: World): Promise<World> {
   await state.storage.deleteAll();
   const w = await world(state, old.editions, old.clock.now() + DAY);
   putBack(kernelStore, w.store, BY, copy);
-  assert.deepEqual(differing(state, copy), [own("words")]);
-  assert.equal(rebuilt(publicDocketRebuild(w.docket)), 2, "that it was put back, then the entries");
+  assert.deepEqual(differing(state, copy), []);
+  assert.equal(rebuilt(publicDocketRebuild(w.docket)), 1, "that it was put back");
   assert.deepEqual(differing(state, copy), [own("put_back")]);
   return w;
 }
@@ -76,8 +71,7 @@ async function backFrom(state: DurableObjectState, old: World): Promise<World> {
 /** Two cases with one edition and, on the first's docket, two entries. */
 async function twoCases(state: DurableObjectState): Promise<World> {
   const w = await world(state);
-  for (const of of [ONE, TWO])
-    publish(w, of, { documents: [{ document: REPORT, material: PAPER }], words: { title: `${CLAIM} ${of}` } });
+  for (const of of [ONE, TWO]) publish(w, of, { documents: [{ document: REPORT, material: PAPER }] });
   await place(w, ONE, response());
   await place(w, ONE, disclosure(CLAIM));
   return w;
@@ -92,22 +86,15 @@ const editionLast = (w: World, of: Id<"CASE">) => {
 
 export const Cases = casesObject({
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "a copy put back finds again what its entries say, order and deleted": async (state) => {
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+  "a copy put back finds again what its entries deleted": async (state) => {
     const old = await twoCases(state);
-    const by = { case: TWO, entry: await place(old, TWO, order("seal", [{ part: "material", material: PAPER }])) };
+    const by = { case: TWO, entry: await place(old, TWO, documentDeletion(PAPER)) };
     const gone = { case: ONE, entry: await place(old, ONE, copyDeletion(1)) };
     const w = await backFrom(state, old);
-    assert.deepEqual([orderOver(w.docket, REPORT), unlawfulOver(w.docket, documentOf(file(REPLY)))], [by, gone]);
-    assert.deepEqual(editionStanding(w.docket, { case: ONE, edition: 1 }).stamps.length, 1);
+    assert.deepEqual([unlawfulOver(w.docket, REPORT), unlawfulOver(w.docket, documentOf(file(REPLY)))], [by, gone]);
+    assert.deepEqual(editionStanding(w.docket, { case: TWO, edition: 1 }).stamps.length, 1);
     value(letInAgain(w.docket, gone, ANA_M));
-    const last = { edition: editionLast(w, ONE), entry: { number: 3, sha256: digestAt(w, ONE, 3) } };
-    value(settleNumbers(w.docket, { case: ONE, project: PROJECT }, last, ANA_M));
-    publish(w, ONE, { words: { title: CLAIM } });
-    const naming = order("redact", [{ part: "field", edition: 2, at: "title" }]);
-    const redacting = await place(w, ONE, naming, { edition: 2 });
-    const { says } = value(docketEntryAt(w.docket, ONE, 2));
-    assert.deepEqual(says, { withheld: { case: ONE, entry: redacting } }, "its words are found");
   },
 
   // canon:krb8v7 — A published case is revised only as a new edition
@@ -153,10 +140,7 @@ export const Cases = casesObject({
 
   // canon:krb8v7 — A published case is revised only as a new edition
   // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  "after a later entry or edition is found, entries go on from it, and an order may name what is lost": async (
-    state,
-  ) => {
+  "after a later entry or edition is found, entries go on from it": async (state) => {
     const w = await backFrom(state, await twoCases(state));
     const lost = { edition: { number: 2, sha256: LOST }, entry: { number: 5, sha256: LOST } };
     const stand = { numbers: "later_lost", edition: 2, entry: 5 };
@@ -164,11 +148,10 @@ export const Cases = casesObject({
     assert.deepEqual(value(nextDocketEntry(w.docket, ONE)), { entry: 6, previous: LOST, newestEdition: 2 });
 
     refused(await clearing(w, entryOf(w, ONE, withdrawal(), { edition: { through: 1 } })), "entry_stale");
-    refused(await clearing(w, entryOf(w, ONE, deletion({ case: ONE, entry: 5 }), { edition: 2 })), "edition_unknown");
+    refused(await clearing(w, entryOf(w, ONE, documentDeletion(PAPER), { edition: 2 })), "edition_unknown");
     refused(await clearing(w, entryOf(w, ONE, withdrawal(), { edition: 3 })), "edition_unknown");
     const quoting = { kind: "new_edition", shelf: "listed", newer: 2, whatChanged: ["All."] } as const;
     refused(await clearing(w, entryOf(w, ONE, quoting)), "edition_unknown");
-    refused(await clearing(w, entryOf(w, ONE, unseal(4))), "entry_unknown");
 
     assert.equal(await place(w, ONE, withdrawal(), { edition: { through: 2 } }), 6);
     assert.equal(editionStanding(w.docket, { case: ONE, edition: 1 }).withdrawn, true);
@@ -177,55 +160,21 @@ export const Cases = casesObject({
     for (const edition of [2, { through: 2 }])
       refused(await clearing(w, entryOf(w, ONE, withdrawal(), { edition })), "already_withdrawn");
 
-    const missing = sha256("a document of the lost edition, sealed");
-    const path = caseFilePath({ is: "original", material: missing });
-    const workbook = sha256("a workbook of the lost edition");
-    const naming = [
-      { part: "file", edition: 2, path },
-      { part: "file", edition: 2, path: caseFilePath({ is: "workbook", sha256: workbook }) },
-      { part: "entry", entry: 4 },
-      { part: "field", edition: 2, at: "title" },
-    ] as const;
-    const by = {
-      case: ONE,
-      entry: await place(w, ONE, order("seal", naming), { edition: { through: 2 } }),
-    };
-    const brings = { documents: [{ document: REPORT, material: missing, sealed: true }], files: [], words: [] };
-    w.now.bytes.set(REPORT, PAPER);
-    assert.deepEqual(
-      barsOver(w.docket, brings).map((one) => ({ ...one })),
-      [{ ok: false, code: "material_under_order", file: missing, order: by }],
-    );
-    assert.deepEqual(
-      barsOver(w.docket, { documents: [], files: [workbook], words: [] }).map((one) => ({ ...one })),
-      [{ ok: false, code: "material_under_order", file: workbook, order: by }],
-    );
-    for (const part of [
-      { part: "entry", entry: 99 },
-      { part: "field", edition: 1, at: "nowhere" },
-    ] as const)
-      refused(
-        await clearing(w, entryOf(w, ONE, order("seal", [part]), { edition: { through: 2 } })),
-        "order_unmatched",
-        { part: 0 },
-      );
     // What was said before stays: two entries are lost, though nothing later than the last held is.
-    const last = { edition: lost.edition, entry: { number: by.entry, sha256: digestAt(w, ONE, by.entry) } };
+    const last = { edition: lost.edition, entry: { number: 6, sha256: digestAt(w, ONE, 6) } };
     assert.deepEqual(value(settleNumbers(w.docket, { case: ONE, project: PROJECT }, last, ANA_M)), {
       ...stand,
-      entry: by.entry,
+      entry: 6,
     });
   },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-  "every table travels by its rows or its rule, and every row's files and texts are found by what the row says": async (
-    state,
-  ) => {
+  "every table travels by its rows, and every row's files and texts are found by what the row says": async (state) => {
     const w = await twoCases(state);
     await place(w, ONE, disclosure("Seen elsewhere.", { ...captured("an article"), carried: false }));
     const exporter = value(nameExporter(w.store, BY));
     const tables = exportTables(exporter, "published").filter((one) => one.owner === BY);
-    const travelling = tables.filter((one) => one.derivedFrom.length === 0).map((one) => String(one.table));
+    const travelling = tables.map((one) => String(one.table));
     assert.deepEqual(travelling.sort(), Object.keys(PUBLIC_DOCKET_READINGS.tables).sort());
     assert.ok(tables.every((one) => one.exportClass === "exported"));
     const named: NamedBytes[] = [];

@@ -144,13 +144,11 @@ async function takePage(at: At): Promise<void> {
   }
   const { page } = came;
   const { edition, caseFile } = page;
-  // A text that isn't shown whole is one an order withholds, which goes from `slice/public-read` with wave 10's unit.
-  if (edition.document.shown !== "whole" || "deleted" in caseFile) return failed(at, "not_published_there");
   const text = utf8(edition.document.text);
   const facts: PageFacts = {
     said: saidOn(page, copy.value, came.at),
     document: edition.sha256,
-    deleted: (caseFile.filesDeleted ?? []).flatMap(({ path, by }) => (typeof path === "string" ? [{ path, by }] : [])),
+    deleted: caseFile.filesDeleted ?? [],
     archives: caseFile.archives.state === "written" ? caseFile.archives.parts : [],
   };
   // A text this copy can't read is refused before any more of the case is fetched.

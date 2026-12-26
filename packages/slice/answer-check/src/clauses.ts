@@ -32,7 +32,12 @@ function clausesOf(low: string, { grammar }: WordLists): readonly Clause[] {
 
 /** What a sentence takes for so: each in one form or more, of which one is to be borne out. What is flat is stated
  *  outright beside what is only asked or supposed; the rest is told in passing, as in "the money the clerk took". */
-export type Presumed = { readonly flat: readonly string[]; readonly passing: readonly (readonly string[])[] };
+export type Presumed = {
+  readonly flat: readonly string[];
+  readonly passing: readonly (readonly string[])[];
+  /** That somebody did what a question asks who did, without who: "took the money" of "which clerk took the money?". */
+  readonly done: readonly string[];
+};
 
 /** Takes a sentence that asks or supposes, and returns what it takes for so. */
 export function presumedIn(text: string, lists: WordLists, asks: boolean): Presumed {
@@ -41,6 +46,7 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
   const clauses = clausesOf(low, lists);
   const flat: string[] = [];
   const passing: string[][] = [];
+  const done: string[] = [];
   const has = (clause: Clause, like: RegExp): boolean =>
     low.slice(clause.words[0]?.from, clause.words.at(-1)?.to).search(like) !== -1;
   const supposes = (clause: Clause): boolean =>
@@ -69,7 +75,7 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
     if (asks) {
       if (n > 0 && grammar.adds.has(joint) && isSaying && !startsAsking(words.slice(1), lists))
         flat.push(spokenOf(text, words.slice(1)));
-      else passing.push(...unlicensed(text, words, lists));
+      else passing.push(...unlicensed(text, words, lists, done));
       continue;
     }
     // Under a supposition stands what follows it with "that" or a colon; "if" bears only what may or would be.
@@ -81,7 +87,7 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
       flat.push(spokenOf(text, joint !== "" && !grammar.asides.has(joint) ? words.slice(1) : words));
     } else if (!grammar.opens.has(joint) && !has(clause, lists.wholly)) passing.push(...unlicensed(text, words, lists));
   }
-  return { flat, passing };
+  return { flat, passing, done };
 }
 
 /** Whether "that" begins what somebody says, means or supposes, and not what tells of the thing before it. */
@@ -103,8 +109,9 @@ const spokenOf = (text: string, words: readonly Word[]): string =>
   words.length === 0 ? "" : text.slice(words[0]?.from, words.at(-1)?.to);
 
 /** What a clause tells in passing by a verb that isn't its own: "the money the clerk took", "the money stolen by the
- *  mayor". Its own is the one that who or what asks for, or that a form of "be" or "have" goes with. */
-function unlicensed(text: string, words: readonly Word[], lists: WordLists): string[][] {
+ *  mayor". Its own is the one that who or what asks for, or that a form of "be" or "have" goes with; and where who did a
+ *  thing is asked, that it was done goes into `done`. */
+function unlicensed(text: string, words: readonly Word[], lists: WordLists, done: string[] = []): string[][] {
   const { grammar } = lists;
   const found: string[][] = [];
   const isLead = ({ word }: Word): boolean => grammar.leading.has(word) || grammar.isAux(word);
@@ -126,6 +133,10 @@ function unlicensed(text: string, words: readonly Word[], lists: WordLists): str
     const isAsked = isWho && aux === -1 && !between.slice(asker + 1).some((one) => grammar.begins.has(one.word));
     if (!isUsed && (isOfAux || isAsked)) {
       isUsed = true;
+      // "Who has taken it" asks of whoever did, and "which office did you ask" of what was asked.
+      const isOfWho =
+        grammar.whoever.has(asking) && (isAsked || !words.slice(asker + 1, aux).some((one) => grammar.isAux(one.word)));
+      if (isOfWho) done.push(spokenOf(text, words.slice(isAsked ? n : aux)));
       continue;
     }
     // Who or what stands right before the verb, and what stands before that: "the money", "the clerk".

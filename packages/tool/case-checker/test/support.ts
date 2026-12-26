@@ -367,7 +367,6 @@ export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {
     captureGrade: "B",
     releases: [],
     sealed: false,
-    leftVisible: [],
     ...over,
   }) as Material;
 export const minutes = (over: Partial<Document> = {}): Material =>
@@ -466,7 +465,6 @@ export const unnamedMinutes = (
     captureGrade: "B",
     releases: [],
     sealed: false,
-    leftVisible: [],
     earlierTimestamp,
   };
 };
