@@ -1,4 +1,4 @@
-*Of this design the part of `substrate/time` is built (sections 3 and 4: `ChangesSeen`, `eventMovesSeen` and what they go by); the rest is not. How it was built otherwise than is said here: [`flb2-y1.md`](flb2-y1.md). Below, the design as it was written.*
+*Built: the part of `substrate/time` by [`flb2-y1.md`](flb2-y1.md), and the rest by [`flb2-y2.md`](flb2-y2.md). Where either was built otherwise than is said here, its page says how: above all, what is kept of an event is documents and not attestations (section 4), nothing is looked up by what a look pinned (section 5, 2), and what a member wasn't told of outlives any act of theirs, of a figure, a question, an edition and a copy too (section 5, 6). Below, the design as it was written.*
 
 # What a member is told has moved under a determination (notices `nn1h913mj`, `njyba7fef`)
 

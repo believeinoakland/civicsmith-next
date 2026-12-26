@@ -1,14 +1,13 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored but that a norm fell since a look, which a copy put back must still know.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { questionOf } from "@civicsmith/slice-inquiry";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
-import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
+import { eventDateHeld, eventMovesGone, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
@@ -24,6 +23,8 @@ import type {
   StandingShown,
   StoodNow,
 } from "./forms.ts";
+import { goneFacts, isNews } from "./gone.ts";
+import { type Grounds, groundsOf } from "./grounds.ts";
 import {
   type ConsequenceKept,
   type DeterminationKept,
@@ -38,54 +39,55 @@ import {
   stoodOf,
   supersededBy,
 } from "./kept.ts";
-import { declared, type Mark, mark, since } from "./moves.ts";
-import { actDay, type Bound, boundBy, boundThroughout, leadsIn, normRefused, normThen, versionsIn } from "./norms.ts";
-import { eventNow, isOffice, isOurs, normKey, sameNorm } from "./spelling.ts";
+import { declared, lastOf, type Mark, mark, REMOVED, type Since, since } from "./moves.ts";
+import {
+  actDay,
+  type Bound,
+  boundBy,
+  boundThroughout,
+  leadsIn,
+  type Naming,
+  namingOf,
+  normRefused,
+  normThen,
+  versionsIn,
+} from "./norms.ts";
+import type { QuestionPin } from "./questions.ts";
+import { isOffice, isOurs, normKey, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 // ---- what stood at a look ----
 
-/** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; how far the feeds went that tell
- *  what these turn on; the day of the act; what it turned on whether it was in force, and whether another version that
- *  the answer names was; what it turned on whether it bound the office; and how many offices had been read in the
- *  office's place by then. */
+/** What is pinned of a norm: what its owners' answers name, `null` where they couldn't be asked; how far the feeds went
+ *  that tell what these turn on; what it turned on whether it was in force, and whether another version that the answer
+ *  names was; what it turned on whether it bound the office; by what a change of it is told later (`grounds.ts`); how
+ *  many offices had been read in the office's place by then; and the adoptions and impositions that were gone by then
+ *  though no feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
+// canon:2fvj3r — Expunging
 export type NormPin = {
-  readonly then: NormThen | null;
+  readonly named: Naming | null;
   readonly mark: Mark;
-  readonly day: ActDay;
   readonly forces: readonly Force[];
   readonly bound: Bound;
+  readonly grounds: Grounds;
   readonly offices: number;
+  readonly gone: readonly string[];
 };
 const officesRead = (state: State, office: string): readonly EntityId[] =>
   officesReadFor(state.given.organisations, office as EntityId);
-/** What is pinned of the event: when it happened, and who took part as what. */
-export type EventPin = { readonly when: JsonValue; readonly took: readonly string[] };
-/** What is pinned of the question of a finding of ours: the conclusion it stood on, `null` for none; and how far the feed
- *  went that tells of what moves under it. */
-export type QuestionPin = { readonly concluded: string | null; readonly mark: Mark };
-
-const jsonOf = (pin: NormPin | EventPin | QuestionPin): string => canonicalJson(pin as unknown as JsonValue);
-export const pinIn = <T extends NormPin | EventPin | QuestionPin>(pin: string): T => JSON.parse(pin) as T;
+const jsonOf = (pin: NormPin | QuestionPin): string => canonicalJson(pin as unknown as JsonValue);
+export const pinIn = <T extends NormPin | QuestionPin>(pin: string): T => JSON.parse(pin) as T;
 
 /** An event's participants, as they are compared: who and as what. */
 export const tookPart = (
   participants: readonly { readonly entity: string; readonly role: string }[],
 ): readonly string[] => [...new Set(participants.map(({ entity, role }) => `${role} ${entity}`))].sort();
-export function eventPinNow(state: State, event: string): EventPin {
+/** When an event happened and who took part as what, for a stamp. It is kept nowhere. */
+export function eventReads(state: State, event: string): readonly unknown[] {
   const read = eventOf(state.given.time, state.given.whole(), event);
-  const when = eventDateHeld(state.given.time, event) as unknown as JsonValue;
-  return { when, took: read.ok ? tookPart(read.value.participants) : [] };
-}
-/** The conclusion a question stands on, or `null` while it stands on none: one reopened and concluded anew stands on
- *  another. */
-export function conclusionNow(state: State, question: string): string | null {
-  const read = questionOf(state.given.inquiries, state.given.whole(), question);
-  if (!read.ok || read.value.state !== "concluded" || read.value.conclusion === null) return null;
-  const { version, digest, at } = read.value.conclusion;
-  return canonicalJson([version, digest, at]);
+  return [eventDateHeld(state.given.time, event), read.ok ? tookPart(read.value.participants) : []];
 }
 
 export const normThenWhole = (
@@ -98,7 +100,8 @@ export const normThenWhole = (
   return then.ok ? then.value : null;
 };
 
-export const stoodNow: StoodNow = (state, tx, stated, rests) => {
+export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
+  const { state } = eyes;
   const day = actDay(state, stated.event);
   const offices = officesRead(state, stated.office).length;
   const marked = mark(state, tx);
@@ -108,22 +111,25 @@ export const stoodNow: StoodNow = (state, tx, stated, rests) => {
   return [
     ...stated.norms.map((one) => {
       const then = normThenWhole(state, stated, one, day);
-      const forces = [one.norm, ...versionsIn(one, then === null ? [] : [then]).others].map((version) =>
+      const named = then === null ? null : namingOf(then);
+      const forces = [one.norm, ...versionsIn(one, named === null ? [] : [named]).others].map((version) =>
         forceOf(state, version, one.portion, day),
       );
       const bound = boundBy(state, one, stated, day);
+      const grounds = groundsOf(state, state.given.whole(), one, stated.office);
+      const leads = [...new Set(grounds.grounds.map(({ lead }) => lead))];
+      const gone = goneFacts(state, stated.office, leads).map(({ thing }) => thing);
       return {
         what: "norm" as const,
         name: normKey(one.norm, one.portion),
-        pin: jsonOf({ then, mark: marked, day, forces, bound, offices }),
+        pin: jsonOf({ named, mark: marked, forces, bound, grounds, offices, gone }),
       };
     }),
-    { what: "event" as const, name: stated.event, pin: jsonOf(eventPinNow(state, stated.event)) },
     ...figures.map((from) => ({ what: "figure" as const, name: figureName(from), pin: figurePin(state, from) })),
     ...rests.filter(isOurs).map(({ finding }) => ({
       what: "question" as const,
       name: finding,
-      pin: jsonOf({ concluded: conclusionNow(state, finding), mark: marked }),
+      pin: jsonOf(questions.pinOf(eyes, finding)),
     })),
   ];
 };
@@ -134,9 +140,35 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 
 // ---- the fall of a norm ----
 
-/** Everything that was done since a look to what a refusal of a norm would turn on, by its place in the feeds that tell
- *  it. What was done to another version of its instrument counts only where the norm itself may have been out of force,
- *  or overridden, for a while; and what was done to whom it binds only where nothing bound the office all the while
+/** The changes among those at these places: each document that went once, whichever of what it stated bears on a norm and
+ *  however many went with it; and each change that went with none. What a feed tells of an expunging names the document;
+ *  and of a move of an event, its owner says by the going of which documents it was set off, if by any. By itself a
+ *  removal leaves less known of when a norm was in force, and never puts one out of force. */
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:tnxf4b — The removal of cited material is never silent
+function changesAt(
+  state: State,
+  feeds: { readonly norms: Since; readonly dates: Since },
+  places: readonly string[],
+): readonly string[] {
+  const goneBy = (place: string): readonly string[] => {
+    const position = Number(lastOf(place));
+    if (place.startsWith("norms "))
+      return feeds.norms.at(position).flatMap(({ thing }) => (thing.startsWith(`${REMOVED} `) ? [lastOf(thing)] : []));
+    if (!place.startsWith("dates ")) return [];
+    const moves = feeds.dates.at(position).map(({ thing, at }) => ({ source: idOf(thing), at: at as Instant }));
+    return eventMovesGone(state.given.time, moves).flat();
+  };
+  const changes = places.flatMap((place) => {
+    const by = goneBy(place);
+    return by.length === 0 ? [place] : by.map((document) => `${REMOVED} ${document}`);
+  });
+  return [...new Set(changes)];
+}
+
+/** Everything that was done since a look to what a refusal of a norm would turn on, each change once (`changesAt`). What
+ *  was done to another version of its instrument counts only where the norm itself may have been out of force, or
+ *  overridden, for a while; and what was done to whom it binds only where nothing bound the office all the while
  *  (`boundThroughout`). No feed tells that the office came to be read as another: each time since is counted by itself.
  *  Most of the time nothing was done anywhere, and then nothing further is asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -155,13 +187,12 @@ export function normMovedSince(
   };
   const offices = isBreach(norm) ? officesRead(state, act.office).slice(stood.offices) : [];
   const read = offices.map((_, n) => `office ${n}`);
-  if (Object.values(feeds).every(({ any }) => !any)) return read;
-  const answers = [stood.then, now].filter((one) => one !== null);
+  if (read.length === 0 && Object.values(feeds).every(({ any }) => !any)) return read;
+  const answers = [stood.named, now === null ? null : namingOf(now)].filter((one) => one !== null);
   const day = actDay(state, act.event);
-  const days = [stood.day, day];
   const dated = (events: readonly string[]) => feeds.dates.of(new Set(events)).map((at) => `dates ${at}`);
   const acted = dated([act.event]);
-  const changed = changesSince(state, stood.mark, days, acted.length > 0);
+  const changed = changesSince(state, stood.mark, day, acted.length > 0);
   const forceMoved = (version: NormId, isKnownAsked: boolean) =>
     changed.force(
       stood.forces.find((one) => one.norm === version),
@@ -186,16 +217,27 @@ export function normMovedSince(
       incorporation: (one: string) => feeds.incorporations.of(new Set([one])).length > 0,
       event: (one: string) => dated([one]).length > 0,
     };
-    if (boundThroughout(state, norm, act, days, stood.bound, boundNow, isMoved)) return [];
+    // Which day the act had at the look isn't kept, so of one that was moved since nothing says what bound it then.
+    if (acted.length === 0 && boundThroughout(state, norm, act, day, stood.bound, boundNow, isMoved)) return [];
     const { bound, leads } = leadsIn(norm, answers, bounds);
+    // One that went with a document is in no read any more, and its feed may tell nothing of it, or not yet.
+    const standing = new Set<string>(boundNow.by.flatMap(({ facts }) => facts));
+    const gone = stood.bound.by
+      .filter((lead) => bound.has(lead.norm))
+      .flatMap(({ facts }) => facts.filter((one) => !standing.has(one)))
+      .filter((fact) => feeds.bindings.of(new Set([fact])).length === 0);
     return [
       ...[...new Set(leads.flatMap((lead) => [lead.norm, ...lead.laws]))].flatMap(ownMoved),
       ...dated(leads.flatMap((lead) => lead.events)),
       ...feeds.incorporations.of(bound).map((at) => `incorporations ${at}`),
-      ...feeds.bindings.of(bound, isOffice(state, act.office)).map((at) => `bindings ${at}`),
+      ...feeds.bindings
+        .of(bound, isOffice(state, act.office))
+        .filter(isNews(feeds.bindings, stood.gone))
+        .map((at) => `bindings ${at}`),
+      ...gone.map((fact) => `gone ${fact}`),
     ];
   };
-  return [
+  const places = [
     ...new Set([
       ...acted,
       ...own.places,
@@ -203,8 +245,8 @@ export function normMovedSince(
       ...feeds.norms.of(new Set(versions.map(declared))).map((at) => `norms ${at}`),
       ...(isBreach(norm) ? bindingMoved() : []),
     ]),
-    ...read,
   ];
+  return [...changesAt(state, feeds, places), ...read];
 }
 /** The norms that fell since the last look: which `determine` would refuse now with the outcome found; or whose answers
  *  were moved more than once since, so that one may have been put back; or which the consumer saw fallen. */
@@ -259,28 +301,16 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
-const same = (one: unknown, other: unknown): boolean =>
-  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
-/** Whether a call reads of a norm what holds of it: where it doesn't, something that bears on it is kept from the call,
- *  and nothing of the difference is told. */
-export function readsAsItIs(showing: Parameters<StandingShown>[0], kept: DeterminationKept, norm: NormKept): boolean {
-  const { state, ctx } = showing.eyes;
-  if (!showing.eyes.sees(norm.norm) || !showing.eyes.sees(eventNow(state, kept.event))) return false;
-  const day = actDay(state, kept.event);
-  const seen = normThen(state, ctx, norm, kept, day);
-  return same(seen.ok ? seen.value : null, normThenWhole(state, kept, norm, day));
-}
-export const standingShown: StandingShown = (showing, kept) => {
-  const stands = standingOf(showing.eyes.state, kept);
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:cyhzyr — Matter
+export const standingShown: StandingShown = ({ eyes }, kept) => {
+  const stands = standingOf(eyes.state, kept);
   if (stands.is !== "undetermined") return stands;
-  const told = stands.causes.filter((cause) => {
-    const isSeen =
-      "norm" in cause
-        ? readsAsItIs(showing, kept, cause.norm)
-        : showing.eyes.sees(isOurs(cause.finding) ? cause.finding.finding : cause.finding.work);
-    if (!isSeen) showing.leaveOut();
-    return isSeen;
-  });
+  // That it reads undetermined is one answer for everybody, and so is why: what is named is a finding or a norm that
+  // the determination shows to whoever sees it, and never what moved it.
+  const told = stands.causes.filter((cause) =>
+    eyes.sees("norm" in cause ? cause.norm.norm : isOurs(cause.finding) ? cause.finding.finding : cause.finding.work),
+  );
   return { is: "undetermined", because: [...new Set(told.map(({ because }) => because))] };
 };
 

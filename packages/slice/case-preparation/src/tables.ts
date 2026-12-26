@@ -5,11 +5,15 @@
 // Which one place answers each fact. Every act here has a number that follows the clock and is greater than every one
 // before (`nextAct` of `state.ts`); it is its position in each feed.
 //
+// No digest of a text or a file stands here as it is, outside `case_text`: each is covered by the secret of its case
+// (`veil.ts`), since the rows stay once a document is expunged.
+//
 //   the fact                                                its one place
 //   which prepared case it is, of which draft and edition,
 //   by whom, when, over which text and findings             `prepared`
 //   what it was checked over, and which files it carries    `pinned`, in pieces
-//   whose sources it withholds, by digest                   `withheld`
+//   whose sources it withholds, by digest                   `withheld`, in pieces
+//   what reads the digests in those three                   `veil`, a secret of each case
 //   its text, while it may still be needed                  `case_text`, in pieces; no row once it is cleared
 //   that it is void for good, why and since when; that it
 //   was closed as published                                 `ended`, a row for each
@@ -49,7 +53,7 @@ const table = (
 
 /** One case checked and held. `act` is its place in the lists; `stands` which edition the draft would be then; `words`
  *  tells whether the draft's words changed since; `findings` each finding with its key in the text, the version pinned
- *  and its role; `notes` the calculations whose method notes the text states, with who wrote each; `named_at` when the
+ *  and its role; `sha256` the text's digest, covered; `notes` the calculations whose method notes the text states, with who wrote each; `named_at` when the
  *  draft was named for the edition, in the same commit. */
 export const PREPARED = table("prepared", ["project", "preparation"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, stands TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, sha256 TEXT NOT NULL, opens TEXT NOT NULL, words TEXT NOT NULL, findings TEXT NOT NULL, notes TEXT NOT NULL, named_at TEXT NOT NULL, PRIMARY KEY (project, preparation)) WITHOUT ROWID`,
@@ -60,16 +64,27 @@ const inPieces = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, piece INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, preparation, piece))`,
 ];
 /** What a case was checked over, the pins of `slice/case-checks` and of `slice/case-evidence`, which name no source; and
- *  the files its text states, with what gives each. */
+ *  the files its text states, with what gives each; every digest among them covered. */
 export const PINNED = table("pinned", ["project", "preparation", "piece"], inPieces);
 /** The text, unsigned, which leaves with no export. */
 export const CASE_TEXT = table("case_text", ["project", "preparation", "piece"], inPieces, { exportClass: "never" });
-/** Every document and observation whose source the text withholds, by the record's own digest. */
+/** Every document and observation whose source the text withholds, by the record's own digest, covered. */
 export const WITHHELD = table(
   "withheld",
   ["project", "preparation", "piece"],
   inPieces,
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  { exportClass: "administrators_only" },
+);
+/** The secret of each case, by which its digests are read (`veil.ts`). It goes in the team's own copy, for administrators
+ *  alone, or they would tell nothing there; and no read, item, refusal or log line gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const VEIL = table(
+  "veil",
+  ["project", "preparation"],
+  (t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, secret TEXT NOT NULL, PRIMARY KEY (project, preparation)) WITHOUT ROWID`,
+  ],
   { exportClass: "administrators_only" },
 );
 /** That a check is void (`became` `void`), with every cause and the findings that moved, or that the case was closed as
@@ -122,6 +137,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PINNED,
   CASE_TEXT,
   WITHHELD,
+  VEIL,
   ENDED,
   ENDED_WORDS,
   DEALT,

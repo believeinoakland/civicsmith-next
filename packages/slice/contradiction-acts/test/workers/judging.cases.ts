@@ -115,7 +115,7 @@ export const Cases = casesObject({
     const isFirst = words.b?.includes("90,000") === true;
     const right = isFirst ? quoted : { a: quoted.b, b: quoted.a };
     const made = await w.done("ann", C.proposeJudgment, { request: null, proposal: { ...proposal, quoted: right } });
-    const shown = await w.shown(made.candidate);
+    const shown = await w.shown(made.candidate ?? assert.fail("not told"));
     assert.ok(shown.a.words?.includes(shown.raised.quoted?.a ?? "none"));
     assert.ok(shown.b.words?.includes(shown.raised.quoted?.b ?? "none"));
     assert.notEqual(shown.raised.quoted?.a, shown.raised.quoted?.b);
