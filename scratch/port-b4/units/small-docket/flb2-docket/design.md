@@ -9,12 +9,12 @@ slice/docket, on origin/main 91111d5dc. For both writers. Where the code differs
 |---|---|---|
 | Which standards' text a file holds, and whether that is a whole copy | substrate/norms `normsByDocument` (`TextIn`, new field `whole`) | slice/case-checks `src/unfree.ts` alone |
 | What files are in an archive, however deep | `filesIn` of `unfree.ts`, over `archiveEntries` | `UnfreeTexts.of`, `gatherTexts` |
-| Whether words were read, and what is embedded | intake/text (`passageParts`, `textsHeld`, `besideOf`) | `mayHoldUnread` of `unfree.ts` alone |
-| A member's word on a file | slice/renditions, table `sold_text_word` (`soldTextWords`, no judgment of norms) | `unfree.ts`; members by the two ops |
-| Whether the word still holds | `unfree.ts` (`wordOn`): the file is the one looked at (`ofThisFile`), and no standard not known to be free was declared at or after it | same |
-| Whether anything is asked at all | `unfree.ts` (`Asking.since`): `keptTexts` isn't null, or a standard with its text held whose access isn't `free` | same |
-| How a document of a case travels | `UnfreeTexts` in `unfree.ts`, over the one `judged` | `src/materials.ts`, `src/moved.ts` (`textsMark`) |
-| Whether a document may go on a docket | the same `judged`, through the slot of slice/docket: `gatherTexts` waits, `judgeTexts` doesn't | slice/docket (`bars.ts`, `publishing.ts`) and nobody else; slice/docket-signing asks `mayPublish` |
+| Whether words were read, and what is embedded | intake/text (`passageParts`, `textsHeld`, `besideOf`) | `isUntold` of `unfree.ts` alone |
+| A member's word on a file | slice/renditions, table `sold_text_word` (`soldTextWords`; it knows of no norms) | `unfree.ts`; members by the two ops |
+| Whether the word still holds | `unfree.ts` (the constructor of `Texts`): the file is the one looked at (`ofThisFile`), and no standard not known to be free was declared at or after it | same |
+| Whether anything is asked at all | `unfree.ts` (`lastUnfree`): `keptTexts` isn't null, or a standard with its text held whose access isn't `free` | same |
+| How a document of a case travels | `UnfreeTexts` in `unfree.ts`, over the one `Texts` | `src/materials.ts`, `src/moved.ts` (`textsMark`) |
+| Whether a document may go on a docket | the same `Texts` (`known`), through the slot of slice/docket: `gatherTexts` waits, `judgeTexts` doesn't | slice/docket (`bars.ts`, `publishing.ts`) and nobody else; slice/docket-signing asks `mayPublish` |
 | Which filing is barred for it, and which may be a receipt | ONE table in slice/docket (part 2) | `documentBars`/`barsOf`, `RECEIPT_BARS`, `src/fitting.ts`, slice/docket-signing `prepare.ts:315` |
 
 `heldToPassages` is gone from slice/case-checks' contract: nobody used it, and the slot is the one way in.
@@ -51,7 +51,7 @@ The archive that travels beside a document: with any file in it held back or tha
 nothing is wanted for it, as an archive of which something can't be told did before. A word on each such file, or on
 the archive, lets it go.
 
-**What can't be told** (`mayHoldUnread`), of a file that goes out, and asked only where the team holds or has held a
+**What can't be told** (`isUntold`), of a file that goes out, and asked only where the team holds or has held a
 standard not known to be free:
 - its words aren't all read: `passageParts` of the whole document refuses, or says other than `whole`, or gives a
   picture's words, which `substrate/norms` isn't given. So an e-mail, an Outlook message, an RTF, a scan, a photo, a PDF
@@ -83,3 +83,21 @@ running head a page and a cover before it: see "Measured" below.
   `refusals.ts` 3590.
 - What senders are told: slice/docket-inbox `contract.ts` 318-348, `src/outside.ts` 30-36; `edge/words`
   `codes/slice-docket-inbox.ts` 26, 61, `src/protected.ts` 21.
+
+## Measured (`share.mjs` here; ten draws each; lowest and highest share of the kept runs found)
+
+| Letters | Pages of 2,500, head, cover | Pages of 900 | A number each 480 | 95% of it | 90% | 80% | Half | A tenth |
+|---|---|---|---|---|---|---|---|---|
+| 200 | 1 | 1 | 1 | .80-1 | .80-1 | .67-.83 | .33-.57 | 0-.17 |
+| 400 | 1 | 1 | 1 | .91-1 | .82-.93 | .73-.85 | .42-.50 | .07-.15 |
+| 1,000 | 1 | .97-1 | .93-1 | .94-.97 | .88-.91 | .78-.81 | .47-.53 | .06-.12 |
+| 3,000 | .99-1 | .97-1 | .96-.98 | .94-.96 | .88-.91 | .78-.82 | .47-.51 | .08-.11 |
+| 20,000 | .99-1 | .98-.99 | .97-.98 | .95 | .90 | .80-.81 | .49-.50 | .10 |
+
+Taken: nine tenths. `false` is the like of `isLike`: fewer than two fifths of the runs less one.
+
+## What part 1 settled in code (`packages/slice/case-checks/src/unfree.ts`, its head's table)
+
+- `goes` of a pin: `itself`, `copy` or null. A copy is asked for unread words alone.
+- `quoted` counts only where it couldn't be told; `whole` anywhere while the team has such a standard.
+- `heldBack` and `whole` of an unseen or ungathered document are both null.

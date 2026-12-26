@@ -36,3 +36,13 @@
 - 21:52 about: 'party'|'other' becomes required on sm-b3-k within the hour; in arch.md of all three
 - 956 opened (see branch); unsubscribed
 - made workflow done: PR 956, auto off; blind reading started -> read956.md; closes nzyzy66w2,nydta7erw,(n32sdjch8 if the reader says it is met). Queue: 951 mender, small-cause
+- 956 read: 1 regression (registers kept.ts:35), 2-5 -> mender started; then a blind reading of the mends alone
+- 22:05 K FINISHED b8b6a2671; about required. nak4cnqct + n3svbmjgc added to q1 (arch.md): check at the end that they were met. 935's text for K: units/small-k/flb2-k/pr.md on claude/port-b3-scratch (take anew). P1 checked, being mended
+- 22:11 941 waits for ci alone; norms contract 99,900 with 952+941; took 244 of list section 1 (noted at the head of p2-norms-shorter.md)
+- tel2 done, pushed a0318d910, WAITS for 951 (and 941). Its mends 3f5037b06.. to be read blind; closes nft64y7cd nk34awmqs n990hegzh. 951's mender started
+- 22:17 container restarted; all resumed (q1 3/4, q2 4/5, docket 2/2, menders 951 and 956); saveloop + watch of 941 started anew
+- 22:24 P1 FINISHED: claude/sm-b3-p1 e3bb409832 (K in it): judgments, calendar, contracts, slice/watches note, nf9a21q4d (ui/subjects), n36ptdmte (judgments src/given.ts: NOT read blind -> put into 935's reading). Description: units/small-p1/flb2-p1/pr.md on claude/port-b3-scratch (says which lines of K's pr.md to strike). 935 closes: nyqcncy6a n36ptdmte nf9a21q4d; with p2 nyvvgkc2t ndy655zg6 nzqt6b68z; + n2mvhpshq, q1: nak4cnqct n3svbmjgc
+- 941 failed ci (slice/escalation tests), Port B #3 mends
+- 956 mended (19bac2185), second blind reading of the mends (2fb94d250..19bac2185) started -> read956b.md; ask: is the seal's secret a second key? (Arch: one key). Replaces item 921 (3): tell Arch at landing. nzzpjxnw5 raised (slice/determinations)
+- 956 second reading: 2 high (registers kept.ts), 1 med; second mender started, by one table; asked Arch whether the ties readable by administrators are within 936. Then a third reading, of kept.ts above all
+- 22:32 Arch: ties within 936, three conditions (said outright; shown to nobody; gone once no document of the line is held and no norm asks) -> passed to 956's mender; third reading checks them

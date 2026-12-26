@@ -1,3 +1,5 @@
+**As of 26 December 2026, 22:11 UTC:** pull request 941 took about 244 bytes of section 1: `NORM_ID` (order of declaring), `NormKind` (no contracts source), `RoleClaim` (its second line alone), `withdrawFact` (two repeats), `BesideHold` (held by that package alone). With 952 and 941 the contract stands at 99,900 bytes. The rest of this list is untouched: about 790 bytes, and the reserve of 1,340. Of it the docket's unit needs about 200 to 300, the unit on norms and time about 900: each takes only what it needs and names it here below the line.
+
 # How `substrate/norms`' contract is shortened for the second half of unit P
 
 ## The answer

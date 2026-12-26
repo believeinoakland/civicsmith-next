@@ -43,7 +43,56 @@ One helper, `TiesState.stands(passage or document, at)`: as above; a passage wit
 - Read again in the copy while an old row waits: a membership, a source, a shared identifier and a placement are each held as a new row, under a hold or not, so nothing shows whether one stands. A membership's old judgments stay with the old row.
 - A derived connection's id is made of kind, ends, day and method: the old row is given an id of its own (`<id>~<seq>`) and no pair as the pair is derived again. deriveEntity deletes no row that is hidden so: the consumer's removal does.
 
-## States, both packages
+## substrate/money (part 2)
+
+One helper, `MoneyState.standing()`; of a fact `factSight` (src/facts.ts): seen, unseen, or gone for everybody. No row goes: a fact, an act and a type stay, emptied, with the document's id and their time, so `standing` hides them for good.
+
+| Row | When | Reads that show or count it | On L |
+|---|---|---|---|
+| FACT by a passage, or by a fact of L | `made_at` | all by `factSight`: seenRow (ops, the row kind of the record), moneyOf, factsOfParty, factsListed, factsFromPassage, search and "find in this", flows, the money lane, sets, together, Figures, resting; factsConcerning asks by the document | hidden; figure, period, parties, words taken |
+| FACT of a table | `made_at`, by the document its binding names now | the same | hidden; goes by `expungeTableFacts` |
+| FACT.standing_*, STANDING_SAID | their row's | standingOf, standingsSaid, standingDocuments | the earlier statement governs; words and place taken |
+| FUND_TYPE.basis | `made_at` | fundTypeOf, resting | the type stays, basis null |
+| PROPOSAL.proposal, uptake | `made_at`, `taken_at` | seen (open, accept, set aside, position) | as one not held; an open one goes whole |
+| SET_ACT, SAME_SAID, CONCERN, WITHDRAWAL, ATTESTATION | the fact's | by the fact | stay, not shown |
+
+- Read again in the copy: a new fact, with an id of its own; no key stops it but `row_key`, which `isLive` (src/record.ts) asks. A row whose old fact is gone is written anew.
+- An act that said several facts to be one figure, one of them gone, links the others no more, as for an expunged document.
+- `moneyMoved` moves at the mark, once; and again when a copy that gave way in its turn goes.
+- No digest: ids are drawn, `row_key` and the table's key go with the words.
+
+Who rests on facts: money-sums, analysis, obligations, organisations (declared ties), interest-checks, slice/contradiction, contradiction-acts, determinations, projects, case-evidence and case-checks ask `factOf` or `statesOf` at each read, so all answer at once. By what they hear: money-sums by `moneyMoved`; obligations by its own pass; the rest by the record's cascade over L or not at all (left.md).
+
+## substrate/organisations (part 3)
+
+One helper, `OrgState.standing()`; of a line `lineStands`, asked by `lineView`, which every read of lines goes through.
+
+| Row | When | Reads that show or count it | On L |
+|---|---|---|---|
+| LINE with a passage | `made_at` | readLine, linesOf, structureAt, holderAt, partiesOf, proceedingLinks, careerOf, staffingAt, linesConcerning, peopleWithLines, lineReader, partyReader, linesListed, search, neighbours, the row kind LIN, linesResting/linesOutside | hidden; row goes by the whole hold |
+| LINE by testimony, a rule, a source's row | - | the same | stay: they cite no document. `document` and `source_key` are set from two forms of one basis, so never both |
+| lineSeenBy | - | people's claims | `purged: true` from the commit; `null` once the row went |
+| linesAboveMark | - | question-reading | the line counts as removed from the commit; then `LINES_WENT` counts it at the entity it led from, so no mark comes again |
+| linesMark | - | interest-checks, case-checks | moves at the mark, once |
+| SECTOR | `made_at` | sectorsOf, sectorsFor | an earlier act governs; the basis keeps the id of L alone, the act stays |
+| PROPOSAL.proposal, uptake | `made_at`, `taken_at` | open, accept, set aside, position | as one not held; an open one goes whole |
+| LINE_WITHDRAWAL, LINE_REMOVED (a member's own expunging) | - | linesRemovedOf | stay |
+
+- Never `keepRemoved` for a line read in an old file, even once L itself is expunged with the row still waiting: linesRemovedOf would say that L named the entity.
+
+## substrate/people (part 3)
+
+One helper, `PeopleState.standing()`; `factStands`, `claimStands` (each document cited, and what states the identifier).
+
+| Row | When | Reads that show or count it | On L |
+|---|---|---|---|
+| PERSON_FACT, CONTACT | `made_at` | factView: personFactsOf, personAt, candidates' dates, personFactsListed, search, the row kind PFA, resting | hidden; row goes |
+| IDENTITY_CLAIM citing L | `made_at` | claimSeen: identityOf, neighbours, search, the row kind IDC, resting, withdraw | hidden; basis, note and dates go |
+| the same, on an identifier | `stated_at`, else `made_at` | the same | hidden while nothing states it; stands again once the copy states it (`stated_at` anew); else emptied, `documents` = [L] |
+| the same, corroborated by a line of L | the line's | the same | hidden by `lineSeenBy`; says nothing of L, so it isn't emptied, and stays hidden |
+| SOURCE_LINK | - | - | stays: a member's own word |
+
+## States, every package
 
 | State | Read | Then |
 |---|---|---|
@@ -58,3 +107,4 @@ One helper, `TiesState.stands(passage or document, at)`: as above; a passage wit
 
 - Entities: slice/projects, slice/contradiction-acts and ties by `resolutionsChangedAfter`; the rest read as they answer (money, people, find, citing, watches, determinations, question-reading, follow-readings).
 - Connections: slice/content (`connection_unknown`), slice/case-evidence (`connection_underived`), slice/projects by `derivationsMade`.
+- Lines and sectors: substrate/interest-checks and slice/case-checks by `linesMark`; slice/question-reading by `linesAboveMark`; substrate/obligations, substrate/judgments, slice/escalation, slice/action-keeping, slice/action at each read; whoever names a LIN, IDC or PFA by the record's row kinds, at once.
