@@ -14,6 +14,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AccountingPeriod, MoneyFact, MoneyFactId } from "@civicsmith/substrate-money";
 import type {
+  AdjustedReader,
   AmountCheckUndetermined,
   LeftOut,
   Suggested,
@@ -22,6 +23,7 @@ import type {
   Summable,
   WaitsOn,
 } from "../contract.ts";
+import { adjustedCounts } from "./adjusted.ts";
 import { beside, type Lies, type Placed, periodAsked, suggested } from "./periods.ts";
 import { byId, type Reading, type Stated, type StateRead } from "./reading.ts";
 import type { SumsState } from "./state.ts";
@@ -111,6 +113,17 @@ class Parts {
   readonly #chosen: SumChosen;
   readonly #isAsked: (figure: Stated) => boolean;
   readonly #known = new Map<Stated, Part>();
+  readonly #adjusted: AdjustedReader = {
+    fact: (id) => this.#reading.fact(id),
+    figure: (id) => {
+      const figure = this.#reading.figureOf(id);
+      if (figure === null || !this.#isAsked(figure)) return { isAsked: false, states: figure?.ids ?? [] };
+      const part = this.of(figure);
+      if ("waits" in part) return { isAsked: true, counts: "waits" };
+      if ("none" in part) return { isAsked: true, counts: part.instead?.id ?? null };
+      return { isAsked: true, counts: part.alike.includes(id) ? id : part.counts.id };
+    },
+  };
 
   constructor(reading: Reading, chosen: SumChosen, isAsked: (figure: Stated) => boolean) {
     this.#reading = reading;
@@ -126,23 +139,6 @@ class Parts {
     return part;
   }
 
-  /** Whether the amount that a fact adjusts counts, or stands outside what is asked; `true` for one that adjusts none, and
-   *  while it isn't settled which amount counts, since the sum then waits for that. */
-  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-  #isAdjustedIn({ adjusts }: MoneyFact): boolean {
-    if (adjusts === null) return true;
-    const adjusted = this.#reading.fact(adjusts);
-    const figure = this.#reading.figureOf(adjusts);
-    if (adjusted === null || figure === null) return false;
-    const isOneAmount = (other: MoneyFact) => sameAmount(adjusted, other);
-    if (!this.#isAsked(figure))
-      return figure.states.some(({ fact }) => (fact.id === adjusts || isOneAmount(fact)) && this.#isAdjustedIn(fact));
-    const part = this.of(figure);
-    if ("waits" in part) return true;
-    if ("none" in part) return part.instead !== null && isOneAmount(part.instead);
-    return part.counts.id === adjusts || part.alike.includes(adjusts) || isOneAmount(part.counts);
-  }
-
   /** A choice is among all the states of a figure, those answered apart too: where one of these is chosen, none here
    *  counts. With nothing chosen, the figure stands by the states here. */
   // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -152,7 +148,7 @@ class Parts {
     const choice: StateChosen<MoneyFactId> | null =
       own === undefined ? this.#chosen.states : { by: "state", state: own.fact.id };
     const among = choice === null ? figure.states : all;
-    const kept = among.filter(({ fact }) => this.#isAdjustedIn(fact));
+    const kept = among.filter(({ fact }) => adjustedCounts(fact, this.#adjusted) !== null);
     const gone = figure.states.filter((one) => !kept.includes(one));
     const left: LeftOut[] = gone.map(({ fact }) => ({ fact: fact.id, why: "adjusted_left_out" }));
     const [first, ...rest] = kept;
@@ -198,17 +194,6 @@ class Parts {
     return { counts: by.fact, alike: once.flatMap(({ fact }) => (fact === by.fact ? [] : [fact.id])), left };
   }
 }
-
-/** Whether two facts state one amount, as `found/calc` reads it. */
-const sameAmount = (a: MoneyFact, b: MoneyFact): boolean => {
-  const given = ({ id, figure }: MoneyFact) => ({
-    id,
-    figure: figure as Figure,
-    standing: "undetermined" as const,
-    place: null,
-  });
-  return statesCounted([given(a), given(b)], null).ok;
-};
 
 /** How much a fact states of what another state of its figure may leave open. */
 const statedBy = ({ basis, period, debtPart }: MoneyFact): number =>

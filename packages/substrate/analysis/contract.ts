@@ -13,8 +13,9 @@
 // - Money facts that state one figure (`substrate/money`'s `statesOf`) are its states, those among them that the input
 //   doesn't name too. Every input counts one of them, once: what counts is judged by `found/calc`'s `statesCounted`. A
 //   state chosen that the input doesn't name counts in its place. An adjustment counts only while the amount it adjusts
-//   does, whichever state gives it, and of its own states only those that do are judged; one of an amount that no figure
-//   of the input states goes by what that one adjusts, if anything.
+//   does, whichever state gives it (`adjustedCounts` of `substrate/money-sums` holds this), and of its own states only
+//   those that do are judged; one of an amount that no figure of the input states goes by what that one adjusts, if
+//   anything.
 // - Two tables are states of the same data where they have one vintage's key and period; or where they have the same
 //   columns, are each as a whole of the same period, and are of different standings. Two cited figures are states of one
 //   where a member read of both that they measure the same (letter case and spacing apart) for the same period. Of the
