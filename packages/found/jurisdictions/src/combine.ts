@@ -772,7 +772,7 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
           .map((g: Raw) => {
             let value = copy(g.k[f]);
             if (f === "venue" && isObj(value)) {
-              const { hours, time_zone, cutoff, receipt, outages, facts, ...rest } = value;
+              const { office, hours, time_zone, cutoff, receipt, outages, facts, ...rest } = value;
               value = rest;
             }
             return { profile: g.profile, value, basis: carriesBasis ? g.k[f].basis : g.k.basis };
@@ -782,10 +782,15 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         else conflict(`action_kinds[${kind}].${f}`, vals);
       }
       if (e.venue) {
-        for (const f of ["hours", "cutoff", "receipt", "time_zone"]) {
+        // Which office it is has no basis but the venue's.
+        for (const f of ["office", "hours", "cutoff", "receipt", "time_zone"]) {
           const vs: Raw[] = given
             .filter((g: Raw) => isObj(g.k.venue) && own(g.k.venue, f))
-            .map((g: Raw) => ({ profile: g.profile, value: g.k.venue[f], basis: g.k.venue[f].basis }));
+            .map((g: Raw) => ({
+              profile: g.profile,
+              value: g.k.venue[f],
+              basis: g.k.venue[f].basis ?? g.k.venue.basis,
+            }));
           if (vs.length && agree(vs)) e.venue[f] = keep(vs);
           else if (vs.length) conflict(`action_kinds[${kind}].venue.${f}`, vs);
         }
