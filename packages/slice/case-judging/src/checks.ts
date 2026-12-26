@@ -942,11 +942,13 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         if (against === null) return false;
         const { office, criteria, condition, cause, effect, recommendation } = against;
         const taken = [criteria, condition, cause, effect].filter((one) => one !== null && typeof one !== "string");
-        // The page says in fixed words that none is cited, which what a leg states can show to be false.
+        // The page says in fixed words that none is cited, which what a leg states can show to be false. A rule of which
+        // it is undetermined whether it binds the office is cited too: only a benchmark is none the office had to meet.
+        // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
         // canon:nh6ewp — The published form of an obligation-against-act finding
         const isCited = legs.some((leg) =>
           "standard" in leg
-            ? leg.standard.binding.answer === "binds" && leg.standard.binding.body === office
+            ? leg.standard.binding.answer !== "benchmark" && leg.standard.binding.body === office
             : "occurrence" in leg && leg.occurrence.owedBy === office,
         );
         return (

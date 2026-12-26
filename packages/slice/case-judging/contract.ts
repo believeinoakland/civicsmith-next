@@ -250,9 +250,10 @@ export type DocumentCheck =
   | "benchmark_called_violation"
   /** A finding against an office leaves the office, or one of its parts, blank; or what was to be done, what was done,
    *  the cause or the effect is taken from no leg of the finding, or from one it does not have; or it says that no rule
-   *  or duty is cited while a leg of it states a standard that binds that office, or a duty that office owes, by the
-   *  same name. */
+   *  or duty is cited while a leg of it states a standard that binds that office, or of which it is undetermined whether
+   *  it does, or a duty that office owes, by the same name. */
   // canon:nh6ewp — The published form of an obligation-against-act finding
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   | "office_finding_unsupported"
   /** A calculation does not state what it works out, its question or what it counts being blank, or its population or
    *  definition where it states one, or its method note or a part of it; or not what it needs to be made again: its

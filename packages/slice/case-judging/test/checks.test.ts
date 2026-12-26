@@ -1020,14 +1020,15 @@ test("each part of a finding against an office is in words and taken from legs o
       finding({ againstOffice: { ...sound, criteria: "none_cited", condition: part }, legs: [minutesLeg, ...on] }),
     ],
   });
-  const binding = (answer: "binds" | "benchmark", body: string) =>
+  const binding = (answer: "binds" | "benchmark" | "undetermined", body: string) =>
     onStandard({ binding: { answer, body, because: "It says so" } });
   const owed = everyForm().chain[0]?.legs.find((leg) => "occurrence" in leg);
   assert.ok(owed && "occurrence" in owed);
   const owedBy = (name: string): CaseLeg => ({ ...owed, occurrence: { ...owed.occurrence, owedBy: name } });
   clean(check, none());
   clean(check, none(binding("benchmark", "The clerk"), binding("binds", "The Port"), owedBy("The Port")));
-  for (const leg of [binding("binds", "The clerk"), owedBy("The clerk")]) has(check, none(leg), { finding: "lease" });
+  for (const leg of [binding("binds", "The clerk"), binding("undetermined", "The clerk"), owedBy("The clerk")])
+    has(check, none(leg), { finding: "lease" });
 });
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who
