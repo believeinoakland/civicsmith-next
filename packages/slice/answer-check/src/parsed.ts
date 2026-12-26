@@ -31,6 +31,8 @@ export type Token = {
   readonly placed: boolean;
   /** The word that says how it is added: "from", "to", "for"; one for those that only say when or where; else "". */
   readonly by: string;
+  /** That word tells no more than the order does, so that it may be left out: "paid to Acme", "on March 3". */
+  readonly slight: boolean;
   /** It says no more than where a thing stands: "appearing". */
   readonly stands: boolean;
   /** It is the first of a part of the sentence. */
@@ -43,11 +45,7 @@ export type Token = {
   readonly copula: boolean;
   /** Whether it tells of what was or of what is, as far as its clause says; `null` of what is only to be, or may. */
   readonly time: "past" | "present" | "plain" | null;
-  /** It follows "and" alone, as one more thing done by whoever the sentence is of may: "met the vendor and signed". */
-  readonly more: boolean;
 };
-/** What tells of the word before it alone, as "who paid the clerk" of the contractor: its first run, and its clause. */
-export type Aside = { readonly run: number; readonly clause: number };
 export type Parsed = {
   readonly tokens: readonly Token[];
   /** What is allowed, demanded or foretold, by clause. */
@@ -57,7 +55,6 @@ export type Parsed = {
   /** The first clause in which somebody is said to say something, `null` where none is: what stands in one before it is
    *  said by nobody else. */
   readonly saidFrom: number | null;
-  readonly asides: readonly Aside[];
   /** It begins with what was done, and not with who did it. */
   readonly passive: boolean;
   /** Its parts between commas and words such as "and", in order: whether each begins with such a word, and whether it
@@ -121,12 +118,6 @@ function ordered(items: readonly Item[], participle: (word: string) => boolean):
   return [...doer, ...doing, ...named, ...rest].filter(({ token }) => token !== null);
 }
 
-/** Whether "who", "which" or "that" begins what tells of the word before it, and not what somebody found or showed. */
-function aside(before: string, word: string, next: string, { asides, shows, begins, participle }: Grammar): boolean {
-  if (!asides.has(word)) return false;
-  return word !== "that" || !begins.has(next) || !(shows.has(before) || participle(before));
-}
-
 /** Whether a word that may allow something names it here: "the building permit", where "the law permits" allows. */
 function names(all: readonly { readonly word: string }[], n: number, grammar: Grammar): boolean {
   const word = all[n]?.word ?? "";
@@ -154,12 +145,42 @@ function boundAt(low: string, { from }: Numbered, { bounds }: Grammar): number {
 }
 
 /** Whether a word at its place is a verb of what is only to be done. */
-function todo(all: readonly { readonly word: string }[], n: number, { participle, begins, be }: Grammar): boolean {
+function todo(
+  all: readonly { readonly word: string }[],
+  n: number,
+  { participle, begins, be, places }: Grammar,
+): boolean {
   const word = all[n]?.word ?? "";
   const before = all[n - 1]?.word;
   if (before === "to") return true;
   if (before !== undefined && be.has(before) && all[n - 2]?.word === "to") return true;
-  return n === 0 && !participle(word) && begins.has(all[1]?.word ?? "");
+  return n === 0 && !participle(word) && !places.has(word) && begins.has(all[1]?.word ?? "");
+}
+
+/** Whether a word stands for somebody or something here, and tells of nothing right after it: "this was signed", where
+ *  "this lease" names the lease. */
+function standsAlone(
+  all: readonly { readonly word: string; readonly from: number; readonly to: number }[],
+  n: number,
+  low: string,
+  grammar: Grammar,
+): boolean {
+  const { word = "", to = 0 } = all[n] ?? {};
+  if (!grammar.standing.has(word)) return false;
+  const next = all[n + 1];
+  if (next === undefined || /[^\s"'\uE000]/u.test(low.slice(to, next.from))) return true;
+  // "The money that was taken", "the lease which names Acme": there it is of the word before it.
+  if (grammar.asides.has(word) || grammar.clauses.has(word)) {
+    if (low.trimEnd().endsWith("?")) return false;
+    // "The question is who signed the lease" tells of no question that signed it.
+    return n === 0 ? word !== "that" : grammar.be.has(all[n - 1]?.word ?? "") && word !== "that";
+  }
+  return (
+    !grammar.determines.has(word) ||
+    grammar.isAux(next.word) ||
+    grammar.isFinite(next.word) ||
+    grammar.places.has(next.word)
+  );
 }
 
 /** Takes a sentence in the one form, what of it counts, all where `null`, and whether "the price of the contract" is to
@@ -176,7 +197,6 @@ export function parsed(
   const modals: { clause: number; as: string }[] = [];
   const turns = new Set<string>();
   let saidFrom: number | null = null;
-  const asides: Aside[] = [];
   const segments: Item[][] = [[]];
   let clause = 0;
   let run = 0;
@@ -223,7 +243,9 @@ export function parsed(
   for (const [n, { word, from, to }] of all.entries()) {
     const between = low.slice(last, from);
     last = to;
-    if (/[,:()|]| - /u.test(between)) {
+    // The comma within "$5,000" parts nothing.
+    const isWithin = numbers.some((one) => one.from < from && one.to > from);
+    if (!isWithin && /[,:()|]| - /u.test(between)) {
       const next = all[n + 1]?.word ?? "";
       // "..., and $5 million was paid by the state" adds a statement as well.
       const counted = numbers.find((one) => one.from <= (all[n + 1]?.from ?? 0) && one.to > (all[n + 1]?.from ?? 0));
@@ -271,8 +293,8 @@ export function parsed(
             todo: false,
             placed: placing,
             by: placing ? adds : "",
+            slight: !placing || (grammar.slight.has(adds) && !(of.is === "figure" && grammar.reaching.has(adds))),
             starts: started !== parts,
-            more: grammar.adds.has(all[n - 1]?.word ?? ""),
             copula: isCopula,
             time: null,
             stands: false,
@@ -302,7 +324,8 @@ export function parsed(
         at: "token",
         token: {
           is: "denies",
-          stem: "not",
+          // "Never" and "nobody" deny more than "not" does.
+          stem: word.endsWith("n't") || word === "cannot" ? "not" : word,
           word,
           number: null,
           owns: false,
@@ -313,8 +336,8 @@ export function parsed(
           todo: false,
           placed: false,
           by: "",
+          slight: true,
           starts: started !== parts,
-          more: false,
           copula: false,
           time: null,
           stands: false,
@@ -357,8 +380,6 @@ export function parsed(
     if (joint) cut();
     // "A man posing as the mayor signed" begins nothing at "the mayor".
     if (joint && grammar.places.has(word)) started = parts;
-    if (joint && run > 0 && aside(all[n - 1]?.word ?? "", word, all[n + 1]?.word ?? "", grammar))
-      asides.push({ run: run + 1, clause });
     // "The city was to pay" tells of no payment.
     if (grammar.be.has(word) && all[n + 1]?.word === "to" && !grammar.begins.has(all[n + 2]?.word ?? ""))
       turns.add("tried");
@@ -369,6 +390,7 @@ export function parsed(
       (grammar.begins.has(next.word) || numbers.some((one) => one.from <= next.from && one.to > next.from));
     const does = n > 0 && grammar.does.has(word) && isFollowed && !turns.has("asks");
     if (!does) tense = grammar.tenses.get(word) ?? tense;
+    if (grammar.underway.has(word) && grammar.be.has(all[n - 1]?.word ?? "")) turns.add("underway");
     if (grammar.be.has(word)) {
       // "That the agenda be posted" is of no time.
       if (word === "be") tense ??= "open";
@@ -386,13 +408,16 @@ export function parsed(
       count = "";
       adds = grammar.where.has(word) ? "in" : word;
     }
-    if (grammar.counts.has(word) && !grammar.of.has(all[n + 1]?.word ?? "")) {
+    // "Paid Acme most": there it says how much, and of how many of a kind nothing.
+    const isLast = all[n + 1] === undefined || /[.,;:)]/u.test(low.slice(to, all[n + 1]?.from));
+    if (!isLast && grammar.counts.has(word) && !grammar.of.has(all[n + 1]?.word ?? "")) {
       count = word;
       beside = false;
       continue;
     }
+    const isAlone = standsAlone(all, n, low, grammar);
     if (
-      (joining.has(word) && !does && !grammar.telling.has(word) && !grammar.persons.has(word)) ||
+      (joining.has(word) && !does && !grammar.telling.has(word) && !grammar.persons.has(word) && !isAlone) ||
       (turn !== undefined && joint)
     ) {
       beside = false;
@@ -446,16 +471,16 @@ export function parsed(
         time,
         stands: grammar.stands.has(word),
         by: placedRun === run ? adds : "",
+        slight: placedRun !== run || grammar.slight.has(adds),
         placed: placedRun === run || grammar.places.has(word) || grammar.stands.has(word),
         starts: started !== parts,
-        more: grammar.adds.has(all[n - 1]?.word ?? ""),
         ...at,
       },
     });
     started = parts;
     isCopula = false;
     if (grammar.others.has(word)) narrowed = `${narrowed} ${word}`.trim();
-    beside = !grammar.places.has(word) && !grammar.persons.has(word) && !word.endsWith("ly");
+    beside = !grammar.places.has(word) && !grammar.persons.has(word) && !isAlone && !word.endsWith("ly");
     if (turn === "said") cut();
   }
   if (opening !== null) {
@@ -483,7 +508,6 @@ export function parsed(
     modals,
     turns,
     saidFrom,
-    asides,
     chunks,
     passive: segments[0]?.some(({ at }) => at === "be") === true && grammar.participle(tokens[0]?.word ?? ""),
   };

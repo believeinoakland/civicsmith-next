@@ -580,7 +580,7 @@ export type RowMatch = { readonly heading: string; readonly entity: EntityId };
  *  | two readings of the same data cross | each file takes its place as its rows are compared, whichever was asked for or ended first |
  *  | a plan counts | the file is placed likewise, and nothing is written |
  *  | a file is dated, dated otherwise, or a member's date is taken back (`settleFile`); or another now has the place it had | it says what it said, at its new place, and the files after its old one go by the one before it: the lines above; told only where a row's last version or its standing is then another. Put back, all is as it was |
- *  | what a file covers is corrected | it says nothing more of these rows, which stand as the files left say. What was kept from it goes to the rows of the same keys in the other data, and there it speaks of those alone until it is read again. A row of no other file goes there whole, under its own id, or is the one that has its key there (`RowId`). Each that goes is told so (`period_corrected`). Corrected back, each is as it was, but for what was read since |
+ *  | what a file covers is corrected | it says nothing more of these rows, which stand as the files left say. What was kept from it goes to the rows of the same keys in the other data, and there it speaks of those alone until it is read again. A row that no other file ever had goes there whole, under its own id, unless one has its key there; else its id names that one (`RowId`). Each row from which something goes is told so (`period_corrected`). Corrected back, each is as it was, but for what was read since |
  *  | a project is hidden or opened | none moves: what a file found otherwise is written, and stays |
  *  | a document a file was, or one kept from it, is expunged | the file keeps its place, its date, its fingerprint and what it said of each row still held, and is listed, set side by side and told of in extracts as before, without that document or any words of it. A version whose cells went is none any more |
  *  | of a row, a document it stands in is expunged, another keeping it; or a new key doesn't tell it | `not_read`, for good: what was expunged comes in by no later file |
@@ -840,12 +840,19 @@ export type FileTraveling = Pick<SourceFile, "data" | "origin" | "inside" | "of"
  *  same data amend it, by how many, and whether it amends one, held or `not_held`; the names that may be a person's, so
  *  that whoever prepares the case weighs each; and the limit on its use, which is printed with it. A checker holds the
  *  cells to what the case quotes, and a difference to what the extracts of its pieces say of each other's file, and
- *  says that the files themselves must be obtained from their source to go further. */
+ *  says that the files themselves must be obtained from their source to go further.
+ *
+ *  `row` and `registerId` are for the package that keeps them, to know in `rowsMovedAfter` what moved of this row and of
+ *  its register: neither is ever stated in a case or told outside the team. The row is the one that the place shows now;
+ *  once `period_corrected` is told of it the place may show another, so whoever keeps its id asks for the extract
+ *  again, and goes by the id that this one gives. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export type RowExtract = {
   readonly is: "register_extract";
+  readonly row: RowId;
+  readonly registerId: RegisterId;
   readonly register: RegisterThen;
   readonly cells: readonly { readonly heading: string; readonly written: string | null }[];
   readonly source: FileTraveling;
@@ -989,11 +996,12 @@ export type RowMovePosition = Branded<number, "RowMovePosition">;
 
 /** Something that changed what is held of a row or of its register: the row reads otherwise in the last version of it,
  *  went from the register, came back, was looked for and not found, or is looked for no longer; it is held under
- *  another period since that of a file was corrected, where its id answers for it as before (`RowId`); it was removed
- *  here (`removeRow`, or with the last document that kept it); or the limit on its use changed, or what is said of the
- *  register itself, its name, who publishes it or its address; or the record came to tell otherwise from where a file
- *  of it came (`FileOrigin`), the document it was read from having been expunged or its address cut back, which any row
- *  read from that file states (`origin_changed`). Each of these is told once for the register, `row` being `null`. */
+ *  another period since that of a file was corrected, where its id answers for it as before (`RowId`), or a version of
+ *  it is, as another row's; it was removed here (`removeRow`, or with the last document that kept it); or the limit on
+ *  its use changed, or what is said of the register itself, its name, who publishes it or its address; or the record
+ *  came to tell otherwise from where a file of it came (`FileOrigin`), the document it was read from having been
+ *  expunged or its address cut back, which any row read from that file states (`origin_changed`). Each of these is told
+ *  once for the register, `row` being `null`. */
 export type RowMoved = {
   readonly position: RowMovePosition;
   readonly register: RegisterId;
