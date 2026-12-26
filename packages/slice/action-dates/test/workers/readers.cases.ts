@@ -1,6 +1,7 @@
 // What other packages are answered: a case's record of actions and its open requests; steps, the calendar, watches and
 // withholding; and the acts of packages above that join their own transaction.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
 import { layOutReply, sayNotQuotable } from "@civicsmith/slice-action";
 import type { OutwardAct } from "@civicsmith/slice-case-facts";
@@ -9,6 +10,7 @@ import { actor, DUES, id, MINE, packageName, project, TIPS, type World } from "@
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   actionDeadlines,
@@ -70,10 +72,10 @@ export const Cases = casesObject({
   "a case's record of actions holds what the team did outwardly, and the risk of its claims": async (state, env) => {
     const w = world(state, env);
     const { office, determination } = await oneOfEach(w);
-    const { read } = outwardActs(datesOf(w));
+    const { read, sees } = outwardActs(datesOf(w));
     const told = async () => {
       const all = read(await w.as("ann"), TIPS, OF);
-      return { is: all?.acts.map((one) => one.is), what: all?.acts.map((one) => one.what), risk: all?.risk };
+      return { is: all?.acts.map(({ act }) => act.is), what: all?.acts.map(({ act }) => act.what), risk: all?.risk };
     };
     const secret = "Between ourselves";
     const asks = await opened(w, office, { name: words(secret) });
@@ -105,20 +107,33 @@ export const Cases = casesObject({
       ],
       risk: "file_with_caution",
     });
+    // An act may be cited by whoever sees its action, and told outside only where the record holds one of it.
+    const ids = [asks, claims, inside, office].map(id);
+    const seen = async (who: string) => sees(await w.as(who), TIPS, ids);
+    assert.deepEqual(await seen("ann"), [true, true, true, false]);
+    assert.deepEqual(await seen("cy"), [false, false, false, false]);
+    assert.deepEqual(sees(null, TIPS, ids), [true, true, false, false]);
+    assert.deepEqual(
+      new Set(read(await w.as("ann"), TIPS, OF)?.acts.map((one) => one.action)),
+      new Set([asks, claims]),
+    );
     assert.ok(!JSON.stringify(read(await w.as("ann"), TIPS, OF)).includes(secret));
     assert.equal(read(await w.as("dee"), MINE, OF), null);
     const held = w.here.projects.get(TIPS) ?? assert.fail();
     w.here.projects.set(TIPS, { ...held, counsel: true });
     assert.deepEqual(await told(), { is: undefined, what: undefined, risk: undefined });
+    assert.deepEqual(sees(null, TIPS, ids), [false, false, false, false]);
   },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "that the record of actions moved is told, though it was changed back": async (state, env) => {
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master", "ann");
-    const theirs = { acts: [] as OutwardAct[], at: 1 };
+    const theirs = { acts: [] as { action: Id<string>; act: OutwardAct }[], at: 1 };
     const source = {
       read: () => theirs.acts,
+      sees: (_ctx: unknown, _project: unknown, asked: readonly Id<string>[]) =>
+        asked.map((one) => theirs.acts.some(({ action }) => action === one)),
       movedAfter: (_project: unknown, after: string | null) => ({
         moved: Number(after ?? 0) < theirs.at,
         next: String(theirs.at),
@@ -128,7 +143,7 @@ export const Cases = casesObject({
     const twice = registerOutwardActSource(datesOf(w), "escalation", source);
     assert.ok(!twice.ok && twice.code === "source_taken");
     await w.ready();
-    const { read, movedAfter } = outwardActs(datesOf(w));
+    const { read, sees, movedAfter } = outwardActs(datesOf(w));
     let after = movedAfter(TIPS, OF, null)?.next ?? assert.fail();
     const isMoved = () => {
       const now = movedAfter(TIPS, OF, after) ?? assert.fail();
@@ -154,11 +169,34 @@ export const Cases = casesObject({
     await moved(w, action, { to: "active" });
     assert.equal(isMoved(), true);
 
-    theirs.acts.push({ is: "escalation", what: "We opened it.", when: { ...day("2026-12-01") } });
+    const escalation = id("ESC-2026-aaaaaaaaaaaaaaaa");
+    const act = { is: "escalation", what: "We opened it.", when: { ...day("2026-12-01") } } as const;
+    theirs.acts.push({ action: escalation, act });
     theirs.at += 1;
     assert.deepEqual([isMoved(), isMoved()], [true, false]);
-    assert.equal(read(await w.as("ann"), TIPS, OF)?.acts[0]?.what, "We opened it.");
+    assert.equal(read(await w.as("ann"), TIPS, OF)?.acts[0]?.act.what, "We opened it.");
+    assert.deepEqual(sees(null, TIPS, [escalation]), [true]);
     assert.equal(movedAfter(TIPS, OF, "nowhere"), null);
+  },
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+  "a prepared case that an action rests on may ask whether the acts moved": async (state, env) => {
+    const w = world(state, env);
+    const { office, determination } = await oneOfEach(w);
+    const rests = [{ on: { determination }, as: "rests_on" }] as const;
+    const action = await opened(w, office, { kind: "bylaw_complaint", rests, claimsBreach: true });
+    await sent(w, action, "2026-12-15");
+    const { movedAfter } = outwardActs(datesOf(w));
+    const { next } = movedAfter(TIPS, OF, null) ?? assert.fail();
+    const within: unknown[] = [];
+    const { held } = preparedOf(w);
+    const stands = () => {
+      const moved = movedAfter(TIPS, OF, next);
+      within.push(moved);
+      return moved === null ? { is: "undetermined" as const } : { is: "held" as const };
+    };
+    preparedOf(w).held = { ...(held ?? assert.fail()), stands };
+    assert.deepEqual(movedAfter(TIPS, OF, next), { moved: false, next });
+    assert.ok(within.length > 0 && within.every((one) => one === null));
   },
 
   // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate

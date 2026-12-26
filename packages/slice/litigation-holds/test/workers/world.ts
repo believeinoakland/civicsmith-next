@@ -1,33 +1,46 @@
-// The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`); the actions as
-// they are held, with a stand-in for `slice/action`, whose acts write them; the drafts of cases; and itself over all.
-import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
+// The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`); the actions,
+// the drafts of cases and the cases prepared; and itself over all.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { registerFocusReader } from "@civicsmith/kernel-record";
-import { type Actor, type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { ActionId, Actions, EntryId } from "@civicsmith/slice-action";
+import { type Actor, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
+import {
+  ACTION_ITEMS,
+  ACTION_PACKAGE,
+  type ActionAsked,
+  type ActionId,
+  createAction,
+  type EntryId,
+  markReplyPressure,
+  type ReceivedAsked,
+  receivedIn,
+  startActions,
+  takeBackEntry,
+} from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TYPES,
-  type ActionOpening,
-  type EntryKept,
-  openAction,
   ownActsReader,
   startActionKeeping,
-  writeAction,
 } from "@civicsmith/slice-action-keeping";
 import { CASE_DRAFTS_PACKAGE, DRAFTING_WORK, registerCopyKeeper, startCaseDrafts } from "@civicsmith/slice-case-drafts";
+import {
+  CASE_PREPARATION_ITEMS,
+  CASE_PREPARATION_PACKAGE,
+  preparedCaseSeen,
+  startCasePreparation,
+} from "@civicsmith/slice-case-preparation";
 import { type FilingId, fileToDocket, type PressureKind } from "@civicsmith/slice-docket";
 import { publishedCases } from "@civicsmith/slice-publication";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, packageName, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { capturingOf } from "@civicsmith/world/intake-capture";
 import { biasOf } from "@civicsmith/world/slice-bias";
-import { inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
+import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
+import { normsOf } from "@civicsmith/world/substrate-policies";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 import {
   type HoldFromAsked,
@@ -45,7 +58,7 @@ import {
   startLitigationHolds,
 } from "../../contract.ts";
 
-// ---- the actions as they are held, and what `slice/action` does ----
+// ---- the actions, and what members do with them ----
 
 const kept = starter("slice-action-keeping", (w) => {
   const own = w.holds(ACTION_KEEPING_PACKAGE);
@@ -76,74 +89,85 @@ const kept = starter("slice-action-keeping", (w) => {
   value(registerOwnActs(successes, ownActsReader(made.held)));
   return made;
 });
-const ACTION: PackageDeclaration<"meaning"> = {
-  name: packageName("slice-action"),
+const actionsOf = starter("slice-action", (w) => {
+  const own = w.holds(ACTION_PACKAGE);
+  return value(
+    startActions({
+      ...kept(w),
+      store: own.store,
+      ops: own.ops,
+      record: own.record([]),
+      scheduler: own.scheduler,
+      items: own.items(ACTION_ITEMS),
+      opener: openerOf(w, ACTION_PACKAGE.name),
+      citing: citingOf(w),
+      determinations: determinationsOf(w),
+      successes: successesOf(w),
+      inquiries: inquiriesOf(w),
+      steps: stepsOf(w),
+      norms: normsOf(w),
+      calendar: calendarOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      contribute: w.authority.contribute,
+      stances: stancesOf(w),
+      activeMember: w.authority.activeMember,
+      lastDeparture: () => null,
+      profiles: () => w.jurisdiction(),
+      jurisdiction: () => w.jurisdiction(),
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+/** What stands in for `slice/action-dates`, in whose transaction a reply is recorded. */
+const DATES: PackageDeclaration<"meaning"> = {
+  name: packageName("slice-action-dates"),
   scope: "meaning",
   tables: [],
   idKinds: [],
   dependsOn: [],
 };
 export const words = (text: string) => ({ words: text, drafted: null });
-/** Has a member make an act of `slice/action`'s, in one transaction. */
-async function acting<T>(w: World, who: Who, work: (tx: Transaction, ctx: Awaited<ReturnType<World["as"]>>) => T) {
-  const ctx = await w.as(who);
-  const by = { producedBy: { component: ACTION.name, version: "0.1.0" }, actor: ctx.caller };
-  return value(
-    transact(w.holds(ACTION).store, by as never, (tx) => ({ ok: true as const, value: work(tx, ctx) })) as {
-      readonly ok: true;
-      readonly value: T;
-    },
-  );
-}
 /** Has a member start an action to an office. */
-export const action = (w: World, office: string, project: Id<string> | null = TIPS, who: Who = "ann") =>
-  acting(w, who, (tx, ctx): ActionId => {
-    const says = {
-      ...{ name: words("The lease of the pier"), to: { is: "office", office }, asks: null, copied: [], partners: [] },
-      ...{ contact: null, press: null, confidential: false, stake: null, laws: [], rests: [], claimsBreach: false },
-      ...{ override: null, tier: "undetermined", seeks: [], replyOwed: null },
-    };
-    const opening = { project, kind: "records_request", follows: null, step: null, from: null, says };
-    return openAction(kept(w).writing, tx, ctx, opening as never as ActionOpening).action;
-  });
+export const action = async (w: World, office: string, project: Id<string> | null = TIPS, who: Who = "ann") => {
+  const states: ActionAsked = {
+    ...{ project, kind: "records_request", name: words("The lease of the pier"), asks: null },
+    to: { is: "office", office },
+    ...{ rests: [], claimsBreach: false, override: null, replyOwed: null },
+    ...{ follows: null, forStep: null },
+  };
+  return (await w.done(who, createAction, states)).action.action;
+};
 /** Records that a reply came on an action, held by a document or by the member's account, and marked as pressure or not;
  *  and answers its entry. */
-export const reply = (
+export async function reply(
   w: World,
   to: ActionId,
   held: Id<string> | null,
   pressure: PressureKind | null = null,
   who: Who = "ann",
-) =>
-  acting(w, who, (tx, ctx): EntryId => {
-    const entry = {
-      ...{
-        is: "received",
-        at: { value: "2026-05-20", precision: "day", zone: "America/Halifax" },
-        by: null,
-        note: null,
-      },
-      ...{ held: held === null ? { account: words("They called.") } : { document: held }, stage: null, answers: null },
-      ...{ spokenBy: null, receipt: null, saidBy: "addressee", came: "to_us", decided: null, fee: null },
-      pressure: pressure === null ? null : { kind: pressure, note: words("They threaten to sue.") },
-    };
-    const done = value(
-      writeAction(kept(w).writing, tx, ctx, to, { write: "entry", entry: entry as never as EntryKept }),
-    );
-    if (done.entry === null) throw new TypeError("no entry was made");
-    return done.entry;
-  });
+): Promise<EntryId> {
+  const ctx = await w.as(who);
+  const states: ReceivedAsked = {
+    ...{ action: to, at: { value: "2026-05-20", precision: "day", zone: "America/Halifax" } },
+    ...{ saidBy: "addressee", came: "to_us", answers: null, stage: null, decided: null, fee: null },
+    held: held === null ? { account: words("They called.") } : { document: held },
+    pressure: pressure === null ? null : { kind: pressure, note: words("They threaten to sue.") },
+  };
+  const by = { producedBy: { component: DATES.name, version: "0.1.0" }, actor: ctx.caller };
+  return value(transact(w.holds(DATES).store, by, (tx) => receivedIn(actionsOf(w), tx, ctx, states))).entry;
+}
 /** Marks a reply as pressure of another kind, or as none. */
-export const mark = (w: World, of: ActionId, entry: EntryId, pressure: PressureKind | null, who: Who = "ann") =>
-  acting(w, who, (tx, ctx) => {
-    const said = pressure === null ? null : { kind: pressure, note: words(`It is ${pressure}.`) };
-    value(writeAction(kept(w).writing, tx, ctx, of, { write: "pressure", entry, pressure: said }));
+export const mark = (w: World, entry: EntryId, pressure: PressureKind | null, who: Who = "ann") =>
+  w.done(who, markReplyPressure, {
+    entry,
+    pressure: pressure === null ? null : { kind: pressure, note: words(`It is ${pressure}.`) },
   });
 /** Takes a reply back. */
-export const takeBack = (w: World, of: ActionId, entry: EntryId, who: Who = "ann") =>
-  acting(w, who, (tx, ctx) => {
-    value(writeAction(kept(w).writing, tx, ctx, of, { write: "take_back", entry, why: words("It was another's.") }));
-  });
+export const takeBack = (w: World, entry: EntryId, who: Who = "ann") =>
+  w.done(who, takeBackEntry, { entry, reason: words("It was another's.") });
 
 // ---- the drafts of cases ----
 
@@ -183,27 +207,43 @@ const draftsOf = starter("slice-case-drafts", (w) => {
 
 // ---- this package ----
 
-type HeldNow = (project: Id<string>, of: Id<"CASE"> | null) => boolean | null;
-/** What stands in for the prepared cases: whom each is seen by; what the package was given to ask of holds, and of which
- *  projects it was told that a hold was released; and whether being told fails. */
-export type Prepared = {
-  readonly seen: Map<string, Id<string>>;
-  held: HeldNow;
-  readonly released: Id<string>[];
-  fails: boolean;
-};
-const started = starter("slice-litigation-holds", (w) => {
-  // Stands in for the reader that `intake/capture` owes the record: a document is of the projects it was limited to.
-  capturingOf(w);
-  value(
-    registerFocusReader(w.holds(CAPTURE_PACKAGE).record(), INFORMATION.name, (_document, limitedTo) => ({
-      ok: true,
-      value: limitedTo ?? [],
-    })),
+/** The prepared cases, of which none is prepared here, so that what a case is composed and checked by is never asked;
+ *  and whether their storage can't be reached. */
+const preparationOf = starter("slice-case-preparation", (w) => {
+  const own = w.holds(CASE_PREPARATION_PACKAGE);
+  const { authority } = w;
+  const storage = { fails: false };
+  const preparing = value(
+    startCasePreparation({
+      get store() {
+        if (storage.fails) throw new Error("the texts could not be cleared");
+        return own.store as never;
+      },
+      ops: own.ops,
+      scheduler: own.scheduler,
+      items: own.items(CASE_PREPARATION_ITEMS),
+      evidencing: {} as never,
+      checking: {} as never,
+      caseDrafts: draftsOf(w),
+      copies: {} as never,
+      publication: publicationOf(w),
+      contribute: authority.contribute,
+      position: authority.position,
+      activeMember: authority.activeMember,
+      everyProject: authority.everyProject,
+      demandKinds: w.demandKinds,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
   );
+  return { preparing, storage };
+});
+/** Whether the storage of the prepared cases fails, as a stop between two storages leaves it. */
+export const textsStorageOf = (w: World) => preparationOf(w).storage;
+const started = starter("slice-litigation-holds", (w) => {
   const own = w.holds(LITIGATION_HOLDS_PACKAGE);
   const { authority } = w;
-  const prepared: Prepared = { seen: new Map(), held: () => null, released: [], fails: false };
+  const { preparing } = preparationOf(w);
   const holds = value(
     startLitigationHolds({
       store: own.store,
@@ -212,24 +252,15 @@ const started = starter("slice-litigation-holds", (w) => {
       scheduler: own.scheduler,
       items: own.items(LITIGATION_HOLDS_ITEMS),
       opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name),
-      actions: kept(w).held as Actions,
+      actions: actionsOf(w),
       docket: docketOf(w),
       caseDrafts: draftsOf(w),
-      preparing: {
-        registerHolds: (held: HeldNow) => {
-          prepared.held = held;
-        },
-        released: (project: Id<string>) => {
-          if (prepared.fails) throw new Error("the texts could not be cleared");
-          prepared.released.push(project);
-        },
-      } as never,
+      preparing,
       cases: (ctx, project, of) => {
         const [isPublished] = publishedCases(publicationOf(w), project as Id<string>, null, 50).items.filter(
           (one) => one.case === of,
         );
-        const isPrepared = prepared.seen.get(String(of)) === project && authority.sees(ctx, project as Id<string>);
-        if (isPublished === undefined && !isPrepared) return null;
+        if (isPublished === undefined) return preparedCaseSeen(preparing, ctx, project, of);
         return { case: of as Id<"CASE">, project: project as Id<string> };
       },
       contribute: authority.contribute,
@@ -258,7 +289,7 @@ const started = starter("slice-litigation-holds", (w) => {
     }),
   );
   value(registerRemovedUnderHold(holds, "slice-litigation-holds", holdsExpungedUnderHold(holds)));
-  return { holds, prepared, texts, gone };
+  return { holds, texts, gone };
 });
 export const holdsOf = (w: World) => started(w).holds;
 /** The bundles that stand in for the texts of `slice/filings`, each with the action it is for. */
@@ -269,12 +300,11 @@ export const goneOf = (w: World) => started(w).gone;
 export const askedOf = async (w: World, thing: Id<string>) => {
   w.here.hold = await holdCheck(holdsOf(w))({ form: "bundle", bundle: thing });
 };
-export const preparedOf = (w: World) => started(w).prepared;
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
   const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
   started(w);
-  w.holds(ACTION).store;
+  w.holds(DATES).store;
   return w;
 }
 

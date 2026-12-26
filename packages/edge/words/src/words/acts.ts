@@ -400,6 +400,36 @@ export const ACTS = {
     "Say that you read what this leaves out",
     "Your word is recorded, and the published case may carry it.",
   ],
+  ask_for_credits: [
+    "Ask how they want to be named",
+    "Each member whose own account, or whose word for a document, the case would hold is asked. One who isn't in this project learns that some project is making a case, and not which.",
+  ],
+  choose_credit: [
+    "Choose how you are named",
+    "You are named so in this edition. Once it is published, that can't be changed or taken back. Named for the team or the project, your word counts only beside other evidence.",
+  ],
+  check_home_details: [
+    "Save what is covered",
+    "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
+  ],
+  prepare_case: [
+    "Prepare this case",
+    "Its text is fixed as it now stands, checked, and held for you to sign. Nothing is published. A case prepared before for the same edition holds no more.",
+  ],
+  settle_prepared: [
+    "Check it again",
+    "Every check is run over the case as it was prepared. If one fails, it has to be prepared again.",
+  ],
+  end_hold: ["End this", "The prepared text is removed. The draft stays, and can be prepared again."],
+  leave_out_of_case: [
+    "Leave this out of the case",
+    "The case doesn't show it. The record keeps it, and you can put it back.",
+  ],
+  acknowledge_for_case: [
+    "Say that you know of it",
+    "The case says that you know of this, and gives your reason where you gave one. If it changes, you are asked again.",
+  ],
+  say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
@@ -591,7 +621,10 @@ export const ACTS = {
   lay_out_reply: ["Set out the reply", "What the reply says of each claim stands as you found it. It rates nothing."],
   say_not_quotable: ["Say whether it may be quoted", "Their own words that say so are kept beside the reply."],
   link_arisen: ["Say what came of this reply", "The two are shown together to whoever may see both."],
-  ask_from_action: ["Ask a question about this", "It is opened as a question of the same project, tied to this entry."],
+  ask_from_action: [
+    "Ask a question about this",
+    "It is opened in the action's project, where it has one, and tied to the entry you ask about, where you name one.",
+  ],
   mark_reply_pressure: [
     "Mark this as pressure on the team",
     "It is listed with the other pressure on your team. The reply stays as it came.",
@@ -1377,6 +1410,26 @@ export const WARNED_ACTS = {
   expunge_words: [
     "Remove these words for good",
     "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
+  ],
+  ready_evidence: [
+    "Ask again for what is missing",
+    "Outside services are asked for a timestamp, and for an archive's copy where one was wanted. They are sent a fingerprint, or the page's address.",
+  ],
+  expunge_from_checks: [
+    "Remove this reason for good",
+    "It is destroyed, and a case prepared with it has to be prepared again, once an owner gives another. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_from_evidence: [
+    "Remove these words for good",
+    "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_from_preparation: [
+    "Remove these reasons for good",
+    "Why each prepared case was ended is destroyed. That it was ended, by whom and when, stays. This can never be undone.",
+  ],
+  expunge_my_credit: [
+    "Remove how I am named for good",
+    "Every reason you gave is destroyed, and the name kept with it. You are asked again how you want to be named. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_case_draft: [
     "Remove these words for good",

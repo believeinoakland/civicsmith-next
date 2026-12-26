@@ -63,7 +63,7 @@ The clock is `keepTime` of `tools/clock`: time stands still but for the platform
 From `@civicsmith/world/…`, the starter, then the helpers:
 
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
-- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
+- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `mandatesOf`, what the acts of each kind direct; `threatsOf`, what the scanner finds
 - `intake-acquisition`: `textKeepingOf`, `interpretingOf`, `acquiringOf`, the handles of `intake/text`, `intake/interpretation` and `intake/acquisition`
 - `slice-content`: `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`
@@ -97,6 +97,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 **Whoever rests on a project's stances** takes `stancesOf` and `joiningOf` of `@civicsmith/world-stances`, starters like those of `tools/world` and over the same world, which start `slice/project-stances` with all it rests on; `aboveOf` stands in for what the packages above it say (how far a case opened a project, whether one is open). `reevaluatingOf` of `@civicsmith/world-stances/reevaluating` is `slice/reevaluation`, and `concludedFor` of `@civicsmith/world-stances/cases` a conclusion ready made. By the same three lines.
 
 **Whoever rests on what an action rests on** takes `determinationsOf`, `successesOf`, `guidesOf` and the starters beneath them from `@civicsmith/world-actions`, over the same world; `preparedOf` stands in for the prepared cases. `oneOfEach` of `@civicsmith/world-actions/cases` is an office, a document, an answered question, a norm, an event and a live determination ready made, `succeeded` a success record. It starts none of the packages of actions. By the same three lines.
+
+**Whoever composes, prepares or signs a case** takes `caseDraftsOf`, `reviewCopiesOf` and `renditionsOf` of `@civicsmith/world-drafts`, likewise over the world of `tools/world`, which is given `forgetters: DRAFTS_FORGETTERS`; `draftOn` is a draft ready made. By the same three lines.
 
 **The pieces of the docket** alone have a whole world of their own to begin over: `startBeneathDocket` of `tools/world-docket` starts everything beneath `slice/docket` by the starters above, and none of the pieces; `published` of `@civicsmith/world-docket/cases` is a case ready made.
 

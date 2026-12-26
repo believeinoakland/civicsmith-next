@@ -16,7 +16,15 @@ import {
 import type * as C from "../contract.ts";
 import { readsProject, Showing } from "./eyes.ts";
 import { type MovedOf, movedSince } from "./moved.ts";
-import { type Carried, evidenceOf, outcomeRefused, outcomeSeen, publishedIn, waitingFor } from "./outcomes.ts";
+import {
+  type Carried,
+  carriedHeld,
+  evidenceOf,
+  outcomeRefused,
+  outcomeSeen,
+  publishedIn,
+  waitingFor,
+} from "./outcomes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { State } from "./state.ts";
 import { causeStated, determinationStated, isOfCase, type Work, workKey, workOf } from "./stating.ts";
@@ -222,6 +230,28 @@ class Answering {
   }
 }
 
+/** Whether the call may be told of a determination of the project, with all that it rests on. */
+const isDeterminationTold = (state: State, ctx: CallContext, project: Id<string>, id: string): boolean => {
+  const held = determinationOf(state.given.determinations, ctx, id);
+  return held.ok && held.value.project === project && !held.value.withheld;
+};
+/** The same of an outcome, by the act that carried it. */
+function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carried: string): boolean {
+  const one = carriedHeld(state, carried);
+  const reads = readsProject(state, ctx, project);
+  if (one === null || one.project !== project || reads === null) return false;
+  const showing = new Showing(state, ctx, project, reads);
+  if (showing.tells(one.carried) || outcomeSeen(state, showing, one) === null || showing.withheld) return false;
+  const { determinations } = state.given;
+  if (one.of.kind === "success") return true;
+  if (one.of.kind === "addressed") {
+    const part = consequenceOf(determinations, ctx, one.of.id);
+    return part.ok && isDeterminationTold(state, ctx, project, part.value.determination);
+  }
+  const cure = cureOf(determinations, ctx, one.of.id);
+  return cure.ok && [cure.value.breach, cure.value.by].every((id) => isDeterminationTold(state, ctx, project, id));
+}
+
 export const determinationsForCases: typeof C.determinationsForCases = (successes) => {
   const state = State.of(successes);
   return {
@@ -237,6 +267,14 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
         for (const wait of answering.lacks) await wait();
       }
     },
+    // Whether each document beneath may go to a reader outside is asked nowhere here, so none is told of anything.
+    // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+    sees: (ctx, project, named) =>
+      named.map((one) => {
+        if (ctx === null) return false;
+        if ("determination" in one) return isDeterminationTold(state, ctx, project, one.determination);
+        return isOutcomeTold(state, ctx, project, one.carried);
+      }),
     published(project, carried, as) {
       // Whoever tells of an edition does so again until this returned, so a refusal may not pass for that.
       must(publishedIn(state, project, carried as readonly C.SuccessActId[], as), "what an edition states");

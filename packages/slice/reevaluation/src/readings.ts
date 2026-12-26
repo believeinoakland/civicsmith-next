@@ -5,7 +5,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { FEED_NAMES } from "./feeds.ts";
 import { positionOf } from "./heard.ts";
 import { runIn, State } from "./state.ts";
-import { CONTESTING, EDITION, KEPT, LEAVING, LISTED, LOOKED, RESTS, TABLES } from "./tables.ts";
+import { CONTESTING, EDITION, KEPT, LEAVING, LISTED, LOOKED, NAMED, NOBODYS, RESTS, TABLES } from "./tables.ts";
 import { accept } from "./values.ts";
 
 export const REEVALUATION_READINGS: OwnerReadings = Object.freeze({
@@ -28,7 +28,8 @@ export const reevaluationRebuild: typeof C.reevaluationRebuild = (handle) => {
     tables: [],
     rebuild: () => {
       state.transact(null, (tx) => {
-        for (const table of [RESTS, LOOKED, LISTED, CONTESTING, EDITION, LEAVING]) runIn(tx, sql`DELETE FROM ${table}`);
+        for (const table of [RESTS, NAMED, LOOKED, LISTED, NOBODYS, CONTESTING, EDITION, LEAVING])
+          runIn(tx, sql`DELETE FROM ${table}`);
         for (const feed of FEED_NAMES) runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${positionOf(feed)}`);
         return accept(true);
       });

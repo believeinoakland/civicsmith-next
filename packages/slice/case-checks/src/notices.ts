@@ -1,0 +1,299 @@
+// What an owner is shown before they prepare and before they sign, one function for each. None of it refuses the case.
+import type { Id } from "@civicsmith/kernel-grammar";
+import { debtOf } from "@civicsmith/slice-bias";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDay, dayOf } from "@civicsmith/slice-case-facts";
+import { recordsNamed } from "@civicsmith/slice-case-judging";
+import { MARKED_MAX, tensionsOn } from "@civicsmith/slice-contradiction";
+import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { weeksToOpen } from "@civicsmith/slice-network";
+import { type LookAgain, stanceOf } from "@civicsmith/slice-project-stances";
+import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-publication";
+import type * as C from "../contract.ts";
+import type { Composition } from "./compose.ts";
+import type { Stated } from "./making.ts";
+import { acknowledgedAct } from "./standing.ts";
+
+type Of<N extends C.CaseNotice["notice"]> = Extract<C.CaseNotice, { readonly notice: N }>;
+type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
+/** What the notices of a case are made from: the case as it is judged; what it was made of, or the record gives of it
+ *  now; and the project's stance on each finding it puts forward, `null` where that can't be read. */
+export type Noticing = {
+  readonly document: CaseDocument;
+  readonly now: Composition;
+  readonly stances: ReadonlyMap<string, StanceRead | null>;
+};
+/** The stances the notices go by, which must be waited for. */
+export async function stancesOf({ making, pins }: Composition): Promise<Noticing["stances"]> {
+  const stances = new Map<string, StanceRead | null>();
+  for (const { question, role } of pins.findings) {
+    if (role === null) continue;
+    const read = await stanceOf(making.state.given.stances, making.ctx, making.project, question);
+    stances.set(question, read.ok ? read.value : null);
+  }
+  return stances;
+}
+
+const stated = ({ now: { making } }: Noticing): readonly Stated[] =>
+  making.reach.materials.flatMap(({ material }) => making.stated(material) ?? []);
+const unnamed = (noticing: Noticing): readonly Stated[] => stated(noticing).filter(({ source }) => source.withheld);
+const putForward = ({ now }: Noticing) => now.pins.findings.filter(({ role }) => role !== null);
+const asQuestion = (question: string) => question as QuestionId;
+
+/** What of a case with an unnamed source only a reader can judge, each once. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+function onlyAReader(noticing: Noticing): readonly C.OnlyAReader[] {
+  const materials = unnamed(noticing);
+  if (materials.length === 0) return [];
+  const { document, now } = noticing;
+  const quoted = new Set(
+    document.chain.flatMap(({ legs }) =>
+      legs.flatMap((leg) => ("passages" in leg ? leg.passages.map(({ capture }) => capture) : [])),
+    ),
+  );
+  const of = materials.flatMap((one): C.OnlyAReader[] => {
+    const listed = document.materials.find(({ document: id }) => id === one.material);
+    const told: Readonly<Partial<Record<C.OnlyAReader["in"], boolean>>> = {
+      signed_account: one.confirmed.accounts.some(({ inTheCase }) => inTheCase),
+      observation: one.is === "observation",
+      document_words: one.is !== "observation" && quoted.has(one.stated),
+      document_title: listed?.title != null,
+      how_they_know: one.source.howTheyKnow !== null && "words" in one.source.howTheyKnow,
+      shown_genuine: one.source.genuine !== null,
+    };
+    return Object.entries(told).flatMap(([where, is]) =>
+      is ? [{ in: where, document: one.material } as C.OnlyAReader] : [],
+    );
+  });
+  return [
+    ...of,
+    ...document.timeline.theyDid.map((_, item) => ({ in: "timeline", item }) as const),
+    ...document.determinations.map((_, item) => ({ in: "determination", item }) as const),
+    ...now.pins.findings.map(({ question }) => ({ in: "claim", finding: asQuestion(question) }) as const),
+    { in: "case_title" },
+    ...(document.searched.looks.length > 0 ? [{ in: "searches" } as const] : []),
+  ];
+}
+/** The days on which an unnamed source's material came in, as far as the owner is told of them. */
+const daysOf = ({ now }: Noticing, { material, source }: Stated): readonly CaseDay[] => {
+  const held = now.making.held.get(material);
+  return [
+    ...source.sources.flatMap(({ receipts }) => receipts.map(({ day }) => day as CaseDay)),
+    ...(held === undefined ? [] : [dayOf(held.entered)]),
+  ];
+};
+/** Every edition that named this source, or carried a timestamp by its instant. */
+function toldIn({ now }: Noticing, { material }: Stated) {
+  const { publication } = now.making.state.given;
+  const told: Of<"told_before">[] = [];
+  for (let after: Parameters<typeof whereStands>[2] = null; ; ) {
+    const page = whereStands(publication, material, after, 200);
+    for (const place of page.items) {
+      if (!("at" in place)) continue;
+      const edition = editionAsSigned(publication, place.at);
+      const one = edition.ok ? edition.value.document.materials.find(({ sha256 }) => sha256 === place.material) : null;
+      const isWithheld = one?.source != null && "withheld" in one.source;
+      if (one != null && !isWithheld) told.push({ notice: "told_before", document: material, at: place.at });
+    }
+    if (page.next === null) return told;
+    after = page.next;
+  }
+}
+/** The conflicts in which a side a finding holds was found wrong, each with its finding. */
+function foundWrong({ now: { making, pins }, stances }: Noticing): readonly Of<"own_side_found_wrong">[] {
+  const { state, ctx } = making;
+  const sides = pins.sides.flatMap(({ finding, side }) => {
+    const [is, first, second, third] = JSON.parse(side) as readonly [string, string, unknown, unknown];
+    // A conclusion is told by the version it stands on, by its digest too: one beneath a finding is asked by its claim.
+    const digest = stances.get(first)?.stance.stands?.digest;
+    if (is === "conclusion" && digest === undefined) return [];
+    const asked =
+      is === "claim"
+        ? { claim: { question: first, version: second } }
+        : is === "passage"
+          ? { passage: { document: first, address: second } }
+          : is === "rule"
+            ? { rule: { norm: first, portion: second } }
+            : { conclusion: { question: first, project: second, version: third, digest } };
+    return [{ finding, asked: asked as Parameters<typeof tensionsOn>[2][number] }];
+  });
+  const found = new Map<string, Of<"own_side_found_wrong">>();
+  for (let from = 0; from < sides.length; from += MARKED_MAX) {
+    const page = sides.slice(from, from + MARKED_MAX);
+    tensionsOn(
+      state.given.contradictions,
+      ctx,
+      page.map(({ asked }) => asked),
+    ).forEach(({ marks }, place) => {
+      const finding = page[place]?.finding ?? "";
+      for (const { mark, candidate } of marks)
+        if (mark === "stale" || mark === "found_wrong_unseen")
+          found.set(JSON.stringify([finding, candidate]), {
+            notice: "own_side_found_wrong",
+            finding: asQuestion(finding),
+            conflict: candidate,
+          });
+    });
+  }
+  return [...found.values()];
+}
+const movedAgain = ({ causes, unread, withheld }: LookAgain): boolean =>
+  causes.length > 0 || unread.length > 0 || withheld;
+
+const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) => readonly Omit<Of<N>, "notice">[] } = {
+  // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
+  republishes: ({ now: { making } }) => {
+    const documents = [...making.travelling].flatMap(([id, { as }]) =>
+      as !== "fingerprint" && as !== "passages_only" && making.stated(id)?.is !== "observation"
+        ? [id as Id<string>]
+        : [],
+    );
+    return documents.length === 0 ? [] : [{ documents }];
+  },
+  // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  covered: (noticing) =>
+    stated(noticing).flatMap(({ material, travels, covers }) => {
+      if (travels.as !== "covered_copy") return [];
+      const { covered, leftOut, unread } = travels.copy;
+      const { publicElsewhere, fingerprintPublic } = covers;
+      return [{ document: material, covered, leftOut, unread: unread.length > 0, publicElsewhere, fingerprintPublic }];
+    }),
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  source_shown: (noticing) =>
+    stated(noticing).flatMap(({ material, source }) => {
+      const shown = source.withheld ? [] : source.sources.flatMap((one) => one.shown);
+      return shown.length === 0 ? [] : [{ document: material, shown }];
+    }) as unknown as readonly Omit<Of<"source_shown">, "notice">[],
+  shown_genuine_by: (noticing) =>
+    unnamed(noticing).flatMap(({ material, source: { genuine } }) =>
+      genuine === null || genuine.shown.who === null
+        ? []
+        : [{ document: material, shown: genuine.shown, by: genuine.by }],
+    ),
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  taken_from_the_last: ({ now: { making, document } }) => {
+    if (document.previous === null) return [];
+    const at = { case: document.case, edition: document.previous.edition };
+    const taken = removedFrom(making.state.given.publication, at);
+    return taken.ok && taken.value !== null
+      ? ([{ at, by: taken.value.by }] as unknown as readonly Omit<Of<"taken_from_the_last">, "notice">[])
+      : [];
+  },
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  fetched_signed_in: ({ now: { making } }) => [...making.signedIn].map((document) => ({ document: document as never })),
+  // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+  came_in_today: (noticing) => {
+    const today = dayOf(noticing.now.making.state.instant());
+    return unnamed(noticing).flatMap((one) =>
+      daysOf(noticing, one).includes(today) ? [{ document: one.material, day: today }] : [],
+    );
+  },
+  told_before: (noticing) => unnamed(noticing).flatMap((one) => toldIn(noticing, one)),
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  no_timestamp_to_show: (noticing) =>
+    unnamed(noticing).flatMap(({ material, confirmed: { lacking, due } }) =>
+      lacking.includes("timestamp") ? [{ document: material, due }] : [],
+    ),
+  judge_by_reading: (noticing) => onlyAReader(noticing).map((what) => ({ what })),
+  names_in_a_row: ({ now: { making } }) =>
+    [...making.rowNames].flatMap(([document, names]) =>
+      names.length === 0 ? [] : [{ document: document as Id<string>, names }],
+    ),
+  left_out: (noticing) =>
+    stated(noticing).flatMap(({ material, leftOut }) => leftOut.map((what) => ({ document: material, what }))),
+  // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+  released_from_hold: (noticing) =>
+    stated(noticing).flatMap(({ material, releases }) =>
+      releases.length === 0 ? [] : [{ document: material, releases }],
+    ) as unknown as readonly Omit<Of<"released_from_hold">, "notice">[],
+  // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+  not_included: (noticing) =>
+    stated(noticing).flatMap(({ material, travels }) => {
+      const how = noticing.now.making.travelling.get(material)?.as;
+      if (how !== "fingerprint" || travels.as === "held") return [];
+      const why =
+        travels.as === "waiting"
+          ? "copy_waiting"
+          : travels.as === "cannot" && travels.is !== "archive"
+            ? "copy_unmade"
+            : "not_whole";
+      return [{ document: material, why } as const];
+    }),
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  conflict_stated: ({ now: { making, pins } }) =>
+    pins.conflicts.flatMap(({ candidate, finding, act, stated: says, unseen, readInPart }) => {
+      const one = act === null ? null : acknowledgedAct(making.state, making.project, act);
+      if (one === null) return [];
+      const acknowledged = { by: one.by, at: one.at };
+      return [
+        { finding: asQuestion(finding), conflict: candidate as never, stated: says, unseen, readInPart, acknowledged },
+      ];
+    }),
+  own_side_found_wrong: foundWrong,
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  look_again: (noticing) =>
+    putForward(noticing).flatMap(({ question }) => {
+      const lookAgain = noticing.stances.get(question)?.lookAgain;
+      return lookAgain !== undefined && movedAgain(lookAgain) ? [{ finding: asQuestion(question), lookAgain }] : [];
+    }) as unknown as readonly Omit<Of<"look_again">, "notice">[],
+  // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
+  bias_debt: (noticing) =>
+    putForward(noticing).flatMap(({ question, key }) => {
+      const { state, ctx } = noticing.now.making;
+      // Where the case itself finds the two alike it says so, though the pass that raises a debt hasn't compared them yet.
+      if (noticing.now.document.chain.find((one) => one.key === key)?.concludedUnder === "in_force") return [];
+      const act = noticing.stances.get(question)?.stance.conclusion?.act;
+      const debt =
+        act === undefined ? null : debtOf(state.given.bias, ctx, { kind: "finding" as never, id: act as string });
+      const stands = debt?.stands ?? "undetermined";
+      return stands === "open" || stands === "not_compared" || stands === "undetermined"
+        ? [{ finding: asQuestion(question), stands }]
+        : [];
+    }),
+  // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
+  rests_on_another_team: ({ now: { making } }) =>
+    making.teams.map(({ question, leg, work, publisherRemoved }) => ({
+      finding: asQuestion(question),
+      leg,
+      shownTheirs: work.shownTheirs,
+      openIssues: work.openIssues.length,
+      publisherRemoved,
+    })),
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  determination_left_out: ({ now: { pins } }) =>
+    pins.leftOut.undetermined.map((determination) => ({ determination: determination as Id<string> })),
+  outcome_left_out: ({ now: { pins } }) => pins.leftOut.ended.map((carried) => ({ carried })),
+  // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+  waits_for_publication: ({ now: { pins } }) => pins.leftOut.waiting.map((what) => ({ what })),
+  // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+  method_note: ({ now: { making } }) => making.notes.map(({ calculation }) => ({ calculation })),
+  calculation_inputs_moved: ({ now: { pins } }) =>
+    pins.calculations.flatMap(({ calculation, stale }) => (stale ? [{ calculation: calculation as Id<"CALC"> }] : [])),
+  // canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
+  bar_not_set: ({ document: { bar }, now }) =>
+    now.undrawn.has("bar")
+      ? []
+      : (["capture", "connection"] as const).flatMap((axis) => (bar?.[axis] == null ? [{ axis }] : [])),
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  timeline_left_out: ({ now: { pins } }) => (pins.leftOut.events === 0 ? [] : [{ events: pins.leftOut.events }]),
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  machine_drafted: ({ document: { machineDrafts: parts } }) => (parts.length === 0 ? [] : [{ parts }]),
+  // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+  credited_to_the_team: ({ now: { making } }) => {
+    const members = making.credited().toTheTeam;
+    return members === 0 ? [] : [{ members }];
+  },
+  // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+  opens_weeks: ({ document, now: { making } }) => {
+    const named = recordsNamed(document).map(({ id }) => id);
+    const weeks = weeksToOpen(making.state.given.network, making.ctx, making.project, named);
+    return weeks.weeks.length === 0 ? [] : [{ weeks }];
+  },
+};
+
+/** Everything an owner is shown of a case, in the order of the contract. It answers at once. */
+export const noticesOf = (noticing: Noticing): readonly C.CaseNotice[] =>
+  Object.entries(NOTICES).flatMap(([notice, of]) =>
+    of(noticing).map((one): C.CaseNotice => ({ notice, ...one }) as C.CaseNotice),
+  );

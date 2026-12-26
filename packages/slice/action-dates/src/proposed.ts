@@ -14,6 +14,7 @@ import { asJson, isObject } from "./values.ts";
 
 type Start = { readonly at: When } | { readonly event: EventId };
 type RuleBasis = Extract<C.ClockBasis, { readonly rule: string }>;
+type Proposed = C.ClockProposed["states"]["basis"];
 
 /** Which of a letter's moments starts a rule's time, by the profile's word for it. A start that isn't one of these is on
  *  no letter, and the member names it. */
@@ -35,7 +36,7 @@ export const startIn =
   };
 
 /** A date of a rule, office and start, named by nothing else, so that the same one is proposed under one name. */
-const nameOf = ({ rule, office, anchor }: RuleBasis): string =>
+const nameOf = ({ rule, office, anchor }: Pick<RuleBasis, "rule" | "office"> & { anchor: Start | null }): string =>
   `rule.${sha256(canonicalJson(asJson({ rule, office, anchor })))}`;
 
 const OWED: Readonly<Record<string, C.OwedBy>> = { body: "them", group: "us" };
@@ -59,13 +60,15 @@ export function ruleDates(
     // What the team owes is counted where it files, by that venue's hours; what a body owes, by its own calendar.
     const office = owedBy === "us" && venue !== null ? { venue: kind } : "office" in to ? to.office : null;
     const start = from(starts);
-    const basis = { basis: "rule", rule, anchor: start ?? { at: "" }, office } as RuleBasis;
-    const due: DueDate = start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis);
+    const basis = { basis: "rule", rule, anchor: start, office } as Omit<RuleBasis, "anchor"> & {
+      anchor: Start | null;
+    };
+    const due: DueDate = start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
     const says = typeof one.label === "string" ? one.label : rule.replaceAll("_", " ");
     return [
       {
         proposed: nameOf(basis),
-        states: { says, basis: basis as AsJson<C.ClockBasis>, owedBy },
+        states: { says, basis: basis as Proposed, owedBy },
         due: due as AsJson<DueDate>,
       },
     ];

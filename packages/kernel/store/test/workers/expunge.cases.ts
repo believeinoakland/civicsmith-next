@@ -366,40 +366,41 @@ export const Cases = casesObject({
   },
 
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  "an expunging does not reach the published scope's past editions": async (state) => {
-    const store = storeOver(state);
-    value(registerHoldCheck(store, async () => false));
-    const editions = entriesTable("editions");
-    const published = value(
-      bindPackage(store, {
-        name: pkg("app-editions"),
-        scope: "published",
-        tables: [editions],
-        idKinds: [],
-        dependsOn: [],
-      }),
-    );
-    value(
-      transact(published, attribution(), (tx) =>
-        append(tx, editions, { bundle: "B1", entry: "e1", body: "as published" }),
-      ),
-    );
-    for (const ground of [confidential, { ground: "lawful_demand", demandKind: "subpoena", demand: "12" }] as const)
-      refusedWith(await expungeIn(published, editions, { bundle: "B1" }, ground), "table_unreachable");
-    assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), [{ body: "as published" }]);
-    assert.deepEqual(tombstones(published, 0, 10).tombstones, []);
-    // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-    // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-    const rest = { bundle: "B1", entry: "e2", body: "published after" };
-    value(transact(published, attribution(), (tx) => append(tx, editions, rest)));
-    for (const [entry, ground] of [
-      ["e1", { ground: "court_order", order: "Order 7" }],
-      ["e2", { ground: "unlawful_to_hold" }],
-    ] as const)
-      assert.deepEqual(value(await expungeIn(published, editions, { entry }, ground)).ground, ground);
-    assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), []);
-    assert.equal(tombstones(published, 0, 10).tombstones.length, 2);
-  },
+  "an expunging does not reach the published scope's past editions, on a court's order either, but for what is unlawful to hold":
+    async (state) => {
+      const store = storeOver(state);
+      value(registerHoldCheck(store, async () => false));
+      const editions = entriesTable("editions");
+      const published = value(
+        bindPackage(store, {
+          name: pkg("app-editions"),
+          scope: "published",
+          tables: [editions],
+          idKinds: [],
+          dependsOn: [],
+        }),
+      );
+      value(
+        transact(published, attribution(), (tx) =>
+          append(tx, editions, { bundle: "B1", entry: "e1", body: "as published" }),
+        ),
+      );
+      for (const ground of [
+        confidential,
+        { ground: "lawful_demand", demandKind: "subpoena", demand: "12" },
+        { ground: "court_order", order: "Order 7" },
+      ] as const)
+        refusedWith(await expungeIn(published, editions, { bundle: "B1" }, ground), "table_unreachable");
+      assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), [{ body: "as published" }]);
+      assert.deepEqual(tombstones(published, 0, 10).tombstones, []);
+      // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+      const rest = { bundle: "B1", entry: "e2", body: "published after" };
+      value(transact(published, attribution(), (tx) => append(tx, editions, rest)));
+      const unlawful = { ground: "unlawful_to_hold" } as const;
+      assert.deepEqual(value(await expungeIn(published, editions, { entry: "e1" }, unlawful)).ground, unlawful);
+      assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), [{ body: "published after" }]);
+      assert.equal(tombstones(published, 0, 10).tombstones.length, 1);
+    },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "under a hold the confidential ground is refused and the other three proceed, each tombstone saying a hold stood":

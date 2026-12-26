@@ -49,6 +49,12 @@ import {
 } from "@civicsmith/kernel-store";
 import { ACTION_PACKAGE, ACTION_READINGS, type Actions, actionRebuild } from "@civicsmith/slice-action";
 import {
+  ACTION_DATES_PACKAGE,
+  ACTION_DATES_READINGS,
+  type ActionDates,
+  actionDatesRebuild,
+} from "@civicsmith/slice-action-dates";
+import {
   ACTION_KEEPING_PACKAGE,
   ACTION_KEEPING_READINGS,
   actionKeepingRebuild,
@@ -63,7 +69,25 @@ import {
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+import {
+  CASE_CHECKS_PACKAGE,
+  CASE_CHECKS_READINGS,
+  type Checking,
+  caseChecksRebuild,
+} from "@civicsmith/slice-case-checks";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
+import {
+  CASE_EVIDENCE_PACKAGE,
+  CASE_EVIDENCE_READINGS,
+  caseEvidenceRebuild,
+  type Evidencing,
+} from "@civicsmith/slice-case-evidence";
+import {
+  CASE_PREPARATION_PACKAGE,
+  CASE_PREPARATION_READINGS,
+  casePreparationRebuild,
+  type Preparing,
+} from "@civicsmith/slice-case-preparation";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -96,6 +120,12 @@ import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ARRIVALS_READINGS } from "@civicsmith/s
 import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
 import { IMPORT_LENS_PACKAGE, IMPORT_LENS_READINGS } from "@civicsmith/slice-import-lens";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
+import {
+  LITIGATION_HOLDS_PACKAGE,
+  LITIGATION_HOLDS_READINGS,
+  type LitigationHolds,
+  litigationHoldsRebuild,
+} from "@civicsmith/slice-litigation-holds";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
 import {
@@ -173,6 +203,7 @@ import {
   type ReviewCopies,
   reviewCopiesRebuild,
 } from "@civicsmith/slice-review-copies";
+import { RUN_WEB_PACKAGE, RUN_WEB_READINGS } from "@civicsmith/slice-run-web";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import {
   STANDING_ACTS_PACKAGE,
@@ -317,7 +348,13 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  CASE_EVIDENCE_PACKAGE,
+  CASE_CHECKS_PACKAGE,
+  CASE_PREPARATION_PACKAGE,
+  LITIGATION_HOLDS_PACKAGE,
+  ACTION_DATES_PACKAGE,
   GUIDES_PACKAGE,
+  RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -412,7 +449,13 @@ export const READINGS: readonly OwnerReadings[] = [
   PROJECT_JOURNAL_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
+  CASE_EVIDENCE_READINGS,
+  CASE_CHECKS_READINGS,
+  CASE_PREPARATION_READINGS,
+  LITIGATION_HOLDS_READINGS,
+  ACTION_DATES_READINGS,
   GUIDES_READINGS,
+  RUN_WEB_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,
@@ -449,6 +492,9 @@ export const RESTING: readonly Declared[] = [
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   ACTION_KEEPING_PACKAGE,
+  CASE_PREPARATION_PACKAGE,
+  LITIGATION_HOLDS_PACKAGE,
+  ACTION_DATES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -520,7 +566,12 @@ export const rebuildsOf = (made: {
   readonly determining: Determinations;
   readonly successes: Successes;
   readonly actions: Actions;
+  readonly evidencing: Evidencing;
+  readonly checking: Checking;
   readonly journal: ProjectJournal;
+  readonly preparing: Preparing;
+  readonly litigation: LitigationHolds;
+  readonly dates: ActionDates;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -562,7 +613,12 @@ export const rebuildsOf = (made: {
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
   actionRebuild(made.actions),
+  caseEvidenceRebuild(made.evidencing),
+  caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
+  casePreparationRebuild(made.preparing),
+  litigationHoldsRebuild(made.litigation),
+  actionDatesRebuild(made.dates),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

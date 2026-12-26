@@ -1,7 +1,7 @@
 // What is proposed for an action, held apart until a member decides. How a proposal stands is the table in `state.ts`.
 import { lawLevels } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import { type CallContext, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -17,7 +17,7 @@ import {
   type Uptake,
 } from "@civicsmith/kernel-work";
 import { ACTION_MAX, ACTION_TEXT_MAX, type ChangeIn, changeIn, kindNow, type Wording } from "@civicsmith/slice-action";
-import { readProgression } from "@civicsmith/substrate-calendar";
+import { progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -30,21 +30,6 @@ import { accept, asJson, type Field, inField, jsonOf, limitOf, must, refuse, tex
 import { judgeStating, stateIn, wordsRefused } from "./write.ts";
 
 // ---- whether what is proposed could be done ----
-
-/** The flows that records are sought for, each with the keys of its stages, or `null` for none such. */
-type Flows = ReadonlyMap<string, readonly string[] | null>;
-/** Reads the flows that some proposals name. A definition has to be waited for, so it comes before any transaction. */
-async function flowsOf(state: State, ctx: CallContext, proposals: readonly C.ActionProposal[]): Promise<Flows> {
-  const named = proposals.flatMap((one) =>
-    one.propose === "seeks" ? one.seeks.slice(0, ACTION_MAX.seeks).map(({ progression }) => progression) : [],
-  );
-  const flows = new Map<string, readonly string[] | null>();
-  for (const key of new Set(named)) {
-    const read = await call(state.given.ops, ctx, readProgression, { key, version: null });
-    flows.set(key, read.ok ? read.value.stages.map((stage) => stage.key) : null);
-  }
-  return flows;
-}
 
 type ProposedRefused = Exclude<CodesOf<typeof C.proposeForAction>, "arguments_malformed">;
 type Judged = Outcome<true, ProposedRefused, OffendingItems>;
@@ -59,9 +44,9 @@ const plain = (words: string): Wording => ({ words, drafted: null });
 /** Judges what is proposed as the call sees the record now, and writes nothing. It is asked as a proposal is held, and
  *  again whenever one is read or decided on, since what it names may be gone or be kept from whoever asks. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-function judged(eyes: Eyes, proposal: C.ActionProposal, flows: Flows): Judged {
+function judged(eyes: Eyes, proposal: C.ActionProposal): Judged {
   const { state, ctx } = eyes;
-  const { entities, norms, actions } = state.given;
+  const { entities, norms, actions, calendar } = state.given;
   const action = eyes.sight(proposal.action) === "sees" ? eyes.action(proposal.action) : null;
   if (action === null) return refuse("action_unknown");
   const own = kindNow(actions, action.kind)?.own ?? null;
@@ -73,10 +58,17 @@ function judged(eyes: Eyes, proposal: C.ActionProposal, flows: Flows): Judged {
     case "tier":
       return accept(true);
     case "laws": {
-      const spelled = proposal.laws.map(({ level, citation, norm }) => [level, citation.trim(), norm]);
+      const spelled = proposal.laws.map((one) =>
+        "law" in one ? [one.law] : [one.level, one.citation.trim(), one.norm],
+      );
       const wrong = listRefused("laws", spelled, ACTION_MAX.laws);
       if (wrong !== null) return wrong;
-      for (const { level, citation, norm } of proposal.laws) {
+      for (const one of proposal.laws) {
+        if ("law" in one) {
+          if (!action.laws.some(({ law }) => law === one.law)) return refuse("law_missing", inField("laws"));
+          continue;
+        }
+        const { level, citation, norm } = one;
         if (!lawLevels.includes(level)) return refuse("level_unknown", inField("level"));
         const cited = wordsRefused("citation", plain(citation), ACTION_TEXT_MAX.name);
         if (cited !== null) return cited;
@@ -91,9 +83,9 @@ function judged(eyes: Eyes, proposal: C.ActionProposal, flows: Flows): Judged {
       const wrong = listRefused("seeks", spelled, ACTION_MAX.seeks);
       if (wrong !== null) return wrong;
       for (const { progression, of, stage } of proposal.seeks) {
-        const stages = flows.get(progression) ?? null;
-        if (stages === null) return refuse("progression_unknown", inField("progression"));
-        if (!stages.includes(stage)) return refuse("stage_unknown", inField("stage"));
+        const flow = progressionOf(calendar, progression);
+        if (!flow.ok) return refuse("progression_unknown", inField("progression"));
+        if (!flow.value.stages.some(({ key }) => key === stage)) return refuse("stage_unknown", inField("stage"));
         if (!entityOf(entities, ctx, of).ok) return refuse("entity_unknown", inField("of"));
       }
       return accept(true);
@@ -147,9 +139,8 @@ const actionSeen = (eyes: Eyes, id: string) => {
 };
 
 export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.ActionProposal>) {
-  const flows = await flowsOf(state, ctx, [sent.proposal]);
   return state.transact(ctx, (tx) => {
-    const could = judged(new Eyes(state, ctx), sent.proposal, flows);
+    const could = judged(new Eyes(state, ctx), sent.proposal);
     if (!could.ok) return could;
     const proposal = newProposalId(state.given.work);
     const { action } = sent.proposal;
@@ -189,15 +180,10 @@ export async function openRun(state: State, ctx: CallContext, { request, after, 
     )
     .map(heldIn)
     .filter((one) => request === null || one.request === request);
-  const flows = await flowsOf(
-    state,
-    ctx,
-    held.map((one) => one.proposal),
-  );
   const eyes = new Eyes(state, ctx);
   return accept(
     held
-      .filter((one) => judged(eyes, one.proposal, flows).ok)
+      .filter((one) => judged(eyes, one.proposal).ok)
       .slice(0, limitOf(limit, 200))
       .map(({ n: _, ...open }) => open),
   );
@@ -221,7 +207,7 @@ const markedBy = (held: Held, { uptake }: Uptake<C.ActionProposal>) => {
 function textsIn(proposal: C.ActionProposal): readonly string[] {
   const texts =
     proposal.propose === "laws"
-      ? proposal.laws.map(({ citation }) => citation)
+      ? proposal.laws.flatMap((one) => ("citation" in one ? one.citation : []))
       : proposal.propose === "layout"
         ? proposal.claims.flatMap(({ note }) => note ?? [])
         : proposal.propose === "clock"
@@ -234,7 +220,10 @@ type Change = Exclude<C.ActionProposal, { readonly propose: "clock" }>;
 function changeOf(proposal: Change, marked: (words: string) => Wording): ChangeIn {
   switch (proposal.propose) {
     case "laws":
-      return { set: "laws", laws: proposal.laws.map((law) => ({ ...law, citation: marked(law.citation) })) };
+      return {
+        set: "laws",
+        laws: proposal.laws.map((one) => ("law" in one ? one : { ...one, citation: marked(one.citation) })),
+      };
     case "tier":
       return { set: "tier", tier: proposal.tier };
     case "seeks":
@@ -259,13 +248,11 @@ type Accepting = {
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export async function acceptRun(state: State, ctx: CallContext, { proposal, taken, seen, reason }: Accepting) {
-  const before = heldNow(state, proposal);
-  const flows = before === null ? new Map() : await flowsOf(state, ctx, [before.proposal]);
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");
     const held = heldNow(state, proposal);
-    if (held === null || !judged(new Eyes(state, ctx), held.proposal, flows).ok) return refuse("proposal_unknown");
+    if (held === null || !judged(new Eyes(state, ctx), held.proposal).ok) return refuse("proposal_unknown");
     const { action, propose } = held.proposal;
     const refused = actRefused(state, ctx, action);
     if (refused !== null) return refuse(refused);
@@ -322,14 +309,12 @@ const narrowed = (refused: Changed) => refused as Changed & { readonly code: Exc
 export async function setAsideRun(state: State, ctx: CallContext, { proposal, reason }: SettingAside) {
   if (!isSession(ctx)) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  const before = heldNow(state, proposal);
-  const flows = before === null ? new Map() : await flowsOf(state, ctx, [before.proposal]);
   return state.transact(ctx, (tx) => {
     const held = heldNow(state, proposal);
     // Whoever may not act on its action may not decide on it either, and is told no more than that there is none.
     const isOpen =
       held !== null &&
-      judged(new Eyes(state, ctx), held.proposal, flows).ok &&
+      judged(new Eyes(state, ctx), held.proposal).ok &&
       actRefused(state, ctx, held.proposal.action) === null;
     if (!isOpen) return refuse("proposal_unknown");
     decide(tx, proposal, "aside");

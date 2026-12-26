@@ -17,6 +17,7 @@ import {
   type EntryShown,
   kindNow,
   mayGoOut,
+  placeOf,
   type Resolution,
 } from "@civicsmith/slice-action";
 import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
@@ -29,7 +30,8 @@ import { everyAction } from "./page.ts";
 import { type State, zoneOf } from "./state.ts";
 import { asJson, isObject, must } from "./values.ts";
 
-type Told = { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier };
+type Act = { readonly action: Id<string>; readonly act: OutwardAct };
+type Told = { readonly acts: readonly Act[]; readonly risk: RiskTier };
 
 // ---- what is said ----
 
@@ -143,19 +145,19 @@ function ofFamily(state: State, project: Id<string>): Told | null {
     // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
     mayGoOut(state.given.actions, action) ? (eyes.action(action) ?? []) : [],
   );
-  const acts: OutwardAct[] = [];
-  for (const action of out) {
-    const told = actsOf(eyes, action);
+  const acts: Act[] = [];
+  for (const one of out) {
+    const told = actsOf(eyes, one);
     if (told === null) return null;
-    acts.push(...told);
+    acts.push(...told.map((act) => ({ action: one.action, act })));
   }
   return { acts, risk: riskOf(out.filter((one) => one.claimsBreach)) };
 }
-const byDay = (acts: readonly OutwardAct[]): readonly OutwardAct[] =>
+const byDay = (acts: readonly Act[]): readonly Act[] =>
   acts
-    .map((act, at) => ({ act, at, day: act.when?.value ?? "9999" }))
+    .map((one, at) => ({ one, at, day: one.act.when?.value ?? "9999" }))
     .sort((a, b) => (a.day === b.day ? a.at - b.at : a.day < b.day ? -1 : 1))
-    .map(({ act }) => act);
+    .map(({ one }) => one);
 
 export function readOutward(state: State, ctx: CallContext, project: Id<string>): Told | null {
   state.asked = true;
@@ -169,6 +171,30 @@ export function readOutward(state: State, ctx: CallContext, project: Id<string>)
     acts.push(...theirs);
   }
   return { acts: byDay(acts), risk: own.risk };
+}
+
+/** Whether a call sees an action of the project; or, for a reader outside the team, whether anything of it is told. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:htx6k7 — A confidential act is seen inside the team and never in anything published
+function seesOwn(eyes: Eyes, isOutside: boolean, project: Id<string>, id: Id<string>): boolean {
+  const { actions, counselMatter } = eyes.state.given;
+  const place = placeOf(actions, id);
+  if (place?.action !== id || place.project !== project) return false;
+  if (!isOutside) return eyes.sight(id) !== null;
+  if (counselMatter(project) || !mayGoOut(actions, id)) return false;
+  const action = eyes.action(id);
+  return action !== null && (actsOf(eyes, action)?.length ?? 0) > 0;
+}
+export function seesOutward(
+  state: State,
+  ctx: CallContext | null,
+  project: Id<string>,
+  acts: readonly Id<string>[],
+): readonly boolean[] {
+  state.asked = true;
+  const eyes = new Eyes(state, ctx ?? state.given.whole());
+  const theirs = [...state.sources.values()].map(({ sees }) => sees(ctx, project, acts));
+  return acts.map((id, at) => seesOwn(eyes, ctx === null, project, id) || theirs.some((seen) => seen[at] === true));
 }
 
 // ---- whether it moved ----
@@ -222,9 +248,21 @@ function couldChange(eyes: Eyes, action: ActionId, count: number): number {
   }).length;
 }
 
+/** An action is read with how each breach it rests on stands, which asks how a prepared case stands, which asks this in
+ *  turn. Asked again of a project meanwhile it can't tell; and nothing told here goes by how a breach stands. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function outwardMoved(state: State, project: Id<string>, position: string | null) {
   state.asked = true;
+  if (state.answering.has(project)) return null;
+  state.answering.add(project);
+  try {
+    return movedSince(state, project, position);
+  } finally {
+    state.answering.delete(project);
+  }
+}
+function movedSince(state: State, project: Id<string>, position: string | null) {
   const from = position === null ? null : placeIn(position);
   if (position !== null && from === null) return null;
   const own = ofFamily(state, project);

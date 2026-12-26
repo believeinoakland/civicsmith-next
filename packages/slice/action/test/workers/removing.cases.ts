@@ -4,11 +4,15 @@ import { askHold } from "@civicsmith/kernel-store";
 import { ACTION_KEEPING_PACKAGE } from "@civicsmith/slice-action-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { id, value } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
   actionKindReader,
   copiesEmptied,
+  deedsOf,
   expungeActionWords,
+  markReplyPressure,
+  type ReasonedChange,
   registerLawCites,
   registerWordsCopied,
 } from "../../contract.ts";
@@ -34,8 +38,19 @@ export const Cases = casesObject({
       const { action } = await started(w, office);
       value(await change(w, action, { set: "stake", stake: words("Ann's child swims there.") }));
       const act = (await shown(w, action)).stake?.act as string;
-      const reply = await received(w, action, { held: { account: words("The clerk named the child.") } });
-      const wrote = (reply.held as { readonly account: { readonly act: string } }).account.act;
+      // The office's own words are shown with no act, and a mark that was replaced not at all.
+      const { document } = await bring(w, "The answer.");
+      const decided = {
+        outcome: "denied",
+        officeSays: "The child has no right.",
+        status: null,
+        exemptions: null,
+      } as const;
+      const reply = await received(w, action, { held: { document }, decided: { ...decided, noneExists: false } });
+      const mark = (note: string) => ({ entry: reply.entry, pressure: { kind: "other", note: words(note) } }) as const;
+      await w.done("ann", markReplyPressure, mark("They name the child."));
+      await w.done("ann", markReplyPressure, mark("They name a child."));
+      const ofReply = value(deedsOf(actions, await w.as("ann"), action, null, 3)).map((one) => one.act);
       const asked = {
         ...{ action, acts: [act], entries: [reply.entry] },
         ...{ ground: { ground: "unlawful_to_hold" }, reason: "Nobody agreed to it." },
@@ -51,7 +66,7 @@ export const Cases = casesObject({
       });
       may = true;
       value(await copiesEmptied(actions, ann, asked));
-      assert.deepEqual(emptied.at(-1), ["ann", [act, wrote], "unlawful_to_hold", "Nobody agreed to it."]);
+      assert.deepEqual(emptied.at(-1), ["ann", [act, ...ofReply], "unlawful_to_hold", "Nobody agreed to it."]);
 
       const expunge = (
         then: { readonly ok: true; readonly value: true } | { readonly ok: false; readonly code: string },
@@ -71,6 +86,40 @@ export const Cases = casesObject({
       assert.deepEqual(emptied.at(-1), emptied.at(-2));
       assert.deepEqual(w.keeps(ACTION_KEEPING_PACKAGE, "child"), []);
     },
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a law whose citation is gone stays by its key while the list is stated anew": async (state, env) => {
+    const w = world(state, env);
+    const actions = actionsOf(w);
+    const { action } = await started(w, await entity(w, "office", "Harbour Master"));
+    const cites = (text: string) => ({ level: "state", citation: words(text), norm: null }) as const;
+    const list = (laws: Extract<ReasonedChange, { set: "laws" }>["laws"]) =>
+      changeFor(w, action, { set: "laws", laws });
+    value(await list([cites("Jane's Law, § 1")]));
+    const [law] = (await shown(w, action)).laws;
+    if (law === undefined) throw new TypeError("the law is not on the list");
+    const ann = await w.as("ann");
+    const asked = {
+      ...{ action, acts: [law.citation.act], entries: [] },
+      ...{ ground: { ground: "unlawful_to_hold" }, reason: "It names a child." },
+    } as unknown as Parameters<typeof copiesEmptied>[2];
+    value(
+      await askHold(w.holds(ACTION_KEEPING_PACKAGE).store, { form: "bundle", bundle: action }, (hold) =>
+        joined(w, ann, (tx) => expungeActionWords(actions, tx, ann, asked, hold)),
+      ),
+    );
+    value(registerLawCites(actions, () => ["CLCK-1"] as never));
+    assert.equal(code(await list([cites("Test Stat. § 2")])), "law_cited");
+    value(await list([{ law: law.law }, cites("Test Stat. § 2")]));
+    assert.deepEqual(
+      (await shown(w, action)).laws.map(({ law: key, citation }) => [key === law.law, citation.words]),
+      [
+        [true, null],
+        [false, "Test Stat. § 2"],
+      ],
+    );
+    assert.equal(code(await list([{ law: "nowhere" }])), "action_moved");
+  },
   // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
   "a law leaves the list once no date is told to cite it": async (state, env) => {
     const w = world(state, env);

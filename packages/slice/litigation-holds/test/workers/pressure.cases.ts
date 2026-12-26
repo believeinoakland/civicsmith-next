@@ -85,11 +85,11 @@ export const Cases = casesObject({
     assert.equal(await reads("ann"), "stands");
 
     // Marked as another kind, or taken off, it is no threat; marked as legal again it reads what it did.
-    await mark(w, ours, entry, "other");
+    await mark(w, entry, "other");
     assert.equal(await reads("ann"), null);
-    await mark(w, ours, entry, null);
+    await mark(w, entry, null);
     assert.equal(await reads("ann"), "pressure_unknown");
-    await mark(w, ours, entry, "legal");
+    await mark(w, entry, "legal");
     assert.equal(await reads("ann"), "stands");
     await release(w, four);
 
@@ -116,7 +116,7 @@ export const Cases = casesObject({
         ["nobody_said", false],
       ],
     );
-    await takeBack(w, ours, other);
+    await takeBack(w, other);
     assert.deepEqual([await how("bo"), await askedAbout(w, "bo")], ["pressure_unknown", []]);
   },
 
@@ -210,7 +210,7 @@ export const Cases = casesObject({
         ],
       );
 
-      await mark(w, ours, entry, "discrediting", "bo");
+      await mark(w, entry, "discrediting", "bo");
       const [remarked] = (await list(w, "ann", { action: ours })).items;
       assert.deepEqual(
         [remarked?.kind, remarked?.note.words, remarked?.hold, remarked?.before.map((one) => one?.kind)],

@@ -105,15 +105,20 @@ const owned = (state: State, ctx: CallContext, now: readonly FindingPublished[])
 
 // ---- what an item says ----
 
+/** Whoever is told of a conflict whose other side they may not see is told no instant. The consumer meets it by the code
+ *  of whoever sees both. */
+const AS_SEEN: Readonly<Partial<Record<C.CauseCode, C.CauseCode>>> = {
+  found_wrong_unseen: "found_wrong",
+  conflict_found_unseen: "conflict_found",
+};
 const isOld = (
   state: State,
   { cause, code, thing, since }: HeldCause,
   met: ReadonlyMap<string, Instant>,
   question: string,
 ) => {
-  // Whoever is told that a side was found wrong by what they may not see is told no instant.
-  const first =
-    met.get(cause) ?? (code === "found_wrong_unseen" ? metSince(state, question, "found_wrong", thing) : null);
+  const asSeen = AS_SEEN[code];
+  const first = met.get(cause) ?? (asSeen === undefined ? null : metSince(state, question, asSeen, thing));
   const from = since ?? first;
   return from !== null && state.given.clock.now() - Date.parse(from) >= UNJUDGED_DAYS * DAY;
 };

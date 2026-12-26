@@ -1,5 +1,6 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), with
 // `slice/action-keeping` over it, and this package.
+import { instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
 import {
@@ -11,7 +12,7 @@ import {
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, packageName, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
+import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -68,6 +69,8 @@ const kept = starter("slice-action-keeping", (w) => {
   value(registerOwnActs(successes, ownActsReader(made.held)));
   return made;
 });
+/** A member who left the team before anything here happened. */
+export const LEFT = "gus";
 export const actionsOf = starter("slice-action", (w) => {
   const own = w.holds(ACTION_PACKAGE);
   return value(
@@ -79,6 +82,7 @@ export const actionsOf = starter("slice-action", (w) => {
       scheduler: own.scheduler,
       items: own.items(ACTION_ITEMS),
       opener: openerOf(w, ACTION_PACKAGE.name),
+      citing: citingOf(w),
       determinations: determinationsOf(w),
       successes: successesOf(w),
       inquiries: inquiriesOf(w),
@@ -90,6 +94,7 @@ export const actionsOf = starter("slice-action", (w) => {
       contribute: w.authority.contribute,
       stances: stancesOf(w),
       activeMember: w.authority.activeMember,
+      lastDeparture: (member) => (member === LEFT ? instantAt(w.clock.now(), "millisecond") : null),
       profiles: () => w.jurisdiction(),
       jurisdiction: () => w.jurisdiction(),
       whole: w.whole,

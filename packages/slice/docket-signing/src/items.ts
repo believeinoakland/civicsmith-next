@@ -19,7 +19,7 @@ import {
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import { declineFiling, type FilingDue, readFiling } from "@civicsmith/slice-docket";
+import { declineFiling, readFiling } from "@civicsmith/slice-docket";
 import { CASE_KIND, type PublishedCase } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { citationNow, passageKey, passagesOf } from "./citations.ts";
@@ -32,7 +32,7 @@ import {
   withdrawEditions,
 } from "./declare.ts";
 import { casesOf } from "./entries.ts";
-import { byName, casesOwned, filingOwed, filingsDue, nameOf, newestStanding, owedBeside } from "./owed.ts";
+import { byName, casesOwned, type Due, filingOwed, filingsDue, nameOf, newestStanding, owedBeside } from "./owed.ts";
 import { type Carrying, holderOf, isCarrying } from "./removed.ts";
 import { isSession, owns, type State, sees } from "./state.ts";
 import { TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
@@ -66,8 +66,11 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "edition_owed",
     "disclosure_owed",
     "contradiction_found",
+    "contradiction_unsure",
     "late_disclosure",
+    "late_unsure",
     "listing_chosen",
+    "listing_unsure",
     "not_looked_for",
   ],
 });
@@ -141,7 +144,7 @@ const toOwners = (project: Id<string>): Addressed => [{ to: "owners", project }]
 // ---- what the docket owes ----
 
 type Values = ItemWords<string>["values"];
-function owedWords(owed: C.Owed, due: FilingDue | undefined): ItemWords<C.DocketOwesCode> {
+function owedWords(owed: C.Owed, due: Due | undefined): ItemWords<C.DocketOwesCode> {
   switch (owed.owes) {
     case "numbers":
       return { code: "numbers_to_compare", values: { edition: owed.edition, entry: owed.entry } };
@@ -150,11 +153,14 @@ function owedWords(owed: C.Owed, due: FilingDue | undefined): ItemWords<C.Docket
     case "contradiction": {
       const { edition, finding, standing, otherLimited } = owed;
       const values: Values = { edition, finding, standing, seen: owed.candidate !== null, otherLimited };
-      return { code: "contradiction_found", values };
+      return { code: owed.mayBeDisclosed ? "contradiction_unsure" : "contradiction_found", values };
     }
     case "late": {
       const { edition, late } = owed;
-      return { code: "late_disclosure", values: { ...late.values, edition, late: late.code } };
+      return {
+        code: owed.mayBeDisclosed ? "late_unsure" : "late_disclosure",
+        values: { ...late.values, edition, late: late.code },
+      };
     }
     case "filing": {
       const { withdrawn, bars } = owed;
@@ -191,11 +197,16 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
     // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
     const isWithdrawn = one.withdrawn !== null;
     const door = isWithdrawn && !one.owed ? declining : placing;
+    const words = owedWords(owed, one);
+    // First that it may be listed, since what is signed twice stands twice in public.
+    const entries = one.mayBeListedAs.join(", ");
+    const unsure = { code: "listing_unsure", values: { ...words.values, entries } } as const;
     items.push(
       ofCase(of, {
         ...base,
         key: `${of.case}:${nameOf(owed)}`,
-        words: owedWords(owed, one),
+        words: entries === "" ? words : unsure,
+        detail: words,
         at: one.since,
         door: [door],
         options: isWithdrawn ? [] : [declining],

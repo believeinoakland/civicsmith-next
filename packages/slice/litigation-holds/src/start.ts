@@ -5,9 +5,9 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerDraftHolds } from "@civicsmith/slice-case-drafts";
+import { registerPreparationHolds } from "@civicsmith/slice-case-preparation";
 import type * as C from "../contract.ts";
 import { noHoldRun, noticeRun, placeRun, releaseRun } from "./acts.ts";
-import { registerPreparationHolds } from "./awaited.ts";
 import { holdsConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunging.ts";

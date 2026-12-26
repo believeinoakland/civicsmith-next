@@ -97,7 +97,7 @@ const BEARINGS = ["new_evidence", "disputed_without_evidence", "not_addressed"] 
 const isProposal: Check = either(
   holding({
     ...{ action: text, propose: oneOf("laws"), why: text },
-    laws: listOf(holding({ level: text, citation: text, norm: orNull(text) })),
+    laws: listOf(either(holding({ law: text }), holding({ level: text, citation: text, norm: orNull(text) }))),
   }),
   holding({ action: text, propose: oneOf("tier"), tier: oneOf(...TIERS), why: text }),
   holding({

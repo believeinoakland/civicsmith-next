@@ -58,6 +58,8 @@ export class State {
   readonly sources = new Map<string, C.OutwardActSource>();
   /** Whether a case has asked for its acts, after which no source is added. */
   asked = false;
+  /** The projects of which it is being answered now whether their record of actions moved. */
+  readonly answering = new Set<string>();
   constructor(given: C.ActionDatesStart) {
     this.given = given;
   }

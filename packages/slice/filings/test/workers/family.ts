@@ -16,6 +16,11 @@ import {
 } from "@civicsmith/slice-action-keeping";
 import { CASE_DRAFTS_PACKAGE, DRAFTING_WORK, registerCopyKeeper, startCaseDrafts } from "@civicsmith/slice-case-drafts";
 import {
+  CASE_PREPARATION_ITEMS,
+  CASE_PREPARATION_PACKAGE,
+  startCasePreparation,
+} from "@civicsmith/slice-case-preparation";
+import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
   startLitigationHolds,
@@ -24,7 +29,7 @@ import { registerOwnActs } from "@civicsmith/slice-success-records";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import { actor, starter, value } from "@civicsmith/world";
 import { biasOf } from "@civicsmith/world/slice-bias";
-import { inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
+import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -71,11 +76,11 @@ export const actionsOf = starter("slice-action", (w) => {
     startActions({
       ...keepingOf(w),
       ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
-      ...{ items: own.items(ACTION_ITEMS), opener: openerOf(w, ACTION_PACKAGE.name) },
+      ...{ items: own.items(ACTION_ITEMS), opener: openerOf(w, ACTION_PACKAGE.name), citing: citingOf(w) },
       ...{ determinations: determinationsOf(w), successes: successesOf(w), inquiries: inquiriesOf(w) },
       ...{ steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w), entities: entitiesOf(w) },
       ...{ organisations: organisationsOf(w), stances: stancesOf(w) },
-      ...{ contribute: w.authority.contribute, activeMember: w.authority.activeMember },
+      ...{ contribute: w.authority.contribute, activeMember: w.authority.activeMember, lastDeparture: () => null },
       ...{ profiles: () => w.jurisdiction(), jurisdiction: () => w.jurisdiction() },
       ...{ whole: w.whole, clock: w.clock, randomness: w.randomness },
     }),
@@ -117,7 +122,22 @@ const draftsOf = starter("slice-case-drafts", (w) => {
 });
 
 const administered: CustodyReader = () => ({ administrators: [actor("ann")], founder: actor("ann") });
-/** The holds, over a stand-in for the cases prepared, of which there are none. */
+/** The prepared cases, of which none is prepared here, so that what a case is composed and checked by is never asked. */
+const preparingOf = starter("slice-case-preparation", (w) => {
+  const own = w.holds(CASE_PREPARATION_PACKAGE);
+  const { authority } = w;
+  return value(
+    startCasePreparation({
+      ...{ store: own.store as never, ops: own.ops, scheduler: own.scheduler },
+      ...{ items: own.items(CASE_PREPARATION_ITEMS), evidencing: {} as never, checking: {} as never },
+      ...{ caseDrafts: draftsOf(w), copies: {} as never, publication: publicationOf(w) },
+      ...{ contribute: authority.contribute, position: authority.position, activeMember: authority.activeMember },
+      ...{ everyProject: authority.everyProject, demandKinds: w.demandKinds },
+      ...{ clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+/** The holds, over no published case. */
 export const holdsOf = starter("slice-litigation-holds", (w) => {
   const own = w.holds(LITIGATION_HOLDS_PACKAGE);
   const { authority } = w;
@@ -126,7 +146,7 @@ export const holdsOf = starter("slice-litigation-holds", (w) => {
       ...{ store: own.store, ops: own.ops, record: own.record(), scheduler: own.scheduler },
       ...{ items: own.items(LITIGATION_HOLDS_ITEMS), opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name) },
       ...{ actions: actionsOf(w), docket: docketOf(w), caseDrafts: draftsOf(w) },
-      preparing: { registerHolds: () => undefined, released: () => undefined } as never,
+      preparing: preparingOf(w),
       cases: () => null,
       ...{ contribute: authority.contribute, stances: stancesOf(w), owners: authority.owners },
       ...{ custody: administered, activeMember: authority.activeMember, demandKinds: w.demandKinds },

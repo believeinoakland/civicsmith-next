@@ -6,7 +6,7 @@ import { type Id, type Instant, instantAt, parseInstant } from "@civicsmith/kern
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntryDay } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
-import type { Came, Held } from "./held.ts";
+import { type Came, filingsOn, type Held, standing } from "./held.ts";
 import type { State } from "./state.ts";
 import { must } from "./values.ts";
 
@@ -70,4 +70,19 @@ export function withdrawalOf(state: State, ctx: CallContext, held: Held): Return
   const { kind, came, document, stated } = held;
   if (kind !== "response" || came === null || document === null || stated.received === null) return null;
   return withdrawal(state, ctx, { document, came, received: stated.received });
+}
+
+/** Whether another response filed on the same case rests on the same document, came by another arrival, and was withdrawn,
+ *  as a withdrawal that stands says, or an entry of the docket. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+export function withdrawnOnce(state: State, ctx: CallContext, held: Held): boolean {
+  if (held.kind !== "response" || held.document === null) return false;
+  const own = held.came?.arrival ?? null;
+  return filingsOn(state, held.case, held.document).some((one) => {
+    if (one.filing === held.filing || one.kind !== "response") return false;
+    if (own !== null && one.came?.arrival === own) return false;
+    const stands = standing(state, null, one);
+    const isListed = stands.is === "withdrawal_listed" && stands.takenBackBy === null;
+    return isListed || withdrawalOf(state, ctx, one)?.day != null;
+  });
 }

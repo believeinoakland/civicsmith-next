@@ -161,12 +161,6 @@
       "path": "../../slice/litigation-holds"
     },
     {
-      "path": "../../slice/case-preparation"
-    },
-    {
-      "path": "../../slice/action"
-    },
-    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -182,10 +176,16 @@
       "path": "../../slice/bias"
     },
     {
+      "path": "../../slice/case-drafts"
+    },
+    {
       "path": "../../slice/case-checks"
     },
     {
-      "path": "../../slice/case-drafts"
+      "path": "../../slice/case-evidence"
+    },
+    {
+      "path": "../../slice/case-preparation"
     },
     {
       "path": "../../slice/citing"
@@ -291,6 +291,9 @@
     },
     {
       "path": "../../slice/review-copies"
+    },
+    {
+      "path": "../../slice/run-web"
     },
     {
       "path": "../../slice/standing"

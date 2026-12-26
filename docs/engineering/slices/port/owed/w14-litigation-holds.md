@@ -5,18 +5,19 @@
 - `slice/litigation-holds`: of [`w14-action-contracts.md`](w14-action-contracts.md), "Met" and "Owes": what a hold reaches is one table and one function for everything that asks (H1, C1, C2, C5: `nzpr2d8jd`, `nmqkbtvdv`, `nneeqyyyj`); placing and releasing ask for one who `sees`, and never for one let in by a published case alone (C6, `ndrs78cyg`); `beforeReleasing` by what is on it and what it names (C15); the document a filing rested on is kept with the hold it prompted.
 - `slice/litigation-holds`: of the same: how a legal threat stands is one table (T7); a removal is told by who held it at that instant, by `over`, and a feed's end is never its start (H4, C3, C4, T9: `nrc1mh7ag`); `pressureOf` of `slice/docket` tells whose mark a filing's is (C14); `pressureSeen` (C13), `holdsResting` (C9) and the rebuild (C12) are there. Its tables' classes: its share of `n90awym4h`.
 - `slice/litigation-holds`: the comment of `registerBundleAction` names `actionOfPacket` of `slice/counsel-packets` too.
-- `app/plane`: `src/holds.ts` has every feed of what was removed under a hold that has code, those of `kernel/authority` and `kernel/members` both (`n0kawkytq`), of `slice/registers`, of `slice/register-imports` and of the packages this page's neighbors name; and the reader of cases. The root calls neither yet ("Owes").
+- `app/plane`: the start of `slice/litigation-holds` after the drafts and the cases prepared, with `stances`, `preparing`, an opener of its own and the reader of cases (`preparedCaseSeen`). `holdCheck` is registered with `kernel/store`, where nothing stood, so a purge and a confidential expunging are answered from now on; `holdsResting` with `intake/withholding`; and the feeds of what was removed under a hold, by the table of [`w14-action-contracts.md`](w14-action-contracts.md): those of `kernel/authority` and `kernel/members` both (`n0kawkytq`), of the case packages, the journal and the registers, and this package's own.
+- `slice/watches`: the comment of `expungeSecondLookNotes` says which item any hold in the team covers: one that is no document and belongs to no project (`n5fpf425m`).
 - `edge/words`: the acts, items, refusals and codes of `slice/litigation-holds`.
 
 ## Owed by others
 
-- `intake/capture`, `slice/register-list`, `substrate/contracts`: none registers a focus reader for its bundles (`registerFocusReader` of `kernel/record`), so `focusOf` can't say where one belongs, and every hold in the team then covers it. A flaw notice stands on each start (`nqry8tjqm`, `nh3fz228s`, `nmk948zbq`). Of `intake/capture` the tests here stand in for the reader (`test/workers/world.ts`), until it is there.
+- `substrate/contracts`: registers no focus reader for its bundles (`registerFocusReader` of `kernel/record`), so `focusOf` can't say where one belongs, and every hold in the team covers it (`nmk948zbq`).
 - `slice/action-keeping`: the note of a mark of pressure made as a reply was recorded can't be read once the reply is marked otherwise (`nt33ek19d`, on `ActionDeed`). Until then `pressures` answers no words of that one and says that something is withheld.
-- `slice/case-preparation`: `registerPreparationHolds` and `preparationHoldReleased` have code on `claude/w13-case-preparation` alone, and `preparedCaseSeen` none yet; the first two are stood in for by `src/awaited.ts`.
+- `slice/success-records`: `sees` of `determinationsForCases` answers a member here. For a reader outside the team (`null`) it answers no of everything, since nothing the package is given tells whether a document or a source beneath may be told outside; so a copy for such a reader shows no cite of a determination or an outcome. *Needed:* the handles by which `slice/case-checks` judges the same of its own cites (`mayShowCited`), or a reader of it. It is written here only because `slice/case-checks` and `slice/success-records` first meet on this branch: where the one that lands second has written it, that one stands.
 
 ## Owes
 
-- `app/plane`: the start of `slice/litigation-holds`, once `slice/action` and `slice/case-preparation` are started there: its place in the lists of `src/own.ts`, its start, `holdCheck`, `holdsResting`, and each of `holdFeeds` with its own `holdsExpungedUnderHold`. The feeds of `slice/case-evidence`, `slice/case-checks`, `slice/case-preparation`, `slice/projects`, `slice/project-journal` and `slice/action-dates` are added to `holdFeeds` as each is started.
+- `app/plane`: `registerBundleAction` stays unfilled until `slice/filings` (`actionOfFiling`) and `slice/counsel-packets` (`actionOfPacket`) stand; until then nothing of theirs is held. The feeds of `slice/projects` (`projectWorkExpungedUnderHold`) and `slice/action-dates` (`datesExpungedUnderHold`) are added to `holdFeeds` of `src/holds.ts` as each is started.
 
 ## For the canon
 
@@ -37,9 +38,9 @@
 - Pressure expunged loses every word: its notes, the account, and why no hold was needed. That it was recorded, for which project, on which day, of what kind, and the id of the document that holds it stay, since the hold it prompted goes on by them.
 - The docket gives a mark of pressure no id of its own, so its note reads as written by `docket.<filing>.<n>`, counted from the first. *Tradeoff:* it is a name to tell two apart, and no act of `slice/docket` takes it.
 - `holdsResting` counts each hold on a case, since nothing here tells whether the case is published. *Tradeoff:* a document that such a hold's notice names can't be limited though the case is only prepared.
-- `tools/world-stances`: the docket is given no renditions, since nothing over that world makes a filing's entry ready to be placed.
-- `slice/reevaluation`, `slice/project-stances`, `slice/determinations`: with the docket cut in three `EditionStanding` tells of no deleted edition any more, so what read `deletedBy` of an edition reads it no more: one line each, in the merge of `claude/w10-docket-family`.
+- `tools/world-stances`: `docketOf` gives the docket the whole jurisdiction, as `slice/docket` takes it, and no more its view alone.
 
 ## Must act
 
 - `slice/litigation-holds` * -> none: what is bound stands as its contract had it. `HoldToldCode` has one code more, `removed_by_unsaid`, for a removal whose package doesn't say by whom, and `edge/words` has its words; `registerBundleAction` names one more package that fills it.
+- `slice/watches` `expungeSecondLookNotes` -> none: the comment alone, which now says what the act does.
