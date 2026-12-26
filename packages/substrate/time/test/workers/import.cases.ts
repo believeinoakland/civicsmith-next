@@ -232,7 +232,7 @@ export const Cases = casesObject({
       };
       const before = await held();
       const again = await give([votes([jo, "aye"], [sam, "aye"]), ...one], "look 1");
-      assert.deepEqual(again, first);
+      assert.deepEqual(again, { ...first, cascade: { flagged: [], named: [], unreached: [] } });
       assert.deepEqual(await held(), before, "nothing is brought in, and no change logged, a second time");
     },
 
@@ -312,23 +312,32 @@ export const Cases = casesObject({
   },
 
   // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
-  "a re-import brings an event to the status its row now states": async (s) => {
-    const w = await world(s);
-    const council = await entity(w, "body", "Harbor Council");
-    w.follows.bodies.add(council);
-    const importing = (status: string) =>
-      wrote(w, importSourceRows, {
-        body: council,
-        from: "2026-12-01",
-        to: "2026-12-31",
-        rows: [row("E-1", "2026-12-08", { status })],
-      });
-    const [id] = (await importing("scheduled")).written;
-    for (const status of ["canceled", "canceled", "rescheduled"]) {
-      assert.deepEqual((await importing(status)).written, []);
-      assert.equal(value(await act(w, readEvent, { event: id })).status, status);
-    }
-  },
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a re-import brings an event to the status its row now states, and flags what rests on the date it gives no more, or again":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      w.follows.bodies.add(council);
+      const importing = (status: string) =>
+        wrote(w, importSourceRows, {
+          body: council,
+          from: "2026-12-01",
+          to: "2026-12-31",
+          rows: [row("E-1", "2026-12-08", { status })],
+        });
+      const [id] = (await importing("scheduled")).written;
+      const citer = finding(w, [id ?? ""]);
+      for (const [status, told] of [
+        ["canceled", true],
+        ["canceled", false],
+        ["rescheduled", false],
+        ["scheduled", true],
+      ] as const) {
+        const { written, moved, cascade } = await importing(status);
+        assert.deepEqual([written, moved, cascade.flagged], [[], [], told ? [citer] : []], status);
+        assert.equal(value(await act(w, readEvent, { event: id })).status, status);
+      }
+    },
 
   // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
