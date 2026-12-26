@@ -752,7 +752,8 @@ export type LaterMissing = Exclude<NumbersStand, { readonly numbers: "sure" }>;
 
 /** The most items a page of a list holds, which is what the door gives; an op takes a limit of one to this. A page
  *  holds fewer, and at least one, where more would take it past `PUBLIC_PAGE_BYTES`; only `next` says whether it is
- *  the last. A position from outside is judged by its form alone (`readPosition`); one of another list is `position_unknown`. */
+ *  the last. A position from outside is judged by its form alone (`readPosition`); one of another list is
+ *  `position_unknown`. */
 export const PUBLIC_PAGE_MOST: 100 = PUBLIC_PAGE_MOSTImpl;
 
 /** The most bytes, as UTF-8, of the canonical JSON of a page another copy takes, and the most `readPulledPage` reads, of
@@ -1200,8 +1201,9 @@ export type PublicAnswer =
   | { readonly as: "file"; readonly file: PublicFile; readonly tag: Sha256Hex }
   | { readonly as: "unchanged"; readonly tag: Sha256Hex };
 
-/** Why the door has no answer: nothing of that name is published; the file was deleted wherever it was carried, which the
- *  detail's `by`, a docket entry, says why; or Civicsmith could not read it, which is said as its own failure and never as anything about the case. */
+/** Why the door has no answer: nothing of that name is published; the file was deleted wherever it was carried,
+ *  which the detail's `by`, a docket entry, says why; or Civicsmith could not read it, which is said as its own
+ *  failure and never as anything about the case. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 export type PublicRefusal =
@@ -1246,8 +1248,9 @@ export const openPublic: (
 
 // ---- the feed's text ----
 
-/** The keys of the words a feed prints: its title and each entry's, by kind; what is said of an
- *  entry taken back; the stake the team declares, its stake in the case's own matter, and that the latter was never told; and that something later of the case may be missing. */
+/** The keys of the words a feed prints: its title and each entry's, by kind; what is said of an entry taken back;
+ *  the stake the team declares, its stake in the case's own matter, and that the latter was never told; and that
+ *  something later of the case may be missing. */
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type FeedWordKey =
