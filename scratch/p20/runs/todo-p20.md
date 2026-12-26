@@ -22,3 +22,8 @@
 - 821 MERGED; 822 (w13-names) auto-merges. six-2b started from claude/w13-names.
 - 822 MERGED. 823 (cw-1) auto-merges, closes nppw6xk5n,n610djqsb.
 - 823 MERGED. lo-1 goes on (small-p20-3-on, say-lo-2.txt), then lo-2.
+- 824 (six-names) auto-merges, closes nx6pf5m56. wave14-1 started from claude/six-names.
+- 02:08: wave13-3 (case-evidence) started EARLY from origin/main (say-w13-evidence.txt); may end with WAITS for stances or the registers family. Next early candidates by the same way: six-3 (determinations), wave12-4 (journal), wave11-4 (aspirations).
+- 824 MERGED; 825 (mq-1) auto-merges, closes n5pfr92cg; its late change read by me, sound.
+- 02:12: six-3 (determinations) started EARLY from origin/main.
+- 02:14: BOB, typed: "Let's hold off adding any more workflows until the ones already running are completed (or at least closed to being completed) so that we can get a sense for how much work can be done here given out token allowance." So START NO NEW RUN until the ten are done or nearly done, or he says otherwise. Going on with a unit that has to (mend, land, a WAITS) is part of the running ones.
