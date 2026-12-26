@@ -849,10 +849,15 @@ test("whoever concludes is asked of the persons named and of what is limited onl
         question: yes({ given: candidate, each: [yes(asked)] }),
         versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
         concludedOn: yes({ given: candidate, each: [yes(version)] }),
-        restsLimited: yes({ given: {}, each: [yes(limited)] }),
+        restsLimited: yes({ given: candidate, each: [yes({ given: version, each: [yes(limited)] })] }),
         personsInIt: yes({
-          given: {},
-          each: asked.state === "surfaced" ? [yes({ persons: [{ person: "ENT-1", label: "R. Poe" }] })] : [],
+          given: candidate,
+          each: [
+            yes({
+              given: asked,
+              each: asked.state === "surfaced" ? [yes({ persons: [{ person: "ENT-1", label: "R. Poe" }] })] : [],
+            }),
+          ],
         }),
       },
     });
@@ -860,6 +865,9 @@ test("whoever concludes is asked of the persons named and of what is limited onl
       keys.includes(key),
     );
   };
+  // An ask that the shell can't make throws as the screen opens.
+  const asked = tension.asks as unknown as (address: object, memory: object) => object;
+  assert.ok(asked({ subject: "CTD-1", within: null }, { ...tension.memory, version: "One" }));
   assert.deepEqual(asks({}, false), [false, false]);
   assert.deepEqual(asks({}, true), [true, false]);
   assert.deepEqual(asks({}, false, true), [true, false]);

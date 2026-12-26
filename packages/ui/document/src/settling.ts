@@ -78,8 +78,7 @@ const orNull = (text: string): string | null => text.trim() || null;
 const opensForGood = (says: Phrase): View =>
   layout(
     "box",
-    tag("mark.never-undone.name", { as: "attention", means: "mark.never-undone.means" }),
-    paragraph(said(says)),
+    paragraph(tag("mark.never-undone.name", { as: "attention", means: "mark.never-undone.means" }), space, said(says)),
   );
 
 // ---- in which respects they differ ----
@@ -697,21 +696,23 @@ function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: 
  *  refuses unless the member says that they cite it all the same: it is limited, or withheld from the member, or this
  *  screen can't tell. A question that is limited itself is never refused so. */
 // canon:cvxbqn — Informing once, at the act, is respect
-function mayRestOnLimited({ readings: { question, concludedOn, restsLimited } }: TensionView): boolean {
+function mayRestOnLimited({ readings: { question, restsLimited } }: TensionView): boolean {
   const asked = question.is === "read" ? question.value.each[0] : undefined;
-  const version = concludedOn.is === "read" ? concludedOn.value.each[0] : undefined;
-  if (asked?.is !== "read" || asked.value.limited || version?.is !== "read" || restsLimited.is !== "read") return false;
-  const told = restsLimited.value.each;
-  const asksOf = restsOn(version.value).filter((target) => !("case" in target));
+  const version = restsLimited.is === "read" ? restsLimited.value.each[0] : undefined;
+  if (asked?.is !== "read" || asked.value.limited || version?.is !== "read") return false;
+  const { given, each: told } = version.value;
+  // A finding of a published case is everybody's to see.
+  const asksOf = restsOn(given).filter((target) => !("case" in target));
   return (
-    version.value.basis.withheld ||
+    given.basis.withheld ||
     told.length < asksOf.length ||
     told.some((one) => (one.is === "read" ? one.value : one.is !== "waiting"))
   );
 }
 /** The persons whom the question it became names, where concluding it is what asks it. */
 const personsInIt = ({ readings: { personsInIt: read } }: TensionView): Named => {
-  const named = read?.is === "read" ? read.value.each[0] : undefined;
+  const asked = read?.is === "read" ? read.value.each[0] : undefined;
+  const named = asked?.is === "read" ? asked.value.each[0] : undefined;
   return named?.is === "read" ? named.value.persons : [];
 };
 

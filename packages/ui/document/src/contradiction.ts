@@ -90,9 +90,9 @@ export type Reads = {
   /** The version the member concludes on, with its legs. */
   readonly concludedOn: With<Candidate, Answer<"readVersion">>;
   /** Of each document and question that version rests on, the first 25, whether not everybody may see it. */
-  readonly restsLimited: With<With<Candidate, Answer<"readVersion">>, boolean>;
+  readonly restsLimited: With<Candidate, With<Answer<"readVersion">, boolean>>;
   /** The persons in no public role whom the question it became names, where nobody has asked it yet. */
-  readonly personsInIt: With<With<Candidate, Answer<"readQuestion">>, Answer<"personsNamed">>;
+  readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
 };
 export type Memory = {
   readonly finds: Finds;
@@ -504,14 +504,13 @@ function asks(
   const read = look(OPS.readCandidate, { candidate });
   const project = within !== null && isProject(within) ? within : null;
   const { finds } = memory;
-  const question = each(read, ({ takenUp }) =>
-    takenUp === null ? [] : [look(OPS.readQuestion, { question: takenUp.question })],
-  );
-  const concludedOn = each(read, ({ takenUp }) =>
+  /** The question it was taken up as, and the version of it that the member concludes on. */
+  const asked = ({ takenUp }: Candidate) =>
+    takenUp === null ? [] : [look(OPS.readQuestion, { question: takenUp.question })];
+  const version = ({ takenUp }: Candidate) =>
     takenUp === null || memory.version === null
       ? []
-      : [look(OPS.readVersion, { question: takenUp.question, version: memory.version })],
-  );
+      : [look(OPS.readVersion, { question: takenUp.question, version: memory.version })];
   return {
     candidate: withProjects(read, ({ waitsFor, asking, facts }) => [
       ...waitsFor,
@@ -519,11 +518,13 @@ function asks(
       ...facts.flatMap(({ a, b }) => [a, b].flatMap((one) => ("from" in one ? [one.from] : []))).filter(isProject),
     ]),
     history: look(OPS.candidateHistory, { candidate, after: pageAt(memory.history), limit: PAGE }),
-    question,
-    personsInIt: each(question, ({ each: [asked] }) =>
-      asked?.is !== "read" || asked.value.state !== "surfaced"
-        ? []
-        : [look(OPS.personsNamed, { text: asked.value.words, subjects: asked.value.about })],
+    question: each(read, asked),
+    personsInIt: each(read, (one) =>
+      asked(one).map((ask) =>
+        each(ask, ({ state: stands, words, about }) =>
+          stands === "surfaced" ? [look(OPS.personsNamed, { text: words, subjects: about })] : [],
+        ),
+      ),
     ),
     looked: each(read, ({ takenUp, state: stands }) =>
       takenUp === null || stands !== "taken_up"
@@ -535,9 +536,9 @@ function asks(
         ? []
         : [look(OPS.versionsOf, { question: takenUp.question, after: pageAt(memory.versions), limit: PAGE })],
     ),
-    concludedOn,
-    restsLimited: each(concludedOn, ({ each: [version] }) =>
-      version?.is !== "read" ? [] : restsOn(version.value).flatMap(legLimited).slice(0, PAGE),
+    concludedOn: each(read, version),
+    restsLimited: each(read, (one) =>
+      version(one).map((ask) => each(ask, (of) => restsOn(of).flatMap(legLimited).slice(0, PAGE))),
     ),
     limited: each(read, ({ a, b }) => [a, b].flatMap(limitOf)),
     ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
