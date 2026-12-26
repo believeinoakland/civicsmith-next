@@ -437,6 +437,10 @@ export const Cases = casesObject({
       refusedWith(without(source.bundle, unrelated), "fields_undeclared", "a bundle that never named the document");
       refusedWith(await past(source.bundle, w.ctx.scheduler), "version_unknown", "none but the live one names it");
       refusedWith(without(source.bundle, term, "from other words"), "fields_undeclared", "it only takes out");
+      const listed = authored(created, `{"from":"${source.bundle}","said":"one"}`);
+      const twice = `{"said":"more","said":"one"}`;
+      refusedWith(without(source.bundle, listed, twice), "fields_undeclared", "a name written twice hides nothing");
+      value(without(source.bundle, listed, `{"said":"one"}`));
       const clean = value(without(source.bundle)) as Promoted;
       refusedWith(await past(source.bundle, w.ctx.assistant), "expunging_unauthored");
       value(await past(source.bundle, w.ctx.scheduler));

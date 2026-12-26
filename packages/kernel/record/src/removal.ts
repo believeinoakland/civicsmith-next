@@ -31,6 +31,17 @@ function structureOf(text: string): unknown {
   }
 }
 
+const membersIn = (value: unknown): number =>
+  typeof value === "object" && value !== null
+    ? (isHeld(value) ? Object.keys(value).length : 0) +
+      Object.values(value).reduce((sum: number, one) => sum + membersIn(one), 0)
+    : 0;
+
+/** Whether a JSON text writes a member's name twice in one object: parsing keeps the last alone, so what the others say
+ *  would go unseen here, though it is held. */
+const isTwiceNamed = (text: string, value: unknown): boolean =>
+  [...text.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/gu)].filter(([, colon]) => colon !== undefined).length > membersIn(value);
+
 const wordsOf = (text: string): readonly string[] => text.match(/\S+/gu) ?? [];
 
 /** Whether a file's text is the one it had with something taken out: of one that holds JSON, by its members and items;
@@ -40,5 +51,5 @@ export function onlyRemoves(now: string, before: string): boolean {
   const held = structureOf(before);
   if (held === null) return inOrder(wordsOf(now), wordsOf(before), (one, other) => one === other);
   const left = structureOf(now);
-  return left !== null && leftOf(left, held);
+  return left !== null && !isTwiceNamed(now, left) && leftOf(left, held);
 }
