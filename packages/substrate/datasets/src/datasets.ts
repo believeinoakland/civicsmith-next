@@ -64,6 +64,7 @@ import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { about, aboutColumn, CODES_OF, dateRefused, over, passedOn } from "./refusals.ts";
+import { standingRemoved } from "./removed.ts";
 import {
   carriedFrom,
   citedIn,
@@ -685,6 +686,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
     ...orderOf(state, ctx, text(row.key), read),
     ...data,
     standing: standingTold(state, ctx, data.standing),
+    standingRemoved: standingRemoved(state, ctx, Number(row.seq)),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,

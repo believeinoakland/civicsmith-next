@@ -213,7 +213,11 @@ export const Cases = casesObject({
       // Read again in the copy, which gives way in its turn while the first still waits.
       const second = await read("2025-03-02");
       assert.deepEqual([answer(), await counts(second), await counts(first)], ["binds", shown, hidden]);
-      assert.deepEqual(await noted(), [[], [letter]], "what was adopted since answers for the body, and lists stay noted");
+      assert.deepEqual(
+        await noted(),
+        [[], [letter]],
+        "what was adopted since answers for the body, and lists stay noted",
+      );
       w.holds.stands = false;
       await givesWay(w, letter, confidence);
       w.holds.stands = true;

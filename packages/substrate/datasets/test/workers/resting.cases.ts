@@ -26,6 +26,7 @@ import {
   type TableKey,
   tableSources,
   tableStandIn,
+  tablesRemoved,
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
@@ -499,11 +500,20 @@ export const Cases = casesObject({
       };
       const settled = async () =>
         (await looked(w, readTable, { table: others.key, after: null, limit: 1 })).table.standing;
+      /** The letters named as those that a table read in them went from, or a standing of the other table. */
+      const noted = async () => {
+        const of = async (document: string) => (await looked(w, tablesRemoved, { document })).removed;
+        const { table: other } = await looked(w, readTable, { table: others.key, after: null, limit: 1 });
+        const told = [await of(letter), await of(report.document), other.standingRemoved];
+        return told.map((notes) => notes.map(({ document }) => document));
+      };
+      assert.deepEqual(await noted(), [[], [], []]);
       const isHidden = async () => {
         assert.deepEqual([await seen(plain), await seen(uses.table.key)], ["table_unknown", "table_unknown"]);
         assert.equal((await settled()).standing, "preliminary");
         refusedWith(await act(w, readMoneyIngest, { ingest, after: null, limit: 10 }), "ingest_unknown");
         refusedWith(await act(w, readDraw, { draw: drawn.key, after: null, limit: 10 }), "set_unknown");
+        assert.deepEqual(await noted(), [[letter], [report.document], [letter]]);
       };
 
       // It gave way, and a hold keeps what was read there.
@@ -524,6 +534,8 @@ export const Cases = casesObject({
       assert.equal(await seen(key), 1);
       await written();
       assert.equal(await says("final", letter), "final");
+      const saidSince = [[letter], [report.document], []];
+      assert.deepEqual(await noted(), saidSince, "a standing said since governs, and lists stay noted");
       const unlawful = await gone("unlawful_to_hold");
       w.meanwhile.run = async () => void (await givesWay(w, report.document, unlawful, "the report again"));
       assert.equal(await says("amended", report.document), "amended", "judged again by the copy that stands");
@@ -537,6 +549,7 @@ export const Cases = casesObject({
         [await seen(key), await seen(plain), (await settled()).standing],
         [1, "table_unknown", "amended"],
       );
+      assert.deepEqual(await noted(), saidSince, "told alike once it is removed");
       const declarations = rows("data_table").filter(({ document }) => document === letter);
       assert.deepEqual(
         declarations.map((row) => [row.columns === "[]", row.key === key]),

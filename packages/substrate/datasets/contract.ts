@@ -80,7 +80,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  LimitAsked,
+  OutsideReader,
+  RemovedNote,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -123,6 +130,7 @@ import {
   spotCheck as spotCheckImpl,
   stateTableData as stateTableDataImpl,
   tablesHeld as tablesHeldImpl,
+  tablesRemoved as tablesRemovedImpl,
   tableValidOn as tableValidOnImpl,
   writeMoneyFromTable as writeMoneyFromTableImpl,
 } from "./src/declare.ts";
@@ -318,7 +326,8 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
  *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
- *  has said it, nor the first where the source says it row by row. `membersOnly` says that the table's words are kept from
+ *  has said it, nor the first where the source says it row by row; and what went of the first is told as money's slot
+ *  takes it (`standingRemoved`, as of the parties that a fact joins). `membersOnly` says that the table's words are kept from
  *  the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept inside the
  *  team), and money keeps those of its facts so too. Money's slot names a table and a binding by this package's own keys
  *  (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses to money as the
@@ -603,7 +612,11 @@ export type TableLeftOut = {
  *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
  *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
  *  none), a frozen table of uses having none of the three; the project it names as its focus; who declared it and
- *  when. */
+ *  when. `standingRemoved` tells whoever may see a letter that something it said of how settled the data is went, a
+ *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`), so that `standing` is
+ *  what is left: till somebody says something later. It is empty for anybody else, for a caller that any of the letter's
+ *  words are kept from, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
@@ -621,6 +634,7 @@ export type Table = {
   readonly supersededBy: TableKey | null;
   readonly unordered: TableKey | null;
   readonly standing: TableStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly resolution: TableResolution;
   readonly sourceDate: SourceDate | null;
   readonly focus: Id<string> | null;
@@ -769,6 +783,18 @@ export const tablesHeld: Op<
   ArgumentsMalformed | PositionMalformed | NotASession,
   "look"
 > = tablesHeldImpl;
+
+/** Takes a document, and answers what the call is told went from the tables read of it, for whatever shows them
+ *  (`removedNotes` of `kernel/passages`): that one was read in the letter that the document is, or, of a frozen table of
+ *  uses, was told by it, before a passage of the letter was removed; and the day, whatever is declared from its copy
+ *  since. It is empty where nothing went, and for a caller that any of the document's words are kept from. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const tablesRemoved: Op<
+  { readonly document: string },
+  { readonly removed: readonly RemovedNote[] },
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = tablesRemovedImpl;
 
 /** Which version of a dataset is valid on a date: the table, or undetermined with why (no version's vintage settles
  *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default. */

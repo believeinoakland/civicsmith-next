@@ -35,6 +35,27 @@ export const restSeen = (state: DatasetsState, ctx: CallContext, id: string, at:
 export const restsSeen = (state: DatasetsState, ctx: CallContext, rests: Rests, at: Instant): boolean =>
   rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at))));
 
+/** Of what states each thing that a frozen table of uses tells, the ids by which the call sees it no more, though it sees
+ *  every one of them: what was read there stands no longer. None where the call sees the table whole, or wouldn't have
+ *  seen it before. */
+export function lostOf(
+  state: DatasetsState,
+  ctx: CallContext,
+  { events, rests }: { readonly events: readonly string[]; readonly rests: Rests },
+  at: Instant,
+): readonly string[] {
+  const isSeen = (id: string) => restSeen(state, ctx, id, at);
+  if (!events.every(isSeen)) return [];
+  const lost = new Set<string>();
+  for (const statements of rests) {
+    if (statements.some((ids) => ids.every(isSeen))) continue;
+    const seenOnce = statements.find((ids) => ids.every((id) => isSeen(id) || (!isEvent(id) && state.sees(ctx, id))));
+    if (seenOnce === undefined) return [];
+    for (const id of seenOnce) if (!isSeen(id)) lost.add(id);
+  }
+  return [...lost];
+}
+
 /** The attestation an event's grade and day are taken from: its governing one, else its first. */
 export const governingOf = (event: Event): Attestation | undefined =>
   event.attestations.find((one) => one.governs) ?? event.attestations[0];

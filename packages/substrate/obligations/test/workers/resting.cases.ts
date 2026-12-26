@@ -499,7 +499,10 @@ export const Cases = casesObject({
       };
       const swept = await reading("low tide", bylaw);
       const accepted = value(
-        await act(w, acceptObligationsProposal, { proposal: await proposing("mist"), taken: { uptake: "as_proposed" } }),
+        await act(w, acceptObligationsProposal, {
+          proposal: await proposing("mist"),
+          taken: { uptake: "as_proposed" },
+        }),
       ).written.obligation;
       /** The letters named to a call as those that something read in them went from: of the office's duties, of the places
        *  of the duty adopted from the letter's text, of why another was proposed, and of what was recorded of a third. */

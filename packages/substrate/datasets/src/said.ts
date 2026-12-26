@@ -368,6 +368,23 @@ export const standsBy = (state: DatasetsState, declaration: number): readonly (s
     .map(({ passage }) => passage?.document ?? null)
     .toReversed();
 
+/** Where each standing said of a declaration after the last that the call is told was read, and when: of those that are
+ *  answered to it no more, and that nothing said since stands in for. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function standingsGone(
+  state: DatasetsState,
+  ctx: CallContext,
+  declaration: number,
+): readonly { readonly document: string; readonly at: Instant }[] {
+  const said = heldOn(state, declaration)
+    .filter(({ part }) => part === "standing")
+    .map((row) => ({ passage: json<StandingHeld | null>(row.said)?.passage, at: text(row.made_at) as Instant }));
+  const last = said.findLastIndex(
+    ({ passage, at }) => passage === undefined || (state.sees(ctx, passage.document) && state.stands(passage, at)),
+  );
+  return said.slice(last + 1).flatMap(({ passage, at }) => (passage ? [{ document: passage.document, at }] : []));
+}
+
 /** The date a member gave the source of a declaration, or `null`: seen by whoever sees the declaration. */
 export function givenDate(state: DatasetsState, declaration: number): SourceDate["date"] | null {
   const last = lastOf(heldOn(state, declaration), () => false).get("source_date");
