@@ -22,3 +22,12 @@
 - 904 (foia) auto-merge on, merged.sh runs. Asked Arch 18:0x whether I take nf5xgbknc (found/civil-time evaluateRule).
 - nf5xgbknc: small-d, claude/sm-b2-d on sm-b2-foia, started 18:0x (Arch: yes)
 - n6zrg9fhd is V's: small-x keeps nmsnp2n9k alone
+- Arch 17:58: 'Tele.' and every phone_figure_word count always: worker in sm-b2-t2 (claude/sm-b2-t2 on sm-b2-foia); then I read, PR with p19/small-t2/body.md, land. Items: 898=894, 899=895, 900=896, 902=897.
+- 904 CI FAILED (two unsteady tests: readers-civic roster-cost, follow-readings interests.cases): a worker mends them in sm-b2-foia; then read, push, merged.sh 904 nep78n9wa
+- 907 (G) auto-merge on, merged.sh runs (close also the notice it raises on app/plane for ProjectsStart, by 907). 908 (Y1) finishing.
+- 908 (Y1) on its way, merged.sh runs (closes ngtystjtm). Notice raised on substrate/time CascadeReach (2^limits): tell Arch.
+- t2 written (2e29a55ab, body p19/small-t2/body.md), read by me: push+PR after 904 is on main; tell Arch it also amends 883 (9) for 'telephone'/'cellular' right after digits
+- 907 merged. 882 (small-c2) started 18:12 in sm-b2-c2 on sm-22-s + main; lands after 888
+- small-m (nea9st6mn) started 18:15 on sm-b2-y1
+- 904 pushed e81920499 with both mends; merged.sh 904 nep78n9wa runs; then t2 (merge main in), then d
+- 888 on main. X (small-x) started 18:20 in sm-b2-x (fec2e19bd). 908 merged; small-m can land then.
