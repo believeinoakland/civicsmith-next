@@ -51,6 +51,7 @@ async function concluded(ann: Awaited<ReturnType<typeof letIn>>, document: strin
     version: "first",
     falsifier: { stated: "Minutes of a vote on the lease." },
     drafted: null,
+    againstOffice: { against: false },
   });
   return question;
 }

@@ -247,20 +247,25 @@ export function boundBy(
   { office }: { readonly office: string },
   day: ActDay,
 ): Bound {
-  const turns = bindingTurnsOn(state.given.bindings, state.given.whole(), norm, isOffice(state, office));
+  const { bindings, whole } = state.given;
+  const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office));
   const by = turns.ok ? turns.value : [{ norm, facts: [], laws: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
   return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };
 }
 /** The standing relations by which others incorporate a norm. */
-function incorporationsOf(state: State, norm: NormId): readonly Relation[] {
-  const { norms, whole } = state.given;
+export function incorporationsOf(
+  state: State,
+  norm: NormId,
+  ctx: CallContext = state.given.whole(),
+): readonly Relation[] {
+  const { norms } = state.given;
   const { incorporates } = roleKinds(norms);
-  const relations = relationsAt(norms, whole(), norm, "referential");
+  const relations = relationsAt(norms, ctx, norm, "referential");
   return relations.ok ? relations.value.filter(({ kind, to }) => kind === incorporates && to.norm === norm) : [];
 }
 /** Whether something that stood at a look, and that nothing moved since, bound the office by itself all the while, on
- *  each of the days given: then nothing that was done meanwhile changed whether the norm binds it. It may bind by a norm
+ *  the day of the act, which is the one it had then: nothing that was done meanwhile changed whether the norm binds it. It may bind by a norm
  *  that incorporates this one, however far, where each step between stood unmoved too. What was done to the norm's own
  *  force is not asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -268,7 +273,7 @@ export function boundThroughout(
   state: State,
   { norm }: { readonly norm: NormId },
   { office }: { readonly office: string },
-  days: readonly ActDay[],
+  day: ActDay,
   stood: Bound,
   now: Bound,
   isMoved: {
@@ -305,18 +310,26 @@ export function boundThroughout(
     }
     return false;
   };
-  return days.every((day) => day !== "undated" && [...new Set([day.first, day.last])].every(isBound));
+  return day !== "undated" && [...new Set([day.first, day.last])].every(isBound);
 }
+/** The norms that a norm's answers name: the versions of its instrument between which it can't be told, and each by
+ *  whose binding it binds. By id alone, so that it may be kept: a day that an answer gives may be one that a document
+ *  states, which is not to outlast it. */
+// canon:2fvj3r — Expunging
+export type Naming = { readonly versions: readonly NormId[]; readonly binding: readonly string[] };
+export const namingOf = ({ inForce: { reason }, binds: said }: NormThen): Naming => ({
+  versions:
+    "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [],
+  binding: [...idsIn(said, "STD")].sort(),
+});
 /** The other versions of a norm's instrument by which its answers can't be told, and whether one of the answers leaves
  *  the norm itself out: then what the others are decides whether another was in force in its place. */
 export function versionsIn(
   { norm }: { readonly norm: NormId },
-  answers: readonly NormThen[],
+  answers: readonly Naming[],
 ): { readonly others: readonly NormId[]; readonly isAnother: boolean } {
-  const named = answers.map(({ inForce: { reason } }) =>
-    "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [],
-  );
-  const others = new Set(named.flat().map((one) => one as NormId));
+  const named = answers.map(({ versions }) => versions);
+  const others = new Set(named.flat());
   others.delete(norm);
   return { others: [...others], isAnother: named.some((each) => each.length > 0 && !each.some((one) => one === norm)) };
 }
@@ -324,9 +337,9 @@ export function versionsIn(
  *  Nothing else that leads to it put it in force for the office, or the answers would name it. */
 export function leadsIn(
   { norm }: { readonly norm: NormId },
-  answers: readonly NormThen[],
+  answers: readonly Naming[],
   bounds: readonly Bound[],
 ): { readonly bound: ReadonlySet<string>; readonly leads: readonly BindingTurnsOn[] } {
-  const bound = new Set<string>([norm, ...answers.flatMap(({ binds: said }) => [...idsIn(said, "STD")])]);
+  const bound = new Set<string>([norm, ...answers.flatMap(({ binding }) => binding)]);
   return { bound, leads: bounds.flatMap(({ by }) => by).filter((one) => bound.has(one.norm)) };
 }

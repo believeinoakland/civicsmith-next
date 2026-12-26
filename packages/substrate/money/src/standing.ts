@@ -2,11 +2,12 @@
 // of it since, and answered to a call by the one function here, which every read, label and search asks.
 import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
-import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type * as C from "../contract.ts";
 import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, StandingSaid } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse, type OfNow } from "./citations.ts";
@@ -17,7 +18,7 @@ import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type Read, saidRemoved } from "./removed.ts";
 import { isObject, json, keysAre, memberText, passage as passageOf, text, textOrNull } from "./shapes.ts";
-import { type MoneyState, runIn, type Standing } from "./state.ts";
+import { MoneyState, runIn, type Standing } from "./state.ts";
 import { STANDING_SAID } from "./tables.ts";
 import { type Field, field, tells, textTold } from "./told.ts";
 
@@ -138,15 +139,15 @@ const isRow = (row: Row): boolean => row.source_fact === null && row.sight_table
 const ofTable = (state: MoneyState, ctx: CallContext, row: Row): FactStanding | null =>
   isRow(row) ? (boundOf(state, ctx, row)?.standing ?? null) : null;
 
-/** A standing as said of a fact, and when it was read; `null` for a table's, which `substrate/datasets` answers as it
- *  stands. */
-type Said = { readonly standing: FactStanding; readonly at: Instant | null };
+/** A standing as said of a fact, by its place, the higher holding before the lower, and when it was read; `null` for a
+ *  table's, which `substrate/datasets` answers as it stands. */
+type Said = { readonly place: number; readonly standing: FactStanding; readonly at: Instant | null };
 
 /** What the rows given say of a standing, each as old as its row. */
 const saidIn = (rows: readonly Row[]): readonly Said[] =>
   rows.flatMap((row) => {
     const standing = standingHeld(row);
-    return standing === null ? [] : [{ standing, at: text(row.made_at) as Instant }];
+    return standing === null ? [] : [{ place: Number(row.seq ?? 0), standing, at: text(row.made_at) as Instant }];
   });
 
 /** What is said of a fact's standing, in the order in which each holds before the next: what members said, the latest
@@ -154,7 +155,7 @@ const saidIn = (rows: readonly Row[]): readonly Said[] =>
 function* standings(state: MoneyState, ctx: CallContext, row: Row): Iterable<Said> {
   yield* saidIn([...[...saidRows(state, text(row.id))].reverse(), row]);
   const standing = ofTable(state, ctx, row);
-  if (standing !== null) yield { standing, at: null };
+  if (standing !== null) yield { place: -1, standing, at: null };
 }
 
 /** Whether the words of a standing are still where they were read. */
@@ -198,18 +199,33 @@ export function standingRemoved(state: MoneyState, ctx: CallContext, row: Row): 
   return ofIts.length === 0 ? own : [...own, ...ofIts.filter((one) => !told.has(one.document))];
 }
 
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export const standingsPlaced: typeof C.standingsPlaced = (money, ctx, fact) => {
+  const state = MoneyState.of(money).serve();
+  const row = seenRow(state, ctx, fact);
+  if (row === null) return [];
+  const stands = state.standing();
+  return [...standings(state, ctx, row)]
+    .filter((said) => isSeen(state, ctx, stands, said))
+    .map(({ place, standing }) => ({
+      ...{ place, standing: standing.standing, why: "why" in standing ? standing.why : null },
+      document: standingDocument(standing) as Id<string> | null,
+    }));
+};
+
 /** What members said of a fact's standing since it was recorded, oldest first, as far as the call may see it. */
 export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string): readonly StandingSaid[] {
   const stands = state.standing();
   return saidRows(state, fact)
     .map((row) => ({
+      place: Number(row.seq),
       standing: standingHeld(row) as FactStanding,
       by: text(row.author) as StandingSaid["by"],
       at: text(row.made_at) as Instant,
     }))
     .filter((one) => isSeen(state, ctx, stands, one))
     .map((one) => ({
-      ...one,
+      ...{ by: one.by, at: one.at },
       standing: standingTold(state, ctx, one.standing, () => {
         const row = factRow(state, fact);
         return row === null || isUnquoted(state, ctx, row);

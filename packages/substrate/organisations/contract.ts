@@ -237,10 +237,11 @@ export type RegistrationRefused = "registration_refused";
  *  through the project reader and money's `factOf`, fetching nothing, and holds each match, idempotently, in its own
  *  table, in a pass that works within its budget at a firing and resumes where it stopped) and `organisations-expunged`
  *  (once a document is expunged, its lines go as by `expunge`, and what else cites it loses the passage; and so does,
- *  where a document stays while its file gives way to a copy (`replaceOriginal` of `kernel/record`), what was read of it
- *  up to then, a line without a word of it). From the moment the document is expunged, or its file gives way, no read
- *  here answers or counts any of that, though a hold may keep it a while; what is read in the copy is held anew. It
- *  registers its work kinds with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  where a document stays while its file gives way to a copy (`replaceOriginal` of `kernel/record`), what was read of
+ *  it up to then, a line without a word of it). From the moment the document is expunged, or its file gives way, no
+ *  read here answers or counts any of that, though a hold may keep it; what is read in the copy is held anew.
+ *  It registers its work kinds with `kernel/work`, provides every op below, and returns the handle, or refuses. Called
+ *  at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
@@ -957,7 +958,7 @@ export const officeReadAs: (organisations: Organisations, office: EntityId) => E
  *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
  *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
  *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
- *  long it was knows how often that changed since. Internal: it applies no sight, and is told to nobody. */
+ *  long it was knows how often that changed since. It applies no sight, since none is hidden (`officesAsHeld`). */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
   officesReadForImpl;

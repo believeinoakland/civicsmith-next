@@ -33,6 +33,7 @@ import {
   sayWhetherSame,
   setFundType,
   standingFactsOn,
+  standingsPlaced,
   stateStanding,
   statesOf,
   withdrawFact,
@@ -290,6 +291,9 @@ export const Cases = casesObject({
         acts: (await looked(w, readSet, { set: of.set, at: null })).acts.length,
         open: open.filter(({ id }) => of.proposals.includes(id)).length,
         standing: [beside.fact.standing.standing, beside.standings.length],
+        placed: standingsPlaced(w.money, w.ctx.scheduler, other as Id<string>).map(({ place, standing, document }) => [
+          ...[place > 0, standing, document === letter],
+        ]),
         adjusting: (await looked(w, readFact, { fact: of.adjusting })).fact.standing.standing,
         type: (await looked(w, fundTypeOf, { fund })).basis !== null,
         outside: factsOutside(w.money, () => w.ctx.scheduler, limited(letter))(of.read),
@@ -297,7 +301,14 @@ export const Cases = casesObject({
     };
     const NOTHING = {
       ...{ listed: 0, paid: 0, on: [0, false], from: 0, concerning: 0, states: [false, false, false], acts: 0 },
-      ...{ open: 0, standing: ["undetermined", 0], adjusting: "undetermined", type: false, outside: "hidden" },
+      ...{
+        open: 0,
+        standing: ["undetermined", 0],
+        placed: [],
+        adjusting: "undetermined",
+        type: false,
+        outside: "hidden",
+      },
     };
     /** The days on which a call is told that something went: of the facts of the council, which one concerned, and of the
      *  supplier, which one named; of the standing of a fact read elsewhere, of what adjusts it, and of what a member said
@@ -329,7 +340,14 @@ export const Cases = casesObject({
     const before = await shown(first);
     assert.deepEqual(before, {
       ...{ listed: 3, paid: 2, on: [1, false], from: 1, concerning: 1, states: [true, true, false], acts: 1 },
-      ...{ open: 2, standing: ["final", 1], adjusting: "final", type: true, outside: "goes" },
+      ...{
+        open: 2,
+        standing: ["final", 1],
+        placed: [[true, "final", true]],
+        adjusting: "final",
+        type: true,
+        outside: "goes",
+      },
     });
     assert.deepEqual(await notes(w.ctx.ann, first.set), UNTOLD);
     await expungeDocument(w, confidence, { ground: "confidential" });

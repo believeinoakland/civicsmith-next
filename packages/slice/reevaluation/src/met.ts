@@ -43,6 +43,14 @@ export function metSince(state: State, question: string, code: C.CauseCode, thin
   return (row?.latest ?? null) as Instant | null;
 }
 
+/** How many moves of a thing the consumer has met by causes of a code. */
+export function timesMet(state: State, question: string, code: C.CauseCode, thing: string): number {
+  const [row] = state.rows(
+    sql`SELECT count(*) AS times FROM ${MET} WHERE question = ${question} AND code = ${code} AND thing = ${thing}`,
+  );
+  return Number(row?.times ?? 0);
+}
+
 // ---- what waits to be looked at, and in which order ----
 
 const SERVES = { objective_gap: 0, aspiration: 1 } as const;

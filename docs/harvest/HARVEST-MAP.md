@@ -1805,6 +1805,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **938** [How a finding against an office says that it cites no rule or duty](rulings/938.md). 26 December, a session, under Bob's delegation
 - **939** [How an escalation stands is read off its acts](rulings/939.md). 26 December, a session, under Bob's delegation
 - **940** [A document that holds a sold standard travels only as the passages relied on, whatever leads the case to it](rulings/940.md). 26 December, a session, under Bob's delegation
+- **941** [A call of any class reads when the state of a duty's occurrence changed](rulings/941.md). 26 December, a session, under Bob's delegation
+- **942** [A look or a register's import gives an assistant no words of a kept text, and confirms no guess of them](rulings/942.md). 26 December, a session, under Bob's delegation
+- **943** [How a conclusion is asked whether it is a finding against an office](rulings/943.md). 26 December, a session, under Bob's delegation
+- **944** [Whom a kept text names, and what is kept of a pair over it, is told to members alone](rulings/944.md). 26 December, a session, under Bob's delegation
+- **945** [What moved under a determination is told change by change, by the sight of each change](rulings/945.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

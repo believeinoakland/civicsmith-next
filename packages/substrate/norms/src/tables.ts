@@ -173,16 +173,22 @@ export const WITHDRAWAL = table(
 );
 
 /** What was done to norms and to the facts beside them, in order: the subject's id, what it is (`NULL` for a norm), the
- *  norms a fact names, what was done and when. */
+ *  norms a fact names, what was done and when; and, of what went with documents expunged, their ids. */
 export const CHANGE = table(
   "change",
   "exported",
   "append-only",
   ["position"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, subject TEXT NOT NULL, fact_kind TEXT, norms TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
-    sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
-  ]),
+  [
+    ...created((t) => [
+      sql`CREATE TABLE ${t} (position INTEGER NOT NULL, subject TEXT NOT NULL, fact_kind TEXT, norms TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
+      sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
+    ]),
+    {
+      step: 2,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN expunged TEXT`],
+    },
+  ],
 );
 
 /** What tells the text of a norm's document again, kept once the document is expunged (`src/marks.ts`): by document, each

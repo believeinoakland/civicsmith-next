@@ -52,6 +52,15 @@ export const FIGURE = table(
   ],
   { key: ["success", "n"], bundleColumn: "success" },
 );
+/** What had moved under a success that another took the place of, by the record's flag on it, and that whoever made that
+ *  other wasn't told of: it goes on under the later one, whose row this is. Each by what set the flag, why and when. */
+export const LEFT = table(
+  "left_flag",
+  (t) => [
+    sql`CREATE TABLE ${t} (success TEXT NOT NULL, source TEXT NOT NULL, cause TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (success, source, cause, at))`,
+  ],
+  { key: ["success", "source", "cause", "at"], bundleColumn: "success" },
+);
 /** An outcome a member carried, by the act that carried it, with what became of it: `state` is of the table in
  *  `state.ts`. `statement` is, of a harm put right, the one it was carried on. */
 export const CARRIED = table(
@@ -113,6 +122,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SUCCESS,
   SHOWN,
   FIGURE,
+  LEFT,
   CARRIED,
   WRITTEN,
   WORDS,
