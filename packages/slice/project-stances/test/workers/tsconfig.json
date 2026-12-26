@@ -1,0 +1,177 @@
+{
+  "extends": "../../../../../tools/world/tsconfig.using.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers"
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-capture"
+    },
+    {
+      "path": "../../../../../tools/world-acquisition"
+    },
+    {
+      "path": "../../../../../tools/world-norms"
+    },
+    {
+      "path": "../../../../../tools/world-analysis"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../../tools/world-sources"
+    },
+    {
+      "path": "../../../../../tools/world-questions"
+    },
+    {
+      "path": "../../../../../tools/world-contradiction"
+    },
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../found/passages"
+    },
+    {
+      "path": "../../../../found/signatures"
+    },
+    {
+      "path": "../../../../intake/acquisition"
+    },
+    {
+      "path": "../../../../intake/attestations"
+    },
+    {
+      "path": "../../../../intake/capture"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/file-safety"
+    },
+    {
+      "path": "../../../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../../../intake/sources"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
+      "path": "../../../../kernel/authority"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../kernel/dimension"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/passages"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../../slice/basis"
+    },
+    {
+      "path": "../../../../slice/bias"
+    },
+    {
+      "path": "../../../../slice/case-document"
+    },
+    {
+      "path": "../../../../slice/citing"
+    },
+    {
+      "path": "../../../../slice/content"
+    },
+    {
+      "path": "../../../../slice/contradiction"
+    },
+    {
+      "path": "../../../../slice/inquiry"
+    },
+    {
+      "path": "../../../../slice/looks"
+    },
+    {
+      "path": "../../../../slice/publication"
+    },
+    {
+      "path": "../../../../substrate/analysis"
+    },
+    {
+      "path": "../../../../substrate/calendar"
+    },
+    {
+      "path": "../../../../substrate/contracts"
+    },
+    {
+      "path": "../../../../substrate/entities"
+    },
+    {
+      "path": "../../../../substrate/money"
+    },
+    {
+      "path": "../../../../substrate/norms"
+    },
+    {
+      "path": "../../../../substrate/obligations"
+    },
+    {
+      "path": "../../../../substrate/organisations"
+    },
+    {
+      "path": "../../../../substrate/policies"
+    },
+    {
+      "path": "../../../../substrate/ties"
+    },
+    {
+      "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    }
+  ]
+}
