@@ -61,7 +61,10 @@
       "path": "../../slice/inquiry"
     },
     {
-      "path": "../../slice/projects"
+      "path": "../../slice/project-journal"
+    },
+    {
+      "path": "../../slice/project-stances"
     },
     {
       "path": "../../substrate/calendar"

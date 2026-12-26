@@ -40,6 +40,9 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/projects"
     },
     {

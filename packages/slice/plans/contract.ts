@@ -113,7 +113,8 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { Following } from "@civicsmith/slice-following";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId, QuestionState, QuestionUnknown } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader, OpenedReader, Projects } from "@civicsmith/slice-projects";
+import type { ProjectJournal } from "@civicsmith/slice-project-journal";
+import type { DemandKindReader, OpenedReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { MarkableReader, PlanReader, WatchLinkId } from "@civicsmith/slice-watches";
 import type { DueDate, RuleUnknown, VenueUnknown } from "@civicsmith/substrate-calendar";
 import type { AsJson, EntityUnknown } from "@civicsmith/substrate-entities";
@@ -177,7 +178,7 @@ export declare const PLAN_TEAM_TEXTS: readonly TeamText[];
 
 /** Answers whether a finding a determination rests on falls short of the evidence bar of a project, `false` where the
  *  project declares none, and `null` where the finding's strength or the bar can't be read in the call. The composition
- *  root makes it from the packages that keep findings and `slice/projects`' bar. */
+ *  root makes it from the packages that keep findings and the bar of `slice/project-stances`. */
 // canon:mfsxfm — Action plan
 export type ShortReader = (ctx: CallContext, project: Id<string>, finding: RestsOn) => boolean | null;
 /** Answers the versions of the instructions a run was told, in turn, or `null` for no such run. The composition root
@@ -205,7 +206,8 @@ export type PlansStart = {
   readonly escalations: Escalations;
   readonly filings: Filings;
   readonly inquiries: Inquiries;
-  readonly projects: Projects;
+  readonly stances: ProjectStances;
+  readonly journal: ProjectJournal;
   readonly following: Following;
   readonly obligations: Obligations;
   readonly norms: Norms;

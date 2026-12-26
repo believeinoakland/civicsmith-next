@@ -17,7 +17,19 @@ import {
   takeRendering,
   verifyExport,
 } from "../../contract.ts";
-import { document, entity, event, type FullWorld, fact, fullWorld, line, payment, READINGS, side } from "./full.ts";
+import {
+  document,
+  entity,
+  event,
+  type FullWorld,
+  fact,
+  fullWorld,
+  line,
+  onPage,
+  payment,
+  READINGS,
+  side,
+} from "./full.ts";
 import { act, bytesOf, forged, Holder, looked, refusedWith, value, wrote } from "./support.ts";
 
 const FORMATS = Object.keys(RENDERING_FORMATS) as RenderingFormat[];
@@ -67,7 +79,10 @@ async function scene(w: FullWorld) {
   const visit = await event(w, "inspection", null, { where: { stated: "at 12 Elm Row" }, concerns: [parcel] });
   const words = { stated: true, asWritten: "J. Doe, Oak House" };
   const money = {
-    paid: await payment(w, letter, side(board), side(vendor), { concerns: [contract] }),
+    paid: await payment(w, letter, side(board), side(vendor), {
+      concerns: [contract],
+      standing: { standing: "preliminary", words: "Preliminary, subject to audit", passage: onPage(letter, 2) },
+    }),
     toWords: await payment(w, letter, side(board), words),
     unstated: await payment(w, letter, { stated: false }, side(vendor)),
     planned: await payment(w, letter, side(board), side(vendor), {
@@ -76,6 +91,7 @@ async function scene(w: FullWorld) {
       stage: null,
       concerns: [contract],
       figure: "$2-3 million",
+      standing: { standing: "amended", words: "As amended by Resolution 1201", passage: onPage(letter, 3) },
       buys: { what: "rooms at 12 Elm Row", quantity: null },
     }),
   };
@@ -169,12 +185,21 @@ export const Cases = casesObject({
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   // canon:6cneqw — A party the source does not state reads "not stated in this source"
-  "nothing that may be a home is rendered, and each party, place and parcel withheld is named by its record and code":
+  "nothing that may be a home is rendered, and each party, place, parcel and word on a standing withheld is named by its record and code":
     async (s, env) => {
       const w = await fullWorld(s, env);
       const r = await scene(w);
       const { export: id } = await Holder.begin(w);
-      const homes = ["Elm", "Oak", "quay.example", "J. Doe", r.parcel, r.facts.contact, r.facts.town];
+      const homes = [
+        "Elm",
+        "Oak",
+        "quay.example",
+        "J. Doe",
+        r.parcel,
+        r.facts.contact,
+        r.facts.town,
+        "Resolution 1201",
+      ];
       const withheld: Record<string, unknown> = {};
       for (const format of FORMATS) {
         const part = await rendered(w, id, format);
@@ -185,21 +210,22 @@ export const Cases = casesObject({
           "person_locality",
           "purchase_in_words",
         ]);
-        withheld[format] = part.withheld;
+        withheld[format] = [...part.withheld].sort(byRecord);
       }
       const place = [
         { record: r.visit.id, what: "place_in_words" },
         { record: r.visit.id, what: "parcel" },
       ];
-      const party = [{ record: r.money.toWords, what: "party_in_words" }];
+      const party = { record: r.money.toWords, what: "party_in_words" };
+      const standing = { record: r.money.planned, what: "standing_in_words" };
       assert.deepEqual(withheld, {
         ftm_events: place,
         ocel: place,
         popolo: [],
         ftm_people: [{ record: r.lines.owns, what: "parcel" }],
-        ftm_money: party,
-        ocds: [],
-        fiscal_data_package: party,
+        ftm_money: [party],
+        ocds: [standing],
+        fiscal_data_package: [party, standing].sort(byRecord),
       });
       const payments = (await rendered(w, id, "ftm_money")).json.entities;
       const unstated = payments.find((one: Body) => one.id === r.money.unstated);
@@ -329,12 +355,16 @@ export const Cases = casesObject({
     },
 
   // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
-  "money is rendered by its exact digits; only money that moved is a payment, and only a contract's is a release":
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  "money is rendered by its exact digits and how settled its source says it is; only money that moved is a payment, and only a contract's is a release":
     async (s, env) => {
       const w = await fullWorld(s, env);
       const r = await scene(w);
       const { export: id } = await Holder.begin(w);
       const ftm = (await rendered(w, id, "ftm_money")).json;
+      const [audited, amended] = [onPage(r.letter, 2), onPage(r.letter, 3)];
+      const preliminary = { standing: "preliminary", words: "Preliminary, subject to audit", passage: audited };
+      const unread = { standing: "undetermined", why: "not_read" };
       const paid = ftm.entities.find((one: Body) => one.id === r.money.paid);
       assert.deepEqual(paid.properties, {
         amount: ["1000.10"],
@@ -345,6 +375,9 @@ export const Cases = casesObject({
         purpose: ["payment"],
         date: ["2026-03-01"],
       });
+      assert.deepEqual(paid.civicsmith.standing, preliminary);
+      const unstated = ftm.entities.find((one: Body) => one.id === r.money.unstated);
+      assert.deepEqual(unstated.civicsmith.standing, unread);
       assert.deepEqual(ftm.civicsmith.notInStandard, [r.money.planned]);
       const ocds = (await rendered(w, id, "ocds")).json;
       const [release, plan] = [r.money.paid, r.money.planned].map((one) =>
@@ -356,6 +389,10 @@ export const Cases = casesObject({
       );
       const [{ value: amount, payer, payee }] = release.contracts[0].implementation.transactions;
       assert.deepEqual([amount, payer.id, payee.name], [{ amount: 1000.1, currency: "USD" }, r.board, "Dredge Works"]);
+      assert.deepEqual(
+        [release, plan].map((one) => one.civicsmith.standing),
+        [preliminary, { standing: "amended", passage: amended }],
+      );
       assert.deepEqual([plan.tag, plan.planning], [["planning"], { budget: { description: "adopted" } }]);
       assert.deepEqual([plan.civicsmith.figure.low, plan.civicsmith.figure.high], ["2000000", "3000000"]);
       assert.deepEqual(ocds.civicsmith.notInStandard.sort(), [r.money.toWords, r.money.unstated].sort());
@@ -368,6 +405,15 @@ export const Cases = casesObject({
         [rows.get(r.money.paid).amount, rows.get(r.money.planned).amount_low, "amount" in rows.get(r.money.planned)],
         ["1000.10", "2000000", false],
       );
+      const standingIn = (record: string) => {
+        const { standing, standing_why: why, standing_words: words, standing_passage: passage } = rows.get(record);
+        return [standing, why, words, passage === undefined ? undefined : JSON.parse(passage)];
+      };
+      assert.deepEqual([r.money.paid, r.money.planned, r.money.unstated].map(standingIn), [
+        ["preliminary", undefined, "Preliminary, subject to audit", audited],
+        ["amended", undefined, undefined, amended],
+        ["undetermined", "not_read", undefined, undefined],
+      ]);
       assert.deepEqual(fiscal.model.measures, {
         amount_usd: { source: "amount", resource: resource.name, currency: "USD" },
       });

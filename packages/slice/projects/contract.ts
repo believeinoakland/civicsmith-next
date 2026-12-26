@@ -46,10 +46,10 @@
 //
 // The bound of a page is `PROJECTS_PAGE_MAX`, and those of a text `TEXT_MAX`, of `slice/project-stances`.
 //
-// It passes on seven types of the other two packages, for the packages that took them from here when there was one:
-// `DemandKindReader`, `LookAgain`, `OpenedReader` and `OpenedTo` of `slice/project-stances`, and `InterviewQuestion`,
-// `OwnSentence` and `OwnWordsChecker` of `slice/project-journal`. Each goes once no package takes it from here, and
-// whoever is written now takes it from its own package.
+// It passes on five types of the other two packages, for the packages that took them from here when there was one:
+// `DemandKindReader`, `LookAgain`, `OpenedReader` and `OpenedTo` of `slice/project-stances`, and `InterviewQuestion`
+// of `slice/project-journal`. Each goes once no package takes it from here, and whoever is written now takes it from
+// its own package.
 
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
@@ -152,11 +152,7 @@ import type { Entities, EntityId, EntityUnknown, RelationKind } from "@civicsmit
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { ProjectConcernsReader } from "@civicsmith/substrate-organisations";
 
-export type {
-  InterviewQuestion,
-  OwnSentence,
-  OwnWordsChecker,
-} from "@civicsmith/slice-project-journal";
+export type { InterviewQuestion } from "@civicsmith/slice-project-journal";
 export type {
   DemandKindReader,
   LookAgain,

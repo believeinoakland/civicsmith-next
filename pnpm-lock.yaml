@@ -4542,6 +4542,9 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../project-stances
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../projects
@@ -5294,9 +5297,9 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
-      '@civicsmith/slice-projects':
+      '@civicsmith/slice-project-stances':
         specifier: workspace:*
-        version: link:../projects
+        version: link:../project-stances
       '@civicsmith/slice-public-docket':
         specifier: workspace:*
         version: link:../public-docket
@@ -5525,9 +5528,9 @@ importers:
       '@civicsmith/slice-guides':
         specifier: workspace:*
         version: link:../guides
-      '@civicsmith/slice-projects':
+      '@civicsmith/slice-project-stances':
         specifier: workspace:*
-        version: link:../projects
+        version: link:../project-stances
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
@@ -5695,6 +5698,12 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
+      '@civicsmith/slice-project-journal':
+        specifier: workspace:*
+        version: link:../project-journal
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../project-stances
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../projects
@@ -7073,9 +7082,12 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
-      '@civicsmith/slice-projects':
+      '@civicsmith/slice-project-journal':
         specifier: workspace:*
-        version: link:../projects
+        version: link:../project-journal
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../project-stances
       '@civicsmith/slice-watches':
         specifier: workspace:*
         version: link:../watches

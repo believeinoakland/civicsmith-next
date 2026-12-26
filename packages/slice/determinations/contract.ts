@@ -74,7 +74,7 @@ import type { Contradictions, SideName, SideShown } from "@civicsmith/slice-cont
 import type { TeamText } from "@civicsmith/slice-find";
 import type { AcceptedWorkFacts, ImportedFindingRef, Importing, NotAccepted } from "@civicsmith/slice-import";
 import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-projects";
+import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-project-stances";
 import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { FindingUnknown, Publication } from "@civicsmith/slice-publication";
 import type { Analysis, CalculationId, CalculationUnknown, Value } from "@civicsmith/substrate-analysis";
