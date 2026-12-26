@@ -1,7 +1,7 @@
 // What goes of a text: some of its units, all of it, and what is told of that. Nothing here goes without the index
 // being told; what another text of the document has too, under the same numbers, stays there.
-import { type CaptureFeedPosition, filesArrived, holdersOf } from "@civicsmith/intake-capture";
-import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import { copiesOf } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { keptCopies } from "./asking.ts";
@@ -110,28 +110,6 @@ export const voidText: typeof C.voidText = (landing, tx, document) => {
   if (bodies.length > 0 && state.index !== null) w.index.current(tx, document, null);
 };
 
-/** The most files asked for at once. */
-const FILES = 500;
-/** The digest of each document's own file: by what was read of it, or, for one never read, by the files that came in,
- *  which are walked until each is found. One whose file isn't held whole has none. */
-function filesOf(state: State, documents: readonly string[]): ReadonlyMap<string, Sha256Hex> {
-  const files = new Map<string, Sha256Hex>();
-  for (const document of documents) {
-    const [read] = state.rows(
-      sql`SELECT capture FROM ${READING.held} WHERE document = ${document} UNION SELECT capture FROM ${READING.waiting} WHERE document = ${document} LIMIT 1`,
-    );
-    if (read !== undefined) files.set(document, read.capture as Sha256Hex);
-  }
-  const unread = new Set(documents.filter((document) => !files.has(document)));
-  for (let after: CaptureFeedPosition | null = null; unread.size > 0; ) {
-    const page = filesArrived(state.given.capturing, after, FILES);
-    if (page.files.length === 0) break;
-    for (const { is, document, capture } of page.files)
-      if (is === "document" && unread.delete(document)) files.set(document, capture);
-    after = page.next;
-  }
-  return files;
-}
 /** Writes down, before anything of a document goes, which other held copies of its file have a text of it that is kept
  *  inside the team. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -142,19 +120,11 @@ function handOnKept(w: Writing): void {
   // Until the slot is filled nothing says which texts are kept, so all are.
   const isKept = state.kept === null || (state.kept()?.(document) ?? null) !== null;
   if (had === undefined && !isKept) return;
-  const file = filesOf(state, [document]).get(document);
-  if (file === undefined) return;
   // Whose text a copy has is untold where it is for the document that goes, and stays so where it was for the copy.
   const isUntold = had?.length === 0;
   const gone = [...(had ?? []), ...(isKept ? [document] : [])];
-  const others = holdersOf(state.given.capturing, file).flatMap((one) =>
-    one.document === document || copies.get(one.document)?.length === 0 ? [] : [one.document],
-  );
-  const theirs = filesOf(state, others);
-  for (const copy of others) {
-    // An archive or a page that has the file in it holds its bytes too, and those of others beside it: it is no copy.
-    // One whose own file isn't held whole can have had none cut from it.
-    if ((theirs.get(copy) ?? file) !== file) continue;
+  for (const copy of copiesOf(state.given.capturing, document as Id<string>)) {
+    if (copies.get(copy)?.length === 0) continue;
     w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY} (document) VALUES (${copy})`);
     if (isUntold) w.run(sql`DELETE FROM ${KEPT_COPY_OF} WHERE document = ${copy}`);
     else

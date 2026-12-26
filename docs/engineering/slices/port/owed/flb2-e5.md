@@ -4,5 +4,6 @@
 
 ## Must act
 
+- `intake/capture` `copiesOf` -> none: new; `intake/text`, its one user, asks it here already.
 - `intake/text` `keptFrom` -> none: whoever asks it gets the new answer at the next call.
 - `intake/text` `forgetText` -> none: `startText` registers it as before, and nobody else calls it.

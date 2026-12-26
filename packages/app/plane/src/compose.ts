@@ -81,7 +81,14 @@ import {
   startSources,
   WITHDRAWAL_ITEMS,
 } from "@civicsmith/intake-sources";
-import { registerKeptTexts, registerRegisterFiles, startText, TEXT_PACKAGE, textReader } from "@civicsmith/intake-text";
+import {
+  keptFrom,
+  registerKeptTexts,
+  registerRegisterFiles,
+  startText,
+  TEXT_PACKAGE,
+  textReader,
+} from "@civicsmith/intake-text";
 import {
   heldInConfidence,
   type RestingReader,
@@ -1451,6 +1458,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
       obligations,
       captures: captureReader(safety),
+      keptFrom: (ctx) => keptFrom(text, ctx),
     }),
   );
   const analysis = kept(
@@ -2004,6 +2012,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stances,
       importing,
       contents,
+      text,
       norms,
       bindings,
       time,
@@ -2147,7 +2156,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(CASE_EVIDENCE_PACKAGE),
       ...common,
       ...{ capturing, gathering, withholding, attesting, safety, text, sources, provenance },
-      ...{ contents, renditions, registers, analysis, norms, obligations, ties },
+      ...{ contents, renditions, registers, analysis, norms, obligations, ties, time, money, dimensions },
+      bindingOf: bindingResolver(datasets),
       items: itemsOf(CASE_EVIDENCE_PACKAGE, CASE_EVIDENCE_ITEMS),
       caseDrafts: drafts,
       copies: reviewCopies,

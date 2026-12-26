@@ -2,6 +2,7 @@
 // its schema and declared header and keyed by their fingerprint, or takes up a proposal of one in the same way; reads of
 // a table, of the tables held and of which version is valid on a date; what a member says of a table's data later; and
 // how the call's sight of a table is judged.
+
 import { type FieldType, fieldTypes, parseFigure } from "@civicsmith/found-calc";
 import { isCalendarDate, type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
 import {
@@ -12,6 +13,7 @@ import {
   type WorkbookRefusal,
 } from "@civicsmith/found-formats";
 import { hasLeftOut } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import {
@@ -71,6 +73,7 @@ import {
   saidAsDeclared,
   saidCited,
   saidGiven,
+  standingTold,
   toldByCells,
 } from "./said.ts";
 import {
@@ -448,6 +451,24 @@ export function tableRow(state: DatasetsState, ctx: CallContext, key: string): R
 export const declarationsOf = (state: DatasetsState, key: string): readonly Row[] =>
   state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key} ORDER BY seq`);
 
+/** Where in its document a declaration was read from. A sheet held under what is left of its name is no longer told by
+ *  it, so that is anywhere. */
+function placeOf(row: Row): Extent {
+  const extent = json<HeldExtent>(row.extent);
+  if ("whole" in extent || extent.at !== undefined) return { kind: "document", ref: "the whole document" };
+  const { sheet, range } = extent;
+  return { kind: "sheet-range", ref: range ?? sheet, sheet, range: range ?? "A1:XFD1048576" };
+}
+/** Whether the words of a table are kept from a call: by any place it was declared from, since each holds the same. The
+ *  words by which another document says how settled its data is are that document's, and kept by themselves (`standingTold`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function isTableKept(state: DatasetsState, ctx: CallContext, key: string): boolean {
+  const keptIn = state.keptFrom(ctx);
+  return declarationsOf(state, key).some(
+    (row) => row.document !== null && keptIn(text(row.document))?.(placeOf(row)) === true,
+  );
+}
+
 /** The declaration of a key a new act repeats, when the call may see it and its focus: one that `same` says matches;
  *  else `null`, and the act is held as a declaration of its own. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
@@ -635,6 +656,7 @@ function orderOf(
 export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: Datasets = new Map()): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   const columns = json<readonly Column[]>(row.columns);
+  const data = dataOf(state, ctx, Number(row.seq), columns);
   return {
     key: text(row.key) as TableKey,
     // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
@@ -651,7 +673,8 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
     leftOut: row.left_out === null ? null : json<TableLeftOut>(row.left_out),
     vintage,
     ...orderOf(state, ctx, text(row.key), read),
-    ...dataOf(state, ctx, Number(row.seq), columns),
+    ...data,
+    standing: standingTold(state, ctx, data.standing),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
@@ -1111,7 +1134,7 @@ export async function readTableRun(
   given: unknown,
 ): Answer<
   { readonly table: Table; readonly rows: Page<TableRow> },
-  "arguments_malformed" | "table_unknown" | "position_malformed"
+  "arguments_malformed" | "table_unknown" | "position_malformed" | "not_a_session"
 > {
   const args = parseReadTable(given);
   if (!args.ok) return args;
@@ -1121,6 +1144,7 @@ export async function readTableRun(
   if (after === null) return refuse("position_malformed");
   const row = tableRow(state, ctx, args.value.table);
   if (row === null) return refuse("table_unknown");
+  if (isTableKept(state, ctx, text(row.key))) return refuse("not_a_session");
   const page = state.rows(
     sql`SELECT seq, row, cells FROM ${TABLE_ROW} WHERE data_table = ${text(row.key)} AND seq >= ${after} ORDER BY seq LIMIT ${limit + 1}`,
   );
@@ -1136,7 +1160,10 @@ export async function tablesHeldRun(
   state: DatasetsState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Table>, "arguments_malformed" | "position_malformed"> {
+): Answer<
+  Page<Table> & { readonly membersOnly?: true },
+  "arguments_malformed" | "position_malformed" | "not_a_session"
+> {
   const args = parseTablesHeld(given);
   if (!args.ok) return args;
   const limit = wholeIn(args.value.limit, 1, TABLES_MAX);
@@ -1145,20 +1172,25 @@ export async function tablesHeldRun(
   if (args.value.after !== null && from === null) return refuse("position_malformed");
   let before = from === null ? Number.MAX_SAFE_INTEGER : Number(from.seq);
   const found: Row[] = [];
+  let leftOut: { readonly membersOnly?: true } = {};
   // One more than the page is looked for, so that a next page is told of only where the call sees something on it.
   while (found.length <= limit) {
     const rows = state.rows(
       sql`SELECT * FROM ${DATA_TABLE} WHERE seq < ${before} ORDER BY seq DESC LIMIT ${TABLES_MAX}`,
     );
-    for (const row of rows)
-      if (found.length <= limit && tableRow(state, ctx, text(row.key))?.seq === row.seq) found.push(row);
+    for (const row of rows) {
+      if (found.length > limit || tableRow(state, ctx, text(row.key))?.seq !== row.seq) continue;
+      if (isTableKept(state, ctx, text(row.key))) leftOut = { membersOnly: true };
+      else found.push(row);
+    }
     const last = rows.at(-1);
     if (last === undefined) break;
     before = Number(last.seq);
   }
   const read: Datasets = new Map();
   const items = found.slice(0, limit).map((row) => tableOf(state, ctx, row, read));
-  return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null });
+  if (items.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
+  return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null, ...leftOut });
 }
 
 /** Answers which version of a dataset is valid on a date, among those the call may see. */

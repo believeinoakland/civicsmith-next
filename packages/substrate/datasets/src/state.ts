@@ -19,7 +19,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
-import type { CaptureReader, DatasetsStart, HypothesisTest } from "../contract.ts";
+import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 
 export class DatasetsState {
@@ -33,6 +33,7 @@ export class DatasetsState {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly keptFrom: KeptReader;
   readonly #clock: Clock;
   /** Whether this package has served a call: from then on its slot is closed. */
   served = false;
@@ -49,6 +50,7 @@ export class DatasetsState {
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
+    this.keptFrom = given.keptFrom;
     this.#clock = given.clock;
   }
 

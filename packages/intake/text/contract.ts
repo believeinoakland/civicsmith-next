@@ -984,13 +984,18 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  what was known by that one alone is known no more.
  *
  *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are of:
- *  what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the page. */
+ *  what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the page.
+ *
+ *  Whoever writes, in a call, what others read later without asking here, as the document that a search reads, asks with
+ *  `anyone`: then what is kept from any caller is kept, whoever's the call is, and the call says only whose sight finds
+ *  the documents of the same bytes. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const keptFrom: (
   text: TextKeeping,
   ctx: CallContext,
+  readBy?: "anyone",
 ) => (document: string) => ((place: Extent) => boolean) | null = keptFromImpl;
 
 // ---- the slots that follow a reading ----

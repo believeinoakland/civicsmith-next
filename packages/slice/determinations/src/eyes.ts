@@ -19,6 +19,7 @@ import {
   determinationKept,
 } from "./kept.ts";
 import { textKept } from "./norms.ts";
+import { notesKept } from "./noted.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -29,6 +30,8 @@ export class Eyes {
   readonly project: Id<string>;
   readonly gate: ProjectGate;
   readonly #seen = new Map<string, boolean>();
+  /** Whether a note on a row is kept from the call. */
+  readonly isNoteKept: ReturnType<typeof notesKept>;
   /** `norms` are those that the record looked at names: where a text of one is kept from the call, so is each piece of
    *  it, as the norms' own reads keep where that text is. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -37,6 +40,7 @@ export class Eyes {
     this.ctx = ctx;
     this.project = given.project;
     this.gate = given;
+    this.isNoteKept = notesKept(state, ctx);
     for (const { norm } of norms) for (const document of textKept(state, ctx, norm)) this.#seen.set(document, false);
   }
   /** Whether what an act wrote, or a thing, would tell of a source to a caller let in by a published case alone. */

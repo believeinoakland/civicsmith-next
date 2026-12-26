@@ -266,6 +266,7 @@ function daysAfter(state: CalendarState, day: string, zone: string, amount: numb
     rule: { units: "days", amount, count: "calendar", direction: "forward" },
     anchor: { value: day, precision: "day", zone },
     jurisdiction: jurisdictionGoverned(state),
+    level: "unknown",
   });
   return "due" in counted && "value" in counted.due ? counted.due.value : null;
 }

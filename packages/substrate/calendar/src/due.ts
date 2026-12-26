@@ -6,8 +6,10 @@ import {
   type DueAnswer,
   due,
   type Lead,
+  type LevelGiven,
   localDay,
   type Office,
+  officeLevels,
   setBy,
   type TimeRule,
   type Undetermined,
@@ -64,17 +66,50 @@ function ruleOf(state: CalendarState, key: string): Loose | null {
   return isObject(rule) ? rule : null;
 }
 
+/** The names an entity goes by, as they are matched to the profiles' own. */
+const namesOf = ({ label, aliases }: { readonly label: string; readonly aliases: readonly string[] }): Set<string> =>
+  new Set([label, ...aliases].map((name) => name.trim().toLowerCase()));
+
 /** The counterparty roles the profiles name an office by, matched to an entity's label and aliases. */
 function officeNamed(state: CalendarState, ctx: CallContext, entity: Id<string>): Office | null {
   const found = entityOf(state.entities, ctx, entity);
   if (!found.ok) return null;
-  const names = new Set([found.value.label, ...found.value.aliases].map((n) => n.trim().toLowerCase()));
+  const names = namesOf(found.value);
   const parties = state.jurisdiction().view.counterparties;
   const list = (Array.isArray(parties) ? parties : []).filter(isObject);
   const byRole = list.find((c) => typeof c.role === "string" && names.has(c.role.trim().toLowerCase()));
   if (byRole !== undefined) return String(byRole.role);
   const byBody = list.filter((c) => typeof c.body === "string" && names.has(c.body.trim().toLowerCase()));
   return byBody.length === 1 ? String(byBody[0]?.role) : null;
+}
+
+/** The one level that every value given says, or `unknown`. */
+function levelOf(said: readonly unknown[]): LevelGiven {
+  const [one, ...others] = [...new Set(said)];
+  return (others.length === 0 && officeLevels.find((level) => level === one)) || "unknown";
+}
+
+/** The level of the office itself, as the profiles give it by the role or the body it is named by. That of a body it is
+ *  part of isn't taken for its own: a body may be part of one at another level. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+function officeLevel(state: CalendarState, ctx: CallContext, entity: Id<string>): LevelGiven {
+  const found = entityOf(state.entities, ctx, entity);
+  if (!found.ok) return "unknown";
+  const names = namesOf(found.value);
+  const parties = state.jurisdiction().view.counterparties;
+  const list = (Array.isArray(parties) ? parties : []).filter(isObject);
+  const by = (field: "role" | "body") =>
+    list.filter((c) => typeof c[field] === "string" && names.has(String(c[field]).trim().toLowerCase()));
+  const byRole = by("role");
+  return levelOf((byRole.length > 0 ? byRole : by("body")).map((c) => c.level));
+}
+
+/** The level of the offices that a kind's venue takes from, where it is for those of one level. */
+function venueLevel(state: CalendarState, { venue }: Venue): LevelGiven {
+  const kinds = state.jurisdiction().view.action_kinds;
+  const kind = (Array.isArray(kinds) ? kinds : []).find((one) => isObject(one) && one.kind === venue);
+  const bodies = isObject(kind) && isObject(kind.venue) ? kind.venue.bodies : null;
+  return Array.isArray(bodies) ? levelOf(bodies) : "unknown";
 }
 
 /** What the active profiles hold of the venue of the action kind named: the venue, only its kind, or neither. */
@@ -220,10 +255,12 @@ export function dueDateRun(
       anchor = held.when;
     } else anchor = ask.anchor.at;
     let office: Office | null = null;
+    let level: LevelGiven = "unknown";
     if (ask.office !== null && typeof ask.office === "object") {
       const held = venueHeld(state, ask.office);
       if (held === "none") return refuse("venue_unknown");
       office = { venue: ask.office.venue };
+      level = venueLevel(state, office);
       if (held === "kind") return accept(officeUndetermined([office], anchor));
     } else if (ask.office !== null) {
       if (entityHeld(state, ctx, ask.office) === null) return refuse("entity_unknown");
@@ -231,8 +268,9 @@ export function dueDateRun(
       if (governing !== null && typeof governing === "object" && "undetermined" in governing)
         return accept(officeUndetermined(governing.undetermined, anchor));
       office = governing;
+      level = officeLevel(state, ctx, ask.office);
     }
-    return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, office, factOf }));
+    return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, level, office, factOf }));
   }
   const held = eventWhen(state, ctx, ask.precedes, "dependency");
   if (typeof held === "string") return refuse(held);

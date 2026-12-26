@@ -261,7 +261,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/civil-time": {
-    between_packages: ["Band", "FiscalTrace", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
+    between_packages: ["Band", "FiscalTrace", "LevelGiven", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
   },
   "found/court-citations": {
     between_packages: ["CitationsUndetermined", "DataSource"],
@@ -1178,7 +1178,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-evidence": {
     starting: ["RegistrationRefused"],
-    between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
+    between_packages: [
+      "ConnectionBehind",
+      "ConnectionUnderived",
+      "ConnectionUnread",
+      "ConnectionUnseen",
+      "EvidenceLapsed",
+      "EvidenceMoved",
+      "FileBehind",
+      "MaterialReached",
+    ],
   },
   "slice/case-preparation": {
     starting: ["PreparationHoldsRegistered", "RegistrationRefused"],

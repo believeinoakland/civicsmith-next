@@ -780,9 +780,10 @@ export const calculation: Screen<Reads, Memory> = {
       ...(of.of === "table" && {
         table: bundled(look(OPS.readTable, { table: of.id, after: null, limit: ROWS }), ({ table }) => ({
           ...(table.capture !== null && { from: askFile(table.capture) }),
-          ...("passage" in table.standing && {
-            says: look(OPS.heldDocument, { document: table.standing.passage.document }),
-          }),
+          ...("passage" in table.standing &&
+            table.standing.passage !== null && {
+              says: look(OPS.heldDocument, { document: table.standing.passage.document }),
+            }),
         })),
         draws: askDrawsFrom(of.id, memory.turnedDraws[of.id] ?? []),
       }),

@@ -6,6 +6,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { type CaseDay, dayOf } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
+import { connectionIn } from "./connections.ts";
 import { goneConsumer } from "./consumer.ts";
 import { heldCredit, isHeld } from "./credit.ts";
 import { askedRun, askRun, chooseRun, creditsRun } from "./credits.ts";
@@ -71,6 +72,8 @@ export const startCaseEvidence: typeof C.startCaseEvidence = (start) => {
 };
 
 export const reachOf: typeof C.reachOf = (evidencing, ctx, asked) => reachIn(State.of(evidencing), ctx, asked);
+export const connectionBehind: typeof C.connectionBehind = (evidencing, ctx, target) =>
+  connectionIn(State.of(evidencing), ctx, target);
 export const materialOf: typeof C.materialOf = (evidencing, ctx, reach, of) =>
   materialIn(State.of(evidencing), ctx, reach, of);
 export const momentOf: typeof C.momentOf = (days, at) => statedOn(days as readonly CaseDay[], at, dayOf);

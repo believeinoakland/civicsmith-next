@@ -75,7 +75,7 @@ Whom a reading asked for pages (`triedBy`, those that `stood` in vain too) is ke
 
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 
-A copy of an expunged document whose text is kept inside the team is known by ids alone (`KEPT_COPY`, `KEPT_COPY_OF`), written before anything of the document goes. Which file it was, and which other holders of that file are copies of it and no archive or page that has it inside, is told by what was read of each, or for one never read by the files that came in (`filesOf` of `clearing.ts`). Whether anything of it is still kept is asked of the slot each time, so a correction needs no write here. A copy with no id beside it is kept whole; so it is in a team's copy put back, where the second table has no rows. No digest is kept for this.
+A copy of an expunged document whose text is kept inside the team is known by ids alone (`KEPT_COPY`, `KEPT_COPY_OF`), written before anything of the document goes. Which other documents are copies of its file, read or not, and no archive or page that has it inside, `copiesOf` of `intake/capture` says. Whether anything of it is still kept is asked of the slot each time, so a correction needs no write here. A copy with no id beside it is kept whole; so it is in a team's copy put back, where the second table has no rows. No digest is kept for this.
 
 ## Dependencies
 

@@ -5,7 +5,13 @@ import type { CaseDocument, OpenedThinking, TieAttestation } from "@civicsmith/s
 import type { Credit } from "@civicsmith/slice-case-facts";
 import { type ThinkingOpened, thinkingOf } from "@civicsmith/slice-project-stances";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type DisclosedTie, disclosedTies, type Line, tieAttestation } from "@civicsmith/substrate-organisations";
+import {
+  type DisclosedTie,
+  disclosedTies,
+  type Line,
+  tieAttestation,
+  tieDisclosuresOf,
+} from "@civicsmith/substrate-organisations";
 import type { Making } from "./making.ts";
 
 const creditOfTie = ({ shownAs }: DisclosedTie): Credit =>
@@ -16,14 +22,6 @@ const creditOfTie = ({ shownAs }: DisclosedTie): Credit =>
       : "cover" in shownAs
         ? { level: "cover", name: shownAs.cover }
         : { level: "name", name: shownAs.member };
-/** Whether a tie was disclosed to the project as this one of the caller's is to be. At the level of a name it is told by
- *  its id; at another nothing tells one member's from another's, and the case would say the same of either. */
-const isDisclosed = (disclosed: readonly DisclosedTie[], { id, kind, to, attribution }: Line): boolean =>
-  disclosed.some(
-    ({ tie, shownAs, ...one }) =>
-      tie === id ||
-      (tie === null && one.kind === kind && one.entity === to.entity && attribution !== null && attribution in shownAs),
-  );
 /** The credit under which a tie of a member's own is to be disclosed; `null` where their cover can't be told. */
 function creditFor(level: NonNullable<Line["attribution"]>, coverOf: () => unknown, member: string): Credit | null {
   if (level === "name") return { level, name: member };
@@ -32,8 +30,10 @@ function creditFor(level: NonNullable<Line["attribution"]>, coverOf: () => unkno
   return cover === null ? null : { level, name: String(cover) };
 }
 /** The publisher's own attestation, dated as they gave it, or as the case is composed while they have not; and every tie
- *  disclosed to the project that stands, under the credit its member chose, with each the publisher declared to anybody
- *  the case concerns, though it was never disclosed there. `null` where one can't be read. */
+ *  disclosed to the project that stands, under the credit its member chose for it there, with each the publisher declared
+ *  to anybody the case concerns and never disclosed there, at its own level. Which of theirs they disclosed there only
+ *  they are told: what a project reads of a tie says neither whose it is nor which. `null` where one can't be read. */
+// canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export async function tiesStated(
@@ -44,7 +44,9 @@ export async function tiesStated(
   const { given } = making.state;
   const { ctx, project, asked } = making;
   const disclosed = await call(given.ops, ctx, disclosedTies, { project });
-  if (!disclosed.ok) return null;
+  const theirs = await call(given.ops, ctx, tieDisclosuresOf, { member: null });
+  if (!disclosed.ok || !theirs.ok) return null;
+  const isDisclosed = new Set(theirs.value.flatMap((one) => (one.project === project ? [one.tie as string] : [])));
   const standing = (disclosed.value as unknown as readonly DisclosedTie[]).filter(
     ({ withdrawn }) => withdrawn === null,
   );
@@ -60,7 +62,7 @@ export async function tiesStated(
     else others.push({ by: creditOfTie(tie), at: making.moment(tie.at), signs: false, ties: [entity.value.label] });
   }
   for (const tie of declared) {
-    if (isDisclosed(standing, tie)) continue;
+    if (isDisclosed.has(tie.id)) continue;
     const entity = entityOf(given.entities, ctx, tie.to.entity);
     if (!entity.ok || tie.attribution === null) return null;
     const { label } = entity.value;

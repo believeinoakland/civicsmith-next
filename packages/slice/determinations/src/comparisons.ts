@@ -129,10 +129,14 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
   );
 }
 
-/** One as it is read: what it proposes, as sent, but that a row against a norm that doesn't bind reads below it. */
+/** One as it is read: what it proposes, as sent, but that a row against a norm that doesn't bind reads below it, and
+ *  that a note kept from the call is withheld, which is said. */
 // canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
 // canon:rq3rct — Measuring conduct against a norm
-export function comparisonRead({ state, ctx }: Eyes, { content, event, office }: ComparisonKept): C.ComparisonShown {
+export function comparisonRead(eyes: Eyes, { content, event, office }: ComparisonKept): C.ComparisonShown {
+  const { state, ctx } = eyes;
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = (row: C.RowAsked): boolean => row.note !== null && eyes.isNoteKept(row);
   return {
     ...content,
     event: eventNow(state, event),
@@ -140,11 +144,14 @@ export function comparisonRead({ state, ctx }: Eyes, { content, event, office }:
     norms: content.norms.map((one) => {
       const told = normTold(state, ctx, one as Parameters<typeof normTold>[2], { event, office });
       const isBenchmark = told.binds?.answer === "benchmark";
-      const rows = one.rows.map((row) =>
-        isBenchmark && row.reading === "diverges" ? { ...row, reading: "below_benchmark" as const } : row,
-      );
+      const rows = one.rows.map((row) => ({
+        ...row,
+        reading: isBenchmark && row.reading === "diverges" ? ("below_benchmark" as const) : row.reading,
+        note: isKept(row) ? null : row.note,
+      }));
       return { ...one, rows };
     }),
+    withheld: content.norms.some(({ rows }) => rows.some(isKept)),
   };
 }
 

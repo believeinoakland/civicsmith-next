@@ -15,8 +15,8 @@ import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import { gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { normDocuments } from "@civicsmith/substrate-norms";
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
-import { connectionFrom } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
+import { connectionIn } from "./connections.ts";
 import { heldCredit, remember, wordId } from "./credit.ts";
 import { goneFor } from "./gone.ts";
 import { isSession, type State } from "./state.ts";
@@ -51,6 +51,7 @@ type By = C.MaterialReached["by"][number];
 type Found = { readonly by: Set<By>; reliedOn: boolean; seen: boolean };
 /** The documents behind what a leg names, and whether something of it could not be read. */
 type Behind = { readonly documents: readonly Id<string>[]; readonly unread: EvidencePart | null };
+const NOTHING: Behind = Object.freeze({ documents: [], unread: null });
 
 /** The documents that a calculation's inputs were read from. An input that may rest on another that can't be told is
  *  unread; one that rests besides on somebody's word alone, in no document, is not. */
@@ -64,7 +65,8 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
     unread: rests.every((one) => one.whole || one.why === "word_alone") ? null : "calculations",
   };
 }
-/** The documents that hold an occurrence's rule and the date that set it running. */
+/** The documents that hold an occurrence's rule and the date that set it running. One that its duty gives no more has
+ *  none, and whoever states the leg says so. */
 async function ofOccurrence(
   state: State,
   who: CallContext,
@@ -72,27 +74,25 @@ async function ofOccurrence(
 ): Promise<Behind | null> {
   const asOf = instantAt(state.given.clock.now(), "second");
   const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf });
-  if (!read.ok) return null;
+  if (!read.ok) {
+    const isGiven = await occurrenceAt(state.given.obligations, state.given.whole(), { obligation, occurrence, asOf });
+    return !isGiven.ok && isGiven.code === "occurrence_unknown" ? NOTHING : null;
+  }
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
   return {
     documents: unique(passages.map(({ document }) => document as Id<string>)),
     unread: read.value.unread.length > 0 ? "materials" : null,
   };
 }
-/** The documents that hold a derived connection: those it was read in, and those it cites. */
+/** The documents that hold a derived connection. One that is derived no more has none, and whoever states the leg says so. */
 function ofConnection(
   state: State,
   who: CallContext,
-  { id, from }: Extract<LegTarget, { readonly kind: "derived_connection" }>,
+  target: Extract<LegTarget, { readonly kind: "derived_connection" }>,
 ): Behind | null {
-  const read = connectionFrom(state.given.ties, who, id, from);
-  if (!read.ok) return null;
-  const { references, cites } = read.value.connection;
-  const passages = [references.from?.passage, references.to?.passage, ...cites];
-  return {
-    documents: unique(passages.flatMap((one) => (one == null ? [] : [one.document as Id<string>]))),
-    unread: null,
-  };
+  const read = connectionIn(state, who, target);
+  if (read.ok) return { documents: read.value.documents, unread: null };
+  return read.code === "connection_underived" ? NOTHING : null;
 }
 const BY = {
   calculation: "calculation",

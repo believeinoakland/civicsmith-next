@@ -92,7 +92,10 @@ export function whyHere(view: DocumentView, { document }: HeldDocument): View | 
           key: `later-${one.document}-${one.standing}-${one.words}`,
           mark: withIcon("noticed"),
           words: said("screen.document.brought-later"),
-          beneath: [said(codeWord("calc.standing", one.standing)), called(quoteOf(one.words))],
+          beneath: [
+            said(codeWord("calc.standing", one.standing)),
+            ...(one.words === null ? [] : [called(quoteOf(one.words))]),
+          ],
           end: documentAmong(one.document, brought.value.each),
         }),
       ),
