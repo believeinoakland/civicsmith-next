@@ -179,7 +179,9 @@ export type UndeterminedCode =
   | "readings_overlap"
   /** A cell is empty. */
   | "cell_empty"
-  /** A cell does not read as its field's type; it is never coerced. */
+  /** A cell does not read as its field's type; it is never coerced. Nor does one, whatever that type, from which a
+   *  telephone number or a street address was left out (`hasLeftOut` of `found/jurisdictions`): two such cells look
+   *  alike and needn't be. */
   | "cell_mistyped"
   /** A cell's number two locales would read differently, and its field states no locale. */
   | "locale_ambiguous"

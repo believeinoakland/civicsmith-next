@@ -1,20 +1,33 @@
 // Where a text holds a telephone number or a street address, by their shapes and the words of the view's language, so
-// that whoever takes words from a source can leave both behind.
-import type { ContactFinder, ContactPlace, View } from "../contract.ts";
+// that whoever takes words from a source can leave both behind; and the marks that stand in their place.
+import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
 import { DASHES, wordPiece } from "./localities.ts";
 
 /** What stands between two groups of a telephone number, and what may after its area code. */
 const GAP = `(?:\\s?[${DASHES}./]\\s?|\\s)`;
+/** Where ten digits part after an area code in parentheses, or before three more. */
+const CLOSED = `\\)\\s?[${DASHES}./]?\\s?`;
+/** The first digits of an area code and of an exchange, of which no North American number has a 0 or a 1 in front. */
+const FIRST = "[2-9]\\d{2}";
+/** What stands before seven digits that are the end of ten which no telephone number can be. Where only the three before
+ *  them can't be an area code, a blank there may part two things, as in "Suite 100 555-0100", unless one parts the seven
+ *  digits too. */
+const NO_NUMBER = [
+  `(?<![\\d$])(?:\\(\\d{3}${CLOSED}|\\d{3}${GAP})(?=[01])`,
+  `\\([01]\\d{2}${CLOSED}`,
+  `(?<![\\d$])[01]\\d{2}\\s(?=\\d{3}\\s)`,
+].join("|");
 const PHONE = [
   // One with its country code.
   `\\+\\d{1,3}(?:\\s?[${DASHES}./]?\\s?\\(?\\d{1,5}\\)?){1,6}(?!\\d)`,
   // One with its area code, in parentheses or with a mark after it.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])(?:1${GAP})?(?:\\(\\d{3}\\)\\s?[${DASHES}./]?\\s?|\\d{3}${GAP})\\d{3}${GAP}?\\d{4}(?!\\d)`,
-  // One with no area code.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d)`,
+  `(?<![\\d$])(?<!\\d[${DASHES}.])(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP})${FIRST}${GAP}?\\d{4}(?!\\d)`,
+  // One with no area code. Three digits more, set off alike, make ten that are parted as no telephone number is, such as
+  // a parcel's; where blanks part them they may be another thing's, unless the first can't be a telephone number's.
+  `(?<![\\d$])(?<!\\d[${DASHES}.])(?<!${NO_NUMBER})(?![01]\\d{2}\\s\\d{4}\\s\\d{3}(?!\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d|[${DASHES}.]\\d{3}(?!\\d|[${DASHES}.]\\d{4}(?!\\d)))`,
   // Ten digits, or eleven beginning with 1, run together.
-  `(?<!\\d)(?<!\\d[${DASHES}.])1?\\d{10}(?![\\d@${DASHES}])`,
+  `(?<!\\d)(?<!\\d[${DASHES}.])1?${FIRST}${FIRST}\\d{4}(?![\\d@${DASHES}])`,
 ].join("|");
 /** Another line of the same number, its last digits alone: "555-0107/0108". */
 const ANOTHER = `(?:/\\d{2,4}(?![\\d${DASHES}]|[.\\s]\\d))*`;
@@ -120,3 +133,30 @@ export function contactFinder(view: View): ContactFinder {
     },
   };
 }
+
+export const PHONE_LEFT_OUT = "[telephone number left out]";
+export const ADDRESS_LEFT_OUT = "[street address left out]";
+
+export function contactCutter(view: View): ContactCutter {
+  const find = contactFinder(view);
+  return {
+    readsStreets: find.readsStreets,
+    cut: (text) => {
+      if (!/\d/.test(text)) return text;
+      let written = text;
+      // What is left after one is taken out could read as another.
+      for (let places = find.in(written); places.length > 0; places = find.in(written)) {
+        let left = "";
+        let at = 0;
+        for (const { is, from, to } of places) {
+          left += `${written.slice(at, from)}${is === "phone" ? PHONE_LEFT_OUT : ADDRESS_LEFT_OUT}`;
+          at = to;
+        }
+        written = left + written.slice(at);
+      }
+      return written;
+    },
+  };
+}
+
+export const hasLeftOut = (text: string): boolean => text.includes(PHONE_LEFT_OUT) || text.includes(ADDRESS_LEFT_OUT);

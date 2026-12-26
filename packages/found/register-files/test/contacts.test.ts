@@ -17,7 +17,7 @@ const written = (columns: readonly ColumnCut[], ...cells: readonly (string | nul
     .cut(cells)
     .map((cell) => cell.written);
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("no street and no telephone number stands in a row, in whatever column each stood", () => {
   const cells = [
     "7",
