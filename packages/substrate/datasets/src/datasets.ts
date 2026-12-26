@@ -237,6 +237,9 @@ export function canonicalCell(type: FieldType, locale: FigureLocale | null, cell
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 const storedNumber = (cell: string): string => (/^-?[1-9]\d{0,2}\.\d{3}$/.test(cell) ? `${cell}0` : cell);
 
+/** A number as a workbook stores one, in plain digits: `5.105550123E9` is ten digits run together. */
+const plainDigits = (cell: string): string => (/^[^a-z]*e[+-]?\d+$/i.test(cell.trim()) ? String(Number(cell)) : cell);
+
 /** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
  *  undetermined. A figure two locales read differently is undetermined only where the column states no locale. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
@@ -336,7 +339,8 @@ function build(
       const cut =
         written === null
           ? null
-          : (leaving.columns[k]?.(written, {
+          : // A number is looked at in plain digits, however a workbook's file writes it.
+            (leaving.columns[k]?.(isStoredNumber ? plainDigits(written) : written, {
               isOfType: why === null,
               isStoredTyped: isStoredNumber || kind === "date" || kind === "boolean",
             }) ?? null);
@@ -914,8 +918,12 @@ async function declaring<C extends string, G extends string>(
   };
   return state.transact(ctx, (tx): Outcome<{ readonly key: TableKey; readonly seq: number }, C> => {
     const seq = held === null ? declare(tx) : Number(held.seq);
-    // Of a table that is held, what is said now is said as it is later.
-    if (held !== null) saidAfter(state, ctx, tx, seq, said, { by: ctx.caller, at });
+    // Of a table that is held, what is said now is said as it is later, and streets looked for now have been.
+    if (held !== null) {
+      saidAfter(state, ctx, tx, seq, said, { by: ctx.caller, at });
+      if (held.left_out === null || built.leftOut.streetsSought)
+        runIn(tx, sql`UPDATE ${DATA_TABLE} SET left_out = ${declared.leftOut} WHERE seq = ${seq}`);
+    }
     const marked = mark(tx, key);
     return marked.ok ? accept({ key, seq }) : marked;
   });

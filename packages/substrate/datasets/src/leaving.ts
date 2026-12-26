@@ -6,7 +6,7 @@ import { ADDRESS_LEFT_OUT, contactCutter, hasLeftOut, PHONE_LEFT_OUT } from "@ci
 import { headingReads } from "@civicsmith/found-register-files";
 import type { Column, TableLeftOut, TableRow } from "../contract.ts";
 
-/** What a cell's file says of it, beside its text. */
+/** What a cell's file says of it, beside its text, a number that a workbook stores being written in plain digits. */
 type CellRead = {
   /** Whether it reads as its column's type. */
   readonly isOfType: boolean;
@@ -25,7 +25,8 @@ type Leaving = {
  *  nobody's is kept. Under a heading that names an address, and in a text column under one that names a telephone
  *  number, the whole cell goes. A cell that reads as its column's type is kept in any other column of numbers, days or
  *  yes-and-no, but under a heading that names a telephone number; and in one of text a cell that a workbook stores as
- *  one of these. Any other cell is searched. An empty cell stays empty. */
+ *  one of these. Any other cell is searched. An empty cell stays empty. One that something was left out of before it came
+ *  here, as in a file made from a table held, is as one that something is left out of now. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): Leaving {
   const cutter = contactCutter(view);
@@ -33,16 +34,18 @@ export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): L
     const cut = cutter.cut(cell);
     return cut === cell ? null : cut;
   };
+  const orAsLeft = (cell: string) => (hasLeftOut(cell) ? cell : null);
   return {
     streetsSought: cutter.readsStreets,
     columns: columns.map(({ name, type, contacts }) => {
-      if (contacts !== undefined) return () => null;
+      if (contacts !== undefined) return orAsLeft;
       const heading = headingReads(view, name);
       const whole = heading === "address" ? ADDRESS_LEFT_OUT : PHONE_LEFT_OUT;
       if (heading === "address" || (heading === "phone" && type === "string"))
         return (cell) => (cell.trim() === "" ? null : whole);
-      if (type === "string") return (cell, { isStoredTyped }) => (isStoredTyped ? null : searched(cell));
-      return (cell, { isOfType }) => (isOfType && heading === null ? null : searched(cell));
+      if (type === "string")
+        return (cell, { isStoredTyped }) => (isStoredTyped ? null : (searched(cell) ?? orAsLeft(cell)));
+      return (cell, { isOfType }) => (isOfType && heading === null ? null : (searched(cell) ?? orAsLeft(cell)));
     }),
   };
 }

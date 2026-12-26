@@ -1211,7 +1211,8 @@ export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound" | "
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
  *  uncached, for which the file holds no value to compare with); the first 20 cells that differ, each with the value
- *  cached and the engine's; the cells it could not compute, each with the engine's code, or `not_computed` where the
+ *  cached and the engine's, what `addWorkbook` leaves out of a text left out of both, so that two which differ only in
+ *  that are listed alike; the cells it could not compute, each with the engine's code, or `not_computed` where the
  *  engine gave nothing for the cell; the volatile cells; why, when not recomputed here, with the worker's or the
  *  reader's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
  *  and when. Every statement of it carries the disclosure the interface words from these fields. */
@@ -1338,8 +1339,9 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. Of a text in a cell, or one the engine gives, what `contactCutter`
- *  of `found/jurisdictions` takes out is not held, nor compared; lint goes by the file's own cells. It carries no rung, on the ground of an observation. */
+ *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
+ *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held; the names of the
+ *  sheets are. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

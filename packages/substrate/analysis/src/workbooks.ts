@@ -634,20 +634,28 @@ const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
   }));
 
 /** A workbook with the telephone numbers and street addresses left out of every text its file holds in a cell, constant
- *  or cached, a number kept as text among them. A number, a day, a yes-or-no and an error stay as they are, and so does
- *  a formula, which is its author's own writing. */
+ *  or cached, a number kept as text among them, and of each text written in a formula or in what a name refers to. A
+ *  number, a day, a yes-or-no and an error stay as they are, and so do the cells a formula reads and the sheets' names. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function withoutContacts(state: AnalysisState, envelope: Envelope, texts: readonly boolean[]): Envelope {
   const { cut } = contactCutter(state.jurisdiction().view);
   return {
     ...envelope,
-    formulas: cachedWithout(envelope.formulas, cut),
+    formulas: envelope.formulas.map((one) => ({
+      ...one,
+      formula: quotedWithout(one.formula, cut),
+      cached: one.kind === "text" && one.cached !== null ? cut(one.cached) : one.cached,
+    })),
     constants: envelope.constants.map((one, i) => (texts[i] ? { ...one, value: cut(one.value) } : one)),
+    names: envelope.names.map((one) => ({ ...one, refersTo: quotedWithout(one.refersTo, cut) })),
   };
 }
 
-const cachedWithout = (formulas: Envelope["formulas"], cut: (text: string) => string): Envelope["formulas"] =>
-  formulas.map((one) => (one.kind === "text" && one.cached !== null ? { ...one, cached: cut(one.cached) } : one));
+/** A formula with each text it quotes cut, and all else in it, a sheet's quoted name too, as written. */
+const quotedWithout = (formula: string, cut: (text: string) => string): string =>
+  formula.replace(/'(?:[^']|'')*'|"((?:[^"]|"")*)"/g, (whole, quoted: string | undefined) =>
+    quoted === undefined ? whole : `"${cut(quoted)}"`,
+  );
 
 /** The cells the file types as errors, constant or cached: a text that reads as one, such as `#N/A`, is none. */
 const errorsOf = (read: WorkbookRead): readonly { readonly sheet: string; readonly cell: string }[] => [
@@ -939,13 +947,17 @@ function agrees(cached: string, kind: EngineCell["kind"], computed: string, comp
   return Math.abs(a - b) <= AGREE_WITHIN * Math.max(Math.abs(a), Math.abs(b));
 }
 
+/** Why a workbook's file could not be read, and whose code that is. */
+type Unread = { readonly code: ForeignCode; readonly of: (typeof CODES_OF)["captures" | "formats"] };
+
 /** Works a workbook out again with the spreadsheet worker's pinned engine, at the caller's ask, and answers what was
  *  found, writing nothing: each formula compared with the value the file cached, a volatile cell listed and never
  *  compared, a cell the engine cannot compute listed with its cause, an error cached where the engine gives a value a
  *  stale cache, and a cell with no cached value, or with a date written in no form that can be read, counted apart. It
  *  agrees only where a cell agreed and every other could be compared or need not be. Without a worker, or one that
- *  cannot recompute it, and where the file can't be read (`unread`, the reader's code), it is not recomputed here, with
- *  why. */
+ *  cannot recompute it, and where the file can't be read (`unread`, the reader's code and whose it is), it is not
+ *  recomputed here, with why. The values compared are the file's own, read from it anew, since what is held of them may
+ *  have something left out; it is left out of the texts listed as differing. */
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
@@ -956,7 +968,7 @@ export async function workedOut(
   state: AnalysisState,
   ctx: CallContext,
   calculation: string,
-): Promise<{ readonly recompute: Recompute; readonly unread: ForeignCode | null }> {
+): Promise<{ readonly recompute: Recompute; readonly unread: Unread | null }> {
   const [book] = state.rows(sql`SELECT capture FROM ${WORKBOOK} WHERE calculation = ${calculation}`);
   if (book === undefined) throw new TypeError("analysis: a workbook seen was not held");
   const capture = text(book.capture) as Sha256Hex;
@@ -982,27 +994,29 @@ export async function workedOut(
   if (state.sheets === null) return { recompute: notHere("no_worker"), unread: null };
   const captured = await state.captures(ctx, capture, boundOf("workbook", "bytes"));
   if (!captured.ok) {
-    const unread = captured.code as ForeignCode;
-    return { recompute: notHere("file_unread", unread), unread };
+    const code = captured.code as ForeignCode;
+    return { recompute: notHere("file_unread", code), unread: { code, of: CODES_OF.captures } };
   }
   // The capture is read for the caller's sight of it and its size; the worker reads its bytes for itself.
   if (captured.value.bytes.byteLength > boundOf("sheet_worker", "bytes"))
     return { recompute: notHere("over_bound"), unread: null };
   const { engine, cells } = await state.sheets.recompute(capture);
   if (!cells.ok) return { recompute: notHere("worker_refused", cells.code, engine), unread: null };
-  // Both sides are cut under the profiles as they stand now, which may tell more streets than when the file was read.
+  const file = await readEnvelope(captured.value.bytes);
+  if (!file.ok) {
+    const code = file.code as ForeignCode;
+    return { recompute: notHere("file_unread", code), unread: { code, of: CODES_OF.formats } };
+  }
   const { cut } = contactCutter(state.jurisdiction().view);
-  const computed = cells.value.map((one) =>
-    one.kind === "text" && one.value !== null ? { ...one, value: cut(one.value) } : one,
-  );
-  const recompute = { ...compared(cachedWithout(formulas, cut), computed), why: null, engine, ...asked };
+  const recompute = { ...compared(formulasOf(file), cells.value, cut), why: null, engine, ...asked };
   return { recompute, unread: null };
 }
 
-/** What comparing each formula's cached value with the engine's finds. */
+/** What comparing each formula's cached value with the engine's finds, the texts of those listed as differing cut. */
 function compared(
   formulas: Envelope["formulas"],
   cells: readonly EngineCell[],
+  cut: (text: string) => string,
 ): Pick<Recompute, "outcome" | "counts" | "differing" | "cannotCompute" | "volatile"> {
   const counts = { agree: 0, differ: 0, cannotCompute: 0, volatile: 0, staleCache: 0, uncached: 0 };
   const computed = new Map(cells.map((one) => [`${one.sheet}!${one.cell}`, one]));
@@ -1037,7 +1051,14 @@ function compared(
     else if (formula.kind === "error" && one.kind !== "error") counts.staleCache++;
     else {
       counts.differ++;
-      if (differing.length < DIFFERING_LISTED) differing.push({ sheet, cell, cached, computed: one.value });
+      if (differing.length < DIFFERING_LISTED)
+        differing.push({
+          sheet,
+          cell,
+          // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+          cached: formula.kind === "text" ? cut(cached) : cached,
+          computed: one.kind === "text" ? cut(one.value) : one.value,
+        });
     }
   }
   const isPartial = counts.cannotCompute > 0 || counts.uncached > 0 || counts.agree === 0;
@@ -1081,7 +1102,7 @@ export async function recomputeRun(
   const { recompute, unread } = await workedOut(state, ctx, calculation);
   // While the engine worked, the caller may have lost sight of what the workbook rests on.
   if (seen() === null) return refuse("workbook_unknown");
-  if (unread !== null) return passedOn("port_refused", unread, CODES_OF.captures);
+  if (unread !== null) return passedOn("port_refused", unread.code, unread.of);
   state.write(ctx, (tx) => keepRecompute(tx, calculation, recompute));
   return accept(recompute);
 }

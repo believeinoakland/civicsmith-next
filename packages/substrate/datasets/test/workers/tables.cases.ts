@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { bindPackage, declareTable as declareStored, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   DATASETS_PACKAGE,
@@ -166,9 +167,61 @@ export const Cases = casesObject({
         ["Library", "800"],
       ]);
       assert.deepEqual(budget.leftOut?.cells, []);
+      // A number to call, in whatever form a workbook writes it; and a mark that the file came with.
+      const calls = spreadsheet([
+        { name: "Calls", rows: [[{ text: "phone" }], [{ number: "5.105550123E9" }], [{ text: PHONE }]] },
+      ]);
+      const extent = { sheet: "Calls", range: null };
+      const called = value(
+        await table(w, "", [column("phone", "number")], { capture: capture(w, calls), extent }),
+      ).written;
+      assert.deepEqual(await rows(called.key), [[PHONE], [PHONE]]);
+      assert.deepEqual([called.leftOut?.cells, called.undetermined.count], [[{ column: "phone", count: 2 }], 0]);
       const all = everyRow(s);
       assert.ok(all.includes("Ada Park"));
       for (const one of ["Oak", "555-0", "0147"]) assert.ok(!all.includes(one), one);
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a table declared before what was left out was told is kept, and doesn't say": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const store = value(openStore(s.storage, value(parseStoreName("ellery-team")), { now: () => 0 }, randomness));
+    // Every table as its first step made it.
+    const tables = DATASETS_PACKAGE.tables.map((one) =>
+      value(declareStored({ ...one, migrations: one.migrations.slice(0, 1) } as never)),
+    );
+    value(bindPackage(store, { ...DATASETS_PACKAGE, tables }));
+    const { sql } = s.storage;
+    const name = String(
+      sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%datasets%data_table'").one().name,
+    );
+    const columns = sql
+      .exec(`SELECT name FROM pragma_table_info('${name}') WHERE "notnull" = 1`)
+      .toArray()
+      .map((one) => String(one.name));
+    assert.ok(!columns.includes("left_out"));
+    sql.exec(`INSERT INTO "${name}" (${columns.join(", ")}) VALUES (${columns.map(() => "'x'").join(", ")})`);
+    await world(s);
+    assert.deepEqual(sql.exec(`SELECT key, left_out FROM "${name}"`).toArray(), [{ key: "x", left_out: null }]);
+  },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a table read while no street could be told says that they were looked for once it is read again and they were":
+    async (s) => {
+      const {
+        language: _,
+        language_words: __,
+        ...wordless
+      } = portEllery() as ReturnType<typeof portEllery> & Record<"language" | "language_words", unknown>;
+      const csv = "site\r\nDepot\r\n";
+      const read = async (profile: () => ReturnType<typeof portEllery>) => {
+        const w = await world(s, { profile });
+        const { key, leftOut } = value(await table(w, csv, [column("site")])).written;
+        return { key, leftOut };
+      };
+      const first = await read(() => wordless as ReturnType<typeof portEllery>);
+      assert.deepEqual(first.leftOut, { cells: [], streetsSought: false });
+      assert.deepEqual(await read(portEllery), { key: first.key, leftOut: { cells: [], streetsSought: true } });
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

@@ -51,7 +51,7 @@ Two readers of `kernel/authority` are given at startup: `position` says who has 
 
 **What a refusal tells** beyond its code is in `facts` (`src/refusals.ts`), each part named by `RefusedPart`, whose words are in `edge/words`.
 
-**A workbook's texts** are held without the telephone numbers and street addresses that stand in them (`withoutContacts`, `src/workbooks.ts`), and the engine's are cut in the same way before they are compared. Lint is made from the file's own cells, before that.
+**A workbook's texts**, those quoted in its formulas and defined names too, are held without the telephone numbers and street addresses that stand in them (`withoutContacts`, `src/workbooks.ts`). Lint and a recompute go by the file's own cells: a recompute reads them from the file again, and cuts only the texts it lists as differing.
 
 Export classes: every table is exported. `ANALYSIS_READINGS` (`src/readings.ts`) states what the rows name: the captures workbooks and proposals of a table's structure are read from, and never a source. A table added is stated there. What each op that admits the assistant tells a model is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

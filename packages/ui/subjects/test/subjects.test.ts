@@ -2935,13 +2935,21 @@ test("a table is read in with what its source says of its data, nothing chosen b
     }).act(OPS.declareTable);
   const saidIn = (args: unknown) => (args as { readonly said?: unknown } | undefined)?.said;
   assert.equal(saidIn(form({})?.args(typing({}))), null);
-  // That a column's phone numbers and addresses are nobody's own goes with it only where the member chose it.
-  const columnIn = (picked: string | null) => {
-    const given = { ...typing({}), chosen: (name: string) => (name.startsWith("type-") ? "string" : picked) };
-    return (form({})?.args(given) as { readonly columns: readonly { readonly contacts?: string }[] }).columns[0];
+  // That a column's phone numbers and addresses are nobody's own goes with it only where the member chose it, and not
+  // with another column that comes to stand in its place.
+  const asked: string[] = [];
+  const keptOf = (column: string, picked: (field: string) => string | null) => {
+    const given = { ...typing({}), chosen: (name: string) => (name.startsWith("type-") ? "string" : picked(name)) };
+    const args = form({ columns: [column] })?.args(given);
+    return (args as { readonly columns: readonly { readonly contacts?: string }[] }).columns[0];
   };
-  assert.ok(!("contacts" in (columnIn(null) ?? {})));
-  assert.equal(columnIn("not_personal")?.contacts, "not_personal");
+  const site = keptOf("site address", (field) => {
+    if (field.startsWith("contacts-")) asked.push(field);
+    return field.startsWith("contacts-") ? "not_personal" : null;
+  });
+  assert.equal(site?.contacts, "not_personal");
+  const other = keptOf("home phone", (field) => (asked.includes(field) ? "not_personal" : null));
+  assert.ok(other !== undefined && !("contacts" in other));
   const settled = { settled: "preliminary", resolution: "whole", sourceDated: "dated" };
   const words = {
     "standing-words": "Unofficial results",
