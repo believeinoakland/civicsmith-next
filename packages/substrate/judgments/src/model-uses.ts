@@ -13,7 +13,8 @@ const judgment = text("The judgment's id.");
 /** What each op tells a model, by the op's name. */
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   read_proceeding: {
-    purpose: "Read a legal proceeding: its forum, number, kind, description and parties.",
+    purpose:
+      "Read a legal proceeding: its forum, number, kind, description and parties. `removed` names a letter from which something read there was removed, and the day: say so.",
     args: record("The proceeding, and when.", {
       proceeding: text("The proceeding's entity id."),
       at: orNull(day("The day its parties are read on; null for every party ever held")),

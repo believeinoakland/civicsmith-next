@@ -4,7 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { Definition, Instance } from "@civicsmith/substrate-calendar";
+import type { DefinitionRead, Instance } from "@civicsmith/substrate-calendar";
 import type { Entity, EntityKind, Page } from "@civicsmith/substrate-entities";
 import type { DatedFact, Event, Sequence, Timeline } from "@civicsmith/substrate-time";
 import {
@@ -119,14 +119,14 @@ export const askEventsOf = (id: string): Ask<EventsRead> =>
 export type LineAsked = { readonly held: HeldDocument } | { readonly order: Sequence };
 export type FactAsked = { readonly held: HeldDocument } | { readonly facts: readonly DatedFact[] };
 export type DatedRead = Bundle<Page<{ readonly document: string }>, Readonly<Record<string, FactAsked>>>;
-export type FlowAsked = { readonly flow: Definition };
+export type FlowAsked = { readonly flow: DefinitionRead };
 type Label = { readonly id: string; readonly label: string | null; readonly kind: EntityKind | null };
 export type Reads = {
   readonly line?: Bundle<Timeline, Readonly<Record<string, LineAsked>>>;
   readonly subjects?: readonly Label[];
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;
   readonly matter?: Named<Instance>;
-  readonly flow?: Definition;
+  readonly flow?: DefinitionRead;
   /** The dates that the document chosen states. */
   readonly dates?: readonly DatedFact[];
   /** The events on the timeline of an event, each read whole: those that belong to it are of no one thing. */

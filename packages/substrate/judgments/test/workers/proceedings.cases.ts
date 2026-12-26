@@ -59,6 +59,7 @@ export const Cases = casesObject({
       description: "Suit on the harbour dredging commitment",
       caption,
       placeUndetermined: [],
+      removed: [],
       label: "Marlow County Court, MC-2026-114, Suit on the harbour dredging commitment",
       by: "ann",
       at: facet.at,
@@ -459,10 +460,11 @@ export const Cases = casesObject({
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "what a facet read in a file that gave way is hidden at once and goes once no hold keeps it, and what was read in the copy stays":
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what a facet read in a file that gave way is hidden at once and goes once no hold keeps it, whoever may see the letter is told so, and what was read in the copy stays":
     async (s) => {
       const w = await world(s);
-      const [letter, other] = [captured(w), captured(w)];
+      const [letter, other] = [captured(w, true), captured(w)];
       const [confidence, unlawful] = [captured(w), captured(w)];
       await expunged(w, confidence, { ground: "confidential" });
       await expunged(w, unlawful);
@@ -470,24 +472,27 @@ export const Cases = casesObject({
       const caption = page(letter, 6);
       const read = { number: "Sealed 7", description: "The harbour pilot's sealed suit", caption };
       await wrote(w, correctProceeding, facetArgs(held, forum, read));
-      const facet = () => {
-        const { number, description, label, caption } = value(proceedingOf(w.judgments, w.ctx.ann, held));
-        return [number, description, label, caption];
+      const facet = (ctx = w.ctx.ann) => {
+        const { number, description, label, caption, removed } = value(proceedingOf(w.judgments, ctx, held));
+        return [number, description, label, caption, removed.map((one) => [one.document, one.on])];
       };
       const resting = () => proceedingsResting(w.judgments)([letter]);
       const kept = () => {
         const [table] = s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%proceeding_facet'");
         return [...s.storage.sql.exec(`SELECT number FROM "${table?.name}" ORDER BY version`)].map((one) => one.number);
       };
-      const shown = [read.number, read.description, `Marlow County Court, Sealed 7, ${read.description}`, caption];
+      const shown = [read.number, read.description, `Marlow County Court, Sealed 7, ${read.description}`, caption, []];
       assert.deepEqual([facet(), resting()], [shown, [held]]);
 
       // It gives way while a hold stands in the team: hidden before anything is removed, and as long as that waits.
       w.holds.add(other);
       w.clock.advance(1000);
       await givesWay(w, letter, confidence);
-      const hidden = [["", "", "Marlow County Court", null], []];
+      const day = new Date(w.clock.now()).toISOString().slice(0, 10);
+      const hidden = [["", "", "Marlow County Court", null, [[letter, day]]], []];
+      const untold = ["", "", "Marlow County Court", null, []];
       assert.deepEqual([facet(), resting()], hidden);
+      assert.deepEqual(facet(w.ctx.bo), untold, "who may not see the letter isn't told that anything went");
       await w.fireOnce();
       assert.deepEqual([facet(), resting(), kept()], [...hidden, ["MC-2026-114", "Sealed 7"]]);
 
@@ -517,7 +522,9 @@ export const Cases = casesObject({
       w.holds.add(letter);
       await givesWay(w, letter, unlawful);
       await w.fireOnce();
-      assert.deepEqual([facet(), kept()], [hidden[0], ["MC-2026-114", "", ""]]);
+      const later = new Date(w.clock.now()).toISOString().slice(0, 10);
+      const gone = ["", "", "Marlow County Court", null, [[letter, later]]];
+      assert.deepEqual([facet(), facet(w.ctx.bo), kept()], [gone, untold, ["MC-2026-114", "", ""]]);
       assert.deepEqual(
         judgmentsExpungedUnderHold(w.judgments, null, 10).expunged.map(({ over, ground, by, hold }) => [
           ...[over, ground, by, hold],

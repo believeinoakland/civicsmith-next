@@ -2,13 +2,13 @@
 // from storage, so nothing outlives a request.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { passageStands } from "@civicsmith/kernel-passages";
+import { type KeepsNotes, passageStands } from "@civicsmith/kernel-passages";
 import { type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { LayerHold } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { PRODUCED_BY } from "./declare.ts";
+import { EXPUNGED, PRODUCED_BY } from "./declare.ts";
 
 export class JudgmentsState {
   readonly given: C.JudgmentsStart;
@@ -62,6 +62,11 @@ export class JudgmentsState {
   #recordHeld(): RecordHold {
     if (this.record === null) throw new TypeError("judgments: no hold on the record");
     return this.record;
+  }
+
+  /** What judgments keeps and reads its notes of what went by. */
+  keepsNotes(): KeepsNotes {
+    return { store: this.given.store, record: this.#recordHeld(), tables: EXPUNGED };
   }
 
   /** Whether a passage kept at that instant was read in the file its document has now. */

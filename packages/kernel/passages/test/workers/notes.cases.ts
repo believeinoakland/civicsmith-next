@@ -30,7 +30,7 @@ export const Cases = casesObject({
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
   // canon:m3nb22 — A count is a disclosure
-  "where something read in a letter's old file went, whoever saw it is told the letter and the day until it is read again, and nobody else that anything is missing":
+  "where something read in a letter's old file went, whoever saw it is told the letter and the day, of one value until it is read again, and nobody else that anything is missing":
     async (s) => {
       let now = Date.UTC(2026, 11, 20, 9);
       const w = await world(s, { now: () => now });
@@ -113,10 +113,10 @@ export const Cases = casesObject({
       assert.deepEqual(told("two", "one", [ofBoth], w.ctx.bo), [], "who never saw it isn't told that it is missing");
       assert.deepEqual(told("other", "one", [ofKept], w.ctx.bo), []);
 
-      // What copies give stands, by the letter's own note; a second giving way moves the day of what it takes alone.
+      // An entry read again leaves the list's note, and fills one value; a second giving way moves the day of what it
+      // takes alone.
       const fromCopy = readNow(free);
-      assert.deepEqual(told("list", "several", [...everything, fromCopy]), [[kept, later]]);
-      assert.deepEqual(told("list", "several", [...everything, readNow()]), both, "another entry fills no gap");
+      assert.deepEqual(told("list", "several", [...everything, fromCopy]), both, "it doesn't bring the others back");
       assert.deepEqual(told("one", "one", [ofFree, readNow()]), [], "anything fills a field of one value");
       assert.deepEqual(told("one", "one", [ofFree, readNow(kept)], w.ctx.bo), [[free, day]], "but what is not seen");
       const last = await givesWay(free);

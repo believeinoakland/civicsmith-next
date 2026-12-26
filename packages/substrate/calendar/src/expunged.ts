@@ -1,9 +1,9 @@
 // What calendar does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). No reader
-// is told anything: the day, the basis or the recurrence that the document gave, and what was raised by its day, left
+// is told anything of that: the day, the basis or the recurrence that the document gave, and what was raised by its day, left
 // every reader's sight with the document itself, whose deletion the record told what cites it; no id of calendar's can
 // be cited; and a stage the document excuses stays excused. Where the document stays and its file gave way, the same goes
 // of what was read before that, hidden from everybody since then by the reads themselves; what was read in the copy
-// stays. Under a hold, the package that keeps the holds is told of
+// stays; and whoever may see the document is told that something read there went (`src/removed.ts`). Under a hold, the package that keeps the holds is told of
 // what the hold on the document didn't cover.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -29,6 +29,7 @@ import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { takeDays } from "./observed.ts";
 import { must } from "./outcome.ts";
 import { WITHHELD } from "./progressions.ts";
+import { keepBasisNote, keepRecurrenceNote } from "./removed.ts";
 import { text, textOrNull } from "./shapes.ts";
 import { CalendarState, runIn } from "./state.ts";
 import { DEFINITION, DISCHARGE, EXPUNGED, RAISED, RECURRENCE } from "./tables.ts";
@@ -65,12 +66,16 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
   );
 }
 
-/** Takes out of the rows that stay where the document excuses a stage, and the days it gave. That it excuses the stage,
+/** Takes out of the rows that stay where the document excuses a stage, and the days it gave, and marks each recurrence
+ *  that goes with its row. That it excuses the stage,
  *  who said so, when and why stay. */
 // canon:2fvj3r — Expunging
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 function takeWords(state: CalendarState, tx: Transaction, ctx: CallContext, went: Went): void {
   const { document } = went;
+  if (went.went === "file")
+    for (const row of runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE document = ${document}`))
+      if (goesWith(went, text(row.made_at))) keepRecurrenceNote(state, tx, row);
   const excuses = sql`SELECT seq, made_at FROM ${DISCHARGE} WHERE json_extract(document, '$.document') = ${document}`;
   for (const { seq, made_at } of runIn(tx, excuses))
     if (goesWith(went, text(made_at)))
@@ -104,10 +109,12 @@ const readSince = (tx: Transaction, table: TableDeclaration, went: FileWent): re
  *  stand, and what is counted by it. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
-function takeBases(tx: Transaction, went: ExpungedDocument): void {
+function takeBases(state: CalendarState, tx: Transaction, went: ExpungedDocument): void {
   const { ground, by, hold } = went;
   const based = basedOn((statement) => runIn(tx, statement), went);
-  for (const { progression, version, name, follows, stages, author, made_at } of based) {
+  for (const held of based) {
+    const { progression, version, name, follows, stages, author, made_at } = held;
+    if (went.went === "file") keepBasisNote(state, tx, held);
     must(
       expunge(tx, DEFINITION, { progression, version } as Row, ground, by, hold),
       "an expunging of a definition's version",
@@ -141,7 +148,7 @@ export const calendarExpunged = (state: CalendarState): ConsumerSpec =>
     elsewhere: (went) =>
       basedOn((statement) => state.rows(statement), went).length === 0
         ? []
-        : [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeBases(tx, expunged) }],
+        : [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeBases(state, tx, expunged) }],
   });
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

@@ -35,6 +35,7 @@ import type {
 import { zoneGoverned } from "./local-facts.ts";
 import { accept, must } from "./outcome.ts";
 import { recurrenceSeen } from "./recurrences.ts";
+import { basisRemoved } from "./removed.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
 import { DEFINITION, RECURRENCE } from "./tables.ts";
@@ -207,13 +208,19 @@ class Look {
   }
 
   /** The progressions in their current version, save one whose basis cites a document the call may not see, or cited one
-   *  that was expunged, or was read in a file that its document has no more, which nobody sees. */
+   *  that was expunged. One whose basis was read in a file that its document has no more is found by what is left of it,
+   *  to whoever may see that document, and is told of where the progression itself is read. */
+  // canon:tnxf4b — The removal of cited material is never silent
   *#progressions(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND json_type(d.basis, '$.withheld') IS NULL AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
+      sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
-      const { passage, unchecked } = basisPassage(row);
-      if (passage !== null && !(this.#state.sees(this.#ctx, passage.document) && this.#stands(passage, row))) continue;
+      const basis = basisPassage(row);
+      const isGone =
+        "withheld" in json<DefinitionBasis>(row.basis) || (basis.passage !== null && !this.#stands(basis.passage, row));
+      if (isGone && basisRemoved(this.#state, this.#ctx, row).length === 0) continue;
+      const { passage, unchecked } = isGone ? { passage: null, unchecked: null } : basis;
+      if (passage !== null && !this.#state.sees(this.#ctx, passage.document)) continue;
       const names = json<readonly Stage[]>(row.stages).map((stage) => stage.name);
       yield this.#searched("progression", progressionRecord(row), text(row.key), {
         by: text(row.author),

@@ -22,6 +22,7 @@ import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence, RE
 import { zoneGoverned } from "./local-facts.ts";
 import { nameMeetings } from "./naming.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { recurrencesRemoved } from "./removed.ts";
 import { heldBound, isObject, json, keysAre, memberReason, passage, text, uncheckedOf } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { RECURRENCE } from "./tables.ts";
@@ -147,9 +148,9 @@ export async function withdrawRecurrenceRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const [row] = state.rows(
-    sql`SELECT id FROM ${RECURRENCE} WHERE id = ${args.value.recurrence} AND withdrawn_at IS NULL`,
+    sql`SELECT * FROM ${RECURRENCE} WHERE id = ${args.value.recurrence} AND withdrawn_at IS NULL`,
   );
-  if (row === undefined) return refuse("recurrence_unknown");
+  if (row === undefined || !recurrenceStands(state, recurrenceOf(row))) return refuse("recurrence_unknown");
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   return inTransaction(state, ctx, (tx) => {
@@ -288,9 +289,15 @@ export async function expectedMeetingsRun(
     held: named[i]?.held ?? false,
   }));
   const unexpected = meetings.filter((one) => inRange(one) && !placed.has(one)).map((one) => one.id);
+  // What only some may know went is told to nobody in the whole team's sight.
+  // canon:m3nb22 — A count is a disclosure
+  const removed = recurrencesRemoved(state, ctx, body).filter(
+    ({ document }) => team === null || team.document(document) !== null,
+  );
   return accept({
     body,
     recurrences: recurrences.map((r) => r.id),
+    removed,
     expected,
     unexpected,
     level: "meaning",

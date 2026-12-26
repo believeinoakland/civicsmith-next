@@ -61,6 +61,7 @@ import {
   passageNamed,
   placeZone,
   proceedingAt,
+  removedSaid,
   standardAt,
   thisMinute,
   timelineOf,
@@ -420,7 +421,7 @@ const listed = (view: ProceedingView): View => {
                 end: facet === undefined ? null : kindSaid(facet.kind, atTimes(readings.kinds)),
                 beneath:
                   facet !== undefined
-                    ? called(facet.label)
+                    ? [called(facet.label), removedSaid(facet.removed, view.liking.language)]
                     : facets === undefined || facets.is === "waiting"
                       ? said("screen.shell.loading")
                       : said(
@@ -588,7 +589,7 @@ export const proceeding: Screen<Reads, Memory> = {
         label === null
           ? "screen.proceeding.title"
           : {
-              thing: inLine(called(label), facet === null ? null : called(facet.number)),
+              thing: inLine(called(label), facet === null || facet.number === "" ? null : called(facet.number)),
               card: [said("screen.proceeding.title")],
             },
         facet === null || names === null
@@ -596,7 +597,9 @@ export const proceeding: Screen<Reads, Memory> = {
           : inLine(
               entityNamed(names, facet.forum),
               kindSaid(facet.kind, atTimes(readings.kinds)),
-              together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
+              facet.description === ""
+                ? null
+                : together(said("screen.proceeding.label-is"), called(": "), written(facet.description)),
             ),
       ),
       // An entity of another kind, or one that isn't there, has no proceeding to enter.
@@ -608,6 +611,7 @@ export const proceeding: Screen<Reads, Memory> = {
             ? section("screen.proceeding.register", registering(view, id, null))
             : state(read ?? { is: "waiting" }, (whole) =>
                 together(
+                  removedSaid(whole.given.facet.removed, view.liking.language),
                   whole.given.facet.caption === null
                     ? null
                     : layout(

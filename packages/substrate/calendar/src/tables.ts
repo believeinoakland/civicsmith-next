@@ -24,7 +24,7 @@ const table = (
 
 /** Every version of every progression's definition: its key, version, name, the kinds it follows, its stages and
  *  basis (as JSON), who wrote it and when. A version whose basis cited a document since expunged stands with a basis that
- *  is withheld, as does one whose basis was read in a file that its document has no more. */
+ *  is withheld, as does one whose basis was read in a file that its document has no more, whose note (`src/removed.ts`) says so. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 export const DEFINITION = table(
   "definition",
@@ -241,4 +241,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   EXPUNGED.read,
   EXPUNGED.gone,
   EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

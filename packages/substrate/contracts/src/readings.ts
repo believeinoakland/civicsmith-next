@@ -13,6 +13,7 @@ export const CONTRACTS_READINGS: OwnerReadings = Object.freeze({
     [VERSION.name]: versionsReading("contract", "entity", "version"),
     [SUBCONTRACT.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
     [REWRITING.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),

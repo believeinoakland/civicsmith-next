@@ -3,6 +3,7 @@
 // organisations' lines and the judgments made in it read from the core.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type NotePlace, type ReadThen, removedNotes } from "@civicsmith/kernel-passages";
 import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type CitedPassage,
@@ -53,9 +54,24 @@ function currentRowIn(tx: Transaction, proceeding: string): Row | null {
   return row ?? null;
 }
 
+/** Where it is noted that the caption of a facet's version went, and the number and the description with it, which are
+ *  read as one: on that version, since the next one is a later reading. */
+export const captionNoted = ({ proceeding, version }: Row): NotePlace => ({
+  of: `${text(proceeding)}:${text(version)}` as Id<string>,
+  field: "caption",
+});
+
+/** What a version's caption rests on. */
+export const captionRead = (row: Row, { document }: CitedPassage): ReadThen => ({
+  seenBy: [document as Id<string>],
+  at: text(row.made_at) as Instant,
+});
+
 /** A facet's row as the call reads it: its caption withheld where the call may not see its document, and its label
  *  composed from the forum's label now, the number and the description, never stored. Where the caption was read in a
- *  file that its document no longer has, neither it nor the number and the description read with it are given. */
+ *  file that its document no longer has, neither it nor the number and the description read with it are given, and
+ *  whoever may see that document is told so until a member writes them again. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.ProceedingFacet {
@@ -77,6 +93,10 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
       caption !== null && row.caption_undetermined !== null
         ? [{ ...caption, ...(JSON.parse(text(row.caption_undetermined)) as UncheckedBound) }]
         : [],
+    removed: removedNotes(state.keepsNotes(), ctx, captionNoted(row), {
+      holds: "one",
+      rests: held === null ? [] : [captionRead(row, held)],
+    }),
     label,
     by: text(row.author) as Actor,
     at: text(row.made_at) as C.ProceedingFacet["at"],

@@ -326,7 +326,8 @@ export const Cases = casesObject({
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "what was read in a file that gave way is hidden at once and goes once no hold keeps it, and what is read in the copy stays":
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what was read in a file that gave way is hidden at once and goes once no hold keeps it, whoever may see the letter is told so, and what is read in the copy stays":
     async (s) => {
       const w = await world(s);
       const [letter, other, confidence, unlawful] = [document(w), document(w), document(w), document(w)];
@@ -342,6 +343,8 @@ export const Cases = casesObject({
       w.passages.clear();
       const meets = { body: council, rule: "FREQ=WEEKLY;BYDAY=WE", start: "2026-01-07", zone: "America/Los_Angeles" };
       await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(letter, 6) } });
+      const sealed = document(w, true);
+      await wrote(w, holdRecurrence, { ...meets, body: excused, from: { observed: onPage(sealed, 1) } });
       const stated = async (on: string) => ({ datedFact: (await datedFact(w, letter, on)).id, passage: null });
       const { id: item } = await wrote(w, holdEvent, {
         ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
@@ -363,17 +366,21 @@ export const Cases = casesObject({
           ...{ order: null, after: null, limit: 10 },
         });
         const stage = value(await act(w, readInstance, { ...at, entity: excused })).stages[1];
+        const { basis, removed } = value(await act(w, readProgression, { key: "meetings", version: null }));
+        const expected = value(await act(w, expectedMeetings, days));
         return [
-          value(await act(w, readProgression, { key: "meetings", version: null })).basis,
+          [basis, removed.map((one) => [one.document, one.on])],
           value(progressionOf(w.calendar, "meetings")).basis,
-          value(await act(w, expectedMeetings, days)).recurrences.length,
+          [expected.recurrences.length, expected.removed.map((one) => [one.document, one.on])],
           value(found).items.length,
           [stage?.state, stage?.unchecked],
         ];
       };
       const raised = () =>
         value(overdueRaised(w.calendar, w.ctx.ann, null, 10)).items.map(({ derivation }) => derivation.fromWhen.value);
-      assert.deepEqual(await read(), [basis, basis, 1, 2, ["skipped_with_exception", UNCHECKED]]);
+      const dayNow = () => new Date(w.clock.now()).toISOString().slice(0, 10);
+      const excusing = ["skipped_with_exception", undefined];
+      assert.deepEqual(await read(), [[basis, []], basis, [1, []], 3, ["skipped_with_exception", UNCHECKED]]);
       assert.deepEqual(raised(), ["2026-11-04"]);
 
       // It gives way while a hold stands in the team: hidden before anything is removed, the stage excused as before.
@@ -382,7 +389,9 @@ export const Cases = casesObject({
       await givesWay(w, letter, confidence);
       w.clock.advance(1000);
       const withheld = { withheld: true };
-      const hidden = [withheld, withheld, 0, 0, ["skipped_with_exception", undefined]];
+      const told = [[letter, dayNow()]];
+      // The progression is found by what is left of it, and the recurrence isn't, since nothing of it is.
+      const hidden = [[withheld, told], withheld, [0, told], 2, excusing];
       assert.deepEqual(await read(), hidden);
 
       // The event's day is read again in the copy, another now. What is of no document waits, and only that.
@@ -410,7 +419,8 @@ export const Cases = casesObject({
       await wrote(w, declareProgression, { ...MEETINGS, name: "All meetings", basis: revised, revises: 1 });
       assert.equal(asked, 2, "the record is asked again of the file that stands");
       await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(letter, 6) } });
-      const anew = [revised, revised, 1, 2, ["skipped_with_exception", undefined]];
+      // The basis is filled again. One recurrence read again doesn't say that no other went, so that is still told.
+      const anew = [[revised, []], revised, [1, told], 3, excusing];
       assert.deepEqual(await read(), anew);
 
       // Once the hold has ended, what was read in the old files goes and the rest stays.
@@ -425,11 +435,27 @@ export const Cases = casesObject({
       w.holds.add(letter);
       await givesWay(w, letter, unlawful);
       await fireOnce(w);
-      assert.deepEqual([await read(), standing("in the copy"), standing("page 6")], [hidden, 0, 0]);
+      const gone = [[withheld, [[letter, dayNow()]]], withheld, [0, [[letter, dayNow()]]], 2, excusing];
+      assert.deepEqual([await read(), standing("in the copy"), standing("page 6")], [gone, 0, 0]);
       assert.deepEqual(
         calendarExpungedUnderHold(w.calendar, null, 10).expunged.map(({ over, ground, hold }) => [over, ground, hold]),
         [null, letter].map((over) => [over, "unlawful_to_hold", "in_place"]),
       );
+
+      // Of a letter kept to one project nothing is told in the whole team's sight, though who asks may see it.
+      await givesWay(w, sealed, unlawful);
+      const toldTo = async (ctx: typeof w.ctx.ann, sight: "own" | "team") => {
+        const days = { body: excused, from: "2026-11-01", to: "2026-11-30", sight };
+        return value(await act(w, expectedMeetings, days, ctx)).removed.map((one) => one.document);
+      };
+      const each = async () => [
+        await toldTo(w.ctx.ann, "own"),
+        await toldTo(w.ctx.ann, "team"),
+        await toldTo(w.ctx.bo, "own"),
+      ];
+      assert.deepEqual(await each(), [[sealed], [], []]);
+      await fireOnce(w);
+      assert.deepEqual(await each(), [[sealed], [], []]);
     },
 
   // canon:dcw5xt — An id carries no count and is never issued again

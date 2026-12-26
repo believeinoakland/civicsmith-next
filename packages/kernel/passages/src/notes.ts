@@ -59,7 +59,6 @@ export const removedNotes: typeof C.removedNotes = ({ store, record, tables }, c
     return known;
   };
   const told = new Map<Id<string>, Instant>();
-  const standing = new Set<Id<string>>();
   let isFilled = false;
   for (const one of [...rests, ...marked]) {
     // Whoever may not see all that it rested on never saw it, so they aren't told that it went.
@@ -67,16 +66,15 @@ export const removedNotes: typeof C.removedNotes = ({ store, record, tables }, c
     const gone = goneFirst(record, one);
     if (gone === null) {
       isFilled = true;
-      for (const document of one.seenBy) standing.add(document);
       continue;
     }
     const last = told.get(gone.document);
     if (last === undefined || Date.parse(last) < Date.parse(gone.until)) told.set(gone.document, gone.until);
   }
+  // One entry of a list read again doesn't bring back the others that went.
   if (holds === "one" && isFilled) return Object.freeze([]);
   return Object.freeze(
     [...told]
-      .filter(([document]) => !standing.has(document))
       .sort(([one], [other]) => (one < other ? -1 : 1))
       .map(([document, at]) => Object.freeze({ went: "passage" as const, document, on: at.slice(0, 10) })),
   );

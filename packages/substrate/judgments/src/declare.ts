@@ -67,7 +67,7 @@ export const EXPUNGED = declareExpungedTables();
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([FACET, EXPUNGED.read, EXPUNGED.gone, EXPUNGED.gaveWay]),
+  tables: Object.freeze([FACET, EXPUNGED.read, EXPUNGED.gone, EXPUNGED.gaveWay, EXPUNGED.notes]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),

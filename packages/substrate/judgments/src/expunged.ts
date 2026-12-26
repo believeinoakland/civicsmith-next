@@ -2,7 +2,8 @@
 // `kernel/passages` makes (`whenExpunged`): the caption's passage goes from every version of a proceeding's facet that cites the document, and with it the number and
 // the description, which a member read there. A caption in a document nobody sees is answered as none already; the other
 // two are shown until then, and nothing rests on them; read in a file that gave way, all three are hidden from the
-// moment it did (`src/proceedings.ts`), and a version made since is of the copy and stays. What a judgment read from the document stands in the core, which
+// moment it did (`src/proceedings.ts`), and a version made since is of the copy and stays; whoever may see that document
+// is told that something read there went, from that moment and once it is removed alike. What a judgment read from the document stands in the core, which
 // takes it out.
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -10,14 +11,17 @@ import {
   despiteHold,
   type ExpungedDocument,
   type FileWent,
+  keepRemovedNote,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import { append, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { EXPUNGED, FACET, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { captionNoted, captionRead } from "./proceedings.ts";
 import { JudgmentsState, placeOf, runIn } from "./state.ts";
 
 /** Before the core's own (32), on which judgments rests. */
@@ -36,13 +40,18 @@ const goesWith = (went: DocumentWent | FileWent, row: Row): boolean =>
   (went.went === "document" || Date.parse(String(row.made_at)) <= Date.parse(went.until));
 
 /** Adds each version again under its own key without its caption, its number and its description, in the place it was
- *  written in. */
+ *  written in; and of a file, the mark by which that is told. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function takeCaptions(tx: Transaction, went: ExpungedDocument): void {
+function takeCaptions(state: JudgmentsState, tx: Transaction, went: ExpungedDocument): void {
   const { document, ground, by, hold } = went;
   for (const held of runIn(tx, captionedBy([document])).filter((row) => goesWith(went, row))) {
     const { write_order: _, document: _of, ...row } = held;
     const { proceeding, version } = held;
+    if (went.went === "file") {
+      const caption = JSON.parse(String(held.caption)) as CitedPassage;
+      keepRemovedNote(tx, state.keepsNotes(), captionNoted(held), [captionRead(held, caption)]);
+    }
     must(expunge(tx, FACET, { proceeding, version } as Row, ground, by, hold), "an expunging of a facet's version");
     must(append(tx, FACET, { ...row, ...GONE, place: placeOf(held) }), "a facet's version without its caption");
   }
@@ -73,7 +82,7 @@ export function judgmentsFollowExpunged(
       remove: () => {},
       under: [],
       stays: () => [],
-      elsewhere: () => [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeCaptions(tx, expunged) }],
+      elsewhere: () => [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeCaptions(state, tx, expunged) }],
     }),
   );
   return registered.ok ? accept(true) : refuse("registration_refused", { kernelCode: registered.code });

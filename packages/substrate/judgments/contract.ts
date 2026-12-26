@@ -14,7 +14,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { despiteHold } from "@civicsmith/kernel-passages";
+import type { despiteHold, RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -162,7 +162,7 @@ export const startJudgments: (
 /** Takes the handle and judgments' holds on the record and the scheduler, and registers what takes out of every version of a
  *  facet, once the document of its caption is expunged, the caption's passage with the number and the description read
  *  there; and out of each made before that document's file gave way, where the document stays. Until it is called,
- *  a facet with a caption can't be read. Called once, at startup. */
+ *  no facet can be read. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const judgmentsFollowExpunged: (
   judgments: Judgments,
@@ -273,7 +273,10 @@ export const judgmentDetail: (
  *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. The
  *  number and the description are empty, and left out of the label, once the document its caption was in is expunged,
  *  or, with the caption `null`, from when the file they were read in gave way while that document stays, until a member
- *  corrects the facet. A caption may also be added as the entity's alias. */
+ *  corrects the facet. In that second case `removed` tells whoever may see that document that something read there went,
+ *  and the day, and nobody else (`removedNotes` of `kernel/passages`); it is empty otherwise. A caption may also be added
+ *  as the entity's alias. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor
@@ -286,6 +289,7 @@ export type ProceedingFacet = {
   readonly description: string;
   readonly caption: CitedPassage | null;
   readonly placeUndetermined: PlaceUndetermined;
+  readonly removed: readonly RemovedNote[];
   readonly label: string;
   readonly by: Actor;
   readonly at: Instant;

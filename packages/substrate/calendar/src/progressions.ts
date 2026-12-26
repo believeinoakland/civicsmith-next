@@ -13,7 +13,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { type Actor, append, sql } from "@civicsmith/kernel-store";
+import { type Actor, append, type Row, sql } from "@civicsmith/kernel-store";
 import {
   type CitationRefused,
   type CitedPassage,
@@ -36,6 +36,7 @@ import type {
   Decision,
   Definition,
   DefinitionBasis,
+  DefinitionRead,
   Instance,
   OverdueDerivation,
   ProgressionKey,
@@ -59,6 +60,7 @@ import {
 import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { basisRemoved } from "./removed.ts";
 import {
   boundIn,
   heldBound,
@@ -184,12 +186,16 @@ function definitionOf(state: CalendarState, row: Readonly<Record<string, unknown
 /** The version asked of a progression (the current one for `null`), or `null` where none is held, as none is of a text
  *  that is no key. */
 export function definition(state: CalendarState, key: string, version: number | null): Definition | null {
+  const row = definitionRow(state, key, version);
+  return row === null ? null : definitionOf(state, row);
+}
+function definitionRow(state: CalendarState, key: string, version: number | null): Row | null {
   if (!isKey(key)) return null;
   const [row] =
     version === null
       ? state.rows(sql`SELECT * FROM ${DEFINITION} WHERE progression = ${key} ORDER BY version DESC LIMIT 1`)
       : state.rows(sql`SELECT * FROM ${DEFINITION} WHERE progression = ${key} AND version = ${version}`);
-  return row === undefined ? null : definitionOf(state, row);
+  return row ?? null;
 }
 
 /** A basis from outside: `null` for none stated, or a statement and a citation (a passage, or a norm by its id). */
@@ -226,11 +232,13 @@ export function normSeen(state: CalendarState, ctx: CallContext, norm: Id<string
   return read.ok && read.value !== null;
 }
 
-/** A definition as the call may be shown it: its basis withheld, statement and all, where it cites a document or a norm
- *  that the call may not see. A norm that the norms' read can't answer for counts as one not seen. */
+/** A definition's row as the call may be shown it: its basis withheld, statement and all, where it cites a document or a
+ *  norm that the call may not see, with what the call is told went from it. A norm that the norms' read can't answer for
+ *  counts as one not seen. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function definitionShown(state: CalendarState, ctx: CallContext, held: Definition): Definition {
+function definitionShown(state: CalendarState, ctx: CallContext, row: Row): DefinitionRead {
+  const held = { ...definitionOf(state, row), removed: basisRemoved(state, ctx, row) };
   if (!("statement" in held.basis)) return held;
   const { cites } = held.basis;
   if ("document" in cites) return state.sees(ctx, cites.document) ? held : { ...held, basis: { withheld: true } };
@@ -250,7 +258,7 @@ export async function declareProgressionRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly definition: Definition; readonly wrote: boolean },
+  { readonly definition: DefinitionRead; readonly wrote: boolean },
   | "arguments_malformed"
   | "not_a_member"
   | "stages_malformed"
@@ -280,7 +288,8 @@ export async function declareProgressionRun(
     stages.push(stage);
   }
   if (!flowOk(stages)) return refuse("stages_malformed");
-  const current = definition(state, key, null);
+  const row = definitionRow(state, key, null);
+  const current = row === null ? null : definitionShown(state, ctx, row);
   if ((current === null) !== (revises === null) || (current !== null && revises !== current.version))
     return refuse("version_not_current");
   const basis = basisOf(state, ctx, stated, judged.value.bounds[0] ?? null);
@@ -289,11 +298,13 @@ export async function declareProgressionRun(
   const followed = [...new Set(follows)];
   if (
     current !== null &&
+    // A basis stated where something read in a letter went from it is a later reading of it.
+    current.removed.length === 0 &&
     current.name === name &&
     canonicalJson(current.follows as JsonValue) === canonicalJson(followed) &&
     canonicalJson(current.stages as unknown as JsonValue) === canonicalJson(stages as unknown as JsonValue)
   )
-    return accept({ definition: definitionShown(state, ctx, current), wrote: false });
+    return accept({ definition: current, wrote: false });
   const version = current === null ? 1 : current.version + 1;
   const at = state.now();
   const written = inTransaction(state, ctx, (tx) => {
@@ -314,17 +325,17 @@ export async function declareProgressionRun(
     return accept(true);
   });
   if (!written.ok) return written;
-  return accept({ definition: definition(state, key, version) as Definition, wrote: true });
+  return accept({ definition: { ...(definition(state, key, version) as Definition), removed: [] }, wrote: true });
 }
 
 export async function readProgressionRun(
   state: CalendarState,
   ctx: CallContext,
   given: unknown,
-): Answer<Definition, "arguments_malformed" | "progression_unknown"> {
+): Answer<DefinitionRead, "arguments_malformed" | "progression_unknown"> {
   const args = parseReadProgression(given);
   if (!args.ok) return args;
-  const found = definition(state, args.value.key, args.value.version);
+  const found = definitionRow(state, args.value.key, args.value.version);
   return found === null ? refuse("progression_unknown") : accept(definitionShown(state, ctx, found));
 }
 

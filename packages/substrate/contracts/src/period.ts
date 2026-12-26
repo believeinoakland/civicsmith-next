@@ -3,6 +3,7 @@
 import { bounds, compare, type DateTime, type Precision, type Validity } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { ClauseRef, Period, PeriodBound } from "../contract.ts";
 import { isObject } from "./passages.ts";
@@ -89,12 +90,16 @@ export function periodOf(start: PeriodBound, end: PeriodBound, longestExtension:
 /** The period of a contract none of whose bounds is stated. */
 export const UNSTATED: Period = periodOf({ stated: false }, { stated: false }, { stated: false });
 
-/** The period as a call reads it: each stated bound whose clause it may not see withheld, and the validity form made
+/** The period as a call reads it: each stated bound whose clause it may not see withheld, with what it is told went there, and the validity form made
  *  again from the bounds it reads, so a withheld bound's value and clause reach no "as of" read. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function periodSeen(period: Period, sees: (clause: ClauseRef) => boolean): Period {
+export function periodSeen(
+  period: Period,
+  sees: (clause: ClauseRef) => boolean,
+  removed: (clause: ClauseRef) => readonly RemovedNote[],
+): Period {
   const seen = (bound: PeriodBound): PeriodBound =>
-    bound.stated === true && !sees(bound.cites) ? { stated: "withheld" } : bound;
+    bound.stated === true && !sees(bound.cites) ? { stated: "withheld", removed: removed(bound.cites) } : bound;
   const [start, end, extension] = [seen(period.start), seen(period.end), seen(period.longestExtension)];
   if (start === period.start && end === period.end && extension === period.longestExtension) return period;
   return periodOf(start, end, extension);

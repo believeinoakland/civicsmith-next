@@ -290,7 +290,8 @@ export const earned = (versions: readonly TermsVersion[]): Grade => ({
   letter: versions.some((one) => one.text.length > 0 || one.clauses.length > 0) ? "C" : null,
 });
 
-/** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. */
+/** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. What
+ *  went from it is told as a call reads it (`src/sight.ts`). */
 export function recordOf(state: ContractsState, ctx: CallContext, contract: EntityId, index: Indexed): ContractRecord {
   const held = heldRecord(state, ctx, index.bundle);
   const dated = state.rows(
@@ -305,6 +306,7 @@ export function recordOf(state: ContractsState, ctx: CallContext, contract: Enti
       by: text(row.author) as TermsVersion["by"],
       at: text(row.made_at) as TermsVersion["at"],
       clauses: one.clauses.map(clauseOf),
+      removed: [],
     };
   });
   return {

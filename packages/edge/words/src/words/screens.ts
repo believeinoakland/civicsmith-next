@@ -6974,6 +6974,7 @@ export const SCREEN_WORDS = {
   "screen.subject.places-differ": { en: "because your team's places differ on it" },
   "screen.subject.places-none": { en: "Your team has chosen no place, so there is nothing to choose from here." },
   "screen.subject.proceeding-of": { en: "Its parties, register and orders" },
+  "screen.subject.removed-from-letter": { en: "Something read from this letter was removed on {day}." },
   "screen.subject.reported": { en: "What the office reported about it" },
   "screen.subject.reported-another": { en: "Quote another answer" },
   "screen.subject.reported-another-means": {

@@ -871,6 +871,7 @@ const FLOW = {
   ],
   version: 2,
   basis: { notStated: true },
+  removed: [],
   by: "ana",
   at: "2026-09-30T10:00:00.000Z",
 };
@@ -1198,6 +1199,7 @@ const FACET = {
   description: "the lease rent case",
   caption: null,
   placeUndetermined: [],
+  removed: [],
 };
 const OAKLAND = { profile: "oakland", basis: "2026-12-23 https://law.example/1" };
 const PORT = { profile: "port", basis: "NOT_YET_REREAD" };

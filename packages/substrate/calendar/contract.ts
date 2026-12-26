@@ -49,7 +49,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -375,6 +375,12 @@ export type Definition = {
   readonly at: Instant;
 };
 
+/** A definition as a call reads it: with what it is told went from the basis (`removedNotes` of `kernel/passages`): that
+ *  something read in a letter was removed, and the day, for whoever may see that letter, the basis itself being
+ *  `withheld`; empty for anybody else, and wherever nothing went. A version declared since says nothing of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type DefinitionRead = Definition & { readonly removed: readonly RemovedNote[] };
+
 /** No progression has that key, or no version of that number. */
 export type ProgressionUnknown = "progression_unknown";
 
@@ -392,7 +398,8 @@ export type VersionNotCurrent = "version_not_current";
  *  absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or `{ norm }`;
  *  `null`, on a first version only) and the version it revises (`null` for a first), and writes the next version as the
  *  member's act. A re-definition that changes nothing writes nothing, and is answered the definition that stands, as
- *  `readProgression` answers it. Rung: reasoned: the basis's statement is the reason, which a first version alone may
+ *  `readProgression` answers it; where that tells the caller that something went from the basis, a basis stated anew is a
+ *  change. Rung: reasoned: the basis's statement is the reason, which a first version alone may
  *  leave out. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
@@ -406,7 +413,7 @@ export const declareProgression: Op<
     readonly basis: unknown;
     readonly revises: number | null;
   },
-  { readonly definition: Definition; readonly wrote: boolean },
+  { readonly definition: DefinitionRead; readonly wrote: boolean },
   | ArgumentsMalformed
   | CitationRefused
   | NotAMember
@@ -423,7 +430,7 @@ export const declareProgression: Op<
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const readProgression: Op<
   { readonly key: string; readonly version: number | null },
-  Definition,
+  DefinitionRead,
   ArgumentsMalformed | ProgressionUnknown,
   "look"
 > = readProgressionImpl;
@@ -1095,7 +1102,12 @@ export type MeetingSight = "own" | "team";
  *
  *  `unexpected` holds the meetings held on no expected day, and of those held on an expected day the ones left over where
  *  its instances can't name them all, those never put off being named first. A meeting that an instance names as put off
- *  from its day is not among them, since it is that meeting, held later. */
+ *  from its day is not among them, since it is that meeting, held later.
+ *
+ *  `removed` says that a recurrence of the body was read in a letter and removed since, and the day, to whoever may see
+ *  that letter within the sight asked (`removedNotes` of `kernel/passages`), so that what is expected here may lack
+ *  something; it stays once one is read again. It is empty for anybody else, and wherever none went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:aat24v — How far events reach: six rungs
@@ -1104,6 +1116,7 @@ export type MeetingSight = "own" | "team";
 export type ExpectedMeetings = {
   readonly body: EntityId;
   readonly recurrences: readonly RecurrenceId[];
+  readonly removed: readonly RemovedNote[];
   readonly expected: readonly {
     readonly instance: AsJson<RecurrenceInstance>;
     readonly meeting: EventId | null;

@@ -500,9 +500,9 @@ export const keepRemovedNote: (
  *    have had if it had never been entered. A document that is held no more is seen by nobody.
  *  - Of a thing seen by several documents, the one is named whose file gave way first, since it went then.
  *  - A thing still held, whether a hold keeps it or its removal hasn't run, and one that is removed are told alike.
- *  - Where the field holds `one`, nothing is told once the call sees something that stands in it, read anywhere. Where it
- *    holds `several`, a letter's note goes once something that rests on it stands there and the call sees that, though
- *    not all that went may have been read again. If what stands is taken away later, the note is there again.
+ *  - Where the field holds `one`, nothing is told once the call sees something that stands in it, read anywhere. If that
+ *    is taken away later, the note is there again. Where it holds `several`, a letter's note stays, whatever is read
+ *    again, since one entry read again doesn't bring back the others that went, and nothing keeps which those were.
  *
  *  A list that a thing is missing from has one place for the list. What a search doesn't find is told nowhere in it, and
  *  is told where the thing itself is read. */
