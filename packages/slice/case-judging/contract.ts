@@ -187,8 +187,8 @@ export type DocumentCheck =
    *  finding, one that is neither a photo nor a document a member supplied travels as a copy with nothing covered, an
    *  observation travels as a covered one, one carried whole is quoted and its extracted text is not stated, so nobody
    *  could find the words in it, or one travels as the passages relied on alone and is a member's account, says its text
-   *  may be had otherwise than every leg on a standard held in it does, or is a relied-on leg's and no words of it are
-   *  quoted. */
+   *  may be had otherwise than every leg on a standard held in it that is not free does, where it holds no leg's
+   *  occurrence or connection, whose duty may rest on another standard there, or is a relied-on leg's and no words of it are quoted. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   // canon:mcngya — Publication is refused while a relied-on finding rests on material that is not presentable
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included

@@ -459,6 +459,7 @@ export const Cases = casesObject({
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
   // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
   "whose texts a document holds is told as the call sees them, a wrong mark by the norm that corrects it, and an older edition still":
     async (s) => {
@@ -474,11 +475,16 @@ export const Cases = casesObject({
       for (const ctx of [w.ctx.bo, w.ctx.scheduler]) assert.deepEqual(told(doc, ctx), [[first.id, "standard"]]);
       assert.deepEqual(told(doc, w.ctx.assistant), []);
       const law = await norm(w, { held: { state: "text", text: [page(doc, 2)] } });
-      const later = await norm(w, code("reading_room", { supersedes: first.id }), next);
+      const later = await norm(w, code("reading_room", { supersedes: first.id, corrects: false }), next);
       const of = (document: string) => told(document, w.ctx.scheduler).map(([id]) => id);
       assert.deepEqual([of(doc), of(next)], [[first.id, law.id], [later.id]]);
-      const mended = await norm(w, code("free", { supersedes: later.id }), next);
-      assert.deepEqual(of(next), [mended.id]);
+      // Of a text that is kept a correction alone answers: a later entry on the same place that says it is none doesn't.
+      const newer = await norm(w, code("free", { supersedes: later.id, corrects: false }), next);
+      assert.deepEqual(of(next), [later.id, newer.id]);
+      const other = captured(w);
+      const wrong = await norm(w, code("reading_room", { citation: "MHS 102" }), other);
+      const mended = await norm(w, code("free", { citation: "MHS 102", supersedes: wrong.id, corrects: true }), other);
+      assert.deepEqual(of(other), [mended.id]);
       const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
       assert.deepEqual(told(hidden, w.ctx.scheduler), [[fenced.id, "policy"]]);
       assert.deepEqual(told(hidden, w.ctx.bo), []);

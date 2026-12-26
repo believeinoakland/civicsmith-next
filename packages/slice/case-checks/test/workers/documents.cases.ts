@@ -214,7 +214,7 @@ export const Cases = casesObject({
       ]);
 
       // Once the mark is corrected each copy goes along as it did.
-      await normIn(w, code, { ...standard("free"), supersedes: norm });
+      await normIn(w, code, { ...standard("free"), supersedes: norm, corrects: true });
       assert.deepEqual((await travelling()).how.slice(0, 2), before.how.slice(0, 2));
     },
 

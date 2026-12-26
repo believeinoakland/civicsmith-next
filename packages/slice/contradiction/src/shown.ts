@@ -99,7 +99,7 @@ export class Stated {
     const standing =
       typeof told === "string"
         ? unstated(told)
-        : { value: told.is, words: told.quote, passage: { document, extent: told.place } };
+        : { value: told.is, words: told.quote, passage: told.quote === null ? null : { document, extent: told.place } };
     this.#standings.set(document, standing);
     return standing;
   }

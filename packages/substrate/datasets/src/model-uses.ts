@@ -14,7 +14,8 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     args: record("The table.", { table: text("The table's key."), after, limit: limit(500) }),
   },
   tables_held: {
-    purpose: "List the tables declared from captured files, and the frozen tables of uses, the last declared first.",
+    purpose:
+      "List the tables declared from captured files, and the frozen tables of uses, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
     args: record("Which page.", { after, limit: limit(100) }),
   },
   table_valid_on: {
@@ -30,7 +31,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   read_draw: {
     purpose:
-      "Read a recorded draw: its seed, the question its items are judged by, and a page of what was drawn, each with its row and members' visits to it.",
+      "Read a recorded draw: its seed, the question its items are judged by, and a page of what was drawn, each with its row and members' visits to it. Where `membersOnly` is given, the rows are left out, since only members may read them.",
     args: record("The draw.", { draw: text("The draw's key."), after, limit: limit(500) }),
   },
   draws_from: {

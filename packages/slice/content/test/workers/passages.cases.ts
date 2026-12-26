@@ -50,6 +50,7 @@ const standard = (
   text: readonly { document: string; extent: object }[],
   access: "free" | "paywalled" | "reading_room",
   supersedes: string | null,
+  corrects: boolean | null = null,
 ) =>
   ({
     citation: "Harbour Code 9",
@@ -60,6 +61,7 @@ const standard = (
     period: { start: { stated: false }, end: { stated: false } },
     basis: null,
     supersedes,
+    corrects,
     reason: "Conduct is held to it.",
     inquiry: null,
     restrictedTo: null,
@@ -271,8 +273,11 @@ export const Cases = casesObject({
       assert.deepEqual("digest" in short.text && short.text.digest, read.text.digest);
 
       // Its second paragraph is declared the text of a standard that is paid for.
-      const declared = async (access: "free" | "paywalled" | "reading_room", supersedes: string | null) =>
-        w.done("ann", declareNorm, standard([{ document, extent: PARA(1) }], access, supersedes));
+      const declared = async (
+        access: "free" | "paywalled" | "reading_room",
+        supersedes: string | null,
+        corrects: boolean | null = null,
+      ) => w.done("ann", declareNorm, standard([{ document, extent: PARA(1) }], access, supersedes, corrects));
       const [first, second] = [await mark(w, document, PARA(0)), await mark(w, document, PARA(1))];
       const given = async (who: "ann" | "run" | "away", { address }: ContentShown) =>
         contentNamed(w.contents, await w.as(who), [{ document: id(document), address }])[0]?.text;
@@ -288,7 +293,7 @@ export const Cases = casesObject({
       const guess = { document, place: PARA(1), quote: "1 word" };
       assert.equal(await w.refused("run", proposeCitable, guess), "not_a_session");
       // The declaration was wrong, and is corrected.
-      await declared("free", (wrong as { readonly id: string }).id);
+      await declared("free", (wrong as { readonly id: string }).id, true);
       assert.match((await given("run", second))?.words ?? "", /^1 word/);
     },
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

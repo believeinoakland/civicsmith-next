@@ -44,6 +44,8 @@ import {
   event,
   expungeDocument,
   fireOnce,
+  otherProject,
+  PROJECT_A,
   pkg,
   refusedWith,
   testimony,
@@ -572,11 +574,14 @@ export const Cases = casesObject({
     },
 
   // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-  "a new day of an event put off many times, each time by a document of its own, is chosen and told of": async (s) => {
+  "a new day of an event put off many times, by documents most of which are limited each otherwise, is told of": async (
+    s,
+  ) => {
     const w = await world(s);
-    const stated = async (isLimited: boolean, day: string) => ({
-      ...{ datedFact: (await datedFact(w, document(w, isLimited), day)).id, passage: null },
-    });
+    const stated = async (isLimited: boolean, day: string) => {
+      const limited = isLimited && [PROJECT_A, otherProject(Number(day.slice(-2)))];
+      return { datedFact: (await datedFact(w, document(w, limited), day)).id, passage: null };
+    };
     const { id } = await wrote(w, holdEvent, {
       ...{ kind: "meeting", status: "scheduled", attestation: await stated(false, "2026-12-01"), ...NOTHING_MORE },
     });
@@ -584,7 +589,7 @@ export const Cases = casesObject({
       (await wrote(w, setStatus, { event: id, status, attestation: await stated(isLimited, day) })).attestations.at(-1)
         ?.id;
     for (let day = 2; day < 26; day += 1)
-      await put("postponed", day % 2 === 0, `2026-12-${String(day).padStart(2, "0")}`);
+      await put("postponed", day % 6 !== 0, `2026-12-${String(day).padStart(2, "0")}`);
     const attestation = await put("rescheduled", false, "2026-12-28");
     w.clock.advance(1000);
     await wrote(w, chooseGoverning, { event: id, attestation, reason: "It is the new day." });

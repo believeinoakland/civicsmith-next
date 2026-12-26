@@ -7,7 +7,7 @@ import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { DocumentFormat } from "@civicsmith/found-formats";
 import { combine, get } from "@civicsmith/found-jurisdictions";
-import { checkExtentBounds } from "@civicsmith/found-passages";
+import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
 import { readPicture } from "@civicsmith/found-reading";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -37,6 +37,7 @@ import {
   landPicture,
   landPiece,
   type PictureGave,
+  registerKeptTexts,
   registerReadingListener,
   registerTextIndex,
   startText,
@@ -469,6 +470,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
   value(registerUseReader(record, useReader(safety)));
   const beneath = { ...base, capturing, withholding, safety };
   let landing: TextLanding | null = null;
+  /** What of a document is kept inside the team, as a case has it. */
+  const keptIn = new Map<string, (place: Extent) => boolean>();
   if (given.text) {
     const started = value(
       startText({ ...beneath, ...holds(TEXT_PACKAGE), record: recordOf(TEXT_PACKAGE), ocr: false }),
@@ -476,6 +479,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     ({ text, landing } = started);
     value(registerTextIndex(text, { take: () => undefined, drop: () => undefined, current: () => undefined }));
     value(registerReadingListener(text, () => undefined));
+    registerKeptTexts(text, () => (document) => keptIn.get(document) ?? null);
   }
   /** What happens as the package asks which profiles are active, which it does in the midst of its work. */
   const meanwhile: { done: () => void } = { done: () => undefined };
@@ -755,6 +759,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, given: { r
     withholding,
     reviewing,
     text,
+    keptIn,
     interpreting,
     kinds,
     whole,

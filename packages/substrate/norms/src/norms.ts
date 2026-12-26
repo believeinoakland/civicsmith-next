@@ -26,6 +26,16 @@ export function textReadable(state: NormsState, ctx: CallContext, kind: string, 
   return kept === null || isMember(ctx) || ctx.away || !kept(detail as never);
 }
 
+/** Whether the norm holds a text that its kind keeps inside the team, by its own detail; `null` where nobody knows. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function textKept(state: NormsState, row: Row): boolean | null {
+  const kept = state.kinds.get(kindOf(row))?.registration.textKeptInTeam ?? null;
+  return text(row.held_state) === "text" && kept !== null && kept(json(row.detail));
+}
+
+/** Whether it is known to. */
+export const holdsKept = (state: NormsState, row: Row): boolean => textKept(state, row) === true;
+
 /** Whether the call is told what is held about a norm's text beside it, its portions, forces and known-through records:
  *  who may read the text, and the scheduler, whose asker keeps from its own caller what that one may not see. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -157,7 +167,8 @@ function undeterminedSeen(state: NormsState, ctx: CallContext, row: Row): C.Plac
 export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm {
   const id = text(row.id) as C.NormId;
   const held = heldSeen(state, ctx, row);
-  const supersedes = textOrNull(row.supersedes);
+  const older = textOrNull(row.supersedes);
+  const supersedes = older !== null && state.normRow(ctx, older) !== null ? (older as C.NormId) : null;
   const inquiry = textOrNull(row.inquiry);
   const instrument = textOrNull(row.instrument);
   return {
@@ -174,7 +185,8 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     copy: copySeen(state, ctx, json(row.copy)),
     period: periodSeen(state, ctx, json(row.period)),
     basis: basisSeen(state, ctx, row.basis === null ? null : json(row.basis)),
-    supersedes: supersedes !== null && state.normRow(ctx, supersedes) !== null ? (supersedes as C.NormId) : null,
+    supersedes,
+    corrects: supersedes === null || row.corrects === null ? null : Number(row.corrects) === 1,
     supersededBy: successorOf(state, ctx, id),
     declaredBy: text(row.declared_by) as C.Norm["declaredBy"],
     at: text(row.declared_at) as C.Norm["at"],

@@ -188,11 +188,15 @@ const untold = (why: StandingWhy | ResolutionWhy, who: Said | null): View =>
 function standingSaid({ standing: is }: Table, document: Reading<HeldDocument> | undefined): View {
   if (is.standing === "undetermined")
     return inLine(together(said("screen.calculation.standing-is"), gapless, untold(is.why, is.said)), saidBy(is.said));
-  const names = namesFrom(document === undefined ? {} : { [is.passage.document]: document });
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const { words, passage } = is;
+  const names = namesFrom(document === undefined || passage === null ? {} : { [passage.document]: document });
   return inLine(
     together(said("screen.calculation.standing-is"), gapless, strong(said(codeWord("calc.standing", is.standing)))),
-    written(is.words),
-    passageNamed(names, { ...is.passage, ...(is.unchecked !== undefined && { unchecked: is.unchecked }) }),
+    words === null ? null : written(words),
+    passage === null
+      ? null
+      : passageNamed(names, { ...passage, ...(is.unchecked !== undefined && { unchecked: is.unchecked }) }),
     saidBy(is.said),
   );
 }

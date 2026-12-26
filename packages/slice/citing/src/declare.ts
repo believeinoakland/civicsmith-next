@@ -417,7 +417,7 @@ export const setAsideSuggestedVersion: typeof C.setAsideSuggestedVersion = act(
 const LEG = said("The leg's key, as a read of the question gave it.");
 export const narrowerParts: typeof C.narrowerParts = look("narrower_parts", PARSE.narrowerParts, {
   purpose:
-    "Lists the parts of a cited passage that the record points at, by a mention of what the question is about or by a mark, so that a member can narrow the leg to one.",
+    "Lists the parts of a cited passage that the record points at, by a mention of what the question is about or by a mark, so that a member can narrow the leg to one. Where `membersOnly` is given, words are left out, and mentions, being of a text that only members may read.",
   args: shapes.record("Which leg.", {
     question: QUESTION,
     version: versionNamed("The account the leg is in"),

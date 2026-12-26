@@ -155,16 +155,21 @@ function settled({ standing: is, document }: Side): View | null {
   if (is === null) return null;
   if ("undetermined" in is) return unsettled(is.undetermined);
   return line(
-    together(said(codeWord("calc.standing", is.value)), called(": “"), written(is.words), called("”")),
-    is.passage === null
-      ? said("screen.money.standing-in-row")
-      : is.passage.document === document?.id
-        ? null
-        : together(
-            said("screen.contradiction.stated-by"),
-            space,
-            documentAt(is.passage.document, "screen.document.another-document"),
-          ),
+    together(
+      said(codeWord("calc.standing", is.value)),
+      ...(is.words === null ? [] : [called(": “"), written(is.words), called("”")]),
+    ),
+    is.words === null
+      ? null
+      : is.passage === null
+        ? said("screen.money.standing-in-row")
+        : is.passage.document === document?.id
+          ? null
+          : together(
+              said("screen.contradiction.stated-by"),
+              space,
+              documentAt(is.passage.document, "screen.document.another-document"),
+            ),
   );
 }
 /** That it can't be told how settled a side is, with why. */

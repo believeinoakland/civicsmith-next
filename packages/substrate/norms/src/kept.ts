@@ -2,50 +2,67 @@
 // once from the norms held, whoever asks. Whoever gives a document's words asks it, and keeps them from a caller that is
 // no member. And whose texts a document holds, by which a case knows what of it may be published.
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { heldText, kindOf, textKnown } from "./norms.ts";
+import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NO_SIGHT, NormsState } from "./state.ts";
 import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
 
-const isKept = (state: NormsState, row: Row): boolean =>
-  state.kinds.get(text(row.kind) as C.NormKind)?.registration.textKeptInTeam?.(json(row.detail)) === true;
+/** A passage as it keeps its document: at its place, or the document whole where that place isn't known. */
+type Kept = CitedPassage | { readonly whole: string };
 
+/** Of a document since expunged a passage's text holds the id alone (`src/expunged.ts`), and no place in it. */
 const isPlaced = (one: CitedPassage): boolean => (one as Partial<CitedPassage>).extent !== undefined;
 
-type Later = { readonly id: string; readonly text: readonly CitedPassage[]; readonly kept: boolean };
-/** What the norms that supersede one, the next first, hold as their text, each with whether that is kept. */
-function* after(state: NormsState, norm: Row): Generator<Later> {
-  for (let id: unknown = norm.id; ; ) {
-    const [next] = state.rows(sql`SELECT id, kind, held, detail FROM ${NORM} WHERE supersedes = ${text(id)}`);
-    if (next === undefined) return;
-    yield { id: text(next.id), text: (heldText(next) ?? []).filter(isPlaced), kept: isKept(state, next) };
-    id = next.id;
-  }
+/** The norm that corrects one, or `null`. One with a passage since expunged, or whose declaration was purged, no longer
+ *  tells all that it names, so it isn't taken for a correction. */
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+function correctionOf(state: NormsState, norm: Row): Row | null {
+  const [next] = state.rows(
+    sql`SELECT id, kind, held_state, held, detail, corrects FROM ${NORM} WHERE supersedes = ${text(norm.id)}`,
+  );
+  if (next === undefined || Number(next.corrects) !== 1 || !bundleHeld(state.record, text(next.id) as Id<string>))
+    return null;
+  return (heldText(next) ?? []).every(isPlaced) ? next : null;
 }
 
-/** The passages of a norm's kept text whose places are known, and of the others the documents; but none that the last
- *  norm after it to hold it says is free. */
-function* passagesKept(state: NormsState, norm: Row): Generator<CitedPassage | { readonly whole: string }> {
+/** The passages of a norm's text, each as it keeps its document. */
+function passagesOf(state: NormsState, norm: Row): readonly Kept[] {
   const [row] = state.rows(sql`SELECT passages FROM ${PLACE_UNDETERMINED} WHERE subject = ${text(norm.id)}`);
   const unplaced = new Set(
     row === undefined
       ? []
       : json<C.PlaceUndetermined>(row.passages).map(({ document, extent }) => canonical({ document, extent })),
   );
-  const later = [...after(state, norm)];
-  for (const one of heldText(norm) ?? []) {
-    // Of a document since expunged its id alone is held (`src/expunged.ts`), and no place in it.
-    if (!isPlaced(one)) {
-      yield { whole: one.document };
-      continue;
-    }
-    // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
-    if (later.findLast((norm) => within(one, norm.text))?.kept === false) continue;
-    yield unplaced.has(canonical(one)) ? { whole: one.document } : one;
-  }
+  return (heldText(norm) ?? []).map((one) =>
+    isPlaced(one) && !unplaced.has(canonical(one)) ? one : { whole: one.document },
+  );
+}
+
+const documentOf = (one: Kept): string => ("whole" in one ? one.whole : one.document);
+
+/** Whether two passages may share something. */
+const touch = (one: Kept, other: Kept): boolean =>
+  documentOf(one) === documentOf(other) &&
+  ("whole" in one ||
+    "whole" in other ||
+    !standApart(one.extent as unknown as Extent, other.extent as unknown as Extent));
+
+/** What a norm whose text is kept keeps. One that is corrected keeps nothing, since the correction and every other norm
+ *  answer for what they keep themselves; but where nobody knows whether the correction's text is to be kept, what it
+ *  still names stays. A correction of a norm that only came after this one says nothing of this one. */
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+function passagesKept(state: NormsState, norm: Row): readonly Kept[] {
+  const passages = passagesOf(state, norm);
+  const correction = correctionOf(state, norm);
+  if (correction === null) return passages;
+  const named = textKept(state, correction) === null ? passagesOf(state, correction) : [];
+  return passages.filter((one) => named.some((other) => touch(one, other)));
 }
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -53,13 +70,13 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
   const state = NormsState.of(norms).serve();
   const kinds = [...state.kinds].flatMap(([kind, { registration }]) => (registration.textKeptInTeam ? [kind] : []));
   const rows = state.rows(
-    sql`SELECT id, kind, held, detail FROM ${NORM} WHERE kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)})) AND held_state = 'text'`,
+    sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)})) AND held_state = 'text'`,
   );
   const places = new Map<string, Extent[] | "whole">();
   for (const row of rows) {
-    if (!isKept(state, row)) continue;
+    if (!holdsKept(state, row)) continue;
     for (const one of passagesKept(state, row)) {
-      const document = "whole" in one ? one.whole : one.document;
+      const document = documentOf(one);
       const held = places.get(document) ?? [];
       if ("whole" in one || held === "whole") places.set(document, "whole");
       else places.set(document, [...held, one.extent as unknown as Extent]);
@@ -73,11 +90,24 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
   };
 };
 
+/** What the norms that supersede one, the next first, hold as their text. */
+function* after(
+  state: NormsState,
+  norm: Row,
+): Generator<{ readonly id: string; readonly text: readonly CitedPassage[] }> {
+  for (let id: unknown = norm.id; ; ) {
+    const [next] = state.rows(sql`SELECT id, held FROM ${NORM} WHERE supersedes = ${text(id)}`);
+    if (next === undefined) return;
+    yield { id: text(next.id), text: (heldText(next) ?? []).filter(isPlaced) };
+    id = next.id;
+  }
+}
+
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const normsByDocument: typeof C.normsByDocument = (norms, ctx) => {
   const state = NormsState.of(norms).serve();
   const rows = state.rows(
-    sql`SELECT id, kind, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
+    sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
   // canon:8ghvb1 — Undetermined is a first-class answer
   const isGone = (document: string) => ctx.class === "scheduler" && !state.sees(NO_SIGHT, document);
@@ -86,8 +116,13 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx) => {
     const id = text(row.id) as C.NormId;
     if (!state.sees(ctx, id) || !textKnown(state, ctx, row)) continue;
     const norm = { id, kind: kindOf(row) };
-    const later = [...after(state, row)].filter((one) => state.sees(ctx, one.id));
+    // Of a text that is kept a correction alone answers, and of any other whichever later norm of its line holds it.
+    // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
     // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+    const isKept = holdsKept(state, row);
+    const correction = isKept ? correctionOf(state, row) : null;
+    if (correction !== null && state.sees(ctx, text(correction.id))) continue;
+    const later = isKept ? [] : [...after(state, row)].filter((one) => state.sees(ctx, one.id));
     const own = (heldText(row) ?? []).filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
     for (const document of new Set(own.map((one) => one.document)))
       if (state.sees(ctx, document) || isGone(document)) told.set(document, [...(told.get(document) ?? []), norm]);

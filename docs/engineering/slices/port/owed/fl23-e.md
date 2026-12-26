@@ -8,10 +8,11 @@ A case published the whole text of a standard that is sold where a leg cited a p
 - `slice/case-checks`, of the like: the archive that travels with a document carried such a text in another of its files; a case already prepared stood though a standard was declared from a document it carries whole; an input of a calculation read from such a document was carried; and where a duty's standard and a leg's lay in one document, the case could cite the first and be refused for it.
 
 - `slice/case-checks`, found beside it: a policy that is not public, named by a leg in a case of a project it is limited to, was held to its passages; it goes along whole (`8b69f1`).
+- `slice/case-judging`: `n43xr942b`. `checkCaseDocument` no longer refuses a document that goes along as its passages where each standard that a leg names in it is free, since the text it is held to its passages for is then one that no leg names.
 
-## Owed by others
+## Open, and in the way of landing
 
-- `slice/case-judging`: `checkCaseDocument` refuses a document that goes along as its passages where the only standard that a leg names in it is free (`material_not_presentable`), though another text in it is sold. The flaw notice is `n43xr942b`. Such a case can't be published until it is met, so this unit doesn't land before it.
+- `slice/case-checks`: once a document that a standard was declared from is expunged, another file of the same text can go along whole. The log of looks tells what the expunged one was only where a member captured it at once at an address. Where a request or a sweep captured it, another capture of that address is tied to it by nothing the code asks; nor is another redacted copy of the original it was a copy of; nor the same bytes, given again after the expunging. It breaks `z2ae71`. Read in the code (`standsTo`, `sourceOf` in `src/unfree.ts`); not run.
 
 ## Decided
 
@@ -21,10 +22,10 @@ A case published the whole text of a standard that is sold where a leg cited a p
 - `slice/case-checks`: a standard whose access isn't recorded or can't be read holds its document to the passages as one that is sold does.
 - `slice/case-checks`: the owner is told of each such document, how its text is cited and how it may be had, by a new notice, `passages_only`; before, only what a leg named was known to them.
 - `slice/case-checks`: a prepared case is void (`standard_changed`) once a standard is declared from a document it brings, or may be, and, where a document of it goes along as its passages, once one that held a standard's text is expunged. It is prepared again even where nothing of it changed.
-- `substrate/norms`: of a passage that a later norm of its line holds too, the last alone is told, as `keptTexts` has it, so a wrong mark is corrected by the norm that supersedes it. Which passages an expunged document held isn't known, so of that each norm is told.
+- `substrate/norms`: of a text that is kept inside the team, the norm that corrects it alone is told in its place (`aj7pvs`), as `keptTexts` has it; a later edition or copy is told beside it. Of a text not known to be kept, a passage that a later norm of its line holds too is told of the last alone, since `corrects` can't be said of such a one. Which passages an expunged document held isn't known, so of that each norm is told.
 
 ## Must act
 
 - `substrate/norms` `normsByDocument` -> none: it is new, and `slice/case-checks` takes it up here.
-- `substrate/norms` `keptTexts` -> none: its comment says the same in fewer words.
+- `slice/case-judging` `DocumentCheck` -> none: `material_not_presentable` refuses less, and its version is still open.
 - `slice/case-checks` `CaseNotice`, `MovedCause` -> none: the notice `passages_only`, and what `standard_changed` covers; `edge/words` has the words.

@@ -933,13 +933,22 @@ export type NarrowerPart = {
 };
 /** Takes a question, a leg and the version it is in, or `null`, and answers the parts strictly inside its passage that
  *  the record points at, at most 50, whether there are more, and whether the document's text was read, without which
- *  none can be found. */
+ *  none can be found. Where the passage lies in a text kept inside the team, or touches one, whose words go to no caller
+ *  but a member, signed in or away (`keptFrom` of `intake/text`), `membersOnly` says so to any other: a part marked in
+ *  that text has its place and no words, and a mention there is left out; where that leaves no part it is refused as
+ *  `not_a_session`. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fjkdhm — The machine may propose candidate passages for narrowing, and never narrows
 // canon:ywz4qr — Specificity is worked for, not merely allowed
 export const narrowerParts: Op<
   { readonly question: string; readonly version: string | null; readonly leg: string },
-  { readonly parts: readonly NarrowerPart[]; readonly truncated: boolean; readonly textRead: boolean },
-  ArgumentsMalformed | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage,
+  {
+    readonly parts: readonly NarrowerPart[];
+    readonly truncated: boolean;
+    readonly textRead: boolean;
+    readonly membersOnly?: true;
+  },
+  ArgumentsMalformed | QuestionUnknown | VersionUnknown | LegUnknown | NoPassage | NotASession,
   "look"
 > = narrowerPartsImpl;
 

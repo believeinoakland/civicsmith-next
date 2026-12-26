@@ -306,7 +306,8 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   standard_misstated: (judging) => {
     const { document, now, kept } = judging;
     const legs = legsDiffering(judging, bindingOf);
-    if (kept === null || now.undrawn.has("materials")) return legs;
+    // A leg that can't be stated now says nothing of the standards behind it.
+    if (kept === null || now.undrawn.has("chain") || now.undrawn.has("materials")) return legs;
     type Travels = CaseDocument["materials"][number]["travels"];
     const passages = (travels: Travels) => (travels.as === "passages_only" ? travels : null);
     const archive = (travels: Travels) => (travels.as === "whole" ? travels.container : null);

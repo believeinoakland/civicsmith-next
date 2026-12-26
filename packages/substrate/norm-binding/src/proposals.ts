@@ -362,6 +362,7 @@ export async function acceptNormsProposalRun(
         period: d.period ?? { start: { stated: false }, end: { stated: false } },
         basis: d.basis ?? null,
         supersedes: d.supersedes ?? null,
+        corrects: d.corrects ?? null,
         reason,
         inquiry: d.inquiry ?? null,
         restrictedTo: d.restrictedTo ?? null,
