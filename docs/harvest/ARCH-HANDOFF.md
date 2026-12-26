@@ -1,8 +1,8 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 03:25 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 03:22 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSoXw2iB`), which took over from Arch #12, for whoever comes after it. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #20, `session_01RAN5emhh9YZu8pKScEPNya`, depth 14,** started by Bob, since about 01:24 UTC on 26 December. Port #19 has ended, and no branch is anybody else's. Newest on `main`: 830 to 833 (items [833](rulings/833.md) to [835](rulings/835.md)).
+**The porting session is Port #20, `session_01RAN5emhh9YZu8pKScEPNya`, depth 14,** started by Bob, since about 01:24 UTC on 26 December. Port #19 has ended, and no branch is anybody else's. Newest on `main`: 830 to 834 (items [833](rulings/833.md) to [836](rulings/836.md)).
 
 **Bob may move to another account at any moment.** At 01:30 UTC he told Port #20 to run as much as it can here, since a fresh one is ready; at 02:14 UTC, to add no more workflows until those running are done or nearly done. So **no new run is started for now;** what runs is finished. Port #20's own list says what is ready, held and next: `scratch/p20/runs/todo-p20.md` on `claude/p20-scratch`.
 
@@ -12,20 +12,20 @@ As of 26 December 2026, 03:25 UTC, by **Arch #13** (`session_01RAN5ek2GnpHxFtSSo
 
 1. Tell Port #20 that you have taken over from Arch #13, and nothing more.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 21:03:26 UTC on 25 December, his last, is recorded (items 753 to 774, and 799), folded and marked applied, but `qr37stc50` (item [772](rulings/772.md)), which is applied with a later fold ("Folds"). `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md). One question is open: "With Bob".
-3. **Next free item: 836.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787 to 791, 794, 796 to 801, 803 to 809, 811, 816 to 828, and 830 to 833, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721, 724, 792, 793, 795, 802, 810, 812 to 815 and 829 hold none of their own).
-4. Number each porting pull request merged after 833: 834 (`slice/understanding`) was open, its `ci` running, at 03:25 UTC.
+3. **Next free item: 837.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787 to 791, 794, 796 to 801, 803 to 809, 811, 816 to 828, and 830 to 834, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721, 724, 792, 793, 795, 802, 810, 812 to 815 and 829 hold none of their own).
+4. Number each porting pull request merged after 834.
 5. Fold for the port when it asks. The docket comes first, and its two folds have an order ("Folds").
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at 9c1f704d3; "on a branch" is what GitHub shows, not that it is sound.
+**Every contract is on `main`, on paper or in code, and folded,** but two of the docket's three. What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. The registers' contracts are written anew (715, item [730](rulings/730.md)), and Bob has agreed to their cut. Read on `main` at 834's merge; "on a branch" is what GitHub shows, not that it is sound.
 
 | Wave | Code on `main` | Code not there yet |
 |---|---|---|
 | 1 to 8 | all; wave 7 ended with `slice/content` and `renditions` (737), `slice/operations` (741), and what followed them (746, 747); wave 8 with `slice/inquiry`'s family (788, item [812](rulings/812.md)) and `slice/following`'s three (808, items [822](rulings/822.md) to [825](rulings/825.md)) | |
 | 9 | `found/register-files`; `slice/case-drafts` and `review-copies` (707); `slice/contradiction` and `contradiction-acts` (809, item [826](rulings/826.md)); `slice/import`'s four (811, 820, 827; items [827](rulings/827.md) and [830](rulings/830.md)), all under 90,000 bytes | the registers' three, all written and waiting to be landed together, held by Bob's word of 02:14 UTC: `claude/w9-register-list`, `w9-registers`, `w9-register-imports`. One known fault is mended first: a number without rows is told as changed headings (the page of the last, "Owed by others") |
 | 10 | the start of `slice/docket-inbox` (`txae3x`), the users | the docket's three: `slice/docket` and `docket-inbox` ready on `claude/w10-docket` and `-inbox`, `docket-signing` written, in its blind check, on `-signing`. They land as one, with the contracts and what comes out for court orders |
-| 11 | what it needs beneath (660); the three contracts (816, item [828](rulings/828.md)) | `slice/reevaluation`, ready on `claude/w11-reevaluation`, lands after the docket, and after `njjmwtr9r`, `nwkk2zgnv` and `nhz76abt1` are mended; `understanding`, landing as 834; `aspirations` |
+| 11 | what it needs beneath (660); the three contracts (816, item [828](rulings/828.md)); `slice/understanding` (834, item [836](rulings/836.md)) | `slice/reevaluation`, ready on `claude/w11-reevaluation`, lands after the docket, and after `njjmwtr9r`, `nwkk2zgnv` and `nhz76abt1` are mended; `aspirations` |
 | 12 | the three contracts, and their users in step (818, 821) | `slice/project-stances`, being written; `project-journal`, `projects` |
 | 13 | the marks beneath the family (798, item [815](rulings/815.md)), and the three contracts (822) | `slice/case-evidence`, being written; `case-checks`, `case-preparation` |
 | 14 | the contracts of `slice/determinations` and `success-records` (824) and of the four of `slice/action`'s family (826, 828) | `slice/determinations`, being written; then `success-records`, `action`, `action-keeping`, `litigation-holds`, `action-dates` |
