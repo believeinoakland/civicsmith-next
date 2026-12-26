@@ -133,9 +133,14 @@ function versionsOf(state: ObligationsState, id: string, texts: Gone): readonly 
 /** What of a version says what it rests on: its fields, and when it was made. */
 type Made = Pick<ObligationVersion, "fields" | "at">;
 
-/** Whether every passage a version cites still says what was read there, but in a text it was adopted from. */
-export const passagesStand = (state: ObligationsState, { fields, at }: Made, gone: ReturnType<Gone>): boolean =>
-  namedIn(fields).passages.every((one) => gone.has(one.document) || state.stands(one, at));
+/** The documents of the passages a version cites that say no more what was read there, but for a text it was adopted
+ *  from; none of a version whose fields are gone. */
+export const fallen = (state: ObligationsState, { fields, at }: Made, gone: ReturnType<Gone>): readonly string[] =>
+  areGone(fields)
+    ? []
+    : namedIn(fields).passages.flatMap((one) =>
+        gone.has(one.document) || state.stands(one, at) ? [] : [one.document],
+      );
 
 /** Whether the call may see what one version's fields rest on: its source (a norm or a court's source, a clause, the
  *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
@@ -149,7 +154,7 @@ function restsOnSeen(state: ObligationsState, ctx: CallContext, version: Made, t
   const { fields } = version;
   const s = fields.source;
   const gone = texts(version.at);
-  if (!passagesStand(state, version, gone)) return false;
+  if (fallen(state, version, gone).length > 0) return false;
   const isGone = (id: string) => goneSeen(state, ctx, gone, id);
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
   if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok && !isGone(clauseKey(s.clause))) return false;

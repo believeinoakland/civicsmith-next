@@ -18,7 +18,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Obligations, ObligationVersion, OccurrenceTrigger } from "../contract.ts";
-import { areGone, type Gone, passagesStand, proposedFrom, seenBy, textsGone } from "./held.ts";
+import { areGone, fallen, type Gone, proposedFrom, seenBy, textsGone } from "./held.ts";
 import { json, text } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -32,6 +32,7 @@ const isTold = (stands: StandsOutside | null): stands is StandsOutside => stands
 class Outside {
   readonly #state: ObligationsState;
   readonly #whole: () => CallContext;
+  readonly #documents: readonly string[];
   readonly #within: readonly Id<string>[];
   readonly #document: (bundle: Id<string>) => StandsOutside;
   readonly #event: (event: Id<string>) => StandsOutside;
@@ -40,6 +41,7 @@ class Outside {
   constructor(state: ObligationsState, whole: () => CallContext, asked: LimitAsked) {
     this.#state = state;
     this.#whole = whole;
+    this.#documents = asked.documents;
     this.#within = asked.within;
     this.#document = documentOutside(state.record, asked);
     this.#event = eventsOutside(state.time, asked);
@@ -47,14 +49,19 @@ class Outside {
   }
 
   /** How each thing stands that an obligation is seen by, in any of its versions. A clause that even a sight of the whole
-   *  record doesn't find is seen by nobody. */
+   *  record doesn't find is seen by nobody, and so is a passage that stands no more: one in a document asked of went with
+   *  it, as the packages above ask once it is deleted or its file gave way. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seenBy(obligation: string): readonly (StandsOutside | null)[] {
     const [row] = this.#state.rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${obligation}`);
     const texts: Gone = row === undefined ? () => new Map() : textsGone(this.#state, row);
+    return this.#versions(obligation).flatMap((one) => this.#named(one, texts));
+  }
+
+  #versions(obligation: string): readonly Pick<ObligationVersion, "fields" | "at">[] {
     return this.#state
       .rows(sql`SELECT fields, made_at FROM ${VERSION} WHERE obligation = ${obligation}`)
-      .flatMap((row) => this.#named({ fields: json(row.fields), at: text(row.made_at) as Instant }, texts));
+      .map((row) => ({ fields: json(row.fields), at: text(row.made_at) as Instant }));
   }
 
   /** How what went with a text that an obligation was adopted from stands: as that text, where it is held still; else seen
@@ -70,12 +77,21 @@ class Outside {
   #named(version: Pick<ObligationVersion, "fields" | "at">, texts: Gone): readonly (StandsOutside | null)[] {
     const { fields, at } = version;
     const gone = texts(at);
-    if (areGone(fields) || !passagesStand(this.#state, version, gone)) return ["hidden"];
+    if (areGone(fields)) return ["hidden"];
     const { held, facts } = seenBy(this.#state, this.#whole, fields, gone);
+    const went = fallen(this.#state, version, gone);
     return [
+      ...went.map((document) => (this.#documents.includes(document) ? "goes" : "hidden")),
       ...held.map((id) => (id === null ? "hidden" : (this.#text(gone, id) ?? this.#document(id)))),
       ...facts.map((fact) => this.#text(gone, fact) ?? this.#fact(fact)),
     ];
+  }
+
+  /** Whether nobody is shown the obligation, since a passage it cites stands no more. */
+  isFallen(obligation: string): boolean {
+    const [row] = this.#state.rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${obligation}`);
+    const texts: Gone = row === undefined ? () => new Map() : textsGone(this.#state, row);
+    return this.#versions(obligation).some((one) => fallen(this.#state, one, texts(one.at)).length > 0);
   }
 
   /** The events and payments a member matched an obligation's occurrences to, or linked to a power, in any act: every
@@ -136,7 +152,7 @@ export function dutiesResting(obligations: Obligations, whole: () => CallContext
     for (const row of state.rows(sql`SELECT id, withdrawn_at, proposal FROM ${OBLIGATION}`) as readonly Row[]) {
       const id = text(row.id) as Id<string>;
       const seenBy = outside.seenBy(id);
-      if (seenBy.includes("hidden")) continue;
+      if (seenBy.includes("hidden") || outside.isFallen(id)) continue;
       const standing = row.withdrawn_at === null;
       const goes = seenBy.includes("goes");
       if (standing) {
