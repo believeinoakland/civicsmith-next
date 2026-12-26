@@ -1,7 +1,7 @@
 // What norms do once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). Each passage
 // in the document keeps the document's id alone, by which every read judges its sight: what rested on it stays hidden
-// from everybody, as it has been since the document was deleted. So no reader's answer moves, and nobody is told. A
-// norm stands in its row and in its bundle; the bundle gets a version without the passages, and those before it go.
+// from everybody, as it has been since the document was deleted. That deletion moved what is read of a norm, so the feed
+// tells once of each fact that went and of each norm whose own bounds did (`tellGone`). A norm stands in its row and in its bundle; the bundle gets a version without the passages, and those before it go.
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
@@ -18,6 +18,8 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { type FactKind, namedBy } from "./facts.ts";
+import { lastSeenBy, tell } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, isObject, json, text } from "./shapes.ts";
 import { NormsState, placeOf, runIn } from "./state.ts";
@@ -32,6 +34,7 @@ import {
   PORTION,
   RELATION,
   REWRITING,
+  WITHDRAWAL,
 } from "./tables.ts";
 
 /** Before time's own (35), on which norms rest, and after that of every package that rests on norms. */
@@ -168,6 +171,43 @@ function heldOf(state: NormsState, tx: Transaction, documents: readonly Id<strin
   return [...held];
 }
 
+/** The standing facts of each kind that go with a document they cite, though nobody withdrew them, and that bear on when
+ *  a norm is in force or on whom it binds. A portion and a force bear on neither. */
+const GOING: readonly { readonly kind: FactKind; readonly citing: (asked: string) => Statement }[] = [
+  {
+    kind: "relation",
+    citing: (asked) =>
+      sql`SELECT * FROM ${RELATION} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${asked})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+  },
+  {
+    kind: "override",
+    citing: (asked) =>
+      sql`SELECT * FROM ${OVERRIDE} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${asked})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+  },
+  {
+    kind: "known_through",
+    citing: (asked) =>
+      sql`SELECT * FROM ${KNOWN} WHERE json_type(source, '$.extent') IS NOT NULL AND json_extract(source, '$.document') IN (SELECT value FROM json_each(${asked})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+  },
+];
+/** The norms whose period, copy or basis rests on one of the documents. */
+const boundBy = (asked: string): Statement =>
+  sql`SELECT DISTINCT r.id FROM ${NORM} r, json_tree(json_array(json(r.copy), json(r.period), json(r.basis))) t WHERE t.type = 'object' AND json_type(t.value, '$.extent') IS NOT NULL AND json_extract(t.value, '$.document') IN (SELECT value FROM json_each(${asked})) ORDER BY r.id`;
+
+/** Tells the feed of each such fact, as withdrawn, and of each such norm, as expunged. By what the events of a fact were
+ *  seen is copied from what was last told of it, since the same document may have attested them. */
+// canon:tnxf4b — The removal of cited material is never silent
+function tellGone(state: NormsState, tx: Transaction, documents: readonly string[]): void {
+  const asked = canonicalJson(documents);
+  for (const { kind, citing } of GOING)
+    for (const row of runIn(tx, citing(asked))) {
+      const fact = text(row.id);
+      const { norms } = namedBy(kind, row);
+      tell(tx, state.now(), { fact, is: kind, norms, did: "withdrawn", seenBy: lastSeenBy(tx, fact) });
+    }
+  for (const { id } of runIn(tx, boundBy(asked))) tell(tx, state.now(), { norm: text(id), did: "expunged" });
+}
+
 /** The row without what it says of the document; the paths are those of its detail's parts that rest on it. */
 function without(row: Row, { columns }: Holder, document: string, parts: readonly C.DetailPath[]): Row {
   const now: { [column: string]: Row[string] } = { ...row };
@@ -301,6 +341,7 @@ export function normsFollowExpunged(
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
       tables: EXPUNGED,
       held: (tx, _ctx, documents) => heldOf(state, tx, documents),
+      marks: (tx, _ctx, documents) => tellGone(state, tx, documents),
       // No row here is of one document alone, so none goes by the hold's answer for the document.
       remove: () => {},
       under: [],

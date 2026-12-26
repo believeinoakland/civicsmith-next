@@ -55,8 +55,9 @@ import type {
   PositionMalformed,
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
+import type { ChangesSeen, EventId, EventKind, Time } from "@civicsmith/substrate-time";
 import * as beside from "./src/beside.ts";
+import { normChangesSeen as normChangesSeenImpl } from "./src/changes-seen.ts";
 import * as core from "./src/declare.ts";
 import { BODY_KINDS as BODY_KINDSImpl } from "./src/declare-norm.ts";
 import {
@@ -1537,12 +1538,13 @@ export const namesOfNorms: Op<
 export type NormsPosition = Branded<number, "NormsPosition">;
 
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
- *  successor; or released to the team. To a fact beside norms: recorded, or withdrawn, with what it is and every norm
- *  it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
+ *  successor; released to the team; or expunged, once a document that its period, copy or basis rests on is. To a fact
+ *  beside norms: recorded, or withdrawn, as a relation, an override or a known-through record is told too once the
+ *  document it cites is expunged, with what it is and every norm it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
  *  portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them, by which
  *  whoever is told knows whether it bears on when that norm is in force, or on whom it binds. */
 export type NormChanged = { readonly position: NormsPosition; readonly at: Instant } & (
-  | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" }
+  | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" | "expunged" }
   | ({
       readonly fact: FactId;
       readonly norms: readonly NormId[];
@@ -1564,16 +1566,24 @@ export type NormChanged = { readonly position: NormsPosition; readonly at: Insta
  *  given where nothing followed. `bindingsChangedAfter` of `substrate/norm-binding` tells of an adoption, an imposition
  *  or a benchmark declaration.
  *
- *  Internal: it applies no sight, and tells of a restricted norm as of any other, by ids alone. So whoever is told asks
- *  the reads, under a call's sight, how a norm or a fact stands before anything is shown or counted. That a stated end
- *  has come, or an event's date has moved, is not told here: `inForce` is asked on the day. That a document was
- *  expunged or limited is told by the record and `intake/capture`. No norm is removed but by a purge of the whole
- *  store. */
+ *  Internal: it applies no sight, and tells of a restricted norm as of any other, by ids alone. So before anything is
+ *  shown or counted, whoever is told asks the reads, under a call's sight, how a norm or a fact stands, or
+ *  `normChangesSeen` who may hear of the change. That a stated end has come, or an event's date has moved, is not told
+ *  here: `inForce` is asked on the day. What an expunging moves is told once, from a consumer's run, some time after the
+ *  deletion before it moved the reads; that a document was limited, by the record and `intake/capture`. No norm is
+ *  removed but by a purge of the whole store. */
 export const normsChangedAfter: (
   norms: Norms,
   after: NormsPosition | null,
   limit: number,
 ) => { readonly changes: readonly NormChanged[]; readonly next: NormsPosition | null } = normsChangedAfterImpl;
+
+/** Who may be told of changes, each by its position (`ChangesSeen`): of a norm's, whoever sees the norm, and its
+ *  successor where it was superseded; of a fact's, whoever sees every norm, passage and event the fact names. An event
+ *  is seen as it stands, or by a document through which the member who made the change saw it then, though that is gone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = normChangesSeenImpl;
 
 // ---- for the package that says whom a norm binds ----
 

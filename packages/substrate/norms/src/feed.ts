@@ -5,18 +5,21 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { FactKind } from "./facts.ts";
+import type { SeenBy } from "./seen-once.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { NormsState, runIn } from "./state.ts";
 import { CHANGE, OVERRIDE, RELATION } from "./tables.ts";
 
 /** What was done: to a norm, or to a fact of the kind given, with the norms it names, the one it is about first. */
 type Done =
-  | { readonly norm: string; readonly did: "declared" | "superseded" | "released" }
+  | { readonly norm: string; readonly did: "declared" | "superseded" | "released" | "expunged" }
   | {
       readonly fact: string;
       readonly is: FactKind;
       readonly norms: readonly string[];
       readonly did: "recorded" | "withdrawn";
+      /** By what the events it names were seen. */
+      readonly seenBy: SeenBy;
     };
 
 /** Tells what the act of this transaction did, at the instant the act keeps. Its position is the instant's
@@ -26,10 +29,24 @@ export function tell(tx: Transaction, at: Instant, done: Done): void {
   const position = Math.max(Date.parse(at) * 1000, Number(last?.position ?? 0) + 1);
   const subject =
     "norm" in done
-      ? { subject: done.norm, fact_kind: null, norms: null }
-      : { subject: done.fact, fact_kind: done.is, norms: canonical([...new Set(done.norms)]) };
+      ? { subject: done.norm, fact_kind: null, norms: null, seen_by: null }
+      : {
+          subject: done.fact,
+          fact_kind: done.is,
+          norms: canonical([...new Set(done.norms)]),
+          seen_by: Object.keys(done.seenBy).length === 0 ? null : canonical(done.seenBy),
+        };
   const appended = append(tx, CHANGE, { position, ...subject, did: done.did, at });
   if (!appended.ok) throw new TypeError(`norms: what was done was not told (${appended.code})`);
+}
+
+/** By what the events of a fact were seen as it was last told of. */
+export function lastSeenBy(tx: Transaction, fact: string): SeenBy {
+  const [row] = runIn(
+    tx,
+    sql`SELECT seen_by FROM ${CHANGE} WHERE subject = ${fact} AND seen_by IS NOT NULL ORDER BY position DESC LIMIT 1`,
+  );
+  return row === undefined ? {} : json(row.seen_by);
 }
 
 /** The most changes one read answers. */

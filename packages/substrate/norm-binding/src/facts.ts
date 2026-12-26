@@ -44,6 +44,7 @@ import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { textRefused, toldPart } from "./refusals.ts";
+import { type SeenBy, type Sees, seenBy } from "./seen-once.ts";
 import {
   calendarDate,
   canonical,
@@ -74,10 +75,11 @@ function newFact(
   kind: FactKind,
   norms: readonly string[],
   at: Instant,
+  events: SeenBy = {},
 ): C.BindingFactId {
   const id = allocateId(tx, BINDING_FACT_ID, state.year(), null);
   if (!id.ok) throw new TypeError(`norm-binding: a fact's id was not allocated (${id.code})`);
-  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded" });
+  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded", seenBy: events });
   return id.value;
 }
 
@@ -209,7 +211,14 @@ function adoptionJudged(
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
         const at = state.now();
-        const id = newFact(state, tx, "adoption", actNorm === null ? [norm] : [norm, actNorm], at);
+        const id = newFact(
+          state,
+          tx,
+          "adoption",
+          actNorm === null ? [norm] : [norm, actNorm],
+          at,
+          seenBy(state, ctx, [...eventIn(canonical(heldAct)), ...eventIn(canonical(start))]),
+        );
         appendRow(tx, ADOPTION, {
           id,
           norm,
@@ -392,19 +401,21 @@ type Named = {
   readonly events: readonly string[];
 };
 
+/** The event that a part of a fact names, or none. */
+const eventIn = (value: unknown): readonly string[] => {
+  const read = json<{ readonly event?: string }>(value);
+  return read.event === undefined ? [] : [read.event];
+};
+
 /** What a fact's row names, the norm it is of first. */
 function namedBy(kind: FactKind, row: Row): Named {
-  const event = (value: unknown): readonly string[] => {
-    const read = json<{ readonly event?: string }>(value);
-    return read.event === undefined ? [] : [read.event];
-  };
   const norm = text(row.norm);
   switch (kind) {
     case "adoption":
       return {
         norms: row.act_norm === null ? [norm] : [norm, text(row.act_norm)],
         passages: [json(row.cites)],
-        events: [...event(row.act), ...event(row.start)],
+        events: [...eventIn(row.act), ...eventIn(row.start)],
       };
     case "imposition":
       return { norms: [norm, text(row.by_norm)], passages: [json(row.cites)], events: [] };
@@ -421,15 +432,21 @@ export function* standingFacts(state: BindingState): Iterable<Named> {
 }
 
 /** Whether the call may see every norm that the fact's row names, the document each of its passages lies in, a
- *  restriction included, and every event. */
+ *  restriction included, and every event: as they stand, or, by `seenOnce`, as once. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function rowSeen(state: BindingState, ctx: CallContext, kind: FactKind, row: Row): boolean {
+export function rowSeen(
+  state: BindingState,
+  ctx: CallContext,
+  kind: FactKind,
+  row: Row,
+  sees: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) },
+): boolean {
   const { norms, passages, events } = namedBy(kind, row);
   return (
     norms.every((norm) => state.sees(ctx, norm)) &&
-    passages.every((one) => state.sees(ctx, one.document)) &&
-    events.every((event) => state.seesEvent(ctx, event))
+    passages.every((one) => sees.document(one.document)) &&
+    events.every(sees.event)
   );
 }
 
@@ -438,11 +455,12 @@ export function factSeen(
   state: BindingState,
   ctx: CallContext,
   id: string,
+  sees?: Sees,
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const kind = factKind(state, id);
   if (kind === null) return null;
   const [row] = state.rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id = ${id}`);
-  return row !== undefined && rowSeen(state, ctx, kind, row) ? { kind, row } : null;
+  return row !== undefined && rowSeen(state, ctx, kind, row, sees) ? { kind, row } : null;
 }
 
 /** Withdraws a standing fact with a reason, kept with who withdrew it and when. */
@@ -468,7 +486,8 @@ export async function withdrawBindingRun(
     if (runIn(tx, sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact = ${fact}`).length > 0) return refuse("fact_withdrawn");
     const withdrawn = { by: ctx.caller, at: state.now(), reason };
     appendRow(tx, WITHDRAWAL, { fact, ...withdrawn });
-    tell(tx, withdrawn.at, { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
+    const { norms, events } = namedBy(kind, row);
+    tell(tx, withdrawn.at, { fact, is: kind, norms, did: "withdrawn", seenBy: seenBy(state, ctx, events) });
     return accept({ fact: fact as C.BindingFactId, withdrawn });
   });
 }

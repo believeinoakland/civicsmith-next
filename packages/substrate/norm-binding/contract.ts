@@ -94,13 +94,14 @@ import type {
   Unbound,
   Withdrawal,
 } from "@civicsmith/substrate-norms";
-import type { EventId, Time } from "@civicsmith/substrate-time";
+import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
 import {
   adoptionsOf as adoptionsOfImpl,
   bindingTurnsOn as bindingTurnsOnImpl,
   binds as bindsImpl,
   bindsWithout as bindsWithoutImpl,
 } from "./src/binding.ts";
+import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
 import {
   acceptNormsProposal as acceptNormsProposalImpl,
   BINDING_FACT_ID as BINDING_FACT_IDImpl,
@@ -766,9 +767,17 @@ export type BindingChanged = {
  *  returns in order each adoption, imposition and benchmark declaration recorded or withdrawn, and `next`, the position
  *  to read after: the one given where nothing followed. What was proposed is not told until it is taken up. What was
  *  done to a norm itself is told by `normsChangedAfter` of `substrate/norms`, whose rules hold here too: it is internal
- *  and applies no sight, so whoever reads it asks `binds` or `whomItBinds` before anything is shown or counted. */
+ *  and applies no sight, so whoever reads it asks `binds` or `whomItBinds`, or `bindingChangesSeen` who may hear of the
+ *  change, before anything is shown or counted. */
 export const bindingsChangedAfter: (
   bindings: NormBindings,
   after: BindingPosition | null,
   limit: number,
 ) => { readonly changes: readonly BindingChanged[]; readonly next: BindingPosition | null } = bindingsChangedAfterImpl;
+
+/** Who may be told of changes, each by its position (`ChangesSeen`): whoever sees every norm, passage and event the fact
+ *  names. An event is seen as it stands, or by a document through which the member who made the change saw it then,
+ *  though that is gone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+export const bindingChangesSeen: ChangesSeen<NormBindings, BindingPosition> = bindingChangesSeenImpl;

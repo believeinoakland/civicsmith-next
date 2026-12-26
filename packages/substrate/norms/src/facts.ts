@@ -34,6 +34,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
 import { lastRetrievalDay } from "./retrieval.ts";
+import { type SeenBy, type Sees, seenBy } from "./seen-once.ts";
 import { calendarDate, canonical, json, memberReason, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
 import { isMember, type Layer, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
@@ -48,12 +49,13 @@ export function newFact(
   kind: FactKind,
   norms: readonly [string, ...string[]],
   at: Instant,
+  events: SeenBy = {},
 ): C.FactId {
   const id = allocateId(tx, FACT_ID, state.year(), null);
   if (!id.ok) throw new TypeError(`norms: a fact's id was not allocated (${id.code})`);
   const indexed = append(tx, FACT, { id: id.value, kind, norm: norms[0] });
   if (!indexed.ok) throw new TypeError(`norms: a fact was not indexed (${indexed.code})`);
-  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded" });
+  tell(tx, at, { fact: id.value, is: kind, norms, did: "recorded", seenBy: events });
   return id.value;
 }
 
@@ -413,13 +415,15 @@ type Named = {
   readonly events: readonly string[];
 };
 
+/** The event that a bound of a fact names, or none. */
+export const eventIn = (value: unknown): readonly string[] => {
+  const read = value === null ? null : json<{ event?: string }>(value);
+  return typeof read?.event === "string" ? [read.event] : [];
+};
+
 /** The norms, the passages and the events a fact's row names. */
-function namedBy(kind: FactKind, row: Row): Named {
+export function namedBy(kind: FactKind, row: Row): Named {
   const p = (value: unknown) => json<CitedPassage>(value);
-  const event = (value: unknown): string[] => {
-    const read = value === null ? null : json<{ event?: string }>(value);
-    return typeof read?.event === "string" ? [read.event] : [];
-  };
   switch (kind) {
     case "portion":
       return { norms: [text(row.norm)], passages: portionPassages(row), events: [] };
@@ -429,10 +433,14 @@ function namedBy(kind: FactKind, row: Row): Named {
       return {
         norms: [text(row.from_norm), text(row.to_norm)],
         passages: [p(row.cites)],
-        events: event(row.effective),
+        events: eventIn(row.effective),
       };
     case "override":
-      return { norms: [text(row.by_norm), text(row.target_norm)], passages: [p(row.cites)], events: event(row.until) };
+      return {
+        norms: [text(row.by_norm), text(row.target_norm)],
+        passages: [p(row.cites)],
+        events: eventIn(row.until),
+      };
     case "known_through":
       return { norms: [text(row.norm)], passages: [p(row.source)], events: [] };
   }
@@ -458,13 +466,15 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, the document each of its
  *  passages lies in, a restriction included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`); `null` otherwise. */
+ *  text is one the call is told of (`textKnown`); `null` otherwise. `sees` tells how a document and an event are seen:
+ *  as they stand, or as once (`seenOnce`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 export function factSeen(
   state: NormsState,
   ctx: CallContext,
   id: string,
+  sees: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) },
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const index = factIndex(state, id);
   if (index === null) return null;
@@ -472,8 +482,8 @@ export function factSeen(
   if (row === undefined) return null;
   const named = namedBy(index.kind, row);
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
-  if (!named.passages.every((one) => state.sees(ctx, one.document))) return null;
-  if (!named.events.every((one) => state.seesEvent(ctx, one))) return null;
+  if (!named.passages.every((one) => sees.document(one.document))) return null;
+  if (!named.events.every(sees.event)) return null;
   if (index.kind === "portion" || index.kind === "force") {
     const norm = state.normRow(ctx, row.norm);
     if (norm === null || !textKnown(state, ctx, norm)) return null;
@@ -506,7 +516,8 @@ export async function withdrawFactRun(
       return refuse("fact_withdrawn");
     const withdrawn = { by: ctx.caller, at: state.now(), reason };
     appendRow(tx, WITHDRAWAL, { fact, ...withdrawn });
-    tell(tx, withdrawn.at, { fact, is: kind, norms: namedBy(kind, row).norms, did: "withdrawn" });
+    const { norms, events } = namedBy(kind, row);
+    tell(tx, withdrawn.at, { fact, is: kind, norms, did: "withdrawn", seenBy: seenBy(state, ctx, events) });
     return accept({ fact: fact as C.FactId, withdrawn });
   });
 }
