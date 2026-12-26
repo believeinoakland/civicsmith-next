@@ -187,8 +187,9 @@ export const CHANGE = table(
 
 /** What tells the text of a norm's document again, kept once the document is expunged (`src/marks.ts`): by document, each
  *  mark of its kind. A digest or an address holds no word of the text, and an address is kept as its own digest, since
- *  one may be cut back for the words in it. Of a digest of the text the reading it was made of is kept beside it, and
- *  `''` beside any other. An expunging of the document leaves its rows. They tell that bytes removed as confidential are
+ *  one may be cut back for the words in it. Beside a digest of the text stands the reading it was made of; and `norm`,
+ *  where it is of what one norm names there, with the numbers of that text's runs of letters (`src/likeness.ts`), from
+ *  which no word can be read either. Each is `''` in any other row. An expunging of the document leaves its rows. They tell that bytes removed as confidential are
  *  held elsewhere, so they leave for administrators alone. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -196,10 +197,10 @@ export const TEXT_MARK = table(
   "text_mark",
   "administrators_only",
   "append-only",
-  ["document", "kind", "mark", "reading"],
+  ["document", "norm", "kind", "mark", "reading"],
   created((t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, reading TEXT NOT NULL)`,
-    sql`CREATE UNIQUE INDEX ${t}_by_document ON ${t} (document, kind, mark, reading)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, norm TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, reading TEXT NOT NULL, runs TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_document ON ${t} (document, norm, kind, mark, reading)`,
   ]),
 );
 

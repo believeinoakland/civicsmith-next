@@ -11,7 +11,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { StandardSourceKind } from "@civicsmith/found-jurisdictions";
 import type { Extent, InstrumentKey, InstrumentKeyUndetermined, PortionPath } from "@civicsmith/found-passages";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   DryRunMismatch,
@@ -1409,23 +1409,26 @@ export const normDocuments: (
 export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null =
   kept.keptTexts;
 
-/** A norm whose text a document holds, or may. `by`: the norm was declared from that `document`; or the document holds
- *  the `text` of one it was declared from, of the same bytes, a redacted copy, its original or another copy of that, an
- *  archive that has it or a file of one, or read as the same text; or both were served at one `address`, and nobody
- *  said that their texts are one. `stands` is `false` where a later norm answers for what lies there: one that corrects
- *  it (`keptTexts`), or, of a text not known to be kept, one of its line that holds the same passages, which can't be
- *  told of a document expunged. */
+/** A norm whose text a document holds, or may. `by`: it was declared from that `document`; the document holds the `text`
+ *  of one it was declared from, being of the same bytes, a redacted copy, its original or another copy of that, an
+ *  archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
+ *  text or more lies in the other's (`likeness`, of a text not known to be free, to the scheduler's call alone); or both
+ *  were served at one `address`. The last two only may be the norm's text, and aren't told of what a free norm was
+ *  declared from. `kept`: whether the text is kept inside the team, `null` where nobody knows. `stands` is `false` where
+ *  a later norm answers for what lies there: one that corrects it, whatever was expunged since, or, of a text not known
+ *  to be kept, one of its line that holds the same passages, which can't be told of a document expunged. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
-  readonly by: "document" | "text" | "address";
+  readonly by: "document" | "text" | "likeness" | "address";
+  readonly kept: boolean | null;
   readonly stands: boolean;
 };
 
 /** Takes the handle, the context, and documents or captured files by their digests, and answers of each every norm
- *  whose text it holds, or may, as far as the call may see it (`TextIn`); one that holds none is left out. To the
- *  scheduler's call a document since expunged counts too, so that nobody takes its text for free elsewhere: digests and
- *  addresses of it, and no word, are kept from the declaring on, and no read answers them. */
+ *  whose text it holds, or may, as far as the call may see it (`TextIn`); one that holds none is left out. The
+ *  scheduler's call is told of a document expunged and a norm purged too, so that nobody takes the text for free
+ *  elsewhere: digests, and no word, are kept from the declaring on, and no read answers them. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const normsByDocument: (
   norms: Norms,
@@ -1434,12 +1437,12 @@ export const normsByDocument: (
 ) => ReadonlyMap<string, readonly TextIn[]> = kept.normsByDocument;
 
 /** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; which reading of a
- *  document stands; and the digest of its text there, in a form that is the same for that text in any file: `null`
- *  where nothing is read. */
+ *  document stands; and what it says itself at a place, or in all for `null`, in pieces and without its pictures' words:
+ *  `null` where nothing is read. */
 export type TextsRead = {
   readonly whole: () => CallContext;
   readonly readingOf: (document: DocumentId) => string | null;
-  readonly digestOf: (document: DocumentId) => Sha256Hex | null;
+  readonly wordsOf: (document: DocumentId, place: Extent | null) => Iterable<string> | null;
 };
 
 /** Takes the handle and what tells of documents' texts, and registers it. Filled once, by `slice/case-checks`' start;

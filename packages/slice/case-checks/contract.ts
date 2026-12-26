@@ -605,7 +605,8 @@ export type MovedCause =
   /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
   /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
-   *  doesn't name was declared whose text a document it brings holds, or may. */
+   *  doesn't name was declared whose text a document it brings holds, or may; or what came in or was read since tells
+   *  that one of them does, or no more. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"
@@ -728,7 +729,7 @@ export const CHECKED: EachOnce<{
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
   readonly edition_misstated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly tie_undisclosed: CheckedLine<[], ["check_fails"], ["pinned"]>;
-  readonly standard_misstated: CheckedLine<[], ["standard_changed"], ["norms"]>;
+  readonly standard_misstated: CheckedLine<[], ["standard_changed"], ["norms", "pinned"]>;
   readonly stake_misstated: CheckedLine<[], ["stake_changed"], ["now"]>;
   readonly extract_misstated: CheckedLine<[], ["register_changed"], ["rows"]>;
   readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;

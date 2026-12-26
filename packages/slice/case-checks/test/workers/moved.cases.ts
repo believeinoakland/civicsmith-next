@@ -249,6 +249,24 @@ export const Cases = casesObject({
     },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a prepared case is void once a standard that is sold comes in again from the address of a document it carries whole":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, made } = await prepared(w);
+      const { document: code, bytes } = await capture(w, "https://institute.example/pc-9", "Pier Code 9.");
+      await normIn(w, code, standard(), 1);
+      await w.pass(SECOND);
+      const before = moved(w, of);
+      assert.deepEqual([before.causes, before.untold], [[], false]);
+      await capture(w, "https://port.example.gov/minutes", new TextDecoder().decode(bytes));
+      await w.pass(SECOND);
+      assert.deepEqual(moved(w, of, before.mark).causes, ["standard_changed"]);
+      const { faults } = C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
+      assert.ok(faults.some(({ check }) => check === "standard_misstated"));
+      assert.equal(made.document?.materials.length, 3);
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
   "another case with its finding, a deletion, a removal and a change of who may prepare it are told as their causes":
     async (state, env) => {

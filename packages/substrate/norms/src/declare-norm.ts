@@ -20,7 +20,7 @@ import type * as C from "../contract.ts";
 import { acted, holdUndetermined, marked } from "./cited.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
 import { tell } from "./feed.ts";
-import { keepMarks, marksToKeep } from "./marks.ts";
+import { keepMarks, marksToKeep, namedByDeclared } from "./marks.ts";
 import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
 import { holdsKept, normFrom } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -546,7 +546,8 @@ export function writeNorm<K extends string>(
       : [];
   const told = d.held.state === "text" ? d.held.text.map((one) => one.document) : [];
   // An original may be hidden from whoever declares its copy.
-  const marks = marksToKeep(state, state.texts?.whole() ?? ctx, told);
+  const named = { kind: d.kind, held_state: d.held.state, held: canonical(d.held), detail: canonical(d.detail) };
+  const marks = marksToKeep(state, state.texts?.whole() ?? ctx, told, namedByDeclared(state, named));
   const written = state.transact<string, C.SupersessionRefused | C.RestrictionRefused | K>(ctx, (tx: Transaction) => {
     if (d.supersedes !== null && runIn(tx, sql`SELECT id FROM ${NORM} WHERE supersedes = ${d.supersedes}`).length > 0)
       return refuse("supersession_refused");
@@ -618,7 +619,7 @@ export function writeNorm<K extends string>(
     };
     const appended = append(tx, NORM, row);
     if (!appended.ok) throw new TypeError(`norms: a norm's row was refused (${appended.code})`);
-    keepMarks(state, tx, marks);
+    keepMarks(state, tx, marks, promoted.bundle);
     holdNames(tx, promoted.bundle, d.names);
     holdUndetermined(tx, promoted.bundle, undetermined);
     tell(tx, at, { norm: promoted.bundle, did: "declared" });

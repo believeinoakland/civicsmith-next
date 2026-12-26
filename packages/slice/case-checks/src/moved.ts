@@ -27,7 +27,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
-import { bearsOnText } from "./unfree.ts";
+import { bearsOnText, textsMark } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof C.CHECKED;
@@ -445,6 +445,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     if (!markStands(looking, after, `derived ${question} ${leg}`, mark, now))
       looking.moveOf("finding_moved", "finding_moved", question);
   }
+  const texts = looking.ask(() => textsMark(state, pins), null);
+  if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");
   const ties = looking.ask(() => tiesMark(given.organisations, project), null);
   if (ties !== null && ties !== pins.ties) looking.move("tie_undisclosed", "check_fails");
 

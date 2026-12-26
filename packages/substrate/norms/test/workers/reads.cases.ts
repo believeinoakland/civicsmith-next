@@ -3,7 +3,7 @@
 // instrument's versions; whether a norm is a measure; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
 import { findIn, neighbours, recordedAtIn } from "@civicsmith/kernel-dimension";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { promote, readFile } from "@civicsmith/kernel-record";
 import { append, read, sql, transact } from "@civicsmith/kernel-store";
@@ -507,7 +507,7 @@ export const Cases = casesObject({
           registerTextsRead(norms, {
             whole: () => w.ctx.scheduler,
             readingOf: (document) => (texts.has(document) ? "first" : null),
-            digestOf: (document) => (texts.has(document) ? sha256(texts.get(document) ?? "") : null),
+            wordsOf: (document) => (texts.has(document) ? [texts.get(document) ?? ""] : null),
           }),
         ),
     });
@@ -520,11 +520,36 @@ export const Cases = casesObject({
     texts.delete(doc);
     await w.fireOnce();
     const told = normsByDocument(w.norms, w.ctx.scheduler, [doc, again, other]);
-    const held = (by: string) => [{ id: code.id, kind: "standard", stands: true, by }];
+    const held = (by: string) => [{ id: code.id, kind: "standard", kept: true, stands: true, by }];
     assert.deepEqual(Object.fromEntries(told), { [doc]: held("document"), [again]: held("text") });
     // What the expunged document held is told to no member.
     assert.equal(normsByDocument(w.norms, w.ctx.ann, [doc, again]).size, 0);
   },
+
+  // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a wrong mark stays answered for by its correction once the text of that is expunged, and a purged norm's text is still told":
+    async (s) => {
+      const w = await world(s);
+      const [doc, own, other] = [captured(w), captured(w), captured(w)];
+      const code = (access: string, over: object = {}) => ({
+        ...{ kind: "standard", citation: "MHS 101", detail: { access } },
+        ...over,
+      });
+      const wrong = await norm(w, code("reading_room"), doc);
+      const mended = await norm(w, code("free", { supersedes: wrong.id, corrects: true }), own);
+      const cleared = await norm(w, code("reading_room", { citation: "MHS 102" }), other);
+      await expunged(w, own, { ground: "confidential" });
+      await w.fireOnce();
+      await w.purged(cleared.id);
+      const told = normsByDocument(w.norms, w.ctx.scheduler, [doc, own, other]);
+      const lies = { kind: "standard", by: "document" };
+      assert.deepEqual(Object.fromEntries(told), {
+        [doc]: [{ ...lies, id: wrong.id, kept: true, stands: false }],
+        [own]: [{ ...lies, id: mended.id, kept: false, stands: true }],
+        [other]: [{ ...lies, id: cleared.id, kept: true, stands: true }],
+      });
+    },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   "a portion of a text kept inside the team, and what is held on it, is read in the scheduler's call as in a member's":

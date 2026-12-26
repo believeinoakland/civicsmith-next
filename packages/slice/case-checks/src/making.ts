@@ -76,6 +76,7 @@ type Resting = Pick<
   | "grants"
 >;
 type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
+  texts: Pins["texts"];
   readonly leftOut: { events: number };
 };
 /** The mark of a machine's draft, as a text that began as one carries it. */
@@ -112,6 +113,7 @@ export class Making {
     people: [],
     comments: [],
     grants: [],
+    texts: null,
     leftOut: { events: 0 },
   };
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
@@ -142,6 +144,8 @@ export class Making {
    *  and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
+  /** The archive that would travel with each document, with what its files are held as; `null` for none. */
+  readonly archives = new Map<string, MaterialPin["archive"]>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
@@ -251,7 +255,7 @@ export class Making {
       material,
       behind,
       opens: opensOf(this.state, this.ctx, material),
-      own: this.stated(material)?.own ?? null,
+      archive: this.archives.get(material) ?? null,
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

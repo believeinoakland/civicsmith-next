@@ -263,6 +263,67 @@ export const Cases = casesObject({
       assert.deepEqual(told, [known, known, known, ["undetermined", "itself", null], "cleaned_copy"]);
     },
 
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a text that is sold is known in a file that sets pages in it, in an archive's and beside another text, and what is declared free from its address goes along whole":
+    async (state, env) => {
+      const w = world(state, env);
+      const [first, second, third] = [
+        "Pier Code 7. Every pier is inspected before the winter by an engineer whom the port names.",
+        "What the engineer finds is written down on the day, and is kept for as long as the pier stands.",
+        "A pier found unsound is closed at once, and stays closed until a second engineer has passed it.",
+      ];
+      const beside = "The Board's reader for new members gives the code below, with leave, and says how it came to be.";
+      const at = "https://institute.example/pc-7";
+      // The standard is some paragraphs of what it is declared from.
+      const { document: reader } = await capture(
+        w,
+        at,
+        [first, second, third, beside, beside.toUpperCase()].join("\n\n"),
+      );
+      const old = await normIn(w, reader, standard());
+      const paged = [first, "1", second, "Pier Institute 2", third, "3"].join("\n\n");
+      const { document: again } = await bring(w, paged, { name: "paged.txt" });
+      const minutes = "The Board heard the engineer. He read the rule on closing out, and nobody spoke against it.";
+      const [cover] = await unpacked(w, {
+        "a-minutes.txt": minutes,
+        "b-code.txt": `${paged}\n\nPrinted for the Board.`,
+      });
+      if (cover === undefined) assert.fail("the archive is empty");
+      await w.pass(SECOND);
+      const { document: free } = await capture(
+        w,
+        at,
+        [first, second, "It is free to all from this year on."].join("\n\n"),
+      );
+      const now = { ...standard("free"), citation: "PC 7-2023", supersedes: old, corrects: false };
+      const norm = await normIn(w, free, now);
+      await w.done("ann", expungeDocument, {
+        document: reader,
+        ground: { ground: "confidential" },
+        reason: "It has to be.",
+      });
+      await w.settle();
+      const documents = [again, cover, free];
+      const question = await finding(w, [
+        ...documents.map((document) => ({ document, place: paragraph(0) })),
+        { target: { kind: "standard", norm, portion: null } } as never,
+      ]);
+      const made = await composed(w, await drafted(w, [question], documents));
+      const materials = made.evidence.facts.materials ?? assert.fail(wants(made).join(", "));
+      const told = documents.map((document) => {
+        const one = materials.find((material) => material.document === document) ?? assert.fail(document);
+        if (one.travels.as === "passages_only") return [one.travels.access, one.travels.citedAs];
+        return [one.travels.as, "container" in one.travels ? one.travels.container : null];
+      });
+      assert.deepEqual(told, [
+        ["undetermined", "paged.txt"],
+        ["whole", null],
+        ["whole", null],
+      ]);
+    },
+
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   // canon:8b69f1 — A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
   "a policy that isn't public changes nothing of a document that holds it where no leg names it, and goes along whole in a case of its project":

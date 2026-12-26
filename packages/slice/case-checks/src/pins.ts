@@ -30,8 +30,9 @@ export type MaterialPin = {
   readonly material: string;
   readonly behind: readonly string[];
   readonly opens: Opens;
-  /** Its capture, by which a norm declared since from another document of the same text is known to bear on it. */
-  readonly own: Sha256Hex | null;
+  /** The archive that travels with it unless a file there holds a text not free to publish, with the documents that its
+   *  files are held as; `null` for none. */
+  readonly archive: { readonly capture: Sha256Hex; readonly files: readonly string[] } | null;
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
   readonly tells: boolean;
 };
@@ -56,6 +57,9 @@ export type Pins = {
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
+  /** The mark of which texts not known to be free its documents and archives hold, or may (`textsMark`), `null` where
+   *  that couldn't be told. */
+  readonly texts: Sha256Hex | null;
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */

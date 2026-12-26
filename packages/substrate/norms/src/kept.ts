@@ -3,12 +3,13 @@
 // no member. And whose texts a document holds, by which a case knows what of it may be published, wherever the text came
 // from again (`marks.ts`).
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseSha256 } from "@civicsmith/kernel-grammar";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { marksOf, tieOf } from "./marks.ts";
+import { isLike, runsIn, sampleOf } from "./likeness.ts";
+import { lettersAt, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NO_SIGHT, NormsState } from "./state.ts";
@@ -20,8 +21,7 @@ type Kept = CitedPassage | { readonly whole: string };
 /** Of a document since expunged a passage's text holds the id alone (`src/expunged.ts`), and no place in it. */
 const isPlaced = (one: CitedPassage): boolean => (one as Partial<CitedPassage>).extent !== undefined;
 
-/** The norm that corrects one, or `null`. One with a passage since expunged, or whose declaration was purged, no longer
- *  tells all that it names, so it isn't taken for a correction. */
+/** The norm that corrects one, or `null`; one whose declaration was purged isn't taken for a correction. */
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 function correctionOf(state: NormsState, norm: Row): Row | null {
   const [next] = state.rows(
@@ -29,7 +29,7 @@ function correctionOf(state: NormsState, norm: Row): Row | null {
   );
   if (next === undefined || Number(next.corrects) !== 1 || !bundleHeld(state.record, text(next.id) as Id<string>))
     return null;
-  return (heldText(next) ?? []).every(isPlaced) ? next : null;
+  return next;
 }
 
 /** The passages of a norm's text, each as it keeps its document. */
@@ -56,13 +56,14 @@ const touch = (one: Kept, other: Kept): boolean =>
 
 /** What a norm whose text is kept keeps. One that is corrected keeps nothing, since the correction and every other norm
  *  answer for what they keep themselves; but where nobody knows whether the correction's text is to be kept, what it
- *  still names stays. A correction of a norm that only came after this one says nothing of this one. */
+ *  still names stays, and so does all of it once a passage of the correction's was expunged, which then tells no longer
+ *  all that it names. A correction of a norm that only came after this one says nothing of this one. */
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 function passagesKept(state: NormsState, norm: Row): readonly Kept[] {
   const passages = passagesOf(state, norm);
   const correction = correctionOf(state, norm);
-  if (correction === null) return passages;
+  if (correction === null || !(heldText(correction) ?? []).every(isPlaced)) return passages;
   const named = textKept(state, correction) === null ? passagesOf(state, correction) : [];
   return passages.filter((one) => named.some((other) => touch(one, other)));
 }
@@ -105,42 +106,87 @@ function* after(
   }
 }
 
+/** A norm in a document of its text, with what it names there. */
+type Lying = Omit<C.TextIn, "by"> & { readonly places: readonly Extent[] | null };
+
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => {
   const state = NormsState.of(norms).serve();
   const rows = state.rows(
     sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
+  // The scheduler's call is told of a document expunged, and of a norm whose bundle was purged, since the row stays.
   // canon:8ghvb1 — Undetermined is a first-class answer
-  const isTold = (document: string) =>
-    state.sees(ctx, document) || (ctx.class === "scheduler" && !state.sees(NO_SIGHT, document));
-  const lies = new Map<string, Omit<C.TextIn, "by">[]>();
+  const isWhole = ctx.class === "scheduler";
+  const isTold = (id: string) => state.sees(ctx, id) || (isWhole && !state.sees(NO_SIGHT, id));
+  const lies = new Map<string, Lying[]>();
   for (const row of rows) {
     const id = text(row.id) as C.NormId;
-    if (!state.sees(ctx, id) || !textKnown(state, ctx, row)) continue;
-    // Of a text that is kept a correction alone answers, and of any other whichever later norm of its line holds it.
+    if (!isTold(id) || !textKnown(state, ctx, row)) continue;
+    // Of a text that is kept a correction alone answers, by its own access, whatever of its text was expunged since; and
+    // of any other whichever later norm of its line holds it.
     // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
     // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
-    const isKept = holdsKept(state, row);
-    const correction = isKept ? correctionOf(state, row) : null;
+    const kept = textKept(state, row);
+    const correction = kept === true ? correctionOf(state, row) : null;
     const isCorrected = correction !== null && state.sees(ctx, text(correction.id));
-    const later = isKept ? [] : [...after(state, row)].filter((one) => state.sees(ctx, one.id));
+    const later = kept === true ? [] : [...after(state, row)].filter((one) => state.sees(ctx, one.id));
     const passages = heldText(row) ?? [];
     const own = passages.filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
     for (const document of new Set(passages.map((one) => one.document))) {
+      if (!isTold(document)) continue;
+      const here = passages.filter((one) => one.document === document);
+      const places = here.every(isPlaced) ? here.map(({ extent }) => extent as unknown as Extent) : null;
       const stands = !isCorrected && own.some((one) => one.document === document);
-      if (isTold(document)) lies.set(document, [...(lies.get(document) ?? []), { id, kind: kindOf(row), stands }]);
+      lies.set(document, [...(lies.get(document) ?? []), { id, kind: kindOf(row), kept, stands, places }]);
     }
   }
-  const sources = [...lies].map(([document, held]) => ({ document, held, marks: marksOf(state, ctx, document, true) }));
+  const sources = [...lies].map(([document, held]) => ({
+    document,
+    held: held.map((norm) => ({
+      ...norm,
+      named: isWhole && norm.kept !== false ? namedTexts(state, document, { norm: norm.id, places: norm.places }) : [],
+    })),
+    marks: marksOf(state, ctx, document, true),
+  }));
   const withText = sources.some(({ marks }) => marks.text.size > 0);
+  const runs = new Set(
+    sources.flatMap(({ held }) => held.flatMap(({ named }) => named.flatMap(({ sample }) => [...sample.runs]))),
+  );
   const told = new Map<string, readonly C.TextIn[]>();
   for (const one of sources.length === 0 ? [] : new Set(asked)) {
     const marks = marksOf(state, ctx, one, withText);
-    const all = sources.flatMap(({ document, held, marks: other }): readonly C.TextIn[] => {
-      const by = document === one ? "document" : tieOf(marks, other);
-      return by === null ? [] : held.map((norm) => ({ ...norm, by }));
-    });
+    const tied = sources.map((source) => ({
+      ...source,
+      tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
+    }));
+    // What somebody declared to be free, from this document or another of its text, is that and not another's.
+    // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+    const free = tied.flatMap(({ document, held, tie }) =>
+      tie === null || tie === "address"
+        ? []
+        : held.flatMap(({ kept, stands, places }) => (stands && kept === false ? [{ document, places }] : [])),
+    );
+    const letters = runs.size === 0 || parseSha256(one).ok ? null : lettersAt(state, one, null);
+    const found = letters === null ? new Set<number>() : runsIn(letters, runs);
+    const isFree = new Set(
+      found.size === 0
+        ? []
+        : free.flatMap(({ document, places }) => [
+            ...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], found),
+          ]),
+    );
+    const common = new Set([...found].filter((run) => !isFree.has(run)));
+    const sample = letters === null || common.size === 0 ? null : sampleOf(letters);
+    const all = tied.flatMap(({ held, tie }) =>
+      held.flatMap(({ named, places: _, ...norm }): readonly C.TextIn[] => {
+        if (tie === "document" || tie === "text") return [{ ...norm, by: tie }];
+        if (meet(marks.text, new Set(named.map(({ digest }) => digest)))) return [{ ...norm, by: "text" }];
+        if (sample !== null && named.some((of) => isLike(of.sample, sample, common)))
+          return [{ ...norm, by: "likeness" }];
+        return tie === null || (free.length > 0 && !parseSha256(one).ok) ? [] : [{ ...norm, by: tie }];
+      }),
+    );
     if (all.length > 0) told.set(one, all);
   }
   return told;
