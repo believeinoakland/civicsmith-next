@@ -17,6 +17,8 @@
 //   may a call read, act, see a thing, read words     `eyesOf`, `actingIn`, `Eyes` (eyes.ts), by `gate` and `thingsSeen`
 //   what the record's flag on the work tells a reader `workFlag`; the flags of all three packages `flagsShown` (flags.ts)
 //   which texts an act has, and what is left of it    `textsOf`, `wordless` (texts.ts)
+//   which words still stand                           `standing` (texts.ts), those on the life by `lifeSaid` (life-table.ts)
+//   what went on under a litigation hold              the act that expunged it, by the feed (feed.ts)
 //   the project this one was begun from               `begunFrom` (begin.ts)
 //   one page of three packages, and its position      `joinedPage` (joined.ts)
 //   what a project is about, for packages beneath     readers.ts

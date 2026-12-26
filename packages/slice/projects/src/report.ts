@@ -6,6 +6,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import { questionOf, waitsOf } from "@civicsmith/slice-inquiry";
 import { milestones, reports } from "@civicsmith/slice-project-journal";
 import {
+  type ProjectChanged,
   type ProjectPosition,
   type ProjectsPage,
   projectChangedAfter,
@@ -86,31 +87,31 @@ async function ofSteps(eyes: Eyes, steps: readonly StepListed[], isNew: (at: Ins
 const ASIDE: ReadonlySet<StanceNow["state"]> = new Set(["deferred", "dismissed"]);
 /** What the project did with its questions since. */
 function ofStances(eyes: Eyes, stances: readonly StanceNow[], isNew: (at: Instant) => boolean): Line[] {
-  const { state, project } = eyes;
   const about = new Map(stances.map((stance) => [stance.question as Id<string>, stance]));
-  const lines: Line[] = [];
+  const changes = changesIn(eyes);
+  // Which of the stances set was the setting aside that stands, the last act on it says.
+  const last = new Map(changes.filter(({ did }) => did === "stance_set").map((one) => [one.question, one.position]));
+  return changes.flatMap(({ position, did, question, by, at }): Line[] => {
+    const stance = question === null ? undefined : about.get(question);
+    if (question === null || stance === undefined || !isNew(at)) return [];
+    const line = (says: Line["says"]): Line[] => [{ says, about: question, by, at }];
+    if (did === "drawn_on") return line("question_drawn_on");
+    if (did === "concluded" || did === "withdrawn") return line(did);
+    const isAside = did === "stance_set" && ASIDE.has(stance.state) && last.get(question) === position;
+    return isAside ? line("set_aside") : [];
+  });
+}
+/** Everything done with the project's questions, in order. */
+function changesIn({ state, project }: Eyes): readonly ProjectChanged[] {
+  const all: ProjectChanged[] = [];
   let after: ProjectPosition | null = null;
   for (;;) {
     const { changes, next } = projectChangedAfter(state.given.stances, project, after, 500);
-    if (changes.length === 0) return lines;
+    if (changes.length === 0) return all;
+    all.push(...changes);
     after = next;
-    for (const { did, question, by, at } of changes) {
-      const stance = question === null ? undefined : about.get(question);
-      if (question === null || stance === undefined || !isNew(at)) continue;
-      const line = (says: Line["says"]) => lines.push({ says, about: question, by, at });
-      if (did === "drawn_on") line("question_drawn_on");
-      if (did === "concluded" || did === "withdrawn") line(did);
-      // Which of the stances set was the setting aside that stands, the last act on it says.
-      if (did === "stance_set" && ASIDE.has(stance.state) && isLast(changes, question, at)) line("set_aside");
-    }
   }
 }
-const isLast = (
-  changes: readonly { readonly did: string; readonly question: Id<string> | null; readonly at: Instant }[],
-  question: Id<string>,
-  at: Instant,
-): boolean =>
-  !changes.some((one) => one.did === "stance_set" && one.question === question && compareInstants(one.at, at) > 0);
 
 /** What was cited to a question since, and what it waits for. */
 function ofQuestion(eyes: Eyes, question: Id<string>, isNew: (at: Instant) => boolean): Line[] {
@@ -135,13 +136,15 @@ async function ofMilestones(eyes: Eyes, question: Id<string> | null): Promise<Li
     must(await state.ask(ctx, milestones, { project, after, limit: 200 }), "the milestones of a project"),
   );
   if (pages.some(({ withheld }) => withheld)) eyes.left.withheld = true;
+  const isSource = pages.some(({ sourceWithheld }) => sourceWithheld);
+  if (isSource) eyes.left.sourceWithheld = true;
   return pages
     .flatMap(({ items }) => items)
     .flatMap(({ milestone, stands, waitsFor }): Line[] => {
       const isOn = question === null || waitsFor.some((one) => "question" in one && one.question === question);
       if (!isOn || stands === "taken_off") return [];
       if (stands === "undetermined") {
-        eyes.left.withheld = true;
+        if (!isSource) eyes.left.withheld = true;
         return [];
       }
       return [{ says: MILESTONE[stands], about: milestone as string as Id<string>, by: null, at: null }];
@@ -175,12 +178,16 @@ export async function draftRun(state: State, ctx: CallContext, asked: DraftAsked
   const since = await lastKept(eyes, question);
   const isNew = (at: Instant): boolean => since === null || compareInstants(at, since) > 0;
   const { progress, gaps } = await conditionRead(eyes);
+  const placed = (line: Line, names: readonly Id<string>[]) => ({ place: placeOf(line), item: line, names });
   const lines = [
-    ...(await ofSteps(eyes, await stepsSeen(eyes, question), isNew)),
-    ...ofStances(eyes, stances, isNew),
-    ...stances.flatMap((stance) => ofQuestion(eyes, stance.question, isNew)),
-    ...(await ofMilestones(eyes, question)),
-  ].map((line) => ({ place: placeOf(line), item: line, names: [line.about] }));
+    ...[
+      ...(await ofSteps(eyes, await stepsSeen(eyes, question), isNew)),
+      ...ofStances(eyes, stances, isNew),
+      ...stances.flatMap((stance) => ofQuestion(eyes, stance.question, isNew)),
+    ].map((line) => placed(line, [line.about])),
+    // A milestone is named by its own key, which is no thing of the record's, and was given to this reader already.
+    ...(await ofMilestones(eyes, question)).map((line) => placed(line, [])),
+  ];
   const missing = gaps
     .filter(({ gap }) => question === null || (gap.lacks === "evidence" && gap.question === question))
     .map((one) => {

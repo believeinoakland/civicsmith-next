@@ -51,9 +51,11 @@ export type Body =
   | { readonly did: "begun_from_another"; readonly from: Id<string>; readonly done: boolean; readonly why: Text }
   /** `events` are the names of what the member was shown under the flag, which this settles. */
   | { readonly did: "flag_looked_at"; readonly note: Text; readonly events: readonly string[] }
+  /** `hold` is how a litigation hold stood to it as it went on. */
   | {
       readonly did: "expunged";
       readonly ground: ExpungeGround["ground"];
+      readonly hold: "clear" | "in_place" | "unknown";
       readonly acts: readonly ActId[];
       readonly why: Text;
     };
@@ -91,6 +93,8 @@ export const indexedOf = (body: Body): Word => {
       return { ...none, ends: body.ends, landed: body.landed?.at ?? null };
     case "watched":
       return { ...none, word: body.on ? "on" : "off" };
+    case "expunged":
+      return { ...none, word: body.hold };
     default:
       return none;
   }

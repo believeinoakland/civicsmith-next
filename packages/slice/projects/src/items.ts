@@ -163,9 +163,9 @@ async function gapItems(eyes: Eyes, name: string): Promise<Told[]> {
   const held = conditionHeld(state, project);
   const condition = held === null ? null : conditionShown(eyes, held);
   if (condition === null) return [];
-  const { gaps } = await conditionRead(eyes);
+  const { lacking } = await conditionRead(eyes);
   return condition.needs.flatMap(({ key }) => {
-    const missing = gaps.map(({ gap }) => gap).filter(({ need }) => need === key);
+    const missing = lacking.map(({ gap }) => gap).filter(({ need }) => need === key);
     const [first] = missing;
     if (first === undefined) return [];
     const code = { code: first.lacks, values: { project: name, count: missing.length } };

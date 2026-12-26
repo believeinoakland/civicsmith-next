@@ -94,7 +94,7 @@ export const Cases = casesObject({
     const secret = String((await bring(w, "The invoice.", { limitedTo: [MINE] })).document);
     await placed(w, pier, "invoice", secret);
     await stated(w, "Whether the pier was bought lawfully.");
-    await w.done("ann", C.setCondition, condition([flow(pier, { stages: STAGES }), evidence(question)]));
+    await w.done("ann", C.setCondition, condition([flow(pier, { stages: STAGES }), flow(pier), evidence(question)]));
     const gaps = async (who: Who = "ann") =>
       (await told(w, "condition_gaps", who))
         .map(({ summary, instances }) => [summary.code, instances.map(({ title }) => title)])
@@ -105,7 +105,8 @@ export const Cases = casesObject({
     ] as const;
     const asked = ["evidence", ["Who took the tips?"]];
     assert.deepEqual(await gaps("ann"), [asked, few]);
-    assert.deepEqual(await gaps("bo"), [asked, more]);
+    // The invoice, which bo can't see, is lacking to two needs, and told under each.
+    assert.deepEqual(await gaps("bo"), [asked, few, more]);
     assert.deepEqual(await gaps("dee"), []);
     await w.done("ann", C.closeProject, closing);
     assert.deepEqual(await gaps("ann"), []);

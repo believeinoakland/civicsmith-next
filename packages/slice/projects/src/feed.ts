@@ -1,16 +1,16 @@
 // What was done here for the packages above, what a copy put back makes again, and what the exported rows say.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { changesAfter, readBundle } from "@civicsmith/kernel-record";
-import { type OwnerReadings, type Row, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
+import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type NewsPosition, newsAfter } from "@civicsmith/slice-operations";
 import { PROJECTS_PAGE_MAX, type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, WORK_TYPE } from "./declare.ts";
-import { actInFile, type Indexed, indexed, noteAct } from "./documents.ts";
+import { actInFile, heldAt, type Indexed, indexed, noteAct } from "./documents.ts";
 import { type KeptName, keepAt } from "./kept.ts";
 import { runIn, State } from "./state.ts";
-import { ACT, GAP_OF, KEPT, MEASURED, NEWS, QUIET, READING, RESTS, TAKEN, UNDER_HOLD } from "./tables.ts";
+import { ACT, ASKED_OF, GAP_OF, KEPT, MEASURED, NEWS, QUIET, READING, RESTS, TAKEN } from "./tables.ts";
 import { accept, limitOf, must } from "./values.ts";
 import { noteTaken, stepsSince } from "./work.ts";
 
@@ -36,20 +36,23 @@ export const projectWorkExpungedUnderHold: typeof C.projectWorkExpungedUnderHold
   after,
   limit,
 ) => {
-  const heard = (row: Row): UnderHold => ({
-    position: Number(row.position) as Position,
-    over: project,
-    ground: String(row.ground) as UnderHold["ground"],
-    by: String(row.by_actor) as UnderHold["by"],
-    at: String(row.at) as UnderHold["at"],
-    hold: String(row.hold) as UnderHold["hold"],
-  });
-  const expunged = State.of(projects)
+  const state = State.of(projects);
+  const expunged = state
     .rows(
       project,
-      sql`SELECT * FROM ${UNDER_HOLD} WHERE project = ${project} AND position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, PROJECTS_PAGE_MAX)}`,
+      sql`SELECT * FROM ${ACT} WHERE project = ${project} AND did = 'expunged' AND word <> 'clear' AND n > ${after ?? 0} ORDER BY n LIMIT ${limitOf(limit, PROJECTS_PAGE_MAX)}`,
     )
-    .map(heard);
+    .map((row): UnderHold => {
+      const { n, by, at, body } = heldAt<"expunged">(state, project, indexed(row));
+      return {
+        position: n as Position,
+        over: project,
+        ground: body.ground,
+        by,
+        at,
+        hold: body.hold as UnderHold["hold"],
+      };
+    });
   return { expunged, next: expunged.at(-1)?.position ?? after };
 };
 
@@ -113,7 +116,7 @@ function madeAgain(state: State, project: Id<string>): void {
     }),
   };
   state.transact(whole, project, (tx) => {
-    for (const table of [ACT, READING, GAP_OF, RESTS, TAKEN, QUIET, NEWS, KEPT])
+    for (const table of [ACT, READING, GAP_OF, RESTS, ASKED_OF, TAKEN, QUIET, NEWS, KEPT])
       runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
     if (bundle !== null)
       for (const { path } of files) noteAct(tx, project, bundle, actInFile(state, project, bundle, path));

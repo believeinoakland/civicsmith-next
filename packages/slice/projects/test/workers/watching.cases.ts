@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { watches } from "@civicsmith/slice-operations";
+import { stopAct } from "@civicsmith/slice-standing-acts";
 import { endStep, startStep } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
@@ -75,6 +76,12 @@ export const Cases = casesObject({
     const less = await w.done("bo", C.setCondition, condition([evidence(first)], { was: set.act }));
     assert.deepEqual(told(less.watched), sorted([seen[0], seen[2]]));
     assert.deepEqual(await standing(w), ["a.txt"]);
+    // One named again since was stopped by no member.
+    await cited(w, first, whole(b));
+    const shown = async () => (await w.done("bo", C.readProject, { project: TIPS })).watched;
+    assert.deepEqual(told((await shown())?.sources), sorted([seen[0], [b, "not_yet"], seen[2]]));
+    await w.done("ann", C.watchWork, watch(true));
+    assert.deepEqual(await standing(w), ["a.txt", "b.txt"]);
     const none = await w.done("ann", C.setCondition, condition([], { was: less.act }));
     assert.deepEqual([none.watched, await standing(w)], [null, []]);
 
@@ -102,6 +109,16 @@ export const Cases = casesObject({
     assert.equal(done.life.is, "closed");
     await w.done("ann", C.reopenProject, { project: TIPS, reason: "Once more." });
     assert.deepEqual(await standing(w), []);
+
+    const { watched: last } = await w.done("ann", C.watchWork, watch(true));
+    const source = last?.sources.find(({ document }) => document === b);
+    const act = String(source !== undefined && "watch" in source && source.watch);
+    await w.done("bo", stopAct, { act, reason: "It never changes." });
+    const now = [
+      [b, "stopped_by_member"],
+      [c, "watched"],
+    ] as const;
+    assert.deepEqual(told((await shown())?.sources), sorted(now));
   },
 
   // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition

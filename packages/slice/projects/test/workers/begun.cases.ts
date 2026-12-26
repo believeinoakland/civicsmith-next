@@ -160,4 +160,14 @@ export const Cases = casesObject({
     assert.equal((await w.done("bo", milestones, { project: DUES, ...FIRST })).items.length, 1);
     assert.equal(await w.refused("bo", C.startFrom, start), "not_empty");
   },
+
+  // canon:5mwm51 — Recovery from interruption, and overlapping runs
+  "of one start asked for twice at once, one brings it all and the other is refused": async (state, env) => {
+    const w = begun(state, env);
+    await thinking(w);
+    const [one, other] = await Promise.all([w.ask("bo", C.startFrom, start), w.ask("bo", C.startFrom, start)]);
+    const [done, refused] = one?.ok ? [one, other] : [other, one];
+    const told = { brought: true, withheld: true, noRoom: false, stayed: ["milestone"] };
+    assert.deepEqual([done?.ok && done.value, refused?.ok === false && refused.code], [told, "not_empty"]);
+  },
 });

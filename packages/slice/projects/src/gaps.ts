@@ -8,13 +8,15 @@ import { sql } from "@civicsmith/kernel-store";
 import { fromKept, namedByNeed } from "./acts.ts";
 import { bundleOf, lastOn } from "./documents.ts";
 import { eyesOf } from "./eyes.ts";
+import { type FlowNeed, followed } from "./flows.ts";
+import { isFlow } from "./instances.ts";
 import { type DueProject, inOrderOfWork } from "./kept.ts";
 import { isOpen } from "./life.ts";
 import { needsHeld } from "./objective.ts";
 import { conditionRead } from "./progress.ts";
 import { chainRead, sourcesNamed } from "./sources.ts";
 import { runIn, type State } from "./state.ts";
-import { GAP_OF, MEASURED, READING, RESTS } from "./tables.ts";
+import { ASKED_OF, GAP_OF, MEASURED, READING, RESTS } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 const PROJECTS_AT_ONCE = 5;
@@ -27,10 +29,25 @@ const readBy = (state: State, project: Id<string>): string =>
 const isRead = (state: State, project: Id<string>): boolean =>
   isOpen(state, project) && needsHeld(state, project).length > 0;
 
+/** The needs of a project's condition that ask an amount of whoever stands in a relation. */
+const asksThrough = (state: State, project: Id<string>): readonly FlowNeed[] =>
+  needsHeld(state, project).flatMap((need) =>
+    isFlow(need) && need.amount !== null && need.through !== null ? [need] : [],
+  );
+/** Whether it isn't kept yet whom the amounts of a condition are asked of, of a closed project too, since what it
+ *  concerns is asked of it all the same. */
+const isUnfollowed = (state: State, project: Id<string>): boolean =>
+  asksThrough(state, project).length > 0 &&
+  state.rows(
+    project,
+    sql`SELECT act FROM ${ASKED_OF} WHERE project = ${project} AND act = ${conditionAct(state, project)}`,
+  ).length === 0;
+const conditionAct = (state: State, project: Id<string>): string => lastOn(state, project, "condition")?.act ?? "-";
+
 /** When a project's gaps are to be read next; `null` for never. */
 function nextOf(state: State, project: Id<string>, now: Instant): Instant | null {
   const [read] = state.rows(project, sql`SELECT at, read_by, moved FROM ${READING} WHERE project = ${project}`);
-  if (!isRead(state, project)) return read === undefined ? null : now;
+  if (!isRead(state, project)) return read === undefined && !isUnfollowed(state, project) ? null : now;
   if (read === undefined) return lastOn(state, project, "condition")?.at ?? now;
   if (Number(read.moved) > 0 || read.read_by !== readBy(state, project)) return now;
   return instantAt(Date.parse(String(read.at)) + DAY, "millisecond");
@@ -53,9 +70,13 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
   const moved = movedIn(state, project);
   const isKept = isRead(state, project);
   const eyes = must(eyesOf(state, whole, project), "the gate, for the scheduler");
-  const read = await conditionRead(eyes);
+  const read = await conditionRead(eyes, true);
   const needs = isKept ? needsHeld(state, project) : [];
-  const documents = isKept ? await sourcesNamed(state, whole, project, [whole]) : [];
+  const documents = isKept ? await sourcesNamed(state, project, [whole]) : [];
+  const condition = conditionAct(state, project);
+  const through = asksThrough(state, project);
+  const askedOf = new Set<Id<string>>();
+  for (const need of through) for (const entity of await followed(state, whole, need)) askedOf.add(entity);
   const names = new Set(needs.map(namedByNeed));
   for (const need of needs) {
     if (need.needs !== "evidence") continue;
@@ -66,8 +87,14 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
   state.transact(whole, project, (tx) => {
     // What came while it was read is read at the next firing.
     const later = Math.max(0, movedIn(state, project) - moved);
-    for (const table of [READING, GAP_OF, RESTS]) runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
+    for (const table of [READING, GAP_OF, RESTS, ASKED_OF])
+      runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
     if (bundle === null) return accept(true);
+    if (through.length > 0)
+      runIn(
+        tx,
+        sql`INSERT INTO ${ASKED_OF} (project, act, entities) VALUES (${project}, ${condition}, ${JSON.stringify([...askedOf])})`,
+      );
     if (isKept) {
       const [things, gaps] = [new Set(read.gaps.flatMap(({ over }) => over)), read.gaps.length];
       for (const thing of things) runIn(tx, sql`INSERT INTO ${GAP_OF} (project, thing) VALUES (${project}, ${thing})`);

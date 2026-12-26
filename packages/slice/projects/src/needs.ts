@@ -84,7 +84,7 @@ export const inOrder = (
   stages: readonly string[],
 ): C.Need => ({ ...need, progression, of, stages: stages.filter((stage) => need.stages.includes(stage)) });
 
-/** The questions that needs name, each once: of what a condition names, what the record holds. */
+/** The questions that needs name, each once, to each of which an edge leads. */
 export const questionsIn = (needs: readonly NeedHeld[]): readonly Id<string>[] => [
   ...new Set(needs.flatMap((need) => (need.needs === "evidence" ? [need.question] : []))),
 ];

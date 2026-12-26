@@ -19,6 +19,7 @@ import {
   type LifecycleAct,
   type LifeStands,
   landings,
+  lifeSaid,
   lifeStands,
   lifeTold,
 } from "./life-table.ts";
@@ -43,6 +44,11 @@ export function lifeNow(state: State, project: Id<string>): LifeNow | null {
   const authority = state.given.lifecycle(project);
   if (authority === null) return null;
   return { ...lifeStands(lifeActs(state, project), authority), authority };
+}
+/** The closings and reopenings whose words still stand (`lifeSaid`), by their places. */
+export function lifeSaidNow(state: State, project: Id<string>): ReadonlySet<number> {
+  const authority = state.given.lifecycle(project);
+  return authority === null ? new Set() : lifeSaid(lifeActs(state, project), authority);
 }
 /** Whether a life that stands so is open: one whose closing hasn't reached authority is, until it does. */
 const OPEN: ReadonlySet<LifeStands["stands"]> = new Set(["open", "closing"]);

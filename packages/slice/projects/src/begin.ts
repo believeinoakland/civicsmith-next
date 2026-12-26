@@ -42,6 +42,9 @@ function bringWork(state: State, ctx: CallContext, eyes: Eyes, project: Id<strin
   return state.transact(ctx, project, (tx) => {
     const owner = owningOf(state, ctx, project);
     if (!owner.ok) return owner;
+    // The same start, asked for twice at once, was ended by the other: this one would take what that brought for what
+    // members wrote.
+    if (startHeld(state, project)?.body.done !== false) return refuse("not_empty");
     let noRoom = false;
     let isNeedLeft = false;
     if (objective !== null) {

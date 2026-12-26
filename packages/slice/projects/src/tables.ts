@@ -26,7 +26,8 @@ const table = (
 
 /** Every act by its place in the project's order. Each row says again what the act's file says, so that what is asked by
  *  an act's id, its place or what it is on opens no file; it is made from the files, and made again from them in a copy
- *  put back. `word` is what a closing closed the project as, and whether a watching was begun or ended; `ends` the
+ *  put back. `word` is what a closing closed the project as, whether a watching was begun or ended, and how a litigation
+ *  hold stood to an expunging; `ends` the
  *  instant of the deactivation that a reopening is to end; `landed` that of `kernel/authority`'s own act that a closing
  *  or a reopening landed as, `null` where it goes with none or that isn't noted. */
 export const ACT = table(
@@ -60,6 +61,13 @@ export const RESTS = table(
   (t) => [sql`CREATE TABLE ${t} (project TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY (project, document))`],
   { key: ["project", "document"] },
 );
+/** The entities whom the amounts of a condition were last read to be asked of, a list, and the act that wrote that
+ *  condition. A relation leads to them, and those are read by an op alone, for which `concernsReader` can't wait. */
+export const ASKED_OF = table(
+  "asked_of",
+  (t) => [sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, act TEXT NOT NULL, entities TEXT NOT NULL)`],
+  { key: ["project"] },
+);
 /** Each time a project's progress came to stand otherwise, with the ids of all that was read for it, a list, or `null`
  *  where they were too many to keep. Nothing makes it again, so it travels. */
 export const MEASURED = table(
@@ -90,16 +98,12 @@ export const NEWS = table(
   ],
   { key: ["project", "n"] },
 );
-/** The expungings that somebody who placed a litigation hold must hear of. */
-export const UNDER_HOLD = table("under_hold", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (project, position))`,
-]);
 /** How far a consumer went, for each project. */
 export const KEPT = table("kept", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, name))`,
 ]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[ACT, READING, GAP_OF, RESTS, MEASURED],
-  ...[TAKEN, QUIET, NEWS, UNDER_HOLD, KEPT],
+  ...[ACT, READING, GAP_OF, RESTS, ASKED_OF, MEASURED],
+  ...[TAKEN, QUIET, NEWS, KEPT],
 ]);

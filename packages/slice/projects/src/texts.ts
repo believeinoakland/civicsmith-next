@@ -1,19 +1,30 @@
 // The texts members wrote in what this package keeps: which each act has, how they are listed, and how they are removed
 // for good, in every version of the project's document. A text is on the project's own work and on nothing that could
-// be withheld alone, so none is left out for what it is on, and none goes by the id of something purged.
+// be withheld alone, but for a member's look at the flag on the work, which is on what it settled: that alone is left out
+// for what it is on, and goes by the id of something purged.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
-import { askHold, type ExpungeGround, type HoldAnswer, sql } from "@civicsmith/kernel-store";
-import { type ActId, flagLookSeen, type WordsNamed } from "@civicsmith/slice-project-stances";
+import { askHold, type ExpungeGround, type HoldAnswer } from "@civicsmith/kernel-store";
+import { type ActId, flagLookPurged, flagLookSeen, type WordsNamed } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Body, Held } from "./acts.ts";
-import { allActs, bundleOf, heldAt, type Indexed, lastOn, orAbsent, rewriteAct, writeAct } from "./documents.ts";
+import {
+  actsOn,
+  allActs,
+  bundleOf,
+  heldAt,
+  type Indexed,
+  lastOn,
+  orAbsent,
+  rewriteAct,
+  writeAct,
+} from "./documents.ts";
 import { actingIn, type Eyes } from "./eyes.ts";
 import type { PartPage } from "./joined.ts";
+import { lifeSaidNow } from "./life.ts";
 import { pageOf } from "./pages.ts";
-import { runIn, type State } from "./state.ts";
-import { UNDER_HOLD } from "./tables.ts";
+import type { State } from "./state.ts";
 import { accept, must, refuse, type Text } from "./values.ts";
 
 type On = Extract<C.WordsKept["on"], "objective" | "condition" | "life" | "watch" | "flag">;
@@ -67,34 +78,35 @@ function lookSeen({ state, ctx, project }: Pick<Eyes, "state" | "ctx" | "project
 
 // ---- the list ----
 
-/** Whether an act still stands: nothing was done since on the same thing. A look, and where a project was begun from,
- *  are replaced by nothing. */
-const stands = (state: State, project: Id<string>, { act, did }: Indexed): boolean =>
-  did === "flag_looked_at" ||
-  did === "begun_from_another" ||
-  lastOn(
-    state,
-    project,
-    did === "objective_stated"
-      ? "objective"
-      : did === "condition_set"
-        ? "condition"
-        : did === "watched"
-          ? "watch"
-          : "life",
-  )?.act === act;
+/** The act whose words say why the work is watched, or why it no longer is: the last by which a member said so. One that
+ *  another act wrote, to fit the watches anew, takes no words' place; one by which a closing ended them ends the words. */
+function watchReason(state: State, project: Id<string>): number | null {
+  for (const one of actsOn(state, project, "watch").toReversed()) {
+    if (heldAt<"watched">(state, project, one).body.why !== null) return one.n;
+    if (one.word === "off") return null;
+  }
+  return null;
+}
+/** The acts whose words still stand, by their places. The last word on the objective and on the condition does; of a
+ *  life, what `lifeSaid` says; a look, and where a project was begun from, are replaced by nothing. */
+function standing(state: State, project: Id<string>): (one: Indexed) => boolean {
+  const last = (["objective", "condition"] as const).map((on) => lastOn(state, project, on)?.n);
+  const places = new Set([...last, watchReason(state, project), ...lifeSaidNow(state, project)]);
+  return ({ did, n }) => did === "flag_looked_at" || did === "begun_from_another" || places.has(n);
+}
 
 /** This package's part of `wordsKept`, newest first. */
 export function workWords(eyes: Eyes, after: string | null, limit: number): PartPage<C.WordsKept> {
   const { state, project } = eyes;
   const acts = allActs(state, project).filter((one) => one.did !== "flag_looked_at" || lookSeen(eyes, one) === "seen");
+  const stands = standing(state, project);
   const texts = acts.flatMap((one) =>
     // At most two texts an act, each with a place of its own, what it says before why.
     textsOf(heldAt(state, project, one).body).map((text, i) => ({ ...text, one, n: 2 * one.n + 1 - i })),
   );
   const page = pageOf(eyes.anew(), texts, { after, limit }, ({ on: what, text, one }): C.WordsKept => {
     const { act, by, at } = one;
-    return { on: what, written: eyes.written(act, text), by, at, stands: stands(state, project, one) };
+    return { on: what, written: eyes.written(act, text), by, at, stands: stands(one) };
   });
   // The position is one that this gave, or `null`; one that it never gave has nothing after it.
   return page.ok ? page.value : { items: [], next: null, withheld: false, sourceWithheld: false };
@@ -109,6 +121,15 @@ const keptBy = (hold: HoldAnswer, { ground }: ExpungeGround) =>
   ground !== "confidential" || hold.stands === false ? null : refuse(hold.stands ? "hold_in_place" : "hold_unknown");
 const overBundle = (bundle: Id<string>) => ({ form: "bundle", bundle }) as const;
 
+/** Whether an act is a look at the flag on the work whose words nobody can be shown since something was purged. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+function isPurgedLook(state: State, project: Id<string>, one: Indexed, purged: string): boolean {
+  const bundle = bundleOf(state, project);
+  if (one.did !== "flag_looked_at" || bundle === null) return false;
+  const { events } = heldAt<"flag_looked_at">(state, project, one).body;
+  return flagLookPurged(state.given.stances, project, bundle, events, purged as Id<string>);
+}
+
 /** Which of the words named are this package's, those gone already among them, having asked the hold of its document. */
 export async function askWorkWords(
   state: State,
@@ -117,12 +138,13 @@ export async function askWorkWords(
   words: WordsNamed,
   ground: ExpungeGround,
 ) {
-  const named = new Set("acts" in words ? words.acts : []);
   // A look of which the member may not be told answers as an act that names nothing.
   const isTold = (one: Indexed): boolean =>
     one.did !== "flag_looked_at" || lookSeen({ state, ctx, project }, one) !== "withheld";
   const acts = allActs(state, project)
-    .filter((one) => named.has(one.act) && isTold(one))
+    .filter((one) =>
+      "acts" in words ? words.acts.includes(one.act) && isTold(one) : isPurgedLook(state, project, one, words.purged),
+    )
     .map((one) => heldAt(state, project, one))
     .filter(({ body }) => textsOf(body).length > 0);
   const held = acts.filter(hasWords).map(({ act }) => act);
@@ -177,9 +199,10 @@ export async function expungeWorkWords(
       const [oldest] = left;
       if (oldest === undefined) return accept(true);
       for (const one of left) rewriteAct(state, tx, ctx, project, one, (body) => wordless(body) as never);
-      const { act, n, at, by } = writeAct<"expunged">(state, tx, ctx, project, {
+      const { act } = writeAct<"expunged">(state, tx, ctx, project, {
         did: "expunged",
         ground: ground.ground,
+        hold: hold.stands === false ? "clear" : hold.stands ? "in_place" : "unknown",
         acts: left.map((one) => one.act),
         why,
       });
@@ -189,11 +212,6 @@ export async function expungeWorkWords(
         if (done.code === "hold_in_place" || done.code === "hold_unknown") return refuse(done.code);
         throw new TypeError(`projects: an expunging of ${act} was refused (${done.code})`);
       }
-      if (hold.stands !== false)
-        runIn(
-          tx,
-          sql`INSERT INTO ${UNDER_HOLD} (project, position, ground, by_actor, at, hold) VALUES (${project}, ${n}, ${ground.ground}, ${by}, ${at}, ${hold.stands ? "in_place" : "unknown"})`,
-        );
       return accept(true);
     }),
   );

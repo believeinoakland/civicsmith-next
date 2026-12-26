@@ -237,8 +237,8 @@ export const PROJECT_WORK_ID: IdKind<"PWORK"> = PROJECT_WORK_IDImpl;
 /** The bundle type, for the composition root to give to `bindRecordPackage`: `project_work`, one for each project,
  *  `open` to `closed` and back. It is created by the first act that needs it, and every move of its state binds, so a
  *  member alone makes it. It holds the objective, the condition, each closing, whether the work is watched and which
- *  project it was begun from, and cites each question the condition names. What else the two name is an entity, which is
- *  the registry's and nothing of the record's, and never goes. */
+ *  project it was begun from, and cites each question the condition names. What else the two name is an entity, which
+ *  never goes, so that no edge need lead to one. */
 // canon:tg3dnr — A project's states
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:97q32s — A member authors every transition that binds
@@ -326,9 +326,10 @@ export type ProjectsConsumer =
   | "project-moves"
   /** Works out each project's gaps again when its objective, its condition or a question that this reads moved, and once
    *  a day besides, by which alone it meets what changed in a flow (what is placed there, an amount, a relation), since
-   *  no feed tells of a stage. What the three readers below answer may be a day behind for that. It keeps them for
+   *  no feed tells of a stage. What the four readers below answer may be a day behind for that. It keeps them for
    *  the order of work (`openGapReader`), with the documents they were read from (`restingReader`), and as dated
-   *  measurements (`measurements`). No answer about progress is taken from what it keeps. */
+   *  measurements (`measurements`); and whom a relation leads its amounts to (`concernsReader`). No answer about
+   *  progress is taken from what it keeps. */
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
   | "project-gaps"
@@ -1325,7 +1326,8 @@ export const restingReader: (projects: Projects) => RestingReader = restingReade
 /** Takes the handle, and returns what a project concerns, for the check of members' ties (`substrate/organisations`'
  *  `registerProjectConcerns`): the entities its objective, its condition and its questions are about and those it
  *  selected; the money facts it selected and those that concern an entity whom an amount of its condition is asked of,
- *  of what the call may see; and whether it has published. */
+ *  of what the call may see; and whether it has published. Those whom a relation leads to (`Need.through`) are as
+ *  `project-gaps` last followed it, once at least for each condition, and while the project is open once a day. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export const concernsReader: (projects: Projects) => ProjectConcernsReader = concernsReaderImpl;
 /** Takes the handle, and returns what a register's filter is filled in from (`registerProjectFacts` of

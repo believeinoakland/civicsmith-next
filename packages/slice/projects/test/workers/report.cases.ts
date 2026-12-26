@@ -6,6 +6,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
+import { aboveOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { bare, condition, drawn, evidence, FIRST, planned, stated } from "./support.ts";
 import { world } from "./world.ts";
@@ -96,6 +97,26 @@ export const Cases = casesObject({
     const forBo = await draft(w, "bo");
     assert.deepEqual([says(forBo), forBo.lines.withheld], [says(since), true]);
     assert.deepEqual(says(await draft(w)).at(0), ["question_drawn_on", hidden, "ann"]);
+  },
+
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  "one whom a published case let in is told of a milestone, and that nothing is withheld where nothing is": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await drawn(w, "Who took the tips?");
+    const { milestone } = await w.done("ann", setMilestone, {
+      ...{ project: TIPS, milestone: null, name: bare("Budget vote"), day: "2027-02-01", reason: null, was: null },
+      waitsFor: [{ question }],
+    });
+    aboveOf(w).opened.set(TIPS, "team");
+    const { lines } = await draft(w, "dee");
+    assert.deepEqual(says({ lines }), [
+      ["question_drawn_on", question, "ann"],
+      ["milestone_open", milestone.milestone, null],
+    ]);
+    assert.deepEqual([lines.withheld, lines.sourceWithheld], [false, false]);
   },
 });
 async function stanceAct(w: World, question: string) {

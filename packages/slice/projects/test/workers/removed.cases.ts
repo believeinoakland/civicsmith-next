@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { reactivateProject } from "@civicsmith/kernel-authority";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { FIND_PACKAGE } from "@civicsmith/slice-find";
 import { keepReport, PROJECT_JOURNAL_PACKAGE, recordClaim, setMilestone } from "@civicsmith/slice-project-journal";
@@ -171,7 +172,60 @@ export const Cases = casesObject({
         [[TIPS, "unlawful_to_hold", "bo", "in_place"]],
       );
       assert.deepEqual(told(next), { expunged: [], next });
+      // The act itself says it, so a copy put back tells it too.
+      const { rebuild } = C.projectsRebuild(projectsOf(w));
+      for (let from = rebuild(null); from !== null; from = rebuild(from));
+      assert.deepEqual(told(null), { expunged, next });
       const none = asked({ what: { purged: MINE } });
       assert.deepEqual(await w.done("bo", C.expungeFromProject, none), { expunged: "not_said" });
     },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "the words of a look at what was purged since are shown to nobody, and go by the id of what was purged": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await drawn(w, "Who took the tips?");
+    await stated(w, "Whether the tips were shared.");
+    await w.done("ann", C.setCondition, condition([evidence(question)]));
+    await w.pass(MINUTE);
+    const { document } = await capture(w, "https://harbor.example.gov/roll.txt", "The roll.");
+    await cited(w, question, { document, place: null });
+    await w.settle();
+    const [flag] = (await w.done("ann", C.flagsOn, { project: TIPS, ...FIRST })).items;
+    assert.equal(flag?.on, "work");
+    const look = { project: TIPS, on: "work", note: bare(`${WORD} wrote it.`), seen: String(flag?.stamp) };
+    await w.done("ann", C.lookedAtFlag, look);
+    assert.equal(naming(await words(w)).length, 1);
+    await w.purge(document as never);
+    assert.equal(naming(await words(w)).length, 0);
+    assert.notDeepEqual(left(w), []);
+    const purged = asked({ what: { purged: document } });
+    assert.deepEqual(await w.done("bo", C.expungeFromProject, purged), { expunged: "not_said" });
+    await w.settle();
+    assert.deepEqual(left(w), []);
+  },
+
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  "why the work is watched stands while it is, and why a project was closed until it is open again": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await drawn(w, "Who took the tips?");
+    await stated(w, "Whether the tips were shared.");
+    const set = await w.done("ann", C.setCondition, condition([evidence(question)]));
+    await w.done("ann", C.watchWork, { project: TIPS, watched: true, reason: "It isn't settled." });
+    // The watches are made to fit by an act that has no words.
+    await w.done("ann", C.setCondition, condition([evidence(question, { capture: "A" })], { was: set.act }));
+    const standing = async (on: C.WordsKept["on"]) =>
+      (await words(w)).filter((one) => one.on === on).map(({ stands }) => stands);
+    assert.deepEqual(await standing("watch"), [true]);
+    await w.done("ann", C.closeProject, { project: TIPS, as: "abandoned", why: "No time.", supersededBy: null });
+    assert.deepEqual([await standing("watch"), await standing("life")], [[false], [true]]);
+    await w.pass(MINUTE);
+    await w.done("ann", reactivateProject, { project: TIPS as never });
+    assert.deepEqual(await standing("life"), [false]);
+  },
 });

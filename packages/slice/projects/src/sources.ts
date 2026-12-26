@@ -3,6 +3,7 @@
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import { stancesNow, stancesTaken } from "@civicsmith/slice-project-stances";
 import { chainOf } from "@civicsmith/slice-question-reading";
 import type { Instance } from "@civicsmith/substrate-calendar";
@@ -16,6 +17,28 @@ const isDocument = (id: string): id is Id<"INFO"> => parseId(INFORMATION_ID, id)
 /** The documents that stand in the stages of an instance. An event that stands in one is no document. */
 export const documentsIn = (instance: Instance): readonly Id<string>[] =>
   instance.stages.flatMap(({ placed }) => placed).filter(isDocument);
+
+/** What of the record a leg names. An imported finding is the other team's, held here as what was imported. */
+export function namedByLeg(target: LegTarget): readonly Id<string>[] {
+  switch (target.kind) {
+    case "content":
+      return [target.document];
+    case "inquiry":
+      return [target.inquiry];
+    case "published_case":
+      return [target.case];
+    case "imported_finding":
+      return [target.imported];
+    case "standard":
+      return [target.norm];
+    case "calculation":
+      return [target.calculation];
+    case "occurrence":
+      return [target.obligation];
+    case "derived_connection":
+      return [target.from, target.to];
+  }
+}
 
 /** The question as the project reads it, with all that it comes to rest on: the version it stands on, or the live basis
  *  while it stands on none; `null` where that can't be read. */
@@ -43,13 +66,8 @@ async function evidenceOf(
 
 /** The documents placed in the instances that a need asks for. Which stand in one is read with sight of everything;
  *  whether its amount leaves it out is what each of the sights given finds, and one that any of them takes in counts. */
-async function placedFor(
-  state: State,
-  by: CallContext,
-  need: FlowNeed,
-  sights: readonly CallContext[],
-): Promise<readonly Id<string>[]> {
-  const { instances } = await flowRead(state, state.whole(), need, by);
+async function placedFor(state: State, need: FlowNeed, sights: readonly CallContext[]): Promise<readonly Id<string>[]> {
+  const { instances } = await flowRead(state, state.whole(), need);
   if (need.amount === null) return instances.flatMap(documentsIn);
   const asked = new Set<EntityId>();
   for (const sight of sights)
@@ -58,15 +76,13 @@ async function placedFor(
 }
 
 /** Every document that the condition of a project names, each once: those placed in the instances its needs ask for, and
- *  those the evidence it asks for rests on. It takes the call it is asked in, and by whose sight an instance's amount is
- *  judged: a reader's own alone for what they are shown, since an amount that they can't see all of would tell them of
- *  the rest by a source left out. The documents are given with sight of everything, so whoever shows one asks whether
- *  the reader may see it. */
+ *  those the evidence it asks for rests on. It takes by whose sight an instance's amount is judged: a reader's own alone
+ *  for what they are shown, since an amount that they can't see all of would tell them of the rest by a source left out.
+ *  The documents are given with sight of everything, so whoever shows one asks whether the reader may see it. */
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
 // canon:m3nb22 — A count is a disclosure
 export async function sourcesNamed(
   state: State,
-  by: CallContext,
   project: Id<string>,
   sights: readonly CallContext[],
 ): Promise<readonly Id<string>[]> {
@@ -74,7 +90,7 @@ export async function sourcesNamed(
   for (const need of needsHeld(state, project)) {
     const found =
       need.needs === "flow"
-        ? await placedFor(state, by, need, sights)
+        ? await placedFor(state, need, sights)
         : await evidenceOf(state, state.whole(), project, need.question);
     for (const document of found) documents.add(document);
   }

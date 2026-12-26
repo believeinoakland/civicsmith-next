@@ -14,12 +14,12 @@ import { ENTITY_ID, type EntityId, entityOf } from "@civicsmith/substrate-entiti
 import { factOf, factsConcerning, MONEY_FACT_ID, type MoneyFactId } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import { PROJECT_WORK_ID, WORK_TYPE } from "./declare.ts";
-import { bundleOf, objectiveIn } from "./documents.ts";
+import { bundleOf, lastOn, objectiveIn } from "./documents.ts";
 import { type Eyes, eyesOf } from "./eyes.ts";
 import { isOpen, lifeNow } from "./life.ts";
 import { needsHeld, objectiveHeld } from "./objective.ts";
 import { State } from "./state.ts";
-import { GAP_OF, MEASURED, READING, RESTS } from "./tables.ts";
+import { ASKED_OF, GAP_OF, MEASURED, READING, RESTS } from "./tables.ts";
 import { limitOf } from "./values.ts";
 import { drawnOn } from "./work.ts";
 
@@ -99,6 +99,13 @@ export const PROJECTS_TEAM_TEXTS: readonly TeamText[] = Object.freeze([
   },
 ]);
 
+/** Whom the amounts of the condition that stands are asked of by a relation, as `project-gaps` last followed it. */
+function askedOf(state: State, project: Id<string>): readonly EntityId[] {
+  const act = lastOn(state, project, "condition")?.act ?? null;
+  const [row] = state.rows(project, sql`SELECT entities FROM ${ASKED_OF} WHERE project = ${project} AND act = ${act}`);
+  return row === undefined ? [] : (JSON.parse(String(row.entities)) as readonly EntityId[]);
+}
+
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export const concernsReader: typeof C.concernsReader = (projects) => {
   const state = State.of(projects);
@@ -111,10 +118,10 @@ export const concernsReader: typeof C.concernsReader = (projects) => {
       const chosen = selected(eyes).flatMap((one) => ("record" in one ? [one.record] : []));
       const flows = needsHeld(state, project).flatMap((need) => (need.needs === "flow" ? [need] : []));
       const entities = chosen.filter((id): id is EntityId => parseId(ENTITY_ID, id).ok);
-      const paid = entitiesSeen(
-        eyes,
-        flows.filter(({ amount }) => amount !== null).map(({ of }) => of),
-      );
+      const paid = entitiesSeen(eyes, [
+        ...flows.filter(({ amount, through }) => amount !== null && through === null).map(({ of }) => of),
+        ...askedOf(state, project),
+      ]);
       const facts = [
         ...chosen.filter((id): id is MoneyFactId => parseId(MONEY_FACT_ID, id).ok),
         ...(paid.length === 0 ? [] : factsConcerning(money, paid)),

@@ -153,3 +153,20 @@ export function lifeTold(
       .map(({ n }) => [n, landed.get(n) ?? null]),
   );
 }
+
+/** Takes the acts on a life and what authority holds, and answers, by its place, each act whose words still stand: the
+ *  closing that closes the project, one kept here beneath authority's deactivation among them, since it closes the
+ *  project again once that ends; and while the project is open the opening that was the last to be told. A closing that
+ *  authority has undone says no more why anything is as it is. */
+export function lifeSaid(acts: readonly LifeAct[], authority: Lifecycle): ReadonlySet<number> {
+  const { stands, closing } = lifeStands(acts, authority);
+  const beneath = lifeStands(acts, { ...authority, active: true });
+  const said = new Set<number>();
+  if ((stands === "closed" || stands === "abandoned") && closing !== null) said.add(closing.n);
+  if (beneath.stands === "closed" && beneath.closing !== null) said.add(beneath.closing.n);
+  if (stands !== "open" && stands !== "closing") return said;
+  const told = lifeTold(acts, authority, null);
+  const last = acts.findLast(({ n }) => told.has(n));
+  if (last?.did === "reopened") said.add(last.n);
+  return said;
+}

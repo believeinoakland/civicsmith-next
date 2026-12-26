@@ -8,6 +8,7 @@ import {
   type Lifecycle,
   type LifecycleAct,
   landings,
+  lifeSaid,
   lifeStands,
   lifeTold,
 } from "../src/life-table.ts";
@@ -121,4 +122,23 @@ test("each act that authority took up is told once, by authority's own history w
   // The same owner's own act, after one of theirs landed and was opened, is no landing of what never landed.
   const later = [own(false, 2), own(true, 3), own(false, 9)];
   assert.deepEqual([...landings([cut], later)], [[1, later[0]]]);
+});
+
+// canon:tg3dnr — A project's states
+test("the words that stand are the closing's while it closes the project, and else the last opening's", () => {
+  const abandoned = act(1, "closed", "abandoned", 2);
+  const rows: readonly [string, readonly LifeAct[], Lifecycle, readonly number[]][] = [
+    ["abandoned", [abandoned], authority(false, 2), [1]],
+    ["abandoned, and opened by authority", [abandoned], authority(true, 3), []],
+    ["never landed", [act(1, "closed", "abandoned")], never, []],
+    ["resolved beneath authority's deactivation", [act(1, "closed", "resolved")], authority(false, 2), [1]],
+    ["opened again", [act(1, "closed", "resolved"), act(2, "reopened")], never, [2]],
+    [
+      "opened again, then closed and opened by authority",
+      [act(1, "closed", "resolved"), act(2, "reopened"), act(3, "closed", "abandoned", 4)],
+      authority(true, 5),
+      [],
+    ],
+  ];
+  for (const [name, acts, held, said] of rows) assert.deepEqual([...lifeSaid(acts, held)], said, name);
 });

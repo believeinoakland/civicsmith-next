@@ -196,8 +196,8 @@ function edgesTo(view: BundleView, names: readonly Id<string>[]): readonly Front
 
 /** What an act changes of the bundle beside its own file. */
 export type With = {
-  /** The questions the condition names from now on, where the act changes it. An entity is in the registry and nothing
-   *  of the record's, so no edge can lead to one; nor does one ever go. */
+  /** The questions the condition names from now on, where the act changes it. No edge leads to an entity that it names,
+   *  since none ever goes, and an edge to one would have nothing to tell. */
   readonly names?: readonly Id<string>[];
   /** The state the act moves the bundle to. */
   readonly state?: "open" | "closed";

@@ -12,6 +12,7 @@ import { type Eyes, eyesOf } from "./eyes.ts";
 import { type InstanceJudged, instancesRead, isFlow, shareRead } from "./instances.ts";
 import { needsHeld, objectiveHeld } from "./objective.ts";
 import { type Asked, inPlaces } from "./pages.ts";
+import { chainRead, namedByLeg } from "./sources.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -34,7 +35,17 @@ const keyOf = (missing: Readonly<Record<string, JsonValue>>): C.GapKey =>
 
 const NOTHING_READ = { state: "undetermined", letter: null } as const;
 const UNREAD: FrozenStrength = { capture: NOTHING_READ, connection: NOTHING_READ, testimony: NOTHING_READ };
-async function evidenceRead({ state, ctx, project }: Eyes, need: EvidenceNeed): Promise<NeedJudged> {
+/** Every id that the letters of a question were worked out from: they count all that it rests on, whoever may see it. */
+async function restsOn(state: State, ctx: CallContext, project: Id<string>, question: Id<string>) {
+  const chain = await chainRead(state, ctx, project, question);
+  const beneath = [...(chain?.findings.values() ?? [])].flatMap((finding) => {
+    const { parent, siblings } = finding.dividedFrom ?? { parent: null, siblings: [] };
+    const divided = parent === null ? [] : [parent, ...siblings];
+    return [finding.question, ...divided, ...finding.legs.flatMap(({ target }) => namedByLeg(target))];
+  });
+  return [question, ...beneath];
+}
+async function evidenceRead({ state, ctx, project }: Eyes, need: EvidenceNeed, isKept: boolean): Promise<NeedJudged> {
   const { key, question, capture, connection } = need;
   const reading = await readingOf(state.given.stances, ctx, project, question);
   const strength = reading.ok ? reading.value.strength : UNREAD;
@@ -68,7 +79,8 @@ async function evidenceRead({ state, ctx, project }: Eyes, need: EvidenceNeed): 
     question,
     on: shortOn,
   });
-  return { progress, gaps: shortOn.length === 0 ? [] : [{ gap: gap(), nth: 0, over: [question] }], from: [question] };
+  const gaps = shortOn.length === 0 ? [] : [{ gap: gap(), nth: 0, over: [question] }];
+  return { progress, gaps, from: isKept ? await restsOn(state, ctx, project, question) : [question] };
 }
 
 /** What an instance lacks, each thing a gap of its own: every stage, and its connections. */
@@ -120,25 +132,29 @@ async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly need
 
 // ---- the condition ----
 
-/** What was read of a condition: how it stands, what is missing, each thing once, and every id it was read from. */
+/** What was read of a condition: how it stands; what is missing, each thing once; what each need lacks (`lacking`), one
+ *  that two needs lack under both; and every id it was read from, whole where the reading is to be kept. */
 export type ConditionRead = {
   readonly progress: C.Progress;
   readonly gaps: readonly GapFound[];
+  readonly lacking: readonly GapFound[];
   readonly from: readonly Id<string>[];
 };
 const whyOpen = (needs: readonly C.NeedProgress[]): C.ProgressWhy =>
   needs.some((need) => need.needs === "flow" && need.why === "cut_short") ? "cut_short" : "some_undetermined";
 
 /** The condition as it stands for the reader. A need withheld from them decides nothing that they are told: where no
- *  need they see is unmet, whether the condition is met is not told, however that need stands. */
+ *  need they see is unmet, whether the condition is met is not told, however that need stands. `isKept` says that the
+ *  reading is kept, by which a later reader is judged, so that all it rests on is read too. */
 // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
 // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it
-export async function conditionRead(eyes: Eyes): Promise<ConditionRead> {
+export async function conditionRead(eyes: Eyes, isKept = false): Promise<ConditionRead> {
   const { state, project } = eyes;
   const at = state.instant();
   const cannot = (why: C.ProgressWhy): ConditionRead => ({
     progress: { state: "cannot_be_computed", why, needs: [], at },
     gaps: [],
+    lacking: [],
     from: [],
   });
   if (objectiveHeld(state, project) === null) return cannot("no_objective");
@@ -146,16 +162,18 @@ export async function conditionRead(eyes: Eyes): Promise<ConditionRead> {
   if (held.length === 0) return cannot("no_condition");
   const seen = held.filter((need) => eyes.shows([namedByNeed(need)]));
   const read: NeedJudged[] = [];
-  for (const need of seen) read.push(isFlow(need) ? await flowJudged(eyes, need) : await evidenceRead(eyes, need));
+  for (const need of seen)
+    read.push(isFlow(need) ? await flowJudged(eyes, need) : await evidenceRead(eyes, need, isKept));
   const needs = read.map(({ progress }) => progress);
   const isAny = (one: C.NeedProgress["state"]) => needs.some(({ state: stands }) => stands === one);
-  const found = read.flatMap(({ gaps }) => gaps);
+  const found = read.flatMap(({ gaps }) => gaps).filter(({ gap }) => eyes.tells(namedByGap(gap)));
   // Two needs may lack the same thing: it is told once, under the first of them.
   const gaps = [...new Map(found.map((one) => [one.gap.gap, one] as const).reverse()).values()].reverse();
   const from = [...new Set(read.flatMap((one) => one.from))];
   const progress = (stands: C.ProgressState, why: C.ProgressWhy | null) => ({
     progress: { state: stands, why, needs, at },
-    gaps: gaps.filter(({ gap }) => eyes.tells(namedByGap(gap))),
+    gaps,
+    lacking: found,
     from,
   });
   if (isAny("not_met")) return progress("not_met", null);

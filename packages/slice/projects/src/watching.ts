@@ -70,7 +70,7 @@ export function endWatching(state: State, ctx: CallContext, project: Id<string>,
 /** What the work's watches are made to fit: the sources that the condition names to the member who acts, and those it
  *  names with sight of everything, which stand though this member can't see them. */
 const sourcesWatched = (state: State, ctx: CallContext, project: Id<string>) =>
-  sourcesNamed(state, ctx, project, [state.whole(), ctx]);
+  sourcesNamed(state, project, [state.whole(), ctx]);
 
 /** Makes the watches fit the condition as it stands, while the work is watched, and returns whether it still is. The
  *  condition and the life are read again after
@@ -100,19 +100,25 @@ type NoWatch = Extract<InvestigationSource, { readonly why: string }>["why"];
  *  stopped one is read of the watch itself, and that nobody saw the document says nothing to one who does. */
 const OF_THE_DOCUMENT: ReadonlySet<NoWatch> = new Set(["no_public_address", "address_closed", "document_limited"]);
 
+/** A watch, and whether it was stopped by the system, as where the condition named its source no longer. */
+type WatchFound = { readonly watch: WatchId; readonly isBySystem: boolean };
 /** The project's own watch of each address it ever watched, by the documents that came from there. */
-function watchesOf(state: State, project: Id<string>): ReadonlyMap<Id<string>, WatchId> {
+function watchesOf(state: State, project: Id<string>): ReadonlyMap<Id<string>, WatchFound> {
   const { acts, capturing } = state.given;
-  const found = new Map<Id<string>, WatchId>();
+  const found = new Map<Id<string>, WatchFound>();
   let after: string | null = null;
   do {
     const asked = { kinds: ["watch"], project, among: null, order: "newest", after, limit: 200 } as const;
-    const page: { readonly items: readonly { act: WatchId; called: string }[]; readonly next: string | null } = must(
-      actsInOrder(acts, state.whole(), asked, ({ act, called }) => ({ act: act as WatchId, called })),
+    type Listed = { readonly called: string; readonly one: WatchFound };
+    const page: { readonly items: readonly Listed[]; readonly next: string | null } = must(
+      actsInOrder(acts, state.whole(), asked, ({ act, called, stopped }) => ({
+        called,
+        one: { watch: act as WatchId, isBySystem: stopped !== null && stopped.by === null },
+      })),
       "the watches of a project",
     );
-    for (const { act, called } of page.items)
-      for (const document of documentsAt(capturing, called)) if (!found.has(document)) found.set(document, act);
+    for (const { called, one } of page.items)
+      for (const document of documentsAt(capturing, called)) if (!found.has(document)) found.set(document, one);
     after = page.next;
   } while (after !== null);
   return found;
@@ -124,18 +130,17 @@ export async function watchedShown(eyes: Eyes): Promise<C.Watched | null> {
   const held = watchHeld(state, project);
   if (held === null) return null;
   // One they may not see is answered as one not held: it is left out, and nothing says so.
-  const seen = (await sourcesNamed(state, ctx, project, [ctx])).filter((document) => eyes.of(document) === "seen");
+  const seen = (await sourcesNamed(state, project, [ctx])).filter((document) => eyes.of(document) === "seen");
   const watches = watchesOf(state, project);
   const { seen: mayRead, standing } = watchReader(state.given.operating);
   const shown = (document: Id<string>): SourceShown => {
-    const watch = watches.get(document);
-    if (watch === undefined) {
-      const kept = held.sources.find((source) => source.document === document);
-      return kept !== undefined && "why" in kept && OF_THE_DOCUMENT.has(kept.why) ? kept : { document, why: "not_yet" };
-    }
-    const isRead = mayRead(ctx, watch);
-    if (standing(watch)?.ended === false) return { document, watch: isRead ? watch : null };
-    return { document, why: isRead ? "stopped_by_member" : "not_yet" };
+    const { watch, isBySystem } = watches.get(document) ?? { watch: null, isBySystem: false };
+    const isRead = watch !== null && mayRead(ctx, watch);
+    if (watch !== null && standing(watch)?.ended === false) return { document, watch: isRead ? watch : null };
+    // One that ended since the condition named its source no longer is no choice of a member's.
+    if (isRead && !isBySystem) return { document, why: "stopped_by_member" };
+    const kept = held.sources.find((source) => source.document === document);
+    return kept !== undefined && "why" in kept && OF_THE_DOCUMENT.has(kept.why) ? kept : { document, why: "not_yet" };
   };
   return {
     by: held.by,

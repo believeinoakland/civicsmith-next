@@ -3,11 +3,12 @@ import { search } from "@civicsmith/slice-find";
 import { changeSelection } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { listCases } from "@civicsmith/slice-public-read";
+import { declareRelation } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, MINE, MINUTE, STRANGER, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { concluded, opened } from "@civicsmith/world/slice-inquiry";
+import { cited, concluded, opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
@@ -191,6 +192,45 @@ export const Cases = casesObject({
         "why" in one ? one.why : "watched",
       ]);
     assert.deepEqual([await sources("ann"), await sources("bo")], [[], [[award, "no_public_address"]]]);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "that a letter moved by what a member can't see is told them by no date": async (state, env) => {
+    const w = world(state, env);
+    await stated(w, "Whether the tips were shared.");
+    const secret = await paper(w, "The office took the tips.", MINE);
+    const question = await drawn(w, "Who took the tips?");
+    await w.done("ann", C.setCondition, condition([evidence(question, { capture: null, connection: "D" })]));
+    await w.settle();
+    const measured = async (who: Who) => {
+      const which = { aspiration: "ASP-x" as never, projects: [TIPS], before: null, limit: 10 };
+      return (await C.measurements(projectsOf(w))(await w.as(who), which))?.length;
+    };
+    assert.deepEqual([await measured("ann"), await measured("bo")], [1, 1]);
+    const says = { stated: { capture: null, connection: "D" }, note: "She was there.", limited: true } as const;
+    await cited(w, question, { document: secret as never, place: null }, says);
+    await w.pass(DAY + MINUTE);
+    assert.deepEqual([await measured("ann"), await measured("bo")], [2, 1]);
+  },
+
+  // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+  "a project concerns the payments of whoever a relation leads its condition's amount to": async (state, env) => {
+    const w = world(state, env);
+    await purchase(w);
+    const [board, pier] = [await entity(w, "body", "The harbor board"), await entity(w, "body", "Pier one")];
+    const fact = String(await paid(w, pier, await paper(w, "Paid 60 dollars."), "$60", "2026-03-01"));
+    await w.done("ann", declareRelation, {
+      ...{ from: pier, to: board, kind: "member_of", justification: "The roll says so.", cites: null },
+    } as never);
+    await stated(w, "Whether little was spent.");
+    const amount = { min: "1", max: null, currency: "USD", kind: null, phase: null, from: null, to: null };
+    await w.done("ann", C.setCondition, condition([flow(board, { through: "member_of", amount })]));
+    const facts = async () => C.concernsReader(projectsOf(w)).concerns(await w.as("bo"), TIPS)?.moneyFacts;
+    await w.settle();
+    assert.deepEqual(await facts(), [fact]);
+    await w.done("ann", C.closeProject, closing);
+    await w.settle();
+    assert.deepEqual(await facts(), [fact]);
   },
 
   // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action

@@ -14,7 +14,7 @@ const ENTITIES_AT_ONCE = 500;
 export type FlowNeed = Extract<C.Need, { readonly needs: "flow" }>;
 /** The entities whose instances a need is of: the one it names, or those that stand in the relation to it. A relation
  *  that has a direction leads to the one named; one that has none is read both ways. */
-async function followed(state: State, ctx: CallContext, need: FlowNeed, by: CallContext): Promise<readonly EntityId[]> {
+export async function followed(state: State, ctx: CallContext, need: FlowNeed): Promise<readonly EntityId[]> {
   const { of, through, ofKind } = need;
   const kindFits = (entity: EntityId): boolean => {
     if (ofKind === null) return true;
@@ -22,7 +22,7 @@ async function followed(state: State, ctx: CallContext, need: FlowNeed, by: Call
     return held.ok && held.value.kind === ofKind;
   };
   if (through === null) return [of].filter(kindFits);
-  const relations = await state.ask(by, relationsOf, { entity: of });
+  const relations = await state.ask(ctx, relationsOf, { entity: of });
   // One that the registry no longer knows has no relation to read.
   if (!relations.ok) return [];
   const held = entityOf(state.given.entities, ctx, of);
@@ -36,15 +36,13 @@ async function followed(state: State, ctx: CallContext, need: FlowNeed, by: Call
 }
 
 /** The instances a need on a flow reads, at most `INSTANCES_MAX`, and whether there are more. Whether one comes to the
- *  amount wanted is judged of it, and leaves none out here. `by` is the call that asks for the relations: the registry
- *  answers every member alike, and admits the scheduler's class to no read of them. */
+ *  amount wanted is judged of it, and leaves none out here. */
 export async function flowRead(
   state: State,
   ctx: CallContext,
   need: FlowNeed,
-  by: CallContext = ctx,
 ): Promise<{ readonly instances: readonly Instance[]; readonly cut: boolean }> {
-  const over = await followed(state, ctx, need, by);
+  const over = await followed(state, ctx, need);
   const instances: Instance[] = [];
   for (let i = 0; i < over.length; i += ENTITIES_AT_ONCE) {
     let after: string | null = null;

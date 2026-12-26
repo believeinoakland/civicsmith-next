@@ -42,7 +42,7 @@ export function wordsKeptRun(state: State, ctx: CallContext, asked: { readonly p
     parts,
     asked,
     (a, b) => compareInstants(a.at, b.at) > 0,
-    ({ on, written: { act, words } }) => `${act} ${on} ${words}`,
+    ({ on, written: { act } }) => `${act} ${on}`,
   );
 }
 

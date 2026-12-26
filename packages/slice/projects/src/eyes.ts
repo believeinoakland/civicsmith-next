@@ -46,8 +46,8 @@ export class Eyes {
     const known = this.#known.get(thing);
     if (known !== undefined) return known;
     const { stances, entities } = this.state.given;
-    // An entity is in the registry, and the record holds nothing under its id: its own package says who may be told that
-    // somebody looked into it.
+    // The record answers every call that an entity is held: who may be told that somebody looked into one, which is what a
+    // project's work tells, its own package says.
     const [seen = "withheld"] = parseId(ENTITY_ID, thing).ok
       ? [entitySeen(entities, this.ctx, thing) ? ("seen" as const) : ("withheld" as const)]
       : thingsSeen(stances, this.ctx, [thing]);
