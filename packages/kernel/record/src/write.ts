@@ -107,6 +107,7 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, BUNDLES, EDGES, FEED, RESTRICTIONS, TEXTS, VERSIONS } from "./tables.ts";
+import { wholeExpungingIn } from "./tombstones.ts";
 import { utf8Length } from "./words.ts";
 
 /** The most bytes of UTF-8 one file may carry inline. The platform refuses one stored value past 2,098,176 bytes; half
@@ -255,6 +256,7 @@ export function ownContext(
   creating: boolean,
   captureMoved: boolean,
   ctx: CallContext,
+  following = false,
 ): OwnContext {
   const sight = ctx.sight;
   const read: CheckReader = readerFor(kernel, reach, sight)("all");
@@ -264,6 +266,7 @@ export function ownContext(
     legacyReadable,
     creating,
     captureMoved,
+    following,
     // A bundle removed by a gated deletion is preserved in its history, so an edge to it still resolves.
     // canon:aj9ta0 — Every edge's target resolves
     // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -1001,13 +1004,16 @@ function prepare(
     (restrictedTo ?? restrictionOf(reach, id)) !== null,
   );
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  const follows = "follows" in target ? target.follows : undefined;
+  const following = follows !== undefined && wholeExpungingIn(readReaches(hold), follows) !== null;
   if (kind === "accrete" && replaces !== null && !judging) {
     const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
     if (captureMoved && replaces.capture !== null) changed.push(replaces.capture);
     if (changed.length > 0) return refuse("not_accretive", { paths: changed });
   }
   if (!creating && !judging) {
-    const undeclared = undeclaredChanges(subject, captureMoved);
+    const undeclared = undeclaredChanges(subject, { captureMoved, following });
     if (undeclared.length > 0) return refuse("fields_undeclared", { fields: undeclared });
   }
 
@@ -1029,6 +1035,7 @@ function prepare(
     creating,
     captureMoved,
     ctx,
+    following,
   );
   const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   const landingKind = diverged

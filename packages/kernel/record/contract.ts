@@ -154,7 +154,7 @@ import {
 import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
 import { cutEdgeNotes as cutEdgeNotesImpl } from "./src/cut.ts";
 import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
-import { expungeHistory as expungeHistoryImpl } from "./src/expunge.ts";
+import { expungeHistory as expungeHistoryImpl, wholeExpunging as wholeExpungingImpl } from "./src/expunge.ts";
 import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
 import { focusOf as focusOfImpl } from "./src/focus.ts";
 import { bundleHeld as bundleHeldImpl, heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
@@ -869,6 +869,14 @@ export const expungeHistory: (
   | VersionLive,
   { readonly version?: VersionKey }
 > = expungeHistoryImpl;
+
+/** Takes a package's hold and a bundle's id, and returns the act that expunged the whole of its history, one purged since
+ *  included, in a copy put back too; or `null`, where none did. It is looked for where the hold is and then in each
+ *  team-wide scope. Internal: it takes no context and applies no sight, for a package that removes what it read out of
+ *  the bundle by the same act. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const wholeExpunging: (hold: RecordHold, bundle: Id<string>) => ExpungedEntry | null = wholeExpungingImpl;
 
 // ---- annotations ----
 

@@ -160,11 +160,17 @@ export type Replaying = {
 };
 
 /** A revision: the bundle, and the version the writer started from. The revision keeps the producing team its creation
- *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. */
+ *  wrote, written over whatever the document states, and a document written under a wrong team keeps it. `follows` names
+ *  a document the whole of whose history was expunged, where the revision takes out what the bundle read from it: a
+ *  mechanical write may then change files, beside the fields its operation declares. */
 // canon:343836 — A write over a stale base is never silently applied
 // canon:xvg0vd — The store's recorded producing team governs
 // canon:n69qqm — Documents already written under a wrong team are not rewritten
-export type Revising = { readonly bundle: Id<string>; readonly base: VersionKey };
+export type Revising = {
+  readonly bundle: Id<string>;
+  readonly base: VersionKey;
+  readonly follows?: Id<string>;
+};
 
 /** A write that only adds to the bundle's append-only surfaces, and so names no base. */
 // canon:7k1wtx — Accretive add
@@ -308,16 +314,18 @@ export type Deleted = {
 /** Every version the bundle has had, and every annotation it held with its answer. */
 export type EveryVersion = "every";
 
-/** An expunging of a bundle's history asked for: the bundle, the versions to remove, the ground, and what the
- *  litigation hold's check answered of that bundle (`kernel/store`'s `askHold`). */
+/** An expunging of a bundle's history asked for: the bundle, the versions to remove, what the litigation hold's check
+ *  answered of that bundle (`kernel/store`'s `askHold`), and either the ground, for a member's own act, or `follows`: the
+ *  document whose own expunging this one follows, for what the bundle read out of it. The ground and the member are then
+ *  those of the act that expunged the whole of that document's history, as the record tells them, and the call may be the
+ *  scheduler's. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type HistoryExpunging = {
   readonly bundle: Id<string>;
   readonly versions: readonly VersionKey[] | EveryVersion;
-  readonly ground: ExpungeGround;
   readonly hold: HoldAnswer;
-};
+} & ({ readonly ground: ExpungeGround } | { readonly follows: Id<string> });
 
 /** What an expunging of a bundle's history answers: the bundle, and the digests of the large files the versions removed
  *  held that no version left of it holds, whose bytes the caller then removes from the store of captured files, once it
@@ -328,7 +336,8 @@ export type HistoryExpunged = {
   readonly largeFiles: readonly Sha256Hex[];
 };
 
-/** The expunging is not a member's own act: the context's class is not the interface's. */
+/** The expunging is not a member's own act: the context's class is not the interface's; or, of one that follows a
+ *  document's, neither that nor the scheduler's, or no act expunged the whole of that document's history. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
 /** The versions named are none, or one of them is not held of this bundle, which the detail names; or every version was

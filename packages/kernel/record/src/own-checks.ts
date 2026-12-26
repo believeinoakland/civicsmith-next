@@ -44,7 +44,8 @@ export type OwnCheck = { readonly id: CheckId; readonly invariant: Invariant; re
 /** What the record alone knows about a write, given to its own checks beside the subject: the kernel's vocabulary and
  *  types, the instant the version is written at, whether bytes written under an earlier vocabulary are being judged (a
  *  replayed creation, or the audit), whether the write creates the bundle, whether it names another file as the
- *  captured original than the version it starts from, whether an edge's target resolves to a bundle, whether it names a
+ *  captured original than the version it starts from, whether it follows the expunging of a document it names (`Revising`),
+ *  whether an edge's target resolves to a bundle, whether it names a
  *  row of a registered row kind its owner answers held and seen, the other bundles whose live edges cite the subject,
  *  and how many citations the project's other bundles hold (`null` for a bundle recorded under no project). */
 export type OwnContext = {
@@ -53,6 +54,7 @@ export type OwnContext = {
   readonly legacyReadable: boolean;
   readonly creating: boolean;
   readonly captureMoved: boolean;
+  readonly following: boolean;
   readonly resolves: (target: string) => boolean;
   readonly row: (target: string) => boolean;
   readonly citers: () => readonly string[];
@@ -383,11 +385,17 @@ export function changedParts(subject: CheckSubject): readonly string[] {
 }
 
 /** What a mechanical write changed outside its operation's declared fields, which file is the captured original
- *  (`capture`) included: no operation declares that. */
-export function undeclaredChanges(subject: CheckSubject, captureMoved: boolean): readonly string[] {
+ *  (`capture`) included: no operation declares that. A file is no field, so an operation changes one only where the write
+ *  follows an expunging. */
+export function undeclaredChanges(
+  subject: CheckSubject,
+  { captureMoved, following }: Pick<OwnContext, "captureMoved" | "following">,
+): readonly string[] {
   if (subject.writer.writer !== "mechanical") return [];
   const declared: readonly string[] = subject.writer.operation.fields;
-  const undeclared = changedParts(subject).filter((part) => !declared.includes(part));
+  const files = new Set([...subject.files, ...(subject.replaces?.files ?? [])].map(({ path }) => path));
+  const admitted = (part: string): boolean => declared.includes(part) || (following && files.has(part));
+  const undeclared = changedParts(subject).filter((part) => !admitted(part));
   return captureMoved ? [...undeclared, "capture"] : undeclared;
 }
 
@@ -395,7 +403,7 @@ export function undeclaredChanges(subject: CheckSubject, captureMoved: boolean):
 // canon:4pjs1g — Mechanical writer
 const mechanicalConformance = (): OwnCheck =>
   own("mechanical_conformance", 20, ["fields_undeclared"], (subject, _read, context) =>
-    undeclaredChanges(subject, context.captureMoved).length > 0 ? [error("fields_undeclared")] : [],
+    undeclaredChanges(subject, context).length > 0 ? [error("fields_undeclared")] : [],
   );
 
 // A large file's bytes are asked for only by the audit: whether bytes exist under its address, as the probe answers.

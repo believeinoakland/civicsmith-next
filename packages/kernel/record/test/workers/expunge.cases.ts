@@ -1,13 +1,15 @@
 // Expunging a bundle's history: the versions and the texts gone from the record's own tables, what stays, the
 // tombstones read with the history, and what is refused.
 import assert from "node:assert/strict";
-import { type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type ObjectTypeName, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   askHold,
   bindPackage,
   type ExpungeGround,
   type PackageDeclaration,
+  parseStoreName,
+  purge,
   registerHoldCheck,
   tombstones,
 } from "@civicsmith/kernel-store";
@@ -19,12 +21,14 @@ import {
   bindRecordPackage,
   bundleHistory,
   classifyDivergence,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   focusOf,
   type HistoryExpunging,
   openVersionReader,
   type Promoted,
+  type Promotion,
   promote,
   readBundle,
   readFile,
@@ -32,6 +36,7 @@ import {
   registerFocusReader,
   registerUseReader,
   type VersionKey,
+  wholeExpunging,
 } from "../../contract.ts";
 import {
   bindTerms,
@@ -380,5 +385,69 @@ export const Cases = casesObject({
       assert.ok(kept.length > 0);
       for (const { hold } of kept) assert.deepEqual(hold, { over, stands: true });
       assert.equal(value(readBundle(w.notes, w.ctx.ann, first.bundle)).version, second.version);
+    },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:ja743p — A mechanical write changes only its operation's declared fields
+  "what a member's bundle read from a document goes by the act that expunged the document, though the scheduler asks and a purge came between":
+    async (s) => {
+      const w = await world(s);
+      value(registerHoldCheck(w.store, async () => false));
+      const terms = bindTerms(w);
+      const taking = value(declareMechanicalOperation(terms.hold, "take_expunged", ["last_updated"]));
+      const [source, other] = [value(writeNote(w)) as Promoted, value(writeNote(w)) as Promoted];
+      const written = (ctx: CallContext, given: Pick<Promotion, "target" | "writer">, words: string) =>
+        inTx(terms.store, (tx) =>
+          promote(terms.hold, tx, ctx, {
+            ...given,
+            files: [inline("bundle.md", documentOf("term")), inline("words.txt", words)],
+            resolves: [],
+          }),
+        );
+      const created = { create: "term" as ObjectTypeName, year: 2026, slug: null };
+      const term = value(
+        written(w.ctx.bo, { writer: { writer: "authored" }, target: created }, "its secret words"),
+      ) as Promoted;
+      const { bundle } = term;
+      const without = (follows: Id<string>) =>
+        written(
+          w.ctx.scheduler,
+          { writer: { writer: "mechanical", operation: taking }, target: { bundle, base: term.version, follows } },
+          "its other words",
+        );
+      const past = (follows: Id<string>, ctx: CallContext, versions: HistoryExpunging["versions"] = [term.version]) =>
+        askHold(terms.store, { form: "bundle", bundle }, (hold) =>
+          inTx(terms.store, (tx) => expungeHistory(terms.hold, tx, ctx, { bundle, versions, follows, hold })),
+        );
+      const order: ExpungeGround = { ground: "court_order", order: "Order 14" };
+      for (const { bundle: note, version } of [source, other])
+        value(
+          inTx(w.notesStore, (tx) =>
+            deleteBundle(w.notes, tx, w.ctx.ann, { bundle: note, base: version, reason: "It may not be held." }),
+          ),
+        );
+      value(await expunging(w, { bundle: source.bundle, versions: "every" }, w.ctx.ann, order));
+      value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: source.bundle }));
+
+      refusedWith(without(other.bundle), "fields_undeclared", "a document deleted and not expunged");
+      refusedWith(await past(other.bundle, w.ctx.scheduler), "expunging_unauthored");
+      refusedWith(await past(source.bundle, w.ctx.scheduler), "version_live");
+      const clean = value(without(source.bundle)) as Promoted;
+      refusedWith(await past(source.bundle, w.ctx.assistant), "expunging_unauthored");
+      value(await past(source.bundle, w.ctx.scheduler));
+      assert.ok(!everythingHeld(w).includes("its secret words"));
+      const { revisions, expunged } = value(bundleHistory(terms.hold, w.ctx.ann, bundle, 0, 10));
+      assert.deepEqual(
+        revisions.map(({ version, writer, class: by }) => [version, writer.writer, by]),
+        [[clean.version, "mechanical", "scheduler"]],
+        "no member's revision",
+      );
+      assert.deepEqual(
+        expunged.map(({ version, ground, by }) => [version, ground, by]),
+        [[term.version, order, "ann"]],
+      );
+      const act = wholeExpunging(terms.hold, source.bundle);
+      assert.deepEqual([act?.ground, act?.by, wholeExpunging(terms.hold, other.bundle)], [order, "ann", null]);
     },
 });
