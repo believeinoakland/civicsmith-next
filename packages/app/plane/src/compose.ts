@@ -11,6 +11,7 @@ import { partLocks } from "@civicsmith/found-part-locks";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
+  registerWorkOrder as acquisitionOrder,
   liveCalibration,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
@@ -203,8 +204,17 @@ import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/
 import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
 import { guideRules } from "@civicsmith/slice-answer-check";
 import {
+  ASPIRATIONS_PACKAGE,
+  type AspirationPosition,
+  type Aspiring,
+  aspirationsChangedAfter,
+  startAspirations,
+  workServes,
+} from "@civicsmith/slice-aspirations";
+import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
+  registerWorkOrder as biasOrder,
   biasSetText,
   POLICY_STATEMENTS_WORK,
   registerMeasure,
@@ -267,6 +277,7 @@ import {
   watchedReader as followingWatched,
   followsResting,
   interestTurns,
+  registerFollowOrder,
   registerInterestSource,
   startFollowReadings,
 } from "@civicsmith/slice-follow-readings";
@@ -295,6 +306,7 @@ import {
   INQUIRY_TYPES,
   type Inquiries,
   type InstanceNamer,
+  registerWorkOrder as inquiryOrder,
   questionBegun,
   startInquiry,
 } from "@civicsmith/slice-inquiry";
@@ -374,6 +386,7 @@ import {
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
 import {
   standingBehind as actsBehind,
+  registerWorkOrder as actsOrder,
   OPERATIONS_BUNDLES,
   OPERATIONS_TEAM_TEXTS,
   registerProjectStanding,
@@ -382,6 +395,7 @@ import {
   startStandingActs,
 } from "@civicsmith/slice-standing-acts";
 import {
+  registerStepOrder,
   STEP_WORK,
   STEPS_ITEMS,
   STEPS_PACKAGE,
@@ -618,6 +632,22 @@ const understandingWorked =
         at,
         byMember: by !== null,
       }),
+    );
+
+/** What an act by which the system fetches serves: a gap it was made for by its own id, or what the thing it is over
+ *  serves, the stronger answer standing. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+const actServes = (aspiring: Aspiring, act: Id<string>, over: Id<string> | null, project: Id<string> | null) => {
+  const answers = [act, ...(over === null ? [] : [over])].map((one) => workServes(aspiring, one, project));
+  return answers.find((one) => one === "objective_gap") ?? answers.find((one) => one !== null) ?? null;
+};
+
+/** What members did on aspirations and goals. */
+const aspirationsWorked =
+  (aspiring: Aspiring): RowsWorked =>
+  (after, limit) =>
+    aspirationsChangedAfter(aspiring, after as AspirationPosition | null, limit).changes.map(
+      ({ at, of, position, project }) => ({ position, row: of, project, at, byMember: true }),
     );
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
@@ -1358,6 +1388,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
   let understandingMade: Understanding | null = null;
+  let aspiringMade: Aspiring | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1367,6 +1398,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         steps: later(() => (stepsMade === null ? undefined : stepsWorked(stepsMade))),
         drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
+        aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
       },
       publication,
       projects: everyProject,
@@ -1531,6 +1563,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   understandingMade = understanding;
+  const aspiring = kept(
+    startAspirations({
+      ...holds(ASPIRATIONS_PACKAGE),
+      ...common,
+      record: recordOf(ASPIRATIONS_PACKAGE),
+      understanding,
+      inquiries,
+      entities,
+      calendar,
+    }),
+  );
+  aspiringMade = aspiring;
   const intake = { fetching, capturing, safety, provenance, looks };
   const acts = kept(
     startStandingActs({
@@ -1775,8 +1819,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contents,
       away,
       questions: questionCheck(reading),
-      // What work serves is told by the package that keeps objectives and aspirations.
-      serves: () => null,
+      serves: (over, project) => workServes(aspiring, over, project),
     }),
   );
   const drafts = kept(
@@ -1935,6 +1978,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
+    () => inquiryOrder(inquiries, (question) => workServes(aspiring, question, null)),
+    () => registerStepOrder(steps, (question) => workServes(aspiring, question, null)),
+    () => biasOrder(bias, (over, project) => workServes(aspiring, over, project)),
+    () => acquisitionOrder(acquiring, (document) => workServes(aspiring, document, null)),
+    () => actsOrder(acts, ({ act, over, project }) => actServes(aspiring, act, over, project)),
+    () => registerFollowOrder(readings, ({ followed, over, project }) => actServes(aspiring, followed, over, project)),
   ])
     kept<unknown>(register());
 
@@ -2030,6 +2079,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     reviewCopies,
     guides,
     understanding,
+    aspiring,
     acts,
     operating,
     sweeping,

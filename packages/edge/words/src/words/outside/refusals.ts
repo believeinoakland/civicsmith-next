@@ -357,6 +357,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.entry": "Entry of the docket",
   "refusal.fact.finding": "Finding",
   "refusal.fact.proposal": "Proposal",
+  "refusal.fact.progression": "Progression",
+  "refusal.fact.entity": "Person, body or place",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",
