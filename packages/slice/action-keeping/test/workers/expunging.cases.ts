@@ -37,7 +37,10 @@ export const Cases = casesObject({
     value(await moved(w, action, "resolved"));
     const { name, seen } = await shown(w, action);
     const all = [name.act, String(asks?.act)];
-    const everywhere = () => [...w.keeps(ACTION_KEEPING_PACKAGE, "zanzibar"), ...w.keeps(RECORD_PACKAGE as never, "zanzibar")];
+    const everywhere = () => [
+      ...w.keeps(ACTION_KEEPING_PACKAGE, "zanzibar"),
+      ...w.keeps(RECORD_PACKAGE as never, "zanzibar"),
+    ];
     assert.ok(everywhere().length > 1);
     value(await expunged(w, { action, acts: all, entries: [entry] }));
 

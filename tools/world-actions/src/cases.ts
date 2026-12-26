@@ -76,7 +76,9 @@ export async function oneOfEach(
     norms: [
       {
         ...{ norm: norm.id, portion: null, outcome, questions: [] },
-        rows: [{ requires: says, did: { piece: did }, reading: outcome === "compliant" ? "aligns" : "diverges", note: null }],
+        rows: [
+          { requires: says, did: { piece: did }, reading: outcome === "compliant" ? "aligns" : "diverges", note: null },
+        ],
       },
     ],
   });

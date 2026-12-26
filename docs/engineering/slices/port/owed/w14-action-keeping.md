@@ -37,6 +37,7 @@
 - An expunging that takes an earlier name, request or outcome removes every version of the bundle but the live one, not only those that held the words: what those versions said stands in the history here. *Tradeoff:* the record's own history of the bundle is shorter.
 - Of a kind that thanks, `thanksFor` is `null` where something it rests on is withheld and nothing seen decides it, so that nobody reads "only promised" of what they can't see.
 - A request made (`requestsPursued`) is an action that seeks evidence, at the moment the first thing sent under it that stands was sent; one with no date that tells it, when it was recorded.
+- `actionsHeld` by `restsOn` finds the actions that rest on a thing, not those that only advance it, as its comment has it.
 - A trigger's label is `null`, since obligations keep it with a change of state, where an expunging here wouldn't reach it.
 - A copy put back numbers its feed from the clock's milliseconds, since no position travels. *Tradeoff:* none; positions only increase.
 - `tools/world-stances` offers `docketOf` and `stepsOf`, by the names that `claude/w12-project-journal` and `claude/w13-case-checks` give them; whichever lands later keeps the other's form.
