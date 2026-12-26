@@ -994,6 +994,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(c, "oversight") && typeof c.oversight !== "boolean") err(`${at}.oversight`, "value_invalid");
       basis(at, c);
     });
+  const isOffice = (v: Raw) =>
+    isObj(v) &&
+    Object.keys(v).every((k: Raw) => k === "role" || k === "body") &&
+    offices.has(`${v.role}\u0000${v.body}`);
   const kinds = new Set<Raw>();
   const tier23 = new Set<Raw>();
   const venueKinds = new Set<Raw>();
@@ -1147,7 +1151,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           fields(`${at}.venue`, v, [
             ...(untold
               ? ["undetermined", "citation"]
-              : ["name", "how", "hours", "time_zone", "cutoff", "outages", "facts"]),
+              : ["name", "how", "office", "hours", "time_zone", "cutoff", "outages", "facts"]),
             "bodies",
             "receipt",
             "basis",
@@ -1159,6 +1163,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
             str(`${at}.venue.name`, v.name);
             if (!oneOf(venueHow, v.how)) err(`${at}.venue.how`, "value_invalid");
           }
+          if (own(v, "office") && !isOffice(v.office)) err(`${at}.venue.office`, "office_unknown");
           bodiesOf(`${at}.venue`, v, k.kind);
           if (own(v, "hours")) hours(`${at}.venue.hours`, v.hours);
           if (own(v, "time_zone")) zone(`${at}.venue.time_zone`, v.time_zone);
@@ -1297,13 +1302,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (!oneOf(periodStarts, d.starts)) err(`${at}.starts`, "anchor_unknown");
 
       if (d.starts === "third_party") {
-        const st = d.starter;
-        if (
-          !isObj(st) ||
-          Object.keys(st).some((k: Raw) => k !== "role" && k !== "body") ||
-          !offices.has(`${st.role}\u0000${st.body}`)
-        )
-          err(`${at}.starter`, "anchor_unknown");
+        if (!isOffice(d.starter)) err(`${at}.starter`, "anchor_unknown");
       } else if (own(d, "starter")) err(`${at}.starter`, "value_invalid");
 
       if (own(d, "owed_by") && !oneOf(dutyHolders, d.owed_by)) err(`${at}.owed_by`, "value_invalid");

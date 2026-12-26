@@ -1,6 +1,6 @@
 // What members change of an action, and where they move it.
 import assert from "node:assert/strict";
-import { recordLine, seedOffices } from "@civicsmith/substrate-organisations";
+import { correctOffice, recordLine, seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -117,6 +117,11 @@ export const Cases = casesObject({
     const all = ["bylaw_complaint", "recognition_letter", "records_request", "commitment_claim"];
     assert.deepEqual(await kinds(null), [...all, "request_for_comment", "other"]);
     assert.equal((await kinds(clerk))[0], "records_request");
+    // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+    const namesake = await entity(w, "office", "Town Clerk");
+    assert.deepEqual(await kinds(namesake), await kinds(null), "a name doesn't tell whose an office is");
+    await w.done("ann", correctOffice, { office: namesake, to: clerk });
+    assert.equal((await kinds(namesake))[0], "records_request", "one corrected to the profile's is read as it");
     // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
     const asked = async (office: string) =>
       (await w.done("ann", actionKinds, { office })).kinds.find(({ kind }) => String(kind) === "records_request");

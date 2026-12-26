@@ -479,8 +479,9 @@ export type KindOffered = Omit<KindShown, "venue"> & {
   readonly laws: readonly LawForOffice[];
 };
 
-/** Takes an office or `null`, and answers the kinds of action a member can start, by risk, those the profiles give for
- *  that office first, each as it is offered for that office. */
+/** Takes an office or `null`, and answers the kinds of action a member can start, by risk, those whose
+ *  venue is that office first, each as it is offered for that office. A venue is that office where the profile names it
+ *  as the venue's, by the entry that the office was made from, or the one it was corrected to; its name tells nothing. */
 // canon:ws0537 — See what actions are available against an office
 export const actionKinds: Op<
   { readonly office: string | null },
