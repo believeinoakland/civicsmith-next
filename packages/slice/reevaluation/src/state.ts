@@ -36,6 +36,8 @@
 //   which filings contest an edition                           `contestsOf` (`heard.ts`): `contesting`, and the feed since
 //   which questions something reaches                          `questionsOn` (`rests.ts`)
 //   when a finding was last looked at whole                    `looked`
+//   where a finding lies in the lists                          `listed`, by its last look; `looked` says what moved since
+//   when a member last acted on a basis or a conclusion        `looked.acted`, and the questions' feed since
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
