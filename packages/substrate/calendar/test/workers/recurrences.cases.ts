@@ -179,6 +179,50 @@ export const Cases = casesObject({
       assert.deepEqual(await read("team"), seeing(true), "nor is the team, though the caller sees it");
     },
 
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:1c53r8 — Absence is never an event
+  "a meeting moved between two days of the recurrence's zone is named at each, though they are one day in the team's zone":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w, "body", "Parks Board");
+      await wrote(w, holdRecurrence, {
+        body: board,
+        rule: "FREQ=WEEKLY;BYDAY=TU,WE",
+        start: "2026-12-08",
+        zone: "UTC",
+        from: { observed: onPage(document(w), 1) },
+      });
+      /** Holds a meeting at the first of the times, all in the team's zone, and moves it to each of the others. */
+      const moved = async (first: string, ...others: readonly string[]) => {
+        const { id } = await event(w, "meeting", first, [board]);
+        for (const time of others) {
+          const attestation = testimony("I was told.", time);
+          const { statusBy } = await wrote(w, setStatus, { event: id, status: "rescheduled", attestation });
+          await wrote(w, chooseGoverning, { event: id, attestation: statusBy, reason: "The new time." });
+        }
+        return id;
+      };
+      const once = await moved("2026-12-08T10:00", "2026-12-08T20:00");
+      const twice = await moved("2026-12-15T10:00", "2026-12-15T20:00", "2026-12-18T10:00");
+      for (const sight of ["own", "team"]) {
+        const asked = { body: board, from: "2026-12-08", to: "2026-12-18", sight };
+        const { expected, unexpected } = value(await act(w, expectedMeetings, asked));
+        assert.deepEqual(
+          [expected.map((one) => [one.instance.value, one.meeting, one.held]), unexpected],
+          [
+            [
+              ["2026-12-08", once, false],
+              ["2026-12-09", once, true],
+              ["2026-12-15", twice, false],
+              ["2026-12-16", twice, false],
+            ],
+            [],
+          ],
+          sight,
+        );
+      }
+    },
+
   // canon:1c53r8 — Absence is never an event
   "where two recurrences expect one day, neither reads as an absence while a meeting was held or was to be on it":
     async (s) => {

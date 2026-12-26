@@ -26,7 +26,7 @@ import type {
   StatusBeforeOff,
   Where,
 } from "../contract.ts";
-import { type DaySpan, daysCovered, inOrder, isSameDay, order, plain, readDate } from "./dates.ts";
+import { type DaySpan, daysCovered, inOrder, isSameDay, isSameDayIn, order, plain, readDate } from "./dates.ts";
 import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 import {
@@ -951,7 +951,8 @@ export function statusSeen(
 }
 
 /** Each day an event was put off from, as the call may see it, by every status it may see that puts the event off: a day
- *  once, the earliest first, without the day of `given`, the date the event gives now. */
+ *  once, the earliest first, without the day of `given`, the date the event gives now; which dates are one day is judged
+ *  for a reader that counts days in the zones named besides. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function daysPutOffFrom(
@@ -959,20 +960,21 @@ export function daysPutOffFrom(
   ctx: CallContext,
   id: EventId,
   given: DateTime | null,
+  zones: readonly string[],
 ): readonly DateTime[] {
   const zone = state.zone();
   const from = statedSeen(state, ctx, id, "status").flatMap((stated) => {
     const status = json<EventStatus>(stated.value);
     if (status !== "postponed" && status !== "rescheduled") return [];
     const day = dayPutOffFrom(state, ctx, stated.from);
-    const before = status === "rescheduled" ? dayBefore(state, ctx, stated, zone) : null;
-    return [day, before].flatMap((one) => (one === null ? [] : [plain(one)]));
+    const before = status === "rescheduled" ? daysBefore(state, ctx, stated, zone, zones) : [];
+    return [day, ...before].flatMap((one) => (one === null ? [] : [plain(one)]));
   });
   const days: DateTime[] = [];
   for (const day of inOrder(from))
     if (
-      !(given !== null && isSameDay(day, given, zone)) &&
-      !days.some((one) => isSameDay(one, day, zone) || isWrittenAlike(one, day))
+      !(given !== null && isSameDayIn(day, given, zone, zones)) &&
+      !days.some((one) => isSameDayIn(day, one, zone, zones) || isWrittenAlike(one, day))
     )
       days.push(day);
   return days;
@@ -982,22 +984,33 @@ export function daysPutOffFrom(
 const isWrittenAlike = (a: DateTime, b: DateTime): boolean =>
   a.value === b.value && a.precision === b.precision && a.zone === b.zone;
 
-/** The other day an event may have been moved from by a `rescheduled` that says neither the new day nor, by what it rests
+/** The other days an event may have been moved from by a `rescheduled` that says neither the new day nor, by what it rests
  *  on, that the event held it already: the day given by what was attested before the attestation that gave its day then.
- *  A member who has a new day govern first leaves it so. */
-function dayBefore(state: TimeState, ctx: Asker, stated: Stated, zone: string | null): DateTime | null {
+ *  A member who has a new day govern first leaves it so. One that is another day only in a zone the reader names is told
+ *  besides, and the search goes on, so that naming a zone hides no day that is told without it. */
+function daysBefore(
+  state: TimeState,
+  ctx: Asker,
+  stated: Stated,
+  zone: string | null,
+  zones: readonly string[],
+): readonly DateTime[] {
   const { held, wasOff } = daysThen(state, ctx, stated.from);
   const [first, ...rest] = held;
-  if (wasOff || first === undefined || rest.length === 0 || datedBy(state, stated.by) !== null) return null;
+  if (wasOff || first === undefined || rest.length === 0 || datedBy(state, stated.by) !== null) return [];
   const day = dayGiven(state, first);
+  if (day === null) return [];
   const seqOf = (by: AttestationId): number =>
     Number(state.rows(sql`SELECT seq FROM ${ATTESTATION} WHERE id = ${by}`)[0]?.seq);
   const seq = seqOf(first.by);
+  const found: DateTime[] = [];
   for (const one of rest) {
     const other = seqOf(one.by) < seq ? dayGiven(state, one) : null;
-    if (other !== null && day !== null && !isSameDay(other, day, zone)) return other;
+    if (other === null || isSameDayIn(other, day, zone, zones)) continue;
+    found.push(other);
+    if (!isSameDay(other, day, zone)) break;
   }
-  return null;
+  return found;
 }
 
 /** Whether an event gives no date, by each status the call may see, the latest first, down to the first that every member

@@ -177,12 +177,18 @@ export const recurrenceSeen = (state: CalendarState, ctx: CallContext, from: Rec
 /** A meeting as either sight reads it, with the days it was put off from. */
 type Meeting = Pick<TeamEvent, "id" | "status" | "putOff" | "when" | "putOffFrom">;
 
-/** The meetings linked to a body, as the call may see them; one whose when is stale is left out until it is rebuilt. */
-function meetingsSeen(state: CalendarState, ctx: CallContext, body: EntityId): readonly Meeting[] {
+/** The meetings linked to a body, as the call may see them, with the old days that are others in the zones named; one
+ *  whose when is stale is left out until it is rebuilt. */
+function meetingsSeen(
+  state: CalendarState,
+  ctx: CallContext,
+  body: EntityId,
+  zones: readonly string[],
+): readonly Meeting[] {
   const ids = eventIdsConcerning(state.time, ctx, body, "meeting");
   return (ids.ok ? ids.value : []).flatMap((id) => {
     const event = eventOf(state.time, ctx, id);
-    return event.ok ? [{ ...event.value, putOffFrom: eventPutOffFrom(state.time, ctx, event.value) }] : [];
+    return event.ok ? [{ ...event.value, putOffFrom: eventPutOffFrom(state.time, ctx, event.value, zones) }] : [];
   });
 }
 
@@ -229,9 +235,12 @@ export async function expectedMeetingsRun(
         ? recurrenceSeen(state, ctx, origin)
         : team.document(origin.observed.document as Id<string>) !== null,
     );
-  // The body's meetings are those linked to it by an attestation within the sight asked.
+  // The body's meetings are those linked to it by an attestation within the sight asked. Their old days are told by the
+  // zones of the recurrences seen alone, so that one not seen changes nothing.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  const meetings: readonly Meeting[] = team === null ? meetingsSeen(state, ctx, body) : team.events(body, "meeting");
+  const zones = [...new Set(recurrences.map((one) => one.zone))];
+  const meetings: readonly Meeting[] =
+    team === null ? meetingsSeen(state, ctx, body, zones) : teamTime(state.time, ctx, zones).events(body, "meeting");
   const zone = zoneGoverned(state) ?? "UTC";
   const instances: ExpectedMeetings["expected"][number]["instance"][] = [];
   let truncated = false;
