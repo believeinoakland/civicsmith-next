@@ -560,14 +560,15 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
  *  pattern writes them. To a word of counting `#` and `%` are words too.
  *
- *  Six more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
+ *  Seven more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
  *  it or, in parentheses, right before, "tel", "mobile", "call", or "reach her at", its other words among it
  *  (`phone_words`); what says so right after digits with no parentheses, "612 345 678 mobile" (`phone_after_words`);
  *  what says so by a colon after it or by its brackets, "home: 612 345 678", "612 345 678 (h)" (`phone_side_words`);
- *  what stands in any of these places and means other things too, so that figures beside it are none, "mob"
- *  (`phone_short_words`); and what names a number of another kind right before it, as a case's, an account's or a permit's
- *  (`reference_words`), "case no." or "permit number". */
+ *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`), and those of them that
+ *  name figures too, so that round thousands beside them are none, "res" (`phone_figure_words`); and what names a number
+ *  of another kind right before it, as a case's, an account's or a permit's (`reference_words`), "case no." or "permit
+ *  number". */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -808,36 +809,32 @@ export type ContactFinder = {
  * ("P.C."), a figure of one to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign,
  * but for a letter with a colon, which takes digits of any shape, these are none by theirs: a postal code with four
  * digits more, "94612-2034", before a word in brackets too, but not "11 91234-5678", a number of Brazil's; years and
- * spans of them; two clock hours that a dash joins, "0900-1700"; a range of two fives, or of two fours that begin with
- * 1 or 2, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and a section of a code,
+ * spans of them; two clock hours that a dash joins, "0900-1700"; a range of two fives less than 2,000 apart, or of two
+ * fours that begin with 1 or 2 and are less than 100 apart, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and a section of a code,
  * "17.128.110". But for these, what is no telephone's can't be told from one and is marked: a name's initial and a sum
  * or an employee's number after it, "Lee, Pat M. 1234567"; a row such as "F 100 200 300"; "W 1 234 567"; "1 234 567
  * fax". And "no." or "number" is a sign before 7 digits or more where a line, a comma, a colon, a parenthesis or a word
  * such as "her" or "new" stands before it, "Pat Lee, no. 612 345 678", but where a docket's number or a year begins
  * them; so an identifier that nothing right before it names is marked, "Smith v. Jones, No. 21-1234567".
  *
- * By an abbreviation or a label that means other things too (`phone_short_words`), 7 digits or more beside it are a
- * number, where they aren't written as figures are. "Mob", "cel", "tele", "teleph", "phn", "sms", "txt", "fx",
- * "facsimile", "TTY" and "TDD" stand before the digits, with a point, a blank, a colon, "is" or a sign between, or one
- * line's end there or within the digits, "mob. 612 345 678"; in parentheses or brackets on either side, with up to two
- * words before them there and one after, "612 345 678 (mob, evenings)", "(Pat mob)"; or right after the digits: "mob"
- * and "cel" whatever follows but a word such as "violence" or "members", and the others, and "ph", where no other word
- * follows, "612 345 678 mob. Call after 5." "Hm", "wk", "ofc", "hp", "res" and "residence" take a colon or parentheses;
- * "contact", "contacts", "contact details", "cells" and, where a line or an item begins, "off", a colon; "O" and "D" a
- * colon, and digits in groups or nine or more; and "WA", a state too, a colon and 8 digits or more. None of those that
- * take a colon or parentheses is one beside a year and more after a dash, "Res: 2023-0512". These are written as
- * figures are, and are none beside any of them, but beside "mob" with a colon or in brackets, which is as "home" is: 7
- * or 8 digits run together that end in 000, "1250000", or are a day, "20261226"; "1 250 000", and any one digit and two
- * threes that blanks part; a figure of one or two digits and round hundreds, "1 1250000"; two figures or more of four
- * digits or more, each a multiple of 50, "12500 13000"; three that are multiples of 10, or four or more of 5, "100 200
- * 300", "5410-100-200"; three or more that rise or fall by even steps of 10 at most or of a multiple of 5, "20 21 22
- * 23"; three or more of four digits or more of which none is less than three quarters of another, "1215 1342 1422"; and
- * what has a line's end before it and another within. But three or more side by side of eight digits or more, or of
- * seven that "/" parts, are figures only where each is a multiple of 10 or 5 as said: "mob. 612345678 / 632145679 /
- * 678345670" is three numbers. Of the shapes that a slighter sign makes no number, a range is one only where its ends
- * are less than 100 apart, of fives less than 2,000, so that "mob. 98765-43210" is a number; and "cel. 91234-5678" is
- * one, not a postal code. Other figures beside such a word can't be told from a number and are marked: "Mob. 12540
- * 13215".
+ * By an abbreviation or a label, 7 digits or more beside it are a number, as by any slighter sign and but for the same
+ * shapes, however round they are: "mob. 612 345 678", "mob. 5512000", "mob. 5550 1200". So what a bid asks for its
+ * mobilization is marked too, "Mob. 1250000" or "Mob. 12500 13000", until a member says that it is no number. Those of
+ * `phone_short_words` mean a telephone first: "mob", "cel", "teleph", "phn", "sms", "txt", "facsimile", "TTY", "TDD",
+ * and "ph" after the digits; "hm", "wk", "ofc" and "residence" with a colon or in parentheses; and "contact",
+ * "contacts", "contact details" and, where a line or an item begins, "off" with a colon. Those of `phone_figure_words`
+ * name figures as well: "tele", a budget's line, and "fx"; "hp" and "res" with a colon or in parentheses; and with a
+ * colon "cells", "O" and "D" before digits in groups or nine or more, and "WA", a state too, before 8 digits or more.
+ * Beside these alone, round thousands are none: one sum or several with blanks between, each of 8 digits at most that
+ * end in 000, run together or as "1 250 000" is, "Tele. 1250000", "WA: 125000 130000"; other figures there are marked,
+ * "Tele. 12540 13215".
+ *
+ * Those that need no colon stand before the digits, with a point, a blank, a colon, "is" or a sign between, or a line's
+ * end; in parentheses or brackets on either side, with up to two words before them there and one after, "612 345 678
+ * (mob, evenings)", "(Pat mob)"; or right after the digits: "mob" and "cel" whatever follows but a word such as
+ * "violence" or "members", and the others where no other word follows, "612 345 678 mob. Call after 5." None of those
+ * that take a colon or parentheses is one beside a year and more after a dash, "Res: 2023-0512". "Cel. 91234-5678" is a
+ * number, not a postal code.
  *
  * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
  * "020 7946 0958", "(0)20 7946 0958", "030 1234 567", "0171/1234567", "(0)6 12 34 56 78", "06·12·34·56·78", "0 30 / 12
