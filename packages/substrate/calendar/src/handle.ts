@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { eventListed, type SourceNameTaken } from "@civicsmith/substrate-time";
 import type {
   Calendar,
+  Definition,
   DueAsk,
   InForceResolver,
   LateStageMeasure,
@@ -13,11 +14,13 @@ import type {
   OverduePosition,
   OverdueRaised,
   ProgressionKey,
+  ProgressionUnknown,
   SlotClosed,
 } from "../contract.ts";
 import { dueDateRun } from "./due.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
+import { definition } from "./progressions.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { text } from "./shapes.ts";
 import { CalendarState } from "./state.ts";
@@ -70,6 +73,11 @@ export const stageKinds = (calendar: Calendar): { readonly placed: RelationshipK
 export function lateStage(calendar: Calendar): LateStageMeasure {
   const state = CalendarState.of(calendar);
   return lateStageOf(() => state.serve());
+}
+
+export function progressionOf(calendar: Calendar, key: string): Outcome<Definition, ProgressionUnknown> {
+  const found = definition(CalendarState.of(calendar).serve(), key, null);
+  return found === null ? refuse("progression_unknown") : accept(found);
 }
 
 /** The progressions in a stage of which the item stands, by every id an event the call sees answers to, from the index

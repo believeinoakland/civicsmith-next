@@ -13,6 +13,7 @@ import {
   placeInStage,
   placingsIn,
   placingsOf,
+  progressionOf,
   readInstance,
   readProgression,
   registerInForceResolver,
@@ -84,8 +85,14 @@ export const Cases = casesObject({
       refusedWith(await act(w, declareProgression, declare("meetings", MEETING, basis, 1)), "version_not_current");
       assert.deepEqual(value(await act(w, readProgression, { key: "meetings", version: 1 })), first.definition);
       assert.deepEqual(value(await act(w, readProgression, { key: "meetings", version: null })), second.definition);
+      assert.deepEqual(value(progressionOf(w.calendar, "meetings")), second.definition);
       refusedWith(await act(w, readProgression, { key: "meetings", version: 3 }), "progression_unknown");
       refusedWith(await act(w, readProgression, { key: "audits", version: null }), "progression_unknown");
+      refusedWith(progressionOf(w.calendar, "audits"), "progression_unknown");
+      // Longer than a statement can be asked with, which would throw.
+      const long = "a".repeat(3_000_000);
+      refusedWith(progressionOf(w.calendar, long), "progression_unknown");
+      refusedWith(await act(w, declareProgression, declare(long, MEETING)), "arguments_malformed");
     },
 
   // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
