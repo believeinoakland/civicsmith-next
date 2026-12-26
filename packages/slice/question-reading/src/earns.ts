@@ -150,7 +150,8 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
   }
 }
 
-const documentsOf = (passages: readonly CitedPassage[]): readonly Id<string>[] => [
+/** The documents that passages stand in, each once. */
+export const documentsOf = (passages: readonly CitedPassage[]): readonly Id<string>[] => [
   ...new Set(passages.map((one) => one.document as Id<string>)),
 ];
 

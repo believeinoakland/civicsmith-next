@@ -4,10 +4,6 @@
 
 - `intake/review` `LaterHeldReader` (flaw notice `nqykt2xjb`): it takes the documents asked about, `intake/interpretation` answers of them together (`statesOfDocuments`), each document read once, and `app/plane` passes them on. Who holds what is measured over the same days is looked up once, whoever it is of. `slice/find` no longer goes through a bounded number of holders: the later states of every document of an answer are looked for. It reads the documents' data once for an answer: `statesOfDocuments` tells how settled each says its data is too, `laterAmong` picks the later states out of that, and `reasonsBroughtIn` takes them.
 
-## Owed by others
-
-- `edge/words`: nobody says `screen.find.later-unlooked` any more: flaw notice `nec9m2046`, to be taken once this is on `main`.
-
 ## Must act
 
 - `intake/interpretation` `statesOfDocuments`, `DataOfDocument`, `laterAmong` -> none: new, and taken up here by `app/plane` and `slice/find`.

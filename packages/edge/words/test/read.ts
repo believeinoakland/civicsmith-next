@@ -200,6 +200,7 @@ export const READ_AS: Readonly<
     refusal: ["ChangedFirst", "NothingThere"],
   },
   "slice/case-facts": {
+    "money-sums": ["FigureLeftOutWhy"],
     redaction: ["LeftOutOfCopy"],
   },
   "slice/content": {
@@ -292,6 +293,9 @@ export const READ_AS: Readonly<
   },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+  },
+  "substrate/analysis": {
+    "calc.standing": ["FigureSaid"],
   },
   "substrate/contracts": {
     "money-sums": ["MoneyLeftOut", "MoneyWaitsOn"],
@@ -389,6 +393,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   capability_missing: ["kernel/members", "slice/guides"],
   capture_unknown: ["kernel/provenance"],
   check_unknown: ["slice/ai-catalog"],
+  choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
   counsel_matter: ["slice/docket", "slice/review-copies"],
   cover_absent: ["slice/review-copies", "substrate/organisations"],

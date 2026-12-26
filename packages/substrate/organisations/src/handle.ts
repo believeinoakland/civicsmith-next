@@ -33,7 +33,7 @@ import { seededOfficeFor } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { OrgState, type OrgState as State } from "./state.ts";
 import { holderFor, partiesFor } from "./structure.ts";
-import { attestationFor, tiesConcerningFor } from "./ties.ts";
+import { attestationFor, tiesConcerningFor, tiesMarkOf } from "./ties.ts";
 
 /** Fills a slot that takes one filler, unless organisations has served a call or the slot is filled. */
 function fillOnce(state: State, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -181,3 +181,6 @@ export function tieAttestation(
 ): TieAttestation | null {
   return attestationFor(OrgState.of(organisations).serve(), ctx, work, member);
 }
+
+export const tiesMark = (organisations: Organisations, project: Id<string>): string =>
+  tiesMarkOf(OrgState.of(organisations).serve(), project);
