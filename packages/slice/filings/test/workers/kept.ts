@@ -27,10 +27,12 @@ export async function writing<T>(
 type Says = {
   readonly fills?: readonly BlankKept[];
   readonly marks?: readonly MarkKept[];
+  /** Whether the template it took its words from was a starter's. */
+  readonly starterBorn?: boolean;
 };
-const version = (text: string, { fills = [], marks = [] }: Says) => ({
+const version = (text: string, { fills = [], marks = [], starterBorn = false }: Says) => ({
   ...{ words: words(text), language: "en", namesBallot: false, answerBy: null, template: null },
-  ...{ starterBorn: false, basis: "{}", fills, marks },
+  ...{ starterBorn, basis: "{}", fills, marks },
 });
 /** A text for an action, with its first version. */
 export async function prepared(

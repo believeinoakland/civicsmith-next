@@ -9,6 +9,14 @@ import * as D from "./declare.ts";
 import { actionWordsCopied, expungeRun, publisherWordsCopied } from "./expunge.ts";
 import { textHeld } from "./held.ts";
 import { State } from "./state.ts";
+import {
+  readTemplateRun,
+  retireTemplateRun,
+  reviewTemplateRun,
+  templatesRun,
+  useTemplateRun,
+  writeTemplateRun,
+} from "./templates.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -42,7 +50,15 @@ export const startFilings: typeof C.startFilings = (start) => {
       null,
     );
   const { PARSE } = D;
-  const provided = [provide(D.expungeFromFilings, PARSE.expungeFromFilings, expungeRun)];
+  const provided = [
+    provide(D.writeTemplate, PARSE.writeTemplate, writeTemplateRun),
+    provide(D.useTemplate, PARSE.useTemplate, useTemplateRun),
+    provide(D.retireTemplate, PARSE.retireTemplate, retireTemplateRun),
+    provide(D.reviewTemplate, PARSE.reviewTemplate, reviewTemplateRun),
+    provide(D.templates, PARSE.templates, templatesRun),
+    provide(D.readTemplate, PARSE.readTemplate, readTemplateRun),
+    provide(D.expungeFromFilings, PARSE.expungeFromFilings, expungeRun),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Filings);
 };

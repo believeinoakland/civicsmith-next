@@ -1,4 +1,5 @@
 // What the package declares: itself, its bundles' types, and its ops with the parsers their arguments enter by.
+import { profileId } from "@civicsmith/found-jurisdictions";
 import {
   declareIdKind,
   type Heading,
@@ -17,13 +18,14 @@ import {
   type ModelUse,
   type Op,
   type Rung,
+  shapes,
 } from "@civicsmith/kernel-ops";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TEMPLATE_MOVES, type TemplateState } from "./stands.ts";
 import { TABLES } from "./tables.ts";
-import { either, fields, ground, listOf, must, parser, text } from "./values.ts";
+import { among, either, fields, flag, ground, listOf, must, number, orNull, parser, text, wording } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-filings");
@@ -142,14 +144,62 @@ export const look = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
 
+/** The profiles a template is written for: some, each one that is held. */
+const profilesNamed = (value: unknown): boolean =>
+  Array.isArray(value) && value.length > 0 && value.every((one) => profileId(one) !== null);
+/** What a new template states of itself. A briefing is for no text, so none states a purpose for one. */
+const newTemplate = {
+  ...{ title: text, kind: text, profiles: orNull(profilesNamed) },
+} as const;
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
+  writeTemplate: parser<ArgsOf<typeof C.writeTemplate>>({
+    of: either(
+      fields({ template: text }),
+      fields({ ...newTemplate, use: among("send"), purpose: orNull(among("action", "account", "chance_to_fix")) }),
+      fields({ ...newTemplate, use: among("brief"), purpose: orNull(among()) }),
+    ),
+    ...{ words: wording, notes: orNull(wording), inUse: flag },
+    from: orNull(either(fields({ template: text, version: number }), fields({ text }))),
+  }),
+  useTemplate: parser<ArgsOf<typeof C.useTemplate>>({ template: text, version: number, inUse: flag }),
+  retireTemplate: parser<ArgsOf<typeof C.retireTemplate>>({ template: text, reason: wording }),
+  reviewTemplate: parser<ArgsOf<typeof C.reviewTemplate>>({
+    ...{ template: text, version: number, asLawyer: flag, whole: flag, looked: wording, says: orNull(wording) },
+    by: either(among("me"), fields({ named: text, of: orNull(text), credential: orNull(text) })),
+    found: among("no_concerns", "concerns", "changes_asked", "comment"),
+  }),
+  templates: parser<ArgsOf<typeof C.templates>>({
+    ...{ kind: orNull(text), retired: flag, after: orNull(text), limit: number },
+  }),
+  readTemplate: parser<ArgsOf<typeof C.readTemplate>>({ template: text }),
   expungeFromFilings: parser<ArgsOf<typeof C.expungeFromFilings>>({
     what: listOf(either(fields({ act: text }), fields({ proposal: text }))),
     ground,
     reason: text,
   }),
 };
+
+export const writeTemplate: typeof C.writeTemplate = act("write_template", PARSE.writeTemplate, "reversible");
+export const useTemplate: typeof C.useTemplate = act("use_template", PARSE.useTemplate, "reversible");
+export const retireTemplate: typeof C.retireTemplate = act("retire_template", PARSE.retireTemplate, "terminal", {
+  asksPassword: false,
+});
+export const reviewTemplate: typeof C.reviewTemplate = act("review_template", PARSE.reviewTemplate, "reversible");
+const said = shapes.text;
+export const templates: typeof C.templates = look("templates", PARSE.templates, {
+  purpose: "Lists the templates of letters and briefings, the team's and the starter ones, by kind and title.",
+  args: shapes.record("Which templates.", {
+    kind: shapes.orNull(said("The key of the kind of action they are for, or null for every kind.")),
+    retired: shapes.flag("Whether to list the retired ones too."),
+    after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
+    limit: shapes.whole("How many to answer at most.", { least: 1, most: FILINGS_PAGE_MAX }),
+  }),
+});
+export const readTemplate: typeof C.readTemplate = look("read_template", PARSE.readTemplate, {
+  purpose: "Reads one template with every version of it: its words, notes, who wrote and reviewed it, and its sources.",
+  args: shapes.record("Which template.", { template: said("Its id, or a starter one's name.") }),
+});
 
 export const expungeFromFilings: typeof C.expungeFromFilings = act(
   "expunge_from_filings",

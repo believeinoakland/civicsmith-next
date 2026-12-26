@@ -235,8 +235,14 @@ import {
   FILINGS_PACKAGE as FILINGS_PACKAGE_IMPL,
   FILINGS_PAGE_MAX as FILINGS_PAGE_MAX_IMPL,
   FILINGS_TYPES as FILINGS_TYPES_IMPL,
+  readTemplate as readTemplateImpl,
+  retireTemplate as retireTemplateImpl,
+  reviewTemplate as reviewTemplateImpl,
   TEMPLATE_ID as TEMPLATE_ID_IMPL,
   TEXT_ID as TEXT_ID_IMPL,
+  templates as templatesImpl,
+  useTemplate as useTemplateImpl,
+  writeTemplate as writeTemplateImpl,
 } from "./src/declare.ts";
 import {
   filingsExpungedUnderHold as filingsExpungedUnderHoldImpl,
@@ -506,7 +512,7 @@ export type TemplateStarter = "template_starter";
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 // canon:ryzrxm — A machine proposes template wording and nothing else
-export declare const writeTemplate: Op<
+export const writeTemplate: Op<
   {
     readonly of:
       | { readonly template: string }
@@ -535,31 +541,31 @@ export declare const writeTemplate: Op<
   | TextUnknown
   | NotApproved,
   "authored"
->;
+> = writeTemplateImpl;
 /** Takes a version of a team's template and whether it is in use, and puts it in use or takes it out. Rung:
  *  reversible. */
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
-export declare const useTemplate: Op<
+export const useTemplate: Op<
   { readonly template: string; readonly version: number; readonly inUse: boolean },
   { readonly template: TemplateListed },
   ActRefused | TemplateUnknown | TemplateStarter | TemplateRetired | WordsRemoved,
   "authored"
->;
+> = useTemplateImpl;
 /** Takes a team's template and why, and retires it whole: it offers nothing from then on, and everything of it stays
  *  readable. It asks for no password, since nothing is lost. Rung: terminal. */
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
-export declare const retireTemplate: Op<
+export const retireTemplate: Op<
   { readonly template: string; readonly reason: Wording },
   { readonly template: TemplateListed },
   ActRefused | TemplateUnknown | TemplateStarter | TemplateRetired,
   "authored"
->;
+> = retireTemplateImpl;
 /** Takes a version of a template, a starter one too, and a review of it, the member's own or one a professional gave
  *  them, with whether it was made as a lawyer, and keeps it beside the version. Whether they are one is the member's
  *  word. A lawyer's may take the label off, in this team alone (rule: the label). Rung: reversible. */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
-export declare const reviewTemplate: Op<
+export const reviewTemplate: Op<
   {
     readonly template: string;
     readonly version: number;
@@ -573,11 +579,11 @@ export declare const reviewTemplate: Op<
   { readonly review: TemplateReview },
   ActRefused | TemplateUnknown,
   "authored"
->;
+> = reviewTemplateImpl;
 /** Takes a kind or `null`, whether retired ones are listed too, a position (or `null`) and a limit, and answers the
  *  library: the team's templates and the starter ones, by kind and title. It suggests no act. */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
-export declare const templates: Op<
+export const templates: Op<
   {
     readonly kind: string | null;
     readonly retired: boolean;
@@ -587,16 +593,16 @@ export declare const templates: Op<
   FilingsPage<TemplateListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = templatesImpl;
 /** Takes a template, and answers it with every version, the latest first; a starter one with the version its profile
  *  has now. */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
-export declare const readTemplate: Op<
+export const readTemplate: Op<
   { readonly template: string },
   { readonly template: TemplateListed; readonly versions: readonly TemplateVersion[] },
   ArgumentsMalformed | TemplateUnknown,
   "look"
->;
+> = readTemplateImpl;
 
 // ---- what the record gives for a text ----
 

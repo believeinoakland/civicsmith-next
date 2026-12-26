@@ -64,7 +64,9 @@ Export classes: texts, approvals, templates, reviews and signatories are exporte
 | A version's words with its blanks filled | `wordsFilled` (`src/held.ts`), put together at each read |
 | How each thing stands, and what moves it | `src/stands.ts`, each table once |
 | Whether a text is sent | its last sending (`sendingsHeld`), while `slice/action` says that its entry stands |
-| Whether a template's version is offered | `versionState`; whether a template is retired, its row |
+| What a template and a version of it are, a starter one and a team's alike, whether one is offered for a kind, a use and a purpose, and whether a text's still stands | `Library` (`src/library.ts`), made anew in each call and in each transaction; what a profile states of a starter one, `startersIn` (`src/starters.ts`) |
+| Whether a version carries the label | `Library.labeled`, over `starter_born`, which is fixed as a version is written, and one asking of `needsLawyerReview` |
+| Which names between double braces are blanks | `blanksRefused` (`src/templates.ts`) |
 | How the words, a title or a sentence are spelled and compared | `src/values.ts`, "one spelling" |
 | What a finding cited is now | its pin, by `findingStands`: no copy of the finding is kept |
 | What each slot was drawn from: words of an action, a publisher, a document | `drawn`, written by `derive` alone (`src/derive.ts`) |

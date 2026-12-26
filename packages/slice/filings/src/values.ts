@@ -2,6 +2,7 @@
 // contract's head, "one spelling"). Pure.
 import { type Accepted, type JsonValue, type Outcome, type Refused, sha256 } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
+import { parseDraftMark } from "@civicsmith/kernel-work";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<K extends string>(code: K): Refused<K>;
@@ -49,6 +50,11 @@ const exactly =
   (word: string): Check =>
   (value) =>
     value === word;
+/** One of a closed list of codes. */
+export const among = (...codes: readonly string[]): Check => either(...codes.map(exactly));
+export const flag: Check = (value) => typeof value === "boolean";
+/** A member's wording: its words, and the mark of the draft it began as, which is stated also where there is none. */
+export const wording: Check = fields({ words: text, drafted: (value) => parseDraftMark(value).ok });
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser = <A>(checks: Readonly<Record<string, Check>>) => {
   const holds = fields(checks);
@@ -90,9 +96,10 @@ export const sentenceKey = (words: string): string => sha256(spelled(words).trim
 export const titleKey = (title: string): string => spelled(title).trim().replace(/\s+/gu, " ").toLowerCase();
 
 const BLANK = /\{\{([a-z_]+)\}\}/g;
-/** The names between double braces in words, each once, in their order; which of them are blanks the caller judges. */
+/** What stands between double braces in words, each once, in its order; which of it names a blank the caller judges, so
+ *  that a name that is slightly off is told of, and never printed in what is sent. */
 export const blanksIn = (words: string): readonly string[] => [
-  ...new Set([...words.matchAll(BLANK)].map(([, name = ""]) => name)),
+  ...new Set([...words.matchAll(/\{\{(.*?)\}\}/gs)].map(([, name = ""]) => name)),
 ];
 /** Words with the blanks that have a value filled, in one pass, so that a blank within a value stays as it is. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
