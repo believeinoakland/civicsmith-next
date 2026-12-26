@@ -25,14 +25,14 @@
 // | held | `adoptOption`, the plan not closed | adopted, for good: from that commit `slice/plans` holds its text, beside the option |
 // | held, though the plan closed | `setOptionProposalAside` | set aside, for good |
 //
-// Rule: what a reply came to, for one plan. A row is written before the request is made, and again before the run is
-// started, so that a stop is seen.
+// Rule: what a reply came to, for one plan. A row is written, with the id of the request, before the request is made,
+// so that a stop is seen.
 //
 // | The row | It reads |
 // |---|---|
 // | no request was made, with why | `notAsked` |
 // | `start` answered | `run`; or `refused`, with the request |
-// | a request was being made, or a run started, and nothing was answered | `cutShort` |
+// | the request was being made, or a run started, and nothing was answered | `cutShort`, with the request |
 //
 // None is tried again. A run that began though the answer was lost is found by `runOfRequest` of `slice/assistant`.
 //
@@ -101,7 +101,7 @@ import type {
 import type { ActionDates, ClockId, ProposalUnknown, ReplyFollower } from "@civicsmith/slice-action-dates";
 import type { ActEstimate } from "@civicsmith/slice-ai-use";
 import type { Determinations } from "@civicsmith/slice-determinations";
-import type { EscalationEnding, EscalationId, Escalations, Stage } from "@civicsmith/slice-escalation";
+import type { EscalationEnding, EscalationId, Escalations, PursuitChange, Stage } from "@civicsmith/slice-escalation";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
@@ -122,6 +122,26 @@ import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
+import {
+  adoptOption as adoptOptionImpl,
+  askForOptions as askForOptionsImpl,
+  beforeReply as beforeReplyImpl,
+  expungeOptionProposal as expungeOptionProposalImpl,
+  legalBeside as legalBesideImpl,
+  optionProposals as optionProposalsImpl,
+  PLAN_REPLIES_PACKAGE as PLAN_REPLIES_PACKAGEImpl,
+  PLAN_REPLIES_READINGS as PLAN_REPLIES_READINGSImpl,
+  PLAN_WORK as PLAN_WORKImpl,
+  planTimeline as planTimelineImpl,
+  proposeOption as proposeOptionImpl,
+  setOptionProposalAside as setOptionProposalAsideImpl,
+  startedByReply as startedByReplyImpl,
+} from "./src/declare.ts";
+import { proposalsExpungedUnderHold as proposalsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { PLAN_REPLIES_ITEMS as PLAN_REPLIES_ITEMSImpl } from "./src/items.ts";
+import { replyFollower as replyFollowerImpl } from "./src/replies.ts";
+import { proposalsResting as proposalsRestingImpl } from "./src/resting.ts";
+import { registerReplyRuns as registerReplyRunsImpl, startPlanReplies as startPlanRepliesImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -130,10 +150,10 @@ import type { Norms } from "@civicsmith/substrate-norms";
  *  option (`slice/plans`). No table says who gave the team something, so none is a source's, and nothing is rebuilt
  *  once a copy is put back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PLAN_REPLIES_PACKAGE: PackageDeclaration<MeaningScope>;
+export const PLAN_REPLIES_PACKAGE: PackageDeclaration<MeaningScope> = PLAN_REPLIES_PACKAGEImpl;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PLAN_REPLIES_READINGS: OwnerReadings;
+export const PLAN_REPLIES_READINGS: OwnerReadings = PLAN_REPLIES_READINGSImpl;
 /** This package's handle, given by the composition root to the packages that fill its slot. */
 export type PlanReplies = Branded<object, "PlanReplies">;
 /** Answers the versions of the instructions a run was told, in turn, or `null` for no such run. The composition root
@@ -143,7 +163,9 @@ export type PlanReplies = Branded<object, "PlanReplies">;
 export type InstructionsReader = (run: RunId) => readonly string[] | null;
 /** What this package is given at startup: its store handle; its holds on ops, work, bound with `PLAN_WORK`, and
  *  items, bound with `PLAN_REPLIES_ITEMS`; the handles it reads by; the active profiles read as one; the reader
- *  above; the kinds of lawful demand; the clock and the randomness. */
+ *  above; what arms the scheduler for `slice/plans` (`arm`, by that package's own hold), called once an adoption has
+ *  landed, as `adoptInto` asks; the kinds of lawful demand; the zone the team's days are read in, `null` while none is
+ *  held; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type PlanRepliesStart = {
   readonly store: PackageStore;
@@ -161,7 +183,9 @@ export type PlanRepliesStart = {
   readonly reading: QuestionReading;
   readonly norms: Norms;
   readonly instructions: InstructionsReader;
+  readonly armPlans: () => Promise<unknown>;
   readonly demandKinds: DemandKindReader;
+  readonly zone: () => string | null;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -172,13 +196,13 @@ export type PlanRepliesStart = {
  *  Every op that looks admits a member's session and the assistant. Every authored op admits the session of a member
  *  who may act on the plan, and nobody else. */
 // canon:6yerxn — A member takes every act that commits the team
-export declare const startPlanReplies: (
+export const startPlanReplies: (
   start: PlanRepliesStart,
 ) => Outcome<
   PlanReplies,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startPlanRepliesImpl;
 /** What a refusal of any act on a plan here begins with. */
 type ActRefused =
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | TextMalformed | PlanUnknown | PlanClosed;
@@ -199,21 +223,21 @@ export type SupportIsHunch = "support_is_hunch";
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
-export declare const PLAN_WORK: WorkKind<
+export const PLAN_WORK: WorkKind<
   { readonly plan: string; readonly reply: { readonly action: string; readonly entry: string } | null },
   OptionProposal
->;
+> = PLAN_WORKImpl;
 /** Takes one plan, and asks for options: the request goes to the member, who may do it or hand it to the assistant by
  *  starting a run. It names no reply: the plan's marks name those that came. Beside this act, recording a reply alone
  *  starts one (`replyFollower`). Rung: reversible. */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForOptions: Op<
+export const askForOptions: Op<
   { readonly plan: string },
   { readonly request: string },
   ActRefused | ForeignCode,
   "authored"
->;
+> = askForOptionsImpl;
 /** The owner of the account that would pay has not switched on starting runs as a reply is recorded, as none is until
  *  they do. */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
@@ -221,6 +245,12 @@ export type ReplyRunsOff = "reply_runs_off";
 /** A run for options for the plan has begun, whoever started it and however, and has not ended. One that still waits for
  *  its member to accept what it would take has not begun. */
 export type RunGoing = "run_going";
+/** What an estimate says, as an op answers it. */
+export type EstimateShown = AsJson<ActEstimate>;
+/** What recording a reply would start: the plans, with what the runs would take; or why none would. */
+export type BeforeReply =
+  | { readonly plans: readonly PlanId[]; readonly takes: EstimateShown }
+  | { readonly plans: readonly []; readonly none: ReplyRunsOff | RunGoing | ForeignCode | null };
 /** Takes an action the caller could record a reply to, and answers what doing so would start: the plans for which a
  *  run for options would be started, in turn, of those it would reach (`plansReached` of `slice/plans`) that are
  *  open and on which they could ask themselves, and what those runs are estimated to take on the account that would
@@ -229,23 +259,19 @@ export type RunGoing = "run_going";
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforeReply: Op<
-  { readonly action: string },
-  | { readonly plans: readonly PlanId[]; readonly takes: AsJson<ActEstimate> }
-  | { readonly plans: readonly []; readonly none: ReplyRunsOff | RunGoing | ForeignCode | null },
-  ArgumentsMalformed | ActionUnknown,
-  "look"
->;
+export const beforeReply: Op<{ readonly action: string }, BeforeReply, ArgumentsMalformed | ActionUnknown, "look"> =
+  beforeReplyImpl;
 /** What recording a reply came to for one plan (rule: what a reply came to): the run it started; or that the run was
  *  refused, with why and the request that stays with the member; or why none was asked for; or that it was cut
- *  short, when it isn't known here whether a run began, and the request, where there is one, is with the member. */
+ *  short, when it isn't known here whether the request reached the member or a run began. The request's id was drawn
+ *  before it was made, so it is always told. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export type ReplyRun = { readonly plan: PlanId } & (
   | { readonly run: RunId }
-  | { readonly request: WorkRequestId; readonly refused: RunGoing | ForeignCode }
+  | { readonly request: WorkRequestId; readonly refused: ReplyRunsOff | RunGoing | ForeignCode }
   | { readonly notAsked: RunGoing | ForeignCode }
-  | { readonly request: WorkRequestId | null; readonly cutShort: true }
+  | { readonly request: WorkRequestId; readonly cutShort: true }
 );
 /** Takes a reply the caller recorded, and answers what it came to for each plan it reached that they could ask
  *  options for, in turn: the receipt, which the screen shows as soon as the reply is recorded. It answers none where
@@ -254,25 +280,25 @@ export type ReplyRun = { readonly plan: PlanId } & (
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-export declare const startedByReply: Op<
+export const startedByReply: Op<
   { readonly entry: string },
   { readonly plans: readonly ReplyRun[] },
   ArgumentsMalformed | EntryUnknown,
   "look"
->;
+> = startedByReplyImpl;
 /** Takes an option proposed for an open plan and holds it apart, labeled the machine's where the assistant sent it,
- *  with its run. It is no option until a member adopts it, and nothing here drafts a letter. Admitted to a member's
- *  session and to the assistant. */
+ *  with its run. It is no option until a member adopts it, and nothing here drafts a letter. Admitted to the session of
+ *  a member who may act on the plan, and to the assistant. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:px4gjz — In a planning run the assistant drafts no letter
 // canon:9m5wf6 — Civicsmith's outputs never take or propose a policy position or a position on a vote
-export declare const proposeOption: Op<
+export const proposeOption: Op<
   Proposed<OptionProposal>,
   ProposalHeld,
-  ArgumentsMalformed | PlanUnknown | PlanClosed | OptionRefused | SupportUnknown | SupportIsHunch,
+  ActRefused | OptionRefused | SupportUnknown | SupportIsHunch,
   "propose"
->;
+> = proposeOptionImpl;
 /** A proposed option as a member reads it: the proposal, `null` once its words were expunged, here or with the
  *  option; the run it came from, `null` for a member's, with the versions of the instructions it was told, `null`
  *  where they could not be read; whether it is the machine's; and what became of it, `null` while nobody has
@@ -296,7 +322,7 @@ export type OptionProposed = {
  *  earlier one's proposals are lost to view. */
 // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
 // canon:ne30sk — Relevance is published as an order, never as a score
-export declare const optionProposals: Op<
+export const optionProposals: Op<
   { readonly plan: string; readonly run: string | null },
   {
     readonly proposals: readonly OptionProposed[];
@@ -305,62 +331,68 @@ export declare const optionProposals: Op<
   },
   ArgumentsMalformed | PlanUnknown,
   "look"
->;
+> = optionProposalsImpl;
 /** Takes a proposal and how it is taken up, and makes it an option of its plan, undecided, keeping where it came
  *  from and which of the three it was: as proposed, edited or in the member's own words. What is given in its place
  *  names the same plan, or the arguments are malformed. Rung: reversible. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
-export declare const adoptOption: Op<
+export const adoptOption: Op<
   Acceptance<OptionProposal>,
   { readonly option: OptionShown },
   ActRefused | ProposalUnknown | OptionRefused,
   "authored"
->;
+> = adoptOptionImpl;
 /** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setOptionProposalAside: Op<
+export const setOptionProposalAside: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | ProposalUnknown,
   "authored"
->;
+> = setOptionProposalAsideImpl;
 
 // ---- read over a plan ----
 
 /** What the active profiles hold of where a legal step is brought and who may help with one: the venues of their kinds
- *  of action, each with how it takes filings and its citation; and the legal organizations, with what each takes on.
- *  They are facts, in the profile's order, and recommend nobody. */
+ *  of action, each with how it takes filings, or why the profile can't know which it is, in its words; the levels of
+ *  the bodies it is for (`Profile` of `found/jurisdictions`), `null` where that isn't told; what the profile cites for
+ *  it, `null` for nothing; and its basis, when and where it was read; and the legal organizations, with what each takes
+ *  on, whether it defends, `null` where the profile doesn't say, and its basis. A venue on which the profiles disagree
+ *  is left out. They are facts, in the profile's order, and recommend nobody. */
 // canon:mfsxfm — Action plan
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type LegalBeside = {
-  readonly venues: readonly {
+  readonly venues: readonly ({
     readonly kind: string;
-    readonly name: string;
-    readonly how: string;
-    readonly citation: string;
-  }[];
+    readonly bodies: readonly string[] | null;
+    readonly citation: string | null;
+    readonly basis: string;
+  } & ({ readonly name: string; readonly how: string } | { readonly undetermined: string }))[];
   readonly organizations: readonly {
     readonly name: string;
     readonly evaluates: readonly string[];
-    readonly defends: boolean;
+    readonly defends: boolean | null;
     readonly contacts: readonly { readonly how: string; readonly value: string }[];
-    readonly citation: string;
+    readonly basis: string;
   }[];
 };
 /** Takes a plan, and answers what the active profiles set beside its legal options, or `null` where it has none that
  *  the call may see. */
 // canon:mfsxfm — Action plan
-export declare const legalBeside: Op<
+export const legalBeside: Op<
   { readonly plan: string },
   { readonly legal: LegalBeside | null },
   ArgumentsMalformed | PlanUnknown,
   "look"
->;
+> = legalBesideImpl;
 /** One item of a plan's one line of time: what was done under it, a sending, a reply, silence recorded, or a move of
- *  an action or an escalation, with which ending where that was one; or a day ahead, a date under an action, of the
- *  other side or the team's own, a phase's start, a checkpoint, a review, or a stage proposed. `when` is `null`
+ *  an action or an escalation, one that suspends it, stops it or takes it up again among them, with which ending where
+ *  that was one; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
+ *  checkpoint, a review, or a stage proposed, whose day is the one since when it could be. An entry taken back is none,
+ *  nor is a date taken back, waived or no longer owed, nor a day of a scenario set aside. `ahead` says that it is still
+ *  to come or still waited for, its day passed or not. `when` is a day, of what was recorded the team's own, and `null`
  *  where the day can't be told. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export type PlanMoment = {
@@ -369,11 +401,11 @@ export type PlanMoment = {
   readonly is:
     | { readonly entry: EntryId; readonly action: ActionId }
     | { readonly clock: ClockId; readonly action: ActionId }
-    | { readonly action: ActionId; readonly did: "started" | "ended" }
+    | { readonly action: ActionId; readonly did: "started" | "ended" | "reopened" }
     | {
         readonly escalation: EscalationId;
         readonly stage: Stage;
-        readonly proposed: boolean;
+        readonly did: "opened" | "advanced" | PursuitChange | "ended" | "proposed";
         readonly ending: EscalationEnding | null;
       }
     | { readonly scenario: ScenarioId; readonly phase: PhaseKey; readonly at: "start" | "checkpoint" }
@@ -384,7 +416,7 @@ export type PlanMoment = {
  *  of `slice/plans`, by which all of it is read). The history of an action or an escalation that could not be read
  *  refuses nothing: `unread` says so. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
-export declare const planTimeline: Op<
+export const planTimeline: Op<
   {
     readonly plan: string;
     readonly ahead: boolean;
@@ -394,11 +426,11 @@ export declare const planTimeline: Op<
   PlansPage<PlanMoment> & { readonly unread: boolean; readonly withheld: boolean },
   ArgumentsMalformed | PlanUnknown | PositionMalformed,
   "look"
->;
+> = planTimelineImpl;
 
 // ---- removing what may not be held ----
 
-/** Takes proposals held or set aside, the ground and why, and removes for good what each states, why, and why it was
+/** Takes 1 to 200 proposals held or set aside, the ground and why, and removes for good what each states, why, and why it was
  *  set aside, leaving a tombstone. That one was proposed, by whom and when, stays. One that was adopted has no words
  *  here: they go by `expungeFromPlan` of `slice/plans`, with the option. A litigation hold is asked of the
  *  proposal's plan, and counts as it does there. Every hold is asked before anything goes, and what is gone already
@@ -408,7 +440,7 @@ export declare const planTimeline: Op<
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeOptionProposal: Op<
+export const expungeOptionProposal: Op<
   {
     readonly proposals: readonly string[];
     readonly ground: AsData<ExpungeGround>;
@@ -426,7 +458,7 @@ export declare const expungeOptionProposal: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeOptionProposalImpl;
 
 // ---- what members are told ----
 
@@ -439,7 +471,7 @@ export type PlanMarkedCode = "marked_after_reply";
  *  reply was recorded, `askForOptions`. */
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const PLAN_REPLIES_ITEMS: readonly [ItemKind<PlanMarkedCode>];
+export const PLAN_REPLIES_ITEMS: readonly [ItemKind<PlanMarkedCode>] = PLAN_REPLIES_ITEMSImpl;
 
 // ---- slots of others ----
 
@@ -481,7 +513,8 @@ export type ReplyRuns = {
 };
 /** Takes the handle and what starts such runs, and registers it; there is one. Until it is, recording a reply starts
  *  none. */
-export declare const registerReplyRuns: (replies: PlanReplies, runs: ReplyRuns) => Outcome<true, SlotFilled>;
+export const registerReplyRuns: (replies: PlanReplies, runs: ReplyRuns) => Outcome<true, SlotFilled> =
+  registerReplyRunsImpl;
 /** Takes the handle, and returns what `slice/action-dates` calls within a member's act of recording a reply
  *  (`registerReplyFollower`). Where the owner of the account that would pay has not switched it on (`ReplyRuns.on`),
  *  it does nothing, and no request is made. Where they have, it takes each open plan the reply reaches
@@ -496,18 +529,18 @@ export declare const registerReplyRuns: (replies: PlanReplies, runs: ReplyRuns) 
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:mqv3vn — What the team chose changes only by a member's act
-export declare const replyFollower: (replies: PlanReplies) => ReplyFollower;
+export const replyFollower: (replies: PlanReplies) => ReplyFollower = replyFollowerImpl;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the plans seen by somebody outside those projects for which a proposal,
  *  held or set aside, has a date that cites one of the documents. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const proposalsResting: (replies: PlanReplies) => RestingReader;
+export const proposalsResting: (replies: PlanReplies) => RestingReader = proposalsRestingImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, `over` being the plan, for `slice/litigation-holds`
  *  (`registerRemovedUnderHold`). Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const proposalsExpungedUnderHold: (
+export const proposalsExpungedUnderHold: (
   replies: PlanReplies,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = proposalsExpungedUnderHoldImpl;

@@ -1,0 +1,100 @@
+// Removing for good what a proposal states and why it was set aside; and what was so removed though a hold stood.
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { askHold, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
+import { PLAN_MAX, type PlanId } from "@civicsmith/slice-plans";
+import type * as C from "../contract.ts";
+import { shown } from "./sight.ts";
+import { type Held, planSeen, proposalOf, runIn, State } from "./state.ts";
+import { REMOVAL, WORDS } from "./tables.ts";
+import { accept, limitOf, lineOf, refuse, refuseField, refuseOf, refuseText } from "./values.ts";
+
+type Asked = { readonly proposals: readonly string[]; readonly ground: ExpungeGround; readonly reason: string };
+type Removing = { readonly plan: PlanId; readonly project: string | null; readonly held: readonly Held[] };
+
+/** What the member may remove of what they named, plan by plan. One whose words went with its option has none here. */
+function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
+  const byPlan = new Map<PlanId, Removing>();
+  const missing: string[] = [];
+  for (const proposal of new Set(proposals)) {
+    const held = proposalOf(state, proposal);
+    const at = held === null ? null : planSeen(state, ctx, held.plan);
+    if (held === null || at === null || held.option !== null || shown(state, ctx, at, held) === null) {
+      missing.push(proposal);
+      continue;
+    }
+    if (!at.acts.may) return refuse(at.acts.why);
+    const others = byPlan.get(at.plan)?.held ?? [];
+    byPlan.set(at.plan, { plan: at.plan, project: at.project, held: [...others, held] });
+  }
+  return missing.length > 0 ? refuseOf("nothing_there", missing) : accept([...byPlan.values()]);
+}
+
+const overPlan = (plan: PlanId) => ({ form: "bundle", bundle: plan }) as const;
+
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export async function expungeRun(state: State, ctx: CallContext, { proposals, ground, reason }: Asked) {
+  const { store, demandKinds } = state.given;
+  const first = judged(state, ctx, proposals);
+  if (!first.ok) return first;
+  if (ground.ground === "court_order" && ground.order.trim() === "") return refuseField("ground_incomplete", "order");
+  if (ground.ground === "lawful_demand") {
+    if (ground.demand.trim() === "") return refuseField("ground_incomplete", "demand");
+    if (!demandKinds().includes(ground.demandKind)) return refuseField("demand_kind_unlisted", "demand_kind");
+  }
+  const why = lineOf(reason, PLAN_MAX.note);
+  if (why === null || beginsWithAddress(why)) return refuseText("reason", reason, PLAN_MAX.note);
+  if (ground.ground === "confidential")
+    for (const { plan } of first.value) {
+      const stands = await askHold(store, overPlan(plan), (hold) => hold.stands);
+      if (stands !== false) return refuseOf(stands === null ? "hold_unknown" : "hold_in_place", [plan]);
+    }
+  for (const { plan } of first.value) {
+    const removed = await askHold(store, overPlan(plan), (hold) =>
+      state.transact(ctx, (tx) => {
+        const now = judged(state, ctx, proposals);
+        if (!now.ok) return now;
+        const one = now.value.find((each) => each.plan === plan);
+        let gone = 0;
+        for (const { proposal } of one?.held ?? []) {
+          const left = expunge(tx, WORDS, { proposal }, ground, ctx.caller, hold);
+          if (left.ok) gone += 1;
+          else if (left.code === "hold_in_place" || left.code === "hold_unknown") return refuseOf(left.code, [plan]);
+          else if (left.code === "ground_incomplete") return refuse(left.code);
+          else if (left.code !== "nothing_to_expunge")
+            throw new TypeError(`plan-replies: an expunging was refused (${left.code})`);
+        }
+        const stood = hold.stands === false ? null : hold.stands === null ? "unknown" : "in_place";
+        if (gone > 0)
+          runIn(
+            tx,
+            sql`INSERT INTO ${REMOVAL} (plan, project, ground, reason, by_actor, at, hold) VALUES (${plan}, ${one?.project ?? null}, ${ground.ground}, ${why}, ${ctx.caller}, ${state.instant()}, ${stood})`,
+          );
+        return accept(true);
+      }),
+    );
+    if (!removed.ok) return removed;
+  }
+  return accept({ expunged: true } as const);
+}
+
+const REMOVED_AT_ONCE = 200;
+export const proposalsExpungedUnderHold: typeof C.proposalsExpungedUnderHold = (handle, after, limit) => {
+  const from = after === null ? 0 : Number(after);
+  const rows = State.of(handle).rows(
+    sql`SELECT * FROM ${REMOVAL} WHERE hold IS NOT NULL AND n > ${from} ORDER BY n LIMIT ${limitOf(limit, REMOVED_AT_ONCE)}`,
+  );
+  const last = rows.at(-1);
+  return {
+    removed: rows.map((row) => ({
+      over: String(row.plan),
+      project: row.project === null ? null : String(row.project),
+      ground: String(row.ground),
+      by: String(row.by_actor),
+      at: String(row.at),
+      hold: String(row.hold),
+    })),
+    next: last === undefined ? after : String(last.n),
+  } as unknown as ReturnType<typeof C.proposalsExpungedUnderHold>;
+};

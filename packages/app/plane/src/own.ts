@@ -136,6 +136,7 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import { PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS } from "@civicsmith/slice-plan-replies";
 import { PLANS_PACKAGE, PLANS_READINGS, type Plans, plansRebuild } from "@civicsmith/slice-plans";
 import {
   PROJECT_JOURNAL_PACKAGE,
@@ -361,6 +362,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   ESCALATION_PACKAGE,
   FILINGS_PACKAGE,
   PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -466,6 +468,7 @@ export const READINGS: readonly OwnerReadings[] = [
   ESCALATION_READINGS,
   FILINGS_READINGS,
   PLANS_READINGS,
+  PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -509,6 +512,7 @@ export const RESTING: readonly Declared[] = [
   ACTION_DATES_PACKAGE,
   FILINGS_PACKAGE,
   PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the

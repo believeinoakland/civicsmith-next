@@ -215,6 +215,7 @@ import {
   ACTION_DATES_PACKAGE,
   ACTION_WORK,
   datesResting,
+  registerReplyFollower,
   startActionDates,
 } from "@civicsmith/slice-action-dates";
 import {
@@ -422,6 +423,14 @@ import {
   registerRestingSources,
   startOperations,
 } from "@civicsmith/slice-operations";
+import {
+  PLAN_REPLIES_ITEMS,
+  PLAN_REPLIES_PACKAGE,
+  PLAN_WORK,
+  proposalsResting,
+  replyFollower,
+  startPlanReplies,
+} from "@civicsmith/slice-plan-replies";
 import {
   mattersOutside,
   PLAN_ITEMS,
@@ -2365,9 +2374,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  const plansHolds = holds(PLANS_PACKAGE);
   const plans = kept(
     startPlans({
-      ...holds(PLANS_PACKAGE),
+      ...plansHolds,
       ...common,
       record: recordOf(PLANS_PACKAGE, PLAN_TYPES),
       items: itemsOf(PLANS_PACKAGE, PLAN_ITEMS),
@@ -2381,6 +2391,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of plansReaders(plans, { watches })) kept(register());
+  // Nothing starts a run as a reply is recorded, or tells which instructions one was given, until what does stands.
+  const planReplies = kept(
+    startPlanReplies({
+      ...holds(PLAN_REPLIES_PACKAGE),
+      ...common,
+      work: workOf(PLAN_REPLIES_PACKAGE, [PLAN_WORK]),
+      items: itemsOf(PLAN_REPLIES_PACKAGE, PLAN_REPLIES_ITEMS),
+      ...{ plans, stances, actions, dates, escalations, inquiries, reading, norms },
+      determinations: determining,
+      profiles: jurisdiction,
+      instructions: () => null,
+      armPlans: () => arm(plansHolds.scheduler),
+    }),
+  );
+  // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+  kept(registerReplyFollower(dates, replyFollower(planReplies)));
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2420,7 +2446,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions, dates, escalations, filings, plans },
+    ...{ guides, actions, dates, escalations, filings, plans, planReplies },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2517,6 +2543,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
     [FILINGS_PACKAGE.name]: textsResting(filings),
     [PLANS_PACKAGE.name]: plansResting(plans),
+    [PLAN_REPLIES_PACKAGE.name]: proposalsResting(planReplies),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening

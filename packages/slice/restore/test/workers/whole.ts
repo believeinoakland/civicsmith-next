@@ -186,6 +186,7 @@ import {
   startLooks,
 } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD, startNetwork } from "@civicsmith/slice-network";
+import { PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS } from "@civicsmith/slice-plan-replies";
 import { PUBLIC_DOCKET_PACKAGE } from "@civicsmith/slice-public-docket";
 import {
   PUBLIC_READ_ITEMS,
@@ -258,6 +259,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
   [DATASETS_PACKAGE, DATASETS_READINGS],
   [PATTERNS_PACKAGE, PATTERNS_READINGS],
+  [PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],
   [INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS],
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],
