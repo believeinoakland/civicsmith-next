@@ -15,7 +15,7 @@ Five flaw notices, each met whole: `n10tfk990` and `n3tfbfaem` (`substrate/time`
 
 ## Owed by others
 
-- `substrate/time` `startTime`: an expunged document leaves what time read from it, and takes an event's date from every reader with no cascade (a flaw notice of 26 December on the item, ``). It takes a way for time to be told of the expunging, which lies outside this unit's packages.
+- `substrate/time` `eventDateHeld`: an expunged document leaves what time read from it, and takes an event's date from every reader with no cascade (a flaw notice of 26 December on the item, `ntw3924qd`; its words also stand under `n3tfbfaem`). It takes a way for time to be told of the expunging, which lies outside this unit's packages.
 - `tools/world`, `slice/determinations`: a kind of standard whose text is kept inside the team in `tools/world/src/substrate-policies.ts`, and with it a case of `determine` against such a standard, whole and by a portion, as `n69amy59s` says. The code of neither waits for it.
 - `slice/case-checks`: its test on a standard that is sold may now cite a portion.
 
