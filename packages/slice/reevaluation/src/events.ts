@@ -13,7 +13,7 @@
 import type { FlagEvent } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { type HeldCause, held, idsOf, type LegHeld } from "./found.ts";
-import { apart, digestOf } from "./values.ts";
+import { apart, digestOf, isAfter } from "./values.ts";
 
 /** What a question beneath may have come to by the act that flagged this one: how it stands, or how it reads. */
 const OF_A_QUESTION: readonly C.CauseCode[] = ["set_aside", "reopened", "concluded_anew", "rests_on_weaker"];
@@ -33,8 +33,9 @@ const ITSELF: Readonly<Partial<Record<FlagEvent["cause"], C.CauseCode>>> = {
   date_moved: "date_moved",
   participant_corrected: "participant_corrected",
 };
-/** A document goes out of use and its publisher changes it by events of one kind. Its going out of use is told in one run
- *  of one consumer, so that event and the instant it is out of use from lie close together, and any other apart. */
+/** A document goes out of use and its publisher changes it by events of one kind, and an event says no more of which. Its
+ *  going out of use is told by one event, once, in the hour after it: so it answers the first that comes then, and
+ *  every other is told as `source_moved`. Where both came in that hour, both are told, whichever came first. */
 const ONE_RUN_MILLISECONDS = 60 * 60_000;
 
 export type EventKey = string;
@@ -46,9 +47,15 @@ export type Closings = {
   readonly has: (cause: C.CauseId) => boolean;
   /** The events that acts have answered. */
   readonly answered: ReadonlySet<EventKey>;
+  /** The causes by whose closing an event was answered. */
+  readonly answering: ReadonlySet<C.CauseId>;
   /** How many times an event was told as `record_flagged` and closed. */
   readonly flaggedBefore: (thing: string) => number;
 };
+
+/** Whether the consumer, which sees every leg, met an event as one that reaches none. A call that may not see what the event
+ *  happened to is given no leg either way. */
+type MetAs = { readonly isFlaggedAlone: (thing: EventKey) => boolean };
 
 export type FlagRead = {
   /** The causes that events are by themselves, closed ones among them. */
@@ -67,7 +74,8 @@ function isToldBy(one: HeldCause, event: FlagEvent): boolean {
     return edition.became === became && one.legs.some(({ target }) => isOnEdition(target, edition));
   }
   if (!one.legs.some(({ target }) => idsOf(target).includes(event.source))) return false;
-  return one.code !== "out_of_use" || one.since === null || apart(one.since, event.at) <= ONE_RUN_MILLISECONDS;
+  if (one.code !== "out_of_use" || one.since === null) return true;
+  return !isAfter(one.since, event.at) && apart(one.since, event.at) <= ONE_RUN_MILLISECONDS;
 }
 const isOnEdition = (target: LegHeld["target"], { at, became }: NonNullable<FlagEvent["edition"]>): boolean =>
   target.kind === "published_case" &&
@@ -79,9 +87,10 @@ export function flagRead(
   events: readonly FlagEvent[],
   told: readonly HeldCause[],
   legs: readonly LegHeld[],
-  closed: Closings,
+  closed: Closings & MetAs,
 ): FlagRead {
   const causes: HeldCause[] = [];
+  const spent = new Set(closed.answering);
   const recordFlagged = (event: FlagEvent, move: string): HeldCause => {
     const { cause, source, edition } = event;
     const says = { event: { cause, source, edition } };
@@ -98,16 +107,20 @@ export function flagRead(
   const tells = (event: FlagEvent): C.CauseId | null => {
     const key = eventKey(event);
     if (closed.answered.has(key)) return null;
-    const known = told.filter((one) => isToldBy(one, event));
+    const known = told.filter((one) => isToldBy(one, event) && (one.code !== "out_of_use" || !spent.has(one.cause)));
     const teller = known.find((one) => !closed.has(one.cause)) ?? known[0];
-    if (teller !== undefined) return teller.cause;
+    if (teller !== undefined) {
+      spent.add(teller.cause);
+      return teller.cause;
+    }
     const through = new Set(event.through.map(({ leg, version }) => `${version ?? ""}\n${leg}`));
     const reached = legs.filter(({ leg, version }) => through.has(`${version ?? ""}\n${leg}`));
     const code = ITSELF[event.cause];
     // A question it rests on that no condition speaks of stands again as it did. And of an event that the call may not be
     // told of, no leg is given, whether or not it reaches one.
     const isBack = reached.some(({ target }) => target.kind === "inquiry" && target.inquiry === event.source);
-    if (code === undefined || isBack || (reached.length === 0 && event.seen)) return recordFlagged(event, "told").cause;
+    const isAlone = reached.length === 0 && (event.seen || closed.isFlaggedAlone(key));
+    if (code === undefined || isBack || isAlone) return recordFlagged(event, "told").cause;
     const one = held(question, code, {
       thing: event.source,
       move: key,

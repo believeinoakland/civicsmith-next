@@ -75,7 +75,7 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `keys`: `keyOf`, `sign`, `revoke`, `newKey`
 - the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
-Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
+Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in. A test that needs `slice/find` itself begins its world with `finds: true`, and one that needs `slice/standing-acts` with `standsBehind: true`; each starts it by hand.
 
 **A world that isn't made of these starters** starts capture by `startCaptureFamily` of `tools/world-capture`, the one starter of `intake/captured-files`, `capture`, `gathering`, `review` and `withholding`, on which `tools/world` rests too. It gives what is true in it by name, and takes the four handles, and `keeping`, the captured files, which `intake/file-safety` is given. Its package has `@civicsmith/world-capture` as a `devDependency`, `$TURBO_ROOT$/tools/world-capture/src/**` among the `inputs` of its test tasks, and `tools/world-capture` among the references of its tests' `tsconfig.json`.
 
@@ -90,11 +90,11 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 - `startQuestionFamily` of `tools/world-questions`: `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`, in that order; gives `inquiries`, `reading` and `citing`, the four readers to register, and `openerOf`.
 - `startContradictionFamily` of `tools/world-contradiction`: `slice/contradiction` and `slice/contradiction-acts`, with their readers registered; gives `contradictions` and `acts`.
 
-**Whoever rests on the acts by which the system fetches on its own** starts them by `startStandingActsFamily` of `tools/world-standing-acts`, by the same three lines: `slice/standing-acts` and `slice/operations`, over what `startCaptureFamily` and `startAcquisitionFamily` answered; gives `acts` and `operating`. `tools/world` starts none of them.
+**Whoever rests on the acts by which the system fetches on its own** starts them by `startStandingActsFamily` of `tools/world-standing-acts`, by the same three lines: `slice/standing-acts` and `slice/operations`, over what `startCaptureFamily` and `startAcquisitionFamily` answered; gives `acts` and `operating`. `tools/world` starts none of them; a world made of its starters is given `standsBehind: true` and `standing: STANDING_ACTS_FAMILY_FORGETTERS` for it.
 
 **Whoever rests on what members follow** starts it by `startFollowingFamily` of `tools/world-following`, likewise: `slice/follow-readings`, `slice/following` and `slice/watches`, over what the three starters before it answered; gives `readings`, `following` and `watches`. `tools/world` starts none of them.
 
-**Whoever rests on a project's stances** takes `stancesOf` and `joiningOf` of `@civicsmith/world-stances`, starters like those of `tools/world` and over the same world, which start `slice/project-stances` with all it rests on; `aboveOf` stands in for what the packages above it say (how far a case opened a project, whether one is open). `reevaluatingOf` of `@civicsmith/world-stances/reevaluating` is `slice/reevaluation`, and `concludedFor` of `@civicsmith/world-stances/cases` a conclusion ready made. By the same three lines.
+**Whoever rests on a project's stances** takes `stancesOf` and `joiningOf` of `@civicsmith/world-stances`, starters like those of `tools/world` and over the same world, which start `slice/project-stances` with all it rests on; `aboveOf` stands in for what the packages above it say (how far a case opened a project, whether one is open). A test that starts `slice/projects`, which says itself whether one is open, calls `leaveLife` first. `reevaluatingOf` of `@civicsmith/world-stances/reevaluating` is `slice/reevaluation`, and `concludedFor` of `@civicsmith/world-stances/cases` a conclusion ready made. By the same three lines.
 
 **Whoever composes, prepares or signs a case** takes `caseDraftsOf`, `reviewCopiesOf` and `renditionsOf` of `@civicsmith/world-drafts`, likewise over the world of `tools/world`, which is given `forgetters: DRAFTS_FORGETTERS`; `draftOn` is a draft ready made. By the same three lines.
 

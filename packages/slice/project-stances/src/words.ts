@@ -24,6 +24,7 @@ import {
   type Words,
   writeAct,
 } from "./documents.ts";
+import { flagLookSeen } from "./flag-events.ts";
 import type { Eyes } from "./gate.ts";
 import { thingsSeen } from "./seen.ts";
 import { Joining, type State } from "./state.ts";
@@ -110,20 +111,26 @@ function isVersionGone(state: State, act: ActKept): boolean {
   if (version === null || version.name === null || act.question === null) return false;
   return !versionStanding(state.given.citing, state.given.whole(), act.question, version.name).ok;
 }
-/** How an act stands to a removal: with words to go; with none left, though it had some; or with none ever. */
+/** How an act stands to a removal: with words to go; with none left, though it had some, the name of a version that was
+ *  expunged among them; or with none ever. */
 function wordsLeft(state: State, act: ActKept): "held" | "gone" | null {
   const texts = textsOf(act);
   if (texts.some(({ words }) => words !== null) || isVersionGone(state, act)) return "held";
-  return texts.length > 0 ? "gone" : null;
+  return texts.length > 0 || versionOf(act)?.name === null ? "gone" : null;
 }
 
 /** The acts that words asked for were written by. An act on a question withheld from the caller is none they could have
- *  been shown, so it answers as one that names nothing; the words on something purged, which nobody is shown, are asked
- *  for by that thing alone. */
+ *  been shown, and neither is a look at a flag that others alone may be told of, so it answers as one that names
+ *  nothing; the words on something purged, which nobody is shown, are asked for by that thing alone. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function named(state: State, ctx: CallContext, project: Id<string>, words: C.WordsNamed): readonly Placed[] {
   const handle = state as unknown as C.ProjectStances;
   const seenAs = (question: Id<string>): C.ThingSeen | undefined => thingsSeen(handle, ctx, [question])[0];
+  // One that nobody is told of any more can still be removed by whoever was shown it, and so has its name.
+  const isWithheldLook = ({ bundle, act }: Placed): boolean => {
+    const kept = actKept(state, project, bundle, act);
+    return kept.did === "flag_looked_at" && flagLookSeen(handle, ctx, project, bundle, kept.settled) === "withheld";
+  };
   if ("purged" in words) {
     const question = words.purged as Id<string>;
     if (seenAs(question) !== "untold") return [];
@@ -136,7 +143,7 @@ function named(state: State, ctx: CallContext, project: Id<string>, words: C.Wor
     if (place === null) return [];
     if (place.question === null) return [place];
     const seen = seenAs(place.question);
-    return seen === "seen" || seen === "gone" ? [place] : [];
+    return (seen === "seen" || seen === "gone") && !isWithheldLook(place) ? [place] : [];
   });
 }
 

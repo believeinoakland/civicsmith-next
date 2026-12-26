@@ -57,7 +57,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, CascadeEvent, RecordHold, ReevaluationFlag } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -129,6 +129,7 @@ import {
   projectChangedAfter as projectChangedAfterImpl,
   projectsExpungedUnderHold as projectsExpungedUnderHoldImpl,
 } from "./src/feed.ts";
+import { flagEventsSeen as flagEventsSeenImpl, flagLookSeen as flagLookSeenImpl } from "./src/flag-events.ts";
 import { lookAtStanceFlag as lookAtStanceFlagImpl, stanceFlags as stanceFlagsImpl } from "./src/flags.ts";
 import {
   gate as gateImpl,
@@ -172,16 +173,17 @@ import {
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, its id kinds and its
  *  dependencies. What a member writes is a bundle's, so that its history, its edges and the week in which it was done
- *  are the record's; the tables hold positions, what was told of a drawing, and since when a stance needs a second
- *  look. A purge of a project clears all of it. */
+ *  are the record's; the tables hold positions, what was told of a drawing, since when a stance needs a second look,
+ *  and when each cascade that a flag told of was set off. A purge of a project clears all of it. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 export const PROJECT_STANCES_PACKAGE: PackageDeclaration<ProjectScope> = PROJECT_STANCES_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Everything a member wrote here goes with a copy of either kind, with
- *  the record's own tables. Of this package's none leaves: each holds a position, or what is worked out again. None is
- *  a source's. */
+ *  the record's own tables. Of this package's one leaves, and says nothing that a check follows: when each cascade
+ *  that a flag told of was set off, without which nobody could be told of it. Every other holds a position, or what is
+ *  worked out again. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const PROJECT_STANCES_READINGS: OwnerReadings = PROJECT_STANCES_READINGSImpl;
 
@@ -227,9 +229,9 @@ export type DefaultBarReader = () => Bar | null | "undetermined";
  *  yet; its holds on ops, the scheduler and items, bound with `PROJECT_STANCES_ITEMS`; the handles of the packages it
  *  reads or tells; authority's readers; the team's default bar; the kinds of lawful demand; the clock and the
  *  randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
- *  started, by which a thing withheld is told from one no longer held (`thingsSeen`) and this package reads its own
- *  documents, whose showing `gate` judges, and under which nothing is written and nothing of another package's that is
- *  read is shown. */
+ *  started, by which this package reads what no caller's own sight can decide: whether a thing is withheld or held no
+ *  longer (`thingsSeen`), its own documents, whose showing `gate` judges, and what may be opened to the public
+ *  (`thinkingOf`); and in whose name its tables are made again in a copy put back. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ProjectStancesStart = {
   readonly store: ProjectScopes;
@@ -287,16 +289,21 @@ export type ProjectStancesConsumer =
   | "project-drawings"
   /** Replays into each project's scope every cascade a team-wide scope set off (`kernel/record`'s `cascadesSetOff`), so
    *  that whatever a project keeps that cites the source is flagged, whichever package keeps it: one replay serves them
-   *  all, and may be made twice. A flag moves nothing by itself. One on a conclusion shows in `LookAgain`, and any
-   *  other in `flagsOn` of `slice/projects`. */
+   *  all, and may be made twice. With each bundle flagged it keeps when the cascade was set off, by which
+   *  `flagEventsSeen` answers who is told, and keeps it once the flag is gone (`flagLookSeen`). A flag moves
+   *  nothing by itself. One on a conclusion shows in `LookAgain`, and any other in `flagsOn` of `slice/projects`. */
   // canon:cqpe2q — A cascade flags every direct dependent
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
   | "project-cascades"
   /** Reads what moved on questions and findings (`questionsChangedAfter`, `reevaluationChangedAfter`), and keeps for
    *  each stance only since when it needs a second look. Told that a version was expunged, and not which, it reads
-   *  again the one stood on. Whether a cause stands is worked out again at each reading, never taken from here. */
+   *  again the one stood on. Whether a cause stands is worked out again at each reading, never taken from here. Once a
+   *  day it also reads the record's flags on stances. Where nothing is left under one but events that a look settled and
+   *  those that nobody can be told of any more, as once what they were on was purged, it clears the flag by a
+   *  re-evaluation that says so, since no member is shown it and none could look. */
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
   | "project-stances-moved";
 
 /** Takes what this package is given; registers with the record the kind of edge below; says to `slice/inquiry` that it
@@ -329,8 +336,9 @@ export const startProjectStances: (
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: in every
  *  project each drawing is to be told anew, with a number no lower than any given before, since it is worked out from
  *  the stance's entries, which came back, and from what an expunging took from the latest; the feed below goes on past
- *  its last position; and the other consumers read from the start. Until `project-drawings` has told them all,
- *  `slice/inquiry` sets no question aside. The composition root registers it with the package that puts a copy back. */
+ *  its last position; the other consumers read from the start; and what was kept of the cascades under a flag stays as
+ *  it came back. Until `project-drawings` has told them all, `slice/inquiry` sets no question aside. The composition
+ *  root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const projectStancesRebuild: (stances: ProjectStances) => OwnerRebuild = projectStancesRebuildImpl;
@@ -729,15 +737,15 @@ export type LookStamp = Branded<string, "LookStamp">;
 /** Whether a project's stance is to be looked at again, and why: each cause that `slice/reevaluation` finds on the
  *  version it stands on (`causesOn`); that the version is accepted no longer, was expunged, or its question was divided
  *  or set aside by the team; that its question was superseded, withdrawn or removed, by the record's own flag on the
- *  stance, which cites nothing else, so that a flag tells of nothing the caller may not see, and one that a replay set
- *  for a source the stance never cited is told as `flagged` alone; what could not be read; and whether something the
- *  version rests on is withheld from the caller, which is said whether or not anything became of it, a cause they may
- *  not see being no cause here; and the stamp of all this, which the member gives back as they look again. What was
- *  looked at since is not among them until it moves again. With both lists empty and nothing withheld, everything was
- *  read and none of these causes stands. That says nothing of a cited passage that a newer copy or a new reading of its
- *  document changed or lost: `slice/citing` tells whoever cited it, and answers a member who asks at the citation
- *  (`newerCopiesNoticed`), which nothing here asks as a page is drawn. So no screen, and no package above, says from
- *  this alone that a conclusion is unaffected. */
+ *  stance, `flagged`, `at` the last of what the caller is told of under it (`flagEventsSeen`), an act on the question
+ *  that they may not be told of being no cause here and said by nothing in this; what could not be read; and whether
+ *  something the version rests on is withheld from the caller, which is said whether or not anything became of it, a
+ *  cause they may not see being no cause here; and the stamp of all this, which the member gives back as they look
+ *  again. What was looked at since is not among them until it moves again. With both lists empty and nothing withheld,
+ *  everything was read and none of these causes stands. That says nothing of a cited passage that a newer copy or a new
+ *  reading of its document changed or lost: `slice/citing` tells whoever cited it, and answers a member who asks at the
+ *  citation (`newerCopiesNoticed`), which nothing here asks as a page is drawn. So no screen, and no package above,
+ *  says from this alone that a conclusion is unaffected. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
@@ -928,7 +936,8 @@ export const withdrawConclusion: Op<
  *  were shown (`LookAgain`), and the last act on the stance they saw; and records that the conclusion stands, closing
  *  every cause they were shown until it moves again. Where one that they would be shown now is not among those, it is
  *  refused, `moved`, and nothing is closed; one withheld from them is neither, and stays for whoever sees it. The
- *  record's flag on the stance is cleared with it. It closes nothing on the question itself, whose re-evaluation is the
+ *  record's flag on the stance is cleared with it, once everything under it was looked at by a member who was shown it
+ *  or can be told to nobody any more. It closes nothing on the question itself, whose re-evaluation is the
  *  team's (`slice/reevaluation`). Rung: reasoned. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
@@ -1140,7 +1149,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** What stands under a flag the record set: each thing that moved, how and when, of what the caller may see; the last
  *  instant among those and the untold; whether it has a cause that `thingsSeen` answers as `untold`, which every reader
  *  is told alike, without what it was, and which keeps nobody from clearing the flag; and whether it has one that is
- *  `withheld` from the caller, which does. */
+ *  `withheld` from the caller, which does; and the stamp of all they are told of, opaque, which a member gives back as
+ *  they look, since something may come to be told to them later that moved before the last they saw. An act on a
+ *  question that `flagEventsSeen` answers as `withheld` or `nobody`'s is in none of these. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:tnxf4b — The removal of cited material is never silent
 export type FlagStands = {
@@ -1152,7 +1163,55 @@ export type FlagStands = {
   readonly last: Instant;
   readonly untold: boolean;
   readonly withheld: boolean;
+  readonly stamp: string;
 };
+/** One event under the record's flag on something a project keeps: its name, opaque, by which a look settles it, and
+ *  which another event never has; the event and when it came under the flag; and whether the call may be told of it. An
+ *  act on a question (cause `source_status`) is judged by the cascade it set off (`movesSeen` of
+ *  `slice/question-reading`): `seen`; `withheld`, of which the call is told neither that the question moved nor when,
+ *  nor that anything is withheld, and which keeps the flag for whoever sees it; or `nobody`, where no call can be told
+ *  any more, which holds no flag back. Anything else is `not_asked`: whether its source may be named is the
+ *  asker's to judge (`thingsSeen`). */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+// canon:cqpe2q — A cascade flags every direct dependent
+export type FlagEventSeen = {
+  readonly name: string;
+  readonly at: Instant;
+  readonly event: CascadeEvent;
+  readonly seen: "seen" | "withheld" | "nobody" | "not_asked";
+};
+/** Takes the handle, the call's context, a project the caller may read and the record's flag on a bundle of that
+ *  project's, whichever package keeps it (`flagOn` of `kernel/record`), and returns every event under it, oldest first,
+ *  two that were replayed at one instant being two. It is for the packages of a project's own work, each of which tells
+ *  of its flags and has a member's look settle, by name, the events they were told of, and clears the flag once every
+ *  event was settled or is `nobody`'s. Internal: whoever asks shows none that is `withheld` or `nobody`'s, nor takes an
+ *  instant, a count or a refusal from one. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+export const flagEventsSeen: (
+  stances: ProjectStances,
+  ctx: CallContext,
+  project: Id<string>,
+  flag: ReevaluationFlag,
+) => readonly FlagEventSeen[] = flagEventsSeenImpl;
+/** Whether a call may be told that a member looked at a flag: `seen`, as it may of one of the events that the look
+ *  settled; `withheld`, as it may of none, and others may; or `nobody`, as no call can any more. */
+export type FlagLookSeen = "seen" | "withheld" | "nobody";
+/** Takes the handle, the call's context, a project the caller may read, a bundle of that project's and the names of
+ *  what one look at its flag settled (`FlagEventSeen`), and answers whether the call may be told of that look, whether
+ *  or not the flag still stands. It is judged as things stand now. It is for the packages of a project's own work, each
+ *  of which gives the words of such a look: one not `seen` is left out unsaid, with who looked and when, and replaces
+ *  nothing that the caller is told of. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+export const flagLookSeen: (
+  stances: ProjectStances,
+  ctx: CallContext,
+  project: Id<string>,
+  bundle: Id<string>,
+  settled: readonly string[],
+) => FlagLookSeen = flagLookSeenImpl;
 /** Nothing of that name in the project is flagged. */
 export type NotFlaggedHere = "not_flagged_here";
 /** The flag has a cause withheld from the caller, as `flagsOn` of `slice/projects` said: a member from whom none is
@@ -1161,7 +1220,9 @@ export type CauseWithheld = "cause_withheld";
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  the flags on what this package keeps: on each stance that does not stand concluded, one that does being
- *  `LookAgain`'s. One whose every cause is withheld from the caller is left out, and `withheld` says so. */
+ *  `LookAgain`'s; and of each, what nobody looked at yet. One on a question withheld from the caller is left out, and
+ *  `withheld` says so, or `sourceWithheld` where it would tell of a source, as on a `ProjectsPage`. One under which
+ *  only acts stand that the caller may not be told of (`flagEventsSeen`) is left out unsaid. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const stanceFlags: (
   joining: StancesForProjects,
@@ -1173,10 +1234,14 @@ export const stanceFlags: (
   readonly flags: readonly (FlagStands & { readonly on: StanceId })[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 } = stanceFlagsImpl;
 
-/** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the last
- *  instant they were shown, and records it, as `lookedAtFlag` of `slice/projects` promises of this package's. It clears
+/** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the stamp
+ *  they were shown (`FlagStands`), and records it, as `lookedAtFlag` of `slice/projects` promises of this package's; or
+ *  refuses, `moved`, where they would be told now of anything that is not in that stamp. What they were shown is told
+ *  no more, and the record's flag is cleared once everything under it was looked at so or can be told to nobody any
+ *  more. `cleared` says the first alone, and that something else stands is told only to whoever sees it. It clears
  *  no other package's flag. The record's own note is a fixed sentence and never the member's words, which are kept
  *  here, where they can be expunged. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
@@ -1212,7 +1277,10 @@ export type KeptWords<On extends string> = {
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  every text members wrote in what this package keeps, those replaced among them, newest first. A text on a question
- *  that is withheld from the caller is left out, and `withheld` says so. */
+ *  that is withheld from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a
+ *  source, as on a `ProjectsPage`. What was written on looking at a flag of which they aren't told is left out unsaid
+ *  (`flagLookSeen`). */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const stanceWords: (
   joining: StancesForProjects,
@@ -1224,6 +1292,7 @@ export const stanceWords: (
   readonly words: readonly KeptWords<"bar" | "stance" | "conclusion" | "flag">[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 } = stanceWordsImpl;
 
 /** Which words are to be expunged: those that acts wrote; or those that are withheld from every member since something
@@ -1232,7 +1301,8 @@ export const stanceWords: (
 export type WordsNamed = { readonly acts: readonly string[] } | { readonly purged: string };
 
 /** Which words asked for one of the three packages of a project's has, by the acts that wrote them: those it holds, and
- *  those it held until they were expunged. An act named and in neither is another package's, or names nothing. */
+ *  those it held until they were expunged. An act named and in neither is another package's, or a look at a
+ *  flag that others alone may be told of (`flagLookSeen`), or names nothing. */
 export type WordsAsked = { readonly held: readonly ActId[]; readonly gone: readonly ActId[] };
 
 /** Takes the hold, the context of a member's own act, a project, which words and a ground, and answers which of them
@@ -1267,7 +1337,8 @@ export const expungeStanceWords: (
 /** Takes the hold and a project, and answers whether nothing was ever written in what this package keeps of it. */
 export const stancesEmpty: (joining: StancesForProjects, project: Id<string>) => boolean = stancesEmptyImpl;
 
-/** Takes the hold, a project and an instant, and answers whether an act was done here after it. */
+/** Takes the hold, a project and an instant, and answers whether an act was done here after it. A look at a flag is
+ *  none, since it changes nothing, and not everybody may be told of it. */
 export const stancesChangedSince: (joining: StancesForProjects, project: Id<string>, since: Instant) => boolean =
   stancesChangedSinceImpl;
 

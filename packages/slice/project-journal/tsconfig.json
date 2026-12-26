@@ -53,6 +53,12 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../../intake/capture"
     }
   ]
 }

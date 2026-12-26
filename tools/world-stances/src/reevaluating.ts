@@ -52,6 +52,18 @@ const given = (w: World) => {
   };
 };
 
+/** The steps, whose handle the packages above take as well. */
+export const stepsOf = starter("slice-steps", (w) =>
+  value(
+    startSteps({
+      ...given(w),
+      ...own(w, STEPS_PACKAGE),
+      work: w.holds(STEPS_PACKAGE).work([STEP_WORK]),
+      items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
+    }),
+  ),
+);
+
 /** A published case's docket, as its owners keep it. */
 export const docketOf = starter("slice-docket", (w) =>
   value(
@@ -77,14 +89,6 @@ export const importingOf = (w: World) => importsOf(w).importing;
 
 export const reevaluatingOf = starter("slice-reevaluation", (w) => {
   const gives = given(w);
-  const steps = value(
-    startSteps({
-      ...gives,
-      ...own(w, STEPS_PACKAGE),
-      work: w.holds(STEPS_PACKAGE).work([STEP_WORK]),
-      items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
-    }),
-  );
   return value(
     startReevaluation({
       ...gives,
@@ -93,7 +97,7 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       published: publicDocketOf(w),
       docket: docketOf(w),
       importing: importingOf(w),
-      steps,
+      steps: stepsOf(w),
       norms: normsOf(w),
       obligations: obligationsOf(w),
       analysis: analysisOf(w),

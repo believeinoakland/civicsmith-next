@@ -1,7 +1,7 @@
 // The three consumers. Each asks what is owed afresh, project by project, from what is held: where it is to go on in a
 // feed is kept for each project (KEPT), and moved in the transaction that wrote what was found there, or after it. So
 // each may be stopped at any instant and run twice. They see everything, and what they keep reaches nobody as it is.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CascadePosition, cascadesSetOff, replayCascade } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -10,8 +10,10 @@ import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import type * as C from "../contract.ts";
 import { type StanceHeld, stanceRead, stancesHeld } from "./documents.ts";
 import { drawingNow, isUntold, keepTold, untoldOf } from "./drawings.ts";
+import { flagHeld, keepReplayed } from "./flag-events.ts";
+import { clearUnseen } from "./flags.ts";
 import { eyesOf } from "./gate.ts";
-import { lookAgainAt } from "./look-again.ts";
+import { mayStandForAnybody } from "./look-again.ts";
 import { type Asked, ask, askedOf, found } from "./needs-look.ts";
 import { Reader } from "./reader.ts";
 import { forget, keep, type State } from "./state.ts";
@@ -28,7 +30,14 @@ type Name = C.ProjectStancesConsumer;
 const phase = (at: number) => must(parsePhase(at), "a phase");
 const projectsOf = (state: State): readonly Id<string>[] => state.given.everyProject();
 
-type Waiting = { readonly question: Id<string> | null; readonly since: Instant };
+type Waiting = {
+  readonly question: Id<string> | null;
+  readonly since: Instant;
+  /** Work of one line is done in the order given, whatever each serves and whatever the clock said. */
+  readonly line?: string;
+};
+type Urgency = { readonly rank: number; readonly since: Instant };
+const byUrgency = (a: Urgency, b: Urgency): number => a.rank - b.rank || a.since.localeCompare(b.since);
 /** Work in the order it is taken: what waited longer than a whole cadence, then what serves an open gap, then an
  *  aspiration, and within each what waited longest. It matters only where there is more than one batch. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -41,9 +50,17 @@ export function inOrder<T extends Waiting>({ given }: State, work: readonly T[])
     const serves = question === null ? null : servesNow(given.inquiries, question as C.StanceNow["question"]);
     return serves === "objective_gap" ? 1 : serves === "aspiration" ? 2 : 3;
   };
+  const before = new Map<string, Urgency>();
   return work
-    .map((one) => ({ one, rank: rank(one) }))
-    .toSorted((a, b) => a.rank - b.rank || a.one.since.localeCompare(b.one.since))
+    .map((one) => {
+      const own = { rank: rank(one), since: one.since };
+      const ahead = one.line === undefined ? undefined : before.get(one.line);
+      // What waits behind another in its line is no more urgent than that one.
+      const as = ahead !== undefined && byUrgency(ahead, own) > 0 ? ahead : own;
+      if (one.line !== undefined) before.set(one.line, as);
+      return { one, as };
+    })
+    .toSorted((a, b) => byUrgency(a.as, b.as))
     .map(({ one }) => one);
 }
 
@@ -78,7 +95,15 @@ const placeIn = (state: State, project: Id<string>, { name }: Feed): number | nu
 };
 const hasMore = (state: State, project: Id<string>, feed: Feed): boolean =>
   feed.read(state, placeIn(state, project, feed), 1).moved.length > 0;
-/** The next page of a feed for a project that has stances, with the place after it. */
+/** The projects with a stance for which a feed has more, those furthest behind in it first: so where one firing can't
+ *  read for all of them, none waits for good behind others. */
+const behindIn = (state: State, feed: Feed): readonly Id<string>[] =>
+  projectsOf(state)
+    .filter((project) => stancesHeld(state, project).length > 0 && hasMore(state, project, feed))
+    .map((project) => ({ project, place: placeIn(state, project, feed) ?? -1 }))
+    .toSorted((a, b) => a.place - b.place)
+    .map(({ project }) => project);
+/** The next page of a feed for a project, with the place after it. */
 function pageOf(state: State, project: Id<string>, feed: Feed) {
   const { moved, next } = feed.read(state, placeIn(state, project, feed), PAGE);
   return { moved, next, isLast: moved.length < PAGE };
@@ -106,11 +131,20 @@ const drawings = (state: State): ConsumerSpec => ({
   holdsItself: false,
   async run(ctx) {
     const { inquiries } = state.given;
-    const owed: Telling[] = [];
     const places = new Map<Id<string>, number>();
-    let pages = PAGES;
-    let isAll = true;
-    for (const project of projectsOf(state)) {
+    const expunged = new Map<Id<string>, readonly Moved[]>();
+    const behind = behindIn(state, EXPUNGED);
+    let isAll = behind.length <= PAGES;
+    for (const project of behind.slice(0, PAGES)) {
+      const { moved, next, isLast } = pageOf(state, project, EXPUNGED);
+      expunged.set(
+        project,
+        moved.filter(({ is }) => is === "version_expunged"),
+      );
+      if (next !== null) places.set(project, next);
+      isAll &&= isLast;
+    }
+    const mayOwe = projectsOf(state).flatMap((project) => {
       const waiting = new Map<string, Telling>();
       const wait = (one: StanceHeld, since: Instant): void =>
         void (waiting.has(one.bundle) || waiting.set(one.bundle, { ...one, project, since }));
@@ -119,20 +153,16 @@ const drawings = (state: State): ConsumerSpec => ({
         wait(one, last.at);
       }
       const held = stancesHeld(state, project);
-      if (held.length > 0 && pages > 0) {
-        pages -= 1;
-        const { moved, next, isLast } = pageOf(state, project, EXPUNGED);
-        for (const { question, at } of moved.filter(({ is }) => is === "version_expunged"))
-          for (const one of held.filter((stance) => stance.question === question)) wait(one, at);
-        if (next !== null && moved.length > 0) places.set(project, next);
-        isAll &&= isLast;
-      } else if (held.length > 0) isAll = false;
-      owed.push(...waiting.values());
-    }
-    const batch = inOrder(state, owed).slice(0, BATCH);
-    const changes = batch
-      .map((one) => ({ one, change: drawingNow(state, one.project, stanceRead(state, one.project, one)) }))
-      .filter(({ one, change }) => isUntold(state, one.bundle, change));
+      for (const { question, at } of expunged.get(project) ?? [])
+        for (const one of held.filter((stance) => stance.question === question)) wait(one, at);
+      return [...waiting.values()];
+    });
+    // What was told already is no part of a batch, or a page with more than one batch in it would never be done.
+    const owed = mayOwe.flatMap((one) => {
+      const change = drawingNow(state, one.project, stanceRead(state, one.project, one));
+      return isUntold(state, one.bundle, change) ? [{ ...one, change }] : [];
+    });
+    const changes = inOrder(state, owed).slice(0, BATCH);
     must(
       receiveDrawings(
         inquiries,
@@ -141,11 +171,11 @@ const drawings = (state: State): ConsumerSpec => ({
       ),
       "the telling of drawings",
     );
-    const left = new Set(owed.filter((one) => !batch.includes(one)).map(({ project }) => project));
-    for (const project of new Set([...changes.map(({ one }) => one.project), ...places.keys()])) {
+    const left = new Set(owed.filter((one) => !changes.includes(one)).map(({ project }) => project));
+    for (const project of new Set([...changes.map((one) => one.project), ...places.keys()])) {
       const place = places.get(project);
       state.transact(ctx, project, (tx) => {
-        for (const { one, change } of changes) if (one.project === project) keepTold(tx, one.bundle, change);
+        for (const one of changes) if (one.project === project) keepTold(tx, one.bundle, one.change);
         // What was read in the feed and is still to be told has it read again.
         if (place !== undefined && !left.has(project)) keep(tx, project, EXPUNGED.name, place);
         return accept(true);
@@ -188,16 +218,21 @@ const cascades = (state: State): ConsumerSpec => ({
   due: () => (owesCascades(state) ? "every_firing" : null),
   holdsItself: false,
   async run(ctx) {
-    // Within one project and scope they come in the order set off, which sorting by the instant keeps.
-    const owed = projectsOf(state).flatMap((project) =>
-      TEAM_WIDE.flatMap((scope) =>
-        cascadesFor(state, ctx, project, scope, BATCH).map((one) => ({ project, one, question: null, since: one.at })),
-      ),
-    );
-    const batch = owed.toSorted((a, b) => a.since.localeCompare(b.since)).slice(0, BATCH);
+    // Within one project and scope they are replayed in the order set off, since the place kept passes over all before it.
+    const owed = projectsOf(state).flatMap((project) => {
+      const drawn = new Set<string>(stancesHeld(state, project).map(({ question }) => question));
+      return TEAM_WIDE.flatMap((scope) =>
+        cascadesFor(state, ctx, project, scope, BATCH).map((one) => ({
+          ...{ project, one, since: one.at, line: `${project} ${scope}` },
+          question: drawn.has(one.event.source) ? one.event.source : null,
+        })),
+      );
+    });
+    const batch = inOrder(state, owed).slice(0, BATCH);
     for (const { project, one } of batch)
       state.transact(ctx, project, (tx) => {
         const { flagged } = must(replayCascade(state.record(project), tx, ctx, one), "the replay of a cascade");
+        keepReplayed(state, tx, project, one, flagged);
         for (const held of stancesHeld(state, project))
           if (flagged.includes(held.bundle)) ask(tx, project, held, one.at);
         keep(tx, project, placeOfCascades(one.scope), one.position);
@@ -219,32 +254,48 @@ const owesLooks = (state: State): boolean =>
       (askedOf(state, project).length > 0 || MOVED.some((feed) => hasMore(state, project, feed))),
   );
 
-/** Whether anything stands on a stance for anybody, or can't be told. By the scheduler's own eyes a cause may have
- *  another name than a member's act settled, so one that was settled may be found again: then the place is only kept. */
+/** Whether anything may stand on a stance for anybody, by the scheduler's own eyes. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 async function standsOn(state: State, ctx: CallContext, one: Asked): Promise<boolean> {
   const reader = new Reader(state, must(eyesOf(state, ctx, one.project), "a reading by the scheduler"));
   const stance = stanceRead(state, one.project, one);
   const { told } = reader.question(one.question);
   if (stance.state === "left" || told === null) return false;
-  const { causes, unread } = await lookAgainAt(reader, stance, told);
-  return causes.length > 0 || unread.length > 0;
+  return mayStandForAnybody(reader, stance, told);
 }
+
+const DAY = 24 * CADENCE;
+const FLAGS_READ = "flags read";
+const flaggedIn = (state: State, project: Id<string>): readonly StanceHeld[] =>
+  stancesHeld(state, project).filter(({ bundle }) => flagHeld(state, project, bundle) !== null);
+/** The projects with a flag on a stance, each with when its flags are next read: once a day while one stands, since no
+ *  feed tells that nobody can be told any more of what is under one. A purge tells only of what a question still rests
+ *  on. */
+const flagsToRead = (state: State): readonly { readonly project: Id<string>; readonly at: Instant }[] =>
+  projectsOf(state)
+    .filter((project) => flaggedIn(state, project).length > 0)
+    .map((project) => {
+      const read = state.kept(project, FLAGS_READ);
+      return { project, at: instantAt(read === null ? 0 : Date.parse(read) + DAY, "millisecond") };
+    });
+const flagsReadNext = (state: State): Instant | null =>
+  flagsToRead(state)
+    .map(({ at }) => at)
+    .toSorted()[0] ?? null;
 
 const stancesMoved = (state: State): ConsumerSpec => ({
   name: "project-stances-moved" satisfies Name,
   // After `slice/reevaluation`'s own, whose feed it reads.
   phase: phase(9),
-  wake: (now) => (owesLooks(state) ? now : null),
-  due: () => (owesLooks(state) ? "every_firing" : null),
+  wake: (now) => (owesLooks(state) ? now : flagsReadNext(state)),
+  due: () => (owesLooks(state) ? "every_firing" : flagsReadNext(state)),
   holdsItself: false,
   async run(ctx) {
     let pages = PAGES;
     let isRead = false;
-    for (const project of projectsOf(state)) {
-      const held = stancesHeld(state, project);
-      if (held.length === 0) continue;
-      for (const feed of MOVED) {
+    for (const feed of MOVED) {
+      for (const project of behindIn(state, feed)) {
+        const held = stancesHeld(state, project);
         for (let isLast = false; !isLast && pages > 0; pages -= 1) {
           const page = pageOf(state, project, feed);
           isLast = page.isLast;
@@ -269,7 +320,15 @@ const stancesMoved = (state: State): ConsumerSpec => ({
         return accept(true);
       });
     }
-    return { endedRows: isRead || batch.length > 0 };
+    const now = state.instant();
+    const toRead = flagsToRead(state).filter(({ at }) => at <= now);
+    for (const { project } of toRead)
+      state.transact(ctx, project, (tx) => {
+        for (const held of flaggedIn(state, project)) clearUnseen(state, tx, ctx, project, held);
+        keep(tx, project, FLAGS_READ, now);
+        return accept(true);
+      });
+    return { endedRows: isRead || batch.length > 0 || toRead.length > 0 };
   },
 });
 

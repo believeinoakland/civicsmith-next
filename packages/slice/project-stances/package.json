@@ -48,6 +48,7 @@
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
+    "@civicsmith/slice-contradiction-acts": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",

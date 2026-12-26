@@ -98,11 +98,18 @@ import {
   operationsRebuild,
 } from "@civicsmith/slice-operations";
 import {
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_READINGS,
+  type ProjectJournal,
+  projectJournalRebuild,
+} from "@civicsmith/slice-project-journal";
+import {
   PROJECT_STANCES_PACKAGE,
   PROJECT_STANCES_READINGS,
   type ProjectStances,
   projectStancesRebuild,
 } from "@civicsmith/slice-project-stances";
+import { PROJECTS_PACKAGE, PROJECTS_READINGS, type Projects, projectsRebuild } from "@civicsmith/slice-projects";
 import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
@@ -290,7 +297,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_INBOX_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  PROJECTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   CASE_EVIDENCE_PACKAGE,
   GUIDES_PACKAGE,
@@ -380,6 +389,8 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_INBOX_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  PROJECT_JOURNAL_READINGS,
+  PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   CASE_EVIDENCE_READINGS,
@@ -488,6 +499,8 @@ export const rebuildsOf = (made: {
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly evidencing: Evidencing;
+  readonly journal: ProjectJournal;
+  readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -526,6 +539,8 @@ export const rebuildsOf = (made: {
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   caseEvidenceRebuild(made.evidencing),
+  projectJournalRebuild(made.journal),
+  projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

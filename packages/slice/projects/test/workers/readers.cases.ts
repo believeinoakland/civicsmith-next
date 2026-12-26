@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { search } from "@civicsmith/slice-find";
+import { changeSelection } from "@civicsmith/slice-project-journal";
+import { drawOn } from "@civicsmith/slice-project-stances";
+import { listCases } from "@civicsmith/slice-public-read";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { at, DAY, DUES, MINE, MINUTE, STRANGER, TIPS, type Who, type World } from "@civicsmith/world";
+import { published } from "@civicsmith/world/editions";
+import { bring } from "@civicsmith/world/intake-capture";
+import { concluded, opened } from "@civicsmith/world/slice-inquiry";
+import { entity } from "@civicsmith/world/substrate-entities";
+import { aboveOf } from "@civicsmith/world-stances";
+import * as C from "../../contract.ts";
+import { condition, drawn, evidence, flow, paid, placed, purchase, stated, workOf } from "./support.ts";
+import { projectsOf, stakesOf, world } from "./world.ts";
+
+const paper = async (w: World, words: string, limitedTo?: string) =>
+  String((await bring(w, words, limitedTo === undefined ? {} : ({ limitedTo: [limitedTo] } as never))).document);
+const closing = { project: TIPS, as: "resolved", why: null, supersededBy: null } as const;
+
+export const Cases = casesObject({
+  // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
+  // canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
+  // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+  "what a project is about is told each package beneath as far as the call sees the project and what it names": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const p = projectsOf(w);
+    await purchase(w);
+    const [board, pier] = [await entity(w, "body", "The harbor board"), await entity(w, "parcel", "Pier one")];
+    const roll = await paper(w, "The roll of the tips.");
+    const secret = await paper(w, "Told in confidence.", MINE);
+    const fact = String(await paid(w, board, roll, "$120.00", "2026-03-02"));
+    const question = await opened(w, "Who took the tips?", { about: [{ entity: pier }] as never });
+    await w.done("ann", drawOn, { project: TIPS, question });
+    const hidden = await drawn(w, "What did our source say?", MINE);
+    const words = "Whether the board shared the tips.";
+    await stated(w, words, { scope: { about: [board], from: "2026-01-01", to: null } });
+    const amount = { min: "1", max: null, currency: "USD", kind: null, phase: null, from: null, to: null };
+    await w.done("ann", C.setCondition, condition([flow(board, { amount })]));
+    const add = [{ record: roll }, { record: secret }];
+    await w.done("ann", changeSelection, { project: TIPS, add, remove: [], why: null });
+    const [ann, bo, dee, away] = await Promise.all(["ann", "bo", "dee", { away: "bo" } as Who].map((who) => w.as(who)));
+    assert.ok(ann && bo && dee && away);
+
+    const focus = C.focusReader(p);
+    const all = [board, question, roll];
+    assert.deepEqual(focus(bo, TIPS, null, 10), { named: [...all].sort(), next: null });
+    assert.deepEqual(focus(ann, TIPS, null, 10)?.named, [...all, hidden, secret].sort());
+    const first = focus(bo, TIPS, null, 2);
+    assert.deepEqual(
+      [...(first?.named ?? []), ...(focus(bo, TIPS, first?.next ?? null, 2)?.named ?? [])],
+      [...all].sort(),
+    );
+    assert.equal(focus(dee, TIPS, null, 10), null);
+
+    const { concerns, projects } = C.concernsReader(p);
+    assert.deepEqual([projects(bo), projects(dee)], [[TIPS], []]);
+    const held = concerns(bo, TIPS);
+    assert.deepEqual(
+      [[...(held?.entities ?? [])].sort(), held?.moneyFacts, held?.published],
+      [[board, pier].sort(), [fact], false],
+    );
+    assert.equal(concerns(dee, TIPS), null);
+    const facts = C.factsReader(p);
+    assert.deepEqual(facts(bo, TIPS), {
+      about: [{ entity: board }, { entity: pier }],
+      days: { from: "2026-01-01", to: null },
+      places: ["Pier one"],
+    });
+    assert.equal(facts(dee, TIPS), null);
+    const purpose = C.projectPurposeWords(p);
+    const inTips = { question: null, project: TIPS };
+    assert.deepEqual(purpose(away, inTips), [words, "The harbor board"]);
+    assert.deepEqual([purpose(dee, inTips), purpose(bo, { question, project: null })], [null, null]);
+
+    // canon:7senfn — Authority, for a look
+    const work = workOf(w, TIPS);
+    const mayTell = C.objectiveReader(p);
+    assert.deepEqual([mayTell(bo, work), mayTell(dee, work), mayTell(bo, TIPS)], [true, false, false]);
+    aboveOf(w).opened.set(TIPS, "team");
+    assert.deepEqual([mayTell(dee, work), facts(dee, TIPS), projects(dee)], [false, null, []]);
+
+    // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+    await w.settle();
+    const found = async (who: Who) => {
+      const ask = {
+        query: "shared",
+        within: { in: "whole", from: null },
+        only: null,
+        lanes: null,
+        on: null,
+        join: null,
+      };
+      return JSON.stringify(await w.done(who, search, { ask, after: null, limit: 10 } as never)).includes(work);
+    };
+    assert.deepEqual([await found("bo"), await found("cy")], [true, false]);
+  },
+
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+  // canon:z0917b — Pursuit record
+  // canon:m3nb22 — A count is a disclosure
+  "what is kept of a project's gaps orders work, names its sources, and dates its progress to whoever sees it all":
+    async (state, env) => {
+      const w = world(state, env);
+      const p = projectsOf(w);
+      await purchase(w);
+      const pier = await entity(w, "body", "Pier one");
+      const [award, invoice] = [await paper(w, "The award."), await paper(w, "The invoice.", MINE)];
+      await placed(w, pier, "award", award);
+      const question = await opened(w, "Who took the tips?");
+      await stated(w, "Whether the pier was bought lawfully.");
+      const rests = () => C.restingReader(p)(null, 10);
+      const open = C.openGapReader(p);
+      const serves = (over: string, project: string | null) => open(over as never, project as never);
+      assert.deepEqual(rests(), { sources: [], next: null });
+      const set = await w.done("ann", C.setCondition, condition([flow(pier), evidence(question)]));
+      assert.equal(rests(), null);
+      await w.settle();
+      assert.deepEqual(rests(), { sources: [{ document: award, project: TIPS }], next: null });
+      assert.deepEqual(
+        [serves(question, TIPS), serves(pier, null), serves(award, null), serves(pier, DUES), serves(invoice, null)],
+        [true, true, true, false, false],
+      );
+      // Told by no feed, a document placed in a flow is met within a day.
+      await w.pass(MINUTE);
+      const between = at(w.clock.now());
+      await placed(w, pier, "invoice", invoice);
+      await w.done("ann", C.setCondition, condition([flow(pier)], { was: set.act }));
+      await w.pass(DAY + MINUTE);
+      assert.deepEqual([serves(question, TIPS), serves(pier, null)], [false, false]);
+      const measured = async (who: Who, before: string | null = null) => {
+        const asked = { aspiration: "ASP-x" as never, projects: [TIPS, MINE], before: before as never, limit: 10 };
+        return (await C.measurements(p)(await w.as(who), asked))?.map(({ what, project }) => [what, project]);
+      };
+      const one = ["measured", TIPS];
+      assert.deepEqual(await measured("ann"), [one, one]);
+      // The second rests on what bo may not see, so nothing tells bo that it was.
+      assert.deepEqual([await measured("bo"), await measured("dee")], [[one], []]);
+      assert.deepEqual(await measured("ann", between), [one]);
+      const standing = C.standingReader(p);
+      assert.equal(standing(TIPS), "open");
+      await w.done("ann", C.closeProject, closing);
+      assert.deepEqual(
+        [standing(TIPS), standing("PROJ-2026-zz" as never), rests()],
+        ["closed", null, { sources: [], next: null }],
+      );
+      await w.done("ann", C.reopenProject, { project: TIPS, reason: "Once more." });
+      await w.done("ann", C.closeProject, { ...closing, as: "abandoned" });
+      assert.equal(standing(TIPS), "deactivated");
+    },
+
+  // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+  "the stake a project declares stands beside its published case, as it is told and where the word was lost": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const p = projectsOf(w);
+    const stakes = stakesOf(w);
+    const declare = (stake: string | null) => stakes.set(TIPS, { stake, since: at(w.clock.now()) });
+    const shown = async () =>
+      (await w.done(STRANGER, listCases, { project: TIPS, after: null, limit: 5 })).cases.map((one) =>
+        JSON.stringify(one.matterStake),
+      );
+    declare("Two of us row there.");
+    assert.deepEqual(C.showStake(p, TIPS), { ok: false, code: "nothing_published" });
+    assert.deepEqual(C.showStake(p, "PROJ-2026-zz" as never), { ok: false, code: "stake_unread" });
+    await C.stakeWatcher(p)(TIPS);
+    const paperOf = await bring(w, "The roll of the tips.");
+    const { question, claim } = await concluded(w, "Who took the tips?", "The clerk did.", paperOf.document);
+    await published(w, { project: TIPS, question, papers: [paperOf], claim });
+    assert.deepEqual(C.showStake(p, TIPS), { ok: true, value: true });
+    assert.match(String((await shown())[0]), /Two of us row there\./);
+    await w.pass(MINUTE);
+    declare("One of us rows there.");
+    await C.stakeWatcher(p)(TIPS);
+    assert.match(String((await shown())[0]), /One of us rows there\./);
+    // The word of this one was lost.
+    await w.pass(MINUTE);
+    declare(null);
+    await w.settle();
+    assert.doesNotMatch(String((await shown())[0]), /rows? there/);
+  },
+});

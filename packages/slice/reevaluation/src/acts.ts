@@ -101,15 +101,10 @@ export async function recordRun(
     const at = state.instant();
     keepAct(tx, { act, question, by: ctx.caller, at }, { words, drafted: args.note.drafted });
     const isClosed = (by: C.CauseId) => standing.has(by) || closings.has(by);
-    const answered = (look.flag?.events ?? []).filter(({ by }) => by !== null && isClosed(by));
-    keepClosed(
-      state,
-      tx,
-      act,
-      question,
-      causes,
-      answered.map(({ key }) => key),
+    const answered = (look.flag?.events ?? []).flatMap(({ key, by }) =>
+      by !== null && isClosed(by) ? [{ key, by }] : [],
     );
+    keepClosed(state, tx, act, question, causes, answered);
     for (const { code, thing } of causes) {
       if (code !== "rests_on_weaker" && code !== "weakened") continue;
       const read = look.strengths.find(({ strength }) => strength === thing);
@@ -118,7 +113,7 @@ export async function recordRun(
     settle(state, tx, ctx, look, isClosed, act);
     tell(state, tx, "reevaluated", question, ctx.caller);
     // What rests on it may have waited for this to be told that it reads weaker.
-    owe(tx, new Set([question, ...questionsAbove(state, [question])]), at);
+    owe(state, tx, new Set([question, ...questionsAbove(state, [question])]), at);
     return accept({ closed: causes.map(({ cause }) => cause) });
   });
   if (done.ok) await arm(state.given.scheduler);

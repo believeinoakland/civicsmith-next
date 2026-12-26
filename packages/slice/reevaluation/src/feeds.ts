@@ -18,9 +18,9 @@ import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import { obligationsChangedAfter } from "@civicsmith/substrate-obligations";
 import { CAUSES, type Feed } from "./causes.ts";
 import { editionsOf, signedAt } from "./editions.ts";
-import { hearDocket, hearImport, positionOf } from "./heard.ts";
+import { hearDocket, hearImport, isAct, positionOf } from "./heard.ts";
 import { leave } from "./leaving.ts";
-import { owe } from "./met.ts";
+import { acted, owe } from "./met.ts";
 import { questionsAbove, questionsOn } from "./rests.ts";
 import { keep, type State } from "./state.ts";
 import { accept, must } from "./values.ts";
@@ -70,8 +70,10 @@ const FEEDS: Readonly<Record<Feed, Read>> = {
   // First, since what a question rests on is known to the others only once it was looked at itself.
   questions: (state, after, limit) => {
     const { changes, next } = questionsChangedAfter(state.given.inquiries, after, limit);
-    return page(changes, next, ({ question, what }) =>
-      MOVES.has(what) ? { ids: [question], itself: [question] } : null,
+    return page(changes, next, ({ question, what, at }) =>
+      MOVES.has(what)
+        ? { ids: [question], itself: [question], ...(isAct(what) ? { keeps: (tx) => acted(tx, question, at) } : {}) }
+        : null,
     );
   },
   observations: (state, after, limit) => {
@@ -155,7 +157,7 @@ export function hear(state: State, ctx: CallContext, feed: Feed, limit: number, 
   }
   state.transact(null, (tx) => {
     for (const { keeps } of told) keeps?.(tx);
-    owe(tx, owed, at);
+    owe(state, tx, owed, at);
     keep(tx, positionOf(feed), String(next));
     return accept(true);
   });

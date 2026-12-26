@@ -24,6 +24,11 @@ export type Above = {
   readonly tells: Set<string>;
   readonly closed: Set<Id<string>>;
 };
+/** The worlds in which the package under test says itself whether a project is open. */
+const saysItself = new WeakSet<World>();
+/** For the tests of `slice/projects`, which fills `registerLife` as it starts: leaves the slot to it. Said before
+ *  anything else here is asked for; `aboveOf`'s `closed` then changes nothing. */
+export const leaveLife = (w: World): void => void saysItself.add(w);
 const started = starter("slice-project-stances", (w) => {
   const own = w.holds(PROJECT_STANCES_PACKAGE);
   const { authority } = w;
@@ -59,7 +64,8 @@ const started = starter("slice-project-stances", (w) => {
     tellsOfSource: (what) => above.tells.has(what),
   });
   value(registerOpened(made.stances, opened));
-  value(registerLife(made.joining, (project) => (above.closed.has(project) ? "closed" : "open")));
+  if (!saysItself.has(w))
+    value(registerLife(made.joining, (project) => (above.closed.has(project) ? "closed" : "open")));
   return { ...made, above };
 });
 export const stancesOf = (w: World) => started(w).stances;
