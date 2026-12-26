@@ -1,6 +1,6 @@
 # `w12-projects-contracts`: the contracts of `slice/project-stances`, `slice/project-journal` and `slice/projects`, on paper
 
-The papers are [`slice-project-stances.ts`](../../splits/contracts/slice-project-stances.ts), [`slice-project-journal.ts`](../../splits/contracts/slice-project-journal.ts) and [`slice-projects.ts`](../../splits/contracts/slice-projects.ts), made from the contract of `slice/projects` as `main` had it at `08e06de12`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers have left `splits/contracts/` and are the contracts of [`slice/project-stances`](../../../../../packages/slice/project-stances/contract.ts), [`slice/project-journal`](../../../../../packages/slice/project-journal/contract.ts) and [`slice/projects`](../../../../../packages/slice/projects/contract.ts); what was worded anew then is in [`w12-names.md`](w12-names.md). They were made from the contract of `slice/projects` as `main` had it at `08e06de12`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

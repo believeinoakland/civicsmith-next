@@ -422,6 +422,12 @@
       "path": "packages/slice/projects/test"
     },
     {
+      "path": "packages/slice/project-stances/test"
+    },
+    {
+      "path": "packages/slice/project-journal/test"
+    },
+    {
       "path": "packages/slice/standing/test"
     },
     {
