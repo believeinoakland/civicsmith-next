@@ -114,6 +114,7 @@ export const Cases = casesObject({
       w.now.drafts.push({ position: 1, row: id("CDRA-1"), project: DREDGING, at: at(), byMember: true });
       // A decision on something noticed has no id of its own.
       w.now.understanding.push({ position: 1, row: "decision/1", project: DREDGING, at: at(), byMember: true });
+      w.now.aspirations.push({ position: 1, row: id("GOAL-1"), project: DREDGING, at: at(), byMember: true });
       assert.equal(await armWeeklySeal(w.network), new Date(MONDAY + WEEK).toISOString());
       await mondayAfter(w, 1);
       step(later, LEASE);
@@ -126,6 +127,7 @@ export const Cases = casesObject({
         ]);
       const others = [
         [W50, DREDGING, "CDRA-1"],
+        [W50, DREDGING, "GOAL-1"],
         [W50, DREDGING, "decision/1"],
       ];
       const inOrder = (rows: readonly unknown[][]) => [...rows].sort((a, b) => (String(a[2]) < String(b[2]) ? -1 : 1));

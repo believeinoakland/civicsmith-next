@@ -50,6 +50,12 @@ import {
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
 import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
+import {
+  ASPIRATIONS_PACKAGE,
+  ASPIRATIONS_READINGS,
+  type Aspiring,
+  aspirationsRebuild,
+} from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
@@ -234,6 +240,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTRADICTION_ACTS_PACKAGE,
   STEPS_PACKAGE,
   UNDERSTANDING_PACKAGE,
+  ASPIRATIONS_PACKAGE,
   STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
   SWEEPS_PACKAGE,
@@ -320,6 +327,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTRADICTION_ACTS_READINGS,
   STEPS_READINGS,
   UNDERSTANDING_READINGS,
+  ASPIRATIONS_READINGS,
   STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
   SWEEPS_READINGS,
@@ -425,6 +433,7 @@ export const rebuildsOf = (made: {
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
   readonly understanding: Understanding;
+  readonly aspiring: Aspiring;
   readonly acts: StandingActs;
   readonly operating: Operating;
   readonly sweeping: Sweeps;
@@ -457,6 +466,7 @@ export const rebuildsOf = (made: {
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
   understandingRebuild(made.understanding),
+  aspirationsRebuild(made.aspiring),
   standingActsRebuild(made.acts),
   operationsRebuild(made.operating),
   sweepsRebuild(made.sweeping),
