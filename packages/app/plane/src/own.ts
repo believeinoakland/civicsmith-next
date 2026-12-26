@@ -57,6 +57,12 @@ import {
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+import {
+  CASE_CHECKS_PACKAGE,
+  CASE_CHECKS_READINGS,
+  type Checking,
+  caseChecksRebuild,
+} from "@civicsmith/slice-case-checks";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import {
   CASE_EVIDENCE_PACKAGE,
@@ -312,6 +318,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PROJECTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   CASE_EVIDENCE_PACKAGE,
+  CASE_CHECKS_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -407,6 +414,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   CASE_EVIDENCE_READINGS,
+  CASE_CHECKS_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -514,6 +522,7 @@ export const rebuildsOf = (made: {
   readonly stances: ProjectStances;
   readonly determining: Determinations;
   readonly evidencing: Evidencing;
+  readonly checking: Checking;
   readonly journal: ProjectJournal;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
@@ -555,6 +564,7 @@ export const rebuildsOf = (made: {
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
   caseEvidenceRebuild(made.evidencing),
+  caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
