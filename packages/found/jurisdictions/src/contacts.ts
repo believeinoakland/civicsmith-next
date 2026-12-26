@@ -13,12 +13,11 @@ const FIRST = "[2-9]\\d{2}";
 /** What joins digits into one run. */
 const JOIN = `[${DASHES}.]`;
 /** What stands before seven digits that are the end of ten which no telephone number can be, but where a dash or a point
- *  alone joins them, which `judged` tells. Where only the three before them can't be an area code, a blank there may part
- *  two things, as in "Suite 100 555-0100", unless one parts the seven digits too. */
+ *  alone joins them, which `runAt` tells. Where only the three before them can't be an area code, a blank there may part
+ *  two things, as in "Suite 100 555-0100". */
 const NO_NUMBER = [
   `(?<![\\d$])(?:\\(\\d{3}${CLOSED}|\\d{3}(?:\\s(?:[${DASHES}./]\\s?)?|[${DASHES}./]\\s|/))(?=[01])`,
   `\\([01]\\d{2}${CLOSED}`,
-  `(?<![\\d$])[01]\\d{2}\\s(?=\\d{3}\\s)`,
 ].join("|");
 /** What stands before digits that a blank parts from the end of a parcel's number: "024-0481-212 555-0100". */
 const PARCEL_BEFORE = `(?<!\\d${JOIN}?)[01]\\d{2}${JOIN}\\d{4}${JOIN}`;
@@ -41,15 +40,16 @@ const WHOLE = `(?:(?:(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP}))?${FIRS
 const WHOLES = new RegExp(`^${WHOLE}(?:${JOIN}${WHOLE})*(?!\\d)`);
 /** More than what can stand between the end of a run and that of a number that begins in it and goes on after a blank. */
 const PAST_RUN = 24;
-/** What follows the first three digits of a parcel's number, parted by one sign throughout; the sign's group is named. */
-const parcelAfter = (sign: string): string =>
-  `(?<${sign}>${JOIN})\\d{4}\\k<${sign}>(?:\\d{2}|\\d{3}(?:\\k<${sign}>\\d{2})?)`;
+/** What follows the first three digits of a parcel's number, parted by one sign throughout. */
+const PARCEL_AFTER = `(?:${[...DASHES, "\\."]
+  .map((sign) => `${sign}\\d{4}${sign}(?:\\d{2}|\\d{3}(?:${sign}\\d{2})?)`)
+  .join("|")})`;
+/** Digits of a parcel's shape whose first can begin no telephone number. */
+const PARCEL = `[01]\\d{2}${PARCEL_AFTER}`;
 /** A run that is no telephone number though nothing names it: digits of a parcel's shape whose first can begin no
- *  number, or ten digits, a 1 before them or not, parted as a North American number is. One that is such a number is
- *  found whole, and never asked of here. */
-const NOT_ONE = new RegExp(
-  `^(?:[01]\\d{2}${parcelAfter("sign")}|(?:1${JOIN})?\\d{3}${JOIN}\\d{3}[${DASHES}.\\s]\\d{4})$`,
-);
+ *  number, or ten digits, a 1 before them or not, parted as a North American number is, whose last seven can't be a
+ *  number either. */
+const NOT_ONE = new RegExp(`^(?:${PARCEL}|(?:1${JOIN})?\\d{3}${JOIN}[01]\\d{2}[${DASHES}.\\s]\\d{4})$`);
 const JOINED_AFTER = new RegExp(`(?:${JOIN}\\d+)*`, "y");
 const JOINS = new RegExp(JOIN);
 const isDigit = (one: string): boolean => one >= "0" && one <= "9";
@@ -80,23 +80,32 @@ const ANOTHER = `(?:/\\d{2,4}(?![\\d${DASHES}]|[.\\s]\\d))*`;
 
 /** A blank that ends no line. */
 const BLANK = "[^\\S\\r\\n]";
+const ENDS_IN_LETTER = /\p{L}$/u;
+const ENDS_IN_WORD = /[\p{L}\p{N}]$/u;
+/** A text's digits made blank, each character in its place. */
+const hidden = (one: string): string => one.replace(/\d/g, "_");
+/** The parcels' numbers that no word names. */
+const UNNAMED_PARCEL = new RegExp(`(?<!\\d${JOIN}?)${PARCEL}(?!${JOIN}?\\d)`, "g");
 
 /** What makes blank the digits of the parcels' numbers that a text names, each character in its place: those of a parcel's
  *  shape that one of the language's words for one stands right before, and those that follow them in one list. */
 function parcelsHider(view: View): (text: string) => string {
-  const parcel = (sign: string): string => `\\d{3}${parcelAfter(sign)}(?!${JOIN}?\\d)`;
+  const parcel = `\\d{3}${PARCEL_AFTER}(?!${JOIN}?\\d)`;
   const and = `(?:&|${wordPiece(view, "conjunctions")})${BLANK}+`;
   const next = `(?:${BLANK}*[,;]${BLANK}*(?:${and})?|${BLANK}+${and})`;
-  const named = new RegExp(
-    `(?<![\\p{L}\\p{N}])${wordPiece(view, "parcel_words")}(?:${BLANK}|[:#])*${parcel("first")}(?:${next}${parcel("other")})*`,
-    "giu",
-  );
-  return (text) => text.replace(named, (one) => one.replace(/\d/g, "_"));
+  const named = new RegExp(`${wordPiece(view, "parcel_words")}(?:${BLANK}|[:#])*${parcel}(?:${next}${parcel})*`, "gi");
+  return (text) =>
+    text.replace(named, (one, ...rest) => {
+      // The word is a whole one, or the end of a longer name.
+      const at = rest.find((each) => typeof each === "number") as number;
+      return ENDS_IN_WORD.test(text.slice(Math.max(0, at - 2), at)) ? one : hidden(one);
+    });
 }
 
-/** A house number, with the second of a range, its letter or its fraction, where a word follows it. */
+/** A house number, with the second of a range, its letter or its fraction, where a word follows it. One that a dash
+ *  joins to digits before it counts, and what is a parcel's is made blank before this is asked. */
 const HOUSE = new RegExp(
-  `(?<![\\p{L}\\p{N}$])(?<!\\d[./${DASHES}])(?<!\\d,(?=\\d{3}(?!\\d)))\\d{1,6}(?:\\s?[${DASHES}]\\s?\\d{1,6})?(?:[${DASHES}]?[A-Za-z])?(?:\\s+\\d/\\d|\\s?[\u00bc-\u00be])?(?=\\s+[\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}$])(?<!\\d[./:])(?<!\\d,(?=\\d{3}(?!\\d)))\\d{1,6}(?:\\s?[${DASHES}]\\s?\\d{1,6})?(?:[${DASHES}]?[A-Za-z])?(?:\\s+\\d/\\d|\\s?[\u00bc-\u00be])?(?=\\s+[\\p{L}\\p{N}])`,
   "gu",
 );
 const WORD = /\s+([\p{L}\p{N}][\p{L}\p{M}\p{N}'’.&-]*)/uy;
@@ -118,7 +127,11 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
   );
   const organization = wordPiece(view, "organization_words");
   // What the number numbers is an office or a court, or the address is part of an organization's name.
-  const numbered = new RegExp(`(?:^|[^\\p{L}])${wordPiece(view, "unit_words")}\\.?\\s+$`, "iu");
+  const unitBefore = new RegExp(`${wordPiece(view, "unit_words")}\\.?\\s+$`, "i");
+  const isNumbered = (before: string): boolean => {
+    const at = unitBefore.exec(before)?.index;
+    return at !== undefined && !ENDS_IN_LETTER.test(before.slice(0, at));
+  };
   const isNamedBy = new RegExp(`\\s${organization}$`, "i");
   const isNameOf = new RegExp(`(?:\\s+[A-Z0-9][\\w&.'’-]*){0,3},?\\s+(?:${anyCase(organization)})(?!\\w)`, "y");
 
@@ -127,8 +140,7 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
     let past = 0;
     for (const m of text.matchAll(HOUSE)) {
       const from = m.index;
-      if (from < past || (/^\d{1,2}$/.test(m[0]) && numbered.test(text.slice(Math.max(0, from - BEFORE), from))))
-        continue;
+      if (from < past || (/^\d{1,2}$/.test(m[0]) && isNumbered(text.slice(Math.max(0, from - BEFORE), from)))) continue;
       const words: { readonly word: string; readonly to: number }[] = [];
       for (let at = from + m[0].length; words.length <= NAME_WORDS; ) {
         WORD.lastIndex = at;
@@ -173,8 +185,7 @@ export function contactFinder(view: View): ContactFinder {
   // An extension after a number is part of it.
   const more = new RegExp(`${ANOTHER}(?:,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}\\b)?`, "iy");
   const hideParcels = parcelsHider(view);
-  const phonesIn = (whole: string): ContactPlace[] => {
-    const text = hideParcels(whole);
+  const phonesIn = (text: string): ContactPlace[] => {
     let run: Run | null = null;
     return [...text.matchAll(phone)].flatMap((m) => {
       const [from, to] = [m.index, m.index + m[0].length];
@@ -190,8 +201,11 @@ export function contactFinder(view: View): ContactFinder {
   const streetsIn = readsStreets ? streetsFinder(view) : () => [];
   return {
     readsStreets,
-    in: (text) => {
-      const found = [...phonesIn(text), ...streetsIn(text)].sort((a, b) => a.from - b.from || b.to - a.to);
+    in: (whole) => {
+      const text = hideParcels(whole);
+      const found = [...phonesIn(text), ...streetsIn(text.replace(UNNAMED_PARCEL, hidden))].sort(
+        (a, b) => a.from - b.from || b.to - a.to,
+      );
       const apart: ContactPlace[] = [];
       for (const one of found) {
         const last = apart.at(-1);

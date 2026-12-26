@@ -1079,6 +1079,9 @@ test("A kind's templates: each attributed, with purpose (once per kind), name an
     }),
   ]);
   assert.deepEqual(conflictsAt(m), ["action_kinds[bylaw_complaint].templates[initial]"]);
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  const withheld = m.view.action_kinds.find((k: any) => k.kind === "bylaw_complaint");
+  assert.deepEqual([withheld.template, withheld.templates], [undefined, []]);
 });
 
 test("A venue's facts: fact of venueFacts (delivery_point among them), value ≤ 500, amount in period units, cited, sourced; one value per kind and fact", () => {

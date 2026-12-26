@@ -374,7 +374,7 @@ export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
  * the profiles that differ by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
  * another word in small letters such as `account` or `chance_to_fix`. A profile may give a kind one template alone, as
  * `template`, with no `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the
- * profiles disagree on is left out, so `templates` may be empty or missing.
+ * profiles disagree on is left out of both, so `templates` may be empty or missing.
  *
  * A template has an `id`, which no other of its profile has; its `version`, a whole number from 1; its `use`, `file`
  * for a text that is sent or filed and `brief` for a briefing of counsel, which isn't; a `name`, which may be missing
@@ -744,15 +744,17 @@ export type ContactFinder = {
  * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that
  * is written as a telephone number is taken for one, and a few words that only look like a street are taken for one.
  * Ten digits with no country code that can't be a North American number are none, where nothing more is joined to them:
- * those whose area code or exchange would begin with 0 or 1, and those that blanks alone part 3-4-3, the first of them
- * 0 or 1. But where a blank parts seven of them, written 3-4, from the other three, the two may be two things, and the
- * seven are found: `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a
+ * those run together or with the area code in parentheses whose area code or exchange would begin with 0 or 1, those
+ * parted 3-3-4 whose exchange would, and those that blanks alone part 3-4-3, the first of them 0 or 1. But where only
+ * the first three can't be an area code, as in "Suite 100-555-0100", or a blank parts seven of them, written 3-4, from
+ * the other three, the two may be two things. Then they are found: whole where a dash or a point joins them, else the
+ * seven, `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a
  * point joins are judged together. Those of a parcel's shape, 3-4-3, 3-4-2 or 3-4-3-2 parted by one and the same sign,
  * are none in two cases alone. One is that the first of them is 0 or 1, as in `024-0481-012`, with which no North
  * American number begins. The other is that the text says they are a parcel's: a word of the language for one
  * (`parcel_words`) stands right before them on their line, with nothing but blanks, ":" or "#" between, as in "APN
- * 555-0481-012", or before the first of a list of them parted by commas, semicolons, "&" or the language's words for
- * "and" and "or". In doubt they are a number: a parcel's that nothing names so is found too, one that only a column's
+ * 555-0481-012", or before the first of a list of them on that line, parted by commas, semicolons, "&" or the
+ * language's words for "and" and "or"; what a list has on its next line is not told so. In doubt they are a number: a parcel's that nothing names so is found too, one that only a column's
  * heading names among them, since the finder is given no heading, and any in a view without such words. Where all that
  * is so joined is whole numbers, as in "555-0100-555-0101", each of them is found, also where a blank parts the last:
  * "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted, are found whole,

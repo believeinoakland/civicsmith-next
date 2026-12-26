@@ -453,6 +453,7 @@ test("telephone numbers and street addresses are found in a text as they are wri
   assert.deepEqual(found("No.-510-555-0110"), [["phone", "510-555-0110"]]);
   assert.deepEqual(found("she lives at 9 elm street with him"), [["street_address", "9 elm street"]]);
   assert.deepEqual(found("Unit 4 12 Quay Street"), [["street_address", "12 Quay Street"]]);
+  assert.deepEqual(found("Lot 7;12 Quay Street"), [["street_address", "12 Quay Street"]]);
   for (const other of [
     // The names of organizations and the numbers of offices.
     "1221 Oak Street LLC",
@@ -491,12 +492,15 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "parcel no. 555-0100-123",
     "Assessor’s Parcel Number: 225-0110-045-01",
     "APN #555-0481-012 1234 Broadway",
+    "APN 024-0481-012 Oak Street",
+    "APN 225-0110-045 Oak Street",
     "APNs 024-0481-012, 225-0110-045; 225-0110-12, and 225-0110-046 & 225-0110-047",
     "0.5105550100",
   ])
     assert.deepEqual(found(other), [], other);
   // Seven digits after what can't be an area code, and before what is no part of them.
   assert.deepEqual(found("Suite 100 555-0100"), [["phone", "555-0100"]]);
+  assert.deepEqual(found("Suite 100 555 0100"), [["phone", "555 0100"]]);
   assert.deepEqual(found("555 0100 123 copies"), [["phone", "555 0100"]]);
   assert.deepEqual(found("Call 555-0100. 12 did."), [["phone", "555-0100"]]);
   // Seven digits or ten with something joined that makes no parcel's number of them.
@@ -509,6 +513,7 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "024-0481.012",
     "024-0481-0107",
     "12-555-0100",
+    "100-555-0100",
     "225-0110-045-0000",
     "024-0481-555-0100",
     "510-555-0100-0107",
@@ -523,6 +528,7 @@ test("telephone numbers and street addresses are found in a text as they are wri
     ["the owner of the parcel. 555-0100-12", "555-0100-12"],
     ["Parcel\n555-0100-12", "555-0100-12"],
     ["APN 225-0110-045, Pat Lee, 555-0100-12", "555-0100-12"],
+    ["APN 225-0110-045,\n555-0100-12", "555-0100-12"],
     ["APN 225-0110-045, 555-0100", "555-0100"],
     ["APN 225-0110-510 555-0101", "555-0101"],
   ] as const)
@@ -547,6 +553,23 @@ test("telephone numbers and street addresses are found in a text as they are wri
   // With no language nothing names a parcel's number.
   assert.deepEqual(without.in("APN 225-0110-045"), [{ is: "phone", from: 4, to: 16 }]);
   assert.deepEqual(without.in("APN 024-0481-012"), []);
+});
+
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("a profile's words of any sound pattern find what they name: escapes, and groups named alike", () => {
+  const words = ["lot\\-no", "(?<first>tract)", "(?<first>plot)"].map((re) => ({ pattern: { re }, basis: "TEST" }));
+  const profile: any = structuredClone(get(TEST));
+  profile.language_words = {
+    ...profile.language_words,
+    parcel_words: words,
+    unit_words: words,
+    organization_words: words,
+    conjunctions: ["(?<first>plus)", "as\\'well"].map((re) => ({ pattern: { re }, value: "and", basis: "TEST" })),
+  };
+  assert.equal(validate(profile).ok, true);
+  const { in: find } = contactFinder(viewOf(profile));
+  assert.deepEqual(find("lot-no 225-0110-045 plus 225-0110-046, as'well 225-0110-047; tract 225-0110-048"), []);
+  assert.deepEqual(find("tract 5 Quay Street"), []);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
