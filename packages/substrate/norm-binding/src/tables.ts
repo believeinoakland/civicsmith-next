@@ -140,4 +140,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   EXPUNGED.read,
   EXPUNGED.gone,
   EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

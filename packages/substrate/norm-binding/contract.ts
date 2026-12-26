@@ -26,7 +26,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { despiteHold, RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -421,6 +421,17 @@ export type Binding =
   | { readonly answer: "benchmark"; readonly restsOn: readonly BindingBasis[] }
   | { readonly answer: "undetermined"; readonly why: BindingUndetermined; readonly restsOn: readonly BindingBasis[] };
 
+/** Whether a norm binds a body on a date, as a call reads it: the answer as the rest of the record bears it out, and
+ *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that an
+ *  adoption or an imposition of the norm, or of one that leads to it, was read in a letter a passage of which was removed
+ *  since, and the day. It is told till a later adoption or imposition of that same norm for the body, which the call may
+ *  see, stands. Since it is asked of a body, what went as confidential is told only to whoever could see the document that
+ *  was removed too. It is empty for anybody else, and wherever nothing went; what is answered as the premise of something
+ *  else is handed on with it. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] };
+
 /** Takes the handle, the call's context, a norm, a body and a calendar date, and answers whether the norm binds the
  *  body on that date; writes nothing. From the day an adoption is stated to start, it is undetermined while the event
  *  that adopts has no date the call may read, or is put off and its new day not known, or canceled. Where the norm
@@ -437,20 +448,23 @@ export const binds: (
   bindings: NormBindings,
   ctx: CallContext,
   ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
-) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed> = bindsImpl;
+) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsImpl;
 
 /** Takes a norm, a body and a date, and answers whether the norm binds the body then, as `binds` does. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 export const bindsAt: Op<
   { readonly norm: string; readonly body: string; readonly date: string },
-  Binding,
+  BindingRead,
   ArgumentsMalformed | NormUnknown | EntityUnknown | DateMalformed,
   "look"
 > = bindsAtImpl;
 
 /** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
  *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. What the call
- *  may not see is neither listed nor counted (the head's rule). */
+ *  may not see is neither listed nor counted (the head's rule). `adoptionsRemoved` and `impositionsRemoved` tell whoever
+ *  may see a letter that something read in it went from that list, a passage of the letter having been removed, and the
+ *  day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom it was about. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export type WhomItBinds = {
@@ -458,6 +472,8 @@ export type WhomItBinds = {
   readonly impositions: readonly Imposition[];
   readonly benchmarks: readonly BenchmarkDeclaration[];
   readonly commitments: readonly Commitment[] | { readonly unread: true } | { readonly refused: ForeignCode };
+  readonly adoptionsRemoved: readonly RemovedNote[];
+  readonly impositionsRemoved: readonly RemovedNote[];
 };
 
 /** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a date,
@@ -516,7 +532,7 @@ export const bindsWithout: (
   ctx: CallContext,
   ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
   without: ReadonlySet<string>,
-) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed> = bindsWithoutImpl;
+) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsWithoutImpl;
 
 /** Takes a norm, and answers whom it binds. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration

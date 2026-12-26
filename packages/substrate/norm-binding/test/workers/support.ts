@@ -39,7 +39,12 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  type PassageReader,
+  registerNewerDocumentsReader,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import {
   PROVENANCE_PACKAGE,
   type Provenance,
@@ -472,6 +477,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         return boundsOf(passages.of === null ? passages.holds : passages.of(document));
       }),
     );
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(kernel, (who) => who.caller === actor("ann")));
   const withdrawn = new Set<string>();
   const recaptures = new Map<string, readonly Id<string>[] | null>();
   value(

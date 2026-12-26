@@ -181,9 +181,16 @@ export const Cases = casesObject({
           .some((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
       const { next } = bindingsChangedAfter(w.bindings, null, 500);
       const told = () => bindingsChangedAfter(w.bindings, next, 500).changes.map(({ fact, did }) => [fact, did]);
+      /** The letters named to a call as those that something read in them went from: from the answer about the body, and
+       *  from the norm's adoptions. */
+      const noted = async (ctx = w.ctx.ann) =>
+        [
+          value(binds(w.bindings, ctx, { norm: code.id, body: board, date: "2026-06-01" })).removed,
+          value(await act(w, whomItBinds, { norm: code.id }, ctx)).adoptionsRemoved,
+        ].map((notes) => notes.map(({ document }) => document));
 
       const first = await read("2025-03-01");
-      assert.deepEqual([answer(), await counts(first)], ["binds", shown]);
+      assert.deepEqual([answer(), await counts(first), await noted()], ["binds", shown, [[], []]]);
       // It gives way while a member takes a proposal up, so that what they took is no more what stands there.
       w.meanwhile.run = () => givesWay(w, letter, confidence);
       const accepting = { proposal: first.proposed, taken: { uptake: "as_proposed" }, declaration: null };
@@ -198,11 +205,15 @@ export const Cases = casesObject({
       w.holds.stands = true;
       await fireOnce(w);
       assert.deepEqual([answer(), await counts(first), told()], ["benchmark", hidden, [recorded, withdrawn]]);
+      // Who couldn't see what was removed is told of the norm, and not that the letter named the body.
+      const both = [[letter], [letter]];
+      assert.deepEqual([await noted(), await noted(w.ctx.bo)], [both, [[], [letter]]]);
       assert.ok(kept("2025-03-01"));
 
       // Read again in the copy, which gives way in its turn while the first still waits.
       const second = await read("2025-03-02");
       assert.deepEqual([answer(), await counts(second), await counts(first)], ["binds", shown, hidden]);
+      assert.deepEqual(await noted(), [[], [letter]], "what was adopted since answers for the body, and lists stay noted");
       w.holds.stands = false;
       await givesWay(w, letter, confidence);
       w.holds.stands = true;
@@ -221,6 +232,7 @@ export const Cases = casesObject({
       await fireOnce(w);
       assert.deepEqual(["2025-03-01", "2025-03-02", "2025-03-03"].map(kept), [false, false, true]);
       assert.deepEqual([answer(), await counts(second), await counts(third)], ["binds", hidden, shown]);
+      assert.deepEqual(await noted(), [[], [letter]]);
       const undetermined = [{ ...page(letter, 6), ...UNCHECKED }];
       const [standing] = value(await act(w, whomItBinds, { norm: code.id })).adoptions;
       assert.deepEqual([standing?.id, standing?.placeUndetermined], [third.adoption.id, undetermined]);
@@ -231,6 +243,7 @@ export const Cases = casesObject({
       await givesWay(w, letter, unlawful);
       await fireOnce(w);
       assert.deepEqual([answer(), await counts(third), kept("2025-03-03")], ["benchmark", hidden, false]);
+      assert.deepEqual(await noted(), both, "told alike once it is removed");
       assert.deepEqual(
         bindingsExpungedUnderHold(w.bindings, null, 10).expunged.map(({ over, ground, hold }) => [over, ground, hold]),
         [null, null, null, letter].map((over) => [over, "unlawful_to_hold", "in_place"]),
@@ -241,6 +254,7 @@ export const Cases = casesObject({
       assert.deepEqual([answer(), await counts(last)], ["binds", shown]);
       await expunged(w, letter, { ground: "unlawful_to_hold" });
       assert.deepEqual([answer(), await counts(last), kept("2025-03-04")], ["benchmark", hidden, true]);
+      assert.deepEqual(await noted(), [[], []], "of a letter held no more nothing is told");
       await fireOnce(w);
       assert.deepEqual(
         [kept("2025-03-04"), kept("page 7"), told().at(-1)],
