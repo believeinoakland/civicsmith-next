@@ -321,8 +321,9 @@ export type InPublishedCase = "in_published_case";
  *  edition: what was published stays so. */
 // canon:z7fmf4 — A published finding cannot be set down
 export type PublishedFinding = "published_finding";
-/** Another question the member may see rests on it, and it was to be dismissed or divided; the items name each. One
- *  they may not see is not told of: the act goes on, and that question is flagged. */
+/** Something the member may see rests on it, and it was to be dismissed or divided: another question, or what a project
+ *  holds that cites it, such as a selection or a status report; the items name each. One they may not see is not told
+ *  of: the act goes on, and a question that rests on it unseen is flagged. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
 export type RestedOn = "rested_on";
@@ -1056,8 +1057,8 @@ export type HeldAct = {
  *  still is as it was read; that the act may be made in its state, and of a finding of a published case; that one
  *  opened to the team is opened by its asker, or once they have left by an owner of a project it is limited to, and
  *  rests on no question that the team may not read; that a version goes only where its table lets it, and one
- *  concluded on nowhere; that no live leg of a question the caller may see rests on one that is dismissed or
- *  divided; and that the member meant to name each person it names.
+ *  concluded on nowhere; that nothing the caller may see cites, by an edge that still supports, one that is
+ *  dismissed or divided; and that the member meant to name each person it names.
  *
  *  Whether the caller may act at all, and whether a leg may rest on what it names, is judged before by whoever
  *  calls: `judgeLeg` and `citableStill` of `slice/question-reading`. What no act comes to is a defect and throws: a
