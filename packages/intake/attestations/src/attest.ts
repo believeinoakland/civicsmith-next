@@ -23,7 +23,7 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CaptureUnseen, type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
+import { type CaptureUnseen, isTeamsCopy, type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
@@ -48,6 +48,7 @@ import type {
   NotArchivable,
   TeamReceipt,
   TeamSignature,
+  TeamsOwnCopy,
   TimestampHeld,
   TokenUnknown,
 } from "../contract.ts";
@@ -521,7 +522,11 @@ async function signReceipts(state: AttestationsState, rows: readonly Row[]): Pro
 
 // ---- a member's own asking ----
 
-const homeOf = (receipts: readonly Receipt[]): string => String(receipts.at(-1)?.document);
+/** The document at which one more asking over a capture is kept: that of its latest receipt, but none where the capture is
+ *  the team's own copy of a letter; `null` where it is that at each. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const homeOf = ({ provenance }: AttestationsState, receipts: readonly Receipt[]): string | null =>
+  receipts.findLast(({ document, capture }) => !isTeamsCopy(provenance, document, capture))?.document ?? null;
 
 /** A digest from outside whose receipts the caller may see. */
 function seen(
@@ -567,11 +572,12 @@ export async function requestTimestampRun(
   state: AttestationsState,
   ctx: CallContext,
   given: string,
-): Promise<Outcome<TimestampHeld | AttestationFailed | AttestationPaced, CaptureUnseen>> {
+): Promise<Outcome<TimestampHeld | AttestationFailed | AttestationPaced, CaptureUnseen | TeamsOwnCopy>> {
   const found = seen(state, ctx, given);
   if (!found.ok) return found;
   const { capture, receipts } = found.value;
-  const document = homeOf(receipts);
+  const document = homeOf(state, receipts);
+  if (document === null) return refuse("teams_own_copy");
   keepBrowser(state.fetching, ctx);
   stampAskedFor(state, capture, document, ctx.caller);
   const whose: For = { asked: "later", actor: ctx.caller, document, ctx, ownAct: true };
@@ -622,7 +628,8 @@ export async function oweDayEndTimestamp(
   const found = seen(state, ctx, given);
   if (!found.ok) return found;
   const { capture, receipts } = found.value;
-  const document = homeOf(receipts);
+  const document = homeOf(state, receipts);
+  if (document === null) return accept({ due: null });
   const kind = "day_end_timestamp";
   if (wantedRow(state, capture, kind, document)?.state !== "held") {
     const last = Math.max(...receipts.filter((one) => one.document === document).map(({ at }) => Date.parse(at)));
@@ -648,8 +655,8 @@ export async function retryAttestations(
   const alone = found.value.receipts.some(({ route }) => route !== "unpacked");
   for (const one of [...(alone ? [capture] : []), ...containersOf(found.value.receipts)]) {
     const receipts = receiptsOf(state.provenance, ctx, one);
-    if (receipts.length === 0) continue;
-    const document = homeOf(receipts);
+    const document = homeOf(state, receipts);
+    if (document === null) continue;
     const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
     // Another call may have brought it since this one began.
     // One owed over an arrival no person gave is wanted though a person's is held.

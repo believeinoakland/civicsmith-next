@@ -484,14 +484,21 @@ export const Cases = casesObject({
 
       const sent = { files: [large("letter.pdf", "as it was sent")], capture: "letter.pdf" };
       const letter = (value(writeNote(w, sent)) as Promoted).bundle;
-      const reading = (target: Promotion["target"], said: readonly string[], mechanical = false) =>
+      const reading = (
+        target: Promotion["target"],
+        said: readonly string[],
+        mechanical = false,
+        body = "## Question\nOf the copy, and more.\n",
+        table = "a table of the copy",
+      ) =>
         inTx(terms.store, (tx) =>
           promote(terms.hold, tx, mechanical ? w.ctx.scheduler : w.ctx.bo, {
             target,
             writer: mechanical ? { writer: "mechanical", operation: taking } : { writer: "authored" },
             files: [
-              inline("bundle.md", documentOf("term")),
+              inline("bundle.md", documentOf("term", {}, body)),
               inline("read.json", JSON.stringify(said.map((words) => ({ from: letter, words })))),
+              large("table.bin", table),
             ],
             resolves: [],
           }),
@@ -548,6 +555,21 @@ export const Cases = casesObject({
         [first, grown].map(({ version }) => [version, confidential, "ann"]),
       );
       refusedWith(await past(until), "version_unknown", "nothing is left to go");
+
+      // Words in the bundle's own document, and a file that the record can't read, go as the rest does.
+      const said = ["of the copy", "and more of it"];
+      const on = (base: Promoted) => ({ bundle, base: base.version });
+      const worded = value(reading(on(last), said, false, "## Question\nAn older secret.\n")) as Promoted;
+      const tabled = value(reading(on(worded), said, false, undefined, "an old table")) as Promoted;
+      const anew = value(reading(on(tabled), said)) as Promoted;
+      value(await past(until));
+      const kept = value(bundleHistory(terms.hold, w.ctx.ann, bundle, 0, 10)).revisions.map(({ version }) => version);
+      assert.deepEqual(kept, [anew.version, last.version, clean.version]);
+      assert.ok(!everythingHeld(w).includes("An older secret"));
+      const gone = { bundle, base: anew.version, reason: "It is no longer needed." };
+      value(inTx(terms.store, (tx) => deleteBundle(terms.hold, tx, w.ctx.bo, gone)));
+      value(await past(until));
+      assert.ok(!everythingHeld(w).includes("of the copy"), "of a deleted bundle each that names the letter goes");
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

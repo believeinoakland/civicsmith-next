@@ -4,7 +4,8 @@
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type Kernel, rows } from "./kernel.ts";
+import type { Provenance } from "../contract.ts";
+import { Kernel, rows } from "./kernel.ts";
 import { text } from "./rows.ts";
 import { REGISTER } from "./tables.ts";
 
@@ -25,6 +26,12 @@ export function holdsBytes(kernel: Kernel, document: Id<string>, capture: Sha256
 /** The same of a row that names a home by its document and its capture. */
 export const isHolding = (kernel: Kernel, row: Row): boolean =>
   holdsBytes(kernel, text(row, "document") as Id<string>, text(row, "capture") as Sha256Hex);
+
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function isTeamsCopy(provenance: Provenance, document: Id<string>, capture: Sha256Hex): boolean {
+  const kernel = Kernel.of(provenance);
+  return originalsOf(kernel.hold, document).gone.length > 0 && holdsBytes(kernel, document, capture);
+}
 
 /** Whether a home that holds its bytes no more refuses them to another document of its sight, as one that holds them
  *  does. It does, so that bytes brought in again are answered as that document's. */

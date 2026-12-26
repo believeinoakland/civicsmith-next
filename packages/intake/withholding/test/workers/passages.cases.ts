@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { oweDayEndTimestamp, requestTimestamp, retryAttestations } from "@civicsmith/intake-attestations";
 import { arrivalsOf, documentsSeen, filesArrived, type InformationId } from "@civicsmith/intake-capture";
 import { keptFiles, namingOf } from "@civicsmith/intake-captured-files";
 import { filesInArchive, finishUpload } from "@civicsmith/intake-gathering";
@@ -16,6 +17,7 @@ import {
   expungeDocument,
   expungedUnderHold,
   type PassageGoing,
+  passageToldOf,
   redactDocument,
   redactionsOf,
   registerDocumentForgetter,
@@ -324,6 +326,70 @@ export const Cases = casesObject({
       const again = (words: string) => w.bring("bo", words, { limitedTo: [TIPS] });
       assert.notEqual(await again(second.copy), letter, "no copy is known as the letter's");
       assert.equal(await again(text), letter);
+    },
+
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+  "the team's own copy, brought in again, is a second sighting that nothing is asked over, and whoever brings in the letter itself has a receipt of their own":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET), await w.bring("ann", OTHER)];
+      const letter = await w.sends("bo", LETTER);
+      const goes = async (words: PassageGoing["words"]) =>
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words }));
+      await expunge(w, lease, UNLAWFUL);
+      await goes(["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]);
+      const copy = await reads(w, letter);
+      const digest = sha256(bytesOf(copy));
+      assert.equal(await w.bring("ann", copy), letter);
+      assert.equal(await w.refused("ann", requestTimestamp, { capture: digest }), "teams_own_copy");
+      const attesting = w.attesting;
+      assert.deepEqual(value(await oweDayEndTimestamp(attesting, await w.as("ann"), digest)), { due: null });
+      const { attempts, owed } = value(await retryAttestations(attesting, await w.as("ann"), digest));
+      assert.deepEqual([attempts, owed], [[], []]);
+      await w.pass(2 * DAY);
+
+      await expunge(w, paper, UNLAWFUL);
+      await goes(["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]);
+      for (const days of [40, 1]) await w.pass(days * DAY);
+      assert.equal(w.finds(digest), 0);
+      assert.equal(await w.bring("ann", LETTER), letter);
+      const arrivals = arrivalsOf(w.capturing, letter);
+      assert.deepEqual(
+        arrivals.map(({ by, came }) => [by, came]),
+        [
+          ["bo", "given"],
+          ["ann", "given"],
+          ["ann", "given"],
+        ],
+      );
+      const receipts = receiptsOf(w.provenance, await w.as("bo"), sha256(bytesOf(LETTER)));
+      assert.deepEqual(
+        receipts.map(({ by, at }) => [by, at]),
+        [arrivals[0], arrivals[2]].map((one) => [one?.by, one?.at]),
+      );
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "on a person, what went on a confidence is told to whoever could see the document it was of, and what went on another ground to whoever sees the letter":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET, { limitedTo: [DUES] }), await w.bring("ann", OTHER)];
+      const letter = await w.sends("bo", LETTER);
+      const told = async () => {
+        const until = originalsOf(w.readings.record, letter).gone.at(-1)?.at ?? assert.fail("no file gave way");
+        const of = async (who: "ann" | "bo" | "cy") => passageToldOf(w.withholding, await w.as(who), letter, until);
+        return [await of("ann"), await of("bo"), await of("cy")];
+      };
+      const goes = async (words: PassageGoing["words"]) =>
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words }));
+      await expunge(w, lease, CONFIDENTIAL);
+      await goes(["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]);
+      assert.deepEqual(await told(), [true, false, true]);
+      await w.pass(DAY);
+      await expunge(w, paper, COURT);
+      await goes(["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]);
+      assert.deepEqual(await told(), [true, true, true]);
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

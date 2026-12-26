@@ -43,12 +43,9 @@ export function keepBeside(
     );
   const waiting = captures.filter((capture) => waitsOutside(state.given.fileHold, capture));
   if (named.length === 0 && waiting.length === 0) return;
-  // A document of the same bytes says itself which they are; an archive and a file that waits don't.
-  const entry = others.find(({ as }) => as === "entry");
-  const digests = waiting.length > 0 || entry === undefined ? waiting : [entry.capture];
   runIn(
     tx,
-    sql`INSERT INTO ${REMAINS} (removal, document, limited_to, digests) VALUES (${removal}, ${document}, ${limitedTo === null ? null : JSON.stringify(limitedTo)}, ${JSON.stringify(digests)})`,
+    sql`INSERT INTO ${REMAINS} (removal, document, limited_to, digests) VALUES (${removal}, ${document}, ${limitedTo === null ? null : JSON.stringify(limitedTo)}, ${JSON.stringify(waiting)})`,
   );
 }
 

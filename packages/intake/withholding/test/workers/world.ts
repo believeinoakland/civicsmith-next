@@ -498,6 +498,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   return {
     withholding,
     letters,
+    attesting,
     provenance,
     reviewing,
     gathering,

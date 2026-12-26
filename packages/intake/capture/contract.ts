@@ -991,7 +991,7 @@ export const judgeFiling: (
  *  for; that it is a home of the bytes, and the receipt; the arrival and its name; that it names the file, which is
  *  then to be judged for safety; and the attestations owed over it, the place it was fetched signed in at with them
  *  (`oweAttestations` of `intake/attestations`). A second sighting writes no document: its arrival, a receipt where it
- *  has one of its own (`observationsOf`), what it was captured for, and the attestations; the document's name for the
+ *  has one of its own (`observationsOf`, `replaceFile`), what it was captured for, and the attestations; the document's name for the
  *  file, given again; and that the document changed and is due (`factsChanged`, `documentsDue`). A file that was not
  *  sound, or was altered since, is put again. Last the slot after a filing is called (`registerFollowsFiling`), and
  *  what it answers is `Captured.page`; it is not called where no arrival is recorded (`DocumentFiling.heldOpenly`).
@@ -1363,8 +1363,10 @@ export type FileReplaced = {
  *  its id, its arrivals, its letter, its weighing, its state and its sight; the file goes, with every version of the
  *  document's bundle before this one; and what cites the document is flagged. The digest that came stays (`cameAs`),
  *  and by it what is attested of the document; the copy has a receipt of its own, which states that digest. The same
- *  bytes brought in again are answered as this document's, for the same readers, and are not kept. Of a copy that gives
- *  way in its turn nothing stays, its digest neither. The copy waits for its verdict as any file does. It is a part of
+ *  bytes brought in again are answered as this document's, for the same readers, and are not kept. The copy brought in
+ *  again is a second sighting of no letter that was sent: it has no receipt, betters no letter, and is owed no
+ *  attestation; who gave it is kept once a member states it (`recordGiver` of `intake/sources`). Of a copy that gives way
+ *  in its turn nothing stays, its digest neither. The copy waits for its verdict as any file does. It is a part of
  *  `removePassage` of `intake/withholding`, which alone calls it and has seen that the hold lets it, and that the
  *  document is a letter the team sent: of nothing else may the digest stay. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

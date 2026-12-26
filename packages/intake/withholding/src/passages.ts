@@ -7,9 +7,10 @@ import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
-import { wholeExpunging } from "@civicsmith/kernel-record";
+import { purgedBundle, wholeExpunging, wholeRestriction } from "@civicsmith/kernel-record";
 import { askHold, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { sawRemoved } from "./items.ts";
 import { filesOf, mayHold } from "./made-from.ts";
 import { evidenceOf, notMismatched, seenOf } from "./redacting.ts";
 import { copiesNoted, holderGone, keepBeside, noteCopy, untoldOf } from "./remains.ts";
@@ -179,6 +180,25 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
     if (done.ok) await armCapture(capturing);
     return done as Exclude<typeof done, { readonly code: "moved" }>;
   }
+};
+
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const passageToldOf: typeof C.passageToldOf = (withholding, ctx, document, until) => {
+  const state = State.of(withholding);
+  const { record } = state.given;
+  const rows = state.rows(sql`SELECT source, ground, at FROM ${PASSAGE} WHERE document = ${document}`);
+  // The file gave way in the act that the passages went by, at its instant or just after it.
+  const last = Math.max(...rows.map(({ at }) => Date.parse(String(at))).filter((at) => at <= Date.parse(until)));
+  const went = rows.filter(({ at }) => Date.parse(String(at)) === last);
+  const isSeen = (source: Id<string>) =>
+    !purgedBundle(record, source) && sawRemoved(ctx, wholeRestriction(record, source));
+  return (
+    went.length > 0 &&
+    went.every(
+      ({ ground, source }) =>
+        (JSON.parse(String(ground)) as Act["ground"]).ground !== "confidential" || isSeen(String(source) as Id<string>),
+    )
+  );
 };
 
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

@@ -7,6 +7,7 @@ import {
   declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
+  heldAndVisible,
   type LargeFile,
   type Promoted,
   readBundle,
@@ -16,14 +17,17 @@ import { askHold, bindPackage, type PackageDeclaration, read, registerHoldCheck,
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareExpungedTables,
+  type KeepsNotes,
   keepRemovedNote,
   type NotedField,
   type ReadThen,
+  registerWentReader,
   removedNotes,
 } from "../../contract.ts";
 import { inTx, large, PROJECT_A, pkg, value, world, writeNote } from "./support.ts";
 
 const DAY = 86_400_000;
+const SIDE = "the-other-side";
 const FOLLOWED = declareExpungedTables();
 
 export const Cases = casesObject({
@@ -42,7 +46,14 @@ export const Cases = casesObject({
       };
       const store = value(bindPackage(w.store, FACTS));
       const record = value(bindRecordPackage(w.record, w.stores.meaning, FACTS, []));
-      const keeps = { store, record, tables: FOLLOWED };
+      /** What a side of a join is seen by here is the package's own to say: ann sees it, as she does the documents. */
+      /** Whom the reader lets be told, on a person or an organisation, of what went from a letter. */
+      let mayTell: (who: unknown, document: string) => boolean = () => assert.fail("it can't tell");
+      value(registerWentReader(w.record, (who, document) => mayTell(who, document)));
+      const keeps: KeepsNotes = {
+        ...{ store, record, tables: FOLLOWED },
+        sees: (ctx, id) => (id === SIDE ? ctx === w.ctx.ann : heldAndVisible(record, ctx, id).ok),
+      };
 
       const removing = async ({ bundle, version }: Pick<Promoted, "bundle" | "version">) => {
         const deletion = { bundle, base: version, reason: "It may not be held." };
@@ -78,12 +89,23 @@ export const Cases = casesObject({
         );
         return new Date(now).toISOString().slice(0, 10);
       };
-      const readNow = (...seenBy: readonly Id<string>[]): ReadThen => {
+      const readNow = (...readIn: readonly Id<string>[]): ReadThen => {
         now += 1000;
-        return { seenBy, at: instantAt(now, "millisecond") as Instant };
+        return { readIn, seenBy: [], at: instantAt(now, "millisecond") as Instant };
       };
-      const told = (field: string, holds: NotedField["holds"], rests: readonly ReadThen[], who = w.ctx.ann) =>
-        removedNotes(keeps, who, { of: follows, field }, { holds, rests }).map((one) => {
+      /** The same of a thing that takes more to be seen. */
+      const taking = (one: ReadThen, ...seenBy: readonly string[]): ReadThen => ({
+        ...one,
+        seenBy: seenBy as readonly Id<string>[],
+      });
+      const told = (
+        field: string,
+        holds: NotedField["holds"],
+        rests: readonly ReadThen[],
+        who = w.ctx.ann,
+        about?: "party",
+      ) =>
+        removedNotes(keeps, who, { of: follows, field }, { holds, rests, ...(about && { about }) }).map((one) => {
           assert.deepEqual(Object.keys(one), ["went", "document", "on"]);
           return [one.document, one.on];
         });
@@ -109,6 +131,12 @@ export const Cases = casesObject({
       ].sort();
       assert.deepEqual(told("list", "several", everything), both);
       assert.deepEqual(told("list", "several", everything, w.ctx.bo), [[free, day]]);
+      assert.deepEqual(told("list", "several", everything, w.ctx.ann, "party"), [], "where nobody can tell, nothing");
+      // What went from the first went on a confidence that ann alone could see: on a person bo is told nothing of it, and
+      // of anything else what he is told of the letter.
+      mayTell = (who, document) => who === w.ctx.ann || document !== free;
+      assert.deepEqual(told("list", "several", everything, w.ctx.ann, "party"), both);
+      assert.deepEqual(told("list", "several", everything, w.ctx.bo, "party"), []);
       assert.deepEqual(told("two", "one", [ofBoth]), [[free, day]], "it went with the first");
       assert.deepEqual(told("two", "one", [ofBoth], w.ctx.bo), [], "who never saw it isn't told that it is missing");
       assert.deepEqual(told("other", "one", [ofKept], w.ctx.bo), []);
@@ -134,9 +162,44 @@ export const Cases = casesObject({
         assert.deepEqual(told("one", "one", [], who), [[free, day]]);
       }
       const marks = value(read(store, sql`SELECT * FROM ${FOLLOWED.notes} WHERE field = 'list'`));
-      assert.deepEqual([marks.length, Object.keys(marks[0] ?? {})], [3, ["of", "field", "seen_by", "until"]]);
+      assert.deepEqual(
+        [marks.length, Object.keys(marks[0] ?? {})],
+        [3, ["of", "field", "read_in", "seen_by", "until"]],
+      );
       assert.deepEqual(told("one", "one", [readNow(free)]), [], "read again from the copy, the note goes");
       assert.throws(() => remove("Clause 4", ofFree), TypeError);
+
+      // A letter that only decides who sees a thing takes nothing of it, and is never named.
+      const [source, beside] = [letter(), letter()];
+      const needing = taking(readNow(source), beside);
+      const joined = taking(readNow(source), SIDE);
+      const unknown = taking(readNow(source), "never-known");
+      await givesWay(beside);
+      assert.deepEqual(told("needing", "several", [needing]), []);
+      assert.deepEqual(told("needing", "one", [ofFree, needing]), [], "it stands, and fills the field");
+      const went = await givesWay(source);
+      const besides = await givesWay(beside);
+      assert.notEqual(besides, went);
+      const kinds = [
+        ["needing", needing, [[source, went]], [[source, went]]],
+        // What a call is kept from by another reason than a document tells it nothing, held or removed.
+        ["joined", joined, [[source, went]], []],
+        ["unknown", unknown, [], []],
+        ["kept", taking(needing, kept), [[source, went]], []],
+      ] as const;
+      for (const isRemoved of [false, true])
+        for (const [field, one, toAnn, toBo] of kinds) {
+          if (isRemoved) remove(field, one);
+          for (const holds of ["one", "several"] as const) {
+            const rests = isRemoved ? [] : [one];
+            assert.deepEqual([told(field, holds, rests), told(field, holds, rests, w.ctx.bo)], [toAnn, toBo], field);
+          }
+        }
+      const alone = { store, record, tables: FOLLOWED };
+      assert.deepEqual(
+        removedNotes(alone, w.ctx.ann, { of: follows, field: "joined" }, { holds: "one", rests: [] }),
+        [],
+      );
 
       // Once the letter is expunged itself, nobody is told anything here.
       await removing({ bundle: free, version: value(readBundle(w.notes, w.ctx.ann, free)).version });
