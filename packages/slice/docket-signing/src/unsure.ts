@@ -5,7 +5,10 @@
 // method of `Unsure`: `listing`, `quoting`, `disclosing` and `takingBack`.
 //
 // What is asked about may be what an entry is of only where it was there by the time the entry was public, and where
-// nothing is known of it from a later entry: `after` is the number of the last by which something is.
+// nothing is known of it from a later entry: `after` is the number of the last that is known to have done it, 0 for none.
+// Once that one is taken back, any after it may have done it again, before the one held here that takes it back too: one
+// that is lacking may have taken it back first. Even the first lacking after it may have: a copy taken before an
+// earlier one was put back says nothing of that, in which the thing was still owed and could be signed.
 //
 // In a team that never put a copy back there is no `Unsure`, and nothing more is read: whoever asks what an entry was
 // asks `putBackAt` first.
@@ -75,7 +78,7 @@ export const isUnsure = ({ mayBeListedAs, notAllNamed }: MayBe): boolean => mayB
 const MOST_NAMED = 100;
 
 /** Whether something that came at an instant, `null` where that isn't known, was there by another, `null` for never. */
-export const mayAnswer = (untold: Instant | null, came: Instant | null): boolean =>
+const mayAnswer = (untold: Instant | null, came: Instant | null): boolean =>
   untold !== null && (came === null || compareInstants(came, untold) <= 0);
 
 type Standing = ReadonlyMap<number, Named>;
@@ -112,9 +115,9 @@ export class Unsure {
   readonly #lacking: EntriesLacking;
   /** The entries that the copy lacks and something here names, by number, but for those taken back. */
   readonly #named: ReadonlyMap<number, Named>;
-  /** Each entry taken back, with that which takes it back, by their numbers. */
-  readonly #takenBack: ReadonlyMap<number, number>;
-  /** The last entry by which something is known here of a filing that an entry taken back since listed. */
+  /** The entries that one held here takes back. */
+  readonly #takenBack: ReadonlySet<number>;
+  /** The last entry that is known by a row here to have listed a filing and was taken back since. */
   readonly #listedOnce: ReadonlyMap<FilingId, number>;
   /** The disclosures that were placed and of which nothing says what they answered: what one answered is kept in a table
    *  of its own, which may have been read into the copy before the row of its placing was. */
@@ -143,7 +146,7 @@ export class Unsure {
     this.#putBack = putBack;
     this.#entries = [...entriesOf(state, of)];
     this.#lacking = lacking;
-    this.#takenBack = new Map([...takenBackIn(this.#entries)].map(([entry, by]) => [entry, by.entry]));
+    this.#takenBack = new Set(takenBackIn(this.#entries).keys());
     const placed = state.rows(sql`SELECT entry, place, filing, placed_at FROM ${PLACED} WHERE case_id = ${of}`);
     const answered = new Set(
       state.rows(sql`SELECT entry FROM ${ANSWERED} WHERE case_id = ${of}`).map((row) => Number(row.entry)),
@@ -160,13 +163,13 @@ export class Unsure {
     );
     this.#unnamed = this.#unnamedOf(of, known);
     for (const [entry, one] of standing) if (!known.has(entry)) known.set(entry, one);
-    for (const { entry } of this.#entries) known.delete(entry);
     const once = new Map<FilingId, number>();
-    for (const [entry, by] of this.#takenBack) {
+    for (const entry of this.#takenBack) {
       const filing = known.get(entry)?.filing ?? null;
-      if (filing !== null) once.set(filing, Math.max(by, once.get(filing) ?? 0));
+      if (filing !== null) once.set(filing, Math.max(entry, once.get(filing) ?? 0));
       known.delete(entry);
     }
+    for (const { entry } of this.#entries) known.delete(entry);
     this.#listedOnce = once;
     this.#named = known;
   }
@@ -185,7 +188,7 @@ export class Unsure {
 
   /** The entries after a number that the copy lacks and that may be of what came by an instant: each of which nothing
    *  here tells what it is, and of the others those that `isOne` takes. */
-  #lackingFor(came: Instant | null, after: number, isOne: (named: Named) => boolean): MayBe {
+  #lackingFor(came: Instant | null, after: number, isOne: (named: Named, entry: number) => boolean): MayBe {
     const { runs, later } = this.#lacking;
     const entries: number[] = [];
     for (const { first, last, before } of [...runs].reverse()) {
@@ -193,13 +196,18 @@ export class Unsure {
       // From the last down, so that a number an owner mistyped costs no more than the rest.
       for (let entry = last; entry >= first && entry > after; entry -= 1) {
         const named = this.#named.get(entry);
-        const isLeftOut = named !== undefined && !(isOne(named) && mayAnswer(named.at ?? before, came));
+        const isLeftOut = named !== undefined && !(isOne(named, entry) && mayAnswer(named.at ?? before, came));
         if (this.#takenBack.has(entry) || isLeftOut) continue;
         if (entries.length === MOST_NAMED) return { mayBeListedAs: entries.reverse(), notAllNamed: true };
         entries.push(entry);
       }
     }
     return { mayBeListedAs: entries.reverse(), notAllNamed: mayAnswer(later, came) };
+  }
+
+  /** Whether something here says what an entry is that the copy lacks. */
+  names(entry: number): boolean {
+    return this.#named.has(entry);
   }
 
   /** Which filing each unnamed entry lists, where one alone may be it and fits by all that the entry carries, and that
@@ -227,8 +235,8 @@ export class Unsure {
     if (runs.length === 0 && later === null) return { ...NONE, mayBeListedAs: fitting, isListed: false };
     const read = await call(this.#state.given.ops, ctx, readFiling, { filing });
     const stands = read.ok ? read.value.stands : null;
-    const takenBackBy = stands !== null && "takenBackBy" in stands ? (stands.takenBackBy ?? 0) : 0;
-    const taken = Math.max(takenBackBy, this.#listedOnce.get(filing) ?? 0);
+    const listedBy = stands !== null && "takenBackBy" in stands && stands.takenBackBy !== null ? stands.entry : 0;
+    const taken = Math.max(listedBy, this.#listedOnce.get(filing) ?? 0);
     const naming = [...this.#named].flatMap(([entry, one]) => (one.filing === filing && entry > taken ? [entry] : []));
     const filed = read.ok ? (read.value.history[0]?.at ?? null) : null;
     const lacking = this.#lackingFor(filed, Math.max(taken, ...naming), () => false);
@@ -242,31 +250,20 @@ export class Unsure {
     return this.#lackingFor(publishedAt, after, ({ place }) => place === "new_edition");
   }
 
-  /** The last instant by which a disclosure was public, on whichever edition, of which nothing here says what of what is
-   *  owed it answered, if anything; `null` for none. An entry answers for its whole case (`answeredOn`), so one on an
-   *  earlier edition counts. It may have answered what there was by then, and nothing that came later. */
-  disclosing(): Instant | null {
-    const { runs, later } = this.#lacking;
-    const held = this.#entries.flatMap(({ entry, kind, takenBack, publishedAt }) =>
-      kind === "disclosure" &&
-      takenBack === null &&
-      compareInstants(publishedAt, this.#putBack) <= 0 &&
-      (this.#answersUnsaid.has(entry) || this.#unnamed.some((one) => one.entry.entry === entry))
-        ? [publishedAt]
-        : [],
+  /** Whether an entry may disclose already what was to be disclosed from an instant on, `null` where that isn't known: one
+   *  after a number, of which nothing here says what of what is owed it answered, if anything. An entry answers for its
+   *  whole case (`answeredOn`), so one on an earlier edition counts. */
+  disclosing(came: Instant | null, after: number): boolean {
+    const isHeld = this.#entries.some(
+      ({ entry, kind, takenBack, publishedAt }) =>
+        entry > after &&
+        kind === "disclosure" &&
+        takenBack === null &&
+        compareInstants(publishedAt, this.#putBack) <= 0 &&
+        mayAnswer(publishedAt, came) &&
+        (this.#answersUnsaid.has(entry) || this.#unnamed.some((one) => one.entry.entry === entry)),
     );
-    const named = [...this.#named].flatMap(([entry, { at }]) =>
-      this.#answersUnsaid.has(entry) && at !== null ? [at] : [],
-    );
-    const unknown = runs.flatMap(({ first, last, before }) => {
-      for (let entry = last; entry >= first; entry -= 1)
-        if (!this.#named.has(entry) && !this.#takenBack.has(entry)) return [before];
-      return [];
-    });
-    return [...held, ...named, ...unknown, ...(later === null ? [] : [later])].reduce<Instant | null>(
-      (last, one) => (last === null || compareInstants(one, last) > 0 ? one : last),
-      null,
-    );
+    return isHeld || isUnsure(this.#lackingFor(came, after, (_, entry) => this.#answersUnsaid.has(entry)));
   }
 
   /** Whether an entry that the copy lacks may have taken back an earlier one that stands here, or is known here to have

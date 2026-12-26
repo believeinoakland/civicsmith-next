@@ -52,10 +52,13 @@
 //
 // Rule: what a copy put back can't tell. In a team's copy put back an entry may be public of which it doesn't tell what
 // it is: one held here that nothing here says who placed (unnamed), or one that it lacks (`entriesLacking` of
-// `slice/public-docket`), which a row here may name all the same, or a filing that the caller may see and that stands
-// listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may have done what it could have by
-// the time it was public, to what is known of from no later entry. Of that it is told as follows, never that it surely
-// was, or surely wasn't, done; and in a team that never put a copy back there is none of it.
+// `slice/public-docket`), which a row here of what was placed or answered may name all the same, or a filing that the
+// caller may see and that stands listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may
+// have done what it could have by the time it was public, but for what a later entry is known to have done: whoever
+// signed that one was told of those before it. Once that later one is taken back, any after it may have done the same
+// again, before the one that takes it back here too, since one that is lacking may have taken it back first. Of that it
+// is told as follows, never that it surely was, or surely wasn't, done; and in a team that never put a copy back there is
+// none of it.
 //
 // | What it may have done | Told by | Unnamed | Lacking, named here | Lacking, else | Until |
 // |---|---|---|---|---|---|
@@ -73,9 +76,10 @@
 //
 // What an owner does goes by what the public docket shows. An entry that the copy lacks and that listed, quoted or
 // disclosed something they take back by its number (`take_back`), and sign that anew. One that took an earlier entry
-// back is final and stays: they take that earlier one back here too, or, where none that stands here was taken back, put
-// the To-do away. Nothing here tells what most of the lacking are, so that whoever takes one back is told first that this
-// can't be told (`lacksTarget` of `EntryTold`). One can't be taken back that is known here to be final (`entry_final`).
+// back is final and stays: they take that earlier one back here too, and are told then which of the lacking may have done
+// the same again; or, where none that stands here was taken back, they put the To-do away. Of most of the lacking nothing
+// here tells what they are, and whoever takes such a one back is told that first (`lacksTarget` of `EntryTold`), but not
+// of one that something here names. One can't be taken back that is known here to be final (`entry_final`).
 // A filing that stands listed by the one taken back is owed again where it was, one that the owner may not see too. Where
 // an entry that is lacking took that one back in public already, the owner takes it back here once more, by its number,
 // and the filing is owed again.
@@ -359,7 +363,8 @@ export const registerLateDisclosures: (
  *    expunged since among them, each that it may be of is owed, and `mayBeDisclosed` says so; so too, of what was
  *    acknowledged before a copy of the team was put back, where it may be of one that the copy doesn't tell of; and of
  *    what an entry of the case, on whichever edition, may disclose of which such a copy doesn't tell what it answered
- *    (rule: what a copy put back can't tell).
+ *    (rule: what a copy put back can't tell). One that answered several whose other side its signer couldn't see says
+ *    nothing of those before it, since its signer was told of all together, and not of each.
  *    `mayBeDisclosed` goes by what the owner may be told: of a conflict whose other side they may not see, or that was
  *    settled or went, only that it is there. So one may be owed to them
  *    that an owner who sees more is not told of. For those whose other side they may not see it is `true` where it is so
@@ -369,7 +374,7 @@ export const registerLateDisclosures: (
  *    The sides are read at their candidate (`slice/contradiction`);
  *  - `late`: what `LateDisclosures` gave, that no entry is known to disclose; and `mayBeDisclosed`, that such an entry
  *    may. It is so of every one while there is such an entry, whatever its `since`, which may be later than it was when
- *    the entry answered it, but where one that did was taken back after that.
+ *    the entry answered it, but for one before the last that is known to have answered it and was taken back.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
  *
@@ -662,8 +667,9 @@ export type ContactTold = {
  *    its stamps that the two fingerprints are of one document;
  *  - `final`: whether it can never be taken back, as a listing can and a withdrawal, a deletion and standing given
  *    cannot;
- *  - `lacksTarget`: whether it takes back an entry that a copy put back lacks, so that nothing here can tell that this
- *    one may be taken back, as none that is `final` may: the owner looks at it on the public docket first;
+ *  - `lacksTarget`: whether it takes back an entry that a copy put back lacks and that nothing here names which the owner
+ *    may see, so that it can't be told that this one may be taken back, as none that is `final` may: the owner looks at
+ *    it on the public docket first;
  *  - `otherLimited`: whether it answers a conflict whose other side not every member may see, so that nothing of that
  *    side belongs in its words, which nothing here can judge;
  *  - `senderUntold`: whether it lists a response, or that one was received, of which it can't be told whether its

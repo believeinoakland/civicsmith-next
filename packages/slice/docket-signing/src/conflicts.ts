@@ -15,9 +15,8 @@ import {
   type SideNamed,
   type ToDisclose,
 } from "@civicsmith/slice-contradiction";
-import { docketEntryAt, type EditionRef, putBackAt } from "@civicsmith/slice-public-docket";
+import { docketEntryAt, type EditionRef, putBackAt, takenBackBy } from "@civicsmith/slice-public-docket";
 import { findingAt, type PublishedEdition, publishedEdition } from "@civicsmith/slice-publication";
-import { entriesOf, takenBackIn } from "./entries.ts";
 import {
   type Conflict,
   certainlyMeant,
@@ -33,7 +32,7 @@ import {
 } from "./meant.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, CONFLICTS } from "./tables.ts";
-import { mayAnswer, Unsure } from "./unsure.ts";
+import { Unsure } from "./unsure.ts";
 import { must } from "./values.ts";
 
 // ---- how a conflict has stood ----
@@ -411,31 +410,37 @@ function disclosedByEdition(
   return { certain: new Set([...certain].filter((of) => sure.has(of))), possible: new Set(told.flat()) };
 }
 
-/** The last instant at which an entry that answered something was taken back, `null` where none did; or `answered` while
- *  one stands. */
+/** What is known of the entries that answered something and were all taken back since: `until` is when the last was, `null`
+ *  where none answered it; and `after` the last of them that shows that none before it did, 0 for none. Whoever signed
+ *  that one was told of those before it. One that answered several, whose other side its signer couldn't see, shows
+ *  nothing: they were told of all together (`Owed`). */
+type Answered = { readonly until: Instant | null; readonly after: number };
+/** What is known of the entries that answered something, or `answered` while one stands. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export function answeredOn(
   state: State,
   of: Id<"CASE">,
   what: { readonly late: string } | { readonly finding: string; readonly candidate: string },
-): Instant | "answered" | null {
+): Answered | "answered" {
   const rows =
     "late" in what
-      ? state.rows(sql`SELECT entry FROM ${ANSWERED} WHERE case_id = ${of} AND late = ${what.late}`)
+      ? state.rows(sql`SELECT entry, 1 AS answers FROM ${ANSWERED} WHERE case_id = ${of} AND late = ${what.late}`)
       : state.rows(
-          sql`SELECT entry FROM ${ANSWERED} WHERE case_id = ${of} AND finding = ${what.finding} AND candidate = ${what.candidate}`,
+          sql`SELECT entry, (SELECT count(*) FROM ${ANSWERED} b WHERE b.placing = a.placing) AS answers FROM ${ANSWERED} a WHERE case_id = ${of} AND finding = ${what.finding} AND candidate = ${what.candidate}`,
         );
-  let last: Instant | null = null;
+  let until: Instant | null = null;
+  let after = 0;
   for (const row of rows) {
-    const entry = docketEntryAt(state.given.publicDocket, of, Number(row.entry));
+    const number = Number(row.entry);
     // A copy put back may lack an entry that it says was placed: it was public, and one held here may take it back.
     // Whether one that the copy lacks does is told by itself (`takingBack` of `Unsure`).
-    const by = entry.ok ? entry.value.takenBack?.by : takenBackIn(entriesOf(state, of)).get(Number(row.entry))?.entry;
-    if (by === undefined) return "answered";
-    const { publishedAt } = must(docketEntryAt(state.given.publicDocket, of, by), "a taking back");
-    last = later(last, publishedAt);
+    const back = takenBackBy(state.given.publicDocket, { case: of, entry: number });
+    if (back === null) return "answered";
+    const { publishedAt } = must(docketEntryAt(state.given.publicDocket, of, back.by), "a taking back");
+    until = later(until, publishedAt);
+    if (Number(row.answers) === 1) after = Math.max(after, number);
   }
-  return last;
+  return { until, after };
 }
 /** The later of two instants, of which some may be none. */
 export function later<T extends Instant | null>(a: Instant | null, b: T): T | Instant {
@@ -479,15 +484,15 @@ export async function undisclosedPage(
       ? null
       : disclosedByEdition(standings, edition, finding, stated, await readTold(state, ctx, pinned, page.value, isAll));
   const unsure = ctx === null ? Unsure.of(state, ref.case) : await Unsure.seenBy(state, ctx, ref.case);
-  const untold = unsure?.disclosing() ?? null;
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;
     const answered = answeredOn(state, ref.case, { finding, candidate });
     if (disclosed?.certain.has(candidate) || answered === "answered") return [];
     const stands = later(standings.since(candidate), edition.publishedAt);
     const mayBeDisclosed =
-      mayAnswer(untold, later(answered, standings.raised(candidate))) || (disclosed?.possible.has(candidate) ?? false);
-    return [{ told, since: later(answered, stands), mayBeDisclosed }];
+      (unsure?.disclosing(standings.raised(candidate), answered.after) ?? false) ||
+      (disclosed?.possible.has(candidate) ?? false);
+    return [{ told, since: later(answered.until, stands), mayBeDisclosed }];
   });
   return { conflicts, next, whole };
 }

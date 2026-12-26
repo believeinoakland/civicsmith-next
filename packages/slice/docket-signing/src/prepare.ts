@@ -192,7 +192,7 @@ export type Composed = {
   readonly answers: Answered | null;
   readonly told: Pick<
     C.EntryTold,
-    "stamps" | "otherForms" | "final" | "lacksTarget" | "otherLimited" | "senderUntold" | "withdrawnOnce"
+    "stamps" | "otherForms" | "final" | "otherLimited" | "senderUntold" | "withdrawnOnce"
   >;
 };
 /** What was weighed is no more as it was: it is gathered again. */
@@ -570,7 +570,6 @@ export function compose(
       stamps: foreseen.value.stamps,
       otherForms: foreseen.value.otherForms,
       final,
-      lacksTarget: asked.place === "take_back" && isLacking(state, of, asked.entry),
       otherLimited: answers?.otherLimited ?? false,
       senderUntold: shown?.senderUntold ?? false,
       withdrawnOnce: shown?.withdrawnOnce ?? false,
@@ -636,6 +635,13 @@ async function listedAlready(state: State, ctx: CallContext, { filing, entry }: 
   return editionsUnquoted(state, entry.case, unsure).find((one) => one.newer === body.newer) ?? NONE;
 }
 
+/** Whether an entry takes back one that this copy lacks and of which nothing that the call may see says what it is. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function lacksTarget(state: State, ctx: CallContext, { asked, entry }: Composed): Promise<boolean> {
+  if (asked.place !== "take_back" || !isLacking(state, entry.case, asked.entry)) return false;
+  return (await Unsure.seenBy(state, ctx, entry.case))?.names(asked.entry) !== true;
+}
+
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
   const { entry, told, filing } = composed;
@@ -644,7 +650,17 @@ export async function tell(state: State, ctx: CallContext, composed: Composed): 
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
   const { persons, truncated } = await personsIn(state, ctx, entry.body);
-  return { ...told, mayBeListedAs, notAllNamed, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
+  return {
+    ...told,
+    lacksTarget: await lacksTarget(state, ctx, composed),
+    mayBeListedAs,
+    notAllNamed,
+    persons,
+    truncated,
+    contacts,
+    copy,
+    pointsToOriginal: leadsBack,
+  };
 }
 
 /** The statement an owner signs over an entry. */

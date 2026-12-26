@@ -23,7 +23,7 @@ import type * as C from "../contract.ts";
 import { answeredOn, later, type Undisclosed, undisclosedPage } from "./conflicts.ts";
 import { casesOf, entriesOf } from "./entries.ts";
 import { isSession, owns, State } from "./state.ts";
-import { type MayBe, mayAnswer, NONE, Unsure } from "./unsure.ts";
+import { type MayBe, NONE, Unsure } from "./unsure.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
 
 /** What a disclosure is said to answer: a conflict of a finding, or a late disclosure. */
@@ -96,13 +96,13 @@ async function conflictsOf(state: State, ctx: CallContext, ref: EditionRef, find
 }
 
 /** What a signing of an edition today would have to disclose, conflicts left out, and no entry does; or `null` where that
- *  can't be told, as while nobody registered who tells it. `answered` is when the last that did was taken back. */
+ *  can't be told, as while nobody registered who tells it. `answered` is what is known of those that did and were taken back. */
 async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
   const told = (await state.lateDisclosures?.(ctx, ref)) ?? null;
   if (told === null) return null;
   return told.flatMap((one) => {
     const answered = answeredOn(state, ref.case, { late: one.key });
-    return answered === "answered" ? [] : [{ late: { ...one, since: later(answered, one.since) }, answered }];
+    return answered === "answered" ? [] : [{ late: { ...one, since: later(answered.until, one.since) }, answered }];
   });
 }
 
@@ -145,11 +145,11 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   const others = await othersOf(state, ctx, ref);
   if (others === null) untold.add("other_disclosures");
   // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
-  // disclosure of which it isn't known what it answered may be of it, but for one before what did was taken back.
-  const untoldBy = (await Unsure.seenBy(state, ctx, ref.case))?.disclosing() ?? null;
+  // disclosure of which it isn't known what it answered may be of it, but for one before the last that did.
+  const unsure = await Unsure.seenBy(state, ctx, ref.case);
   for (const { late, answered } of others ?? []) {
     const { since } = late;
-    const mayBeDisclosed = mayAnswer(untoldBy, answered);
+    const mayBeDisclosed = unsure?.disclosing(null, answered.after) ?? false;
     owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
   }
   return { owed, untold };
@@ -224,16 +224,20 @@ export function editionsUnquoted(
   of: Id<"CASE">,
   unsure: Unsure | null,
 ): readonly OwedOf<"new_edition">[] {
+  // `by` is the last entry that quoted it.
   const quoted = new Map<number, { readonly since: Instant; readonly by: number } | "quoted">();
-  const takenBack = new Map<number, number>();
+  const takenBack = new Map<number, { readonly newer: number; readonly by: number }>();
   for (const { entry, says, takenBack: taken, publishedAt } of entriesOf(state, of)) {
     const { body } = says.entry;
     if (body.kind === "new_edition") {
       if (taken === null) quoted.set(body.newer, "quoted");
-      else takenBack.set(taken.by, body.newer);
+      else takenBack.set(taken.by, { newer: body.newer, by: entry });
     }
     const again = takenBack.get(entry);
-    if (again !== undefined && quoted.get(again) !== "quoted") quoted.set(again, { since: publishedAt, by: entry });
+    if (again === undefined) continue;
+    const before = quoted.get(again.newer);
+    if (before !== "quoted")
+      quoted.set(again.newer, { since: publishedAt, by: Math.max(again.by, before?.by ?? 0) });
   }
   return editionsOf(state.given.publication, of).flatMap(({ edition, publishedAt }) => {
     const last = quoted.get(edition) ?? { since: publishedAt, by: 0 };

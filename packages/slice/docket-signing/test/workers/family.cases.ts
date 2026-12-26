@@ -544,8 +544,9 @@ export const Cases = casesObject({
       // An entry that the copy lacks is taken back by its number, within what was found.
       assert.deepEqual(await unprepared(w, back(9)), { code: "entry_unknown", tells: [["entry", 9]] });
       assert.deepEqual(
-        [(await prepared(w, back(4))).told.lacksTarget, (await prepared(w, back(1))).told.lacksTarget],
-        [true, false],
+        await Promise.all([4, 7, 8, 1].map(async (one) => (await prepared(w, back(one))).told.lacksTarget)),
+        [true, false, false, false],
+        "7 is named by a row here, 8 by its filing, and 1 is held",
       );
       await placed(w, back(4));
       assert.deepEqual(await unprepared(w, back(4)), {
@@ -570,9 +571,10 @@ export const Cases = casesObject({
       await w.done("bo", settleCaseNumbers, saying(second, 1, lastOfSecond));
       await placed(w, { ...back(1), case: second });
       const owedAgain = await w.done("bo", docketOwes, { case: second, after: null, limit: 50 });
+      // Nothing here tells that the lacking one took it back, and not that it listed it again.
       assert.deepEqual(
-        owedAgain.items.flatMap((one) => (one.owes === "filing" ? [one.filing] : [])),
-        [again],
+        owedAgain.items.flatMap((one) => (one.owes === "filing" ? [[one.filing, one.mayBeListedAs]] : [])),
+        [[again, [2]]],
       );
       await placed(w, listing(again));
 
@@ -585,5 +587,84 @@ export const Cases = casesObject({
       const { listed: _listed, edition: _edition, after: _after, late: _late, ...rest } = then as typeof lacking;
       assert.deepEqual(await now(), { ...rest, ada: left, reyes: left, "member's": left, untold: [] });
       assert.ok(!(await codes()).has("taken_back_unsure"));
+
+      // Taken back again, each is owed, and none that is lacking before the entry that did it last may have done it: but
+      // for a conflict that was answered together with another, of which its signer wasn't told each by itself.
+      const placedLast = lastOf(16);
+      assert.equal(placedLast.number, 16);
+      const [{ placing }] = state.storage.sql
+        .exec<{ placing: string }>(`SELECT placing FROM meaning__${signing("answered")} WHERE case_id = ? AND entry = 14`, of)
+        .toArray() as [{ placing: string }];
+      for (const entry of [12, 13, 14, 15]) await placed(w, back(entry));
+      const settled = { ...rest, ada: left, reyes: left, "member's": left, untold: [] };
+      const sure = { listed: [], edition: [], after: false, late: false };
+      assert.deepEqual(await now(), { ...settled, ...sure });
+      state.storage.sql.exec(
+        `INSERT INTO meaning__${signing("answered")} (placing, what, case_id, entry, edition, finding, candidate, late) VALUES (?, 'another', ?, 14, 2, ?, 'another', NULL)`,
+        placing,
+        of,
+        finding.question,
+      );
+      assert.deepEqual(await now(), { ...settled, ...sure, after: true });
+    },
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+  "what was taken back and done again by entries that a copy put back lacks may still be done, once an owner takes the first back here too":
+    async (state, env) => {
+      const w = await family(state, env);
+      const { case: of, finding } = await published(w);
+      const says = "One of us worked for the Port.";
+      const since = new Date(w.clock.now()).toISOString();
+      const late = { key: "late", code: "gap_found" as ForeignCode, values: {}, since } as unknown as LateDisclosure;
+      value(registerLateDisclosures(w.signing, async () => [late]));
+      const { filing } = await letterFiled(w, of, {}, "We answer once.\n");
+      const { candidate } = await inConflict(w, finding.question, "The lease was put to a vote");
+      await w.pass(MINUTE);
+      await publish(w, { project: TIPS, findings: [finding] }, of);
+      const each: readonly ListingAsked[] = [
+        { place: "filing", filing },
+        { place: "new_edition", case: of, newer: 2 },
+        ...[{ finding: finding.question, candidate }, { late: "late" }].map(
+          (answers) =>
+            ({ place: "disclosure", case: of, edition: 2, says, drafted: null, document: null, answers }) as const,
+        ),
+      ];
+      const takenBack = [1, 2, 3, 4].map(
+        (entry) => ({ place: "take_back", case: of, entry, reason: "It is of another case." }) as const,
+      );
+      for (const asked of [...each, ...takenBack, ...each]) await placed(w, asked);
+      const last = { number: 12, sha256: value(docketEntryAt(w.publicDocket, of, 12)).sha256 };
+
+      // The copy has the first four, with all that says what they are, and nothing of the other eight.
+      lacks(state, "published__slice_public_docket__entries", "entry > 4");
+      for (const table of ["placed", "answered"]) lacks(state, `slice_docket_signing__${table}`, "entry > 4");
+      for (const table of ["act", "session"]) lacks(state, `slice_docket__${table}`, "filing = ? AND act > 2", filing);
+      await w.pass(MINUTE);
+      putBack(state, w);
+      await w.settle();
+      const { text } = value(editionAsSigned(w.publication, { case: of, edition: 2 }));
+      const edition = { number: 2, sha256: sha256(text) };
+      const why = "Our old address shows it.";
+      await w.done("bo", settleCaseNumbers, { case: of, project: TIPS, edition, entry: last, why });
+      const now = async () => {
+        const { items, untold } = await w.done("bo", docketOwes, { case: of, after: null, limit: 50 });
+        const told = items.map((one) => [
+          one.owes,
+          "mayBeListedAs" in one ? one.mayBeListedAs : "mayBeDisclosed" in one && one.mayBeDisclosed,
+        ]);
+        return { ...Object.fromEntries(told), untold };
+      };
+      assert.deepEqual(await now(), { untold: ["taken_back"] });
+      for (const asked of takenBack) await placed(w, asked);
+      const lost = [5, 6, 7, 8, 9, 10, 11, 12];
+      assert.deepEqual(await now(), {
+        filing: lost,
+        new_edition: lost,
+        contradiction: true,
+        late: true,
+        untold: [],
+      });
+      for (const asked of each.slice(0, 2))
+        assert.deepEqual((await prepared(w, asked)).told.mayBeListedAs, lost, asked.place);
     },
 });
