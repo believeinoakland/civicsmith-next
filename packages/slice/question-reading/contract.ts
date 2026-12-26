@@ -1303,11 +1303,11 @@ export const purposeWordsReader: (reading: QuestionReading) => PurposeWordsReade
 export const questionCheck: (reading: QuestionReading) => QuestionCheck = questionCheckImpl;
 /** Takes the handle, and returns the reader `registerMarkable` of `slice/watches` asks of the kind `question`,
  *  marked by members or flagged by the team. `titled` answers its words; `item_unknown` is any id that `heldQuestion`
- *  refuses. `changes` answers the acts after an instant, whoever did them, the latest last, that moved its state,
- *  opened it to the team, reworded it, tied its subjects, or wrote its live basis, an account or a statement on its
- *  conclusion. It tells no other act, an expunging that rewords it among them; none that `questionHistory` leaves out
- *  for the call; and, a move of state aside, none on a version that is gone or may be or has a leg the call may not
- *  see, or on subjects of which it sees none still tied. */
+ *  refuses. `changes` answers the acts after an instant, the latest last, that moved its state, opened it to the
+ *  team, reworded it, tied its subjects, wrote its live basis, an account, a statement on its conclusion or a wait, or
+ *  expunged of it, words too (`parts_changed`). It tells no other act; none that `questionHistory` leaves out for the
+ *  call; and, a move of state or expunging aside, none on a version that is gone or may be or has a leg the call
+ *  may not see, or on subjects of which it sees none still tied. */
 // canon:yjtmcf — Watch mark
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const questionMarkable: (reading: QuestionReading) => {

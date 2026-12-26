@@ -155,10 +155,11 @@ export async function historyRun(
 // ---- the newest act on the live basis ----
 
 /** What each act is on. `state`: how the question stands, and to whom it is open. `basis`: the live basis, and
- *  `basis_or_version` the version that the line names instead, where it names one. `none`: nothing that a member who
- *  marked the question is told of. */
+ *  `basis_or_version` the version that the line names instead, where it names one. `whole`: the question whatever the
+ *  call may see of it, as a wait is and an expunging, whose line says to all that there was one and not of what.
+ *  `none`: nothing that a member who marked the question is told of. */
 const ACTS_ON: Readonly<
-  Record<ActDone, "state" | "words" | "subjects" | "basis" | "basis_or_version" | "version" | "none">
+  Record<ActDone, "state" | "words" | "subjects" | "basis" | "basis_or_version" | "version" | "whole" | "none">
 > = {
   asked: "none",
   surfaced: "none",
@@ -185,11 +186,11 @@ const ACTS_ON: Readonly<
   reopened: "state",
   set_aside: "state",
   divided: "state",
-  wait_set: "none",
-  wait_answered: "none",
+  wait_set: "whole",
+  wait_answered: "whole",
   document_set_aside: "none",
   document_restored: "none",
-  expunged: "none",
+  expunged: "whole",
 };
 /** A statement applied to a claim names no leg, and a grouping names none either. */
 const writesTheBasis = ({ did, on, version }: HeldActDone): boolean =>
@@ -238,6 +239,7 @@ function toldAs(state: State, ctx: CallContext, question: HeldQuestion, act: Hel
       return question.about.some((one) => one.seen && one.by === by && one.at === at) ? PARTS_CHANGED : [];
     // Its page tells whoever sees the question who grouped its legs and when, so a grouping is told them here too.
     case "basis":
+    case "whole":
       return PARTS_CHANGED;
     // These give no reason, so all that can have been removed of one is the name of the version it was on.
     case "basis_or_version":

@@ -245,18 +245,20 @@ export const Cases = casesObject({
     assert.deepEqual(await changed("bo", 0), ["words_changed"]);
     assert.deepEqual(await changed("ann", t.w.clock.now()), []);
 
-    // Once an account and every reason are expunged, what was done to the question beside that account is still told.
+    // Once an account and every reason are expunged, what was done to the question beside that account is still told,
+    // and that something was expunged, as the history says it to all.
     const said = { reason: "It is the lease itself.", on: { leg: kept.leg, target: kept.target, stood: null } };
     await t.write(id, {}, { did: "leg_changed", said });
     await t.expunged(id, "First");
-    assert.deepEqual(await changed("ann", 0), ["parts_changed", "words_changed", "parts_changed"]);
-    assert.deepEqual(await changed("bo", 0), ["words_changed"]);
+    assert.deepEqual(await changed("ann", 0), ["parts_changed", "words_changed", "parts_changed", "parts_changed"]);
+    assert.deepEqual(await changed("bo", 0), ["words_changed", "parts_changed"]);
     const raised = await t.surfaced("Which lease is it?", []);
     await t.write(raised.id, { state: "open", words: "Which lease was signed?" }, { did: "taken_up" });
     await t.account(raised.id, "First", "The second.");
+    await t.write(raised.id, {}, { did: "wait_set" });
     await t.expunged(raised.id, "First");
     const told = changes(await t.w.as("bo"), raised.id, at(0)).map(({ what }) => what);
-    assert.deepEqual(told, ["state_moved", "words_changed"]);
+    assert.deepEqual(told, ["state_moved", "words_changed", "parts_changed", "parts_changed"]);
   },
 
   // canon:75741y — Severing an edge discharges support, never connection
