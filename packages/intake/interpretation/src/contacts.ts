@@ -2,6 +2,7 @@
 // before the words that names are found by are made; and by which what is proposed or stated is refused.
 import { type ContactFinder, type ContactPlace, contactFinder, type View } from "@civicsmith/found-jurisdictions";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { Beside } from "./beside.ts";
 import { isObject } from "./values.ts";
 
 /** What was left out, by its code, in the order it is told in. */
@@ -10,7 +11,7 @@ const LEFT_OUT: readonly LeftOut[] = ["phone", "street_address"];
 
 /** The kinds of document whose lists keep the streets that the document prints, since it often doesn't say whether one
  *  is a matter's place or somebody's home. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const KEEPS_STREETS: ReadonlySet<string> = new Set(["meeting_agenda", "meeting_minutes", "staff_report"]);
 
 /** The kinds whose readers leave both out themselves, of each entry the line it was read from, and tell of no entry that
@@ -46,20 +47,101 @@ function phoneWithin(finder: ContactFinder, stretch: string, is: LeftOut): Conta
   return finder.in(`1 ${stretch.slice(first.to)}`).some((one) => one.is === "street_address") ? first : null;
 }
 
+/** What parts the digits of one number; and what stands before or after digits that are part of a sum, a word or an
+ *  address. */
+const JOINED = /^[\s().·/–-]{1,3}$/u;
+const FOLLOWS = /(?:[\p{L}\p{Sc}]|\d[.,])$/u;
+const GOES_ON = /^(?:[.,]\d|[\p{L}@])/u;
+/** The fewest digits of a telephone number that a word beside it tells, and the most of any. */
+const FEWEST = 5;
+const MOST = 15;
+const digitsOf = (words: string): string => words.replace(/\D/g, "");
+
+/** The numbers of a document that something beside them says are telephones', though they are written just as figures are.
+ *  Each is known by its digits, so that it is found wherever what is kept of the document has it. */
+class Told {
+  readonly #finder: ContactFinder;
+  readonly #beside: () => Iterable<Beside>;
+  #numbers: ReadonlySet<string> | null = null;
+  constructor(finder: ContactFinder, beside: () => Iterable<Beside>) {
+    this.#finder = finder;
+    this.#beside = beside;
+  }
+  /** They are looked for when a text first has digits enough. */
+  #all(): ReadonlySet<string> {
+    if (this.#numbers !== null) return this.#numbers;
+    const numbers = new Set<string>();
+    // Whether a heading may say so is asked once of each, since a column has as many cells as its table has rows.
+    const names = new Map<string, boolean>([["", true]]);
+    for (const [lead, words] of this.#beside()) {
+      const isName = names.get(lead) ?? this.#finder.in(`${lead}612 345 678`).some(({ is }) => is === "phone");
+      names.set(lead, isName);
+      if (!isName) continue;
+      for (const { is, from, to } of this.#finder.in(lead + words)) {
+        if (is !== "phone" || to <= lead.length) continue;
+        for (const run of (lead + words).slice(Math.max(from, lead.length), to).split(/\p{L}+/u))
+          if (digitsOf(run).length >= FEWEST) numbers.add(digitsOf(run));
+      }
+    }
+    this.#numbers = numbers;
+    return numbers;
+  }
+  /** Where they stand in a text, each whole. */
+  in(words: string): readonly ContactPlace[] {
+    const runs = [...words.matchAll(/\d+/g)].map(({ 0: digits, index }) => ({
+      digits,
+      from: index,
+      to: index + digits.length,
+    }));
+    if (runs.reduce((all, { digits }) => all + digits.length, 0) < FEWEST) return [];
+    const numbers = this.#all();
+    const found: ContactPlace[] = [];
+    if (numbers.size === 0) return found;
+    for (let n = 0; n < runs.length; n += 1) {
+      const { from } = runs[n] as (typeof runs)[number];
+      if (FOLLOWS.test(words.slice(Math.max(0, from - 2), from))) continue;
+      let digits = "";
+      let last: number | null = null;
+      for (let m = n; m < runs.length; m += 1) {
+        const run = runs[m] as (typeof runs)[number];
+        if (m > n && !JOINED.test(words.slice(runs[m - 1]?.to, run.from))) break;
+        digits += run.digits;
+        if (digits.length > MOST) break;
+        if (numbers.has(digits) && !GOES_ON.test(words.slice(run.to, run.to + 2))) last = m;
+      }
+      if (last === null) continue;
+      const to = runs[last]?.to ?? from;
+      const signs = words.slice(from, to).includes(")") ? /\+?\($/ : /\+$/;
+      found.push({
+        is: "phone",
+        from: from - (signs.exec(words.slice(Math.max(0, from - 2), from))?.[0].length ?? 0),
+        to,
+      });
+      n = last;
+    }
+    return found;
+  }
+}
+
 /** What is taken out of the words of one kind of document, and which of it was met so far. */
 export class Leaving {
   readonly #finder: ContactFinder;
+  readonly #told: Told;
   readonly #keepsStreets: boolean;
   readonly #isLeftByReader: boolean;
   readonly #met = new Set<LeftOut>();
-  constructor(finder: ContactFinder, type: string | null) {
+  constructor(finder: ContactFinder, told: Told, type: string | null) {
     this.#finder = finder;
+    this.#told = told;
     this.#keepsStreets = type !== null && KEEPS_STREETS.has(type);
     this.#isLeftByReader = type !== null && LEFT_BY_READER.has(type);
   }
+  /** In their order; two may share characters, where a number that is only told is found as part of something else too. */
   #in(words: string): readonly ContactPlace[] {
     const found = placesIn(this.#finder, words);
-    return this.#keepsStreets ? found.filter(({ is }) => is !== "street_address") : found;
+    const kept = this.#keepsStreets ? found.filter(({ is }) => is !== "street_address") : found;
+    const told = this.#told.in(words);
+    return told.length === 0 ? kept : [...kept, ...told].sort((a, b) => a.from - b.from || b.to - a.to);
   }
 
   /** Notes what the kind's reader left out of the words it read something from, where it leaves it out itself. */
@@ -79,7 +161,7 @@ export class Leaving {
     for (const place of found) {
       this.#met.add(place.is);
       left += words.slice(from, place.from);
-      from = place.to;
+      from = Math.max(from, place.to);
     }
     // What parted those words from the rest parts nothing now.
     const tidy = (left + words.slice(from))
@@ -123,18 +205,29 @@ export class Leaving {
  *  each. */
 export class Contacts {
   readonly #finder: ContactFinder;
-  constructor(view: View) {
+  readonly #told: Told;
+  /** `beside` gives what names words of the document beside them; it is asked for once, and only where a text kept of the
+   *  document has a number to ask of. */
+  constructor(view: View, beside: () => Iterable<Beside> = () => []) {
     this.#finder = contactFinder(view);
+    this.#told = new Told(this.#finder, beside);
   }
   /** One for each thing named, so that `leftOut` says what was left out of that thing alone. */
   leaving(type: string | null): Leaving {
-    return new Leaving(this.#finder, type);
+    return new Leaving(this.#finder, this.#told, type);
   }
   /** Why a text proposed or stated of a document is refused, `null` where it isn't: by its kind, as what a reader found
-   *  is left out; and a street in a thing of the kind `person` whatever the document. */
-  refused(type: string | null, thing: string | null, words: string): "phone_in_text" | "street_address_in_text" | null {
+   *  is left out; and a street in a thing of the kind `person` whatever the document. `beside` is what stands beside that
+   *  text alone. */
+  refused(
+    type: string | null,
+    thing: string | null,
+    words: string,
+    beside: readonly Beside[] = [],
+  ): "phone_in_text" | "street_address_in_text" | null {
     const found = new Set(placesIn(this.#finder, words).map(({ is }) => is));
-    if (found.has("phone")) return "phone_in_text";
+    const told = [this.#told, new Told(this.#finder, () => beside)];
+    if (found.has("phone") || told.some((one) => one.in(words).length > 0)) return "phone_in_text";
     const keeps = type !== null && KEEPS_STREETS.has(type) && thing !== "person";
     return found.has("street_address") && !keeps ? "street_address_in_text" : null;
   }

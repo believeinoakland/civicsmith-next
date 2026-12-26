@@ -400,11 +400,17 @@ export const kindsTold: (
  *  reader found the thing (`type` of `contentOf`), whatever else the document also is. A fact that its reader gives as a
  *  number, a sum, a count or a system's own id, is no text and is not looked through.
  *
+ *  A number that `contactFinder` finds only with the name beside it ("Phone", then "612 345 678") is a telephone's here
+ *  wherever a thing or a fact of that document has it: the heading over its cell, where the text is a table's rows or a
+ *  word-processing document's cells; and the name of a register's field as the page writes it, but no name of a reader's
+ *  own. A page of a PDF and a slide tell no cells, and a line of a budget keeps its figures. Such a name only adds a
+ *  reason to look.
+ *
  *  No word left out is kept here, not to find the thing by either. A name is found by the words left of it, and a thing
  *  in its document by its `places`, which its reader gave over the whole text before anything was left out: whatever
  *  here looks for it there goes by them and never by its label. The document's text keeps the words, where a search
  *  finds them. A street is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
 // canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -987,12 +993,13 @@ export type NamesRefused =
   // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
   | "key_not_in_quote"
   /** A key, a label, a fact, a table's cell or a cleaned text holds what `Named` leaves out: what `found/jurisdictions`'
-   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is; or as a street address, in a
+   *  `contactFinder` reads as a telephone number, whatever the thing and whoever's it is, by the words quoted and by the
+   *  headings of the document's tables and of the table proposed too; or as a street address, in a
    *  thing of the kind `person`, and anywhere in what is said of a document in whose kind `Named` keeps no street.
    *  Neither is taken into the record; the document keeps it, and the rest is taken where those words are left out, of
    *  a cell or a cleaned text too. The quote is the document's and is not judged; no other package is given it as a
    *  name is resolved, which goes by the key, the label and the place. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   | "phone_in_text"
   | "street_address_in_text";
 

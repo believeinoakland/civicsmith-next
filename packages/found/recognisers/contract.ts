@@ -660,7 +660,10 @@ export interface Reading {
   /** What was found in the text's lines and left out of every entity, each named once: telephone numbers, street
    *  addresses. A staff directory's entries hold neither, whoever's they are, since a line that names an office may
    *  give the number or the home of the person it names; so an office's own is read in the document alone, and a change
-   *  of it is not told. Both are found as `found/jurisdictions`' `contactFinder` finds them. */
+   *  of it is not told. Both are found as `found/jurisdictions`' `contactFinder` finds them, in a line whose cells tabs
+   *  part also with each heading over a cell put before it (`tableDown` of `found/redaction`). Any other number of seven
+   *  digits or more in a line, but a date, years or a postal code, is left out too, and isn't named here, since nothing
+   *  says that it is a telephone's. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   readonly leftOut?: readonly ContactPlace["is"][];
   readonly [fact: string]: unknown;

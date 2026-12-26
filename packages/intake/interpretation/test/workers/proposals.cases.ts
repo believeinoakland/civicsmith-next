@@ -157,7 +157,7 @@ export const Cases = casesObject({
     },
   // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
   // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "names are refused with which one, and why": async (state, env) => {
     const w = await world(state, env, { text: true });
     const document = await read(w, [TIPS]);

@@ -1656,6 +1656,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../jurisdictions
+      '@civicsmith/found-redaction':
+        specifier: workspace:*
+        version: link:../redaction
     devDependencies:
       '@civicsmith/found-calc':
         specifier: workspace:*
@@ -2502,6 +2505,9 @@ importers:
       '@civicsmith/found-recognisers':
         specifier: workspace:*
         version: link:../../found/recognisers
+      '@civicsmith/found-redaction':
+        specifier: workspace:*
+        version: link:../../found/redaction
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits

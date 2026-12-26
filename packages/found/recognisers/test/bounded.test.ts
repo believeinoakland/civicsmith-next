@@ -202,6 +202,14 @@ test("a directory's entries keep no telephone number and no street address, whol
       written,
     );
   }
+  // A number written just as a figure is, that only the heading of its column names; and one that nothing names.
+  const row = (n: number, ...more: string[]) => [`Person ${n}`, `user${n}@city.gov`, ...more].join("\t");
+  const table = of(["Name\tE-mail\tHome", row(0, "612 345 678"), row(1, "5550142", "Room 214")].join("\n"));
+  assert.deepEqual(
+    [table.leftOut, ...table.entities.map((e) => e.facts.line)],
+    [["phone"], "Person 0 user0@city.gov", "Person 1 user1@city.gov Room 214"],
+  );
+  assert.equal(of(`${entry(5, "612 345 678")}`).entities[0]?.facts.line, "Person 5, Clerk user5@city.gov");
   // One long line, cut around each address at every offset of the number that follows it.
   for (let pad = 280; pad < 310; pad++) {
     const long = of(`${"w ".repeat(400)}user1@city.gov ${"v".repeat(pad)} (510) 555-0199 ${"z ".repeat(400)}`);
