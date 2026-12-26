@@ -2,29 +2,9 @@
 // when one is expunged there.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import {
-  bytesOf,
-  type CasesEnv,
-  caseOf,
-  DAY,
-  DREDGED,
-  dredging,
-  finding,
-  gate,
-  LEASE,
-  LETTER_BYTES,
-  legOnLetter,
-  letter,
-  newKey,
-  Publisher,
-  pack,
-  pathOf,
-  type World,
-  world,
-} from "./support.ts";
+import { type CasesEnv, caseOf, DAY, DREDGED, LEASE, newKey, pack, pathOf, type World, world } from "./world.ts";
 
 const REASON = "We read them and know the clerk who signed.";
 const states = async (w: World, at: C.ImportedRef) => (await w.materials(at)).map(({ held }) => held.state);
@@ -38,15 +18,15 @@ export const Cases = casesObject({
     env: CasesEnv,
   ) => {
     const w = await world(state, env);
-    const packed = await pack(caseOf(), await newKey());
-    const at = w.editionIn(await w.send(packed.parts));
+    const key = await newKey();
+    const at = await w.kept(await pack(caseOf(), key), key, { from: "files" });
     assert.deepEqual(await states(w, at), ["held_back", "held_back"]);
     const file = (given: object, who: "ann" | "bo" = "ann") =>
       w.refused(who, C.fileMaterials, { at, reason: REASON, ...given });
     assert.equal(await file({ reason: "" }), "text_malformed");
     assert.equal(await file({ reason: "news.example.org/lease" }), "text_malformed");
     assert.equal(await file({ at: { ...at, edition: 3 } }), "edition_not_held");
-    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.checks(at, key, null, false);
     assert.equal(await file({}), "not_yet_checked");
     await w.settle();
     // The member it is done for leaves at once, and another takes it on.
@@ -71,10 +51,8 @@ export const Cases = casesObject({
     env: CasesEnv,
   ) => {
     const w = await world(state, env);
-    const theirs = await Publisher.at(w);
-    const packed = await pack(caseOf(), theirs.key);
-    theirs.publish(packed);
-    const at = w.editionIn(await w.bring(theirs.casePage()));
+    const key = await newKey();
+    const at = await w.kept(await pack(caseOf(), key), key);
     await w.accepts(at);
     const [, lease = ""] = await documentsOf(w, at);
     await w.done("ann", expungeDocument, {
@@ -98,6 +76,37 @@ export const Cases = casesObject({
     const [gap] = second?.acceptance?.unstated ?? [];
     assert.ok(gap?.is.code === "file_missing" && gap.is.cause.why === "removed_here");
     assert.ok(gap.is.first.includes(pathOf({ is: "original", material: LEASE })));
-    assert.ok((await w.said()).some(([, code]) => code === "gap_not_stated"));
+    assert.deepEqual(
+      w.raised().map(({ unstated }) => unstated),
+      [true],
+    );
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "each edition a document went from under a hold says so, and is told to whoever keeps the holds": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const [key, another] = [await newKey(), await newKey()];
+    const at = await w.kept(await pack(caseOf(), key), key);
+    const other = await pack(caseOf({ title: "Another lease" }), another);
+    const apart = await w.kept(other, another, { from: "files", into: "apart" });
+    const [, document = ""] = await documentsOf(w, at);
+    w.here.hold = true;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+    await w.settle();
+    const { expunged } = C.importsExpungedUnderHold(w.importing, null, 10);
+    assert.deepEqual(
+      expunged.map((one) => [one.at.imported, one.ground, one.by, one.hold]),
+      [at, apart].map(({ imported }) => [imported, "unlawful_to_hold", "ann", "in_place"]),
+    );
+    // Who did it is told where the document was filed.
+    for (const one of [at, apart]) {
+      const [last] = (await w.history(one)).filter(({ did }) => did === "expunged");
+      assert.ok(last?.did === "expunged" && last.what === "document" && last.by === null);
+    }
   },
 });

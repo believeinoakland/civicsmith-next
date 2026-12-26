@@ -12,26 +12,25 @@ import {
   citing,
   DAY,
   DREDGED,
+  type Key,
   LEASE,
   LEASED,
   LOCKED,
   newKey,
   type Packed,
-  Publisher,
   pack,
   pathOf,
   tampered,
   type World,
   world,
-} from "./support.ts";
+} from "./world.ts";
 
 const lease = pathOf({ is: "original", material: LEASE });
-/** An edition brought in from its publisher's own page. */
-async function brought(w: World): Promise<{ theirs: Publisher; first: Packed; at: C.ImportedRef }> {
-  const theirs = await Publisher.at(w);
-  const first = await pack(caseOf(), theirs.key);
-  theirs.publish(first);
-  return { theirs, first, at: w.editionIn(await w.bring(theirs.casePage())) };
+/** An edition kept as it came from its publisher's own page. */
+async function brought(w: World): Promise<{ key: Key; first: Packed; at: C.ImportedRef }> {
+  const key = await newKey();
+  const first = await pack(caseOf(), key);
+  return { key, first, at: await w.kept(first, key) };
 }
 const stands = async (w: World, at: C.ImportedRef) =>
   Object.fromEntries((await w.findings(at)).map(({ ref, acceptance }) => [ref.finding, acceptance?.stands.is ?? null]));
@@ -102,8 +101,9 @@ export const Cases = casesObject({
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   "what did not recreate is never accepted, and a gap must be stated in the act": async (state, env: CasesEnv) => {
     const w = await world(state, env);
-    const packed = await tampered(await pack(caseOf(), await newKey()), { [lease]: "another lease" });
-    const at = w.editionIn(await w.send(packed.parts));
+    const key = await newKey();
+    const packed = await tampered(await pack(caseOf(), key), { [lease]: "another lease" });
+    const at = await w.kept(packed, key, { from: "files" });
     const { seen } = await w.shown(at);
     const base = accepting(at, seen);
     const refused = async (given: object) => {
@@ -146,7 +146,7 @@ export const Cases = casesObject({
     env: CasesEnv,
   ) => {
     const w = await world(state, env);
-    const { theirs, first, at } = await brought(w);
+    const { key, first, at } = await brought(w);
     await w.accepts(at);
     const [held] = await w.findings(at);
     const ref = held?.ref ?? assert.fail();
@@ -158,8 +158,8 @@ export const Cases = casesObject({
       "nothing_raised",
     );
 
-    theirs.publish(await pack(caseOf({}, first.document), theirs.key));
-    const second = w.editionIn(await w.bring(theirs.casePage()));
+    assert.deepEqual(w.raised(), []);
+    const second = await w.kept(await pack(caseOf({}, first.document), key), key);
     assert.equal(second.edition, 2);
     // The question that rests on the older one is flagged, by the record's own cascade.
     assert.ok(flagOf(w.reading, await w.as("ann"), question as never) !== null);
@@ -168,10 +168,15 @@ export const Cases = casesObject({
     assert.equal(w.accepted(ref)?.inForce, true);
     // The later edition is another team's until somebody accepts it.
     assert.deepEqual(await stands(w, second), { [LEASED]: null, [DREDGED]: null, [LOCKED]: null });
-    const item = (await w.items()).find(({ kind }) => String(kind.name) === "acceptance_raised");
+    // It is told once to the package that puts it before members, with who accepted.
+    const [told, ...others] = w.raised();
     assert.deepEqual(
-      [item?.summary.code, item?.summary.values.newer, item?.summary.values.questions, item?.addressed],
-      ["newer_edition", 2, 1, [{ to: "member", member: "ann" }]],
+      [told?.edition.edition, told?.accepted, told?.suspended, told?.unstated, told?.acceptedBy, others],
+      [1, 2, 0, false, ["ann"], []],
+    );
+    assert.deepEqual(
+      told?.moves.map(({ happened }) => happened),
+      ["new_edition"],
     );
     const keep = (seen: string) => ({ at, seen, gaps: [], reason: "What changed is not what we rest on." });
     assert.equal(await w.refused("ann", C.keepAcceptance, keep(before)), "edition_moved");
@@ -180,7 +185,7 @@ export const Cases = casesObject({
     assert.notEqual(kept.seen, seen);
     assert.deepEqual(await raised(), []);
     assert.equal((await w.findings(at))[0]?.acceptance?.kept[0]?.by, "bo");
-    assert.ok(!(await w.said()).some(([kind]) => kind === "acceptance_raised"));
+    assert.deepEqual(w.raised(), []);
 
     const withdraw = (findings: "all" | readonly string[], reason = "We no longer need it.") =>
       w.ask("cy", C.withdrawAcceptance, { at, findings, reason });
@@ -215,32 +220,26 @@ export const Cases = casesObject({
     env: CasesEnv,
   ) => {
     const w = await world(state, env);
-    const { theirs, at } = await brought(w);
+    const { key, at } = await brought(w);
     await w.accepts(at);
     const [held] = await w.findings(at);
     const ref = held?.ref ?? assert.fail();
-    const again = async () => {
-      await w.done("ann", C.checkAgain, { at, publisher: null });
-      await w.settle();
-    };
-    const { keys } = theirs;
-    theirs.keys = [];
-    theirs.refresh();
-    await again();
+    await w.checks(at, key, []);
     assert.deepEqual(await stands(w, at), { [LEASED]: "suspended", [DREDGED]: "suspended", [LOCKED]: null });
     assert.deepEqual([w.accepted(ref)?.inForce, (await w.shown(at)).accepted], [false, false]);
-    assert.ok((await w.said()).some(([, code]) => code === "no_longer_recreates"));
+    const [suspended] = w.raised();
+    assert.deepEqual([suspended?.accepted, suspended?.suspended], [2, 2]);
     const { seen } = await w.shown(at);
     assert.equal(await w.refused("ann", C.keepAcceptance, { at, seen, gaps: [], reason: "x" }), "nothing_raised");
 
-    theirs.keys = [{ key: theirs.key.key, revoked: true }];
-    theirs.refresh();
-    await again();
+    await w.checks(at, key, [{ key: key.key, revoked: true }]);
     const [now] = await w.findings(at);
     assert.deepEqual([now?.acceptance?.stands.is, w.accepted(ref)?.inForce], ["in_force", true]);
     const unstated = now?.acceptance?.unstated ?? [];
     assert.ok(unstated.length > 0 && unstated.every(({ is }) => is.code === "key_revoked"));
-    assert.ok((await w.said()).some(([, code]) => code === "gap_not_stated"));
+    const [gaping] = w.raised();
+    assert.deepEqual([gaping?.suspended, gaping?.unstated], [0, true]);
+    assert.notEqual(gaping?.mark, suspended?.mark);
     // A case that rests on it waits for the words nobody gave yet.
     const work = await C.acceptedWork(w.importing, await w.as("ann"), ref);
     assert.ok(work.ok && work.value.caveats.length > 0 && work.value.caveats.every(({ says }) => says === null));
@@ -252,9 +251,7 @@ export const Cases = casesObject({
     await w.done("ann", C.keepAcceptance, { ...keep, gaps: [{ gaps: items.map(({ gap }) => gap), says }] });
     const stated = await C.acceptedWork(w.importing, await w.as("ann"), ref);
     assert.ok(stated.ok && stated.value.caveats.every((one) => one.says === says));
-    theirs.keys = keys;
-    theirs.refresh();
-    await again();
+    await w.checks(at, key, [{ key: key.key, revoked: false }]);
     const did = w.changes().map(({ happened }) => happened);
     assert.deepEqual(
       did.filter((one) => one !== "result_moved"),
@@ -265,22 +262,22 @@ export const Cases = casesObject({
   // canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
   "a gap found by a later check is raised as of the first check that found it": async (state, env: CasesEnv) => {
     const w = await world(state, env);
-    const { theirs, at } = await brought(w);
+    const { key, at } = await brought(w);
     await w.pass(5 * DAY);
     await w.accepts(at);
     await w.pass(DAY);
     const check = async () => {
-      await w.done("ann", C.checkAgain, { at, publisher: null });
-      await w.settle();
+      await w.checks(at, key, [{ key: key.key, revoked: true }]);
       return (await w.shown(at)).check?.at;
     };
-    theirs.keys = [{ key: theirs.key.key, revoked: true }];
-    theirs.refresh();
     const found = await check();
-    const raised = async () => (await w.items()).find(({ summary }) => summary.code === "gap_not_stated")?.raised.at;
-    assert.equal(await raised(), found);
+    const [first] = w.raised();
+    assert.deepEqual([first?.unstated, first?.since], [true, found]);
     await w.pass(DAY);
     assert.notEqual(await check(), found);
-    assert.equal(await raised(), found);
+    assert.deepEqual(
+      w.raised().map(({ since, mark }) => [since, mark]),
+      [[found, first?.mark]],
+    );
   },
 });

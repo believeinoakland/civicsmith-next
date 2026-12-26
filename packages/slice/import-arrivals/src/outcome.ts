@@ -1,5 +1,5 @@
 // Makers of the shared result shapes, so every item answers in one form.
-import type { Accepted, Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
@@ -14,10 +14,6 @@ export function refuse<C extends string, D extends object>(code: C, detail: D): 
 export function refuse(code: string, detail: object = {}): Refused<string, object> {
   return { ok: false, code, ...detail };
 }
-/** A refusal that names what it is about. */
-export const refuseOf = <C extends string>(code: C, items: readonly string[]): Refused<C, Items> =>
-  refuse(code, { items: items as readonly Id<string>[] });
-
 /** A refusal that tells facts of what has no id, each by its name: values, and codes that the edge has words for. */
 export const refuseTelling = <C extends string>(
   code: C,

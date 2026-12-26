@@ -6262,111 +6262,9 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
-      '@civicsmith/fleet-file-scanner':
-        specifier: workspace:*
-        version: link:../../fleet/file-scanner
-      '@civicsmith/found-calc':
-        specifier: workspace:*
-        version: link:../../found/calc
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
-      '@civicsmith/found-signatures':
-        specifier: workspace:*
-        version: link:../../found/signatures
-      '@civicsmith/intake-attestations':
-        specifier: workspace:*
-        version: link:../../intake/attestations
-      '@civicsmith/intake-file-safety':
-        specifier: workspace:*
-        version: link:../../intake/file-safety
-      '@civicsmith/intake-gathering':
-        specifier: workspace:*
-        version: link:../../intake/gathering
-      '@civicsmith/intake-interpretation':
-        specifier: workspace:*
-        version: link:../../intake/interpretation
-      '@civicsmith/intake-member-sign-ins':
-        specifier: workspace:*
-        version: link:../../intake/member-sign-ins
-      '@civicsmith/intake-review':
-        specifier: workspace:*
-        version: link:../../intake/review
-      '@civicsmith/intake-text':
-        specifier: workspace:*
-        version: link:../../intake/text
-      '@civicsmith/kernel-credentials':
-        specifier: workspace:*
-        version: link:../../kernel/credentials
-      '@civicsmith/kernel-dimension':
-        specifier: workspace:*
-        version: link:../../kernel/dimension
-      '@civicsmith/kernel-notice':
-        specifier: workspace:*
-        version: link:../../kernel/notice
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
-      '@civicsmith/kernel-scheduler':
-        specifier: workspace:*
-        version: link:../../kernel/scheduler
-      '@civicsmith/kernel-work':
-        specifier: workspace:*
-        version: link:../../kernel/work
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
-      '@civicsmith/slice-content':
-        specifier: workspace:*
-        version: link:../content
-      '@civicsmith/slice-looks':
-        specifier: workspace:*
-        version: link:../looks
-      '@civicsmith/slice-public-docket':
-        specifier: workspace:*
-        version: link:../public-docket
-      '@civicsmith/slice-publication':
-        specifier: workspace:*
-        version: link:../publication
-      '@civicsmith/slice-standing-acts':
-        specifier: workspace:*
-        version: link:../standing-acts
-      '@civicsmith/substrate-calendar':
-        specifier: workspace:*
-        version: link:../../substrate/calendar
-      '@civicsmith/substrate-contracts':
-        specifier: workspace:*
-        version: link:../../substrate/contracts
-      '@civicsmith/substrate-entities':
-        specifier: workspace:*
-        version: link:../../substrate/entities
-      '@civicsmith/substrate-money':
-        specifier: workspace:*
-        version: link:../../substrate/money
-      '@civicsmith/substrate-norms':
-        specifier: workspace:*
-        version: link:../../substrate/norms
-      '@civicsmith/substrate-obligations':
-        specifier: workspace:*
-        version: link:../../substrate/obligations
-      '@civicsmith/substrate-organisations':
-        specifier: workspace:*
-        version: link:../../substrate/organisations
-      '@civicsmith/substrate-policies':
-        specifier: workspace:*
-        version: link:../../substrate/policies
-      '@civicsmith/substrate-ties':
-        specifier: workspace:*
-        version: link:../../substrate/ties
-      '@civicsmith/substrate-time':
-        specifier: workspace:*
-        version: link:../../substrate/time
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../../substrate/traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test
@@ -6455,102 +6353,12 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
-      '@civicsmith/fleet-file-scanner':
-        specifier: workspace:*
-        version: link:../../fleet/file-scanner
-      '@civicsmith/found-calc':
-        specifier: workspace:*
-        version: link:../../found/calc
-      '@civicsmith/found-jurisdictions':
-        specifier: workspace:*
-        version: link:../../found/jurisdictions
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
-      '@civicsmith/intake-attestations':
-        specifier: workspace:*
-        version: link:../../intake/attestations
-      '@civicsmith/intake-gathering':
-        specifier: workspace:*
-        version: link:../../intake/gathering
-      '@civicsmith/intake-interpretation':
-        specifier: workspace:*
-        version: link:../../intake/interpretation
-      '@civicsmith/intake-member-sign-ins':
-        specifier: workspace:*
-        version: link:../../intake/member-sign-ins
-      '@civicsmith/intake-text':
-        specifier: workspace:*
-        version: link:../../intake/text
-      '@civicsmith/kernel-credentials':
-        specifier: workspace:*
-        version: link:../../kernel/credentials
-      '@civicsmith/kernel-dimension':
-        specifier: workspace:*
-        version: link:../../kernel/dimension
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
-      '@civicsmith/kernel-record':
-        specifier: workspace:*
-        version: link:../../kernel/record
-      '@civicsmith/kernel-work':
-        specifier: workspace:*
-        version: link:../../kernel/work
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../basis
-      '@civicsmith/slice-case-facts':
-        specifier: workspace:*
-        version: link:../case-facts
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
-      '@civicsmith/slice-content':
-        specifier: workspace:*
-        version: link:../content
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
-      '@civicsmith/slice-looks':
-        specifier: workspace:*
-        version: link:../looks
-      '@civicsmith/slice-publication':
-        specifier: workspace:*
-        version: link:../publication
-      '@civicsmith/substrate-calendar':
-        specifier: workspace:*
-        version: link:../../substrate/calendar
-      '@civicsmith/substrate-contracts':
-        specifier: workspace:*
-        version: link:../../substrate/contracts
-      '@civicsmith/substrate-entities':
-        specifier: workspace:*
-        version: link:../../substrate/entities
-      '@civicsmith/substrate-money':
-        specifier: workspace:*
-        version: link:../../substrate/money
-      '@civicsmith/substrate-norms':
-        specifier: workspace:*
-        version: link:../../substrate/norms
-      '@civicsmith/substrate-obligations':
-        specifier: workspace:*
-        version: link:../../substrate/obligations
-      '@civicsmith/substrate-organisations':
-        specifier: workspace:*
-        version: link:../../substrate/organisations
-      '@civicsmith/substrate-policies':
-        specifier: workspace:*
-        version: link:../../substrate/policies
-      '@civicsmith/substrate-ties':
-        specifier: workspace:*
-        version: link:../../substrate/ties
-      '@civicsmith/substrate-time':
-        specifier: workspace:*
-        version: link:../../substrate/time
-      '@civicsmith/substrate-traverse':
-        specifier: workspace:*
-        version: link:../../substrate/traverse
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

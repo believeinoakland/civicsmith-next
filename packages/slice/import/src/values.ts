@@ -46,4 +46,3 @@ export const jsonOrNull = <T>(value: unknown): T | null =>
 export const plain = <T extends JsonValue = JsonValue>(value: unknown): T => value as T;
 /** A value of a contract's shape as the one text it has. */
 export const written = (value: unknown): string => canonicalJson(plain(value));
-export const bit = (value: unknown): boolean => Number(value) === 1;

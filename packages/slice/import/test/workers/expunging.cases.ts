@@ -2,42 +2,13 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import {
-  type CasesEnv,
-  caseOf,
-  LEASE,
-  LEASED,
-  type Packed,
-  Publisher,
-  pack,
-  pathOf,
-  type World,
-  world,
-} from "./support.ts";
+import { accepting, type CasesEnv, caseOf, LEASED, newKey, pack, type World, world } from "./world.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const REASON = "It names somebody who may not be named.";
-const lease = pathOf({ is: "original", material: LEASE });
-/** What is held of a publisher's pages with all that is being brought in. */
-const readOfPages = (state: DurableObjectState, w: World): string =>
-  JSON.stringify([...state.storage.sql.exec(`SELECT page FROM "${w.tableOf("slice_import", "bringing")}"`)]);
-/** Has files sent for a publisher whose page never answers, so that what they brought waits, and answers its id. */
-async function sendWaiting(w: World, files: readonly Uint8Array[], what: C.BringingFor): Promise<string> {
-  const { bringing } = await w.done("ann", C.openBringing, { what, publisher: "https://gone.example.org/" });
-  for (const bytes of files) {
-    const { file } = await w.done("ann", C.addFile, { bringing, name: null, bytes: bytes.length });
-    await w.done("ann", C.putPiece, { bringing, file, index: 0, bytes });
-  }
-  await w.done("ann", C.finishFiles, { bringing });
-  await w.settle();
-  assert.equal((await w.bringing(bringing)).state, "coming");
-  return bringing;
-}
-async function brought(w: World): Promise<{ theirs: Publisher; first: Packed; at: C.ImportedRef }> {
-  const theirs = await Publisher.at(w);
-  const first = await pack(caseOf(), theirs.key);
-  theirs.publish(first);
-  return { theirs, first, at: w.editionIn(await w.bring(theirs.casePage())) };
+async function brought(w: World): Promise<C.ImportedRef> {
+  const key = await newKey();
+  return w.kept(await pack(caseOf(), key), key);
 }
 /** Whether nothing a publisher said of itself and its stake is told but that it was expunged. */
 const isUnsaid = (says: C.PublisherSays | null): boolean =>
@@ -56,12 +27,9 @@ export const Cases = casesObject({
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:aj9ta0 — Every edge's target resolves
-  "an edition goes whole, says so wherever it is named, and comes back only by a member who knows": async (
-    state,
-    env: CasesEnv,
-  ) => {
+  "an edition goes whole, and says so wherever it is named": async (state, env: CasesEnv) => {
     const w = await world(state, env);
-    const { theirs, first, at } = await brought(w);
+    const at = await brought(w);
     await w.accepts(at);
     const [held] = await w.findings(at);
     const ref = held?.ref ?? assert.fail();
@@ -100,26 +68,13 @@ export const Cases = casesObject({
     const what = history.find(({ did }) => did === "expunged");
     assert.ok(what?.did === "expunged" && what.what === "edition" && what.ground === "unlawful_to_hold");
     await w.audit();
-
-    // What had brought it came to nothing, and begins again where a member takes it up.
-    const { items: ended } = await w.done("ann", C.bringings, { after: null, limit: 5 });
-    const { bringing } = ended.at(-1) ?? assert.fail();
-    assert.deepEqual([ended.length, ended.at(-1)?.state], [1, "failed"]);
-    assert.equal((await w.done("ann", C.takeUpBringing, { bringing })).state, "coming");
-    await w.settle();
-    const failed = await w.bring(theirs.casePage());
-    assert.ok(failed.state === "failed" && failed.why === "edition_expunged");
-    const back = w.editionIn(await w.bring(theirs.casePage(), { again: true }));
-    assert.deepEqual([back.imported, back.edition], [at.imported, 1]);
-    assert.notEqual((await w.shown(back)).id, ref.imported);
-    assert.equal((await w.shown(back)).title, first.document.title);
   },
 
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a member's words go alone, and what was done stays": async (state, env: CasesEnv) => {
     const w = await world(state, env);
-    const { at } = await brought(w);
+    const at = await brought(w);
     await w.accepts(at);
     const flag = await w.done("bo", C.flagImported, { at, finding: null, issue: "Ask Jo Park at the port." });
     await w.done("bo", C.clearFlag, { flag: flag.flag, reason: "Jo Park answered." });
@@ -148,7 +103,7 @@ export const Cases = casesObject({
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "under a hold the confidential ground waits, and the others go on and are told": async (state, env: CasesEnv) => {
     const w = await world(state, env);
-    const { at } = await brought(w);
+    const at = await brought(w);
     await w.accepts(at);
     const [held] = await w.findings(at);
     const acceptance = held?.acceptance?.acceptance ?? assert.fail();
@@ -196,7 +151,7 @@ export const Cases = casesObject({
     env: CasesEnv,
   ) => {
     const w = await world(state, env);
-    const { at } = await brought(w);
+    const at = await brought(w);
     await w.accepts(at);
     const [first] = await w.materials(at);
     assert.ok(first?.held.state === "filed");
@@ -234,7 +189,7 @@ export const Cases = casesObject({
     env: CasesEnv,
   ) => {
     const w = await world(state, env, { writtenOn: null });
-    const { at } = await brought(w);
+    const at = await brought(w);
     await w.accepts(at);
     const { id } = await w.shown(at);
     const go = () => w.refused("ann", C.expungeImported, expunging(at, { at: "edition" }));
@@ -255,5 +210,103 @@ export const Cases = casesObject({
     assert.equal(await go(), "accepted");
     assert.equal(await w.refused("ann", C.importedEdition, at), "edition_expunged");
     assert.deepEqual(asked.at(-1), [id, UNLAWFUL, "ann", false]);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what a publisher says of itself goes only with what is being brought in of it, and is not kept again": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env, { arrivals: null });
+    const at = await brought(w);
+    const { id } = await w.shown(at);
+    const go = () =>
+      w.refused(
+        "ann",
+        C.expungeImported,
+        expunging(at, { at: "publisher_says" }, { at: { imported: at.imported, edition: null } }),
+      );
+    await assert.rejects(go(), TypeError);
+    assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
+    let isAwaited = false;
+    const forgotten: string[] = [];
+    const above: C.ArrivalsAbove = {
+      watched: () => true,
+      awaited: (edition) => isAwaited && edition === id,
+      forgets: (_tx, imported) => {
+        forgotten.push(imported);
+        if (forgotten.length === 1) throw new Error("it could not");
+      },
+    };
+    assert.equal((await w.done("ann", C.importedCase, { imported: at.imported })).watched, false);
+    assert.ok(C.registerArrivals(w.within, above).ok);
+    const again = C.registerArrivals(w.within, above);
+    assert.ok(!again.ok && again.code === "import_slot_filled");
+    assert.equal((await w.done("ann", C.importedCase, { imported: at.imported })).watched, true);
+    // An asked-for check that waits for the publisher's page is one under way.
+    isAwaited = true;
+    const { seen, checking } = await w.shown(at);
+    assert.equal(checking, true);
+    assert.equal(await w.refused("ann", C.acceptImported, accepting(at, seen)), "not_yet_checked");
+    isAwaited = false;
+    await assert.rejects(go(), /it could not/);
+    assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
+    assert.equal(await go(), "accepted");
+    assert.deepEqual(forgotten, [at.imported, at.imported]);
+    assert.ok(isUnsaid((await w.shown(at)).says));
+    await w.pageSays(at);
+    assert.ok(isUnsaid((await w.shown(at)).says));
+    assert.equal(await go(), "nothing_there");
+  },
+
+  // canon:97q32s — A member authors every transition that binds
+  "no act is taken without its member's own signed-in session": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const at = await brought(w);
+    const reason = "x";
+    const acts: readonly (readonly [unknown, object])[] = [
+      [C.fileMaterials, { at, reason }],
+      [C.acceptImported, { at, seen: "x", findings: "all", gaps: [], checked: "x", reason, credit: "team" }],
+      [C.withdrawAcceptance, { at, findings: "all", reason }],
+      [C.keepAcceptance, { at, seen: "x", gaps: [], reason }],
+      [C.flagImported, { at, finding: null, issue: "x" }],
+      [C.clearFlag, { flag: "x", reason }],
+      [C.expungeImported, { at, what: { at: "edition" }, ground: UNLAWFUL, reason }],
+    ];
+    const before = await w.shown(at);
+    for (const [op, args] of acts)
+      assert.equal(
+        await w.refused("unsigned", op as typeof C.clearFlag, args as never),
+        "not_a_session",
+        (op as typeof C.clearFlag).description.name,
+      );
+    assert.deepEqual(await w.shown(at), before);
+  },
+
+  "what is not there is said, and no list goes on from what is no position of its own": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const at = await brought(w);
+    const other = { imported: "IMPT-2026-4k7m2p9qa3xtn6bw" as C.ImportId, edition: 1 };
+    const page = { after: null, limit: 5 };
+    for (const op of [
+      C.importedFindings,
+      C.importedCalculations,
+      C.importedMaterials,
+    ] as unknown as readonly (typeof C.importedFindings)[]) {
+      assert.equal(await w.refused("ann", op, { at: other, ...page }), "import_unknown");
+      assert.equal(await w.refused("ann", op, { at: { ...at, edition: 3 }, ...page }), "edition_not_held");
+      assert.equal(await w.refused("ann", op, { at, ...page, after: "0".repeat(28) }), "position_malformed");
+    }
+    for (const op of [C.importedEditions, C.importHistory] as unknown as readonly (typeof C.importedEditions)[]) {
+      assert.equal(await w.refused("ann", op, { imported: other.imported, ...page }), "import_unknown");
+      assert.equal(await w.refused("ann", op, { imported: at.imported, ...page, after: "x" }), "position_malformed");
+    }
+    assert.equal(await w.refused("ann", C.importedCases, { after: "x", limit: 1 }), "position_malformed");
+    assert.equal(await w.refused("ann", C.importedCase, { imported: "x" }), "import_unknown");
+    // The assistant reads what is imported.
+    assert.equal((await w.shown(at, "run")).edition, 1);
   },
 });
