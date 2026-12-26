@@ -1,37 +1,40 @@
-WAITS: for claude/w14-action (its start in app/plane, its words in edge/words) and claude/w13-case-preparation (its code, `preparedCaseSeen` and its start in app/plane). slice/litigation-holds itself is whole.
+slice/litigation-holds is whole, started by the root, and checked. It can't land before claude/w13-case-preparation and claude/w14-action. Nothing was pushed (the task says not to); the work is committed on the local branch claude/w14-litigation-holds.
 
-**Account of claude/w14-litigation-holds, both writers**
+**Account of claude/w14-litigation-holds, all writers**
+
+Merged in, in this order: claude/w14-action (4fda46c29), claude/w13-case-preparation (57c4f6fa1), origin/main (d1f3c3c7c, at 877). The two branches went in the other way round from the task: it left fewer conflicts, and the tree is the same. Joins made by hand, to look at when main moves:
+- `slice/network`: preparing a case (prep) and cures (main) are both read of a week (`contract.ts`, `src/feeds.ts`, `src/tables.ts`, `seal.cases.ts`).
+- `tools/world-stances` `docketOf`: gives the docket the whole jurisdiction. Prep's version gave its view alone, on which `fileToDocket` threw.
+- `slice/success-records` `src/for-cases.ts`: `sees`, which `slice/case-checks` asks since its landing. See "Open" below.
 
 Done
-- `packages/slice/litigation-holds`: every item of the contract is bound. Part 1: what a hold reaches (one table, one function), placing, releasing, the lists, what asks whether something is held. Part 2: pressure, wherever it came, with its list; how a legal threat stands as one table, walked by a test through `pressureSeen`, the list and the To-do side by side; the feeds of removals and who is told; expunging and this package's own feed; `action-holds` over the docket's feed; items; readings, rebuild, `holdsResting`.
+- `packages/slice/litigation-holds`: every item bound. `src/awaited.ts` is gone. The tests' world starts the real `slice/action` and `slice/case-preparation`, and no more stands in for `intake/capture`'s focus reader. No case is prepared there, so prepared texts going with a release is shown only by the call that fails and is made again.
+- `packages/app/plane`: the start; `holdCheck` with `kernel/store` (nothing stood there); `holdsResting`; every feed that has code, `by` being `null` where a package doesn't say; package, readings, `RESTING`, rebuild. Unfilled until they stand: `registerBundleAction` (filings, counsel-packets), and the feeds of `slice/projects` and `slice/action-dates`.
 - `packages/edge/words`: its acts, items, refusals and codes.
-- `packages/app/plane/src/holds.ts`: the reader of cases and 33 feeds, each with what the root gives for `over`. The start itself isn't in `compose.ts`: it needs the handles of `slice/action` and `slice/case-preparation`, which nothing starts there yet. The call is written out in `left.md`.
-- Tests: reach 3 cases, holds 5, pressure 3, removed 2, shapes: all pass. `pnpm check packages/slice/litigation-holds` still ends red for the type-check of `slice/reevaluation`'s test world, which claude/w11-reevaluation mends. The tests of `edge/words` fail on `slice/action`'s words alone. `app/plane` was type-checked, its tests not run.
+- `packages/slice/watches`: the comment of `expungeSecondLookNotes` (`n5fpf425m`).
 
-Cases that wait
-- "What was kept of a draft for a hold goes with its release", for the prepared texts: a stand-in for the two items of `slice/case-preparation` (`src/awaited.ts`).
-- A removal in each package that offers a feed, over the real root; and a purge and a confidential expunging answered by `holdCheck` there.
+Checks: `pnpm check` passed for `slice/litigation-holds`, `edge/words`, `app/plane`, `slice/success-records` and `slice/network`, 0 failed. `slice/watches` (a comment) and the other users of `tools/world-stances` were not run apart: they are ci's. Biome ended by itself on the folders changed.
 
 Contract changes, with users
-- `HoldToldCode` has one code more, `removed_by_unsaid`: a removal whose package doesn't say by whom has no name to put in the sentence. User: `edge/words`, done here.
-- Comments: `registerBundleAction` names `actionOfPacket` too; the two code types of items state the values that come with a code. Must act: none.
+- `HoldToldCode`: one code more, `removed_by_unsaid`. User: `edge/words`, done here. Comments: `registerBundleAction`, the two code types, `expungeSecondLookNotes`. Must act: none; it stands on the unit's page.
+- A notice that claude/w14-action's merge raises to this package on `ActionStart` is met: the world gives `citing` and `lastDeparture`.
 
 Notices
-- Met, to close at the landing: `nzpr2d8jd`, `ndrs78cyg`, `nmqkbtvdv`, `nneeqyyyj`, `nrc1mh7ag`; `n0kawkytq` once the root registers the feeds; this package's share of `n90awym4h`.
-- Raised: `nqry8tjqm` (`intake/capture`), `nh3fz228s` (`slice/register-list`), `nmk948zbq` (`substrate/contracts`): no focus reader, so every hold covers their bundles; the first should be mended before this lands. `nt33ek19d` (`slice/action-keeping`, `ActionDeed`): the note of a mark made as a reply was recorded can't be read once it is marked otherwise; until then the list says that something is withheld.
+- To close at the landing: `nzpr2d8jd`, `ndrs78cyg`, `nmqkbtvdv`, `nneeqyyyj`, `nrc1mh7ag`, `n0kawkytq`, `n5fpf425m`; this package's share of `n90awym4h`.
+- Open, with their own jobs: `nmk948zbq` (`substrate/contracts`), `nt33ek19d` (`slice/action-keeping`: the first note of a reply marked otherwise can't be read, so the list says something is withheld).
 
-Decided, each with its tradeoff in `docs/engineering/slices/port/owed/w14-litigation-holds.md`; the weightiest:
+Open, for whoever lands
+1. `sees` of `determinationsForCases` answers no of everything to a reader outside the team (`null`): the package is given nothing that tells whether a document or source beneath may be told outside. No test covers `sees`. It belongs to whichever of success-records and case-checks lands second; take that one if it is there.
+2. `compose.ts` still gives `registerDeterminations` of `slice/case-checks` a stand-in with nothing in it, though `determinationsForCases` has code on this branch. By success-records' page, whoever lands second fills it, once `nscep1k0p` (`slice/determinations`, open now) is mended. Left alone here.
+3. `8tgk19` is retired in the canon with the landing.
+
+Decided, each with its tradeoff in docs/engineering/slices/port/owed/w14-litigation-holds.md; the weightiest:
 - An administrator who can't see a hold isn't told of its release; of a removal they learn that it happened, by whom and when.
 - A removal of which the hold couldn't be asked is told only where a hold reached the thing then.
-- `expungeFromHolds` judges all, then takes each thing in a commit of its own. A hold placed between two leaves the first gone; the act may be repeated.
-- Pressure expunged loses every word; its day, kind, project and document id stay, since the hold it prompted goes by them. The contract says it "goes whole": the blind check should look at this reading.
-- `holdsResting` counts each hold on a case, published or not. It may refuse a limit that could have been given.
-- Each question opened from pressure is a new one. An act sent twice opens two.
-- The docket gives a mark no id, so its note is named `docket.<filing>.<n>`.
-- A refused reason is one that begins with a scheme or `www.`, after any signs before it.
+- `expungeFromHolds` judges all, then takes each thing in a commit of its own; a hold placed between two leaves the first gone, and the act may be repeated.
+- `holdsResting` counts each hold on a case, published or not: it may refuse a limit that could have been given.
+- Each question opened from pressure is a new one; an act sent twice opens two.
 
-A reading to check: questions opened from a docket filing are listed as none, since `slice/docket` offers none to read.
-
-For the canon: `8tgk19` is retired with the landing.
+For the blind check, two readings: pressure expunged loses every word, while its day, kind, project and document id stay, though the contract says it "goes whole"; and questions opened from a docket filing are listed as none, since `slice/docket` offers none to read.
 Questions for Bob: none.
-Files: /home/user/w14-litigation-holds (pushed), /tmp/claude-0/s/742684486284/scratchpad/p18/wave14-pieces/w14-litigation-holds/left.md.
+Files: /home/user/w14-litigation-holds; docs/engineering/slices/port/owed/w14-litigation-holds.md there.

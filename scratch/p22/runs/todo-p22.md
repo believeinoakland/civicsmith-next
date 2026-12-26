@@ -40,3 +40,9 @@
 - STARTED build2-w14-litigation-holds (on case-preparation joined and w14-action).
 - Items: 868..873 = PRs 869,871,873,874,875,877; NEXT FREE 874. M also gets say-m.txt (blind read of 871 late commits + a case for curesWorked). RULE for landings: no known flaw under "left open" in a description: mend first or show that it is none.
 - B: written, checked, 3 of 5 findings mended (24ed7702f); 2 need substrate/organisations (n3bnaecag, added to) and nhekq2s1j (substrate/norms). STARTED small-p22-o on the same branch claude/sm-22-b: both, and determinations; then success-records lands with claude/sm-22-b. SAYs for J and K: say-j.txt, say-k.txt.
+- I: 880 open. STARTED small-p22-j, small-p22-k (made from claude/sm-22-i), build2-w14-action-dates. L waits for unit O (claude/sm-22-b).
+- 880 (I) auto-merges, merged.sh runs, closes naaxp5a7b,na311530b. ng4zddcz1 (kernel/record) goes with M (say-m.txt). WITHOUT A JOB: n3nxbtj6b (substrate/calendar asks for a new feed). app/plane owes calendarExpungedUnderHold to registerRemovedUnderHold: into litigation-holds' landing.
+- 880 failed ci (a code type without words; a budget test): a worker mends; then merged.sh again.
+- ORDER OF MERGES (Arch decides, Bob's word 16:00): what is ready goes; a PR whose ci failed has auto-merge OFF till ready. Main chain first, then repairs waited for, then leaks, then the rest. 881 (Port B), 880, success-records ahead of J K L M; projects and case-checks each as checked. K lands BY ITSELF once checked (Port B waits for substrate/norms); J, L, M together, when no piece of the chain is ready.
+- Arch: if K is ready while B still waits for O, K lands FIRST and claude/sm-22-b takes main in.
+- 880 mended (4ba4016d1, tests only); merged.sh runs.
