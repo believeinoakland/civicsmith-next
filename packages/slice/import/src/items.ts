@@ -12,21 +12,20 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { IMPORT_LIMITS } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
-import { standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
-import { bringingShown, type Held, heldRead } from "./bringings.ts";
+import { acceptedBy, standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
+import { bringingShown, endedAt, type Held, heldRead } from "./bringings.ts";
 import * as D from "./declare.ts";
 import { ENTRY_KINDS, entryRead, lastRead } from "./docket.ts";
-import { type Edition, editionOf, editionRead, editionsOf, importedOf } from "./editions.ts";
-import { marksOf } from "./findings.ts";
 import { questionsOn } from "./flags.ts";
-import { DAY_MS, DOCKET_UNREAD_MS, ENDED_SHOWN_MS, IMPORT_LIMITS } from "./limits.ts";
-import { raisedSince } from "./moves.ts";
+import { type Edition, editionOf, importedOf, raisedSince } from "./held.ts";
+import { DAY_MS, DOCKET_UNREAD_MS, ENDED_SHOWN_MS } from "./limits.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { type ImportState, isSession } from "./state.ts";
-import { ACCEPTED, BRINGING, DOCKET, EDITION, ENTRY, WATCH } from "./tables.ts";
+import { ACCEPTED, BRINGING, DOCKET, DONE, ENTRY, WATCH } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 import { behindOf, watchersOf, watchOf, watchShown } from "./watching.ts";
 
@@ -63,12 +62,7 @@ export const BRINGING_PAUSED: ItemKind<C.BringingPausedCode> = must(
 export const DOCKET_ENTRY: ItemKind<C.DocketEntryCode> = must(
   declareItemKind<C.DocketEntryCode>({
     ...base(3, "docket_entry"),
-    says: [
-      ...ENTRY_KINDS.map((kind) => `entry_${kind}` as const),
-      "entry_refused",
-      "entry_withheld",
-      "entries_there_already",
-    ],
+    says: [...ENTRY_KINDS.map((kind) => `entry_${kind}` as const), "entry_refused", "entries_there_already"],
     class: "noticed",
     setAside: false,
   }),
@@ -77,14 +71,7 @@ export const DOCKET_ENTRY: ItemKind<C.DocketEntryCode> = must(
 export const ACCEPTANCE_RAISED: ItemKind<C.AcceptanceRaisedCode> = must(
   declareItemKind<C.AcceptanceRaisedCode>({
     ...base(4, "acceptance_raised"),
-    says: [
-      "newer_edition",
-      "withdrawn_by_publisher",
-      "deleted_by_publisher",
-      "key_not_listed",
-      "no_longer_recreates",
-      "gap_not_stated",
-    ],
+    says: ["newer_edition", "withdrawn_by_publisher", "key_not_listed", "no_longer_recreates", "gap_not_stated"],
     class: "to_do",
     resolves: [D.keepAcceptance, D.withdrawAcceptance],
   }),
@@ -154,7 +141,7 @@ function made<K extends string>(given: Raising<K>): Item {
 const to = (member: Actor): Addressed => [{ to: "member", member }];
 const caseOf = (state: ImportState, imported: string) => {
   const held = importedOf(state, imported);
-  const newest = editionsOf(state, imported)[0];
+  const newest = held?.editions[0];
   return {
     on: { kind: "imported_case", id: imported, title: newest?.title ?? null },
     values: { team: held?.team ?? null, title: newest?.title ?? null },
@@ -180,6 +167,8 @@ function bringingItem(state: ImportState, ctx: CallContext, row: Row): Item | nu
   if (held.member !== ctx.caller) return null;
   const said = endedAs(state, held);
   if (said === null) return null;
+  const ended = held.state === "coming" ? held.touched : endedAt(state, held);
+  if (held.state !== "coming" && ended <= state.now() - ENDED_SHOWN_MS) return null;
   const shown = bringingShown(state, held, IMPORT_LIMITS.waitDays * DAY_MS);
   const { code, edition } = said;
   return made({
@@ -195,15 +184,15 @@ function bringingItem(state: ImportState, ctx: CallContext, row: Row): Item | nu
       edition: shown.case?.edition ?? null,
       from: held.address,
       why: shown.state === "failed" ? shown.why : null,
-      ...(edition === null ? {} : countsOf(state, edition)),
+      ...(edition === null ? {} : countsOf(edition)),
     },
     options: edition === null ? [D.takeUpBringing] : [D.importedEdition],
-    at: dated(held.touched),
+    at: dated(ended),
     addressed: to(held.member),
   });
 }
-const countsOf = (state: ImportState, edition: Edition) => {
-  const { findings, recreated, recreated_in_part, did_not_recreate } = marksOf(state, edition.id);
+const countsOf = (edition: Edition) => {
+  const { findings, recreated, recreated_in_part, did_not_recreate } = edition.marks;
   return { findings, recreated, inPart: recreated_in_part, didNot: did_not_recreate };
 };
 /** What there is to tell of a bringing in to the member it is done for, `null` while it goes on. */
@@ -219,7 +208,7 @@ function endedAs(
   const edition = editionOf(state, String(held.row.edition ?? ""));
   if (edition === null) return null;
   if (held.row.held === "added") return { code: "files_added", edition };
-  const { recreated_in_part, did_not_recreate, findings, recreated } = marksOf(state, edition.id);
+  const { recreated_in_part, did_not_recreate, findings, recreated } = edition.marks;
   if (recreated === null) return null;
   if (did_not_recreate !== null && did_not_recreate > 0) return { code: "some_did_not", edition };
   return { code: recreated_in_part !== 0 || recreated !== findings ? "some_in_part" : "all_recreated", edition };
@@ -255,8 +244,7 @@ function entryItem(state: ImportState, ctx: CallContext, row: Row): Item | null 
     });
   }
   const entry = entryRead(state, row);
-  const code: C.DocketEntryCode =
-    entry.is === "refused" ? "entry_refused" : entry.is === "withheld" ? "entry_withheld" : `entry_${entry.kind}`;
+  const code: C.DocketEntryCode = entry.is === "refused" ? "entry_refused" : `entry_${entry.kind}`;
   return made({
     ...told,
     key: `${imported}:${entry.entry}:${entry.sha256.slice(0, 16)}`,
@@ -335,17 +323,18 @@ function watchItem(state: ImportState, ctx: CallContext, row: Row): Item | null 
 /** What is raised on the acceptances of an edition, by what weighs most of it. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promise<Item | null> {
-  const edition = editionRead(row);
+  const edition = editionOf(state, String(row.edition));
+  if (edition === null) return null;
   const rows = standingAccepted(state, edition.id);
   const suspended = rows.filter((one) => one.suspended !== null);
   const moves = new Map(
-    rows.flatMap((one) => raisedSince(state, edition, Number(one.settled))).map(({ n, move }) => [n, move]),
+    rows.flatMap((one) => raisedSince(state, edition, Number(one.settled))).map(({ number, move }) => [number, move]),
   );
   const unstated = rows.filter((one) => one.suspended === null && unstatedOf(state, one).length > 0);
   if (suspended.length === 0 && moves.size === 0 && unstated.length === 0) return null;
   const all = [...moves.values()];
   const last = (happened: C.PublisherMove["happened"]) => all.findLast((move) => move.happened === happened);
-  const move = last("deleted") ?? last("withdrawn") ?? last("new_edition");
+  const move = last("withdrawn") ?? last("new_edition");
   const code: C.AcceptanceRaisedCode =
     suspended.length > 0
       ? "no_longer_recreates"
@@ -353,14 +342,10 @@ async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promi
         ? "gap_not_stated"
         : move.key === "not_listed"
           ? "key_not_listed"
-          : move.happened === "deleted"
-            ? "deleted_by_publisher"
-            : move.happened === "withdrawn"
-              ? "withdrawn_by_publisher"
-              : "newer_edition";
-  const members = [...new Set(rows.map((one) => String(one.by_actor) as Actor))].filter((member) =>
-    state.given.activeMember(member),
-  );
+          : move.happened === "withdrawn"
+            ? "withdrawn_by_publisher"
+            : "newer_edition";
+  const members = acceptedBy(rows).filter((member) => state.given.activeMember(member));
   const [first, ...others] = members;
   const resting = await questionsOn(state, ctx, edition.id, 1000);
   const at = [
@@ -375,10 +360,9 @@ async function raisedItem(state: ImportState, ctx: CallContext, row: Row): Promi
     on: { kind: "imported_edition", id: edition.id, title: edition.title },
     code,
     values: {
-      team: importedOf(state, edition.imported)?.team ?? null,
-      edition: edition.number,
+      team: edition.team,
+      edition: edition.edition,
       newer: newer?.happened === "new_edition" ? newer.edition : null,
-      ground: move?.happened === "deleted" ? move.ground : null,
       happened: move?.happened ?? null,
       findings: suspended.length > 0 ? suspended.length : rows.length,
       questions: resting.size,
@@ -403,14 +387,14 @@ const SHELVES: readonly Shelf[] = [
   {
     rows: (state, after) =>
       state.rows(
-        sql`SELECT * FROM ${BRINGING} WHERE listed = 1 AND n > ${after} AND state IN ('coming', 'failed', 'done') AND (state = 'coming' OR touched > ${state.now() - ENDED_SHOWN_MS}) ORDER BY n LIMIT 100`,
+        sql`SELECT * FROM ${BRINGING} WHERE listed = 1 AND n > ${after} AND state IN ('coming', 'checking', 'failed', 'done') AND (state IN ('coming', 'checking') OR touched > ${state.now() - ENDED_SHOWN_MS}) ORDER BY n LIMIT 100`,
       ),
     item: bringingItem,
   },
   {
     rows: (state, after) =>
       state.rows(
-        sql`SELECT * FROM ${EDITION} WHERE n > ${after} AND edition IN (SELECT edition FROM ${ACCEPTED} WHERE withdrawn IS NULL) ORDER BY n LIMIT 100`,
+        sql`SELECT n, edition FROM ${DONE} WHERE n > ${after} AND did = 'brought_in' AND edition IN (SELECT edition FROM ${ACCEPTED} WHERE withdrawn IS NULL) ORDER BY n LIMIT 100`,
       ),
     item: raisedItem,
   },

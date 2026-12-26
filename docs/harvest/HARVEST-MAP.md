@@ -1683,6 +1683,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **816** [Which figures a calculation counts, and how it says so](rulings/816.md). 25 December, a session, under Bob's delegation
 - **817** [How a member chooses a calculation's figures, and what a published case tells of them](rulings/817.md). 25 December, a session, under Bob's delegation
 - **818** [What a figure of harm or of success rests on](rulings/818.md). 25 December, a session, under Bob's delegation; on paper
+- **819** [Sums of a check on money over a fiscal year, and one holder of whether an adjustment counts](rulings/819.md). 26 December, a session, under Bob's delegation
+- **820** [A file that was cut short is held as altered, and each change at a source flags once](rulings/820.md). 26 December, a session, under Bob's delegation
+- **821** [A meeting that was moved or canceled is no absence, and an address tells its versions by when each came](rulings/821.md). 26 December, a session, under Bob's delegation
+- **822** [How `slice/follow-readings` reads what is followed](rulings/822.md). 26 December, a session, under Bob's delegation
+- **823** [How `slice/following` keeps what members follow](rulings/823.md). 26 December, a session, under Bob's delegation
+- **824** [How `slice/watches` keeps watches, plans, marks and flags](rulings/824.md). 26 December, a session, under Bob's delegation
+- **825** [How following's family lands, and what a followed portal lists](rulings/825.md). 26 December, a session, under Bob's delegation
+- **826** [A conflict, its two sides and how it stands are kept apart from the acts on it](rulings/826.md). 26 December, a session, under Bob's delegation
+- **827** [An imported case is kept by one package, and what went from it stays gone while more comes](rulings/827.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

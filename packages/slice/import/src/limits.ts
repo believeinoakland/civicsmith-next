@@ -1,13 +1,4 @@
-// The figures the contract states, and those that bound one run of a consumer.
-export const IMPORT_PAGE_MAX = 200;
-export const IMPORT_LIMITS = Object.freeze({
-  pieceBytes: 8_388_608,
-  files: 1_000,
-  heldBytes: 33_554_432,
-  textChars: 2_000,
-  waitDays: 7,
-} as const);
-
+// What bounds a page here, and one run of a consumer.
 export const MINUTE_MS = 60_000;
 export const DAY_MS = 86_400_000;
 /** The most a page's items may take together, in characters of their JSON, before the rest is left to the next. */
@@ -16,8 +7,6 @@ export const PAGE_CHARS = 4_000_000;
 export const PIECE_UNITS = 600_000;
 /** The most rows a feed answers at once. */
 export const FEED_MOST = 500;
-/** How many paths a gap names of the files that did not come. */
-export const PATHS_SHOWN = 20;
 /** How many gaps a finding shows without being asked for the rest. */
 export const GAPS_SHOWN = 20;
 /** How long a bringing in that has ended stays in the list. */

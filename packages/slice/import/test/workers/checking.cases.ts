@@ -4,20 +4,12 @@ import assert from "node:assert/strict";
 import { publicDataPath } from "@civicsmith/slice-public-read";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { publishOurs } from "./ours.ts";
 import {
   accepting,
-  CASE,
   type CasesEnv,
   caseOf,
-  DREDGED,
-  dredging,
-  finding,
-  gate,
   LEASE,
   LEASED,
-  LOCKED,
-  legOnOurs,
   newKey,
   Publisher,
   pack,
@@ -32,30 +24,6 @@ const gapsOf = async (w: World, at: C.ImportedRef, named: string | null = null) 
   (await w.done("ann", C.importedGaps, { at, finding: named, after: null, limit: 200 })).items;
 
 export const Cases = casesObject({
-  // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
-  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-  "a document that is not the one listed fails the findings that rest on it, and no other": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const packed = await tampered(await pack(caseOf(), await newKey()), { [lease]: "another lease" });
-    const at = w.editionIn(await w.send(packed.parts));
-    const [first, second] = await w.findings(at);
-    assert.deepEqual([first?.mark, second?.mark], ["recreated", "did_not_recreate"]);
-    assert.ok(second?.check?.differs.some(({ code }) => code === "file_altered"));
-    assert.deepEqual(
-      (await w.materials(at)).map(({ held }) => held.state),
-      ["held_back", "differs"],
-    );
-    const edition = await w.shown(at);
-    assert.deepEqual(edition.marks, { findings: 3, recreated: 2, recreated_in_part: 0, did_not_recreate: 1 });
-    assert.deepEqual(await w.said(), [["bringing_ended", "some_did_not"]]);
-    const list = (named: C.CheckList) => w.done("bo", C.importedCheck, { at, list: named, after: null, limit: 200 });
-    assert.equal((await list("signatures")).items.length, edition.check?.lists.signatures);
-    assert.ok((edition.check?.lists.signatures ?? 0) > 3);
-  },
-
   // canon:bdshj6 — A package from another team proves integrity, not authorship
   // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
   // canon:ba6par — The partner team
@@ -114,61 +82,6 @@ export const Cases = casesObject({
       await w.refused("ann", C.checkAgain, { at: { ...at, edition: 4 }, publisher: null }),
       "edition_not_held",
     );
-  },
-
-  // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-  "what a finding lacks takes in what lies beneath it, and one thing has one name for all": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const packed = await pack(caseOf(), await newKey());
-    // The minutes are under the first finding and the one it rests on; nothing of the second is missing.
-    const minutes = packed.document.materials[0]?.sha256 ?? assert.fail();
-    const parts = (await tampered(packed, { [pathOf({ is: "original", material: minutes })]: null })).parts;
-    const at = w.editionIn(await w.send(parts));
-    const names = async (named: string) => (await gapsOf(w, at, named)).map(({ gap }) => gap);
-    const all = await gapsOf(w, at);
-    const [file] = all.filter(({ is }) => is.code === "file_missing");
-    assert.ok(file !== undefined && file.is.code === "file_missing");
-    assert.deepEqual([file.is.cause, file.is.files], [{ why: "not_sent" }, 1]);
-    assert.ok((await names(LEASED)).includes(file.gap) && (await names(LOCKED)).includes(file.gap));
-    assert.ok(!(await names(DREDGED)).includes(file.gap));
-    assert.deepEqual(
-      (await w.findings(at)).map(({ gaps }) => gaps.all),
-      [2, 1, 2],
-    );
-    const refused = (given: object) =>
-      w.refused("ann", C.importedGaps, { at, finding: null, after: null, limit: 1, ...given });
-    assert.equal(await refused({ finding: "lease" }), "imported_finding_unknown");
-    assert.equal(await refused({ after: "x" }), "position_malformed");
-    const first = await w.done("ann", C.importedGaps, { at, finding: null, after: null, limit: 1 });
-    const rest = await w.done("ann", C.importedGaps, { at, finding: null, after: first.next, limit: 1 });
-    assert.deepEqual([...first.items, ...rest.items], all);
-    assert.equal(rest.next, null);
-  },
-
-  // canon:a51ta6 — Each team keeps its own accepted body of work
-  "a leg on what another case names as this team's own is a gap only where this team published it": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const { at: ours } = await publishOurs(w);
-    const resting = async (on: { readonly case: string; readonly edition: number }, title: string) => {
-      const leg = legOnOurs({ ...on, finding: LEASED });
-      const chain = [finding({ legs: [...finding().legs, leg] }), dredging(), gate()];
-      const packed = await pack(caseOf({ title, chain }), await newKey());
-      return w.editionIn(await w.send(packed.parts, { for: "edition", into: "apart", again: false }));
-    };
-    const named = await resting({ case: CASE, edition: 1 }, "It names a case nobody published here");
-    const codes = async (at: C.ImportedRef) => (await gapsOf(w, at, LEASED)).map(({ is }) => is.code);
-    assert.ok((await codes(named)).includes("edition_not_checked"));
-    assert.ok(!(await codes(named)).includes("rests_on_ours"));
-    assert.equal((await w.shown(named)).check?.lists.restsOn, 1);
-    const circular = await resting(ours, "It names one of ours");
-    const [gap] = (await gapsOf(w, circular, LEASED)).filter(({ is }) => is.code === "rests_on_ours");
-    assert.deepEqual(gap?.is, { code: "rests_on_ours", key: "lease", leg: 2, ...ours, finding: LEASED });
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

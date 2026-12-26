@@ -4,7 +4,7 @@
 
 **What you need to do:** say if anything here is wrong, or approve it. What you ruled yourself is marked *(your ruling)*. The rest follows your earlier rulings, or is a detail a session settled; the details you're likeliest to object to are listed near the end.
 
-**How far it is built:** much of capture, reading, AI accounts, testing AIs, publication, exports and putting a team's copy back is written and tested in code. So are search, and asking questions, citing evidence for them and judging what it is worth. Projects, case preparation, the assistant and action are not yet, but have their contracts. Nothing is deployed, and no AI provider, sign-in or real site has been tried.
+**How far it is built:** much of capture, reading, AI accounts, testing AIs, publication, exports and putting a team's copy back is written and tested in code. So are search, and asking questions, citing evidence for them and judging what it is worth, and following sources and watching documents. Projects, case preparation, the assistant and action are not yet, but have their contracts. Nothing is deployed, and no AI provider, sign-in or real site has been tried.
 
 ## What each part does
 
@@ -23,7 +23,7 @@
 
 **Figures.** Each is kept as its source wrote it, with its own period and what its source says of it: partial, preliminary, final or amended. Data starts at the resolution of the document it came from. A member can ask for another, such as a week, a year or an election cycle, or accept one that Civicsmith suggests, and chooses how the figures are combined. Where sources differ, a list leads with the latest, and a calculation shows them all and waits for the member's choice. Two documents that seem to state one payment aren't added until a member has said whether it is one or two. The result lists the figures it was made from *(your ruling; built for a contract's checks on money and for every calculation; not built yet: what a source says of how settled a fact outside money is)*.
 
-**A less final document.** Where the team already holds, say, the certified results of an election, a search that finds the election-night count lists it and doesn't bring it in. A member can bring it in with a reason, which stays with the document. It is never refused. Whoever reads the document reads the reason, and only those who may see the better document are told that there is one. This works only where Civicsmith can tell what both documents hold, and what a search finds goes by the words of its link *(your ruling; built for sweeps, though not yet for what a followed portal lists)*.
+**A less final document.** Where the team already holds, say, the certified results of an election, a search that finds the election-night count lists it and doesn't bring it in. A member can bring it in with a reason, which stays with the document. It is never refused. Whoever reads the document reads the reason, and only those who may see the better document are told that there is one. This works only where Civicsmith can tell what both documents hold, and what a search finds goes by the words of its link *(your ruling; built for sweeps, and for what a followed portal lists, though no screen shows a portal's list yet)*.
 
 **Search.** Results come in separate lists: passages, the team's own notes, money, events and so on. They are not mixed into one ranking, because a ranking across unlike things can't be explained. A search inside a project starts with that project's chosen material, and a member can step outside it at any time. Nobody's searches are recorded. Asking for grade `>=B` means B and better *(your ruling)*.
 
@@ -79,7 +79,7 @@ A member who leaves a project before collecting an answer they asked for there s
 
 **The three I'd look at first**
 - **A member may publish an account the assistant drafted without changing a word.** The case says so.
-- **When another team deletes a document from its published case because it is illegal to possess, a team that imported the case keeps its own copy,** and must remove the document itself.
+- **When another team deletes a document from its published case because it is illegal to possess, a team that imported the case keeps its own copy,** and must remove the document itself. Civicsmith holds with the case what was deleted and why, and which later edition to rely on; no screen shows that yet.
 - **One member's judgment that two of the team's claims conflict makes a duty for others to settle.** Anyone who sees both sides can settle it in one act, on the record.
 
 **Confidential material**
@@ -97,6 +97,7 @@ A member who leaves a project before collecting an answer they asked for there s
 - What several members added to a step leaves it when the last of them takes theirs back. Nobody takes off what another added *(your ruling)*.
 - A member may confirm the words of a passage against the page where only a part of it was read. Beside it stands that more is there *(your ruling)*. If the rest is read later, the passage keeps its words, and the new ones are cited by a smaller place in it *(your ruling)*.
 - Two amounts for one payment that differ are shown as a possible contradiction, but not where one source says preliminary and the other final; those are only counted. A preliminary count beside the final one is set aside as the same fact *(your ruling)*.
+- When a project removes for good what it answered another project about a conflict, the other learns that it was removed, and not by whom. The project's own members are told by whom, when and why.
 - What was dated from a canceled meeting has no date until a member gives one. If the meeting was put off, the date is "undetermined" until the new date is known.
 - Every member can read another's stated aspirations. Private notes are read by their author alone, are in no export, and stay unread if the author leaves.
 - Any contributing member may erase a guide's words for good, on the same four grounds as a document. The act names them.

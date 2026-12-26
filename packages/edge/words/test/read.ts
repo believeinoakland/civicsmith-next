@@ -253,6 +253,10 @@ export const READ_AS: Readonly<
     publication: ["OwedFile"],
     refusal: ["FindingUnknown"],
   },
+  // What `slice/import` refuses with as its own.
+  "slice/import-keeping": {
+    refusal: ["FiledAlready", "TextLost"],
+  },
   // What the packages that act on a question pass on as their own.
   "slice/question-keeping": {
     inquiry: ["HunchCleared", "QuestionOrigin", "QuestionState", "VersionState"],
@@ -454,7 +458,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   fact_unknown: ["substrate/money", "substrate/obligations"],
   fact_withdrawn: ["substrate/money", "substrate/norms"],
-  filed_already: ["slice/import"],
   focus_refused: ["substrate/datasets", "substrate/obligations"],
   gate_malformed: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
   hypotheses_unreadable: [
@@ -475,7 +478,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   identifier_unnamed: ["slice/following"],
   ids_over: ["substrate/entities"],
-  import_unknown: ["slice/import"],
+  import_unknown: ["slice/import-keeping"],
   inquiry_unseen: ["substrate/money", "substrate/norms"],
   item_standing: ["intake/inbox", "intake/safe-views"],
   item_unknown: ["intake/inbox", "intake/safe-views", "slice/watches", "ui/feed"],
@@ -556,7 +559,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/docket",
     "slice/find",
     "slice/guides",
-    "slice/import",
+    "slice/import-keeping",
     "slice/looks",
     "slice/question-reading",
     "slice/standing-acts",

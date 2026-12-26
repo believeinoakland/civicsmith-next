@@ -44,6 +44,7 @@ import type * as Following from "@civicsmith/slice-following";
 import type * as Guides from "@civicsmith/slice-guides";
 import type * as Import from "@civicsmith/slice-import";
 import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
+import type * as ImportKeeping from "@civicsmith/slice-import-keeping";
 import type * as ImportLens from "@civicsmith/slice-import-lens";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
@@ -130,6 +131,7 @@ type OfOps =
   | RefusedBy<typeof Guides>
   | RefusedBy<typeof Import>
   | RefusedBy<typeof ImportArrivals>
+  | RefusedBy<typeof ImportKeeping>
   | RefusedBy<typeof ImportLens>
   | RefusedBy<typeof Inquiry>
   | RefusedBy<typeof Looks>
@@ -1342,7 +1344,7 @@ export const REFUSALS = {
   ],
   leg_not_there: ["The finding has no such reason.", "Look at what the finding rests on, and choose from that."],
   application_unknown: [
-    "There is no such use of a statement that you can see, or it was taken off.",
+    "There is no such use of a statement that you can see.",
     "Reload the page to see which statements are applied.",
   ],
   did_not_recreate: [

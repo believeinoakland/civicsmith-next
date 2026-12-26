@@ -109,6 +109,33 @@ export const Cases = casesObject({
     assert.equal(kept.length, 2);
   },
 
+  // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+  "a publisher's copy that may lack something later is said to, until its pages say otherwise": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    const missing = async () => (await w.shown(at)).publisher.laterMissing;
+    const says = async (laterMissing: Publisher["laterMissing"]) => {
+      theirs.laterMissing = laterMissing;
+      theirs.refresh();
+      assert.equal((await read(w, at)).outcome, "read");
+      return missing();
+    };
+    assert.equal(await missing(), null);
+    const lost = { numbers: "later_lost", edition: 2, entry: 3 } as const;
+    assert.deepEqual(await says(lost), lost);
+    // The page of an older release doesn't say, which takes nothing back.
+    assert.deepEqual(await says(undefined), lost);
+    assert.equal(await says(null), null);
+    // It is read with the case itself too.
+    theirs.laterMissing = lost;
+    theirs.publish(await pack(caseOf({}, first.document), theirs.key));
+    await w.bring(theirs.casePage(2));
+    assert.deepEqual(await missing(), lost);
+  },
+
   // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
   // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
   "an entry that is not the publisher's is told as refused, and moves nothing": async (state, env: CasesEnv) => {
@@ -189,25 +216,6 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
-  "an edition its publisher deleted says so and why, and this team's copy stays": async (state, env: CasesEnv) => {
-    const w = await world(state, env);
-    const { theirs, at } = await brought(w);
-    await w.accepts(at);
-    const ground = { is: "court_order", order: { case: "CASE-2026-0b1b2c3d4e5f6a7b", entry: 1 } };
-    await theirs.place({ kind: "deletion", ground, reason: "A judge ordered it deleted." });
-    await read(w, at);
-    const edition = await w.shown(at);
-    assert.deepEqual(
-      [edition.publisher.deleted?.ground, edition.publisher.deleted?.reason, edition.marks.recreated],
-      ["court_order", "A judge ordered it deleted.", 3],
-    );
-    const item = (await w.items()).find(({ summary }) => summary.code === "deleted_by_publisher");
-    assert.equal(item?.summary.values.ground, "court_order");
-  },
-
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
   "the copy of an entry its publisher deleted is told of, moves no edition and is never taken back": async (
     state,
@@ -232,7 +240,7 @@ export const Cases = casesObject({
       ],
     );
     assert.ok((await w.said("bo")).some(([, code]) => code === "entry_copy_deletion"));
-    assert.equal((await w.shown(at)).publisher.deleted, null);
+    assert.equal((await w.shown(at)).publisher.taken, null);
   },
 
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
@@ -305,29 +313,6 @@ export const Cases = casesObject({
       ["verified", "entry_replaced"],
     );
     assert.deepEqual(await status(), []);
-  },
-
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-  "an entry withheld by an order says that alone, and is read once the order has ended": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const { theirs, at } = await brought(w);
-    const placed = await theirs.place(WITHDRAWAL);
-    const { says } = placed;
-    const order = { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 2 };
-    Object.assign(placed, { says: { withheld: order } });
-    theirs.refresh();
-    await read(w, at);
-    const [held] = (await seen(w, at)).items;
-    assert.ok(held?.is === "withheld");
-    assert.deepEqual([held.by, (await w.shown(at)).publisher.withdrawn], [order, null]);
-    Object.assign(placed, { says });
-    theirs.refresh();
-    await read(w, at);
-    assert.equal((await seen(w, at)).items[0]?.is, "verified");
-    assert.equal((await w.shown(at)).publisher.withdrawn?.editions, 1);
   },
 
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -492,31 +477,6 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-  "a new edition taken back while an order withheld its entry is not raised once the order ends": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const { theirs, at } = await brought(w);
-    await w.accepts(at);
-    const placed = await theirs.place(newEdition(2));
-    const { says } = placed;
-    Object.assign(placed, { says: { withheld: { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 2 } } });
-    await theirs.place({ kind: "take_back", entry: 1, reason: "It was a mistake." });
-    await read(w, at);
-    const [held] = (await seen(w, at)).items;
-    assert.deepEqual([held?.is, held?.takenBack], ["withheld", 2]);
-    Object.assign(placed, { says });
-    theirs.refresh();
-    await read(w, at);
-    const [opened] = (await seen(w, at)).items;
-    assert.deepEqual([opened?.is, opened?.takenBack], ["verified", 2]);
-    assert.deepEqual((await w.findings(at))[0]?.acceptance?.raised, []);
-    assert.equal((await w.shown(at)).publisher.newer, null);
-    assert.ok(!w.changes().some(({ happened }) => happened === "publisher_moved"));
-  },
-
   // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
   "how an entry's key stands is told anew once the team's page answers, or lists it": async (state, env: CasesEnv) => {
     const w = await world(state, env);
@@ -597,5 +557,37 @@ export const Cases = casesObject({
     state.storage.sql.exec(`ALTER TABLE "${w.tableOf("", "pause")}" RENAME TO elsewhere`);
     const unread = (await w.done("ann", C.docketWatch, { imported: at.imported })).watch;
     assert.deepEqual([unread?.why, unread?.runs, unread?.paused], ["pause_unread", false, "pause_unread"]);
+  },
+
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+  "a document its publisher deleted is told with each finding on it, raises nothing and reaches nobody's work": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await w.accepts(at);
+    const [before, changes] = [await w.shown(at), w.changes()];
+    const [material = ""] = (await w.materials(at)).map(({ sha256 }) => sha256);
+    const ground = { is: "unlawful_to_hold" };
+    await theirs.place({ kind: "document_deletion", material, ground, reason: "It names a child." });
+    await read(w, at);
+    const edition = await w.shown(at);
+    assert.deepEqual(
+      edition.publisher.taken?.deleted.map((one) => [one.material, one.move?.happened]),
+      [[material, "document_deleted"]],
+    );
+    const findings = await w.findings(at);
+    const taken = findings.filter((one) => one.taken.length > 0);
+    assert.ok(taken.length > 0 && taken.every(({ mark }) => mark === "recreated"));
+    assert.ok(findings.every(({ acceptance }) => (acceptance?.raised ?? []).length === 0));
+    assert.deepEqual(w.changes(), changes);
+    assert.deepEqual(
+      C.movesOf(w.importing, edition.id).map(({ happened }) => happened),
+      ["document_deleted"],
+    );
+    // Whoever read the edition before is told, before they judge it.
+    assert.notEqual(edition.seen, before.seen);
   },
 });

@@ -6,17 +6,15 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type AgainstBar, againstBar, type FrozenStrength } from "@civicsmith/slice-basis";
 import { type LensFingerprint, lensFor } from "@civicsmith/slice-bias";
 import type { CaseDocument, LensStatement } from "@civicsmith/slice-case-document";
+import { documentInHand, editionPage, type FindingInHand } from "@civicsmith/slice-import-keeping";
 import { type Lens, type Reweighing, reweigh, type StatementRef } from "@civicsmith/tool-case-checker";
 import type * as C from "../contract.ts";
-import { type Edition, editionAsked, editionOf, refOf } from "./editions.ts";
-import { type FindingHeld, findingHeld, findingsHeld } from "./findings.ts";
+import { type Edition, editionAsked, editionOf, findingHeld, findingsHeld, refOf } from "./held.ts";
 import { drawn } from "./ids.ts";
-import { documentOf } from "./opening.ts";
-import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
-import { reading } from "./reads.ts";
+import { type Answer, accept, type Judged, refuse, refuseOf, refuseTelling } from "./outcome.ts";
 import { actRefused, type ImportState, positionRefused, runIn, seesProject } from "./state.ts";
 import { APPLIED, APPLIED_WORDS } from "./tables.ts";
-import { goneAs, piecesOf } from "./texts.ts";
+import { goneAs } from "./texts.ts";
 import { json, jsonOrNull, textOrNull, wordsOf, written } from "./values.ts";
 
 export type Stated = Pick<LensStatement, "id" | "kind" | "subject" | "text">;
@@ -46,8 +44,8 @@ const alike = (a: Stated, b: Stated): boolean => a.kind === b.kind && a.subject 
 // canon:y1wem8 — An importing team applies its own lens to an imported case
 export const sharedWith = (printed: readonly LensStatement[], own: OwnLens): readonly string[] =>
   printed.filter((one) => own.statements.some((mine) => alike(one, mine))).map(({ id }) => id);
-export const printedBy = (state: ImportState, edition: string): readonly LensStatement[] =>
-  json<CaseDocument["lens"]>(piecesOf(state, edition, "lens")).statements;
+export const printedBy = (state: ImportState, { id }: Edition): readonly LensStatement[] =>
+  editionPage(state.given.held, id).sourceLens.statements;
 
 // ---- what a side applied ----
 
@@ -84,13 +82,13 @@ const appliedBy = (state: ImportState, edition: string, project: string | null, 
 export function sideLens(
   state: ImportState,
   edition: Edition,
-  findings: readonly FindingHeld[],
+  findings: readonly FindingInHand[],
   project: string | null,
   own: OwnLens,
 ) {
-  const shared = sharedWith(printedBy(state, edition.id), own);
+  const shared = sharedWith(printedBy(state, edition), own);
   const applied = appliedBy(state, edition.id, project, { own, shared });
-  const keyOf = new Map<string, string>(findings.map(({ finding, key }) => [finding, key]));
+  const keyOf = new Map<string, string>(findings.map(({ ref, key }) => [ref.finding, key]));
   const lens: Lens = {
     is: "own",
     keeps: shared,
@@ -131,16 +129,15 @@ export async function weighRun(
   if (!asked.ok) return asked;
   const refused = positionRefused(state, ctx, under);
   if (refused !== null) return refuse(refused);
-  const read = await reading(() => documentOf(state, asked.value));
+  const read = await documentInHand(state.given.held, ctx, refOf(asked.value));
   if (!read.ok) return read;
-  if (read.value === null) return refuse("text_lost");
   const edition = editionOf(state, asked.value.id);
   if (edition === null) return refuse("edition_expunged");
-  const findings = findingsHeld(state, edition.id);
+  const findings = [...findingsHeld(state, edition)];
   const own = args.lens === "own" ? ownLens(state, ctx, under) : null;
   if (own !== null && !own.ok) return own;
   const side = own === null ? null : sideLens(state, edition, findings, under, own.value);
-  const reweighing = weigh(read.value, side?.lens ?? ({ is: args.lens } as Lens));
+  const reweighing = weigh(read.value.document, side?.lens ?? ({ is: args.lens } as Lens));
   const bar = ownBar(state, ctx, under);
   const against = (strength: FrozenStrength | null): AgainstBar | null =>
     bar.bar === "undetermined" || strength === null ? null : againstBar(bar.bar, strength);
@@ -149,8 +146,9 @@ export async function weighRun(
     at: refOf(edition),
     reweighing,
     ownBar: bar,
-    against: findings.map(({ finding, key, published }) => ({
-      finding,
+    publisher: edition.publisher,
+    against: findings.map(({ ref, key, published }) => ({
+      finding: ref.finding,
       key,
       published: against(published),
       under: against(weighed.get(key) ?? null),
@@ -200,15 +198,16 @@ export async function applyRun(
     const asked = editionAsked(state, args.at);
     if (!asked.ok) return asked;
     const edition = asked.value;
-    const held = findingHeld(state, edition.id, finding);
+    const held = findingHeld(state, edition, finding);
     if (held === null) return refuseOf("imported_finding_unknown", [finding]);
-    if (!Number.isSafeInteger(leg) || leg < 0 || leg >= held.legs) return refuse("leg_not_there");
+    if (!Number.isSafeInteger(leg) || leg < 0 || leg >= held.legs)
+      return refuseTelling("leg_not_there", { leg, legs: held.legs });
     const own = ownLens(state, ctx, under);
     if (!own.ok) return own;
-    const shared = sharedWith(printedBy(state, edition.id), own.value);
-    if (!isInForce(by, own.value, shared)) return refuse("statement_not_held");
-    const reason = wordsOf(args.reason);
-    if (reason === null) return refuse("text_malformed");
+    const shared = sharedWith(printedBy(state, edition), own.value);
+    if (!isInForce(by, own.value, shared)) return refuseTelling("statement_not_held", { statement: by.statement });
+    const reason = wordsOf("reason", args.reason);
+    if (!reason.ok) return reason;
     const application = drawn(state.given.randomness);
     const at = state.instant();
     const [row] = runIn(
@@ -217,7 +216,7 @@ export async function applyRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${APPLIED_WORDS} (application, kind, edition, project, words) VALUES (${application}, 'on', ${edition.id}, ${under}, ${reason})`,
+      sql`INSERT INTO ${APPLIED_WORDS} (application, kind, edition, project, words) VALUES (${application}, 'on', ${edition.id}, ${under}, ${reason.value})`,
     );
     return accept(appliedRead(state, row ?? {}, { own: own.value, shared }));
   });
@@ -243,15 +242,15 @@ export async function takeOffRun(
     if (row === null || row.off_by !== null) return refuse("application_unknown");
     const position = positionRefused(state, ctx, textOrNull(row.project));
     if (position !== null) return refuse(position);
-    const reason = wordsOf(args.reason);
-    if (reason === null) return refuse("text_malformed");
+    const reason = wordsOf("reason", args.reason);
+    if (!reason.ok) return reason;
     runIn(
       tx,
       sql`UPDATE ${APPLIED} SET off_by = ${ctx.caller}, off_at = ${state.instant()} WHERE application = ${application}`,
     );
     runIn(
       tx,
-      sql`INSERT INTO ${APPLIED_WORDS} (application, kind, edition, project, words) VALUES (${application}, 'off', ${row.edition ?? null}, ${row.project ?? null}, ${reason})`,
+      sql`INSERT INTO ${APPLIED_WORDS} (application, kind, edition, project, words) VALUES (${application}, 'off', ${row.edition ?? null}, ${row.project ?? null}, ${reason.value})`,
     );
     return accept({ application: application as C.ApplicationId });
   });

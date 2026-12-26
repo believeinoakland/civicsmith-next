@@ -280,8 +280,9 @@ import {
   startFollowing,
 } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
-import { IMPORT_PACKAGE, importsResting, startImport } from "@civicsmith/slice-import";
+import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
+import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import {
   INQUIRY_ITEMS,
   INQUIRY_PACKAGE,
@@ -1580,22 +1581,31 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );
+  const importKeeping = kept(
+    startImportKeeping({
+      ...holds(IMPORT_KEEPING_PACKAGE),
+      ...common,
+      ...intake,
+      gathering,
+      withholding,
+      files: filesOf("imported"),
+      record: recordOf(IMPORT_KEEPING_PACKAGE),
+      publication,
+      team,
+    }),
+  );
   const importing = kept(
     startImport({
       ...holds(IMPORT_PACKAGE),
       ...common,
       ...intake,
-      gathering,
+      ...importKeeping,
       reviewing,
-      withholding,
-      files: filesOf("imported"),
       record: recordOf(IMPORT_PACKAGE),
       items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
       acts,
       reading,
       bias,
-      publication,
-      team,
       subjectNamed: (ctx, subject) => {
         const named = entityOf(entities, ctx, subject);
         return named.ok ? named.value.label : null;
@@ -1775,7 +1785,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [INQUIRY_PACKAGE.name]: inquiryResting(reading),
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
-    [IMPORT_PACKAGE.name]: importsResting(importing),
+    [IMPORT_KEEPING_PACKAGE.name]: importsResting(importKeeping.held),
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),

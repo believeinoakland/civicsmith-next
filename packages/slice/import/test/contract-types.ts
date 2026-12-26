@@ -43,8 +43,7 @@ export type Refusals = [
   Yes<Takes<AcceptedWorkFacts["missing"][number]["says"], null>>,
   Yes<Has<AcceptanceGiven, "counts">>,
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  Yes<Takes<ExpungedPlace, { readonly at: "docket_entry"; readonly entry: number }>>,
-  Yes<Has<Extract<ExpungedPlace, { readonly at: "applied" }>, "application">>,
+  Yes<Takes<ExpungedPlace, { readonly at: "document"; readonly material: string }>>,
   // canon:qc8z3p — Accept or reject another team's work into our body of work
   Yes<Takes<Asked<typeof acceptImported>["checked"], string>>,
   No<Takes<Asked<typeof acceptImported>["checked"], null>>,

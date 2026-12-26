@@ -241,6 +241,9 @@
       "path": "../../slice/import-arrivals"
     },
     {
+      "path": "../../slice/import-keeping"
+    },
+    {
       "path": "../../slice/import-lens"
     },
     {
