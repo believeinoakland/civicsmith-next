@@ -6,12 +6,16 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { actCiting, type CitationRefused, type CitingAct, type ProposalId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import { namedStanding } from "./proposal-sight.ts";
 import { canonical } from "./shapes.ts";
 import { type BindingState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
 /** Why a proposal can no longer be decided: it is adopted, or a member set it aside. */
 export type ProposalDecided = C.ProposalAdopted | C.ProposalAside;
+
+/** Why a proposal being taken up can be no longer: it was decided, or what it was read from stands no more. */
+export type ProposalClosed = ProposalDecided | C.ProposalUnknown;
 
 /** How a proposal's row was decided already, or `null` while it is open. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
@@ -21,13 +25,15 @@ export const decidedBy = (row: Row): ProposalDecided | null =>
 /** A proposal being taken up: its id, and the uptake kept with it. */
 export type Taking = { readonly id: ProposalId; readonly uptake: JsonValue };
 
-const decision = (id: ProposalId) => sql`SELECT adopted_as, aside_by FROM ${PROPOSAL} WHERE id = ${id}`;
+const decision = (id: ProposalId) => sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`;
 
-/** How the proposal being taken up is decided now, or `null` while it is open. */
-export function decidedNow(state: BindingState, taking: Taking): ProposalDecided | null {
+/** Why the proposal being taken up can be no longer, or `null` while it is open. One read in a file that gave way in the
+ *  wait names places that may hold other words since, and one undecided goes with its document. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function decidedNow(state: BindingState, taking: Taking): ProposalClosed | null {
   const [row] = state.rows(decision(taking.id));
-  if (row === undefined) throw new TypeError("norm-binding: a proposal not held was taken up");
-  return decidedBy(row);
+  if (row === undefined) return "proposal_unknown";
+  return decidedBy(row) ?? (namedStanding(state, row) === null ? "proposal_unknown" : null);
 }
 
 /** Marks the proposal, where one is taken up, as what the act made, by the caller, now, last in the act's own
@@ -61,9 +67,9 @@ export function acted<T, K extends string>(
   state: BindingState,
   ctx: CallContext,
   taking: Taking | null,
-  judge: CitingAct<T, K | ProposalDecided>,
-): Promise<Outcome<T, K | ProposalDecided | CitationRefused, OffendingItems>> {
-  return actCiting<T, K | ProposalDecided>(state.given.norms, ctx, () => {
+  judge: CitingAct<T, K | ProposalClosed>,
+): Promise<Outcome<T, K | ProposalClosed | CitationRefused, OffendingItems>> {
+  return actCiting<T, K | ProposalClosed>(state.given.norms, ctx, () => {
     const already = taking === null ? null : decidedNow(state, taking);
     return already === null ? judge() : refuse(already);
   });

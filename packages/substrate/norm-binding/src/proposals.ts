@@ -68,7 +68,7 @@ import {
 import { type BindingState, fullySees, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
-import { decidedBy, decidedNow, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
+import { decidedBy, decidedNow, type ProposalClosed, type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -342,8 +342,8 @@ export async function acceptNormsProposalRun(
   const taking: Taking = { id: text(row.id) as ProposalId, uptake: uptake.value as unknown as JsonValue };
   const reason = args.value.reason;
   const d = fieldsOf(args.value.declaration);
-  const inNorms = (makes: NormTaking<ProposalDecided>["makes"]) =>
-    takeUpInNorms<ProposalDecided>(state.hold, ctx, {
+  const inNorms = (makes: NormTaking<ProposalClosed>["makes"]) =>
+    takeUpInNorms<ProposalClosed>(state.hold, ctx, {
       proposal: taking.id,
       makes,
       open: () => decidedNow(state, taking),

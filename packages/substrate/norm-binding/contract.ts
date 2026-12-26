@@ -11,7 +11,9 @@
 // of, the norm that adopts, the law that imposes), the first two a passage and events too, and an answer may rest on a
 // relation. Where the call may not see one of them, a norm as `NormUnknown` of `substrate/norms` says and a relation as
 // its `Relation` does, that adoption, imposition, declaration or relation is neither answered, named, counted nor
-// applied, and each answer is worked out as if it were not held.
+// applied, and each answer is worked out as if it were not held. The same holds for everybody of one that was read in a
+// document since deleted, or in a file of it that has given way since to a copy without a passage (`readBefore` of
+// `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other.
 
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -193,7 +195,7 @@ export const startNormBinding: (
 > = startNormBindingImpl;
 
 /** Takes the handle and this package's hold on the scheduler, and registers what takes out of it, once a document is
- *  expunged, what was read from it, which nobody is shown by then: the passage of each adoption and imposition, the day
+ *  expunged, or a file of it gave way, what was read from it, which nobody is shown by then: the passage of each adoption and imposition, the day
  *  and the detail an adoption states there, and what a proposal that cites it says. `bindingsChangedAfter` tells once of
  *  each that stood as withdrawn. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -778,7 +780,8 @@ export type BindingPosition = Branded<number, "BindingPosition">;
 
 /** What was done to an adoption, an imposition or a benchmark declaration, and when, with every norm it names, the one
  *  it is of first, and the body it is about: the one that adopted the norm, that it is imposed on, or that it is a
- *  benchmark for. An adoption or an imposition is told as withdrawn too once the document it cites is expunged. */
+ *  benchmark for. An adoption or an imposition is told as withdrawn too once the document it cites is expunged, or the
+ *  file that it was read in gave way. */
 export type BindingChanged = {
   readonly position: BindingPosition;
   readonly at: Instant;

@@ -49,11 +49,14 @@ import {
 } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -62,6 +65,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -407,6 +411,10 @@ export type World = {
   readonly ctx: Contexts;
   /** What the passage reader answers: of a passage in the document given, or, until that is set, of every one. */
   readonly passages: { holds: boolean | null; of: ((document: string) => boolean | null) | null };
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   /** The digests of captured files withdrawn from use. */
   readonly withdrawn: Set<string>;
   /** The later captures of a document's address, newest first, by the document; one not named here has none, and
@@ -454,11 +462,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   if (options.projectsUnread !== true)
     value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const passages: World["passages"] = { holds: true, of: null };
+  const meanwhile: World["meanwhile"] = { run: null };
   if (options.passagesUnread !== true)
     value(
-      registerPassageReader(kernel, ({ document }) =>
-        boundsOf(passages.of === null ? passages.holds : passages.of(document)),
-      ),
+      registerPassageReader(kernel, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
+        return boundsOf(passages.of === null ? passages.holds : passages.of(document));
+      }),
     );
   const withdrawn = new Set<string>();
   const recaptures = new Map<string, readonly Id<string>[] | null>();
@@ -497,6 +509,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
   const provenance = value(
@@ -611,6 +624,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
+    meanwhile,
+    replaces,
     withdrawn,
     recaptures,
     start,
@@ -684,6 +699,21 @@ export async function expunged(w: World, bundle: Id<string>, ground: ExpungeGrou
       transact(store, attribution(), (tx) => {
         value(deleteBundle(docs, tx, w.ctx.ann, { bundle, base, reason: "It may not be held." }));
         return expungeHistory(docs, tx, w.ctx.ann, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a captured document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, bundle: Id<string>, follows: Id<string>): Promise<void> {
+  const { hold: record, store } = w.intake;
+  captures += 1;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(`copy ${captures}`), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, attribution(), (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.ann, { bundle, follows, file, operation: w.replaces, hold }));
+        return cascade(record, tx, w.ctx.ann, { cause: "source_status", source: bundle });
       }),
     ),
   );
