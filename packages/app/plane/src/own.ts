@@ -68,6 +68,7 @@ import {
   type Aspiring,
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
+import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
   CASE_CHECKS_PACKAGE,
@@ -365,6 +366,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
+  ASSISTANT_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -471,6 +473,7 @@ export const READINGS: readonly OwnerReadings[] = [
   PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
+  ASSISTANT_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,

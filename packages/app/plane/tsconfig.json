@@ -14,6 +14,9 @@
       "path": "../../dist/ai-list"
     },
     {
+      "path": "../../fleet/agent"
+    },
+    {
       "path": "../../fleet/ai-tester"
     },
     {
@@ -299,6 +302,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-kinds"
+    },
+    {
       "path": "../../slice/run-web"
     },
     {
@@ -402,6 +408,9 @@
     },
     {
       "path": "../../slice/filings"
+    },
+    {
+      "path": "../../slice/assistant"
     },
     {
       "path": "../../slice/basis"

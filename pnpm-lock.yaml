@@ -31,6 +31,9 @@ importers:
       '@civicsmith/dist-ai-list':
         specifier: workspace:*
         version: link:../../dist/ai-list
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../../fleet/agent
       '@civicsmith/fleet-ai-tester':
         specifier: workspace:*
         version: link:../../fleet/ai-tester
@@ -196,6 +199,9 @@ importers:
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis
@@ -337,6 +343,9 @@ importers:
       '@civicsmith/slice-review-copies':
         specifier: workspace:*
         version: link:../../slice/review-copies
+      '@civicsmith/slice-run-kinds':
+        specifier: workspace:*
+        version: link:../../slice/run-kinds
       '@civicsmith/slice-run-web':
         specifier: workspace:*
         version: link:../../slice/run-web

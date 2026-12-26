@@ -1,5 +1,6 @@
 // The program as the platform runs it: the entry, which hands every request to the one object, and the object, which
 // starts every package once, serves, and keeps the alarm.
+import { agentConfiguration, answerDesk } from "@civicsmith/fleet-agent";
 import { fire, heal, start, watch } from "@civicsmith/kernel-scheduler";
 import { obtainStorageObject, parseStoreName } from "@civicsmith/kernel-store";
 import { readPublicPath } from "@civicsmith/slice-public-read";
@@ -20,6 +21,9 @@ type State = {
 
 /** Where the entry asks the object after its alarm. No request from outside reaches it by this name. */
 const WATCH = "https://store.internal/watch";
+/** Where the entry hands on what the assistant's worker asks, each by its own path. No request from outside reaches it by
+ *  this name either: what comes from outside keeps the address it was sent to. */
+const DESK = "https://desk.internal/";
 /** The scheduler heals its alarm at most once in five seconds, so what is written just after is looked for once more. */
 const HEALED_AGAIN = 5_500;
 /** How long after a start that failed the next is tried, in milliseconds: soon enough for a storage that was away a
@@ -147,7 +151,9 @@ const storeOf = (release: Release): MainProgram["Store"] =>
           if (rearmed) log("alarm_rearmed", {});
           return new Response(null, { status: 204 });
         }
-        said = await answer(instance, release, request, waits);
+        said = request.url.startsWith(DESK)
+          ? await answerDesk(instance.desk, request)
+          : await answer(instance, release, request, waits);
       } catch (error) {
         log("request_failed", { path: pathLogged(request) }, error);
         said = refused("failed");
@@ -174,6 +180,7 @@ const storeOf = (release: Release): MainProgram["Store"] =>
 /** Which of the program's own addresses a request was for, and of any other nothing: an address may name a case, a
  *  person or a document. */
 const pathLogged = (request: Request): string => {
+  if (request.url.startsWith(DESK)) return "desk";
   const { pathname } = new URL(request.url);
   return Object.values(PATHS).find((path) => pathname.startsWith(path)) ?? "other";
 };
@@ -257,6 +264,19 @@ export const mainProgram = (release: Release): MainProgram => ({
       const answered = await objectOf(env)?.fetch(new Request(WATCH));
       // Thrown, so that the platform's own list of its schedule's runs keeps the failure.
       if (answered?.status !== 204) throw new Error("app/plane: the watchdog had no answer");
+    },
+  },
+  [agentConfiguration.deskEntrypoint]: {
+    async fetch(request, env) {
+      const object = objectOf(env);
+      if (object === null) return refused("not_started");
+      try {
+        return await object.fetch(new Request(new URL(new URL(request.url).pathname, DESK), request));
+      } catch (error) {
+        // The worker asks again, with the same ids.
+        log("object_unreached", { path: "desk" }, error);
+        return refused("failed");
+      }
     },
   },
 });
