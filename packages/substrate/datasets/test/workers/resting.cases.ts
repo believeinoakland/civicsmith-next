@@ -1,9 +1,10 @@
-// What here rests on a document that is about to be limited to some projects, as seen from outside them.
+// What here rests on a document that is about to be limited to some projects, as seen from outside them; and what stays
+// here of one that was expunged.
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
-import { factsOutside } from "@civicsmith/substrate-money";
+import { factsOutside, moneyMoved } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -15,11 +16,14 @@ import {
   datasetsResting,
   freezeSet,
   freezeUses,
+  readMoneyIngest,
+  readTable,
   recordDraw,
   recordVisit,
   type SetKey,
   stateTableData,
   type TableKey,
+  tableSources,
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
@@ -29,8 +33,12 @@ import {
   column,
   day,
   entity,
+  expungeDocument,
+  fireOnce,
   heldUses,
   identifier,
+  later,
+  looked,
   PROJECT_A,
   page,
   table,
@@ -256,4 +264,133 @@ export const Cases = casesObject({
     w.fakes.discoverable.add(PROJECT_A);
     assert.deepEqual(resting(w, document), [], "it goes with the document");
   },
+
+  // canon:2fvj3r — Expunging
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what was read of an expunged document is gone, its declaration staying, and what others share or resolve through goes with the last of them":
+    async (s) => {
+      const w = await world(s);
+      const rows = (name: string) => {
+        const { sql } = s.storage;
+        const [table] = sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%datasets%${name}`)
+          .toArray();
+        return sql.exec(`SELECT * FROM "${table?.name}"`).toArray();
+      };
+      const says = (word: string) =>
+        [
+          ...["data_table", "table_row", "roster_match", "table_said", "money_binding", "ingest_outcome", "held_list"],
+          ...["ingest", "gone_document"],
+        ].filter((name) => JSON.stringify(rows(name)).includes(word));
+      const documentOf = (address: string) => w.fakes.captures.get(address)?.document ?? "";
+      const expunged = async (document: string) => {
+        await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+        later(w, 1);
+        await fireOnce(w);
+      };
+      const [works, city] = [await entity(w), await entity(w)];
+      await identifier(w, works, "vendor", "V-100");
+      await identifier(w, city, "vendor", "V-999");
+      const pairs = "shop,number\r\nHarbour Works,V-100\r\n";
+      const walk = capture(w, pairs);
+      const crosswalk = value(
+        await table(
+          w,
+          pairs,
+          [
+            column("shop", "string", { role: "crosswalk_from" }),
+            column("number", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+          ],
+          { capture: walk },
+        ),
+      ).written.key;
+      const ledger = "dockhand,mooring,amount\r\nHarbour Works,V-999,1500.00\r\n";
+      const columns = [
+        column("dockhand", "string", { role: "payee", resolves: { crosswalk } }),
+        column("mooring", "string", { role: "payer", resolves: { space: "vendor" } }),
+        column("amount", "number", { role: "amount", unit: "USD" }),
+      ];
+      const [first, second] = [capture(w, ledger), capture(w, `${ledger}\r\n`)];
+      const estimate = captured(w);
+      const vintage = {
+        key: "berths",
+        valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+      };
+      const said = {
+        standing: { standing: "preliminary", words: "a harbour estimate", passage: page(estimate) },
+        resolution: null,
+        sourceDate: { date: day("2025-04-05"), reason: "Ann saw its cover." },
+      };
+      const { key } = value(await table(w, ledger, columns, { capture: first, vintage, said })).written;
+      assert.equal(value(await table(w, ledger, columns, { capture: second })).written.key, key);
+      const one = (given: string) => ({ value: given });
+      const roles = {
+        ...{ amount: { column: "amount" }, payer: { column: "mooring" }, payee: { column: "dockhand" } },
+        ...{ period: one("2025"), kind: one("payment"), phase: one("actual"), stage: one("paid") },
+        ...{ basis: one("cash"), currency: one("USD") },
+      };
+      const bound = await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." });
+      const asked = { binding: bound.key, rows: null, reason: "Every row is a payment." };
+      const { ingest } = await wrote(w, writeMoneyFromTable, asked);
+      await fireOnce(w);
+      const { outcomes } = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
+      assert.ok(outcomes.items.every((one) => "written" in one) && outcomes.items.length === 1);
+
+      const roster = "unit,helm\r\nV-999,Harbour Works\r\n";
+      const crew = await table(w, roster, [
+        column("unit", "string", { role: "roster_organisation", resolves: { space: "vendor" } }),
+        column("helm", "string", { role: "roster_person", resolves: { crosswalk } }),
+      ]);
+      assert.ok(crew.ok && says(works).includes("roster_match"));
+
+      // What another document said of its data goes with that one alone.
+      await expunged(estimate);
+      assert.deepEqual(says("harbour estimate"), []);
+      assert.deepEqual(says("Ann saw its cover."), ["table_said"]);
+
+      // The rows are the other document's still; what was adopted over this one, and written by it, is not.
+      const moved = moneyMoved(w.money, () => w.ctx.scheduler);
+      await expunged(documentOf(first));
+      assert.notEqual(
+        moneyMoved(w.money, () => w.ctx.scheduler),
+        moved,
+      );
+      const read = await looked(w, readTable, { table: key, after: null, limit: 10 });
+      assert.deepEqual(read.rows.items, [{ row: 2, cells: ["Harbour Works", "V-999", "1500.00"] }]);
+      assert.deepEqual(says("berths"), []);
+      assert.deepEqual(says("2025-04-05"), []);
+      assert.deepEqual(says("Ann saw its cover."), ["table_said"]);
+      assert.deepEqual(says("The ledger pays by it."), ["money_binding"]);
+      assert.deepEqual([rows("money_binding")[0]?.roles, rows("ingest_outcome").length], ["{}", 0]);
+      const everywhere = tableSources(w.datasets)(null, key).map(({ passage }) => passage.document);
+      assert.deepEqual(everywhere, [documentOf(first), documentOf(second)]);
+
+      // With the last document the rows go, and the same bytes captured again are read again.
+      await expunged(documentOf(second));
+      assert.deepEqual(says("dockhand"), []);
+      assert.deepEqual(
+        rows("table_row").filter((row) => row.data_table === key),
+        [],
+      );
+      const again = value(await table(w, ledger, columns)).written;
+      assert.equal(again.key, key);
+      const back = await looked(w, readTable, { table: key, after: null, limit: 10 });
+      assert.equal(back.rows.items.length, 1);
+
+      // Whom a roster's rows name by a crosswalk goes with that; whom they name of themselves stays.
+      await expunged(documentOf(walk));
+      assert.deepEqual([says(works), says(city)], [[], ["roster_match"]]);
+
+      // A document that alone states whom a frozen act concerned takes the frozen rows with it.
+      const { events } = await heldUses(w, ["waiver"]);
+      const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
+      const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
+      await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
+      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      assert.ok(says(subject.entity).includes("table_row"));
+      await expunged(only.document);
+      assert.ok(!says(subject.entity).includes("table_row") && says(uses.table.key).includes("data_table"));
+      assert.deepEqual(rows("gone_document"), []);
+    },
 });

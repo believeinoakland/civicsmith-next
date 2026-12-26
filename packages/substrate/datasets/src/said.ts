@@ -328,6 +328,27 @@ export function saidAfter(
   holdSaid(tx, declaration, heldOn(state, declaration).length, news);
 }
 
+/** Everything said of a table's data that holds what was read of a document: each standing by a passage in it; and, of the
+ *  declarations read from it, whatever tells of their data. */
+export const saysOf = (
+  state: DatasetsState,
+  { document, declarations = [] }: { readonly document: string; readonly declarations?: readonly number[] },
+): readonly Row[] =>
+  state.rows(
+    sql`SELECT * FROM ${TABLE_SAID} WHERE (json_extract(said, '$.passage.document') = ${document} OR declaration IN (SELECT value FROM json_each(${canonicalJson(declarations)}))) AND CASE part WHEN 'standing' THEN json_type(said, '$.passage.extent') IS NOT NULL WHEN 'source_date' THEN json_type(said, '$.date') IS NOT NULL ELSE said <> 'null' END ORDER BY declaration, seq`,
+  );
+
+/** What is left of one of them once what was read is taken out: of a standing its code, and the document by which it stays
+ *  untold; of a source's date the member's own reason; of what tells the period of the rows, nothing. */
+// canon:2fvj3r — Expunging
+export function emptied(row: Row): JsonValue {
+  const said = json<{ readonly [key: string]: JsonValue }>(row.said);
+  if (row.part === "source_date") return { reason: said.reason ?? null };
+  if (row.part !== "standing") return null;
+  const { document } = (said as unknown as StandingHeld).passage;
+  return { standing: said.standing ?? null, words: "", passage: { document } };
+}
+
 /** The document of the passage that each standing said of a declaration rests on, whoever may see it, the last said first
  *  and `null` for one taken back: a call is told the first of them that it sees. */
 export const standsBy = (state: DatasetsState, declaration: number): readonly (string | null)[] =>

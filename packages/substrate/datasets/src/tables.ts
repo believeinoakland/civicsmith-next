@@ -1,6 +1,7 @@
 // The tables of datasets in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
 // record keeps the document whose sight it follows, or the records it rests on, so each read applies the call's sight; a
 // record is never changed in place but by how far an ingest has come, and a visit is never changed at all.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -10,6 +11,7 @@ const table = (
   key: readonly string[],
   statements: Migration["statements"],
   further: readonly Migration[] = [],
+  bundleColumn: string | null = null,
 ) =>
   must(
     declareTable({
@@ -18,11 +20,22 @@ const table = (
       key,
       purge: "clear",
       exportClass: "exported",
-      bundleColumn: null,
+      bundleColumn,
       migrations: [{ step: 1, statements }, ...further],
     }),
     `the table ${name}`,
   );
+
+/** The step by which a row gains the document its declaration of a table was read from, with which it goes. */
+const READ_IN: readonly Migration[] = [
+  {
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN document TEXT`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    ],
+  },
+];
 
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from
  *  (a sheet's place in it where something is left out of the sheet's name), the document whose sight it follows (`null`
@@ -33,7 +46,8 @@ const table = (
  *  declaration the call may see; its rows are held once. Which declaration supersedes which is read from their vintages
  *  and the dates their documents state, or a member said, under the call's sight, never stored: one the call may not see
  *  supersedes nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two
- *  readings of one place in one capture. */
+ *  readings of one place in one capture. Of one whose document is expunged the capture and the columns are empty, and
+ *  what else was read there is gone. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table(
@@ -75,13 +89,21 @@ export const TABLE_SAID = table("table_said", "append-only", ["declaration", "se
 ]);
 
 /** Every adoption of a money binding: the binding's key, the table's declaration it was adopted over, whose sight it
- *  follows, its table, its roles (as JSON) and the reason, who adopted it and when. One key may be adopted
- *  over several declarations of the same bytes, each answered only to who may see its own. */
+ *  follows, its table, its roles (as JSON) and the reason, who adopted it and when, and that declaration's document. One
+ *  key may be adopted over several declarations of the same bytes, each answered only to who may see its own. The roles
+ *  name columns, so they are empty once that document is expunged. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
-export const MONEY_BINDING = table("money_binding", "append-only", ["key", "declaration"], (t) => [
-  sql`CREATE TABLE ${t} (key TEXT NOT NULL, declaration INTEGER NOT NULL, data_table TEXT NOT NULL, roles TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-]);
+export const MONEY_BINDING = table(
+  "money_binding",
+  "append-only",
+  ["key", "declaration"],
+  (t) => [
+    sql`CREATE TABLE ${t} (key TEXT NOT NULL, declaration INTEGER NOT NULL, data_table TEXT NOT NULL, roles TEXT NOT NULL, reason TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ],
+  READ_IN,
+  "document",
+);
 
 /** Every member's request to write money facts from a table: its key, binding, the table's declarations the binding was
  *  adopted over (`adopted`) and the facts are written from (`declaration`), both of which a caller must see,
@@ -94,11 +116,17 @@ export const INGEST = table("ingest", "mutable", [], (t) => [
   sql`CREATE INDEX ${t}_pending ON ${t} (done, seq)`,
 ]);
 
-/** Every row's outcome of an ingest as money answered it (as JSON), in the order tried; every outcome is kept. */
+/** Every row's outcome of an ingest as money answered it (as JSON), in the order tried, with the document its facts were
+ *  written from; every outcome is kept for as long as that is. */
 // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
-export const INGEST_OUTCOME = table("ingest_outcome", "append-only", ["ingest", "seq"], (t) => [
-  sql`CREATE TABLE ${t} (ingest TEXT NOT NULL, seq INTEGER NOT NULL, outcome TEXT NOT NULL)`,
-]);
+export const INGEST_OUTCOME = table(
+  "ingest_outcome",
+  "append-only",
+  ["ingest", "seq"],
+  (t) => [sql`CREATE TABLE ${t} (ingest TEXT NOT NULL, seq INTEGER NOT NULL, outcome TEXT NOT NULL)`],
+  READ_IN,
+  "document",
+);
 
 /** Every freezing of a set, numbered in the order made: its key, the saved query in words, how many ids it
  *  has, which are in `HELD_LIST`, its focus, who froze it and when. The same ids frozen again with other words or
@@ -130,6 +158,9 @@ export const HELD_LIST = table("held_list", "append-only", ["list", "first"], (t
   sql`CREATE TABLE ${t} (list TEXT NOT NULL, first INTEGER NOT NULL, count INTEGER NOT NULL, items TEXT NOT NULL)`,
 ]);
 
+/** How far datasets has read the record's feed of what is expunged, and each expunged document it holds something of. */
+export const EXPUNGED = declareExpungedTables();
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
   TABLE_ROW,
@@ -142,4 +173,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DRAW,
   VISIT,
   HELD_LIST,
+  EXPUNGED.read,
+  EXPUNGED.gone,
 ]);

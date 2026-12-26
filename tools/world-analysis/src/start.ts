@@ -92,6 +92,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
     startDatasets({
       ...given.holds(DATASETS.of),
       record: given.recordOf(DATASETS.of, DATASETS.bundles),
+      money,
       time,
       obligations,
       jurisdiction,

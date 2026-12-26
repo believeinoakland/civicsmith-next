@@ -482,16 +482,19 @@ export function repeated(state: DatasetsState, ctx: CallContext, key: string, sa
 
 /** Whether the call may see a held table: not made in a project fenced from it, and resting on what it sees. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+export const tableSeen = (state: DatasetsState, ctx: CallContext, row: Row): boolean =>
+  state.open(ctx, row.focus) && isReadSeen(state, ctx, row);
+
+/** Whether the call sees what a held table was read from, whichever project it was made in. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function tableSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
-  if (!state.open(ctx, row.focus)) return false;
+export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
   if (row.document !== null) return state.sees(ctx, text(row.document));
   const { events, rests } = usesOf(state, row);
   return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
 }
 
 /** A declaration by its number. */
-const declarationOf = (state: DatasetsState, declaration: number): Row | undefined =>
+export const declarationOf = (state: DatasetsState, declaration: number): Row | undefined =>
   state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`)[0];
 
 /** Whether the call may see a declaration, by its number. */
@@ -685,6 +688,11 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
 export const rowsOf = (state: DatasetsState, key: string): readonly TableRow[] =>
   state.rows(sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${key} ORDER BY seq`).map(rowFrom);
 
+/** Whether a table's rows are held: they are not where it has none, nor once the last document they were read from is
+ *  expunged, though its declarations stay. */
+export const isRead = (state: DatasetsState, key: string): boolean =>
+  state.rows(sql`SELECT 1 AS held FROM ${TABLE_ROW} WHERE data_table = ${key} LIMIT 1`).length > 0;
+
 /** One row of a table as held. */
 export const rowFrom = (one: Row): TableRow => ({
   row: Number(one.row),
@@ -703,7 +711,7 @@ export type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; r
  *  left out of being none. */
 function walkOf(state: DatasetsState, key: string, walks: Walks) {
   if (walks.has(key)) return walks.get(key) ?? null;
-  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
+  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} AND columns <> '[]' LIMIT 1`);
   let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
   if (walk !== undefined) {
     const cols = json<readonly Column[]>(walk.columns);
@@ -965,7 +973,7 @@ async function declaring<C extends string, G extends string>(
       row.vintage === declared.vintage &&
       row.focus === given.focus,
   );
-  const rowsHeld = declarationsOf(state, key).length > 0;
+  const rowsHeld = isRead(state, key);
   const told = toldByCells(cols, built, state.jurisdiction());
   // Another reading of the same place in a capture is of the same data, so what was said of that goes with it.
   const carried = again.rereads === null ? [] : carriedFrom(state, ctx, again.rereads);

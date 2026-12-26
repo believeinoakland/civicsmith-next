@@ -17,6 +17,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { Money } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
 import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
@@ -27,6 +28,7 @@ export class DatasetsState {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly money: Money;
   readonly time: Time;
   readonly obligations: Obligations;
   readonly #jurisdiction: () => Jurisdiction;
@@ -44,6 +46,7 @@ export class DatasetsState {
     this.ops = given.ops;
     this.record = given.record;
     this.scheduler = given.scheduler;
+    this.money = given.money;
     this.time = given.time;
     this.obligations = given.obligations;
     this.#jurisdiction = given.jurisdiction;

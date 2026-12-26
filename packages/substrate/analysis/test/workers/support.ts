@@ -635,6 +635,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
       scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
+      money,
     }),
   );
   const start: AnalysisStart = {

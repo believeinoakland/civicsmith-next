@@ -12,8 +12,8 @@ import { focusAllowed } from "./acts.ts";
 import {
   canonicalBytes,
   cellWhy,
-  declarationsOf,
   holdUses,
+  isRead,
   repeated,
   tableOf,
   UNDETERMINED_LISTED,
@@ -163,7 +163,7 @@ export async function freezeUsesRun(
     key,
     (row) => row.document === null && row.focus === focus && same(usesOf(state, row)) === same(read),
   );
-  const rowsHeld = declarationsOf(state, key).length > 0;
+  const rowsHeld = isRead(state, key);
   const seq =
     already !== null
       ? Number(already.seq)

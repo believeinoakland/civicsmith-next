@@ -74,7 +74,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type { DespiteHold, LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -95,7 +95,7 @@ import type {
   PositionMalformed,
   Unchecked,
 } from "@civicsmith/substrate-entities";
-import type { BindingResolver, ContactInText, RowWritten } from "@civicsmith/substrate-money";
+import type { BindingResolver, ContactInText, Money, RowWritten } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { RosterSource } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
@@ -119,6 +119,7 @@ import {
   tableValidOn as tableValidOnImpl,
   writeMoneyFromTable as writeMoneyFromTableImpl,
 } from "./src/declare.ts";
+import { datasetsExpungedUnderHold as datasetsExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   registerHypothesisTest as registerHypothesisTestImpl,
   rosterSource as rosterSourceImpl,
@@ -218,7 +219,8 @@ export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
 export type Datasets = Branded<object, "Datasets">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
- *  of time and obligations, which hold the uses of powers; the jurisdiction reader; the reader of a caller's position
+ *  of money, whose facts written from a table go with its document, and of time and obligations, which hold the uses of
+ *  powers; the jurisdiction reader; the reader of a caller's position
  *  in a project, which alone says who has joined one; the fence, which says whether what was made in a project may be
  *  shown to a caller; the capture reader; and the clock. What names a project as its focus is answered, listed, counted
  *  and used only for a caller to whom the fence holds that project open; to any other it is absent. */
@@ -228,6 +230,7 @@ export type DatasetsStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly money: Money;
   readonly time: Time;
   readonly obligations: Obligations;
   readonly jurisdiction: JurisdictionReader;
@@ -241,12 +244,14 @@ export type DatasetsStart = {
 /** A registration with a kernel package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; registers one consumer with `kernel/scheduler`, `datasets-money-ingest` (it writes
- *  the rows of members' requested ingests within its budget, each row once); provides every op below; and returns the
+/** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
+ *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
+ *  was read of a document goes once that is expunged, a table's rows with the last document they were read from; provides every op below; and returns the
  *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
  *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
  *  `substrate/analysis`' `startAnalysis`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+// canon:2fvj3r — Expunging
 export const startDatasets: (
   start: DatasetsStart,
 ) => Outcome<
@@ -254,6 +259,19 @@ export const startDatasets: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startDatasetsImpl;
+
+/** A position in what `datasetsExpungedUnderHold` tells. */
+export type DatasetsUnderHold = Branded<number, "DatasetsUnderHold">;
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const datasetsExpungedUnderHold: (
+  datasets: Datasets,
+  after: DatasetsUnderHold | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<DatasetsUnderHold>[];
+  readonly next: DatasetsUnderHold | null;
+} = datasetsExpungedUnderHoldImpl;
 
 // ---- the slot this package declares ----
 

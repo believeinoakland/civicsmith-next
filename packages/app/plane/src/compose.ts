@@ -571,6 +571,7 @@ import {
   entitiesResting,
   entityOf,
   entitySeen,
+  registerEntitiesExpunged,
   registerEntityRows,
   registerKeptReader,
   registerPassageJudge,
@@ -598,6 +599,7 @@ import {
   moneyLane,
   registerBindingResolver,
   registerLineReader,
+  registerMoneyExpunged,
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
@@ -609,6 +611,7 @@ import {
 } from "@civicsmith/substrate-money-sums";
 import {
   bindingResting,
+  bindingsFollowExpunged,
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
   registerCommitmentsReader,
@@ -661,6 +664,7 @@ import {
   peopleOutside,
   peopleResting,
   registerBindingReader,
+  registerPeopleExpunged,
   registerSourceReader,
   startPeople,
 } from "@civicsmith/substrate-people";
@@ -973,6 +977,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ),
   );
   kept(registerEntityRows(entities, recordOf(ENTITIES_PACKAGE)));
+  kept(
+    registerEntitiesExpunged(
+      entities,
+      kept(bindSchedulerPackage(bound.schedulerNow(), ENTITIES_PACKAGE)),
+      recordOf(ENTITIES_PACKAGE),
+    ),
+  );
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
@@ -1323,7 +1334,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the substrate ----
 
   const fiscalYear = teamFiscalYearReader(instance);
-  const money = kept(startMoney({ ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS), ...common, time, fiscalYear }));
+  const moneyHolds = dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS);
+  const money = kept(startMoney({ ...moneyHolds, ...common, time, fiscalYear }));
+  kept(registerMoneyExpunged(money, moneyHolds.scheduler));
   const moneySums = kept(
     startMoneySums({
       ...holds(MONEY_SUMS_PACKAGE),
@@ -1352,9 +1365,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
   );
   kept(registerTieItems(organisations, itemsOf(ORGANISATIONS_PACKAGE, TIE_ITEMS)));
+  const peopleHolds = holds(PEOPLE_PACKAGE);
   const people = kept(
     startPeople({
-      ...holds(PEOPLE_PACKAGE),
+      ...peopleHolds,
       ...common,
       dimension: dimensionOf(PEOPLE_PACKAGE),
       record: recordOf(PEOPLE_PACKAGE),
@@ -1364,6 +1378,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       linkKey: env.LINK_KEY,
     }),
   );
+  kept(registerPeopleExpunged(people, peopleHolds.scheduler));
   const parts = kept(
     startSourceParts({
       ...holds(SOURCE_PARTS_PACKAGE),
@@ -1410,9 +1425,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(normsFollowExpunged(norms, normsHolds.scheduler));
+  const bindingsHolds = holds(NORM_BINDING_PACKAGE);
   const bindings = kept(
     startNormBinding({
-      ...holds(NORM_BINDING_PACKAGE),
+      ...bindingsHolds,
       ...common,
       record: recordOf(NORM_BINDING_PACKAGE),
       work: workOf(NORM_BINDING_PACKAGE, [NORMS_WORK_KIND]),
@@ -1421,6 +1437,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
     }),
   );
+  kept(bindingsFollowExpunged(bindings, bindingsHolds.scheduler));
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
   const standards = kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgmentsHolds = holds(JUDGMENTS_PACKAGE);
@@ -1456,6 +1473,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(DATASETS_PACKAGE),
       ...common,
       record: recordOf(DATASETS_PACKAGE),
+      money,
       time,
       obligations,
       captures: captureReader(safety),
