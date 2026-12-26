@@ -21,7 +21,7 @@ export const workKey = ({ imported, edition, finding }: ImportedFindingRef): str
   JSON.stringify([imported, edition, finding]);
 
 /** Waits for all a case says of another team's finding. */
-// canon:hy2tqr — Reliance on another team's work discloses its publisher and stake, or that the publisher declared none
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export async function workOf(
   state: State,
   ctx: CallContext,
