@@ -25,7 +25,7 @@ function notTheirs(state: State, ctx: CallContext, project: string) {
 /** How a claim or a position stands to the record. One that cites nothing is borne out by nothing, however it is
  *  stated: it has no fault for that where it is no statement of fact. */
 // canon:tanrdb — Civicsmith must not be weaponized by those with a policy agenda; it only assesses whether positions are supported
-const standsAs = ({ faults }: SentenceChecked, cites: readonly unknown[]): OwnSentence["stands"] => {
+const standsAs = (faults: SentenceChecked["faults"], cites: readonly unknown[]): OwnSentence["stands"] => {
   if (faults.some((one) => one.code === "sentence_contradicted")) return "contradicted";
   return faults.length > 0 || cites.length === 0 ? "not_supported" : "supported";
 };
@@ -53,13 +53,14 @@ export async function checkOwnWordsRun(state: State, ctx: CallContext, args: Arg
     const mark = marks.get(sentenceKey(one));
     return { words: one, as: mark?.as ?? ("fact" as const), cites: mark?.cites ?? [] };
   });
-  const found = await checked(eyes, sentences, language);
+  // Of own words a position is told to be unread too, since each is answered with how it stands.
+  const found = await checked(eyes, sentences, language, { unreadIn: "all" });
   const shown = await citesOf(eyes, sentences);
   return accept({
     sentences: sentences.map(({ words: said, as }, at) => {
       const cites = shown[at] ?? [];
-      const held = found[at] as SentenceChecked;
-      return { words: said, as, cites, faults: held.faults, stands: standsAs(held, cites) };
+      const { faults } = found[at] as SentenceChecked;
+      return { words: said, as, cites, faults, stands: standsAs(faults, cites) };
     }),
   });
 }

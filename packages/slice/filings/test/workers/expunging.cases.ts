@@ -61,7 +61,7 @@ export const Cases = casesObject({
       covered: [{ for: "asserts_breach" as const, by: "list" as const, phrase: "zanzibar broke the law" }],
     });
     const text = await prepared(w, action, "Of zanzibar: {{account}}", {
-      fills: [{ name: "account", value: "Seen in zanzibar.", from: "member", acts: [] }],
+      fills: [{ name: "account", value: "Seen in zanzibar.", from: "member", acts: [], through: [] }],
       marks: [mark("It only asks of zanzibar.")],
     });
     const first = versionOf(w, text, 1);
@@ -245,8 +245,8 @@ export const Cases = casesObject({
     const { stake, name } = await held();
     assert.ok(stake !== null);
     const fills = [
-      { name: "reference" as const, value: "The zanzibar lease", from: [action], acts: [stake.act] },
-      { name: "contact" as const, value: "The library", from: "member" as const, acts: [] },
+      { name: "reference" as const, value: "The zanzibar lease", from: [action], acts: [stake.act], through: [] },
+      { name: "contact" as const, value: "The library", from: "member" as const, acts: [], through: [] },
     ];
     const text = await prepared(w, action, "On {{reference}}, by {{contact}}.", { fills });
     const filled = await approved(w, text);

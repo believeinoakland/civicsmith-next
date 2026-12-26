@@ -267,13 +267,14 @@ function removeCopies(
   );
   return removeAll(state, ctx, { removals, ground, reason }, () => accept(true));
 }
-const drawnCopies = (state: State, form: DrawnFrom, named: readonly string[]) => () => slotsDrawn(state, form, named);
+const drawnCopies = (state: State, forms: readonly DrawnFrom[], named: readonly string[]) => () =>
+  forms.flatMap((form) => slotsDrawn(state, form, named));
 
 /** Empties each blank and each approved file here that holds words those acts of an action wrote. */
 export const actionWordsCopied =
   (state: State): WordsCopied =>
   (ctx, acts, ground, reason) =>
-    removeCopies(state, ctx, ground, reason, drawnCopies(state, "act", acts));
+    removeCopies(state, ctx, ground, reason, drawnCopies(state, ["act"], acts));
 
 type EditionPage = {
   readonly items: readonly { readonly id: ImportedEditionId }[];
@@ -297,13 +298,14 @@ async function editionsOf(state: State, ctx: CallContext, imported: ImportId): P
     after = page.next;
   }
 }
-/** Empties each approved file here that names the publisher of an edition, or, for what a publisher says of itself, of
- *  any edition of the case. */
+/** Empties each approved file here that names the publisher of an edition, and each blank and file that holds what one of
+ *  its findings claims; or, for what a publisher says of itself, each file that names it for any edition of the case. */
 export const publisherWordsCopied =
   (state: State): PublisherWordsCopied =>
   async (ctx, { imported, edition }, ground, reason) => {
     const editions = edition === null ? await editionsOf(state, ctx, imported) : [edition];
-    return removeCopies(state, ctx, ground, reason, drawnCopies(state, "edition", editions));
+    const forms = edition === null ? (["edition"] as const) : (["edition", "claim"] as const);
+    return removeCopies(state, ctx, ground, reason, drawnCopies(state, forms, editions));
   };
 
 /** Empties the stake a project declared at an instant from the stamp of every approval here. */

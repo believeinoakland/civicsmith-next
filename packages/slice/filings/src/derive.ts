@@ -1,15 +1,18 @@
 // What follows from the rows: what each slot of a text was drawn from, by which another package's act finds what here
 // must go with its own words, and a limit put on a document what rests on it. It is worked out whenever a text is
 // written, and again once a copy is put back.
+import { parseId } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
-import { approvalsHeld, fillSlot, fillsHeld, said, signaturesHeld, versionsHeld } from "./held.ts";
+import { approvalsHeld, type FillHeld, fillSlot, fillsHeld, said, signaturesHeld, versionsHeld } from "./held.ts";
 import { runIn, type State } from "./state.ts";
 import { DRAWN } from "./tables.ts";
 import { jsonOf } from "./values.ts";
 
-/** By what a slot is found: an act of `slice/action`, an edition of another team's case, or a thing of the record. */
-export type DrawnFrom = "act" | "edition" | "thing";
+/** By what a slot is found: an act of `slice/action`; an edition of another team's case, whose publisher it names
+ *  (`edition`) or of which it holds what a finding claims (`claim`); or a thing of the record. */
+export type DrawnFrom = "act" | "edition" | "claim" | "thing";
 type Drawn = readonly [act: string, slot: string, form: DrawnFrom, named: string];
 
 /** What the lines and the exhibits of an approved file print of another package's: a line of the action's own stake and
@@ -30,30 +33,36 @@ function printedIn({ lines, exhibits }: C.OutgoingFile): readonly (readonly [Dra
   ];
 }
 
+/** What a blank holds words of, so that it goes with them, and a file that has it filled too. */
+const wordsIn = ({ acts, from }: FillHeld): readonly (readonly [DrawnFrom, string])[] => [
+  ...acts.map((act) => ["act", act] as const),
+  ...(typeof from === "string" ? [] : from)
+    .filter((thing) => parseId(IMPORTED_EDITION_ID, thing).ok)
+    .map((edition) => ["claim", edition] as const),
+];
 function drawnFrom(state: State, text: string): readonly Drawn[] {
-  const versions = versionsHeld(state, text).map((version) => ({ version, fills: fillsHeld(state, version) }));
-  const acts = new Map<number, readonly string[]>();
-  const fills = versions.flatMap(({ version, fills }) => {
-    const held = fills.filter((one) => one.value !== null);
-    acts.set(
-      version.version,
-      held.flatMap((one) => one.acts),
-    );
-    return held.flatMap((one): Drawn[] => [
-      ...one.acts.map((act): Drawn => [version.act, fillSlot(one.blank), "act", act]),
-      ...(typeof one.from === "string" ? [] : one.from).map(
-        (thing): Drawn => [version.act, fillSlot(one.blank), "thing", thing],
-      ),
-    ]);
-  });
+  const versions = versionsHeld(state, text).map((version) => ({
+    version,
+    fills: fillsHeld(state, version).filter((one) => one.value !== null),
+  }));
+  const fills = versions.flatMap(({ version, fills }) =>
+    fills.flatMap((one) =>
+      [
+        ...wordsIn(one),
+        ...[...(typeof one.from === "string" ? [] : one.from), ...one.through].map(
+          (thing) => ["thing", thing] as const,
+        ),
+      ].map(([form, named]): Drawn => [version.act, fillSlot(one.blank), form, named]),
+    ),
+  );
   // A file holds the words of its version whole, so what filled a blank of that stands in the file too.
+  const words = new Map(versions.map(({ version, fills }) => [version.version, fills.flatMap(wordsIn)] as const));
   const files = approvalsHeld(state, text).flatMap(({ approval, version }) => {
     const file = said(state, approval, "file")?.words ?? null;
     if (file === null) return [];
-    return [
-      ...(acts.get(version) ?? []).map((act): Drawn => [approval, "file", "act", act]),
-      ...printedIn(jsonOf<C.OutgoingFile>(file)).map(([form, named]): Drawn => [approval, "file", form, named]),
-    ];
+    return [...(words.get(version) ?? []), ...printedIn(jsonOf<C.OutgoingFile>(file))].map(
+      ([form, named]): Drawn => [approval, "file", form, named],
+    );
   });
   const signatures = signaturesHeld(state, text).flatMap(({ act, document }): readonly Drawn[] =>
     document === null ? [] : [[act, "document", "thing", document]],

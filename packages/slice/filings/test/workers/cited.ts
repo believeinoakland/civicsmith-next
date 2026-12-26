@@ -6,9 +6,11 @@ import type { EntryKept } from "@civicsmith/slice-action-keeping";
 import { type citeLeg, concludeQuestion } from "@civicsmith/slice-citing";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { type ArgsOf, at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, opened as asked, cited } from "@civicsmith/world/slice-inquiry";
 import { preparedOf } from "@civicsmith/world-actions";
 import type { SentenceMark, SentenceShown, TextId } from "../../contract.ts";
@@ -53,6 +55,22 @@ export async function findingOf(
   };
   return { question, document: paper.document, asked: held, publish };
 }
+/** An event that a document tells of, seen by whoever may see that: a meeting on a day. */
+export async function meetingIn(w: World, on: string, limitedTo: readonly Id<string>[] | null = null) {
+  const { document } = await bring(w, `The council meets on ${on}.`, { limitedTo } as never);
+  const passage = { document, extent: paragraph(0) };
+  const value = { value: on, precision: "day", zone: "America/Halifax" };
+  const { id: event } = await w.done("ann", holdEventFound, {
+    ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, concerns: [], within: null },
+    date: { passage, kind: "meeting", value, method: "read" },
+  } as never);
+  return { document, event };
+}
+/** What a date before an event states: so many days ahead of it. */
+export const beforeEvent = (event: string) => ({
+  ...{ says: words("Their answer"), owedBy: "them", law: null, proposed: null },
+  basis: { basis: "dependency", precedes: event, lead: 3, why: "The papers are read before it." },
+});
 /** Has a member record a letter of an action, or a reply, and answers its entry. */
 export async function letter(w: World, action: ActionId, on: string, given: object = {}): Promise<EntryId> {
   const entry = {

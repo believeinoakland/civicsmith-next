@@ -186,6 +186,8 @@ export type FillHeld = {
   readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
   /** The acts of its action whose words it holds, so that it goes with them. */
   readonly acts: readonly ActionActId[];
+  /** The documents by which what it was read from is known. */
+  readonly through: readonly Id<string>[];
   /** `null` once it is expunged. */
   readonly value: string | null;
 };
@@ -197,6 +199,7 @@ export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version"
     )
     .map((row) => ({
       ...{ blank: row.blank as C.BlankName, from: jsonOf(row.source), acts: jsonOf(row.acts) },
+      through: jsonOf(row.through),
       value: textOf(row.words),
     }));
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose

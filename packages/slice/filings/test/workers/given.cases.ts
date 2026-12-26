@@ -63,10 +63,10 @@ const upon = (action: ActionId, cites: RestsUpon["cites"] = []): RestsUpon => ({
 
 export const Cases = casesObject({
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-  "a blank is filled from the record and names what it was read from, and a finding not yet published fills none":
+  "a blank is filled from the record and names what it was read from, and words that could be removed elsewhere fill none":
     async (state, env) => {
       const w = world(state, env);
-      const { office, determination, document, event, norm } = await oneOfEach(w);
+      const { office, determination, event, norm } = await oneOfEach(w);
       const law = { law: null, level: "local", citation: words("P.E.B.L. § 4"), norm: null };
       const action = await opened(w, office, { ...resting(determination), laws: [law] as never });
       const answer = await dated(w, action, "An answer", "2027-01-15");
@@ -75,20 +75,20 @@ export const Cases = casesObject({
       const told = read(blanks);
       assert.equal(withheld, false);
       assert.deepEqual(
-        ["addressee_role", "act", "act_day", "norms", "laws", "dates", "venue", "today"].map((name) => told[name]),
+        ["addressee_role", "act_day", "norms", "laws", "dates", "venue", "today"].map((name) => told[name]),
         [
-          ...["Harbour Master", "No lease was published in May.", "2026-05-01", "Harbour Ordinance 4"],
+          ...["Harbour Master", "2026-05-01", "Harbour Ordinance 4"],
           ...["P.E.B.L. § 4", "An answer: 2027-01-15", "the Town Clerk's office", at(START).slice(0, 10)],
         ],
       );
       assert.deepEqual(
-        ["findings", "addressee_body", "team", "remedy"].map((name) => told[name]),
-        ["(yours_to_fill)", "(not_recorded)", "(not_recorded)", "(yours_to_fill)"],
+        ["act", "findings", "addressee_body", "team", "remedy"].map((name) => told[name]),
+        ["(yours_to_fill)", "(yours_to_fill)", "(not_recorded)", "(not_recorded)", "(yours_to_fill)"],
       );
       const sources = Object.fromEntries(blanks.flatMap((one) => ("from" in one ? [[one.name, one.from]] : [])));
       assert.deepEqual(
-        [sources.act, sources.act_day, sources.norms, sources.dates, sources.venue],
-        [[document], [event], [norm], [action], "profile"],
+        [sources.act_day, sources.norms, sources.dates, sources.venue],
+        [[event], [norm], [action], "profile"],
       );
       // What holds the action's own words is kept with the acts that wrote them, so that it goes with them.
       const given = blanksGiven(await eyesOf(w, action), new Map());
@@ -106,7 +106,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
       const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
-      const judged = ["act", "act_day", "norms", "findings"];
+      const judged = ["act_day", "norms", "findings"];
       const ann = await before(w, action);
       assert.deepEqual(
         judged.map((name) => read(ann.blanks)[name]),
@@ -328,11 +328,11 @@ export const Cases = casesObject({
     // It is read anew by each, so whoever sees a thing is shown it, whoever else may not.
     const ann = value(await brief("ann", action));
     const dee = value(await brief("dee", action));
-    assert.deepEqual([read(ann.blanks).act, read(dee.blanks).act], ["No lease was published in May.", "(withheld)"]);
+    assert.deepEqual([read(ann.blanks).act_day, read(dee.blanks).act_day], ["2026-05-01", "(withheld)"]);
     assert.equal(ann.refusedFor, "template_not_offered");
     const alone = value(await brief("dee", null));
     assert.deepEqual(
-      [alone.refusedFor, read(alone.blanks).act, read(alone.blanks).remedy],
+      [alone.refusedFor, read(alone.blanks).act_day, read(alone.blanks).remedy],
       [null, "(not_recorded)", "(yours_to_fill)"],
     );
     assert.match(alone.words ?? "", /\{\{act\}\}/);
