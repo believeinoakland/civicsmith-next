@@ -48,6 +48,8 @@ export function named(
 export function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean {
   const project = textOrNull(row.project);
   if (project !== null && !fullySees(ctx, project)) return false;
+  // What it proposed cited a document that is expunged.
+  if (row.proposal === "null") return false;
   const parts = row.names === null ? [] : json<readonly DetailPart[]>(row.names);
   const names = named(json<C.NormsProposal>(row.proposal), parts);
   return (
