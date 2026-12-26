@@ -37,7 +37,7 @@ A change keeps these:
 - One function judges, `judge` (`src/judge.ts`), whoever asks. What differs between a sentence of an answer, a member's text and a proposal is its `JudgedAs`.
 - Where it can't be told whether a sentence may stand, it may not. That its words stand in what it rests on is not enough: one sentence there says all of it (`borne`).
 - A figure, a date or a name is of the very thing it stands with: in a sentence, of its own part of it (`numbersStand`); in a thing the record holds, of its own field (`told`).
-- What a question or a supposition takes for so is borne out as any statement is (`presumedIn`).
+- What a question or a supposition takes for so is borne out as any statement is (`presumedIn`); that somebody did what it asks who did ("which clerk signed it?") is asked, and not taken for so.
 - A guide's text is held to more than a sentence is, since an order needs few words: each stretch of it between two points or commas is in English by itself, each word known or in the place of a name (`inEnglish`). A word that a guide may well have and that isn't known goes into `lists/guide-words.ts`.
 - `resultWithout` never tells how much it left out.
 

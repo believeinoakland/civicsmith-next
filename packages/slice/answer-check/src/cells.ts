@@ -64,9 +64,13 @@ export function cellsOf(
 /** One field with its words by their stems. */
 export type ReadCell = {
   readonly path: ReadonlySet<string>;
+  /** Of these, those of its own name, but such as "is" and "by": what is so where it holds `true`. */
+  readonly own: readonly string[];
   /** The words of its text in their order, none where it turns or denies something. */
   readonly words: readonly string[];
   readonly isTrue: boolean;
+  /** It holds a text or a number, and neither `true` nor `false`. */
+  readonly isGiven: boolean;
   readonly keys: ReadonlySet<string>;
   readonly called: readonly { readonly by: string; readonly stem: string }[];
 };
@@ -74,6 +78,9 @@ export type ReadCell = {
 export function readCells(cells: readonly Cell[], lists: WordLists): readonly ReadCell[] {
   const known = new Map<string, readonly string[]>();
   const namesOf = (path: string): string[] => wordsOf(plainly(path)).map(({ word }) => lists.grammar.stem(word));
+  const { be, has, places, stem } = lists.grammar;
+  const ownOf = (name: string): string[] =>
+    wordsOf(plainly(name)).flatMap(({ word }) => (be.has(word) || has.has(word) || places.has(word) ? [] : stem(word)));
   const stemsOf = (text: string): readonly string[] => {
     const read = known.get(text) ?? wordsIn(text, lists);
     known.set(text, read);
@@ -81,8 +88,10 @@ export function readCells(cells: readonly Cell[], lists: WordLists): readonly Re
   };
   return cells.map(({ path, value, keys, called }) => ({
     path: new Set(path.flatMap(namesOf)),
+    own: ownOf(path.at(-1) ?? ""),
     words: typeof value === "string" && value.length <= LABEL_LENGTH ? stemsOf(value) : [],
     isTrue: value === true,
+    isGiven: typeof value !== "boolean",
     keys,
     called: called.flatMap(({ by, text }) => stemsOf(text).map((stem) => ({ by, stem }))),
   }));
@@ -115,7 +124,7 @@ const isOf = (cell: ReadCell, words: readonly Token[], n: number): boolean =>
 /** Whether the fields of a thing say what these words say: each figure or date is of the field that the words with it
  *  name, and of no other that they fit as well; and what is no figure is the text of the one field they name. */
 export function told(tokens: readonly Token[], cells: readonly ReadCell[], lists: WordLists): boolean {
-  const { places, measures, units } = lists.grammar;
+  const { places, measures, units, isPast } = lists.grammar;
   if (cells.length === 0 || tokens.some(({ is, narrowed }) => is === "denies" || (is === "number" && narrowed !== "")))
     return false;
   const isNamed = (stem: string): boolean => cells.some(({ path }) => path.has(stem));
@@ -125,11 +134,26 @@ export function told(tokens: readonly Token[], cells: readonly ReadCell[], lists
   );
   const numbers = tokens.filter(({ is }) => is === "number");
   if (numbers.length === 0) {
-    if (words.length <= 1)
-      return words.every((one) => isNamed(one.stem) || cells.some((cell) => cell.words.includes(one.stem)));
+    // `approved` or `notApproved` that holds `true`, and `signed` with its date.
+    const isSo = ({ own, isTrue, keys }: ReadCell): boolean =>
+      (isTrue || [...keys].some((key) => key.startsWith("d:"))) &&
+      own.length > 0 &&
+      own.every((stem) => words.some((one) => one.stem === stem));
+    if (words.length <= 1) {
+      // "The budget" only names a field; "it was approved" and "it is final" tell what the field has to hold.
+      const tells = ({ word, copula }: Token): boolean => copula || isPast(word);
+      return words.every((one) =>
+        cells.some(
+          (cell) =>
+            cell.words.includes(one.stem) ||
+            (isSo(cell) && cell.own.includes(one.stem)) ||
+            (cell.isGiven && !tells(one) && cell.path.has(one.stem)),
+        ),
+      );
+    }
     return cells.some((cell) => {
       const own = words.filter((one, n) => !cell.path.has(one.stem) && !isOf(cell, words, n));
-      if (own.length === 0 && cell.isTrue) return words.some(({ stem }) => cell.path.has(stem));
+      if (own.length === 0 && cell.isTrue) return isSo(cell);
       const said = words.filter(({ stem }) => cell.words.includes(stem));
       if (said.length === 0 || own.some(({ stem }) => !cell.words.includes(stem))) return false;
       let from = -1;

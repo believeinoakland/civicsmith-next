@@ -168,12 +168,20 @@ test("a thing's figures, dates and names are each of its own field, and what it 
     [deal, "The payee is Acme."],
     [{ id: "T", inputs, result: usd("400") }, "Rent was $100."],
     [{ id: "T", start: "2018-01-01", end: "2019-01-01" }, "The start is January 1, 2018."],
+    [{ id: "T", isApproved: true }, "It was approved."],
+    [{ id: "T", contract: { approved: true } }, "The contract was approved."],
+    [{ id: "T", signed: "2019-04-01" }, "It was signed."],
   ] as const) {
     assert.equal(of(thing, said), true, said);
   }
   for (const [thing, said] of [
     [deal, "The budget is $5,000."],
     [deal, "The budget was approved."],
+    [deal, "It was approved."],
+    [{ id: "T", approved: "pending" }, "It was approved."],
+    [{ id: "T", final: false }, "It is final."],
+    [{ id: "T", contract: { notApproved: true } }, "The contract was approved."],
+    [{ id: "T", contract: { approved: { required: true } } }, "The contract was approved."],
     [deal, "The payee is City of Oakland."],
     [deal, "Acme was approved."],
     [{ id: "T", inputs, result: usd("400") }, "Rent was $300."],

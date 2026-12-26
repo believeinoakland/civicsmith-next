@@ -1,6 +1,6 @@
 # `gd-1`: a guide its check can't read is kept from the assistant, and a number with something joined to it is covered
 
-Closes `nbz7kvd21` (`slice/guides`), `nfedkhy7s` (`slice/answer-check`) and `nt5r6xn71` (`slice/renditions`).
+Closes `nt5r6xn71` (`slice/renditions`). `nbz7kvd21` (`slice/guides`) and `nfedkhy7s` (`slice/answer-check`), on `cg7pwa`, are met by it too, and the coordinator closes them.
 
 ## Met
 
@@ -17,6 +17,6 @@ Closes `nbz7kvd21` (`slice/guides`), `nfedkhy7s` (`slice/answer-check`) and `nt5
 ## Must act
 
 - `slice/guides` `RulesCheck`, `WithheldFromAssistant`, `Given` -> none: `slice/answer-check`, `edge/words` and the paper of `slice/assistant` are brought into step here; `app/plane` registers the check as before.
-- `slice/answer-check`, what the blind reading found of the rest of it -> none: no contract item changed, and what `slice/assistant` asks of it is as it was.
+- `slice/answer-check` * -> none: what the blind reading found of the rest of it is mended; no contract item changed, and what `slice/assistant` asks of it is as it was.
 - `slice/answer-check` `guideRules` -> none: `app/plane` hands it to `slice/guides`, and nothing else asks it.
 - `slice/assistant` `guideRules` -> none: the paper's comment alone.
