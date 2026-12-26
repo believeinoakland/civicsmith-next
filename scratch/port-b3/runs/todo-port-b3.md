@@ -34,3 +34,8 @@
 - 939 on main; Port B #2 archived. small-find started (sm-b3-find); its mends to be read blind a 2nd time
 - 20:50 Arch: nzyzy66w2 (small-made, intake/text), n9mqv0s0c + ng824g28q (small-kept2): both READY with trees; start each as a worker frees. All kept units: open=True, second blind read, then auto-merge by me
 - K read2: 7 findings; a worker mends on sm-b3-k (slot for sent letters; copy-in-between digest; hold passed by). Then read that diff, tell Arch if 3's reading matters. Then p1 merges K in
+- 945 (head) auto-merge, merged.sh 945 n7x9hdwj5; new notices nqh5zx0ct ny9y1cxte n45qf3qcc nq7gh8sab: tell Arch on landing. small-kept2 STARTED; small-made next free place
+- 945 merged, Arch told
+- 20:57 Arch: ny9y1cxte nqh5zx0ct n45qf3qcc nq7gh8sab MINE as one unit: small-heads.json ready (tree-new.sh heads, start.py) AFTER nteejx6fw and small-made
+- 941 mends done 6eb913b8a; third blind read (mends only) -> read3; clean -> auto-merge + merged.sh 941 nn1h913mj,njyba7fef,nxh1d8dm8
+- 21:00 my context 469K: HANDOVER-PORT-B4.md written; successor to start; I finish y2(941), K, p1, find, kept2 and take nothing new
