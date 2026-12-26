@@ -22,7 +22,6 @@ The package's code whole, with `slice/network`, its words and its start in `app/
 
 ## Owes
 
-- `slice/action-dates`: the slot `registerOutwardActs`, which stands filled in `app/plane` with one that has nothing and that nothing moves, as its item says of a build without that package.
 - `slice/litigation-holds`: `registerPreparationHolds`, `preparationHoldReleased`, `preparationsExpungedUnderHold` and `preparedCaseSeen`. Until the first is called a hold is taken to stand, and no text is cleared.
 
 ## Decided

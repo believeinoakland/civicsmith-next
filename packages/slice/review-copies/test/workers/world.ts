@@ -916,6 +916,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         understanding: () => [],
         aspirations: () => [],
         cures: () => [],
+        actions: () => [],
+        dates: () => [],
       },
       // No week is sealed here: which projects there are can't be told it.
       projects: () => null,

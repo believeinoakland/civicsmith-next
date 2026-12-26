@@ -126,6 +126,10 @@ export const Cases = casesObject({
       // What else its feed tells of a determination is a change of the record, told there.
       w.now.cures.push({ position: 1, row: "made/1", project: DREDGING, at: at(), byMember: false });
       w.now.cures.push({ position: 2, row: "cured/2", project: DREDGING, at: at(), byMember: true });
+      w.now.actions.push({ position: 1, row: "action/1", project: DREDGING, at: at(), byMember: true });
+      // That a date passed is nobody's act.
+      w.now.dates.push({ position: 1, row: "date/1", project: DREDGING, at: at(), byMember: false });
+      w.now.dates.push({ position: 2, row: "date/2", project: DREDGING, at: at(), byMember: true });
       assert.equal(await armWeeklySeal(w.network), new Date(MONDAY + WEEK).toISOString());
       await mondayAfter(w, 1);
       step(later, LEASE);
@@ -142,7 +146,9 @@ export const Cases = casesObject({
         [W50, DREDGING, "DRAFT-2"],
         [W50, DREDGING, "GOAL-1"],
         [W50, DREDGING, "PREP-1"],
+        [W50, DREDGING, "action/1"],
         [W50, DREDGING, "cured/2"],
+        [W50, DREDGING, "date/2"],
         [W50, DREDGING, "decision/1"],
       ];
       const inOrder = (rows: readonly unknown[][]) => [...rows].sort((a, b) => (String(a[2]) < String(b[2]) ? -1 : 1));

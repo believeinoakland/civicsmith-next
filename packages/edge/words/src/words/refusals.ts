@@ -27,6 +27,7 @@ import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as Action from "@civicsmith/slice-action";
+import type * as ActionDates from "@civicsmith/slice-action-dates";
 import type * as ActionKeeping from "@civicsmith/slice-action-keeping";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
@@ -154,6 +155,7 @@ type OfOps =
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Action>
+  | RefusedBy<typeof ActionDates>
   | RefusedBy<typeof ActionKeeping>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof DocketInbox>
@@ -1103,6 +1105,10 @@ export const REFUSALS = {
     "Finish the determination first, or say what the ground is.",
   ],
   clock_unknown: ["There is no such dated entry that you can see.", "Open the action to see its dates."],
+  clock_settled: [
+    "This date was met, waived or taken back, or it is open already.",
+    "Reload the page to see how it stands. One settled by mistake can be opened again.",
+  ],
   contact_unknown: [
     "The member named as contact is not active on your team, or whoever spoke for it was never a member.",
     "Choose a contact who is active, or a speaker who is or was a member.",
@@ -1110,7 +1116,7 @@ export const REFUSALS = {
   entry_held: ["This document is already entered on the action.", "Open the entry named here."],
   kind_unknown: ["That is not one of the kinds offered.", "Choose one from the list."],
   law_missing: [
-    "The date rests on a law that isn't named, or isn't among the action's laws.",
+    "The law this goes by isn't named, or isn't among the action's laws.",
     "Add the law to the action first.",
   ],
   day_not_of_law: [
@@ -3570,6 +3576,13 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  "action-dates": {
+    claim_unknown: [
+      "This claim is not one of the questions that the action rests on or carries further.",
+      "Choose one of its questions, or add this one to what the action rests on first.",
+    ],
+    level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
+  },
   "project-journal": {
     person_unacknowledged: [
       "These words name a person who holds no public role.",
@@ -3923,6 +3936,7 @@ export const OWNERS_REFUSALS = {
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   action: OwnRefusals<typeof Action>;
+  "action-dates": OwnRefusals<typeof ActionDates>;
   "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
