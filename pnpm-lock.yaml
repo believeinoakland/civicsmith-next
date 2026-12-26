@@ -897,6 +897,9 @@ importers:
       '@civicsmith/slice-review-copies':
         specifier: workspace:*
         version: link:../../slice/review-copies
+      '@civicsmith/slice-run-kinds':
+        specifier: workspace:*
+        version: link:../../slice/run-kinds
       '@civicsmith/slice-seal-format':
         specifier: workspace:*
         version: link:../../slice/seal-format
@@ -9251,6 +9254,37 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/run-kinds:
+    dependencies:
+      '@civicsmith/found-ai-gate':
+        specifier: workspace:*
+        version: link:../../found/ai-gate
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-work':
+        specifier: workspace:*
+        version: link:../../kernel/work
+      '@civicsmith/slice-answer-check':
+        specifier: workspace:*
+        version: link:../answer-check
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../looks
+    devDependencies:
       '@types/node':
         specifier: ^22
         version: 22.20.8

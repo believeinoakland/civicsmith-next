@@ -205,6 +205,7 @@ import {
 import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
+import { runKinds, runKindsAskedForIs } from "./slice-run-kinds.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
@@ -435,6 +436,8 @@ export const VOCABULARIES = {
   "renditions.carried.is": renditionsCarriedIs,
   "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
   restore,
+  "run-kinds": runKinds,
+  "run-kinds.asked-for.is": runKindsAskedForIs,
   "seal-format": sealFormat,
   standing,
   "standing-acts": standingActs,
