@@ -34,7 +34,6 @@ import { TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civ
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
-import { type Id } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
 import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
@@ -134,6 +133,12 @@ import {
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
+import {
+  UNDERSTANDING_PACKAGE,
+  UNDERSTANDING_READINGS,
+  type Understanding,
+  understandingRebuild,
+} from "@civicsmith/slice-understanding";
 import { WATCHES_PACKAGE, WATCHES_READINGS, type Watches, watchesRebuild } from "@civicsmith/slice-watches";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
@@ -228,6 +233,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTRADICTION_PACKAGE,
   CONTRADICTION_ACTS_PACKAGE,
   STEPS_PACKAGE,
+  UNDERSTANDING_PACKAGE,
   STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
   SWEEPS_PACKAGE,
@@ -313,6 +319,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTRADICTION_READINGS,
   CONTRADICTION_ACTS_READINGS,
   STEPS_READINGS,
+  UNDERSTANDING_READINGS,
   STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
   SWEEPS_READINGS,
@@ -357,6 +364,7 @@ export const RESTING: readonly Declared[] = [
   REGISTERS_PACKAGE,
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
+  UNDERSTANDING_PACKAGE,
   CONTRADICTION_PACKAGE,
   IMPORT_KEEPING_PACKAGE,
   DOCKET_PACKAGE,
@@ -416,6 +424,7 @@ export const rebuildsOf = (made: {
   readonly citing: Citing;
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
+  readonly understanding: Understanding;
   readonly acts: StandingActs;
   readonly operating: Operating;
   readonly sweeping: Sweeps;
@@ -447,6 +456,7 @@ export const rebuildsOf = (made: {
   citingRebuild(made.citing),
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
+  understandingRebuild(made.understanding),
   standingActsRebuild(made.acts),
   operationsRebuild(made.operating),
   sweepsRebuild(made.sweeping),
@@ -458,11 +468,6 @@ export const rebuildsOf = (made: {
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];
-
-/** Whether an id is a hypothesis', by its form alone, as `slice/understanding`'s contract gives it: a slot left empty would
- *  let no event, amount, line, duty or calculation be written. */
-// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
-export const isHypothesis = (id: Id<string>): boolean => id.startsWith("HYP-");
 
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 

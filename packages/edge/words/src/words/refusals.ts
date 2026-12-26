@@ -63,6 +63,7 @@ import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
 import type * as Sweeps from "@civicsmith/slice-sweeps";
+import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as Analysis from "@civicsmith/substrate-analysis";
@@ -148,6 +149,7 @@ type OfOps =
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
   | RefusedBy<typeof Sweeps>
+  | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof Analysis>
@@ -2166,6 +2168,50 @@ export const REFUSALS = {
     "Questions still refer to this step for your team.",
     "Take off those references first. They are named here.",
   ],
+  about_over: ["This names more things than fit here.", "Leave out some of them."],
+  ends_missing: [
+    "This kind of hypothesis joins two different things, and two were not given.",
+    "Choose both, or choose another kind.",
+  ],
+  for_another_project: [
+    "A check noticed this for another project.",
+    "Decide on it there, if you take part in that project.",
+  ],
+  hypothesis_unknown: ["There is no such hypothesis that you can see.", "Go back to the question to see those held."],
+  hypothesis_withdrawn: ["This hypothesis was withdrawn.", "Hold one like it anew."],
+  made_unknown: ["There is no such thing that you can see.", "Choose it again."],
+  moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
+  not_the_holder: [
+    "This hypothesis is another member's.",
+    "Hold one of your own, or say what speaks for or against this one.",
+  ],
+  note_unknown: ["You keep no such note.", "Go back to the list of your notes."],
+  noticed_unknown: [
+    "No check notices this now, or it is not something you can see.",
+    "Go back to the list to see what is noticed now. What was decided of it before stays.",
+  ],
+  noticed_unread: [
+    "It can't be told just now whether this is still noticed.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  outside_a_run: ["The assistant can do this only in a run that a member started.", "Start a run first."],
+  project_missing: ["This is taken into a project's objective, and no project is named.", "Choose the project."],
+  proposal_kept: [
+    "This proposal is kept to a hidden project, and taking it up here would show it outside.",
+    "Take it up in that project, or open it to your team.",
+  ],
+  proposal_not_kept: [
+    "This proposal is kept to no project, so there is nothing to open.",
+    "Take it up as you would any other.",
+  ],
+  side_by_side_miscounted: [
+    "That is more hypotheses than can be set side by side, or none.",
+    "Choose at least one, and no more than fit.",
+  ],
+  unmeasured: [
+    "It isn't known how often this AI is wrong at this, or it is wrong too often.",
+    "Choose an AI that passed the test for it.",
+  ],
   subject_refused: [
     "What was looked for can't be recorded, or is something you can't see.",
     "Say again what you looked for.",
@@ -3242,6 +3288,17 @@ export const OWNERS_REFUSALS = {
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
+  understanding: {
+    matter_unknown: [
+      "Something named here is not in your team's record, or is not something you can see, or is what no hypothesis is about.",
+      "Choose it again.",
+    ],
+    nothing_there: [
+      "Some of these words are not held any more, or are not something you can see.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "interest-checks": {
     check_unknown: ["There is no such check, or no such version of it.", "Choose one from the list of checks."],
     text_malformed: REASON_TEXT_MALFORMED,
@@ -3412,5 +3469,6 @@ export const OWNERS_REFUSALS = {
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;
 };

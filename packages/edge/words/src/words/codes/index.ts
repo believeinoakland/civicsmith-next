@@ -209,6 +209,7 @@ import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { sweeps } from "./slice-sweeps.ts";
+import { understanding } from "./slice-understanding.ts";
 import { watches, watchesUnmet } from "./slice-watches.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
@@ -440,6 +441,7 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  understanding,
   watches,
   "web-search": webSearch,
   analysis,
