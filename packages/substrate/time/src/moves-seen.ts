@@ -1,0 +1,78 @@
+// Whom a cascade that time set off is told to. For whom an event's date moved turns on the documents that a reader sees,
+// and who may be told of a corrected participant on the documents of the attestation that named them; so what is kept with
+// each cascade is those documents, by id, and whether they are open to a call is judged as it asks.
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHistory } from "@civicsmith/kernel-record";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Time } from "../contract.ts";
+import { documentsOf, nextSeq } from "./events.ts";
+import { json } from "./shapes.ts";
+import { NO_SIGHT, runIn, TimeState } from "./state.ts";
+import { MOVED_FOR } from "./tables.ts";
+
+/** A kind of reader, told apart from others by the documents they see and those they don't. */
+export type Readers = { readonly seeing: readonly string[]; readonly notSeeing: readonly string[] };
+
+export const EVERYBODY: Readers = { seeing: [], notSeeing: [] };
+
+/** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where the record
+ *  holds one of them no more, and nobody sees it. */
+export function documentsHeld(state: TimeState, by: string, tx: Transaction): readonly string[] | null {
+  const held: string[] = [];
+  for (const document of documentsOf(state, by, tx)) {
+    if (document === null || !state.sees(NO_SIGHT, document)) return null;
+    held.push(document);
+  }
+  return held;
+}
+
+/** Those who see an attestation as it stands. */
+export function readersOf(state: TimeState, by: string, tx: Transaction): readonly Readers[] {
+  const seeing = documentsHeld(state, by, tx);
+  return seeing === null ? [] : [{ seeing, notSeeing: [] }];
+}
+
+/** Keeps, for a cascade over the source, whom it is told to. The record stamps a cascade by the clock that time is given
+ *  too, and answers no instant: the readings of it before and after the cascade enclose the record's. */
+export function keepReaders(
+  tx: Transaction,
+  source: string,
+  between: { readonly since: Instant; readonly until: Instant },
+  readers: readonly Readers[],
+): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${MOVED_FOR} (seq, source, since, until, readers) VALUES (${nextSeq(tx, MOVED_FOR)}, ${source}, ${between.since}, ${between.until}, ${canonicalJson(readers)})`,
+  );
+}
+
+/** Whether the call sees a document, or could see one deleted or expunged since, as the record's history of it answers.
+ *  That tells nothing of one purged, in a copy put back too. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+const documentSeen = (state: TimeState, ctx: CallContext, document: string): boolean =>
+  state.sees(ctx, document) || bundleHistory(state.record, ctx, document as Id<string>, 0, 1).ok;
+
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventMovesSeen(
+  time: Time,
+  ctx: CallContext,
+  changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
+): readonly ("seen" | "withheld")[] {
+  const state = TimeState.of(time).serve();
+  const known = new Map<string, boolean>();
+  const sees = (document: string): boolean => {
+    const isSeen = known.get(document) ?? documentSeen(state, ctx, document);
+    known.set(document, isSeen);
+    return isSeen;
+  };
+  return changes.map(({ source, at }) =>
+    state
+      .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
+      .flatMap(({ readers }) => json<readonly Readers[]>(readers))
+      .some(({ seeing, notSeeing }) => seeing.every(sees) && !notSeeing.some(sees))
+      ? "seen"
+      : "withheld",
+  );
+}

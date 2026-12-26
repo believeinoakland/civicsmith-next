@@ -107,7 +107,7 @@ export const EVENT = table(
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
  *  the document its dated fact was read from, which stays when a purge takes the fact (`null` where it did before that
- *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when. */
+ *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document (nor does a purge of the passage's document), the bound its passage went unchecked at, or `null`, who held it and when. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -364,6 +364,22 @@ export const CHANGE = table(
   ]),
 );
 
+/** Whom each cascade that time set off is told to: the event or the participant it was set off over; two instants that
+ *  enclose the cascade's; and the kinds of reader (`Readers`, as JSON), told apart by the documents they see and don't,
+ *  each by its id. It holds no day, no word, and nothing read from a document. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const MOVED_FOR = table(
+  "moved_for",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, source TEXT NOT NULL, since TEXT NOT NULL, until TEXT NOT NULL, readers TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source, since)`,
+  ]),
+);
+
 /** Every proposal received, held apart under its own id until a member takes it up or sets it aside; the request it
  *  answers (`null` for none); who proposed it and whether as machine work; its uptake; and who set it aside, when and
  *  why. */
@@ -400,4 +416,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGE,
   PROPOSAL,
   ROW_DONE,
+  MOVED_FOR,
 ]);

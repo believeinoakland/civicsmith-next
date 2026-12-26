@@ -17,12 +17,12 @@ import {
   dateGiven,
   daysHeld,
   daysThen,
-  documentsOf,
   documentsOnce,
   isPutOff,
   putOffInZone,
   rebuildWhen,
 } from "./events.ts";
+import { documentsHeld, EVERYBODY, type Readers } from "./moves-seen.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, GONE, PASSAGE_ON, STATED, WHEN } from "./tables.ts";
@@ -74,8 +74,14 @@ type Sees = (by: AttestationId) => boolean;
  *  dated by it (`dateGiven`) is another, a day given where there was none being one too. */
 type Move = { readonly when: boolean; readonly given: boolean };
 
-/** How an event's date moved: for anybody; and as the caller may be told, for anybody by what the caller sees alone. */
-export type Movement = { readonly any: Move; readonly told: Move };
+/** How an event's date moved: for anybody; as the caller may be told, for anybody by what the caller sees alone; and for
+ *  which readers, whatever each document is limited to later. */
+export type Movement = { readonly any: Move; readonly told: Move; readonly readers: () => readonly Readers[] };
+
+/** What a reader of an attestation must be let in by, or `null` where nobody sees it. */
+type Needs = (by: AttestationId) => readonly string[] | null;
+/** What a reader is let in by, and what not, as far as it is settled. */
+type Lets = ReadonlyMap<string, boolean>;
 
 /** What one reader reads an event's date as, by the attestations they see: its when, and what it gives. */
 function readAs(state: TimeState, tx: Transaction, held: DateHeld, sees: Sees, purged: Purged) {
@@ -110,7 +116,10 @@ function limitOnce(state: TimeState, document: Id<string>): string | null {
  *  A reader is told apart by which of the limits they are let in by, and only where an answer turns on it: an
  *  attestation open to every member ends the search for whoever comes to it. One that nobody sees any more counts for
  *  nobody, and one that a purge has just taken was seen before it by whoever saw each document it rested on: somebody
- *  may have seen one of two that were purged, and not the other. */
+ *  may have seen one of two that were purged, and not the other.
+ *
+ *  Whom it moved for (`readers`) is told by the documents themselves, one open to every member too, since any may be
+ *  released or limited before that is asked of. It is worked out for a move that sets off a cascade, and for no other. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -123,46 +132,61 @@ export function movedSince(
   now: DateHeld,
   purged: Purged = NONE_PURGED,
 ): Movement {
-  /** The limits that a reader of an attestation must be let in by, or `null` where nobody sees it. */
-  const limits = (by: AttestationId): readonly string[] | null => {
-    const out = new Set<string>();
-    for (const document of documentsOf(state, by, tx)) {
-      if (document === null || !state.sees(NO_SIGHT, document)) return null;
-      const limit = limitOnce(state, document as Id<string>);
-      if (limit !== null) out.add(limit);
-    }
-    return [...out];
-  };
-  const limitsNow = once(limits);
-  const limitsBefore = (by: AttestationId): readonly string[] | null =>
+  const documents = once((by: AttestationId) => documentsHeld(state, by, tx));
+  const limitsNow = once<ReturnType<Needs>>((by) => {
+    const held = documents(by);
+    return held === null ? null : held.flatMap((one) => limitOnce(state, one as Id<string>) ?? []);
+  });
+  const limitsThen = once<ReturnType<Needs>>((by) =>
     purged.has(by)
       ? documentsOnce(state, by, tx).flatMap((one) => limitOnce(state, one as Id<string>) ?? [])
-      : limitsNow(by);
-  const limitsThen = once(limitsBefore);
-  const compared = (among: Sees, lets: ReadonlyMap<string, boolean> = new Map()): Move => {
+      : limitsNow(by),
+  );
+  /** How the date moved for a reader who is let in as `lets` says; and what else it turns on, `null` for nothing. */
+  const movedFor = (then: Needs, after: Needs, among: Sees, lets: Lets) => {
     let unsettled: string | null = null;
     const letIn =
-      (limitsOf: typeof limits): Sees =>
+      (needs: Needs): Sees =>
       (by) =>
         among(by) &&
-        (limitsOf(by)?.every((limit) => {
-          const isIn = lets.get(limit);
-          if (isIn === undefined) unsettled ??= limit;
+        (needs(by)?.every((one) => {
+          const isIn = lets.get(one);
+          if (isIn === undefined) unsettled ??= one;
           return isIn === true;
         }) ??
           false);
-    const before = readAs(state, tx, was, letIn(limitsThen), purged);
-    const after = readAs(state, tx, now, letIn(limitsNow), purged);
-    if (unsettled === null) return moveOf(before, after);
+    const move = moveOf(readAs(state, tx, was, letIn(then), purged), readAs(state, tx, now, letIn(after), purged));
+    return { move, unsettled: unsettled as string | null };
+  };
+  const compared = (among: Sees, lets: Lets = new Map()): Move => {
+    const { move, unsettled } = movedFor(limitsThen, limitsNow, among, lets);
+    if (unsettled === null) return move;
     const inside = compared(among, new Map([...lets, [unsettled, true]]));
     if (inside.when && inside.given) return inside;
     const outside = compared(among, new Map([...lets, [unsettled, false]]));
     return { when: inside.when || outside.when, given: inside.given || outside.given };
   };
+  const documentsThen = once<ReturnType<Needs>>((by) =>
+    purged.has(by) ? documentsOnce(state, by, tx) : documents(by),
+  );
+  /** The kinds of reader it moved for, each told apart by the documents it turned on. */
+  const readers = (lets: Lets = new Map()): readonly Readers[] => {
+    const { move, unsettled } = movedFor(documentsThen, documents, () => true, lets);
+    if (unsettled === null) return move.when || move.given ? [EVERYBODY] : [];
+    const inside = readers(new Map([...lets, [unsettled, true]]));
+    const outside = readers(new Map([...lets, [unsettled, false]]));
+    // Where it moved for whoever sees the document, those who don't need not be told apart by it.
+    const isInside = inside.includes(EVERYBODY);
+    if (isInside && outside.includes(EVERYBODY)) return [EVERYBODY];
+    return [
+      ...inside.map((one) => ({ ...one, seeing: [...one.seeing, unsettled] })),
+      ...outside.map((one) => (isInside ? one : { ...one, notSeeing: [...one.notSeeing, unsettled] })),
+    ];
+  };
   const any = compared(() => true);
-  if (!any.when && !any.given) return { any, told: any };
+  if (!any.when && !any.given) return { any, told: any, readers: () => [] };
   const sees = once((by: AttestationId) => attestationIdSeen(state, ctx, by, tx));
-  return { any, told: compared(sees) };
+  return { any, told: compared(sees), readers: () => readers() };
 }
 
 /** Asks what is told of an attestation once. */
@@ -180,10 +204,10 @@ const sameDay = (day: DateTime | null): string | null =>
 
 /** What an event whose date moved, as `movedSince` tells it, is told by: once for both, by every id that gives its date
  *  (`idsOfEvent`), the first being its own. */
-export const movedEvent = (ids: readonly EventId[], { any, told }: Movement): readonly Moved[] => {
+export const movedEvent = (ids: readonly EventId[], { any, told, readers }: Movement): readonly Moved[] => {
   const [event] = ids;
   if (event === undefined || (!any.when && !any.given)) return [];
-  return [{ event, ids, cause: "date_moved", isTold: told.when || told.given }];
+  return [{ event, ids, cause: "date_moved", isTold: told.when || told.given, readers: readers() }];
 };
 
 /** Runs an act on one event in the transaction, and sets off the cascade over it, once, where the act moved its date for
@@ -301,5 +325,12 @@ export function settlePurged(state: TimeState, tx: Transaction, ctx: CallContext
     const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event), purged);
     moved.push(...movedEvent(idsOfEvent(tx, event), movement));
   }
+  // An attestation whose passage went with a purged document keeps the document's id and not where the passage stood,
+  // as one of an expunged document does: in a copy put back the record doesn't tell the two apart, and `goneAmong` would
+  // tell of the purge again.
+  runIn(
+    tx,
+    sql`UPDATE ${ATTESTATION} SET passage = json_object('document', json_extract(passage, '$.document')), unchecked = NULL WHERE id IN (SELECT value FROM json_each(${canonicalJson([...ids])})) AND passage IS NOT NULL AND id NOT IN (SELECT attestation FROM ${PASSAGE_ON})`,
+  );
   if (moved.length > 0) setOff(state, tx, ctx, moved);
 }

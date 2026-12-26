@@ -119,6 +119,7 @@ import {
   statedOrder as statedOrderImpl,
   teamTime as teamTimeImpl,
 } from "./src/handle.ts";
+import { eventMovesSeen as eventMovesSeenImpl } from "./src/moves-seen.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
 import { eventsOutside as eventsOutsideImpl, eventsResting as eventsRestingImpl } from "./src/resting.ts";
@@ -155,7 +156,7 @@ export const timeRebuild: (time: Time) => OwnerRebuild = timeRebuildImpl;
 export const TIME_WORK_KIND: WorkKind<JsonValue, TimeProposal> = TIME_WORK_KINDImpl;
 
 /** What time is given at startup: its store handle; its holds on ops, the dimension registry, the record, the scheduler
- *  and work; the handle of entities; the jurisdiction reader; and the clock. */
+ *  and work; the handle of entities; the jurisdiction reader; and the clock, the one that the record was made with. */
 export type TimeStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -1397,6 +1398,35 @@ export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<s
 /** Takes the handle, the call's context and an attestation's id, and answers whether the call may see it, whichever
  *  event holds it now; one not held is not seen. */
 export const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean = attestationSeenImpl;
+
+/** How a package answers who may be told of changes that its feed, or the record's, tells of with no sight: it takes
+ *  its handle, the call's context and changes, and answers of each, in the order given, `seen` where the call may be
+ *  told that it happened, or `withheld`, of which nothing is said to the call, not even that something is withheld. A
+ *  change is told to whoever may see all that it was on, as things stand now, so that what was released since is told
+ *  then. What was withdrawn since is judged as it was; a document deleted or expunged since, by who could see it as it
+ *  went; one that was purged is seen by nobody; and a change that the package doesn't know is `withheld`. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+export type ChangesSeen<Handle, Change> = (
+  handle: Handle,
+  ctx: CallContext,
+  changes: readonly Change[],
+) => readonly ("seen" | "withheld")[];
+
+/** Answers, as `ChangesSeen` says, of cascades that time set off (`CascadeReach`), each by its source, an event or a
+ *  participant, and its instant. A moved date is seen by whoever it moved for, by what they may see; a corrected
+ *  participant, by whoever sees the attestation that named them. Of several at one instant one is enough. One brought
+ *  to another scope by a replay is asked by `at` of its `CascadeSetOff`.
+ *
+ *  Kept with each cascade, in its own transaction, are the documents this turns on, by id, with no day and no word. No
+ *  deletion, expunging or purge of one removes that, since only whether the call may see it is judged by it, at each
+ *  asking; and a complete copy of a team's record brings it along. A cascade set off before time kept this is `withheld`
+ *  from everybody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; readonly at: Instant }> =
+  eventMovesSeenImpl;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
  *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read
