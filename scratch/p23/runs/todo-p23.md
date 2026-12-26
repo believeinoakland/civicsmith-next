@@ -82,3 +82,13 @@
 - njqwzy8gz (substrate/organisations: line_removed.source is a plain digest) goes with 940: if its lander hasn't mended it, one worker does, another reads; auto-merge of 940 off until then.
 - NEWER THAN THE HANDOFF: Port B #4 (session_018BhcedpBCJyzLgpHHJ36Bo) has taken over from Port B #3: 935 and nteejx6fw (slice/docket, waits for sm-23-e) are Port B #4's.
 - (21:05 UTC) BOB asked for the prompt: Port #24 starts beside this session. Here only 940 (sm-22-m) and sm-23-e are finished and landed; six-plans is HANDED OVER.
+- FAULT, confirmed by reading (Arch, Port B #4): sm-23-e src/unfree.ts: a case's document that is itself an archive is never asked file by file (heldTo, UnfreeTexts.of); heldToPassages does. Mend after fl23-e3's fixer returns (stop wf_322c0c6d before its landing), let another read, then land.
+- 940 READY at 4be23b5f6; 88d55a766 and the merge 5a15faf98 being read by another; then merged.sh with the 21 ids of its description (n3j4w5ps3,n0yvv2abf,nskt0cra0,nkx9tt3h6,nnkv475yw,nh6ngtmtb,nbpt7z43f,nm0cjpkhb,nr991nqsq,nyf25jxyw,n9451g4j7,n8zddmx2v,npgyc4c6c,nhetxnjj6,nmsnp2n9k,njqwzy8gz,np0cg8nfd,neh36vsrc,n9kde17j9,ndxj3sn5p,ngqw1g81r). 941 overlaps: Arch asked.
+- 940 goes FIRST, once read; 941 after. BOB is asked qgf7cw0kv on 5871np: may the key of such marks go along in a copy (built: yes, for administrators alone, in substrate/organisations and substrate/norms; substrate/datasets' secret never leaves, and is right so). NAME qgf7cw0kv on owed/fl22-m.md (940) and owed/fl23-e3.md or -e2.md (sm-23-e).
+- PORT #24 RUNS (Arch, 21:10 UTC).
+- 21:15 UTC fl23-e3 done (d9d60179c); a worker reads it, mends the archive fault, names qgf7cw0kv; its commit is read by another; then: python3 land.py small-p23-e3 fl23-e3 land.
+- 940 read: sound but for L2 (small, substrate/analysis expunged.ts), being mended by its reader; the coordinator reads it; then merged.sh 940.
+- 940 at 50515d2a9: 9816c3b30 read by the coordinator, sound; merged.sh runs.
+- 940 (unit M) MERGED, 21 closed. nkx9tt3h6 is on main: slice/plans calls it (its left.md, point 2).
+- BOB answered qgf7cw0kv 'As recommended' (item 936): as built.
+- 21:35 UTC sm-23-e at 4fb2aee06 (archives mended); its lander reads it first: land-fl23-e3. New flaw notice on composeCase: e-mail attachments, files within a PDF.
