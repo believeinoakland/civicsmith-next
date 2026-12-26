@@ -196,6 +196,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-evidence"
+    },
+    {
       "path": "../../slice/case-facts"
     },
     {

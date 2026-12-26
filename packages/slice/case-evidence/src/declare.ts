@@ -6,7 +6,8 @@ import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import { either, fields, flag, isObject, listOf, must, number, oneOf, orNull, parser, text } from "./values.ts";
 
-const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
+/** A package's declared name, from its words after `@civicsmith/`. */
+export const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-case-evidence");
 /** What every write names as its producer. */
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;

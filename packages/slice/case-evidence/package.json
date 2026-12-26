@@ -6,7 +6,7 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b test",
+    "typecheck": "tsc -b test test/workers",
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
@@ -47,6 +47,40 @@
     "@civicsmith/substrate-ties": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/clock": "workspace:*",
+    "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/intake-acquisition": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-inbox": "workspace:*",
+    "@civicsmith/intake-interpretation": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
+    "@civicsmith/kernel-credentials": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/kernel-members": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-bias": "workspace:*",
+    "@civicsmith/slice-citing": "workspace:*",
+    "@civicsmith/slice-contradiction": "workspace:*",
+    "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-network": "workspace:*",
+    "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
+    "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-policies": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
+    "@civicsmith/substrate-traverse": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@civicsmith/world": "workspace:*",
+    "@civicsmith/world-drafts": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

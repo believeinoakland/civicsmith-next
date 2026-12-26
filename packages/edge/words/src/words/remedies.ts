@@ -39,6 +39,7 @@ export const REMEDIES = {
   expunge_document: {
     hold_in_place: "Limit the document to fewer projects meanwhile, or wait until the hold is released.",
   },
+  choose_credit: { draft_published: "How you are named in it can't be changed. The next edition asks you again." },
   expunge_guide_words: { guide_is_civicsmiths: "There is nothing here for your team to remove." },
   finish_upload: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   forget_saved_password: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },

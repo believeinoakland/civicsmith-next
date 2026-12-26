@@ -182,6 +182,9 @@ export type Given = {
   /** The packages whose own things rest on documents: the package under test where it registers a resting reader, and
    *  inquiry's or another's where a test limits a document one of theirs rests on. */
   readonly resting?: readonly PackageDeclaration["name"][];
+  /** The packages that must give a document up before its expunging ends, beside those this world starts: each registers
+   *  what it does as it starts, so one named here is started too. */
+  readonly forgetters?: readonly PackageDeclaration["name"][];
   /** The profile of the place the team works in; the test one by default. */
   readonly jurisdiction?: string;
 };
@@ -555,6 +558,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     catalog,
     requests,
     resting: given.resting ?? [],
+    forgetters: given.forgetters ?? [],
     demandKnown: (kind: string) => here.demandKinds.includes(kind),
     demandKinds: () => here.demandKinds,
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */

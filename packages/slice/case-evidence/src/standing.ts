@@ -80,6 +80,7 @@ export const CONFIRM_TABLE: readonly Row<ConfirmStands, ConfirmFacts>[] = [
     when: ({ asked, owed }) => asked && owed,
     next: [
       { by: "the day ends", to: ["shown", "asked"] },
+      { by: "readyEvidence", to: ["shown", "waits", "asked"] },
       { by: "it comes to travel as a copy", to: ["not_asked"] },
     ],
   },

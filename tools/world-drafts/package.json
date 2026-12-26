@@ -1,0 +1,18 @@
+{
+  "name": "@civicsmith/world-drafts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/drafts.ts"
+  },
+  "dependencies": {
+    "@civicsmith/intake-withholding": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/slice-case-drafts": "workspace:*",
+    "@civicsmith/slice-network": "workspace:*",
+    "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/slice-renditions": "workspace:*",
+    "@civicsmith/slice-review-copies": "workspace:*",
+    "@civicsmith/world": "workspace:*"
+  }
+}

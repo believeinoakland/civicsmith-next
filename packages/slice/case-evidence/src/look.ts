@@ -13,6 +13,7 @@ import {
   type ToCover,
 } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
+import { nameOf } from "./declare.ts";
 import { askedOf, contributorOn, doorFor } from "./door.ts";
 import { isPhoto, materialIn } from "./material.ts";
 import { behindOf, isObservation, reachIn, seesMaterial } from "./reach.ts";
@@ -129,19 +130,23 @@ const pageOf = (extent: unknown): number | null => {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
   const covers = new Map<string, ToCover>();
-  for (const { key, what, stands } of told.details) {
+  for (const [index, { key, what, stands }] of told.details.entries()) {
     if (notPersonal.includes(key)) continue;
     for (const { at, places } of stands) {
       const isMarked = marked.some(
         ({ place }) => place.at === "area" && (pageOf(at) === null || place.page === pageOf(at)),
       );
-      if (places.length === 0 && !isMarked) return refuseFor("detail_unplaced", { name: "key", value: key });
+      if (places.length === 0 && !isMarked) return refuseFor("detail_unplaced", { name: "place", value: index });
       for (const place of places) covers.set(json({ what, place }), { what, place });
     }
   }
   for (const one of marked) covers.set(json(one), one);
   return accept([...covers.values()]);
 }
+
+/** Whose code says why no copy could be made. */
+const ownerOf = (why: CoverUnmade) =>
+  nameOf(why.by === "redaction" ? "found-redaction" : why.code === "still_shown" ? "slice-renditions" : "found-images");
 
 // canon:343836 — A write over a stale base is never silently applied
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
@@ -164,7 +169,7 @@ export async function checkRun(
   const known = new Set(read.told.details.map(({ key }) => key));
   const strange = args.notPersonal.findIndex((key) => !known.has(key));
   if (strange >= 0)
-    return refuseFor("detail_unknown", { name: "field", value: "notPersonal" }, { name: "place", value: strange });
+    return refuseFor("detail_unknown", { name: "field", code: "not_personal" }, { name: "place", value: strange });
   const covers = coversOf(read.told, args.notPersonal, args.marked);
   if (!covers.ok) return covers;
   const over = { act: lookActOf(state, here, document), reading: readingNow(state, document) };
@@ -179,8 +184,10 @@ export async function checkRun(
         why?.by === "redaction" && why.code === "place_unknown" && why.place !== null
           ? args.marked.findIndex((one) => json(one) === json(why.place))
           : -1;
-      if (at >= 0) return refuseFor("detail_unknown", { name: "field", value: "marked" }, { name: "place", value: at });
-      return why === undefined ? refuse("cover_refused") : refuseFor("cover_refused", { name: "why", code: why.code });
+      if (at >= 0) return refuseFor("detail_unknown", { name: "field", code: "marked" }, { name: "place", value: at });
+      return why === undefined
+        ? refuse("cover_refused")
+        : refuseFor("cover_refused", { name: "why", code: why.code, owner: ownerOf(why) });
     }
     copy = { copy: made.value, cannot: null };
   }

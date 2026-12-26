@@ -42,7 +42,7 @@ function whyOf(state: State, { ground, reason }: Why) {
   }
   const words = textOf(reason, REASON_MAX);
   if (words === null) return textRefused("reason", reason, REASON_MAX);
-  if (beginsWithAddress(words)) return refuseFor("text_malformed", { name: "field", value: "reason" });
+  if (beginsWithAddress(words)) return refuseFor("text_malformed", { name: "field", code: "reason" });
   return accept<Why>({ ground, reason: words });
 }
 /** Asked of every removal alike, whether or not anything is held there, so that no answer tells that nobody chose. */

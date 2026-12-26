@@ -73,11 +73,11 @@ export const textRefused = (field: string, value: string, most: number) => {
   return size > most
     ? refuseFor(
         "text_malformed",
-        { name: "field", value: field },
+        { name: "field", code: field },
         { name: "size", value: size },
         { name: "bound", value: most },
       )
-    : refuseFor("text_malformed", { name: "field", value: field });
+    : refuseFor("text_malformed", { name: "field", code: field });
 };
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
