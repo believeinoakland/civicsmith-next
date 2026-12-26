@@ -944,7 +944,7 @@ export const officeReadAs: (organisations: Organisations, office: EntityId) => E
  *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
  *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
  *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
- *  long it was knows how often that changed since. Internal: it applies no sight, and is told to nobody. */
+ *  long it was knows how often that changed since. It applies no sight, since none is hidden (`officesAsHeld`). */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
   officesReadForImpl;

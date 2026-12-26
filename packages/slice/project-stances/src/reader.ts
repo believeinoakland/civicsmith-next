@@ -7,7 +7,7 @@ import type * as C from "../contract.ts";
 import { barActs } from "./bar.ts";
 import { type ActKept, barKept, stanceRead, stancesHeld } from "./documents.ts";
 import type { Eyes } from "./gate.ts";
-import { questionSeen, thingsSeen } from "./seen.ts";
+import { openToAll, questionSeen, thingsSeen } from "./seen.ts";
 import { type Stance, versionTold } from "./stance-table.ts";
 import type { State } from "./state.ts";
 
@@ -81,10 +81,16 @@ export class Reader {
    *  statement was applied to. What the leg names is asked of `thingsSeen`, whatever version has the leg now. */
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   keeps(act: ActKept): "withheld" | "source" | null {
-    const names = act.did === "applied" ? act.names : [];
-    const seen = thingsSeen(this.state as unknown as C.ProjectStances, this.eyes.ctx, names);
+    return this.keepsNames(act.did === "applied" ? act.names : [], act.act);
+  }
+  /** By what any of these things is kept from this reader, `null` where none is, nor the words of the act given. */
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  keepsNames(names: readonly Id<string>[], act: C.ActId | null = null): "withheld" | "source" | null {
+    const handle = this.state as unknown as C.ProjectStances;
+    const seen = thingsSeen(handle, this.eyes.ctx, names);
     if (seen.some((one) => one === "withheld" || one === "untold")) return "withheld";
-    return [act.act, ...names].some((one) => this.eyes.tells(one)) ? "source" : null;
+    if ((act !== null && this.eyes.tells(act)) || names.some((one) => this.eyes.tells(one))) return "source";
+    return this.eyes.everybodys && !names.every((one) => openToAll(handle, one)) ? "withheld" : null;
   }
   /** What a question rests on at a version of it, or on its live basis, with the project's own stance taken on each
    *  question beneath. */

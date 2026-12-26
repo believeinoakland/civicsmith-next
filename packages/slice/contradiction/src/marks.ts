@@ -138,7 +138,10 @@ const RANK: Readonly<Record<C.SideMark["mark"], number>> = {
 };
 
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
-function marksOf(eyes: Eyes, conflicts: readonly Met[]): C.SideMarks {
+// canon:8ghvb1 — Undetermined is a first-class answer
+function marksOf(eyes: Eyes, side: C.SideRestedOn | null, conflicts: readonly Met[]): C.SideMarks {
+  const isWholeNorm = side !== null && "rule" in side && side.rule.portion === null;
+  const isInKept = side !== null && !isWholeNorm && eyes.isInKept(side as C.Side);
   const met = conflicts.flatMap((one) => {
     if (!seesWhole(eyes, one.one)) return unseenMarks(eyes, one);
     const mark = markOf(eyes, one);
@@ -147,7 +150,11 @@ function marksOf(eyes: Eyes, conflicts: readonly Met[]): C.SideMarks {
   // A passage in which both sides of one candidate lie has a mark that is the same of either once.
   const marks = [...new Map(met.map((mark) => [canonicalJson(plain(mark)), mark])).values()];
   marks.sort((one, other) => RANK[one.mark] - RANK[other.mark]);
-  return { marks: marks.slice(0, MARKS_MOST), more: marks.length > MARKS_MOST };
+  return {
+    marks: marks.slice(0, MARKS_MOST),
+    more: marks.length > MARKS_MOST,
+    ...(isInKept && { membersOnly: true }),
+  };
 }
 
 export async function marksRun(
@@ -160,7 +167,7 @@ export async function marksRun(
   return accept(
     sides.map((asked) => {
       const side = eyes.named(asked);
-      return marksOf(eyes, side === null ? [] : sidedBy(eyes, side));
+      return marksOf(eyes, side, side === null ? [] : sidedBy(eyes, side));
     }),
   );
 }
@@ -182,5 +189,5 @@ export function tensionsOn(
   if (sides.length > MARKED_MAX)
     throw new TypeError("contradiction: more sides were asked about than one asking takes");
   const eyes = new Eyes(ContradictionState.of(contradictions), ctx);
-  return sides.map((side) => marksOf(eyes, restedOn(eyes, side)));
+  return sides.map((side) => marksOf(eyes, side, restedOn(eyes, side)));
 }

@@ -8,7 +8,7 @@ import type { Joining } from "./candidate.ts";
 import { entitiesOf } from "./facts.ts";
 import { holdersOf } from "./holders.ts";
 import { accept, refuse } from "./outcome.ts";
-import { passageSide, questionIn } from "./sides.ts";
+import { amountSide, passageSide, questionIn } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
 
 export type About = AboutAsked | null;
@@ -28,6 +28,17 @@ export function aboutRead(eyes: Eyes, about: About): Outcome<About, AboutUnknown
     return eyes.reads(about.project) && state.given.position(ctx, about.project as never) !== null;
   };
   return isSeen() ? accept(about) : refuse("about_unknown");
+}
+
+/** Whether what is asked about is in a document that holds a text kept from the call, so that what is kept of any pair
+ *  over it is for members alone; `false` of what is in no document. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isInKept(eyes: Eyes, about: About): boolean {
+  if (about === null) return false;
+  if ("document" in about) return eyes.keptIn(about.document) !== null;
+  if ("passage" in about) return eyes.keptIn(about.passage.document) !== null;
+  return "amount" in about && eyes.isInKept(amountSide(about.amount));
 }
 
 type Two = { readonly a: Side; readonly b: Side; readonly through: Joining["through"] | null };
