@@ -144,11 +144,13 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const written = ["1.510.555.0134", "2.510.555.0133", "1 510 555 0135", "510 555.0136", "510 555\n0137"];
+      // One run together with its country's code, and one without its area code.
+      written.push("+15105550131", "555.0132");
       const text = written.map((one) => `Call her at ${one}, she said.\n`).join("\n");
       const document = await w.fetched(
         "ann",
         "calls.txt",
-        `${text}\nThe fees are 510 5550138 and 5105550139.\n`,
+        `${text}\nThe fees are 510 5550138, 5105550139, $234.5678 and 122.2711.\n`,
         "text/plain",
       );
       const found = await look(w, document);
@@ -157,10 +159,15 @@ export const Cases = casesObject({
         written.map((one) => ["phone_number", one.replace("\n", " ")]),
       );
       const copy = value(await cover(w, document, allOf(found)));
-      assert.doesNotMatch(new TextDecoder().decode(await bytes(w, document, copy)), /013[3-7]/);
+      assert.doesNotMatch(new TextDecoder().decode(await bytes(w, document, copy)), /013[1-7]/);
       const stated = [{ document: id(document), copy: copy.digest }];
-      const told = tellsCovered(w.renditions, stated, ["(510) 555-0133", "510.555.0135", "(510) 555-0144"]);
-      assert.deepEqual(told, [true, true, false]);
+      const told = tellsCovered(w.renditions, stated, [
+        "(510) 555-0133",
+        "510.555.0135",
+        "(510) 555-0131",
+        "(510) 555-0144",
+      ]);
+      assert.deepEqual(told, [true, true, true, false]);
     },
 
   "a page's address goes by its letters' places, and what a machine read in a picture is found but has no place":

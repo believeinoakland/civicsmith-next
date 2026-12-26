@@ -49,18 +49,29 @@ const AS: Readonly<Record<"phone" | "street_address", HomeDetail>> = {
 /** An area code and a number, each of the three parted by a point, a stroke or one blank. */
 const PARTED = /\d{3}(?: ?[./] ?| )\d{3}(?: ?[./] ?| )\d{4}/u;
 
+/** A number without its area code, parted by a point or a stroke. It is written as a decimal is, so it is one only where
+ *  a number can begin so: none does with 0 or 1, and so "122.2711" is a place on a map. */
+const SHORT = /(?<!\d)[2-9]\d{2} ?[./] ?\d{4}(?!\d)/u;
+/** What a figure has beside it and a number has not: a sign of money before it, or of a share after it. */
+const isFigure = (before: string, after: string): boolean =>
+  /\p{Sc} ?$/u.test(before) || /^ ?(?:%|percent)/u.test(after);
+
 /** Whether a run of figures is written as a telephone number is, and not as the figures of a table are, which stand apart
- *  by white space, have a decimal point, or are a code whose digits run together. The number may stand anywhere in the
- *  run, since what was found holds whatever is joined to it; and a line may end once within it, where three figures
- *  under each other are a column. */
-const isWrittenAsNumber = (words: string): boolean =>
-  /[+(\p{Pd}]/u.test(words) || PARTED.test(words.replace("\n", " ").replace(/[^\S\t\n]/gu, " "));
+ *  by white space or are a code whose digits run together. The number may stand anywhere in the run, since what was found
+ *  holds whatever is joined to it; and a line may end once within it, where three figures under each other are a
+ *  column. */
+const isWrittenAsNumber = (text: string, from: number, to: number): boolean => {
+  const words = text.slice(from, to);
+  const plain = words.replace("\n", " ").replace(/[^\S\t\n]/gu, " ");
+  if (/[+(\p{Pd}]/u.test(words) || PARTED.test(plain)) return true;
+  return SHORT.test(plain) && !isFigure(text.slice(Math.max(0, from - 2), from), text.slice(to, to + 9));
+};
 
 /** The letters of each telephone number that stands in a run of figures, without what is joined to it, such as a
  *  country's code, a footnote's figure or the end of a range. */
 const numbersWithin = (words: string): readonly string[] =>
-  [...words.matchAll(/(?<!\d)(?:\d{3}[^\d\t]{1,3})?\d{3}[^\d\t]{1,3}\d{4}(?!\d)|(?<!\d)\d{10}(?!\d)/gu)].map(([one]) =>
-    bare(one),
+  [...words.matchAll(/(?<!\d)(?:\d{3}[^\d\t]{1,3})?\d{3}[^\d\t]{1,3}\d{4}(?!\d)|(?<=(?<!\d)1?)\d{10}(?!\d)/gu)].map(
+    ([one]) => bare(one),
   );
 
 /** What looks for both in a text. Of a table's row only an address is told across its cells, as its house number and its
@@ -72,7 +83,7 @@ const lookingBy =
     finder.in(text).flatMap(({ is, from, to }): Found[] => {
       const words = text.slice(from, to);
       if (of === "row" && (is === "phone" || !words.includes("\t"))) return [];
-      if (is === "phone" && !isWrittenAsNumber(words)) return [];
+      if (is === "phone" && !isWrittenAsNumber(text, from, to)) return [];
       // The point after a whole word ends the sentence, and is no abbreviation's.
       return [{ from, to: /\p{L}{5}\.$/u.test(words) ? to - 1 : to, what: AS[is] }];
     });

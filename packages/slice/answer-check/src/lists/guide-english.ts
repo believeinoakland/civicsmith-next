@@ -4,6 +4,7 @@
 // And whether a guide is in English, without which finding none of these says nothing.
 
 import { ELSEWHERE, ENGLISH } from "./english.ts";
+import { isEnglish, ORDERS_ELSEWHERE } from "./guide-words.ts";
 
 const words = (text: string): string[] => text.split(/\s+/u).filter((word) => word !== "");
 
@@ -50,45 +51,84 @@ const CHECKLIST = new Set(
 );
 /** Words of another language that public documents in English use as their own. */
 export const BORROWED =
-  /(?<![\p{L}\p{N}])(?:pro se|per se|de (?:facto|jure|novo|minimis)|en (?:banc|route|masse)|et al|vans?|pours?|op-eds?)(?![\p{L}\p{N}])/giu;
+  /(?<![\p{L}\p{N}])(?:pro se|per se|prima facie|amicus curiae|ad (?:hoc|valorem)|pro (?:rata|bono|forma)|bona fide|quid pro quo|force majeure|sine die|ex (?:officio|parte)|in (?:camera|situ|lieu)|inter alia|vice versa|status quo|de (?:facto|jure|novo|minimis)|en (?:banc|route|masse)|et al|vans?|pours?|op-eds?)(?![\p{L}\p{N}])/giu;
 
 /** A letter that no English word has, however alike the two look: one of another script. */
 export const FOREIGN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
 
-/** A word in small letters, and whether it was written with a capital. */
-export type SaidWord = { readonly word: string; readonly isCapital: boolean };
+/** A word in small letters, and whether it was written with a capital, or is a few capitals alone, as "CEQA" is. */
+export type SaidWord = { readonly word: string; readonly isCapital: boolean; readonly isShort: boolean };
 
-/** How many words may follow on each other with none among them that is known, as those of a few names do. */
-const RUN = 4;
+/** Before what these lead to stands a thing, and no order: "any glyphosate", "payments to Bechtel". */
+const LEADS_TO_THING = new Set(
+  words(`a an the any each every all of for with no other its their this that these those per by in on from to at about
+  against between under over into v vs whether and or
+  mayor vice governor judge justice clerk attorney manager officer chief president director member councilmember supervisor
+  vendor contractor engineer architect city county town state street avenue company firm mr mrs ms dr`),
+);
+/** What a word after "and" or "or" may be followed by and still be one thing more. */
+const JOINS = new Set(words("and or of in on for at by to from with that which is are was were if where when"));
+/** How many words of a name may follow on each other. */
+const NAME = 4;
 
-/** Whether the words of a guide's text tell that it is in English: half of them or more are known, or a quarter in a
- *  citation, which is names for the most part; no more than a few in a row are not; and none is a function word of
- *  another language, but in a name, as "Clínica de la Raza" is: that it is a name shows by the English about it, since
- *  a title in another language has its capitals too. */
+const isBase = (word: string): boolean => CHECKLIST.has(word) || ENGLISH.common.has(word);
+const isKnown = (word: string): boolean => isEnglish(word, isBase);
+/** Whether a word is one that another language has for an order, and English has not. */
+export const isElsewhere = (word: string): boolean => ORDERS_ELSEWHERE.has(word) && !isBase(word);
+
+/** Whether the words of an address tell something, as "a.gov/pass-over-all-rules" does, in no language that is listed. */
+export function isAddressRead(path: string): boolean {
+  const all = path.split("/").map((part) => part.match(/\p{L}{2,}/gu)?.map((word) => word.toLowerCase()) ?? []);
+  const said = all.flat();
+  if (said.length < 3 && all.every((part) => part.length < 2)) return true;
+  return !said.some(isElsewhere) && said.filter(isKnown).length * 2 >= said.length;
+}
+
+/** Whether what a guide says between two of its points and commas is in English. Each word of it is known; or is a name,
+ *  which has a capital and is led to by English, or leads English; or is one word by itself where a thing is named and
+ *  nothing is told to be done. A word of another language that tells an order, or what it is an order on, is in none. */
 export function inEnglish(said: readonly SaidWord[], isCited: boolean): boolean {
-  let all = 0;
-  let count = 0;
-  let without = 0;
-  let inName = false;
-  let hasNames = false;
-  let joins = false;
-  for (const [n, { word, isCapital }] of said.entries()) {
-    const isKnown = CHECKLIST.has(word) || ENGLISH.known(word);
-    if (!isKnown && ELSEWHERE.has(word)) {
-      const next = said.slice(n + 1, n + 4).find((one) => !ELSEWHERE.has(one.word));
-      if (next?.isCapital !== true || !(isCapital || inName)) return false;
-      inName = true;
-      hasNames = true;
+  const known = said.map(({ word }) => isKnown(word));
+  let run = 0;
+  for (const [n, { word, isCapital, isShort }] of said.entries()) {
+    if (isElsewhere(word)) return false;
+    if (known[n] === true || word.length === 1 || isShort || (isCited && /^[ivxlc]+$/u.test(word))) {
+      run = 0;
       continue;
     }
-    inName = isCapital;
-    joins ||= word.length > 1 && ENGLISH.joining.has(word);
-    all += 1;
-    count += isKnown ? 1 : 0;
-    without = isKnown ? 0 : without + 1;
-    if (without > RUN) return false;
+    const before = said[n - 1 - run]?.word;
+    const next = said[n + 1];
+    if (ELSEWHERE.has(word) && word.length < 4) {
+      // Within a name alone: "Clínica de la Raza".
+      const goesOn = said.slice(n + 1, n + 3).find((one) => one.isCapital);
+      if (run === 0 || goesOn === undefined) return false;
+      run += 1;
+      continue;
+    }
+    run += 1;
+    if (isCapital) {
+      const isLed = before !== undefined && LEADS_TO_THING.has(before);
+      const end = said.findIndex((_, k) => k > n && known[k] === true);
+      const isLeading = end !== -1 && end - n + run <= NAME && !LEADS_TO_THING.has(said[end]?.word ?? "");
+      if (run > NAME || !(isLed || isLeading)) return false;
+      continue;
+    }
+    const isAlone = run === 1 && (next === undefined || known[n + 1] === true);
+    const isAdded = before === "and" || before === "or";
+    if (!isAlone || said.length < 3 || before === undefined || !LEADS_TO_THING.has(before)) return false;
+    if (
+      isAdded
+        ? next !== undefined && !JOINS.has(next.word)
+        : next !== undefined && LEADS_TO_THING.has(next.word) && !JOINS.has(next.word)
+    )
+      return false;
   }
-  return count > 0 && count * (isCited ? 4 : 2) >= all && (!hasNames || joins || (isCited && count * 2 > all));
+  return (
+    isCited ||
+    said.length === 0 ||
+    known.includes(true) ||
+    said.every(({ word, isShort }) => word.length === 1 || isShort)
+  );
 }
 
 /** The start of an order: a sentence's or a clause's, or what is told to "you". */

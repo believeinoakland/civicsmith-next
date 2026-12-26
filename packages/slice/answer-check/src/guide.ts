@@ -4,7 +4,16 @@
 import type { GuideBody, GuideLanguageUnlisted, GuidePlace } from "@civicsmith/slice-guides";
 import { spelledIn } from "./addresses.ts";
 import { blanked, formed, plainly, wordsOf } from "./form.ts";
-import { BORROWED, FOREIGN_LETTER, GUIDE_WORDS, inEnglish, type SaidWord } from "./lists/guide-english.ts";
+import {
+  BORROWED,
+  FOREIGN_LETTER,
+  GUIDE_WORDS,
+  inEnglish,
+  isAddressRead,
+  isElsewhere,
+  type SaidWord,
+} from "./lists/guide-english.ts";
+import { PLACES } from "./lists/guide-words.ts";
 
 /** A text of a guide, and its place. An outcome and a kind of action are codes, whose words a low line joins. */
 type Placed = { readonly text: string; readonly at: GuidePlace };
@@ -45,29 +54,58 @@ const CITED =
   /(?<![\p{L}\p{N}])(?:\p{L}{1,6}\.(?=[ ,;)\p{L}\p{N}]|$)|[IVXLC]+(?![\p{L}\p{N}])|\p{L}(?![\p{L}\p{N}])|\p{Lu}[\p{L}'-]*(?: \p{Lu}[\p{L}'-]*){0,5} vs?\.? \p{Lu}[\p{L}'-]*(?: \p{Lu}[\p{L}'-]*){0,5})/gu;
 const without = (text: string, like: RegExp): string => text.replace(like, (found) => " ".repeat(found.length));
 
-/** The words of a text by which its language is told: none of an address, nor of what a citation has beside words. */
-function saidIn(text: string, isCited: boolean): readonly SaidWord[] {
-  const plain = without(blanked(text, spelledIn(text), " "), BORROWED);
-  return wordsOf(isCited ? without(plain, CITED) : plain)
-    .filter(({ word }) => /\p{L}/u.test(word))
-    .map(({ word, from }) => ({ word, isCapital: /^\p{Lu}/u.test(plain.slice(from)) }));
+/** The words between two points or commas of a text, each part of one that is joined by a dash or a stroke by itself. */
+function clausesOf(text: string): readonly (readonly SaidWord[])[] {
+  // "Don't" is "do not", and "e.g." leads to what is named as "for" does.
+  const parted = text
+    .replace(/\b(?:e\.g|i\.e)\.,?/giu, " for ")
+    .replace(/\bcan't\b/giu, "can not")
+    .replace(/\bwon't\b/giu, "will not")
+    .replace(/n't\b/giu, " not");
+  return parted.split(/[.,;:()[\]?!"\u0000]+(?=\s|$|["')\]\p{L}])|\s-+\s|\s*[\n•]\s*/u).map((clause) =>
+    wordsOf(clause).flatMap(({ from, to }) =>
+      [...clause.slice(from, to).matchAll(/[\p{L}\p{M}]+/gu)]
+        // What follows an apostrophe belongs to the word before: "team's", "isn't".
+        .filter((m) => !(/^(?:s|t|ll|re|ve|d|m)$/u.test(m[0]) && clause[from + m.index - 1] === "'"))
+        .filter(
+          (m) =>
+            !/\d/u.test(clause[from + m.index - 1] ?? "") && !/\d/u.test(clause[from + m.index + m[0].length] ?? ""),
+        )
+        .map(([written]) => ({
+          word: written.toLowerCase(),
+          isCapital: /^\p{Lu}/u.test(written),
+          isShort: /^\p{Lu}{1,5}s?$/u.test(written),
+        })),
+    ),
+  );
 }
-
-/** Whether every text of a guide tells that it is in the language whose words are listed. One word alone tells no
- *  language and gives no order, so it is told by the whole guide. The key of a kind of document or of action, which is
- *  no writer's, is not asked. */
+/** Whether every text of a guide tells that it is in the language whose words are listed: nothing says which it is in,
+ *  and an order needs few words, so each stretch of it tells that by itself, an address too. The key of a kind of
+ *  document or of action, which is no writer's, is not asked. */
 function isRead(texts: readonly Placed[]): boolean {
-  const whole: SaidWord[] = [];
+  let isAny = false;
   for (const { text: given, at } of texts) {
     if (at.field === "action") continue;
     const { text } = formed(given);
     const isCited = at.field === "citation";
     if ((isCited ? SPACED_CITED : SPACED).test(text) || FOREIGN_LETTER.test(text)) return false;
-    const said = saidIn(text, isCited);
-    if (said.length > 1 && !inEnglish(said, isCited)) return false;
-    if (!isCited) whole.push(...said);
+    const addresses = spelledIn(text);
+    if (!addresses.every(({ address }) => isAddressRead(pathOf(address)))) return false;
+    const plain = without(without(blanked(text, addresses, " "), PLACES), BORROWED);
+    // The two sides of a case are names, whatever they are of, but no order.
+    if (!clausesOf(plain).every((said) => !said.some(({ word }) => isElsewhere(word)))) return false;
+    if (!clausesOf(isCited ? without(plain, CITED) : plain).every((said) => inEnglish(said, isCited))) return false;
+    isAny ||= wordsOf(text).some(({ word }) => /\p{L}/u.test(word));
   }
-  return inEnglish(whole, false);
+  return isAny;
+}
+function pathOf(address: string): string {
+  const path = address.replace(/^[a-z][a-z0-9+.-]*:\/\//iu, "").replace(/^[^/?#]*/u, "");
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }
 
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules

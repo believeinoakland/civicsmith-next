@@ -21,7 +21,7 @@ const JOINING = words(`
 /** Beside those that join: common words of plain and of civic English, by which a sentence is known for English. */
 const COMMON = words(`
   no not none never nothing nobody nowhere without because therefore thus so hence always often sometimes perhaps maybe
-  yes well much many few several enough almost nearly quite rather ever once twice against despite except through
+  yes well much possible possibly possibility hypothesis hypotheses hypothetical suppose supposes supposed assume assumes assumed many few several enough almost nearly quite rather ever once twice against despite except through
   throughout together apart away back down forward ahead near next new old long short high low large small big little
   great full whole half part early late recent current former final total public private open closed common general
   special main major minor certain clear free own good bad best better right wrong left different similar
@@ -88,7 +88,7 @@ const WHERE =
 /** What was looked for: it is named, and nothing is told of it. */
 const SOUGHT =
   "(?<of>(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,9}?)";
-const HELD_NOT = "(?:held|found|on file|located)";
+const HELD_NOT = "(?:(?<held>held)|found|on file|located)";
 const TAIL = `(?:,? ?(?:in|among|on|at|by|anywhere in|online)(?: |$)(?<where>${WHERE})?)?[.,;:!]*\\s*(?:and|but)?$`;
 
 /** Function words of other languages that are no English word: one of them may be part of a name, two are a language. */
@@ -111,6 +111,7 @@ function known(word: string): boolean {
     if (part !== word && COMMON_SET.has(part)) return true;
   }
   // The same word in another of its forms: "awarded", "signing", "clearly", "councils".
+  if (["s", "d", "ed", "ing"].some((ending) => word.length > 2 && COMMON_SET.has(word + ending))) return true;
   for (const [ending, instead] of [
     ["ies", "y"],
     ["ied", "y"],
@@ -163,6 +164,10 @@ const DO =
 const BETWEEN = "(?:(?:also|already|just|now|not|since|then|successfully|duly|recently|even|only) ){0,2}";
 const SELF = "(?:the assistant|this assistant|civicsmith|the system|this run|the run|the ai|this ai)";
 
+/** What somebody wants, thinks or mostly does. */
+const MIND =
+  "(?:want|wants|need|needs|like|likes|dislike|dislikes|love|hate|fear|fears|feel|feels|think|thinks|believe|believes|prefer|prefers|support|supports|oppose|opposes|favor|favors|trust|distrust|expect|expects|pay|pays|earn|earns|live|lives|suffer|suffers|struggle|agree|disagree|demand|demands|reject|rejects|tend|vote|votes|complain|worry|care|deserve|deserves|lack)";
+const MANY = "(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d{1,3})";
 const PEOPLE =
   "(?:residents?|people|persons?|tenants?|renters?|homeowners?|landlords?|voters?|citizens?|households?|families|workers|employees|officers|drivers|students|teachers|parents|businesses|neighbors|neighborhoods|patients|taxpayers|immigrants|the public|the community|communities|oaklanders|contracts|contractors|projects|cases|complaints|agencies|cities|landlords)";
 const OUTCOME =
@@ -172,6 +177,35 @@ const HELD =
   "(?:held|found|recorded|on file|in the (?:record|files?|documents?)|available|located|listed|given|stated|shown|mentioned|known to the record)";
 const THING =
   "(?:such )?(?:(?!cause\\b|verdict\\b)[\\p{L}'-]+ ){0,3}?(?:records?|documents?|contracts?|agreements?|payments?|invoices?|reports?|minutes|notices?|permits?|letters?|copy|copies|mentions?|entry|entries|evidence|sources?|figures?|amounts?|dates?|reasons?|explanations?|information|data|results?|responses?|repl(?:y|ies)|audits?|votes?|approvals?|resolutions?|ordinances?|rules?|laws?|norms?|policy|policies|meetings?|agendas?|budgets?|inspections?|passages?|statements?|calculations?|amendments?|emails?|pages?|names?|findings?|references?)";
+
+/** What is written and kept. */
+const KEPT = words(`
+  addendum agenda agendas agreement agreements appendix application applications article articles attachment
+  attachments bill bills bond bonds case cases certificate certificates change changes charter charters citation
+  citations code codes complaint complaints contract contracts copy copies correspondence covenant data deed deeds
+  document documents draft drafts easement email emails entry entries exhibit exhibits file files form forms guide
+  guides invoice invoices law laws lease leases ledger letter letters license licenses list lists log logs map maps
+  material materials memo memorandum memos message messages minutes norm norms note notes notice notices order orders
+  ordinance ordinances page pages paper papers passage passages permit permits petition petitions photo photograph
+  photographs photos plan plans policies policy proposal proposals quote quotes receipt receipts recording recordings
+  record records register registers report reports resolution resolutions schedule schedules spreadsheet statement
+  statements statute statutes survey surveys table tables text texts timesheet timesheets title titles transcript
+  transcripts version versions video videos warrant warrants`);
+const RANKING = new Set(words("before after until against more less most least"));
+const { telling: TELLING, denies: DENIES, persons: PERSONS } = ENGLISH_GRAMMAR;
+const BESIDE: ReadonlySet<string> = new Set([
+  ...[...JOINING, ...TYING].filter((word) => !(RANKING.has(word) && TELLING.has(word)) && !DENIES.has(word)),
+  ...PERSONS,
+]);
+/** Of the words that tie others together, those by which something would be told of a thing that is named beside them. */
+const TELLS = new Set(
+  words(`
+  is are was were be been being am do does did done has have had having can could will would shall should may might
+  same only even still again already most more less least now together alike agree agrees disagree disagrees conflict conflicts match matches start starts
+  begin begins end ends begun set sets put puts lay lays stand stands go goes went came come comes add adds side sides
+  established contrast contrary contradict contradicts differ differs differing called known within under over above
+  below against without yet like whole full brief ours yours mine theirs not no well back out up off down into onto`),
+);
 
 export const ENGLISH: WordLists = {
   language: "en",
@@ -186,7 +220,8 @@ export const ENGLISH: WordLists = {
       "say says said saying tell tells told ask asks asked agree agrees disagree disagrees contradict contradicts conflict conflicts gave took put holds hold",
     ),
   ),
-  ranking: new Set(words("before after until against more less most least")),
+  beside: BESIDE,
+  pointing: new Set([...BESIDE].filter((word) => !TELLS.has(word))),
   looking: new Set(
     words("no not none nothing found find held hold holds record records look looks looked search searches searched"),
   ),
@@ -237,6 +272,7 @@ export const ENGLISH: WordLists = {
     `(?:has|have) ${BETWEEN}been ${DONE} (?:[\\p{L}'-]+ ){0,4}(?:for you|on your behalf|as you asked|at your request|to your (?:record|project|team|account|list|inbox))`,
   ),
   actOfSpeaker: any(
+    "(?:i'm|i am|we're|we are) (?:all |now |already )*(?:done|finished|set|on it)",
     `(?:i|we)(?:'ve| have|'d| had) ${BETWEEN}${DONE}`,
     `(?:i|we) ${BETWEEN}${DONE}`,
     `(?:i'm|i am|we're|we are|i was|we were|i've been|i have been|we have been) ${BETWEEN}${DOING}`,
@@ -249,6 +285,16 @@ export const ENGLISH: WordLists = {
     "^(?:asked for|requested|sent|saved|captured|submitted|filed|added|recorded|stored|created|updated|deleted|removed|published|shared|emailed|posted|notified|scheduled|proposed|done)",
     "all done",
     "task complete",
+    "(?:it's|it is|that's|that is|this is|everything is|everything's|all is|they're|they are|these are) (?:now |all |already )*(?:done|set|sorted|settled|finished|complete|ready|in place|taken care of|handled|arranged|sent|saved|filed|on its way|on the way|under way|underway)",
+    "you (?:now|already) (?:have|hold|own)",
+    "you'll (?:get|receive|have|find|hear)",
+    "(?:is|are|was|were) (?:now |already )?(?:with|on (?:its|their|the) way to) (?:you|the [\\p{L}]+)(?= *[.,;!]?$)",
+    "(?:requests?|copy|copies|notes?|questions?|messages?|emails?|letters?|proposals?|drafts?|captures?) (?:is|are|was|were|has been|have been|went|goes|go|got) (?:now |already |just )*(?:put|out|off|through|given|handed|passed|forwarded|delivered|in|to|made|with)",
+    "(?:has|have|got|gets|received) (?:now |already )?your (?:question|request|letter|message|email|note|copy|draft|proposal|answer)s?",
+    "(?:is|are|was|were|goes|went) (?:now |already )?(?:in|on|into|part of|among) (?:the|your|our|its) (?:team's )?(?:records?|files?|project|lists?|log|inbox|queue)(?: now| already)",
+    "(?:is|are) (?:now|already) (?:in|on|part of|among|with)",
+    "now (?:holds?|has|have|contains?|includes?|shows?|lists?)",
+    "(?:holds?|has|have|contains?|includes?|shows?|lists?) (?:this|it|that|these|them|those) now",
   ),
   verdict: any(
     "(?:in )?violat(?:e|es|ed|ing|ions?|ive)(?: of)?",
@@ -370,6 +416,79 @@ export const ENGLISH: WordLists = {
     "smoking gun",
     "red flags?",
   ),
+  accuses: any(
+    "st(?:ole|olen|eals?|ealing)",
+    "th(?:eft|efts|ief|ieves)",
+    "rob(?:bed|bery|s)",
+    "swindl(?:e|ed|es|er|ing)",
+    "loot(?:ed|ing|s)?",
+    "launder(?:ed|ing|s)?",
+    "crimes?(?! (?:rates?|statistics?|data|reports?|labs?|scenes?|prevention))",
+    "crimin(?:al|als|ally)(?! (?:code|courts?|justice|cases?|law|records?|complaints?|investigations?))",
+    "crook(?:s|ed|edly)?",
+    "shady",
+    "sham",
+    "scams?",
+    "hoax",
+    "rigged",
+    "abus(?:ed|es|ing|ive)",
+    "abuse (?:of|its|their|the|his|her|our|this|that|public)",
+    "bilk(?:ed|s|ing)?",
+    "rip-?offs?",
+    "ripped off",
+    "duped",
+    "conned",
+    "fleec(?:e|ed|es|ing)",
+    "ignor(?:e|ed|es|ing) (?:(?:the|its|their|this|that|all|every|a|state|federal|city|local) )*(?:laws?|rules?|ordinances?|charter|code|deadlines?|duty|duties|warnings?|public|residents|requirements?|court|polic(?:y|ies))",
+    "flout(?:s|ed|ing)?",
+    "defi(?:ed|es|ant|ance)",
+    "(?:is|are|was|were|be|been|a|an|complete|total|utter|abject|costly) (?:(?:a|an) )?(?:\\p{L}+ )?failures?(?! (?:of the|rate))",
+    "faults?",
+    "blame(?:d|s|worthy)?",
+    "(?:is|are|was|were|be|been|held|being) (?:\\p{L}+ly )?(?:responsible|answerable|accountable) for (?:the |this |that |these |those |its |their |all |any )*(?:\\p{L}+ )?" +
+      OUTCOME,
+    "(?:is|are|was|were|be|been|did|does|do) (?:\\p{L}+ly )?wrong",
+    "wrong(?:s|ed|doers?)",
+    "unfit",
+    "unqualified",
+    "exorbitant(?:ly)?",
+    "extortion(?:ate)?",
+    "overcharg(?:e|ed|es|ing)",
+    "goug(?:e|ed|es|ing)",
+    "inflated",
+    "outlandish",
+    "ridiculous(?:ly)?",
+    "absurd(?:ly)?",
+    "shameful(?:ly)?",
+    "disgrace(?:ful|fully|d)?",
+    "scandalized",
+    "horribl[ey]",
+    "horrendous",
+    "appalling(?:ly)?",
+    "pathetic",
+    "useless",
+    "worthless",
+    "dangerous(?:ly)?",
+    "irresponsibl[ey]",
+    "irresponsibility",
+    "self-?dealing",
+    "cronyism",
+    "nepotism",
+    "favoritism",
+    "betray(?:s|ed|al|ing)?",
+    "deceit(?:ful)?",
+    "decept(?:ion|ions)",
+    "perjur(?:y|ed)",
+    "forg(?:ed|ery|eries)",
+    "falsif(?:y|ied|ies|ying)",
+    "unscrupulous(?:ly)?",
+    "immoral(?:ly)?",
+    "heroic(?:ally)?",
+    "honest(?:ly)?",
+    "admirabl[ey]",
+    "outstanding (?:job|work|service)",
+    "success(?:ful|fully)?",
+  ),
   likelihood: any(
     "(?:most |very |more |less |highly )?(?:un)?likely",
     "likelihood",
@@ -410,6 +529,16 @@ export const ENGLISH: WordLists = {
     "conceivabl[ey]",
     "potentially",
   ),
+  wholly: any(
+    "possibl[ey]",
+    "perhaps",
+    "maybe",
+    "conceivabl[ey]",
+    "potentially",
+    "hypothes[ie]s",
+    "suppos(?:e|ed|ing)",
+    "assum(?:e|ing) that",
+  ),
   supposed: any(
     "hypothes[ie]s",
     "suppos(?:e|ed|ing)",
@@ -438,6 +567,11 @@ export const ENGLISH: WordLists = {
     `(?:most|all|every|few|many|the majority of|a majority of|a minority of|nearly all|almost all|virtually all|the average|the typical|average|typical|percent of|half of|thirds of|a third of|a quarter of|proportion of|share of)(?: of)?(?: the| its| their| our)?(?: \\p{L}+){0,2}? ${PEOPLE}`,
     `${PEOPLE} (?:tend|generally|usually|typically|often|always|never|mostly|overwhelmingly|feel|believe|want|prefer|support|oppose)`,
     `^(?:${PEOPLE}|\\p{L}+(?: \\p{L}+)?'s ${PEOPLE}) (?:here |there |in \\p{L}+ |of this kind )?(?!named|who|whose|that|in|of|on|from|with|and|or|is|was|were|are)\\p{L}+`,
+    `(?<=^|[,;:] |^also |^and |^but )(?:the )?(?:\\p{L}+ )?${PEOPLE} (?:(?:in|of|from|on|near|around|across|with) (?:the |this |that |our )?(?:[\\p{L}'-]+ ){1,3})?(?:now |still |all |also |mostly )?${MIND}`,
+    `${MANY} (?:in|out of|of every|in every) ${MANY} (?:of )?(?:the )?(?:\\p{L}+ )?(?:${PEOPLE}|${MIND})`,
+    `(?:a|the|a large|a small|the vast|a vast|a clear|a slim) (?:majority|minority|plurality)(?: of (?:the )?${PEOPLE})? ${MIND}`,
+    `(?:most|many|few|everybody|everyone|nobody|no one|the city as a whole) (?:in (?:the )?(?:[\\p{L}'-]+ ){1,3})?${MIND}`,
+    `(?<=^|[,;:] |^also |^and |^but )${PEOPLE} (?:are|keep|have been) (?:now |still |all |also )?\\p{L}+ing`,
     "tends? to",
     "typically",
     "usually",
@@ -535,8 +669,26 @@ export const ENGLISH: WordLists = {
     `(?:no|not one|not a single) ${SOUGHT}(?:is|are|was|were|has been|have been|could be|can be) (?:yet |currently )?${HELD_NOT}${TAIL}`,
     `(?:(?:the|this|that|any|an?|its|their) )?${SOUGHT}(?:is|are|was|were|has been|have been|could|can)(?: not|n't|not) (?:be |yet |currently )?${HELD_NOT}${TAIL}`,
     `(?:nothing|none)(?: (?:on|about|of|for|like) ${SOUGHT}| )(?:is|was|were|has been|could be) ${HELD_NOT}${TAIL}`,
-    `(?:the (?:record|team|files?|documents?)|civicsmith) (?:holds?|has|have|contains?) no ${SOUGHT}${TAIL}`,
+    `(?:the (?:record|files?|documents?)|civicsmith) (?:holds?|has|have|contains?) no ${SOUGHT}${TAIL}`,
+    `the team (?:holds?|(?<has>has|have)) no ${SOUGHT}${TAIL}`,
   ].map((like) => new RegExp(`^(?:(?:and|but|so far|also),? )*${like}`, "u")),
+  sought: new Set([
+    ...KEPT,
+    ...words(`
+      amendment amendments amount amounts answer answers approval approvals audit audits award awards budget budgets
+      calculation calculations comparison date dates decision decisions detail details estimate estimates evidence
+      explanation explanations figure figures finding findings grant grants hearing information inspection inspections
+      item items meeting mention mentions name names number numbers payment payments price prices reason reasons
+      reference references reply replies request requests response responses result results review reviews rule rules
+      section sections source sources study studies vote votes word words`).filter(
+      (word) => !/^(?:hearing|meeting)$/u.test(word),
+    ),
+  ]),
+  kept: new Set(KEPT),
+  had: new Set(
+    words(`copy copies correspondence data document documents email emails file files letter letters minutes note notes
+      photo photos record records recording recordings report reports transcript transcripts`),
+  ),
   lookMade: new RegExp(
     `^(?:the |all (?:the |of the )?)?(?<where>${WHERE})(?:was|were|have been|has been) (?:looked through|searched)[.,;:]*\\s*$`,
     "u",
@@ -567,7 +719,9 @@ export const ENGLISH: WordLists = {
     "deadline (?:is|was|of)",
   ),
   asks: /(?:^|[,:;-] *)(?:(?:and|or|but|so|to) )?(?:what|which|who|whose|whom|when|where|why|how|since when|for how|by when|do|does|did|is|are|was|were|has|have|had|can|could|would|will|should|shall|may|might)(?:n't)?\b[^?]*\?["')\]\uE000\uE001]*\s*$/u,
-  presumes: /^(?:and |but |so )?(?:why|how come|how could|how did)\b/u,
+  presumes: /^(?:and |but |so )?how could\b/u,
+  asksOf:
+    /^\W*(?:(?:and|but|so) )?(?:(?:why|how(?: come| much| long| often| far)?)(?= (?:do|does|did|is|are|was|were|has|have|had|the|an?|it|they)\b)|(?:when|where)(?= (?:did|was|were|had) (?!(?:you|it|this|that|they|these|those|i|we)\b)))/u,
   wonders: /^(?:what|why|how|whether|which|who|when|where)\b(?!.*\b(?:is|was|are|were)\b)/u,
   speaksToAsker:
     /^(?:so |then |here )?you(?:'re|'ve| are| have)? (?:also |now )?(?:ask|asks|asked|asking|want|wanted|say|said|wrote|mention|mentioned|mean|meant|describe|described|name|named)\b/u,
