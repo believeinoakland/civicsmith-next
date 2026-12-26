@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
-import { type State, textOrNull } from "./state.ts";
+import { State, textOrNull } from "./state.ts";
 import { ANSWER, LINK } from "./tables.ts";
 import { type Watched, watchOf } from "./watched.ts";
 
@@ -42,7 +42,7 @@ const rowOf = (row: Row): LinkRow => {
     at: String(row.at) as Instant,
   };
 };
-/** The links that stand: one taken back counts for nothing, here and everywhere. */
+/** The links that stand. One taken back counts for nothing, and only `linksSeen` still tells of it. */
 export const linksOfPlan = (state: State, plan: string, before: number): readonly LinkRow[] =>
   state
     .rows(sql`SELECT * FROM ${LINK} WHERE plan = ${plan} AND taken_at IS NULL AND n < ${before} ORDER BY n DESC`)
@@ -89,6 +89,15 @@ export function linkSeen(state: State, ctx: CallContext, row: LinkRow): LinkSeen
   const watched = watchOf(state, ctx, row.watch);
   return watched === null ? null : { ...row, serves, watched, standing };
 }
+
+/** Those of the links that the call sees, one taken back judged as it was while it stood. */
+export const linksSeen: typeof C.linksSeen = (watches, ctx, links) => {
+  const state = State.of(watches);
+  return links.filter((link) => {
+    const [row] = state.rows(sql`SELECT * FROM ${LINK} WHERE link = ${link}`);
+    return row !== undefined && linkSeen(state, ctx, rowOf(row)) !== null;
+  });
+};
 
 /** Whether another open plan, or another project, that the call may see relies on the watch of a link: the project the
  *  watch is for; a link of another plan that is open; or the answer that keeps it for another until a day not passed. */
