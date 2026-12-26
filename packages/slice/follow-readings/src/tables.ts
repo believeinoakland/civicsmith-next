@@ -33,8 +33,8 @@ const table = (
 export const TURN = table(
   "turn",
   (t) => [
-    sql`CREATE TABLE ${t} (followed TEXT PRIMARY KEY, kind TEXT NOT NULL, next TEXT, until TEXT, place TEXT, unread_by TEXT, unread_since TEXT, unread_again TEXT, passed TEXT)`,
-    sql`CREATE INDEX ${t}_by_place ON ${t} (kind, place, followed)`,
+    sql`CREATE TABLE ${t} (followed TEXT PRIMARY KEY, kind TEXT NOT NULL, next TEXT, until TEXT, unread_by TEXT, unread_since TEXT, unread_again TEXT, passed TEXT)`,
+    sql`CREATE INDEX ${t}_by_next ON ${t} (kind, next, followed)`,
     sql`CREATE INDEX ${t}_by_id ON ${t} (kind, followed)`,
   ],
   { key: ["followed"], bundleColumn: "followed", derivedFrom: ["reading"] },

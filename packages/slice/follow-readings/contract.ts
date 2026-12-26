@@ -596,14 +596,17 @@ export type WhyNothingRead =
   | "held_by_our_pacing"
   | "stopped_here";
 
+/** Why a reading read nothing at any address, and the address it led to, `null` for none. */
+export type NothingRead = { readonly why: WhyNothingRead; readonly leadsTo: string | null };
+
 /** What is told a call of the readings of one thing followed: how its turn stands; its last reading, `null` for none;
  *  when it last reached the source; whether its last whole reading found a change; how many versions were served there,
  *  a policy's own copy counted; for a body how far its reading has come; and `failing`, `null` while none is settled,
  *  or the last read any address.
  *
  *  `failing` counts readings in a row that read nothing at any address: `times` for the source's reasons or the file's,
- *  since when, and `heldBack` for the team's own pacing, browser or copy; with why the last did (`WhyNothingRead`) and
- *  the address it led to, `null` for none. Both counts go back to none with any reading that read one address, one a
+ *  since when, and `heldBack` for the team's own pacing, browser or copy; with why the last did (`NothingRead`), and in
+ *  `other` why the latest of the other of the two sorts did, `null` where all were of one. Both counts go back to none with any reading that read one address, one a
  *  member made or gave included. An address counts as read here where the source served what may be used, whatever it
  *  was judged; where it answered that the address is gone (`removed`), which is an answer, and is told as a removal;
  *  and where what it served was expunged before it was judged (`version_removed`). A reading cut before any look of it
@@ -625,6 +628,7 @@ export type ReadingsTold = {
     readonly heldBack: number;
     readonly why: WhyNothingRead;
     readonly leadsTo: string | null;
+    readonly other: NothingRead | null;
   } | null;
 };
 

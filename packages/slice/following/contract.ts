@@ -621,6 +621,7 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:jarf3z — A follow, a watch, a request, a sweep or a register's import is stopped, never removed whole
 export const expungeFollowWords: Op<
   { readonly item: FollowWordsItem; readonly ground: ExpungeGround },
   FollowWordsExpunged,

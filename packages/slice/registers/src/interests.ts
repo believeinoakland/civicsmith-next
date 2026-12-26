@@ -76,8 +76,8 @@ async function readInterest(state: RegistersState, ctx: CallContext, id: string,
     await goOn(state, ctx, reading, state.now() + RUN_MS, true);
   const now = readingRow(state, reading);
   if (now === null || isUnderWay(String(now.doing))) return { came: "going_on" };
-  // What a reading that a member asked for found is told to them, and no more is read at that turn.
-  return now.because === "watched" ? ended(state, now) : { came: "unchanged" };
+  // One that a member asked for is told to them besides, and is this turn's reading as much as one a watch began.
+  return ended(state, now);
 }
 
 /** The reading that a turn is: the one counted under its instant already; else the one under way, whoever began it, or
@@ -137,12 +137,16 @@ function beginWatched(
   });
 }
 
-/** What a reading a watch began came to, and that it was told. */
+/** What a reading that a turn was came to, and that it was told. With no reading of the import that ended whole before
+ *  it, there was nothing to compare with, so its rows are no change. */
 function ended(state: RegistersState, row: Row): Read {
   state.write(null, (tx) => runIn(tx, sql`UPDATE ${READING} SET told = 1 WHERE reading = ${row.reading ?? null}`));
   const { reading, cut, rows, files } = readingTold(state, row);
   if (cut !== null) return { came: "cut", reading: reading as ReadingId, cut } as Read;
-  return files.length === 0 ? { came: "unchanged" } : ({ came: "read", reading, rows } as Read);
+  const [before] = state.rows(
+    sql`SELECT reading FROM ${READING} WHERE import = ${row.import ?? null} AND reading < ${row.reading ?? null} AND doing = 'done' LIMIT 1`,
+  );
+  return files.length === 0 || before === undefined ? { came: "unchanged" } : ({ came: "read", reading, rows } as Read);
 }
 
 // ---- what a reading may fetch, and who sees it ----

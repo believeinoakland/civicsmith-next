@@ -465,6 +465,12 @@ export const Cases = casesObject({
     assert.deepEqual((await last(w)).found, { found: "not_sent", why: "unattended_paused" });
     const failing = (await told(w)).failing;
     assert.deepEqual([failing?.why, failing?.times, failing?.heldBack], ["stopped_here", 0, 1]);
+    // Once the source refuses, each of the two sorts keeps its own reason.
+    await w.done("ann", resumeFetching, {});
+    await after(w, { status: 403 });
+    const { why, other, ...counts } = (await told(w)).failing ?? assert.fail();
+    assert.deepEqual([why, other], ["refused", { why: "stopped_here", leadsTo: null }]);
+    assert.deepEqual([counts.times, counts.heldBack], [1, 1]);
   },
 
   // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
