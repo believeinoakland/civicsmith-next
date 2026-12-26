@@ -1,0 +1,16 @@
+# flb2-p: a telephone number with an abbreviation beside it is found
+
+Mends the flaw notice `nwjgwyrq1` (`contactFinder` of `found/jurisdictions`), for `vkn739` and harvest map §6 items 756 and 881. The requirement notice `nbcp6gg6e` (`vkn739` as item 881 changed it) asks for no code: the contract lists the numbers written just as figures are as not found, which is what the entry now says.
+
+- `found/jurisdictions` `contactFinder`: abbreviations and labels are slighter signs of a telephone number, of 7 digits or more. Those that mean a telephone first (`phone_short_words`): "mob", "cel", "teleph", "phn", "sms", "txt", "facsimile", "TTY" and "TDD" before the digits, in brackets, or after them, and "ph" after them; "hm", "wk", "ofc" and "residence" with a colon or in brackets; "contact" and "off" with a colon. Those that name figures too (`phone_figure_words`): "tele" and "fx"; "hp" and "res" with a colon or in brackets; "cells", "O", "D" and "WA" with a colon. "work", "home" and "no." alone are none, as before, and the contract says so.
+- `found/jurisdictions` `contactFinder`, figures beside such a word: beside one that means a telephone first, digits are a number however round they are, "mob. 5512000" and "mob. 5550 1200", for in doubt they are one (item 883 (1)) and a person's number is never published (item 756). *Cost:* a bid's mobilization, "Mob. 1250000" or "Mob. 12500 13000", is marked too, and a member's word keeps it. Beside one that names figures too, round thousands alone are none, "Tele. 1250000", "Res: 1 250 000", "WA: 125000 130000". *Cost:* a number that is written just so there stays readable, "Tele. 5512000"; and other figures there are marked, "Tele. 12540 13215".
+- `found/jurisdictions` `contactFinder`, shapes that were refused beside any slighter sign: two fives, or two fours, are a range only where the lower stands first and the ends are near each other, so "98765-43210 mobile" and "43210-98765 mobile" are found; and Brazil's "11 91234-5678" is no postal code.
+- `found/jurisdictions` `contactFinder`, a fault met on the way and mended: "Ph. 2 2025-26" and "Ph. 2 125000.00", a phase with its years or its amount, were marked. With a colon, or with other digits after the first, "Ph: 4-1234567", they are a number as before.
+- `found/jurisdictions` `contactFinder`, left out, for they are as often another thing's, and named in the contract: "MBL" (a parcel's map, block and lot), "CP" (a capital project), "bus" (a route), and a small letter with a point ("c. 1234567").
+- `found/jurisdictions` `languageWordKinds`: the kinds `phone_short_words` and `phone_figure_words` are new. Another language brings its own.
+- `found/jurisdictions` `contactFinder`, by numbers: over the repository's 9,880 text files (106 million characters) nothing is newly marked but the examples in this package's own files, on this page and on that of [`fl22-t`](fl22-t.md), and nothing that was marked is lost.
+
+## Must act
+
+- `found/jurisdictions` `contactFinder` -> none: numbers with an abbreviation beside them are found besides, by the one rule that every user goes by already.
+- `found/jurisdictions` `languageWordKinds`, `LanguageWordKind`, `LanguageWords` -> none: two kinds more, which `contactFinder` alone reads.
