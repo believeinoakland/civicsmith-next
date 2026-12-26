@@ -202,8 +202,21 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import {
+  fileKey,
+  nameExporter,
+  nameRestorer,
+  type PackageDeclaration,
+  registerHoldCheck,
+} from "@civicsmith/kernel-store";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
+import {
+  ACTION_DATES_ITEMS,
+  ACTION_DATES_PACKAGE,
+  ACTION_WORK,
+  datesResting,
+  startActionDates,
+} from "@civicsmith/slice-action-dates";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TEAM_TEXTS,
@@ -250,12 +263,7 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import {
-  CASE_CHECKS_PACKAGE,
-  registerDeterminations,
-  registerOutwardActs,
-  startCaseChecks,
-} from "@civicsmith/slice-case-checks";
+import { CASE_CHECKS_PACKAGE, registerDeterminations, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -370,6 +378,15 @@ import {
   questionBegun,
   startInquiry,
 } from "@civicsmith/slice-inquiry";
+import {
+  holdCheck,
+  holdsExpungedUnderHold,
+  holdsResting,
+  LITIGATION_HOLDS_ITEMS,
+  LITIGATION_HOLDS_PACKAGE,
+  registerRemovedUnderHold,
+  startLitigationHolds,
+} from "@civicsmith/slice-litigation-holds";
 import {
   forgetLookWords,
   LOOKS_PACKAGE,
@@ -716,6 +733,8 @@ import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { curesWorked } from "./cures.ts";
+import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
+import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { heldCasesOf, preparationsWorked } from "./prepared.ts";
@@ -1548,6 +1567,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let understandingMade: Understanding | null = null;
   let aspiringMade: Aspiring | null = null;
   let determiningMade: Determinations | null = null;
+  let actionsMade: Parameters<typeof actionsWorked>[0] | null = null;
+  let datesMade: Parameters<typeof datesWorked>[0] | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1569,6 +1590,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
             ? undefined
             : curesWorked((after, limit) => determinationsChangedAfter(made, after, limit).changes);
         }),
+        actions: later(() => (actionsMade === null ? undefined : actionsWorked(actionsMade))),
+        dates: later(() => (datesMade === null ? undefined : datesWorked(datesMade))),
       },
       publication,
       projects: everyProject,
@@ -1947,7 +1970,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       today,
     }),
   );
-  kept(
+  const docketInbox = kept(
     startDocketInbox({
       ...holds(DOCKET_INBOX_PACKAGE),
       ...common,
@@ -2090,7 +2113,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerOwnActs(successes, ownActsReader(actionKeeping.held)));
-  // Until `slice/action-dates` says which dates cite a law (`registerLawCites`), none is taken off an action.
   const actions = kept(
     startActions({
       ...holds(ACTION_PACKAGE),
@@ -2252,17 +2274,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const unmoved = () => ({ moved: false, expunged: false, next: "0" });
-  const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
-  kept(
-    registerOutwardActs(checking, {
-      read: () => ({ acts: [], risk: "undetermined" }),
-      sees: unseen,
-      movedAfter: unmoved,
-    }),
-  );
   kept(registerDeterminations(checking, determinationsForCases(successes)));
   const preparing = kept(
     startCasePreparation({
@@ -2275,6 +2286,43 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   casesMade = { evidencing, checking, preparing };
+  const litigation = kept(
+    startLitigationHolds({
+      ...holds(LITIGATION_HOLDS_PACKAGE),
+      ...common,
+      record: recordOf(LITIGATION_HOLDS_PACKAGE),
+      items: itemsOf(LITIGATION_HOLDS_PACKAGE, LITIGATION_HOLDS_ITEMS),
+      opener: kept(bindQuestionOpener(citing, LITIGATION_HOLDS_PACKAGE.name)),
+      actions,
+      docket,
+      caseDrafts: drafts,
+      preparing,
+      stances,
+      cases: casesOf(publication, preparing),
+    }),
+  );
+  const dates = kept(
+    startActionDates({
+      ...holds(ACTION_DATES_PACKAGE),
+      ...common,
+      record: recordOf(ACTION_DATES_PACKAGE, []),
+      work: workOf(ACTION_DATES_PACKAGE, [ACTION_WORK]),
+      items: itemsOf(ACTION_DATES_PACKAGE, ACTION_DATES_ITEMS),
+      actions,
+      holds: litigation,
+      determinations: determining,
+      steps,
+      norms,
+      calendar,
+      entities,
+      obligations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
+  actionsMade = actions;
+  datesMade = dates;
+  for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2284,6 +2332,41 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
+
+  // ---- what a litigation hold covers, asked of each purge and expunging, and what was removed all the same ----
+
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  kept(registerHoldCheck(bound.store, holdCheck(litigation)));
+  const feeds = holdFeeds({
+    ...{
+      members,
+      authority: projects,
+      projects: everyProject,
+      looks,
+      withholding,
+      inbox,
+      sources,
+    },
+    ...{ calendar, contracts, judgments, norms, organisations, people },
+    ...{ ties, bindings, obligations, moneySums, datasets, analysis },
+    ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
+    ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
+    ...{
+      reevaluating,
+      stances,
+      pursued,
+      determining,
+      successes,
+      copies: reviewCopies,
+      evidencing,
+      checking,
+      preparing,
+      journal,
+    },
+    ...{ guides, actions, dates },
+  });
+  for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
+  kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
 
   // ---- the open web, in a run of the assistant's ----
 
@@ -2372,6 +2455,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
     [ACTION_KEEPING_PACKAGE.name]: actionsResting(actions),
     [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
+    [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
+    [ACTION_DATES_PACKAGE.name]: datesResting(dates),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2569,6 +2654,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     checking,
     journal,
     preparing,
+    litigation,
+    dates,
     pursued,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));

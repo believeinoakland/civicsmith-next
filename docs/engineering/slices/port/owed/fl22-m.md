@@ -4,7 +4,7 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 
 ## Met
 
-- `substrate/datasets`, `substrate/analysis`, in [`fl22-f.md`](fl22-f.md), "Owed by others"; `app/plane` and `substrate/datasets`, in [`fl22-j.md`](fl22-j.md), "Owed by others", but for `tiesExpungedUnderHold`; `app/plane`, in [`fl22-l.md`](fl22-l.md), `bindingsFollowExpunged`.
+- `substrate/datasets`, `substrate/analysis`, in [`fl22-f.md`](fl22-f.md), "Owed by others"; `app/plane` and `substrate/datasets`, in [`fl22-j.md`](fl22-j.md), "Owed by others"; `app/plane`, in [`fl22-l.md`](fl22-l.md), `bindingsFollowExpunged` and the three feeds for `slice/litigation-holds`.
 - `slice/determinations`: nothing is left of what this unit was to change there. 903 put `officesReadFor` in place of `officeActsMark`, with its comments, and `standing.cases.ts` shows that a first confirmation leaves a breach live ([`fl22-o.md`](fl22-o.md)).
 
 ## Decided
@@ -27,18 +27,15 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 - `substrate/entities`: an identifier given again from another document is refused where another entity holds it in the period given, as a first one is.
 - `substrate/obligations`: every document of the text of the contract that a duty's clause is of is text it was adopted from, its amendments with it ([902](../../../../harvest/rulings/902.md)).
 - `substrate/obligations`: `occurrencesFor` reads events by the read of `substrate/time` that takes a call of any class, as `occurrenceAt` does, since the op beneath refuses the scheduler's.
+- `app/plane`: the feeds of what went though a hold stood, of `substrate/ties`, `norm-binding`, `obligations`, `money-sums`, `datasets` and `analysis`, are given to `slice/litigation-holds`, which is on `main` since.
 - `app/plane`: what picks a member's cures out of the feed of `slice/determinations` stands in a file of its own (`src/cures.ts`), so that a plain test proves it.
-
-## Owed by others
-
-- `app/plane`: `datasetsExpungedUnderHold` and `analysisExpungedUnderHold` to `registerRemovedUnderHold`, once `slice/litigation-holds` has its code on `main`.
 
 ## Must act
 
 - `substrate/datasets` `DatasetsStart`, `startDatasets` -> none: `app/plane` and `tools/world-analysis`, which start it, give `money` here.
 - `substrate/datasets` `SeenThrough`, `countedThrough` -> none: new, and `substrate/analysis` uses it here.
-- `substrate/datasets` `DatasetsUnderHold`, `datasetsExpungedUnderHold` -> none: new, and wait for `slice/litigation-holds`.
-- `substrate/analysis` `startAnalysis`, `AnalysisUnderHold`, `analysisExpungedUnderHold` -> none: the first registers one consumer more, and is given what it was given; the others are new, and wait for `slice/litigation-holds`.
+- `substrate/datasets` `DatasetsUnderHold`, `datasetsExpungedUnderHold` -> none: new, and given to `slice/litigation-holds` here.
+- `substrate/analysis` `startAnalysis`, `AnalysisUnderHold`, `analysisExpungedUnderHold` -> none: the first registers one consumer more, and is given what it was given; the others are new, and given to `slice/litigation-holds` here.
 - `substrate/analysis` `AnalysisStart` -> none: `app/plane` and `tools/world-analysis`, which start it, give `keptFrom` here.
 - `substrate/analysis` `Calculation`, `Workbook`, `trialEvaluation`, `suggestResolution`, `exportCalculation`, `readWorkbook` -> none: a member is answered as before; `membersOnly` and `not_a_session` reach the assistant alone, whose words for the ops say so.
 - `substrate/analysis` `staleSince` -> none: it tells of more calculations, each stale as any other; `slice/reevaluation`, `slice/question-reading` and `slice/case-checks` take the id, the input and the time.

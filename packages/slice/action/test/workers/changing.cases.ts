@@ -1,6 +1,6 @@
 // What members change of an action, and where they move it.
 import assert from "node:assert/strict";
-import { recordLine } from "@civicsmith/substrate-organisations";
+import { recordLine, seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -108,7 +108,10 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const clerk = await entity(w, "office", "Town Clerk, City of Port Ellery");
+    // The office made from the profile's entry: a name alone may be another place's office's.
+    const { created } = await w.done("ann", seedOffices, {});
+    const clerk = created.find(({ rule }) => rule.entry === "counterparties/Town Clerk/City of Port Ellery")?.office;
+    assert.ok(clerk !== undefined);
     const kinds = async (office: string | null) =>
       (await w.done("ann", actionKinds, { office })).kinds.map(({ kind }) => String(kind));
     const all = ["bylaw_complaint", "recognition_letter", "records_request", "commitment_claim"];

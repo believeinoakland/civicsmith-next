@@ -10,6 +10,23 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  hold_unsaid: {
+    name: "A legal threat",
+    says: {
+      hold_unsaid:
+        "{by} marked this as a legal threat, and nobody has said whether what it may reach has to be kept. Place a litigation hold, or say that none is needed.",
+    },
+  },
+  hold_told: {
+    name: "About a litigation hold",
+    says: {
+      hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
+      removed_under_hold:
+        "{by} removed something for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that.",
+      removed_by_unsaid:
+        "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
+    },
+  },
   credit_asked: {
     name: "You are asked how you want to be named in a case",
     says: {
@@ -433,6 +450,41 @@ export const ITEMS = {
       question_moved: "The team set aside or divided a question the project concluded on: {question}",
       flagged: "Something has changed about a question the project concluded on: {question}",
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
+    },
+  },
+  action_date_passed: {
+    name: "A date has passed",
+    says: {
+      no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
+      ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
+      date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
+      counted_by_law: "It is counted from {from}, by law: {citation}.",
+      counted_by_law_confirmed:
+        "It is counted in business days from {from}, by law: {citation}. A member confirmed the calendar.",
+      counted_by_law_unconfirmed:
+        "It is counted in business days from {from}, by law: {citation}. No member has confirmed the calendar.",
+      before_event: "It had to be done before what happens on {from}. No law sets this day.",
+      before_event_confirmed:
+        "It had to be done before what happens on {from}, counted in business days on a calendar that a member confirmed. No law sets this day.",
+      before_event_unconfirmed:
+        "It had to be done before what happens on {from}, counted in business days on a calendar that no member has confirmed. No law sets this day.",
+      stated_by_law: "The law that is cited states this day itself.",
+      stated_by_report: "A report recommends this day. No law sets it.",
+      stated_by_contract: "A contract states this day, which binds its parties. No law sets it.",
+      own_commitment: "They committed to this day themselves. No law sets it.",
+      own_window: "Your team set this day itself. No law sets it.",
+      stated_by_them: "The other side stated this day. No law sets it.",
+    },
+  },
+  action_date_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded of this." },
+  },
+  action_dates_left: {
+    name: "Dates of somebody who left",
+    says: {
+      dates_of_one_who_left:
+        "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
     },
   },
   action_basis_moved: {
