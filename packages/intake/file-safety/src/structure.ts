@@ -17,6 +17,7 @@ import { mailReader } from "./mail.ts";
 import { markupReader } from "./markup.ts";
 import type { Noted, StructureState } from "./notes.ts";
 import { latin1 } from "./platform.ts";
+import type { CapturedSource, Unread } from "./ranges.ts";
 import { type ActsReader, rtfReader } from "./rtf.ts";
 
 /** What the look came to: its state; what could act; whether the check flags it; and the kind not looked into, or what
@@ -34,9 +35,6 @@ const found = (
   active: Iterable<ActivePart> = [],
   flags = state === "unread" || state === "encrypted",
 ): Structure => ({ state, active: [...new Set(active)], flags, limit });
-
-/** The storage did not give the file's bytes: nothing is said of it, and it is looked at again. */
-export type Unavailable = "unavailable";
 
 /** What could act outside the document it is in. A form's scripts and actions alone are not among them. */
 // canon:7e07pa — A deeper check
@@ -61,36 +59,17 @@ const PACKED: Partial<Record<UnreadFormat, PackedFormat>> = {
 /** The pictures of a kind that has no reader. A picture's source judges it, and nothing here looks into one. */
 const PICTURES: ReadonlySet<UnreadFormat> = new Set(["gif", "webp", "tiff", "heic", "avif", "bmp", "jp2", "ico"]);
 
-/** A source that remembers whether it failed, since a reader may take a failed read for a damaged file. */
-function watched(source: RangeSource): { readonly source: RangeSource; failed(): boolean } {
-  let failed = false;
-  return {
-    failed: () => failed,
-    source: {
-      size: source.size,
-      read: async (offset, length) => {
-        try {
-          return await source.read(offset, length);
-        } catch (error) {
-          failed = true;
-          throw error;
-        }
-      },
-    },
-  };
-}
-
-/** Looks at a file's structure. The kind is told from the bytes, whatever the file is called. */
+/** Looks at a file's structure. The kind is told from the bytes, whatever the file is called. Of a file whose bytes were
+ *  not read nothing is said but why. */
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
-export async function structureOf(given: RangeSource, mediaType: string | null): Promise<Structure | Unavailable> {
-  const { source, failed } = watched(given);
+export async function structureOf(source: CapturedSource, mediaType: string | null): Promise<Structure | Unread> {
   try {
     const seen = await lookAt(source, mediaType);
-    return failed() ? "unavailable" : seen;
+    return source.unread() ?? seen;
   } catch {
     // A file that brings a reader down is one that could not be read, and keeps no other file from its scan.
-    return failed() ? "unavailable" : found("unread", "reader-failed");
+    return source.unread() ?? found("unread", "reader-failed");
   }
 }
 

@@ -28,6 +28,7 @@ import { shown } from "./hold-rows.ts";
 import { type Judged, judged, useFrom } from "./judge.ts";
 import { latestNote, lookBegun, noteShown } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rangeOf } from "./ranges.ts";
 import { isBeingScanned, settle } from "./scan.ts";
 import { runIn, type SafetyState } from "./state.ts";
 import { FILE } from "./tables.ts";
@@ -134,9 +135,8 @@ export async function openOriginal(
     if (now.why !== null) return refuse("file_not_in_use", { why: now.why });
     if (!isFresh(state, now)) return refuse("scan_not_fresh");
   }
-  const { raw } = state.given;
   const begun = lookBegun(state, row);
-  const size = await raw.size(row.file);
+  const size = await state.given.raw.size(row.file);
   if (size.ok && size.value !== row.bytes) markAltered(state, ctx, row, begun);
   const still = askedFile(state, ctx, asked);
   if (!still.ok) return still;
@@ -146,7 +146,7 @@ export async function openOriginal(
   const mayHave = (): boolean => ownSession(state, ctx) && askedFile(state, ctx, asked).ok;
   return accept({
     bytes: inPieces(row.bytes, mayHave, async (offset, length) => {
-      const got = await raw.read(row.file, offset, length);
+      const got = await rangeOf(state, ctx, row, offset, length);
       if (!got.ok) throw new Error(`file safety: an original could not be read (${got.code})`);
       return got.value;
     }),

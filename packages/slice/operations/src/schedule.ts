@@ -66,6 +66,14 @@ const meetingAfter = (state: OperationsState, document: string, after: number): 
   return ms > after ? ms : null;
 };
 
+/** How often a watch or a request is looked at, whose turns still come. */
+const frequencyOf = ({ act, row }: Asking): Frequency => (act.kind === "request" ? askedFor(act) : watchedAt(row));
+
+/** Whether the turns of a watch or a request come by the meetings of its document's body. */
+// canon:n3n7eb — Ask for a document to be monitored
+export const followsMeetings = (asking: Asking): boolean =>
+  !isDone(asking) && asking.row.watching !== "unmonitorable" && frequencyOf(asking) === "per_meeting";
+
 /** How the turns of a watch or a request come. */
 export function paceOf(state: OperationsState, asking: Asking): ActPace {
   const { act, row } = asking;
@@ -74,7 +82,7 @@ export function paceOf(state: OperationsState, asking: Asking): ActPace {
   if (isDone(asking)) return { turns: "never", why: "done", ends };
   // canon:fkvkdf — An unmonitorable address has no frequency, and a look at one grades no change and raises no re-evaluation
   if (row.watching === "unmonitorable") return { turns: "never", why: "unwatchable", ends };
-  const frequency = act.kind === "request" ? askedFor(act) : watchedAt(row);
+  const frequency = frequencyOf(asking);
   if (frequency !== "per_meeting") return { turns: "every", hours: INTERVAL_HOURS[frequency], ends };
   if (act.over === null) return { turns: "untold", ends };
   const next = meetingAfter(state, act.over, msOf(act.turned ?? act.set?.at ?? state.instant()));

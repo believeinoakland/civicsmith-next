@@ -89,6 +89,7 @@ import type {
   HypothesesUnreadable,
   HypothesisCited,
   Money,
+  MoneyFact,
   MoneyFactId,
   MoneyKind,
   NotAContract,
@@ -105,6 +106,7 @@ import type {
 } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
+import { adjustedCounts as adjustedCountsImpl } from "./src/adjusted.ts";
 import {
   contractChecks as contractChecksImpl,
   defineDetector as defineDetectorImpl,
@@ -293,6 +295,30 @@ export type LeftOut = {
   readonly fact: MoneyFactId;
   readonly why: StateLeftOutCode | LeftOutCode | "counted_once" | "adjusted_left_out" | "period_outside";
 };
+
+/** How whoever asks `adjustedCounts` reads facts and figures, as its question's call sees them: `fact`, by its id, or
+ *  `null` for one that the call may not see; and `figure`, that of a fact seen: its standing states, where the question
+ *  doesn't ask for it; or, where it does, a state that counts of it, any of those that give one amount, `null` where none
+ *  does, or that it still waits. One withdrawn is answered too, with the figure of the states that are left. */
+export type AdjustedReader = {
+  readonly fact: (id: MoneyFactId) => Pick<MoneyFact, "id" | "figure" | "adjusts"> | null;
+  readonly figure: (
+    id: MoneyFactId,
+  ) =>
+    | { readonly isAsked: false; readonly states: readonly MoneyFactId[] }
+    | { readonly isAsked: true; readonly counts: MoneyFactId | null | "waits" };
+};
+
+/** Takes a fact and how the asker reads others, and answers whether the amount that the fact adjusts counts (rule: which
+ *  facts a sum counts), at any depth: the facts by which it does, none for a fact that adjusts nothing; or `null` where
+ *  it doesn't, and the adjustment is left out. While that amount's figure waits it is taken to count, since the sum then
+ *  waits too. It is the one holder of this; which state of a figure counts is the asker's to settle, and it may ask here
+ *  again meanwhile. It reads nothing else, and keeps nothing. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export const adjustedCounts: (
+  fact: Pick<MoneyFact, "adjusts">,
+  reader: AdjustedReader,
+) => readonly MoneyFactId[] | null = adjustedCountsImpl;
 
 // ---- totals and reconciling ----
 
