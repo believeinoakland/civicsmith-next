@@ -13,11 +13,12 @@ BEFORE IT IS OPENED: take out this head (three lines); take out what has landed 
 - Takes what the assistant proposes for an action; a member takes it up or sets it aside.
 - Gives a case its record of actions, and tells whether that record moved. Expunges its own words.
 - `slice/action`: a change of what a request seeks is judged within the transaction, so that a proposal of it can be taken up.
+- `slice/network`: a week in which a member only recorded a letter, or stated or settled a date of an action, is counted (`mdtadz`). `app/plane` gives it both feeds; a line names its place in the feed and no action.
 - `app/plane` starts it and hands on its readers; `edge/words` has its words; `ui/find` can mark an action.
 
 ## How it was checked
 
-Its cases run over the real packages beneath. A blind check read it against its contract and found fifteen faults, all real and all mended, each with a test but one: how seldom the consumer looks again at a date that can move isn't tested, since the tests' world doesn't show the alarm. `pnpm check` of `slice/action-dates`, `slice/action` and `edge/words` passed; `app/plane`, `slice/plans` and `slice/escalation` type-check. The tests of `app/plane` are left to `ci`.
+Its cases run over the real packages beneath. A blind check read it against its contract and found fifteen faults, all real and all mended, each with a test but one: how seldom the consumer looks again at a date that can move isn't tested, since the tests' world doesn't show the alarm. `pnpm check` of `slice/action-dates`, `slice/action` and `edge/words` passed; so did that of `slice/network` and `app/plane` after the last change; `slice/plans` and `slice/escalation` type-check.
 
 ## Contract changes, and who must act
 
@@ -26,6 +27,7 @@ Its cases run over the real packages beneath. A blind check read it against its 
 - `slice/action-dates` `ACTION_DATES_ITEMS` -> none: `DateWorkedOutCode` is new, and `edge/words` has its words here.
 - `slice/action-dates` `ActionDatesStart`, `ActionProposal`, `ClockProposed`, `outwardActs` -> none: met in `app/plane` and `edge/words` here. `anchor` of `ClockProposed` may be `null`.
 - `slice/action-dates` `takeReminder`, `clocksProposed`, `ActionDatesConsumer`, `BasisMalformed`, `ReplyFollower`, `registerReplyFollower` -> none: comments alone.
+- `slice/network` `NetworkStart`, `startNetwork`, `WorkCounted` -> none: `worked` takes `actions` and `dates`, given here by `app/plane` and the worlds of `slice/restore`, `slice/review-copies` and `tools/world-drafts`.
 
 ## Technical decisions (harvest map §6)
 
@@ -34,7 +36,6 @@ Its cases run over the real packages beneath. A blind check read it against its 
 ## Left open
 
 - The Oakland profile applies the federal deadlines to `records_request`, whose `laws` leave out the Freedom of Information Act; so `slice/action` refuses the stage `reconsideration` there, and the date of a federal appeal is undetermined until a member states it. A line of `found/jurisdictions`, not of this package.
-- `slice/network` counts no week in which a member only stated or settled dates, until it has a place for this feed.
 - `openRequestsFor` waits for `slice/case-signing`, `registerReplyFollower` for `slice/plan-replies`.
 - The rest is on [the unit's page](docs/engineering/slices/port/owed/w14-action-dates.md).
 

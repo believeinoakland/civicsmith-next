@@ -1,6 +1,9 @@
-# claude/w14-action-dates: whole, waits to land (pushed at 2ed6f2ae1; no pull request open)
+# claude/w14-action-dates: whole, waits to land (pushed at 16dfb332e; no pull request open)
 
 The pull request's text is pr.md, beside this file. The page: docs/engineering/slices/port/owed/w14-action-dates.md. account.md is the joining's account.
+
+MENDED at 16dfb332e: slice/network counts a week in which a member only recorded a letter, or stated or settled a date (NetworkStart.worked.actions and .dates, given by
+app/plane). pnpm typecheck, and pnpm check of slice/network and app/plane, passed. If main has a new world that starts slice/network, it must give both too.
 
 NOT MERGED AGAIN on 26 December, 17:30: it holds claude/w14-litigation-holds at f0391fb39 and origin/main at 319ee9eb5. A merge now would only be
 made, and its checks run, a second time once the branches below land.

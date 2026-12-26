@@ -2,3 +2,5 @@
 claude/sm-22-j is finished (6e2a7ee8e): M's blind checker also reads its commit 6189da107, which nobody but its author has. M registers the consumers of entities, people and money in app/plane (`nskt0cra0`), and datasets calls `expungeTableFacts` (`n3j4w5ps3`); with them nnkv475yw, nh6ngtmtb and nbpt7z43f are met.
 
 (Port #23:) this landing also closes n9451g4j7 (a proposed match keeps birth dates), mended on claude/sm-22-j: read it first.
+
+(Port #23:) claude/sm-22-l: app/plane calls `bindingsFollowExpunged`, without which nm0cjpkhb is not met. Bob answered qk8kzhwp1 with option 2: duties adopted from the text of a law or a policy stay when the copy is expunged (one from a contract's clause goes with the contract, as before). L had built the other way, and its last commits undo that: the blind checker reads them against his answer and the fold on jv1xs8.
