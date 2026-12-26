@@ -1,7 +1,12 @@
 // The words a case gives in its own voice for what the record holds as a code: they are values of the document, in
 // English as all of it is, and are signed with it. Each says what the record holds and no more; none names anybody.
+import type { Receipt } from "@civicsmith/kernel-provenance";
 import type { StandardAccess } from "@civicsmith/slice-case-facts";
+import type { WordsAbsent } from "@civicsmith/slice-content";
+import type { LookState } from "@civicsmith/slice-looks";
+import type { EntryBody } from "@civicsmith/slice-public-docket";
 import type { BindingUndetermined } from "@civicsmith/substrate-norm-binding";
+import type { EventKind, EventStatus } from "@civicsmith/substrate-time";
 
 /** Why a source isn't named. The one reason there is, the same whether or not the team knows who they are. */
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
@@ -18,6 +23,16 @@ export const HOPS: Readonly<Record<string, string>> = {
   published_edition: "published it in a case of theirs",
   edition_claimed: "published it, as the case it came in says",
 };
+/** What Civicsmith did to a document that it made of another, by the way it came; and who that was, as a reader meets
+ *  it. The rows kept of a register's file name no server of their own: whoever published the file does stand there. */
+export const US = "Civicsmith";
+export const MADE_BY_US: Readonly<Partial<Record<Receipt["route"], string>>> = {
+  register_part: "kept these rows of that file in the team's record",
+  unpacked: "cut it from the archive it came in",
+  redacted: "made this redacted copy",
+};
+export const PUBLISHED_ROWS = "published the file these rows were read from";
+export const THE_TEAM = "the team";
 export const GAVE = "gave it to the team";
 export const TOOK_IN = "brought it into the team's record";
 export const MADE = "made it, and brought it into the team's record";
@@ -69,3 +84,86 @@ export const NAMING = {
 } as const;
 export const PAIRED_BY = (version: number): string =>
   `the team's record, by version ${version} of its rule that two documents which name one thing are connected`;
+
+/** What one side of a conflict says, where it holds no words that can be given. */
+export const WORDLESS: Readonly<Record<WordsAbsent, string>> = {
+  held: "Its document is out of use, so what stands there isn't given.",
+  cited_as_itself: "It is cited as itself, as a picture is, and has no words.",
+  no_text: "Its document holds no words there.",
+  not_read: "Nobody has read what stands there.",
+  not_kept: "What stands there is longer than the record keeps.",
+};
+/** The same of a side whose words may not be quoted, since something is covered in its document. */
+export const COVERED_SIDE = "What it says isn't given here, since something is covered in its document.";
+
+/** What happened, by the record's kind of event, and how it stands where that isn't as it was set. */
+export const EVENTS: Readonly<Record<EventKind, string>> = {
+  meeting: "A meeting",
+  vote: "A vote",
+  adoption: "An adoption",
+  enactment: "An enactment",
+  signing: "A signing",
+  award: "An award",
+  payment: "A payment",
+  transfer: "A transfer",
+  filing: "A filing",
+  order: "An order",
+  hearing: "A hearing",
+  issuance: "An issuance",
+  publication: "A publication",
+  statement: "A statement",
+  communication: "A communication",
+  appointment: "An appointment",
+  departure: "A departure from office",
+  inspection: "An inspection",
+  discretion: "A use of discretion",
+  waiver: "A waiver",
+  assessment: "An assessment",
+  renewal: "A renewal",
+  termination: "A termination",
+  expiry: "An expiry",
+  other: "Something of another kind",
+};
+export const EVENT_STANDS: Readonly<Record<EventStatus, string>> = {
+  scheduled: "",
+  canceled: ", canceled",
+  postponed: ", postponed",
+  rescheduled: ", moved to another day than was first set",
+  moved_online: ", moved online",
+};
+export const PUT_OFF = ", put off to a day not known";
+
+/** What the team published of this case, `of` being `null`, or of another of its own; `null` for a kind of thing that
+ *  has no words here. */
+export function publishedSaid(kind: string, number: string, of: string | null): string | null {
+  const whose = of === null ? "this case" : of;
+  if (kind === "edition_published") return `The team published edition ${number} of ${whose}.`;
+  if (kind === "response_received") return `A response to ${whose} reached the team.`;
+  const entry = ENTRIES[kind.replace(/^entry_/, "") as EntryBody["kind"]];
+  return entry === undefined ? null : `The team listed ${entry} on the public docket of ${whose}.`;
+}
+const ENTRIES: Readonly<Record<EntryBody["kind"], string>> = {
+  response: "a response",
+  statement: "a public statement made elsewhere",
+  reaction: "something said of it elsewhere",
+  receipt: "that a reply was received",
+  response_withdrawn: "that a response was withdrawn",
+  new_edition: "a new edition",
+  disclosure: "something it would have had to disclose at signing",
+  outcome: "an outcome",
+  withdrawal: "that an edition is withdrawn",
+  document_deletion: "that a document was deleted",
+  copy_deletion: "that a copy was deleted",
+  standing_granted: "that somebody was given standing to respond",
+  standing_withdrawn: "that somebody's standing to respond ended",
+  take_back: "that an earlier entry is taken back",
+};
+
+/** What came of a search. */
+export const FOUND: Readonly<Record<LookState, string>> = {
+  present: "It was found.",
+  partial: "Part of it was found.",
+  looked_absent: "It was not found.",
+  looked_indeterminate: "The search could not tell.",
+};
+export const OPEN_WEB = "What the assistant searched the open web for, in words the record doesn't keep";

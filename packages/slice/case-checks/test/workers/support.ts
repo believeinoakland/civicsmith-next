@@ -17,16 +17,17 @@ export const pause = (): Promise<void> => new Promise((resolve) => setTimeout(re
 /** What a leg rests on, as a citation names it; a document alone is cited whole. */
 export type Rests = string | Parameters<typeof cited>[2];
 
-/** A question that rests on what is named, on which the project draws and concludes. */
+/** A question that rests on what is named and answers it with a claim, on which the project draws and concludes. */
 export async function finding(
   w: World,
   rests: readonly Rests[],
   given: NonNullable<Parameters<typeof opened>[2]> = {},
+  claim = "The lease was approved without a vote",
 ): Promise<string> {
   await pause();
   const question = await opened(w, "Was the lease put to a vote?", given);
   for (const one of rests) await cited(w, question, typeof one === "string" ? { document: one, place: null } : one);
-  await accepted(w, question, "The lease was approved without a vote");
+  await accepted(w, question, claim);
   await pause();
   await concludedFor(w, TIPS, question);
   await w.settle();
@@ -69,15 +70,24 @@ export async function drafted(
   await pause();
   return draft;
 }
-/** The case of a draft, composed in a member's sight. */
-export async function composed(w: World, draft: string, over: Partial<C.CaseAsked> = {}, who: Who = "ann") {
+/** The case of a draft, composed in a member's sight; with `words`, as though its owner had written these parts so. */
+export async function composed(
+  w: World,
+  draft: string,
+  over: Partial<C.CaseAsked> = {},
+  who: Who = "ann",
+  words: Readonly<Record<string, unknown>> = {},
+) {
   const ctx = await w.as(who);
   const { draft: whole } = value(draftFor(reviewCopiesOf(w), ctx, TIPS, draft)) as {
     readonly draft: C.CaseAsked["draft"];
   };
+  const parts = Object.fromEntries(
+    Object.entries(whole.parts).map(([part, one]) => [part, part in words ? { ...one, words: words[part] } : one]),
+  ) as unknown as C.CaseAsked["draft"]["parts"];
   return value(
     await C.composeCase(checksOf(w), ctx, {
-      draft: whole,
+      draft: { ...whole, parts },
       opens: "closed",
       as: null,
       attested: null,

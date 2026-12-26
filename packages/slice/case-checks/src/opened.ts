@@ -47,6 +47,8 @@ function openedOf(making: Making, one: ThinkingOpened, words: ReadonlyMap<string
   if ("questionState" in one) return { is: "question", text: one.words };
   const about = words.get(one.act) ?? null;
   if (about === null) return null;
+  const why = one.did === "concluded" ? one.comment : "why" in one ? one.why : null;
+  making.began("thinking", why?.drafted);
   const said = { text: about, by: making.creditOf(one.by), at: making.moment(one.at) };
   if (one.did === "concluded")
     return { is: "concluded", ...said, text: one.claim ?? about, why: one.comment?.words ?? null };

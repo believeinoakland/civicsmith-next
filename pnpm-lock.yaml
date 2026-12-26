@@ -4558,6 +4558,9 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../citing
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content
@@ -4688,9 +4691,6 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
-      '@civicsmith/slice-citing':
-        specifier: workspace:*
-        version: link:../citing
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket

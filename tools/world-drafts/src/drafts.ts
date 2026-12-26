@@ -100,7 +100,7 @@ export const networkOf = starter("slice-network", (w) => {
       projector: value(openProjector(w.recordKernel, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
       scheduler: its.scheduler,
       publication: publicationOf(w),
-      worked: { steps: () => [], drafts: () => () => [], understanding: () => [] },
+      worked: { steps: () => [], drafts: () => () => [], understanding: () => [], aspirations: () => [] },
       projects: () => null,
       team: w.team,
       attesting: attestingOf(w),

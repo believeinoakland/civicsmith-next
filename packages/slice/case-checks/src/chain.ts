@@ -2,6 +2,7 @@
 // this case counted. What a leg is worth is `slice/question-reading`'s to resolve and `slice/basis`' to grade.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
 import {
   type ChainFacts,
   type FrozenStrength,
@@ -19,10 +20,11 @@ import {
   type ConcludedUnder,
   isFindingKey,
 } from "@civicsmith/slice-case-facts";
+import { readVersion } from "@civicsmith/slice-citing";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
-import { type FindingResolved, originsMark } from "@civicsmith/slice-question-reading";
+import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
 import { legRests } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
@@ -82,6 +84,30 @@ function falsifierOf(making: Making, stance: StanceRead | null, question: string
 const isPublished = (making: Making, question: string): boolean =>
   editionsOfFinding(making.state.given.publication, question as Id<"INQ">, null, null, 1).items.length > 0;
 
+/** Notes whether a finding's words began as a machine's draft: its question, its claim, what would overturn it, or why
+ *  a set of its reasons is enough by itself. `false` where that can't be read. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+async function draftedNoted(making: Making, one: FindingResolved, stance: StanceRead | null): Promise<boolean> {
+  const { question, version } = one;
+  const { ops } = making.state.given;
+  const asked = await call(ops, making.ctx, readQuestion, { question });
+  const adopted = await call(ops, making.ctx, readVersion, { question, version: version ?? "" });
+  if (!asked.ok || !adopted.ok) return false;
+  const { drafted, suggested } = adopted.value;
+  // A version that a machine suggested whole began as its draft, unless the member wrote their own in its place.
+  const taken = suggested === null || suggested.uptake === "own_words" ? null : suggested.uptake;
+  const conclusion = stance?.stance.conclusion;
+  making.began(
+    { finding: findingKey(question) },
+    asked.value.drafted,
+    drafted,
+    taken === null ? null : { edited: taken !== "as_proposed" },
+    conclusion == null ? asked.value.conclusion?.drafted : conclusion.falsifierDrafted,
+    ...one.grounds.map((ground) => ground.drafted),
+  );
+  return true;
+}
+
 /** One finding as the case states it, or `null` where something of it can't be read. */
 async function findingStated(
   making: Making,
@@ -100,6 +126,7 @@ async function findingStated(
     const { own, hunch, independentOf, applied, role, ground } = fact;
     legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });
   }
+  if (!(await draftedNoted(making, one, stance))) return null;
   const { dividedFrom } = one;
   const siblings = dividedFrom?.siblings.filter((id) => isPublished(making, id)) ?? [];
   return {

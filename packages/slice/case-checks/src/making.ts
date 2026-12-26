@@ -1,10 +1,10 @@
 // One case being composed: what every part of it goes by, and what it gathers. A part states what it can, wants what
 // it can't yet say, and names itself unread where something of it could not be read; it never fills a gap by a guess.
 import type { ContentAddress, Extent } from "@civicsmith/found-passages";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
-import type { Cite } from "@civicsmith/slice-case-document";
+import type { Cite, MachineDraft } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import {
   type CaseReach,
@@ -53,7 +53,13 @@ type Resting = Pick<
   Pins,
   "sides" | "conflicts" | "acknowledged" | "calculations" | "norms" | "rows" | "imported" | "editions" | "people"
 >;
-type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] };
+type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
+  readonly leftOut: { events: number };
+};
+/** The mark of a machine's draft, as a text that began as one carries it. */
+type Began = { readonly edited: boolean } | null;
+/** A document of the record as a search is asked of it. */
+export type Held = { readonly own: Sha256Hex; readonly address: string | null; readonly entered: Instant };
 
 export class Making {
   readonly wants: C.CaseWant[] = [];
@@ -69,7 +75,11 @@ export class Making {
     imported: [],
     editions: [],
     people: [],
+    leftOut: { events: 0 },
   };
+  /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
+  readonly held = new Map<string, Held>();
+  readonly #drafted = new Map<string, MachineDraft>();
   /** The files the case would carry, each put here with the part that states it. */
   readonly files: FileBehind[] = [];
   /** The method notes the case would publish, each with who wrote it. */
@@ -168,6 +178,18 @@ export class Making {
       toTheTeam: all.filter(({ of, held }) => "everythingElse" in of && held?.chosen !== true).length,
     };
   }
+
+  /** Notes that some words of a part began as a machine's draft, by the mark each of them carries, `null` for none. */
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  began(part: MachineDraft["part"], ...marks: readonly (Began | undefined)[]): void {
+    for (const mark of marks) if (mark) this.draftedPart({ part, then: mark.edited ? "revised" : "adopted" });
+  }
+  /** Notes a part once: `revised` where any text of it was. */
+  draftedPart(one: MachineDraft): void {
+    const key = JSON.stringify(one.part);
+    if (this.#drafted.get(key)?.then !== "revised") this.#drafted.set(key, one);
+  }
+  drafted = (): readonly MachineDraft[] => [...this.#drafted.values()];
 
   /** The documents the case reaches, by which it is judged whether a change bears on it. */
   materialPins(): readonly MaterialPin[] {

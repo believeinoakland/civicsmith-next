@@ -91,7 +91,12 @@ export const Cases = casesObject({
     const { document, address } = await rowFrom(w, file);
     const target = { kind: "content", document, address };
     const draft = await drafted(w, [await finding(w, [{ target } as never])], []);
-    const { travels } = documentOf(await composed(w, draft));
+    const { travels, source, custody } = documentOf(await composed(w, draft));
+    assert.deepEqual(source, { named: "board.example.gov", basis: "published_it" });
+    assert.deepEqual(
+      custody.map(({ who }) => who),
+      [{ named: "board.example.gov" }, { named: "Civicsmith" }],
+    );
     const row = (travels.as === "register_extract" ? travels.rows[0] : null) ?? assert.fail("no row");
     assert.deepEqual(
       row.cells.map(({ heading, written }) => [heading, written]),

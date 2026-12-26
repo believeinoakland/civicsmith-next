@@ -1,5 +1,4 @@
-// A case composed: what each part of it states, from what the record holds. The parts that `src/record.ts` doesn't
-// write yet are unread, so none of these has a text.
+// A case composed: what it states of its documents and accounts, from what the record holds, and what it wants of them.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { recordObservation } from "@civicsmith/slice-content";

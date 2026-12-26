@@ -21,15 +21,18 @@ import { tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { calculationsStated } from "./calculations.ts";
 import { chainStated } from "./chain.ts";
+import { contradictionsStated } from "./conflicts.ts";
 import { headsOf } from "./feeds.ts";
 import { Making } from "./making.ts";
 import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
+import { ownMatterStated } from "./own-matter.ts";
 import { type Pins, pinned } from "./pins.ts";
-import { contradictionsStated, searchedStated, timelineStated } from "./record.ts";
+import { searchedStated } from "./searched.ts";
 import { type SlotsRead, slotsStated } from "./slots.ts";
 import { isSession, State } from "./state.ts";
 import { barStated, lensStated, peopleStated, previousStated, stakesStated, teamStated } from "./team.ts";
+import { timelineStated } from "./timeline.ts";
 import { accept, asJson, bytesIn, refuse } from "./values.ts";
 import { citesOf, commentsStated, exclusionsStated, readersStated, STATEMENTS, sentencesStated } from "./words.ts";
 
@@ -111,9 +114,9 @@ async function composedOnce(
   const materials = await making.part("materials", () => materialsStated(making));
   const calculations = await making.part("calculations", () => calculationsStated(making));
   const contradictions = await making.part("contradictions", () => contradictionsStated(making, chain));
-  const timeline = await making.part("timeline", () => timelineStated(making));
+  const timeline = await making.part("timeline", () => timelineStated(making, chain));
   const slots: SlotsRead = await slotsStated(making, chain, of);
-  const searched = await making.part("searched", () => searchedStated(making));
+  const searched = await making.part("searched", () => searchedStated(making, chain, materials, calculations));
   const team = teamStated(making);
   const stakes = await making.part("stakes", () => stakesStated(making));
   const previous = await making.part("previous", () => previousStated(making));
@@ -155,6 +158,7 @@ async function composedOnce(
     ),
   ];
   const document = documentOf(making, facts, exclusions, withheld, publisher, ties);
+  ownMatterStated(making, document ?? (facts as unknown as Partial<CaseDocument>));
   const text = document === null ? null : writeCaseDocument(document);
   if (text !== null && bytesIn(text) > CASE_LIMITS.documentBytes) return null;
 
@@ -176,6 +180,7 @@ async function composedOnce(
     stakes: sha256(canonicalJson(asJson(stakes))),
     determinations: slots.stated,
     carried: slots.carried,
+    leftOut: { ...making.rests.leftOut, ...slots.leftOut },
   };
   return {
     asked,
@@ -212,6 +217,7 @@ function documentOf(
   const readers = readersStated(making);
   const comments = commentsStated(making);
   const thinking = opens === "public" ? thinkingStated(making, withheld) : [];
+  for (const part of draft.began) making.draftedPart(part);
   if (ties === null || making.undrawn.size > 0 || making.wants.some(({ want }) => !STATED_STILL.has(want))) return null;
   // Nothing is left out of `facts` here: every part that is `null` for want of reading is in `undrawn`.
   const whole = facts as unknown as Pick<CaseDocument, EvidencePart>;
@@ -233,7 +239,7 @@ function documentOf(
     ...readers,
     statements,
     account,
-    machineDrafts: [...draft.began],
+    machineDrafts: making.drafted(),
     exclusions,
     ties,
     comments,

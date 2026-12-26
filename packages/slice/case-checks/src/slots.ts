@@ -21,8 +21,10 @@ export type SlotsRead = Readonly<
   /** The determinations stated and the outcomes carried, by their ids. */
   readonly stated: readonly string[];
   readonly carried: readonly string[];
-  /** All that the second slot answered, for the notices. */
-  readonly read: Read | null;
+  /** What the second slot left out: what reads undetermined, what holds no more, and what waits. It gives only what
+   *  the call may see, and none of it keeps the case from being stated, so it is wanted of nobody: the owner who
+   *  prepares is told by a notice, and nobody else is. */
+  readonly leftOut: Pick<Read, "undetermined" | "ended" | "waiting">;
 };
 
 export async function slotsStated(making: Making, chain: ChainMade, of: OfCase): Promise<SlotsRead> {
@@ -47,6 +49,9 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   read?.carried.forEach((carried, item) => {
     making.places.set(JSON.stringify(["outcome", carried]), { to: "outcome", item });
   });
+  read?.drafted.forEach((part) => {
+    making.draftedPart(part);
+  });
   return {
     risk: acts?.risk ?? null,
     actions: acts?.acts.map(({ act }) => act) ?? null,
@@ -54,7 +59,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     outcomes: read?.outcomes ?? null,
     stated: read?.determinations.map(({ determination }) => determination) ?? [],
     carried: read?.carried ?? [],
-    read,
+    leftOut: { undetermined: read?.undetermined ?? [], ended: read?.ended ?? [], waiting: read?.waiting ?? [] },
   };
 }
 

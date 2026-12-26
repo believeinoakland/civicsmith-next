@@ -21,7 +21,21 @@ import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import type { Making, Stated } from "./making.ts";
-import { AUTHOR_UNTOLD, authorSupplied, GAVE, HOPS, MADE, MEMBER_UNNAMED, NOT_NAMED, TOOK_IN, WROTE } from "./said.ts";
+import {
+  AUTHOR_UNTOLD,
+  authorSupplied,
+  GAVE,
+  HOPS,
+  MADE,
+  MADE_BY_US,
+  MEMBER_UNNAMED,
+  NOT_NAMED,
+  PUBLISHED_ROWS,
+  THE_TEAM,
+  TOOK_IN,
+  US,
+  WROTE,
+} from "./said.ts";
 import { standingOf } from "./standing.ts";
 
 /** What an owner acknowledges of a document that nothing confirms: that document, as it stands, with what is lacking.
@@ -247,6 +261,8 @@ async function documentStated(
   const taking = { who: { member: making.creditOf(receipt.by) }, at: receipt.at };
   const giver = "named" in source ? { named: source.named } : { withheld: true as const, reason: NOT_NAMED };
   const isUnheld = rests === "no_source";
+  const origin = withheld || !isUnheld ? null : held.address;
+  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : origin, entered: held.entered });
   const custody = !isUnheld
     ? [{ who: giver, did: GAVE, ...(withheld ? { day: null } : { at: null }) }, on({ ...taking, did: TOOK_IN })]
     : hopsStated(making, receipt);
@@ -272,7 +288,7 @@ async function documentStated(
           ? { ...undetermined, day: dayOf(authority.at) }
           : { ...undetermined, asOf: making.moment(authority.at) },
     source,
-    origin: withheld || !isUnheld ? null : held.address,
+    origin,
     archivedCopy: archive !== undefined && "locator" in archive ? archive.locator : null,
     attestations: [...vouched, ...confirmed.shown, on({ by: "project", at: held.entered }), { by: "team" }],
     captureGrade: one.grade,
@@ -284,26 +300,36 @@ async function documentStated(
   return made as unknown as CopyMaterial;
 }
 
+/** Whether a hop was made by Civicsmith itself, which names its own package there. */
+const isOurs = ({ who }: Pick<Hop, "who">): boolean => who?.startsWith("@civicsmith/") === true;
+/** Whoever published the file that a register's rows were kept from, by its address, which their one hop gives. */
+function publisherOf({ route, hops }: Receipt): string | null {
+  const locator = route === "register_part" ? hops[0]?.asserts.locator : undefined;
+  return locator?.locator === "address" ? (/^https?:\/\/([^/?#]+)/.exec(locator.address)?.[1] ?? null) : null;
+}
 /** The custody of what came from no person: each hop from its origin to the team, and who brought it in. A hop whose
  *  maker the record doesn't tell in a way the case may repeat reads `unrecorded`, never a guess. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 function hopsStated(making: Making, receipt: Receipt): readonly CustodyHop[] {
   const { by, at, source, fetched, route } = receipt;
-  const member = { member: making.creditOf(by) };
+  const publisher = publisherOf(receipt);
   const hops = receipt.hops.toReversed().flatMap((hop): CustodyHop[] => {
     const when = hop.asserts.at === null ? null : making.moment(hop.asserts.at);
-    const did = HOPS[kindOf(hop)];
     if (hop.who === by) return [];
-    return [
-      {
-        who: hop.who === null || did === undefined ? "unrecorded" : { named: hop.who },
-        did: did ?? "handled it",
-        at: when,
-      },
-    ];
+    const did = isOurs(hop) ? MADE_BY_US[route] : HOPS[kindOf(hop)];
+    if (hop.who === null || did === undefined) return [{ who: "unrecorded", did: did ?? "handled it", at: when }];
+    if (!isOurs(hop)) return [{ who: { named: hop.who }, did, at: when }];
+    const kept = { who: { named: US }, did, at: when };
+    return publisher === null ? [kept] : [{ who: { named: publisher }, did: PUBLISHED_ROWS, at: when }, kept];
   });
+  // What the system took in by itself, no member did.
+  if (receipt.class === "scheduler") {
+    const [first] = receipt.hops;
+    const isKept = first !== undefined && isOurs(first);
+    return isKept ? hops : [...hops, { who: { named: US }, did: TOOK_IN, at: making.moment(at) }];
+  }
   const isMade = !fetched && source === null && route === "in_person";
-  return [...hops, { who: member, did: isMade ? MADE : TOOK_IN, at: making.moment(at) }];
+  return [...hops, { who: { member: making.creditOf(by) }, did: isMade ? MADE : TOOK_IN, at: making.moment(at) }];
 }
 
 /** Who a document is from, where that may be named: a source by what lets the case show them; else the site that
@@ -312,7 +338,11 @@ function hopsStated(making: Making, receipt: Receipt): readonly CustodyHop[] {
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 async function namedStated(making: Making, one: Stated, receipt: Receipt) {
   if (one.source.rests === "no_source") {
-    const [origin] = receipt.hops.toReversed();
+    const publisher = publisherOf(receipt);
+    if (publisher !== null) return { named: publisher, basis: "published_it" } as const;
+    const origin = receipt.hops.toReversed().find((hop) => !isOurs(hop));
+    // A redacted copy that Civicsmith made says nothing of where the original came from.
+    if (origin === undefined && receipt.route === "redacted") return { named: THE_TEAM, basis: "consent" } as const;
     if (origin?.who == null) return null;
     if (origin.who !== receipt.by) return { named: origin.who, basis: "published_it" } as const;
     const credit = making.creditOf(receipt.by);

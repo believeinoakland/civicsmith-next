@@ -43,8 +43,16 @@ export type Pins = {
   readonly findings: readonly FindingPin[];
   readonly materials: readonly MaterialPin[];
   readonly sides: readonly SideHeld[];
-  /** The conflicts the case states, each with its finding and by which acknowledgment. */
-  readonly conflicts: readonly { readonly candidate: string; readonly finding: string; readonly act: number | null }[];
+  /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
+   *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
+  readonly conflicts: readonly {
+    readonly candidate: string;
+    readonly finding: string;
+    readonly act: number | null;
+    readonly stated: C.ConflictStated;
+    readonly unseen: boolean;
+    readonly readInPart: boolean;
+  }[];
   readonly acknowledged: readonly number[];
   readonly calculations: readonly { readonly calculation: string; readonly mark: string | null }[];
   readonly norms: readonly string[];
@@ -62,6 +70,15 @@ export type Pins = {
   readonly people: readonly { readonly key: string; readonly stood: Sha256Hex }[];
   readonly determinations: readonly string[];
   readonly carried: readonly string[];
+  /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
+   *  determinations that read undetermined, the outcomes that hold no more, and what waits for a publication, each only
+   *  as far as whoever prepared it may see it. None of it is wanted. */
+  readonly leftOut: {
+    readonly events: number;
+    readonly undetermined: readonly string[];
+    readonly ended: readonly string[];
+    readonly waiting: readonly C.Waiting[];
+  };
 };
 
 export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;

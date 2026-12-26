@@ -14,7 +14,7 @@ export const STATEMENTS = [
   "what_changed",
 ] as const satisfies readonly StatementKind[];
 
-const sentencesOf = (making: Making, part: StatementKind | "account"): readonly DraftSentence[] => {
+export const sentencesOf = (making: Making, part: StatementKind | "account"): readonly DraftSentence[] => {
   const { parts } = making.asked.draft;
   return part === "left_out" ? (parts.left_out.words?.sentences ?? []) : (parts[part].words ?? []);
 };

@@ -1,11 +1,14 @@
 // The parts of a case that say who publishes it and how they stand to it: the team and its address, its stakes, the
 // project's bar, the declared bias in force, the persons named, and the edition before.
-import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
+import { heldDocument } from "@civicsmith/intake-review";
+import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
+import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type LensStatement as InForce, lensFor } from "@civicsmith/slice-bias";
 import { type BiasManifest, type CaseDocument, lensFingerprint, type Stakes } from "@civicsmith/slice-case-document";
 import { barOf } from "@civicsmith/slice-project-stances";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
-import { nextEdition } from "@civicsmith/slice-publication";
+import { nextEdition, whereStands } from "@civicsmith/slice-publication";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
@@ -62,7 +65,7 @@ export function previousStated(making: Making): { readonly previous: CaseDocumen
 /** The bias manifest: what is in force, each statement whole with its subject by name, and how many of its citations
  *  the public may not be shown. `null` where it can't be told what is in force. */
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
-export function lensStated(making: Making): BiasManifest | null {
+export async function lensStated(making: Making): Promise<BiasManifest | null> {
   const { given } = making.state;
   const lens = lensFor(given.bias, making.ctx, making.project);
   if (lens.inForce === null) return null;
@@ -75,7 +78,8 @@ export function lensStated(making: Making): BiasManifest | null {
   for (const one of lens.statements) {
     const subject = entityOf(given.entities, making.ctx, one.subject);
     if (!subject.ok) return null;
-    const shown = citationsShown(making, one);
+    const shown = await citationsShown(making, one);
+    making.began("lens", one.drafted.text, one.drafted.justification);
     making.places.set(JSON.stringify(["lens", { set: one.set, statement: one.id }]), { to: "lens", statement: one.id });
     statements.push({
       id: one.id,
@@ -94,10 +98,35 @@ export function lensStated(making: Making): BiasManifest | null {
     pinsNotAdopted,
   };
 }
-/** Of what a statement cites, what a reader may be shown: the fingerprint of each document the case itself states. Of
+/** Of what a statement cites, what a reader may be shown, each document once for each citation: by its fingerprint one
+ *  that this case states, or that an edition of ours carries; by its address one that its own site serves to anyone. Of
  *  the rest it is said how many, and never which. */
-const citationsShown = (making: Making, one: InForce): readonly string[] =>
-  one.citations.flatMap(({ document }: { readonly document: string }) => making.stated(document)?.stated ?? []);
+// canon:6n229v — The printed evidence cites only public material and counts what is withheld
+async function citationsShown(making: Making, one: InForce): Promise<readonly string[]> {
+  const shown: string[] = [];
+  for (const { document } of one.citations) {
+    const as = await publicly(making, document);
+    if (as !== null) shown.push(as);
+  }
+  return shown;
+}
+async function publicly(making: Making, document: Id<string>): Promise<string | null> {
+  const { given } = making.state;
+  const stated = making.stated(document);
+  if (stated !== null) return stated.stated;
+  const carried = whereStands(given.publication, document, null, 200).items.find(
+    (place) => "at" in place && place.file !== null,
+  );
+  if (carried !== undefined) return carried.material;
+  const read = await call(given.ops, making.ctx, heldDocument, { document });
+  if (!read.ok || read.value.capture === null || read.value.limitedTo !== null || read.value.addressCut) return null;
+  // One that anybody gave, whatever else brought it, is not shown to be public.
+  const receipts = receiptsOf(given.provenance, making.ctx, read.value.capture).filter(
+    (receipt) => receipt.document === document,
+  );
+  const isServed = receipts.some(({ fetched }) => fetched) && receipts.every(({ source }) => source === null);
+  return isServed ? read.value.address : null;
+}
 
 /** The persons the draft names, each with its recorded basis and what bears it out. One that cites nothing in the case
  *  is judged by the check, which finds it without a basis. */

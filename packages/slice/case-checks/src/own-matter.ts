@@ -1,0 +1,36 @@
+// A member's own matter with a public body, whose owner says of the case as it stands that nothing in it is about the
+// private person concerned.
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { Making } from "./making.ts";
+import { standingOf } from "./standing.ts";
+
+/** How the case stands, for one who read it: all it says, but for when it was composed, which moves at every look, and
+ *  which edition it came to be. Of what was searched only the searches it names are its words. */
+function saidBy(document: Partial<CaseDocument>): unknown {
+  const { preparedAt: _, case: _case, searched, ties, acknowledgments, ...rest } = document;
+  const said = {
+    ...rest,
+    looks: searched?.looks ?? null,
+    ties: ties?.map(({ at, ...tie }) => (tie.signs ? tie : { ...tie, at })) ?? null,
+    acknowledgments: acknowledgments === undefined ? null : { ...acknowledgments, draft: null },
+  };
+  // On which day a standard was found to bind a body is the day of the look (`bindingStated`).
+  return JSON.parse(
+    JSON.stringify(said, (key, value: unknown) =>
+      key === "because" && typeof value === "string" ? value.replace(/^as of \d{4}-\d\d-\d\d, /, "") : value,
+    ),
+  );
+}
+
+/** Wants the owner's word on a member's own matter until one gives it of the case as it stands. It is asked of every
+ *  such case, since no check can read whom the words are about. */
+// canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
+export function ownMatterStated(making: Making, made: Partial<CaseDocument>): void {
+  const { state, project, asked } = making;
+  if (!state.given.ownMatter(project)) return;
+  const shown = state.shown(project, "own_matter", saidBy(made));
+  const of = { kind: "own_matter", thing: "", finding: "" } as const;
+  const standing = standingOf(state, project, asked.draft.draft, of, shown);
+  if (standing.is === "stands") making.rests.acknowledged.push(standing.of.act);
+  else making.want({ want: "own_matter_stated", shown });
+}
