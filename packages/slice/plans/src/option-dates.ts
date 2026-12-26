@@ -1,6 +1,6 @@
 // A date an option hangs on: when it is due now, whether it is one on the clock of the option's action, how it is read,
 // and the reminders members ask for of it. A day is worked out at each reading and kept nowhere.
-import { due, setBy } from "@civicsmith/found-civil-time";
+import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
 import { compareInstants, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -70,6 +70,24 @@ export function certainDay(date: AsJson<DueDate> | DueDate | null): string | nul
   if (date === null || !("due" in date) || "candidates" in date.due) return null;
   const { value, precision } = date.due;
   return CERTAIN.has(precision) ? value.slice(0, 10) : null;
+}
+
+/** The first and the last day a due date may be, each `null` where it is open; `null` where no day can be told. */
+export function daysOfDue(
+  date: AsJson<DueDate> | DueDate | null,
+): { readonly first: string | null; readonly last: string | null } | null {
+  if (date === null || !("due" in date)) return null;
+  const each = ("candidates" in date.due ? date.due.candidates : [date.due]).map(({ value, precision }) => {
+    if (CERTAIN.has(precision)) return { first: value.slice(0, 10), last: value.slice(0, 10) };
+    const band = parseEdtf(value);
+    return "refused" in band ? { first: null, last: null } : { first: band.earliest, last: band.latest };
+  });
+  const firsts = each.map(({ first }) => first);
+  const lasts = each.map(({ last }) => last);
+  return {
+    first: firsts.includes(null) ? null : (firsts.toSorted()[0] ?? null),
+    last: lasts.includes(null) ? null : (lasts.toSorted().at(-1) ?? null),
+  };
 }
 
 /** How an entry of a clock stands while it is neither settled nor taken back, and its day can be told. */

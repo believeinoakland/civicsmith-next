@@ -95,3 +95,15 @@ export async function actOn<R, K extends string, P = null>(
   if (done.ok && asked.arms === true) await arm(state.given.scheduler);
   return done;
 }
+
+/** The same for an act that puts nothing in the place of what stood, and so is given no reading of the plan, which can't
+ *  have moved then. */
+export async function actAdding<R, K extends string, P = null>(
+  state: State,
+  ctx: CallContext,
+  asked: Omit<Parameters<typeof actOn<R, K, P>>[2], "seen" | "overStale">,
+): Promise<Outcome<R, K | Exclude<DoorRefused, C.PlanMoved>, OffendingItems>> {
+  const done = await actOn<R, K, P>(state, ctx, asked);
+  if (!done.ok && done.code === "plan_moved") throw new TypeError("plans: an act was given no reading");
+  return done as Outcome<R, K | Exclude<DoorRefused, C.PlanMoved>, OffendingItems>;
+}

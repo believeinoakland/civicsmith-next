@@ -1,6 +1,6 @@
 # `six-plans`: the code of `slice/plans`
 
-Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). Parts 1 to 3 of 6 stand: the spine; matters, and a plan opened and changed; options.
+Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). Parts 1 to 4 of 6 stand: the spine; matters, and a plan opened and changed; options; scenarios.
 
 ## Met
 
@@ -10,15 +10,21 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: of `n4tscx3jk`, that no plan cites a question by an edge, so one that a plan is about can be set aside; `mattersOutside`, `planReader` and `plansResting`.
 - `slice/plans`: of `np8r8egk5`, `undetermined` for where a matter stands; and an option written again by who sees less of it keeps the matters, the addressee, the bases, the norm and the offer they weren't shown.
 - `slice/plans`: `nxm14zc0f`: a date has a key, given back as the option is written again, by which its reminders and its tie to the clock stay its own.
+- `slice/plans`: `nkg5p4ppm`: a phase starts by what happens, and by no act: the first the day it is laid out, one after another once that one's checkpoint is judged or, without one, the last of its options is done or declined.
+- `slice/plans`: `ntyfccyqs`: an option that stands in a phase already may stay there, whatever became of it.
+- `slice/plans`: `nvj42kkrp`: `checksOf`, the requirement superseded among them; one that names none is refused as the option is written.
+- `slice/plans`: of `np8r8egk5`, a scenario laid out again by who sees less of it keeps the starts they weren't shown.
 - `slice/plans`: of `n81m164bb`, `OptionOrigin` tells how a proposal was taken up.
 
 ## Owed by others
 
 - `slice/escalation`, `escalationHistory`: when an escalation came to a stage or a state is told by this op alone, which admits a member's session and the assistant. So the whole record's own reading, by which a phase that waits on a stage is compared after a reply, can't learn it, and nor can a call made for a member who is away: `firstReached` of `src/done.ts` answers `undetermined` there, and such a phase is never marked as opened. *Recommended:* `EscalationListed` tells it, answered at once: `reached`, each stage and state it came to with when, in order; `movesOf` of `src/done.ts` then reads that. (`89dx9s`, `g9q390`)
 
+- `substrate/obligations`, `occurrencesOf`, `transitionsOf`: they admit a member's session and the assistant alone, so the whole record's own reading can't learn which occurrences a duty has. A phase that waits on the first of them (`occurrence: null`) reads `undetermined` there, and is never marked as opened. *Recommended:* a function that answers `Occurrences` for a call of any class; `readFrom` of `src/phases.ts` then calls it. Its notice is raised, and it is needed before part 5's promise holds for such phases. (`89dx9s`, `3w3fb6`)
+
 ## Owes
 
-- `slice/plans`: parts 4 to 6. In part 5 the consumer wants a wake, due at once, while an option has no `support` row in `baseline`, and notes it, marking nothing (`noteOption` of `src/compared.ts`).
+- `slice/plans`: parts 5 and 6. In part 5 the consumer wants a wake, due at once, while an option has no `support` row in `baseline`, and notes it, marking nothing (`noteOption` of `src/compared.ts`).
 - `slice/plan-replies`: arms the scheduler once an adoption has landed, so that this is done then.
 - `slice/plans`, the head of its contract, "whose words": it says that a search names the act and holds no words. It can't: a search is given a bundle and no handle (`TeamText` of `slice/find`), so the title, the options and the scenarios' names stand in the plan's document in the record too, each beside the act that wrote it, and go from it, and from its earlier versions, in the commit that expunges them. *Recommended:* "Items, the history and the closing copy name the act and hold no words; what a search finds stands in the plan's document too, and goes with them." (`2tmbhk`, `5besgf`)
 - `slice/plans`, `PLAN_TEAM_TEXTS`: a document in the record holds about 1 MB, so where a plan's words pass some 900 KB the oldest options' details aren't found by a search; the title, summaries and names go in first. *Recommended:* say it in the item's comment. (`5besgf`)
@@ -46,6 +52,19 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - An act has an id kind of its own, `PLANACT`, opaque: an expunging takes no other package's act for one of these.
 - A removal under a hold is told once for a plan and an expunging, whatever number of acts it named.
 - An expunging's own reason can't be expunged, and so is refused where it begins with a web address.
+
+- A phase follows another only once that one has started, and never starts before it; so what comes of options done before their phase started, or of a judgment made before that phase started anew, waits for that phase. Where the other goes back, so does it.
+- A phase with no checkpoint is over the first time all its options read done or declined as it was laid out then, since the other was laid out to follow it. An option taken up again, or added since, closes nothing that has started.
+- Of a phase's judgments the last alone can count. Laid out in other words, judged, and laid out in the first words again, it is asked anew. *Tradeoff:* the older judgment is history though its words are back.
+- A phase taken out of a scenario and laid out again later is a new one: it starts from that day, and no earlier judgment counts for it.
+- While a scenario is set aside no judgment of it counts and no checkpoint has a day, as the rule says, so what a judgment started reads as not started until it is restored.
+- "The first occurrence" of a duty is the one set running first of those recorded by then, so one found out only later, though set running earlier, undoes no start. Where the duty has one that gives no day, or its state isn't recorded yet, a phase that hasn't started reads `undetermined`.
+- An option that isn't of the plan is refused as one not chosen (`phase_option_not_chosen`), since the act has no code of its own for it; and a phase of another shape as `phase_malformed`, with the field.
+- An occurrence that can't be confirmed as the duty's, because what starts them can't be read, is refused as `occurrence_unknown`. *Tradeoff:* the member tries again once it can be read.
+- A start given back as it was read is judged for nothing, though its matter was taken off since.
+- The checks leave out options declined or done, scenarios set aside and a closed plan: nothing of these can still go wrong as laid out. A date's day is certain or it is `undetermined`; one for which nothing is owed is none. A last checkpoint with nothing after it is pointed out too, since a judgment there leads nowhere.
+- `date_before_phase` counts from the first day a phase still may start: a checkpoint before it, and the day after a duty falls due where the phase waits for it to be overdue.
+- `slice/plans` marks as opened, at the next reply, a phase that a member's own judgment or decision started since it was laid out: the contract compares with how it stood when written or last compared.
 
 ## Must act
 

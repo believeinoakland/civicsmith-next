@@ -48,7 +48,11 @@ What goes through states, and which one place answers each fact, stand at the he
 | `src/option-shown.ts` | An option as it is read: which matters it serves, its support, its marks, its preparation                                                   |
 | `src/starting.ts`     | What would refuse a start, what its action would state, and the start with its action                                                       |
 | `src/proposals.ts`    | What was proposed: is all of it seen, its text; and which plans rest on a document                                                          |
-| `src/compared.ts`     | How an option stands for the consumer to compare, noted as it is written                                                                    |
+| `src/compared.ts`     | How an option and a phase stand for the consumer to compare, noted as each is written                                                       |
+| `src/phases.ts`       | A phase: started or not, since when, its checkpoint's day and the judgment that counts; what has to be waited for to tell it                |
+| `src/laying.ts`       | Laying a scenario out, new or again; setting one aside and restoring it; judging a checkpoint                                               |
+| `src/scenario-shown.ts` | A scenario as it is read                                                                                                                  |
+| `src/checks.ts`       | What the plan points out of itself                                                                                                          |
 | `src/slots.ts`        | The readers for the slots of others                                                                                                         |
 | `src/answers.ts`      | The types of what the parts of matters and of scenarios answer for all the others                                                           |
 
@@ -56,6 +60,9 @@ What goes through states, and which one place answers each fact, stand at the he
 - A table names words by the act and slot they stand under, never the words; a text sent back unchanged keeps the act that wrote it (`Writing.replace`), so expunging that act empties every place.
 - What a call works out about a matter is worked out once for its door (`Eyes.once`), so whoever asks again after a write takes a new door.
 - `doneNow`, `infractionOf` and `offeredNow` answer at once, so that what is judged inside a transaction asks no more than they tell; `doneFor` and `groundOf` wait.
+- Since when a phase is laid out so is read from the layouts, and never kept: a phase left out and laid out again later is another, whatever its key.
+- `standing` tells how phases stand at once, by what `waitFor` asked before: an act asks that in `prepare`, and judges anew in its transaction. A read asks `phasesOf`, once for a door.
+- An act given no reading of the plan is run by `actAdding`, whose refusals have no `plan_moved`.
 - What an option states is judged over what it stated before: a part given as `null` that the call may not see stays as it was.
 - `Eyes` of a call and those of the whole record (`wholeDoor`) never mix: the first for what is shown, the second for what is compared.
 - The title, the options and the scenarios' names stand once more in the plan's document in the record, since a search is given a bundle and no handle. `tellRecord` makes it anew in every commit, and an expunging removes the versions that held the words. It holds what the record takes in one document: past some 900 KB of words the oldest options' details aren't found by a search.

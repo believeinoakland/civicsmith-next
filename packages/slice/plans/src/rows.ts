@@ -166,14 +166,12 @@ export type OptionHeld = {
   readonly origin: OriginHeld;
 };
 
-/** A phase as it is laid out. `since` is the day it was first laid out with this start, `null` where the team had
- *  stated no zone; a later layout keeps it while the start is the same. */
+/** A phase as it is laid out. Since when it has its start is told by the layouts themselves (`laidOf` of `phases.ts`). */
 export type PhaseHeld = {
   readonly key: string;
   readonly name: WordsAt;
   readonly options: readonly string[];
   readonly starts: C.PhaseStart;
-  readonly since: string | null;
   readonly checkpoint: { readonly afterDays: number; readonly condition: WordsAt } | null;
   readonly answersHostile: boolean;
 };
@@ -187,6 +185,8 @@ export type ScenarioHeld = {
   readonly phases: readonly PhaseHeld[];
   readonly aside: C.PlanActId | null;
 };
+/** One layout of a scenario, by the act that made it. */
+export type LayoutHeld = { readonly act: C.PlanActId; readonly phases: readonly PhaseHeld[] };
 export type JudgmentHeld = {
   readonly act: C.PlanActId;
   readonly scenario: string;
@@ -432,7 +432,25 @@ export class PlanRows {
   scenario(id: string): ScenarioHeld | null {
     return this.scenarios.find(({ scenario }) => scenario === id) ?? null;
   }
-  /** Every judgment, in the order made; whether one counts is the part of scenarios' to say. */
+  /** Every layout a scenario had, in order. */
+  layoutsOf(scenario: string): readonly LayoutHeld[] {
+    return this.#once(`layouts ${scenario}`, () =>
+      this.state
+        .rows(sql`SELECT act, phases FROM ${LAYOUT} WHERE scenario = ${scenario} ORDER BY version`)
+        .map((row) => ({ act: String(row.act) as C.PlanActId, phases: parsed(row.phases) })),
+    );
+  }
+  /** Every decision on an option, in the order made. */
+  get decisions(): readonly ActHeld<"option_decided">[] {
+    return this.#once("decisions", () =>
+      this.state
+        .rows(
+          sql`SELECT *, write_order FROM ${ACT} WHERE plan = ${this.plan} AND did = 'option_decided' ORDER BY write_order`,
+        )
+        .map((row) => actHeld(row) as ActHeld<"option_decided">),
+    );
+  }
+  /** Every judgment, in the order made; whether one counts is `phasesOf`'s to say (`phases.ts`). */
   get judgments(): readonly JudgmentHeld[] {
     return this.#once("judgments", () =>
       this.state.rows(sql`SELECT * FROM ${JUDGMENT} WHERE plan = ${this.plan} ORDER BY write_order`).map(

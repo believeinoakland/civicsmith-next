@@ -18,14 +18,17 @@ import { determinationsOf, stancesOf } from "@civicsmith/world-actions";
 import {
   type Disposition,
   decideOptions,
+  layOutScenario,
   type MatterAsked,
   type OptionAsked,
   type OptionShown,
   openPlan,
+  type PhaseAsked,
   PLAN_TYPES,
   PLANS_PACKAGE,
   type PlanId,
   type PlanShown,
+  type ScenarioShown,
   startOption,
   startPlans,
   writeOption,
@@ -234,3 +237,44 @@ export async function marked(w: World, plan: string, id: string, reply: string):
     }),
   );
 }
+
+// ---- scenarios ----
+
+/** A phase where a case says nothing else: one that starts with its scenario and holds nothing. */
+export const phase = (key: string, states: Partial<PhaseAsked> = {}): PhaseAsked => ({
+  ...{ key, name: words(`The phase ${key}`), options: [], starts: { on: "start" }, checkpoint: null },
+  answersHostile: false,
+  ...states,
+});
+export const checkpoint = (afterDays: number, condition = "The office answered us.") => ({
+  afterDays,
+  condition: words(condition),
+});
+/** What a member asks who lays a scenario out over the plan as they read it now. */
+export const laying = async (
+  w: World,
+  plan: string,
+  phases: readonly PhaseAsked[],
+  again: string | null = null,
+  who: Who = "ann",
+) => ({ plan, seen: (await reads(w, plan, who)).seen, scenario: again, name: words("If they answer"), phases });
+export async function lays(...asked: Parameters<typeof laying>) {
+  await breathe();
+  const [w, , , , who = "ann"] = asked;
+  return (await w.done(who, layOutScenario, await laying(...asked))).scenario;
+}
+/** The scenario as the plan's page has it. */
+export const scenarioRead = async (w: World, plan: string, id: string, who: Who = "ann"): Promise<ScenarioShown> =>
+  (await reads(w, plan, who)).scenarios.find(({ scenario }) => scenario === id) ?? assert.fail("it isn't read");
+export const judging = async (
+  w: World,
+  plan: string,
+  scenario: string,
+  key: string,
+  met: boolean,
+  note: string | null = null,
+  who: Who = "ann",
+) => {
+  const { seen } = await reads(w, plan, who);
+  return { ...{ plan, seen, scenario, phase: key, met }, note: note === null ? null : words(note) };
+};

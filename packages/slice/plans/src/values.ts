@@ -119,6 +119,17 @@ export function textOf(
   return accept({ words, drafted: given.drafted });
 }
 
+// ---- days ----
+
+/** The day so many days after another, on the calendar alone. */
+export function daysAfter(day: string, days: number): string {
+  const [year = 0, month = 1, of = 1] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, of + days)).toISOString().slice(0, 10);
+}
+/** The later of two days, or `null` where either isn't known. */
+export const laterDay = (one: string | null, other: string | null): string | null =>
+  one === null || other === null ? null : one > other ? one : other;
+
 // ---- one spelling ----
 
 /** A condition's words as they are compared: composed, the ends trimmed and the spaces joined. A phase's key is

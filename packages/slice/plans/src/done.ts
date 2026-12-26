@@ -87,7 +87,7 @@ function escalationsFor(eyes: Eyes, about: AboutHeld) {
   return { all, escalation, alone: whole && norms.size === 1, untold: false };
 }
 /** Every move of each escalation that pursued a matter, in the order made, or `null` where they can't be read. */
-async function movesFor(eyes: Eyes, about: AboutHeld): Promise<DoneAbout["moves"]> {
+export async function movesFor(eyes: Eyes, about: AboutHeld): Promise<DoneAbout["moves"]> {
   const { all } = escalationsFor(eyes, about);
   const moves = await Promise.all(all.map((one) => movesOf(eyes, one.escalation)));
   const read = moves.filter((of) => of !== null);
@@ -140,7 +140,7 @@ function underAction(eyes: Eyes, action: string): readonly Done[] | null {
 
 /** What was done about a matter, but for the moves of its escalation, which alone must be waited for: so an act asks it
  *  inside its transaction. */
-export const doneNow = (door: Door, matter: MatterHeld): Omit<DoneAbout, "moves"> =>
+export const doneNow = (door: Pick<Door, "rows" | "eyes">, matter: MatterHeld): Omit<DoneAbout, "moves"> =>
   door.eyes.once(`done now ${matter.matter}`, () => {
     const { rows, eyes } = door;
     const under = rows.options

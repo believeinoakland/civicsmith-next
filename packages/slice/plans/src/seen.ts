@@ -4,12 +4,13 @@
 // preparation, a taking up) and what moves by itself (a day, another package's facts) is not in it.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
-import type { PlanRows } from "./rows.ts";
+import { type PlanRows, phaseNamed } from "./rows.ts";
 import { type Eyes, marksStanding, mattersSeen, seesAct } from "./sight.ts";
 
 // canon:343836 — A write over a stale base is never silently applied
 export function seenOf(rows: PlanRows, eyes: Eyes): C.PlanSeen {
-  const judged = new Map(rows.judgments.map(({ scenario, phase, act }) => [JSON.stringify([scenario, phase]), act]));
+  const told = rows.judgments.filter(({ act }) => seesAct(rows, eyes, rows.act(act)));
+  const judged = new Map(told.map(({ scenario, phase, act }) => [phaseNamed(scenario, phase), act]));
   const read = [
     [rows.plan, rows.title.act, rows.moved, rows.rhythm],
     mattersSeen(rows, eyes).map(({ matter, about, infraction, wants }) => [matter, about, infraction, wants]),

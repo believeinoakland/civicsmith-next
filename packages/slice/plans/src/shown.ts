@@ -4,8 +4,10 @@ import { type KindOfWork, type ProjectId, projectMarks } from "@civicsmith/kerne
 import { call } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { checksOf } from "./checks.ts";
 import { matterShown } from "./matters.ts";
 import { optionShown } from "./option-shown.ts";
+import { scenarioShown } from "./scenario-shown.ts";
 import { seenOf } from "./seen.ts";
 import { type Door, mattersSeen, Withheld } from "./sight.ts";
 import { writtenAt } from "./words.ts";
@@ -70,18 +72,20 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
   const { rows, eyes } = door;
   const withheld = new Withheld();
   const matters = withheld.among(rows.matters, (matter) => eyes.seesMatter(matter));
-  const [about, options, kinds] = await Promise.all([
+  const [about, options, scenarios, kinds] = await Promise.all([
     Promise.all(matters.map((matter) => matterShown(door, matter, withheld))),
     Promise.all(rows.options.map((option) => optionShown(door, option, withheld))),
+    Promise.all(rows.scenarios.map((scenario) => scenarioShown(door, scenario, withheld))),
     kindsOfWork(door, withheld),
   ]);
+  const checks = await checksOf(door, withheld.is);
   return {
     ...headOf(door, withheld.is),
     kindsOfWork: kinds,
     about,
     options,
-    scenarios: [],
-    checks: [],
+    scenarios,
+    checks,
     marks: [],
     paused: pausedShown(door),
     rhythm: rhythmShown(door),

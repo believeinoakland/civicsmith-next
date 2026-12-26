@@ -55,19 +55,23 @@ export type FirstReached = (
 
 // ---- scenarios ----
 
-/** A phase as it stands (the contract's rule "how a phase starts"): whether it has started, the day, `null` where it
- *  hasn't or that can't be told; what that turned on; its checkpoint's day, `null` for none and before the start; and
- *  the judgment that counts, or `null`. */
+/** A phase as it stands (the contract's rule "how a phase starts"): whether it has started; when, and the team's day of
+ *  that, each `null` where it hasn't or that can't be told; what that turned on; its checkpoint's day, `null` for none,
+ *  before the start and while the scenario is set aside; the judgment that counts, or `null`; of one not started, the
+ *  first day on which it still may, `null` where no day is known; whether its start hangs on something the door doesn't
+ *  see; and whether something withheld is why that can't be told, here or in a phase before it. */
 export type PhaseStood = {
   readonly phase: PhaseHeld;
   readonly started: boolean | "undetermined";
+  readonly at: Instant | null;
   readonly on: string | null;
   readonly turnedOn: readonly Named[];
   readonly due: string | null;
   readonly judged: JudgmentHeld | null;
+  readonly opens: string | null;
+  readonly unseen: boolean;
+  readonly untold: boolean;
 };
 /** Every phase of a scenario as it stands, in the order laid out. One call works out all of them, since each may hang on
  *  another. */
 export type PhasesOf = (door: Door, scenario: ScenarioHeld) => Promise<readonly PhaseStood[]>;
-/** Whether a judgment still counts, by the same rule. */
-export type JudgmentCounts = (stood: PhaseStood, scenario: ScenarioHeld, judgment: JudgmentHeld) => boolean;

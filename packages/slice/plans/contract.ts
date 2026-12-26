@@ -200,6 +200,8 @@ import {
   changePlan as changePlanImpl,
   decideOptions as decideOptionsImpl,
   expungeFromPlan as expungeFromPlanImpl,
+  judgeCheckpoint as judgeCheckpointImpl,
+  layOutScenario as layOutScenarioImpl,
   MATTER_ID as MATTER_IDImpl,
   OPTION_ID as OPTION_IDImpl,
   openPlan as openPlanImpl,
@@ -207,6 +209,7 @@ import {
   PLANS_PACKAGE as PLANS_PACKAGEImpl,
   remindMeOfOption as remindMeOfOptionImpl,
   SCENARIO_ID as SCENARIO_IDImpl,
+  setScenarioAside as setScenarioAsideImpl,
   startOption as startOptionImpl,
   writeOption as writeOptionImpl,
 } from "./src/declare.ts";
@@ -945,7 +948,7 @@ export type ScenarioUnknown = "scenario_unknown";
 // canon:ztvdcy — Scenario
 // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
-export declare const layOutScenario: Op<
+export const layOutScenario: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -964,18 +967,18 @@ export declare const layOutScenario: Op<
   | OccurrenceUnknown
   | TooMany,
   "authored"
->;
+> = layOutScenarioImpl;
 /** The scenario is set aside already, or is not. */
 export type AsideNotSo = "aside_not_so";
 /** Takes a scenario, whether it is set aside or restored, and why. One set aside is kept whole, and its checkpoints are
  *  not due. Rung: reasoned. */
 // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
-export declare const setScenarioAside: Op<
+export const setScenarioAside: Op<
   { readonly plan: string; readonly scenario: string; readonly aside: boolean; readonly reason: Wording },
   { readonly scenario: ScenarioShown },
   ActRefused | ScenarioUnknown | AsideNotSo,
   "authored"
->;
+> = setScenarioAsideImpl;
 /** The scenario has no such phase, or it has no checkpoint. */
 export type CheckpointUnknown = "checkpoint_unknown";
 /** The phase has not started, its checkpoint's day has not come, or that can't be told by the call. */
@@ -987,7 +990,7 @@ export type CheckpointNotDue = "checkpoint_not_due";
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:6yerxn — A member takes every act that commits the team
-export declare const judgeCheckpoint: Op<
+export const judgeCheckpoint: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -999,7 +1002,7 @@ export declare const judgeCheckpoint: Op<
   { readonly scenario: ScenarioShown },
   ActRefused | PlanMoved | ScenarioUnknown | CheckpointUnknown | CheckpointNotDue | ReasonMissing,
   "authored"
->;
+> = judgeCheckpointImpl;
 /** A scenario as it is read: each phase with what its start hangs on, `null` where that is something the call may
  *  not see; whether that holds, `undetermined` where it can't be told or is withheld, worked out at each read; the
  *  day it started; its checkpoint's day and the judgment that counts, or `null`; whether it is set aside, with why;

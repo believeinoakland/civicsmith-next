@@ -9,6 +9,7 @@ import { type DeterminationHeld, determinationOf, type NormShown } from "@civics
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
+import { waitsOnHiddenCure } from "./phases.ts";
 import { type ActHeld, type MarkHeld, type MatterHeld, type Named, type PlanRows, rowsOf } from "./rows.ts";
 import { State } from "./state.ts";
 import { type AboutHeld, accept, refuse } from "./values.ts";
@@ -195,7 +196,8 @@ export function marksStanding(rows: PlanRows, eyes: Eyes): readonly MarkHeld[] {
 }
 
 /** Whether a call may be told of an act at all. One on a matter it doesn't see is left out whole, and so is a mark it is
- *  not given and the expunging of an act it is not told of. */
+ *  not given, the judgment of a phase that a cure it doesn't see started, and the expunging of an act it is not told
+ *  of. */
 export function seesAct(rows: PlanRows, eyes: Eyes, act: ActHeld): boolean {
   const matter = act.on === null ? null : rows.matter(act.on);
   if (matter !== null && !eyes.seesMatter(matter)) return false;
@@ -203,6 +205,7 @@ export function seesAct(rows: PlanRows, eyes: Eyes, act: ActHeld): boolean {
     const mark = rows.marks.find((one) => one.act === act.act);
     return mark !== undefined && seesMark(rows, eyes, mark);
   }
+  if (act.did === "checkpoint_judged") return act.on === null || !waitsOnHiddenCure(rows, eyes, act.on, act.said.phase);
   if (act.did !== "expunged") return true;
   const gone = rows.actHeld(act.said.act);
   return gone !== null && seesAct(rows, eyes, gone);

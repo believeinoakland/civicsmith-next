@@ -8,7 +8,7 @@
 // | a matter: suspected, determined, suspected again, taken off | `MATTER_MOVES`, below; the contract's rule "one matter" |
 // | an option: what the team does with it, any to any; and started, once, from chosen | `OPTION_MOVES`, below |
 // | a scenario: laid out, again, set aside, restored | `SCENARIO_MOVES`, below |
-// | a phase, and its checkpoint | the contract's rule "how a phase starts", as data in the part of scenarios |
+// | a phase, and its checkpoint | the contract's rule "how a phase starts", a row of it each in `STARTS` of `phases.ts` |
 // | a day of the plan's own | the contract's rule "the plan's own days", as data in the part that tells of them |
 // | an item of preparation: wanted, done, dropped, each to any | `PREPARATION_STANDS`, below |
 // | a mark: stands, settled, gone with its reply | `marksStanding` of `sight.ts`; what settles it, `SETTLED_BY` below |
@@ -22,7 +22,8 @@
 // | F3 which matter it is; is it one to plan for | `matterKey` of `values.ts`, held by `MATTER_KEY`; `liveOf` of `matters.ts` |
 // | F4 how well it is borne out, and may it be an infraction | `groundOf` of `matters.ts` |
 // | F5 what was done about it, and when | `doneFor`, `standsOf` and `firstReached` of `done.ts` |
-// | F6 has a phase started, since when, and is its checkpoint's day come | `PhasesOf` of `answers.ts` |
+// | F6 has a phase started, since when, and is its checkpoint's day come | `phasesOf` of `phases.ts`, by the layouts, the judgments and the decisions held; no start is kept |
+// | what a plan points out of itself | `checksOf` of `checks.ts` |
 // | F7 which day of the plan's own is due, and who is told | the part that tells of them |
 // | F8 when an option's date is due, and is it one on the action's clock | `dateNow` of `option-dates.ts` |
 // | what an option may state | `judgeStates` of `options.ts`, for a member's act, for `judgeOption` and for `adoptInto` |

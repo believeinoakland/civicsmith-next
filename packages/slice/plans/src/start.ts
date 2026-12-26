@@ -6,6 +6,7 @@ import type * as C from "../contract.ts";
 import { changeRun, openRun } from "./changing.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
+import { asideRun, judgeRun, layRun } from "./laying.ts";
 import { remindRun } from "./option-dates.ts";
 import { decideRun, writeRun } from "./options.ts";
 import { rowsOf, rowsOfMatter } from "./rows.ts";
@@ -70,6 +71,9 @@ export const startPlans: typeof C.startPlans = (start) => {
     provide(D.remindMeOfOption, D.PARSE.remindMeOfOption, remindRun),
     provide(D.beforeStartingOption, D.PARSE.beforeStartingOption, beforeRun),
     provide(D.startOption, D.PARSE.startOption, startRun),
+    provide(D.layOutScenario, D.PARSE.layOutScenario, layRun),
+    provide(D.setScenarioAside, D.PARSE.setScenarioAside, asideRun),
+    provide(D.judgeCheckpoint, D.PARSE.judgeCheckpoint, judgeRun),
     provide(D.expungeFromPlan, D.PARSE.expungeFromPlan, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

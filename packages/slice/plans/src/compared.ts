@@ -1,12 +1,14 @@
-// What the consumer compares of an option after a reply, as the whole record has it: digests, and never a day. Each is
-// written with the option, in the same commit, so that what changed before the first reply is found too.
+// What the consumer compares of an option and of a phase after a reply, as the whole record has it: digests, and never a
+// day. Each is written with the option or the layout, in the same commit, so that what changed before the first reply is found too.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import type { PhaseStood } from "./answers.ts";
 import { groundOf, infractionOf, liveOf } from "./matters.ts";
 import { dateNow } from "./option-dates.ts";
 import { serving } from "./option-shown.ts";
-import type { OptionHeld } from "./rows.ts";
+import { standing, type Waited } from "./phases.ts";
+import { type OptionHeld, phaseNamed, type ScenarioHeld } from "./rows.ts";
 import { type Door, wholeDoor } from "./sight.ts";
 import { runIn, type State } from "./state.ts";
 import { BASELINE } from "./tables.ts";
@@ -77,4 +79,20 @@ export function noteOption(tx: Transaction, state: State, plan: string, option: 
     support: supportCompared(door, held, supports),
   };
   for (const [compares, is] of Object.entries(kept)) keepCompared(tx, plan, compares, option, is);
+}
+
+/** What is compared of a phase, under its own name (`phaseNamed`): whether it has started, and never since when. */
+export const COMPARED_OF_PHASE = "started";
+export const startCompared = ({ started }: Pick<PhaseStood, "started">): string => digest(started);
+/** Keeps how each phase of a scenario stands as it is laid out, by what was waited for before. */
+export function noteScenario(tx: Transaction, state: State, plan: string, scenario: string, waited: Waited): void {
+  const door = wholeDoor(state, plan);
+  const held = door?.rows.scenario(scenario) ?? null;
+  if (door === null || held === null) throw new TypeError("plans: a scenario just laid out is not held");
+  for (const stood of standing(door, held, waited))
+    keepCompared(tx, plan, COMPARED_OF_PHASE, phaseNamed(scenario, stood.phase.key), startCompared(stood));
+}
+/** Keeps nothing more of the phases that a scenario had. */
+export function forgetScenario(tx: Transaction, plan: string, { scenario, phases }: ScenarioHeld): void {
+  for (const { key } of phases) keepCompared(tx, plan, COMPARED_OF_PHASE, phaseNamed(scenario, key), null);
 }

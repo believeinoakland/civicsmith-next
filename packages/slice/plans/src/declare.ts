@@ -230,6 +230,17 @@ export const PARSE = {
   startOption: parser<ArgsOf<typeof C.startOption>>({
     ...{ plan: text, seen: text, option: text, states: actionAsked, whyFirst: orNull(wording) },
   }),
+  layOutScenario: parser<ArgsOf<typeof C.layOutScenario>>({
+    ...{ plan: text, seen: text, scenario: orNull(text), name: wording },
+    // A phase that isn't of its shape is refused by a code of its own, which says which one and where.
+    phases: listOf(anything),
+  }),
+  setScenarioAside: parser<ArgsOf<typeof C.setScenarioAside>>({
+    ...{ plan: text, scenario: text, aside: flag, reason: wording },
+  }),
+  judgeCheckpoint: parser<ArgsOf<typeof C.judgeCheckpoint>>({
+    ...{ plan: text, seen: text, scenario: text, phase: text, met: flag, note: orNull(wording) },
+  }),
   expungeFromPlan: parser<ArgsOf<typeof C.expungeFromPlan>>({
     what: listOf(shaped({ act: text }), 1),
     ground,
@@ -257,6 +268,13 @@ export const beforeStartingOption: typeof C.beforeStartingOption = look(
   },
 );
 export const startOption: typeof C.startOption = act("start_option", PARSE.startOption, "reversible");
+export const layOutScenario: typeof C.layOutScenario = act("lay_out_scenario", PARSE.layOutScenario, "reversible");
+export const setScenarioAside: typeof C.setScenarioAside = act(
+  "set_scenario_aside",
+  PARSE.setScenarioAside,
+  "reasoned",
+);
+export const judgeCheckpoint: typeof C.judgeCheckpoint = act("judge_checkpoint", PARSE.judgeCheckpoint, "reversible");
 export const expungeFromPlan: typeof C.expungeFromPlan = act("expunge_from_plan", PARSE.expungeFromPlan, "terminal", {
   asksPassword: true,
 });
