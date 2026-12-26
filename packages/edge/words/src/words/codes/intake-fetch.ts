@@ -2,6 +2,7 @@
 // own access to a source with `intake/member-sign-ins`'; a screen may ask for an asking's kind and why it failed, for how
 // a copy was handed over and what that costs, and for how a member is known to a source, by either package.
 
+import type * as Addresses from "@civicsmith/intake-addresses";
 import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Fetch from "@civicsmith/intake-fetch";
 import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
@@ -28,6 +29,7 @@ type Met = Codes<
   | Fetch.DriveShell
   | Fetch.SignInAsked
   | Fetch.BodyTooLarge
+  | Addresses.BodyInterrupted
   | Fetch.HostHeld
   | Fetch.SourceRefused
   | Fetch.SourceFailed
@@ -56,6 +58,7 @@ const ELSEWHERE = {
     "source_error",
     "empty",
     "body_too_large",
+    "body_interrupted",
   ],
   attestations: [
     "timestamp",

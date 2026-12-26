@@ -525,7 +525,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ColumnCut",
       "ColumnLeftOut",
       "DayOrder",
-      "FileUnread",
       "NamePart",
       "PartedAs",
       "RegisterForm",
@@ -595,7 +594,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["Serves"],
   },
   "intake/addresses": {
-    between_packages: ["BodyInterrupted", "DriveAddress"],
+    between_packages: ["DriveAddress"],
   },
   "intake/capture": {
     starting: ["FollowsFilingRegistered", "PaidReaderRegistered", "RegistrationRefused"],
@@ -1415,10 +1414,29 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     between_packages: ["ReevaluationChanged"],
   },
-  "slice/registers": {
+  "slice/register-imports": {
     starting: ["RegistrationRefused"],
     names: ["RegistersConsumer"],
-    between_packages: ["NotARow", "RowExtract", "RowMoved"],
+  },
+  "slice/register-list": {
+    starting: ["RegistrationRefused"],
+    // The words of a register's files are the profiles', and a screen words the taking back of what a member said.
+    between_packages: ["RegisterRead", "RegisterUse", "RegisterWord"],
+    shape: ["FileSettled"],
+  },
+  "slice/registers": {
+    starting: ["RegistrationRefused"],
+    names: ["RegisterRowsConsumer"],
+    between_packages: [
+      "ComparedStale",
+      "FileTraveling",
+      "KeptState",
+      "NotARow",
+      "RegisterMoved",
+      "RowArrived",
+      "RowMoved",
+      "SpeaksFor",
+    ],
   },
   "slice/renditions": {
     starting: ["RegistrationRefused", "TranslatorRegistered"],
