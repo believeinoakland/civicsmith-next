@@ -5693,6 +5693,9 @@ importers:
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
+      '@civicsmith/substrate-standards':
+        specifier: workspace:*
+        version: link:../../substrate/standards
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
@@ -5708,6 +5711,9 @@ importers:
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1

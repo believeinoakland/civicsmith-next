@@ -107,15 +107,8 @@ import {
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
-import {
-  keptTexts,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
-  type Norms,
-  openNorms,
-  registerLayer,
-  startNorms,
-} from "@civicsmith/substrate-norms";
+import { keptTexts, NORMS_PACKAGE, type Norms, openNorms } from "@civicsmith/substrate-norms";
+import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
@@ -126,6 +119,7 @@ import {
   startAcquisitionFamily,
 } from "@civicsmith/world-acquisition";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
+import { startNormsFamily } from "@civicsmith/world-norms";
 import {
   CONTENT_PACKAGE,
   type ContentStart,
@@ -282,7 +276,7 @@ export type Options = {
   readonly unread?: true;
   /** The packages that keep the ids of observations, which none is where this is left out. */
   readonly forgetters?: ContentStart["forgetters"];
-  /** Whether norms are there, by standards alone: one whose detail is `paywalled` has its text kept inside the team. */
+  /** Whether norms are there, by standards alone. */
   readonly standards?: true;
 };
 export type World = Awaited<ReturnType<typeof world>>;
@@ -459,33 +453,20 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   let norms: Norms | null = null;
   if (options.standards === true) {
-    norms = value(
-      startNorms({
-        store: bound(NORMS_PACKAGE),
-        ops: holdOf(NORMS_PACKAGE),
-        dimension: dimensionOf(NORMS_PACKAGE),
-        record: value(bindRecordPackage(record, scopes.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
-        provenance,
-        entities,
-        time,
-        jurisdiction: jurisdiction as never,
-        clock,
-      }),
-    );
-    const kind = { kind: "standard", unbound: "benchmark", imposes: false, restrictable: false } as const;
-    const detail = {
-      norm: (_: CallContext, judged: { readonly detail: JsonValue }) => ({ ok: true, value: judged.detail }),
-    };
-    const textKeptInTeam = (access: JsonValue) => access === "paywalled";
-    value(
-      registerLayer(norms, {
-        layer: pkg("substrate-standards"),
-        kinds: [{ ...kind, textKeptInTeam }],
-        roles: [],
-        own: [],
-        detail: detail as never,
-      }),
-    );
+    const family = startNormsFamily({
+      storeOf: bound,
+      opsOf: holdOf,
+      dimensionOf,
+      recordOf: (of, bundles) => value(bindRecordPackage(record, scopes.meaning, of, bundles)),
+      workOf: (of, kinds) => value(bindWorkPackage(work, of.name, kinds)),
+      provenance,
+      entities,
+      time,
+      jurisdiction: jurisdiction as never,
+      clock,
+    });
+    norms = family.norms;
+    value(startStandards(holdOf(STANDARDS_PACKAGE), norms, family.bindings));
     value(openNorms(norms));
   }
 
