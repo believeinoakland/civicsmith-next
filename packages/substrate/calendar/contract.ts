@@ -315,13 +315,18 @@ export type Stage = {
 };
 
 /** A definition's basis: the member's statement of where the declared flow comes from, and a citation; `null` as not
- *  stated on a first version, and read "not recorded" on a definition declared before versions were kept. */
+ *  stated on a first version, and read "not recorded" on a definition declared before versions were kept. `withheld`
+ *  says that there is a basis and nothing of it, its statement included, since it cites a document or a norm that the
+ *  call may not see, or that is held no more. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:42r0e0 — A first version is not refused for lacking a basis, and an unversioned definition reads as version 1
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DefinitionBasis =
   | ({ readonly statement: string; readonly cites: CitedPassage | { readonly norm: Id<string> } } & Unchecked)
   | { readonly notStated: true }
-  | { readonly notRecorded: true };
+  | { readonly notRecorded: true }
+  | { readonly withheld: true };
 
 /** One version of a progression's definition: the team's authored claim of the declared flow. Its key, name, the
  *  entity kinds an instance follows, its stages (two for a connection rule), its version number, its basis, who wrote
@@ -360,8 +365,9 @@ export type VersionNotCurrent = "version_not_current";
 /** Takes a key, a name, the entity kinds an instance follows, the stages (each as `Stage`, `obligation` and `relation`
  *  absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or `{ norm }`;
  *  `null`, on a first version only) and the version it revises (`null` for a first), and writes the next version as the
- *  member's act. A re-definition that changes nothing writes nothing. Rung: reasoned: the basis's statement is the
- *  reason, which a first version alone may leave out. */
+ *  member's act. A re-definition that changes nothing writes nothing, and is answered the definition that stands, as
+ *  `readProgression` answers it. Rung: reasoned: the basis's statement is the reason, which a first version alone may
+ *  leave out. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
 // canon:v82hmg — The kinds of connection to look for are data members can view and edit
@@ -386,7 +392,9 @@ export const declareProgression: Op<
   "authored"
 > = declareProgressionImpl;
 
-/** Takes a key and a version (or `null` for the current), and answers that version of the definition. */
+/** Takes a key and a version (or `null` for the current), and answers that version of the definition. The flow and its
+ *  stages are known to the whole team; its basis is withheld where it cites what the call may not see. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export const readProgression: Op<
   { readonly key: string; readonly version: number | null },
   Definition,
@@ -394,12 +402,12 @@ export const readProgression: Op<
   "look"
 > = readProgressionImpl;
 
-/** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses: the
- *  very answer `readProgression` gives for that key and the version `null`. What is no key names no progression, and is
- *  refused the same. It waits for nothing, and may be asked within an open transaction of the meaning scope, which it
- *  sees as written so far. Internal: it applies no sight, as `readProgression` applies none, so whoever shows its
- *  answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
- *  limited to some projects, whoever shows the basis first asks the record whether the call may see that document. */
+/** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses, as
+ *  `readProgression` does for that key and the version `null`, but for the basis, which it never withholds from a call.
+ *  What is no key names no progression, and is refused the same. It waits for nothing, and may be asked within an open
+ *  transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, so whoever shows
+ *  its answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
+ *  limited to some projects, whoever shows the basis reads it by `readProgression`. */
 export const progressionOf: (calendar: Calendar, key: string) => Outcome<Definition, ProgressionUnknown> =
   progressionOfImpl;
 

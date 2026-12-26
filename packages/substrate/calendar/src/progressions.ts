@@ -203,6 +203,19 @@ function basisOf(
   return { statement, cites: at, ...uncheckedAt(unchecked) };
 }
 
+/** A definition as the call may be shown it: its basis withheld, statement and all, where it cites a document or a norm
+ *  that the call may not see. A norm that the norms' read can't answer for counts as one not seen. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function definitionShown(state: CalendarState, ctx: CallContext, held: Definition): Definition {
+  if (!("statement" in held.basis)) return held;
+  const { cites } = held.basis;
+  if ("document" in cites) return state.sees(ctx, cites.document) ? held : { ...held, basis: { withheld: true } };
+  const now = { value: instantAt(state.nowMs(), "second").slice(0, 19), precision: "second", zone: "UTC" } as const;
+  const norm = state.slots.inForce?.(ctx, cites.norm, now);
+  return norm?.ok === true && norm.value !== null ? held : { ...held, basis: { withheld: true } };
+}
+
 /** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
  *  writes nothing. A revision names the version it revises, which must be the current one, and states its basis in
  *  full; a first version may state none. */
@@ -258,7 +271,7 @@ export async function declareProgressionRun(
     canonicalJson(current.follows as JsonValue) === canonicalJson(followed) &&
     canonicalJson(current.stages as unknown as JsonValue) === canonicalJson(stages as unknown as JsonValue)
   )
-    return accept({ definition: current, wrote: false });
+    return accept({ definition: definitionShown(state, ctx, current), wrote: false });
   const version = current === null ? 1 : current.version + 1;
   const written = inTransaction(state, ctx, (tx) => {
     must(
@@ -282,13 +295,13 @@ export async function declareProgressionRun(
 
 export async function readProgressionRun(
   state: CalendarState,
-  _ctx: CallContext,
+  ctx: CallContext,
   given: unknown,
 ): Answer<Definition, "arguments_malformed" | "progression_unknown"> {
   const args = parseReadProgression(given);
   if (!args.ok) return args;
   const found = definition(state, args.value.key, args.value.version);
-  return found === null ? refuse("progression_unknown") : accept(found);
+  return found === null ? refuse("progression_unknown") : accept(definitionShown(state, ctx, found));
 }
 
 // ---- instances ----

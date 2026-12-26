@@ -18,6 +18,8 @@ import {
   placingsOf,
   progressionsHolding,
   readInstance,
+  readProgression,
+  registerInForceResolver,
   takeOutOfStage,
   withdrawRecurrence,
 } from "../../contract.ts";
@@ -32,6 +34,7 @@ import {
   refusedWith,
   value,
   type World,
+  whole,
   world,
   writing,
   wrote,
@@ -119,6 +122,43 @@ export const Cases = casesObject({
       "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
     );
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a definition's basis is withheld, statement and all, from whoever may not see the document or the norm it cites":
+    async (s) => {
+      const w = await world(s, {
+        before: (calendar) =>
+          value(
+            registerInForceResolver(calendar, (ctx) => ({
+              ok: true,
+              value: ctx.caller === "bo" ? null : { inForce: "in", version: null },
+            })),
+          ),
+      });
+      const byDocument = { statement: "The mayor's letter says so.", cites: whole(document(w, true)) };
+      const byNorm = { statement: "The policy says so.", cites: { norm: "NORM-2026-0001" } };
+      await wrote(w, declareProgression, { ...MEETINGS, basis: byDocument });
+      await wrote(w, declareProgression, { ...MEETINGS, name: "All meetings", basis: byNorm, revises: 1 });
+      const read = async (version: number, ctx: CallContext) =>
+        value(await act(w, readProgression, { key: "meetings", version }, ctx));
+      for (const [version, basis] of [
+        [1, byDocument],
+        [2, byNorm],
+      ] as const) {
+        const held = await read(version, w.ctx.ann);
+        assert.deepEqual(held.basis, basis);
+        assert.deepEqual(await read(version, w.ctx.bo), { ...held, basis: { withheld: true } });
+      }
+      const again = {
+        ...MEETINGS,
+        name: "All meetings",
+        basis: { ...byDocument, cites: whole(document(w)) },
+        revises: 2,
+      };
+      const { definition, wrote: written } = await wrote(w, declareProgression, again, w.ctx.bo);
+      assert.deepEqual([definition.basis, written], [{ withheld: true }, false]);
+    },
 
   // canon:dcw5xt — An id carries no count and is never issued again
   "a recurrence and a placement are named by ids that tell nothing of those made before": async (s) => {

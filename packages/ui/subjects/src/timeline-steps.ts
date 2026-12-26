@@ -117,7 +117,13 @@ export function flowShown(view: TimelineView, flow: Definition): View {
               : null,
           )
         : undetermined(
-            said("notStated" in basis ? "screen.timeline.basis-not-stated" : "screen.timeline.basis-not-recorded"),
+            said(
+              "withheld" in basis
+                ? "screen.timeline.basis-withheld"
+                : "notStated" in basis
+                  ? "screen.timeline.basis-not-stated"
+                  : "screen.timeline.basis-not-recorded",
+            ),
           ),
     ),
     layout("acts", opensFlow(view, flow)),
