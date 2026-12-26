@@ -59,7 +59,7 @@ export function againstOf(
       continue;
     }
     if (fault.check === "not_publishable") {
-      const cause = FORESEEN_VOIDS[fault.why];
+      const cause = fault.why === null ? null : FORESEEN_VOIDS[fault.why];
       if (cause === null) unread = true;
       else why.add(cause);
       continue;

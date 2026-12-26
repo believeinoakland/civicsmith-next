@@ -1361,10 +1361,20 @@ export const stancesEmpty: (joining: StancesForProjects, project: Id<string>) =>
 export const stancesChangedSince: (joining: StancesForProjects, project: Id<string>, since: Instant) => boolean =
   stancesChangedSinceImpl;
 
+/** What the caller sees in the one project and can't take along to the other, by its kind alone: the version stood on
+ *  of a question that is brought, which nobody may stand on now; a milestone, since nothing it waits for came along;
+ *  something that a milestone brought waits for there; something in the selection, or a need of the condition, that is
+ *  held no longer or can't be named in another project. */
+export type StayedBehind = "version" | "milestone" | "waits_for" | "selected" | "need";
 /** What was not brought from one project into another: `withheld`, something the caller may not see;
- *  `noRoom`, something for which a bound left no room, by what members wrote meanwhile. */
+ *  `noRoom`, something for which a bound left no room, by what members wrote meanwhile; `stayed`, each kind of thing
+ *  that stayed behind for want of anything to bring, once. What is never brought is in none of the three. */
 // canon:8q1yq0 — A fork does not disclose the original
-export type NotBrought = { readonly withheld: boolean; readonly noRoom: boolean };
+export type NotBrought = {
+  readonly withheld: boolean;
+  readonly noRoom: boolean;
+  readonly stayed: readonly StayedBehind[];
+};
 
 /** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
  *  second into the first its bar and the questions it draws on, each with the version it stands on, all as the caller's
@@ -1375,7 +1385,7 @@ export type NotBrought = { readonly withheld: boolean; readonly noRoom: boolean 
  *  The bar and each stance are written one after another. Given again it passes over a bar that anybody declared or
  *  withdrew since, and a question already drawn on or left since, so it goes on where it stopped and writes over
  *  nothing. A version that is accepted no longer, or has as evidence what is now a hunch, is not stood on: the question
- *  is brought without it. */
+ *  is brought without it, and the answer says so (`stayed`, `version`). */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:8q1yq0 — A fork does not disclose the original
 export const bringStances: (

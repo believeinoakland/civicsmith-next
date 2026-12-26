@@ -12,6 +12,18 @@ import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
+/** What makes an abbreviation a sign only where it ends what it stands in, or digits follow it, and no file's ending. */
+const ENDS = R`(?!\d)(?<!\.[a-z]{1,9})(?:\.?\s+(?:is|was|at|on)\b|(?![^\S\r\n]{1,3}[a-z]))`;
+/** What makes one a sign only within parentheses or brackets, whatever words stand before it. It stands right after the
+ *  word, so that it is asked of no other. */
+const WITHIN = R`(?![a-z\d])(?<=[(\[][^()[\]\d\r\n]{0,55})`;
+/** A year with more after a dash, as a resolution's number has, right after a word and its colon or bracket; and right
+ *  before the bracket of a word. */
+const NO_DOCKET = R`(?!\.?\s?[:)\]]{1,2}\s{0,3}(?:19|20)\d\d[–-]\d)`;
+const NO_DOCKET_BEFORE = R`(?<!(?<!\d)(?:19|20)\d\d[–-]\d{1,8}\s{0,3}[(\[]\s?[a-z]{1,9})`;
+/** A date as a PDF file writes it, right after its "D": "D:20190304", "D:20190304093000". */
+const NO_PDF_DATE = R`(?!:(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:(?:[01]\d|2[0-3])[0-5]\d[0-5]\d)?(?!\d))`;
+
 /** The shared list of English words, by kind. Its basis is that of a shipped list whose sources (the documents it was
  *  measured on) have not yet been read again, which every word carries but those of the `unmeasured` kinds. */
 export const en: {
@@ -44,6 +56,11 @@ export const en: {
     "other_address_heading_words",
     "counting_heading_words",
     "parcel_words",
+    "phone_words",
+    "phone_after_words",
+    "phone_side_words",
+    "phone_short_words",
+    "reference_words",
   ],
   words: {
     months: [
@@ -730,6 +747,110 @@ export const en: {
     ],
     // The end of a longer name is enough: "parcel number" in "assessor's parcel number".
     parcel_words: [{ pattern: { re: R`(?:APN|parcel)s?(?:\s+(?:id|no|nos|num|number|numbers)\.?)?` } }],
+    phone_words: [
+      {
+        pattern: {
+          // Not the pH of water or soil, "pH 6.55-8.55", nor a phase with its years or an amount, "Ph. 2 2025-26".
+          re: R`(?:telephones?|(?:cell|hand)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d)|\.?\s{0,3}\d[\s,–-]{1,3}(?:(?:19|20)\d\d(?:\s?[\/–-]\s?(?:19|20)?\d\d)?|\d{5,7}\.\d\d)(?![\s.\/–-]?\d))|(?:mob|cel|tele|teleph|phn|sms|txt)(?=\.?\s{0,3}(?:phone|no|nos|num|number|numbers)\b)|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|num|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:contact|daytime|emergency|evening|home|office|work)\s+(?:no|nos|number|numbers)(?:\s+(?:is|was)\b)?`,
+        },
+      },
+      {
+        pattern: { re: R`(?:call|text|dial|phone|whatsapp)(?:l?ed|ing|s)?(?:\s+(?:him|her|them|me|us|back|from)\b)?` },
+      },
+      // One more word, as a name, where digits enough for a number follow it: "call Maria 612 345 678".
+      {
+        pattern: {
+          re: R`(?:call|text|dial|phone|whatsapp)(?:l?ed|ing|s)?\s+(?!(?:account|bill|case|docket|file|item|matter|no|number|ordinance|parcel|resolution|section)s?\b|(?:and|for|in|of|or|the|to)\b)[^\s\d(]{1,20}(?=\s+\(?\d(?:[\s().-]{0,2}\d){6})`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:call|text|reach|contact|phone|whatsapp)(?:l?ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on|from)`,
+        },
+      },
+      // Brazil's mobile numbers with no area's code, "cel. 91234-5678", which a postal code is written like.
+      { pattern: { re: R`cel(?=[\s.:]{1,4}9\d{4}[–-]\d{4}(?!\d))` } },
+      // The letter of a signature or a card, "M: 612 345 678".
+      { pattern: { re: R`[cfhmptw](?=\s?:[\s(]*\d(?:[\s().\/-]{0,3}\d){6})` } },
+      // The same with no colon, "M 612 345 678", "T. 612 345 678". It is none right after an initial, as in "P.C.",
+      // after what a letter names one of, or after a figure that is no number.
+      {
+        pattern: {
+          re: R`(?=[cfhmptw][.\s])(?<![-–]|[a-z]\.\s{0,3}|\b(?:apn|parcel|lot|block|tract|area|zone|district|case|docket|file|permit|license|no|nos|number|section|sections|sec|part|chapter|article|title|code|civil|civ|penal|pen|gov|government|vehicle|veh|item|exhibit|appendix|attachment|schedule|form|table|figure|column|row|class|type|group|phase|plan|series|unit|suite|room|building|bldg)[.\s]{1,3})(?:(?<=\d(?:[ ().\/-]{0,3}\d){6}\s{1,3})|(?<!(?<![\d-])\d{1,4}\s{1,3}))[cfhmptw](?=(?:\.[^\S\r\n]{0,3}|[^\S\r\n]{1,3})\(?\d(?:[ ().\/·-]{0,3}\d){6})`,
+        },
+      },
+      // "Pat Lee, no. 612 345 678", "her number is 612 345 678": nothing says what else the number is of. It is none
+      // where a court's docket or a year begins it.
+      {
+        pattern: {
+          re: R`(?=n)(?<=(?:^|[\r\n,;:(\[|"“]|\b(?:my|his|her|their|our|your|whose|new|old|other|direct|main|private|personal|same|correct|right|at|on|is|and|or))[^\S\r\n]{0,3})(?:nos?(?=\.)|numbers?)(?:\s+(?:is|was)\b)?(?=[\s.:#]{0,4}\(?(?!\d\d-\d{4,5}(?!\d|[\s-]\d)|(?:19|20)\d\d-?\d{3,8}(?!\d)|\d{5,}(?!x\d)[a-z])\d(?:[\s().\/·-]{0,3}\d){6})`,
+        },
+      },
+    ],
+    // Right after a number, with no parentheses: "612 345 678 mobile". What is counted is none, "1 234 567 phones",
+    // and "telephone" and "cellular" are signs only where no word follows: a budget's line and a code's title go on.
+    phone_after_words: [
+      {
+        pattern: {
+          re: R`(?:(?:cell)?phone|tel|mobile|cell|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
+        },
+      },
+      { pattern: { re: R`(?:telephone|cellular)(?![^\S\r\n]{1,3}[a-z])` } },
+      {
+        pattern: { re: R`(?:text|txt|sms|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` },
+      },
+    ],
+    // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)".
+    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|[cfhmptw])` } }],
+    // Abbreviations and labels that can mean a telephone, whatever else they mean.
+    phone_short_words: [
+      {
+        pattern: {
+          re: R`(?:mobs?|cel(?!\d))(?!\.?\s+(?:actions?|animations?|attacks?|bosses|boss|demob|hits?|justice|members?|mentality|rule|scenes?|shading|violence)\b)(?:\.?\s+(?:is|was|at|on)\b)?`,
+        },
+      },
+      // These end what they stand in, or digits follow them; "txt" is no file's ending.
+      { pattern: { re: R`(?:tele|teleph|phn|sms|txt|facsimile|fx|tty|tdd)${ENDS}` } },
+      { pattern: { re: R`(?:tele|teleph|phn|sms|txt|facsimile|fx|tty|tdd)${WITHIN}` } },
+      // "Ph" after digits, but no phase, "Ph II". Before them it is one of `phone_words`.
+      {
+        pattern: {
+          re: R`ph(?<=\d\)?[^\S\r\n]{0,3}[,;:\/|–-]?[^\S\r\n]{0,3}ph)(?!\.?\s{1,3}(?:[ivx]{1,4}|[a-d]|\d{1,2})\b|[^\S\r\n]{1,3}[a-z])`,
+        },
+      },
+      // With a colon, or in parentheses or brackets.
+      { pattern: { re: R`(?:hm|wk|ofc|residence|hp|cells)(?=\.?\s?:)` } },
+      { pattern: { re: R`(?:hm|wk|ofc|residence|hp|cells)${WITHIN}` } },
+      // The same, but for a resolution's number, "Res: 2023-0789".
+      { pattern: { re: R`res(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`res${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
+      // The office's and the direct number of a contact line, and WhatsApp's: with a colon before digits, or alone in
+      // parentheses or brackets.
+      { pattern: { re: R`(?:[do]|wa)(?=\s?:[\s(]{0,4}\d)${NO_PDF_DATE}` } },
+      { pattern: { re: R`(?:[do]|wa)(?=\s?[)\]])(?<=[(\[]\s?[a-z]{1,2})` } },
+      // With a colon alone.
+      { pattern: { re: R`contacts?(?:\s{1,3}(?:details|info(?:rmation)?))?(?=\.?\s?:)` } },
+      // Not "one-off:".
+      { pattern: { re: R`off(?=\.?\s?:)(?<=(?:^|[\r\n,;|(]|\d\s)\s{0,3}off)` } },
+    ],
+    reference_words: [
+      {
+        pattern: {
+          re: R`(?:accounts?|acct|(?<!\bin\s+)cases?|dockets?|ein|fein|invoices?|isbn|issn|licen[cs]es?|loans?|ordinances?|permits?|receipts?|resolutions?|routing|ssn|tin)`,
+        },
+      },
+      {
+        pattern: {
+          re: R`(?:account|acct|agenda|agreement|application|asset|assessor|badge|bates|batch|bid|bill|bond|case|cert|certificate|check|citation|claim|clearinghouse|complaint|contract|control|corp|corporate|corporation|customer|docket|document|employee|entity|facility|file|filing|form|grant|id|identification|incident|index|instrument|inventory|invoice|item|lic|licen[cs]e|loan|lot|matter|member|membership|model|motion|order|ordinance|page|part|patent|permit|plan|policy|project|property|purchase|receipt|record|recording|ref|reference|reg|registration|report|request|resolution|routing|sequence|serial|series|social\s+security|specification|statement|system|tax|ticket|tracking|transaction|vendor|voucher|warrant)\.?\s+(?:id|no|nos|num|number|numbers)`,
+        },
+      },
+      { pattern: { re: R`(?:check|claim|contract|file|id|order)(?=\s*#)` } },
+    ],
     ...enPhrases,
   },
 };

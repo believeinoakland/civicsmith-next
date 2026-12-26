@@ -7,6 +7,7 @@ import { keepTime, MINUTE, START, timeless, WEEK } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { OcrClient, PageReading } from "@civicsmith/fleet-ocr-worker";
 import { type Combination, combine, get, type View } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { dateHeld, type Holding, keysHeld, numberHeld } from "@civicsmith/found-query";
 import { readAgain, rereadCost } from "@civicsmith/intake-acquisition";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
@@ -667,6 +668,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   value(registerUseReader(record, useReader(safety)));
 
+  /** The documents that hold a text kept inside the team, each with the test of where. */
+  const keptIn = new Map<string, (place: Extent) => boolean>();
   const readings = startAcquisitionFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: corpus,
@@ -681,6 +684,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => keptIn.get(document) ?? null,
     clock,
     randomness,
   });
@@ -902,6 +906,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   return {
     fetched,
+    keptIn,
     state,
     store,
     above,

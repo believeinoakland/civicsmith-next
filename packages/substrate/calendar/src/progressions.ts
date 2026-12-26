@@ -56,6 +56,7 @@ import {
   parseReadInstance,
   parseReadProgression,
 } from "./declare.ts";
+import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
@@ -281,6 +282,7 @@ export async function declareProgressionRun(
   )
     return accept({ definition: definitionShown(state, ctx, current), wrote: false });
   const version = current === null ? 1 : current.version + 1;
+  const at = state.now();
   const written = inTransaction(state, ctx, (tx) => {
     must(
       append(tx, DEFINITION, {
@@ -291,10 +293,11 @@ export async function declareProgressionRun(
         stages: canonicalJson(stages as unknown as JsonValue),
         basis: canonicalJson((basis ?? { notStated: true }) as unknown as JsonValue),
         author: ctx.caller,
-        made_at: state.now(),
+        made_at: at,
       }),
       "a definition's version",
     );
+    tell(tx, at, key, { did: "declared" });
     return accept(true);
   });
   if (!written.ok) return written;
@@ -416,7 +419,7 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
           direction: "forward",
         };
   const jurisdiction = jurisdictionGoverned(state);
-  const counted = evaluateRule({ rule, anchor: from, jurisdiction, factOf: factReader(state) });
+  const counted = evaluateRule({ rule, anchor: from, jurisdiction, level: "unknown", factOf: factReader(state) });
   return "due" in counted ? counted.due : null;
 }
 
@@ -707,11 +710,13 @@ export async function placeInStageRun(
     .flatMap((row) => standsAs(state, ctx, text(row.item)) ?? []);
   if (!held.includes(placed)) {
     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
+    const at = state.now();
     const done = inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${state.now()} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
+        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${at} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
       );
+      tell(tx, at, def.key, { did: "placed", entity, stage: stage.key });
       return accept(true);
     });
     if (!done.ok) return done;
@@ -757,11 +762,13 @@ export async function dischargeStageRun(
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const stage = args.value.stage;
+  const at = state.now();
   const done = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${reason}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${DISCHARGE} (progression, entity, stage, document, unchecked, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage}, ${canonicalJson(cited as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${reason}, ${ctx.caller}, ${at})`,
     );
+    tell(tx, at, def.key, { did: "discharged", entity, stage });
     return accept(true);
   });
   return done.ok ? accept(instanceOf(state, ctx, def, entity).instance) : done;

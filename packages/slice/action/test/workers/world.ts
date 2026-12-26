@@ -10,6 +10,7 @@ import {
   startActionKeeping,
 } from "@civicsmith/slice-action-keeping";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
+import { declareProgression } from "@civicsmith/substrate-calendar";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, packageName, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
@@ -123,6 +124,22 @@ export const states = (office: string, given: Partial<ActionAsked> = {}): Action
 });
 export const started = async (w: World, office: string, given: Partial<ActionAsked> = {}, who: Who = "ann") =>
   (await w.done(who, createAction, states(office, given))).action;
+/** Declares a flow that a records request may seek a stage of: `port-meeting`, whose one stage is `agenda`. */
+export const declareMeeting = (w: World) =>
+  w.done("ann", declareProgression, {
+    ...{ key: "port-meeting", name: "A meeting of the port", follows: ["body"], basis: null, revises: null },
+    stages: [
+      {
+        key: "agenda",
+        name: "agenda",
+        after: [],
+        holds: "any",
+        timing: null,
+        required: "sometimes",
+        nature: "temporal",
+      },
+    ],
+  });
 /** An action as a member sees it. */
 export const shown = async (w: World, action: string, who: Who = "ann"): Promise<ActionHeld> =>
   value(actionOf(actionsOf(w), await w.as(who), action));

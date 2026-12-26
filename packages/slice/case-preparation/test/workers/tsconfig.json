@@ -201,9 +201,6 @@
       "path": "../../../../slice/publication"
     },
     {
-      "path": "../../../../slice/question-reading"
-    },
-    {
       "path": "../../../../slice/reevaluation"
     },
     {
@@ -271,9 +268,6 @@
     },
     {
       "path": "../../../../slice/register-list"
-    },
-    {
-      "path": "../../../../slice/contradiction-acts"
     }
   ]
 }

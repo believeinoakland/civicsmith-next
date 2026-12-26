@@ -1,9 +1,15 @@
 // The core's tables, in the meaning scope under no project. A norm's declaration is its bundle in `kernel/record`; the
 // norm table holds the same declaration's shared shape in named columns, and its kind's detail as one value, so the
 // reads need not open each bundle. Every fact about norms is a row of its own table, keyed by its `NRF` id and indexed
-// in the fact table; a withdrawal is a row beside it, never an edit. What was done to each is told in one feed.
+// in the fact table; a withdrawal is a row beside it, never an edit. What was done to each is told in one feed. Wherever
+// a passage stands, one in a document since expunged is that document's id with no extent (`src/expunged.ts`).
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
+
+/** The place in which a row was written, for a table whose rows are answered in that order: `NULL` but for a row added
+ *  again without what an expunged document said, which keeps the place it had (`placeOf`). */
+const placed: Migration = { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN place INTEGER`] };
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
@@ -21,7 +27,8 @@ const table = (
 
 /** One row per norm, written with its bundle and never changed: the shared shape in named columns, structured values
  *  (issuer, source, held state, copy, period, version basis, detail) as canonical JSON, and the version of each text
- *  passage's document it was declared from. */
+ *  passage's document it was declared from. `corrects` is 1 for a correction of the norm superseded, 0 for one that
+ *  follows it, and `NULL` where nobody said, as of every norm declared before step 4. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const NORM = table(
   "norm",
@@ -34,7 +41,12 @@ export const NORM = table(
     sql`CREATE UNIQUE INDEX ${t}_by_supersedes ON ${t} (supersedes)`,
     sql`CREATE INDEX ${t}_by_instrument ON ${t} (instrument)`,
     sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, id)`,
-  ]),
+  ])
+    .concat(placed, {
+      step: 3,
+      statements: (t) => [sql`CREATE INDEX ${t}_by_place ON ${t} (place) WHERE place IS NOT NULL`],
+    })
+    .concat({ step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN corrects INTEGER`] }),
 );
 
 /** Every fact's id, its kind (`portion`, `force`, `relation`, `override`, `known_through`) and the norm it is about, so a fact is found by its id alone. */
@@ -76,7 +88,7 @@ export const FORCE = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, force TEXT NOT NULL, cites TEXT NOT NULL, detail TEXT NOT NULL, proposal TEXT, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, path)`,
-  ]),
+  ]).concat(placed),
 );
 
 /** Relations between norms, of every set: the core's two and the layers' own, each kept apart by its set. */
@@ -90,7 +102,7 @@ export const RELATION = table(
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, kind TEXT NOT NULL, set_name TEXT NOT NULL, from_norm TEXT NOT NULL, from_path TEXT, to_norm TEXT NOT NULL, to_path TEXT, cites TEXT NOT NULL, effective TEXT, detail TEXT NOT NULL, proposal TEXT, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_from ON ${t} (from_norm, set_name)`,
     sql`CREATE INDEX ${t}_by_to ON ${t} (to_norm, set_name)`,
-  ]),
+  ]).concat(placed),
 );
 
 /** Overrides of one norm's portion by another's. */
@@ -173,6 +185,25 @@ export const CHANGE = table(
   ]),
 );
 
+/** How norms follow the documents that are expunged. */
+export const EXPUNGED = declareExpungedTables();
+
+/** The bundles that are to be written anew without what they read from a document expunged. A row goes with the act that
+ *  does it, by what the hold on the bundle answers, and its tombstone tells that answer to the package that keeps the
+ *  holds. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const REWRITING = must(
+  declareTable({
+    ...{ name: "rewriting", mode: "mutable", key: ["document"], purge: "clear", exportClass: "exported" },
+    bundleColumn: "bundle",
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (document TEXT NOT NULL, bundle TEXT NOT NULL, PRIMARY KEY (document, bundle))`,
+    ]),
+  }),
+  "the table rewriting",
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   NORM,
   FACT,
@@ -185,4 +216,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETAIL_NAMES,
   PLACE_UNDETERMINED,
   CHANGE,
+  EXPUNGED.read,
+  EXPUNGED.gone,
+  REWRITING,
 ]);

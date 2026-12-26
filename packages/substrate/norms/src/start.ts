@@ -10,9 +10,15 @@ import {
   type OpNotOwned,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { registerCheck, registerFileReferences, registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
+import {
+  declareMechanicalOperation,
+  registerCheck,
+  registerFileReferences,
+  registerFocusReader,
+  registerRowKind,
+} from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
-import { normFormed, normNeverRevised, supersededOnce } from "./checks.ts";
+import { normFormed, normNeverRevised, supersededOnce, TAKE_EXPUNGED } from "./checks.ts";
 import * as D from "./declare.ts";
 import { declareNormRun } from "./declare-norm.ts";
 import { factSeen, holdPortionRun, recordForceRun, recordKnownThroughRun, withdrawFactRun } from "./facts.ts";
@@ -47,6 +53,11 @@ export function startNorms(
     const registered = registerCheck(start.record, check as never);
     if (!registered.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: registered.code });
   }
+  // The one field it may change is the one that every write refreshes: it takes words out of a file, and no more.
+  // canon:ja743p — A mechanical write changes only its operation's declared fields
+  const operation = declareMechanicalOperation(start.record, TAKE_EXPUNGED, ["last_updated"]);
+  if (!operation.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: operation.code });
+  state.operation = operation.value;
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const row = registerRowKind(start.record, D.FACT_ID, (id, ctx) => factSeen(state, ctx, id) !== null);
   if (!row.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: row.code });

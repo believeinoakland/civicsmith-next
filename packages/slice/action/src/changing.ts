@@ -6,7 +6,7 @@
 // since they were told only that something is withheld, and dropping it would be nobody's act.
 import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { parseActor, type Transaction } from "@civicsmith/kernel-store";
 import {
   type ActionField,
@@ -15,7 +15,7 @@ import {
   actionOf,
   kindNow,
 } from "@civicsmith/slice-action-keeping";
-import { type ProgressionUnknown, readProgression, type StageUnknown } from "@civicsmith/substrate-calendar";
+import { type ProgressionUnknown, progressionOf, type StageUnknown } from "@civicsmith/substrate-calendar";
 import { type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
 import { type NormUnknown, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
@@ -79,20 +79,6 @@ function unclaimable(
 
 // ---- without a reason ----
 
-/** The flows a change names, each with the keys of its stages, or `null` for none such. */
-export type Flows = ReadonlyMap<string, readonly string[] | null>;
-/** Reads the flows a change names, before the transaction in which it is made, since a definition has to be waited for. */
-export async function flowsOf(state: State, ctx: CallContext, change: C.ActionChange): Promise<Flows> {
-  const flows = new Map<string, readonly string[] | null>();
-  if (change.set !== "seeks" || change.seeks.length > MAX.seeks) return flows;
-  for (const { progression } of change.seeks) {
-    if (flows.has(progression)) continue;
-    const read = await call(state.given.ops, ctx, readProgression, { key: progression, version: null });
-    flows.set(progression, read.ok ? read.value.stages.map((stage) => stage.key) : null);
-  }
-  return flows;
-}
-
 type ChangeRefused =
   | C.TextMalformed
   | C.NotForThisKind
@@ -111,15 +97,14 @@ function seeksOf(
   state: State,
   ctx: CallContext,
   asked: readonly C.SeeksAsked[],
-  flows: Flows,
 ): Outcome<ActionSays["seeks"], EntityUnknown | ProgressionUnknown | StageUnknown | C.TooMany, OffendingItems> {
   const over = listRefused("seeks", asked.map(spelled), MAX.seeks);
   if (over !== null) return over;
   const seeks: ActionSays["seeks"][number][] = [];
   for (const { progression, of, stage } of asked) {
-    const stages = flows.get(progression) ?? null;
-    if (stages === null) return refuse("progression_unknown", atField("seeks"));
-    if (!stages.includes(stage)) return refuse("stage_unknown", atField("stage"));
+    const flow = progressionOf(state.given.calendar, progression);
+    if (!flow.ok) return refuse("progression_unknown", atField("seeks"));
+    if (!flow.value.stages.some(({ key }) => key === stage)) return refuse("stage_unknown", atField("stage"));
     const entity = entityOf(state.given.entities, ctx, of);
     if (!entity.ok) return refuse("entity_unknown", atField("seeks", of));
     seeks.push({ progression, of: entity.value.id, stage } as ActionSays["seeks"][number]);
@@ -138,13 +123,7 @@ function pressOf(terms: C.PressTerms | null): Outcome<C.PressTerms | null, C.Day
   }
   return accept(terms);
 }
-function changed(
-  state: State,
-  ctx: CallContext,
-  at: Standing,
-  change: C.ActionChange,
-  flows: Flows,
-): Judged<ChangeRefused> {
+function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionChange): Judged<ChangeRefused> {
   const { whole } = at;
   switch (change.set) {
     case "name": {
@@ -212,7 +191,7 @@ function changed(
     case "seeks": {
       const isRequest = kindNow(state.handle, whole.kind)?.own === "records_request";
       if (change.seeks.length > 0 && !isRequest) return refuse("not_for_this_kind", atField("seeks"));
-      const seeks = seeksOf(state, ctx, change.seeks, flows);
+      const seeks = seeksOf(state, ctx, change.seeks);
       return seeks.ok
         ? accept({
             seeks: beside(
@@ -247,11 +226,10 @@ export function writeChange(
   tx: Transaction,
   ctx: CallContext,
   { action, seen, change }: Changing & { readonly change: C.ActionChange },
-  flows: Flows,
 ): Outcome<C.ActionHeld, ActRefused | ChangeRefused | C.ActionMoved | C.AddresseeFixed, OffendingItems> {
   const held = acting(state, ctx, action);
   if (!held.ok) return held;
-  const says = changed(state, ctx, standing(state, held.value), change, flows);
+  const says = changed(state, ctx, standing(state, held.value), change);
   if (!says.ok) return says;
   const done = writes(state, tx, ctx, held.value.action, saying(change.set, says.value, seen, null), [
     "action_moved",
@@ -264,8 +242,7 @@ export async function changeActionRun(
   ctx: CallContext,
   args: Changing & { readonly change: C.ActionChange },
 ) {
-  const flows = await flowsOf(state, ctx, args.change);
-  return state.transact(ctx, (tx) => answered(writeChange(state, tx, ctx, args, flows)));
+  return state.transact(ctx, (tx) => answered(writeChange(state, tx, ctx, args)));
 }
 const answered = <K extends string>(
   done: Outcome<C.ActionHeld, K, OffendingItems>,
@@ -398,9 +375,6 @@ export async function changeWithReasonRun(
 
 // ---- within another package's transaction ----
 
-/** No flow can be read here: a definition has to be waited for, and a transaction waits for nothing. Until
- *  `substrate/calendar` answers one at once, a change that names a flow is refused, `progression_unknown`. */
-const NO_FLOW: Flows = new Map();
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function changeIn(
   state: State,
@@ -423,7 +397,7 @@ export function changeIn(
   }
   // A reason that would be kept nowhere is not taken.
   if (reason !== null) return refuse("arguments_malformed");
-  if (change.set !== "layout") return writeChange(state, tx, ctx, { action, seen, change }, NO_FLOW);
+  if (change.set !== "layout") return writeChange(state, tx, ctx, { action, seen, change });
   const held = acting(state, ctx, action);
   if (!held.ok) return held;
   const laid = writeLayout(state, tx, ctx, { entry: change.entry, seen, claims: change.claims }, held.value.action);

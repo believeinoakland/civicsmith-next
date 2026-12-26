@@ -43,18 +43,31 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerTeamReader,
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  type Scheduler,
+  start as startScheduler,
+} from "@civicsmith/kernel-scheduler";
+import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   type MeaningScope,
   openStore,
   type PackageDeclaration,
@@ -62,6 +75,8 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
+  registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
 import {
@@ -73,7 +88,14 @@ import {
   type JurisdictionReader,
   startEntities,
 } from "@civicsmith/substrate-entities";
-import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, type Contracts, recordContract, startContracts } from "../../contract.ts";
+import {
+  CONTRACT_BUNDLE,
+  CONTRACTS_PACKAGE,
+  type Contracts,
+  contractsFollowExpunged,
+  recordContract,
+  startContracts,
+} from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -145,6 +167,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
 const SIGHTS: Readonly<Record<string, Sight>> = {
@@ -191,6 +214,11 @@ export type Bound = {
   readonly caller: PackageOps;
   readonly ctx: Contexts;
   readonly current: { jurisdiction: Jurisdiction };
+  readonly scheduler: Scheduler;
+  /** Purges one bundle. */
+  readonly purged: (bundle: Id<string>) => Promise<unknown>;
+  /** Whether a litigation hold stands over everything. */
+  readonly holds: { stands: boolean };
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
@@ -216,6 +244,8 @@ export function bound(
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
+  const holds = { stands: false };
+  value(registerHoldCheck(store, async () => holds.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
@@ -251,7 +281,7 @@ export function bound(
     registerSightProducer(ops, (caller) => ({
       ok: true,
       value: (caller.actsFor === null ? undefined : SIGHTS[caller.actsFor]) ?? {
-        projects: [],
+        projects: caller.class === "scheduler" ? "all" : [],
         skeleton: [],
         administers: false,
       },
@@ -280,8 +310,22 @@ export function bound(
       clock,
     ),
   );
+  const scheduler = value(
+    createScheduler(
+      value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+      "scheduler",
+      clock,
+      { get: async () => await state.storage.getAlarm(), set: async () => {}, remove: async () => {} },
+      value(bindPackage(store, SCHEDULER_PACKAGE)) as PackageStore,
+      10_000,
+    ),
+  );
   return {
     clock,
+    scheduler,
+    purged: async (bundle) =>
+      value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle })),
+    holds,
     own,
     ops: contractsOps,
     record,
@@ -323,7 +367,9 @@ export async function world(
   const contracts = value(
     startContracts(b.own, b.ops, b.record, b.dimension, b.entities, () => b.current.jurisdiction, b.clock),
   );
+  value(contractsFollowExpunged(contracts, value(bindSchedulerPackage(b.scheduler, CONTRACTS_PACKAGE))));
   fill(contracts);
+  await startScheduler(b.scheduler);
   return { ...b, contracts, ctx: await b.admit() };
 }
 
@@ -425,6 +471,26 @@ export function captured(w: World, hidden = false): Id<string> {
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
 }
+
+/** Deletes a captured document and expunges its history on the ground given, as Ann, a hold standing or not. */
+export async function expunged(w: World, bundle: Id<string>, ground: ExpungeGround): Promise<void> {
+  const { stands } = w.holds;
+  w.holds.stands = false;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ann") };
+  const base = value(readBundle(w.intake, w.ctx.ann, bundle)).version;
+  await askHold(w.intakeStore, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(w.intakeStore, by, (tx) => {
+        value(deleteBundle(w.intake, tx, w.ctx.ann, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(w.intake, tx, w.ctx.ann, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+  w.holds.stands = stands;
+}
+
+/** Fires the scheduler once, as its alarm would. */
+export const fireOnce = (w: World) => fire(w.scheduler);
 
 /** A passage of the whole document. */
 export const whole = (document: string): CitedPassage =>

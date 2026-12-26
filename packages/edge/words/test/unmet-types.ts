@@ -261,7 +261,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/civil-time": {
-    between_packages: ["Band", "FiscalTrace", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
+    between_packages: ["Band", "FiscalTrace", "LevelGiven", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
   },
   "found/court-citations": {
     between_packages: ["CitationsUndetermined", "DataSource"],
@@ -1199,7 +1199,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-evidence": {
     starting: ["RegistrationRefused"],
-    between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
+    between_packages: [
+      "ConnectionBehind",
+      "ConnectionUnderived",
+      "ConnectionUnread",
+      "ConnectionUnseen",
+      "EvidenceLapsed",
+      "EvidenceMoved",
+      "FileBehind",
+      "MaterialReached",
+    ],
   },
   "slice/case-preparation": {
     starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
@@ -1433,7 +1442,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/project-stances": {
     starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
     names: ["ProjectStancesConsumer"],
-    // The last two become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
       "FlagEventSeen",
       "FlagLookSeen",
@@ -1442,9 +1450,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ProjectChanged",
       "ProjectGate",
       "ThingSeen",
-      "CauseWithheld",
-      "NotFlaggedHere",
     ],
+  },
+  "slice/projects": {
+    starting: ["RegistrationRefused"],
+    names: ["ProjectsConsumer"],
+    between_packages: ["NothingPublished", "ProjectWorkChanged", "StakeUnread"],
   },
   "slice/question-keeping": {
     starting: ["RegistrationRefused"],
@@ -1543,7 +1554,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
   },
   "substrate/contracts": {
@@ -1586,6 +1597,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "KindNotTheLayers",
       "KindsClosed",
       "NormChanged",
+      "OverrideHeld",
       "RegistrationMalformed",
     ],
   },
@@ -1619,6 +1631,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/time": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    // What a package may tell a call of; the member is told of the move, or of nothing.
+    between_packages: ["ChangesSeen"],
     names: ["TimeField", "TimePart", "TimeRecordType"],
   },
   "tool/case-checker": {

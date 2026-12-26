@@ -46,7 +46,7 @@ The rules a change must keep are in the head of the contract, by name: who may a
 | May a claim that a norm was broken stand                                                       | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it                      |
 | What a change comes to                                                                         | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made |
 | Whether what is named is of its place's kind                                                   | `TAKES` (`src/addressees.ts`)                                                                                          |
-| Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`                                  |
+| Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`; what is offered of one for an office, `kindOffered`                                  |
 | What day it is for the team                                                                    | `today` (`src/state.ts`): the first and the last day it may be, where the profiles state no zone                       |
 | Which dates cite a law                                                                         | the slot `lawCites`; `null` while it is empty, which reads as cited                                                    |
 | How far a reply has come to a step                                                             | the row of its entry in `tying`, which `happens` alone writes, by `MOVES` (`src/tying.ts`)                             |
@@ -71,8 +71,6 @@ A reply taken back is withdrawn from the step whatever the table says of it: a s
 **A list restated** (`copied`, `partners`, `seeks`, `rests`, the norm of a law) keeps what the action names that the member may not see: they were told only that something is withheld, and dropping it would be nobody's act. What is unseen is told by what each names (`unseen`, `src/changing.ts`), so that something of which only a part is withheld is theirs to take off. A partner's role, and a law's citation, stay as they stand by a `null` to `writeAction`, their words removed for good or not; a member names such a law by its key.
 
 **Which acts wrote an entry's words** is told by the action's history (`actsOn`, `src/removing.ts`), since an entry shows quoted words with no act, and a mark that was replaced not at all.
-
-**A definition of a flow has to be waited for,** so `flowsOf` reads those that a change of `seeks` names before the transaction, and the change is judged by them in it. `changeIn` can wait for nothing, so it refuses every flow as `progression_unknown` (`NO_FLOW`, `src/changing.ts`) until `substrate/calendar` answers a definition at once.
 
 **A code told as a fact** carries this package's name (`told`), since an act of a package above may hand the refusal on. So does one that `writeAction` told, whose words stand under this package too.
 

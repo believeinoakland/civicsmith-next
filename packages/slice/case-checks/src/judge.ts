@@ -4,7 +4,6 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
-import { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { CHECKS, checkCaseDocument, type DocumentCheck, type RecordCheck } from "@civicsmith/slice-case-judging";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
@@ -19,8 +18,9 @@ import { ownMatterStated } from "./own-matter.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { concernsShown, documentsShown, findingsWeighed } from "./shown.ts";
 import { isSession, State } from "./state.ts";
+import { stillOf } from "./still.ts";
 import { NOWHERE } from "./texts.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, orElse, refuse } from "./values.ts";
 
 export type Check = DocumentCheck | RecordCheck | "not_publishable";
 /** Who may be told that a check failed: whoever reads a copy, but for these. Why the first fail would tell of a person,
@@ -55,7 +55,7 @@ export const faultOf = (
     unmade: isUnmade,
     name,
     hour: null,
-    ...(check === "not_publishable" ? { why, by: by ?? null } : {}),
+    ...(check === "not_publishable" ? { why: why ?? null, by: by ?? null } : {}),
   }) as C.CaseFault;
 
 // ---- the checks of the document ----
@@ -124,7 +124,11 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   sentence_contradicted: EVERYTHING,
 };
 /** Every fault of the document, but one that something wanted stands for already: that is told once. */
-function documentFaults(document: CaseDocument, undrawn: ReadonlySet<EvidencePart>, wants: readonly C.CaseWant[]) {
+export function documentFaults(
+  document: CaseDocument,
+  undrawn: ReadonlySet<EvidencePart>,
+  wants: readonly C.CaseWant[],
+): readonly C.CaseFault[] {
   const wanted = wants.flatMap((one) =>
     one.want === "readable"
       ? []
@@ -177,29 +181,35 @@ function ofComposed(composed: C.CaseComposed): Judged {
     isNew: asked.as === null,
   };
 }
-/** `unread` where this program doesn't write the form the case was prepared in; `null` where its draft isn't held. */
-async function ofKept(state: State, ctx: CallContext, of: C.CaseKept): Promise<Judged | "unread" | null> {
+/** The part that can't be read: `method` where this program doesn't write the form the case was prepared in, `chain` where
+ *  the record couldn't be read for it; `null` where its draft isn't held. */
+async function ofKept(state: State, ctx: CallContext, of: C.CaseKept): Promise<Judged | "method" | "chain" | null> {
   const [pins, read] = [pinsOf(of.pins), readCaseDocument(of.text)];
-  if (pins === null || !read.ok || pins.format !== CASE_FORMAT || pins.checks !== CHECKS_VERSION) return "unread";
-  const now = await composedAgain(state, ctx, of, pins);
+  if (pins === null || !read.ok || pins.format !== CASE_FORMAT || pins.checks !== CHECKS_VERSION) return "method";
+  let now: Composition | null;
+  try {
+    now = await composedAgain(state, ctx, of, pins);
+    // The owner's word on a member's own matter is over the case's own words.
+    if (now !== null) ownMatterStated(now.making, read.value);
+  } catch {
+    return "chain";
+  }
   if (now === null) return null;
-  // The owner's word on a member's own matter is over the case's own words.
-  ownMatterStated(now.making, read.value);
   const { draft, text, evidencePins } = of;
   return { document: read.value, text, now, kept: pins, undrawn: NOTHING_UNDRAWN, draft, evidencePins, isNew: false };
 }
 /** What is told of a case whose text this program can't judge. */
-const UNREAD: C.CaseJudged = {
+const unreadIn = (part: EvidencePart): C.CaseJudged => ({
   ready: false,
   foreseen: false,
   faults: [],
-  wants: [{ want: "readable", part: "method", told: TOLD_WANT.readable }],
+  wants: [{ want: "readable", part, told: TOLD_WANT.readable }],
   notices: [],
   documents: [],
   bar: null,
   findings: [],
   concerns: [],
-};
+});
 const ORDER: readonly (keyof typeof JUDGED)[] = [...CHECKS.record, "not_publishable"];
 
 export async function judgeCase(
@@ -214,10 +224,10 @@ export async function judgeCase(
   if (!isJoined()) return refuse("draft_unknown");
   const judged = "asked" in of ? ofComposed(of) : await ofKept(state, ctx, of);
   if (judged === null) return refuse("draft_unknown");
-  if (judged === "unread") return accept(UNREAD);
+  if (typeof judged === "string") return accept(unreadIn(judged));
   const { document, text, now, kept, draft, undrawn, isNew } = judged;
 
-  const tells = await coveredTold(now, document);
+  const tells = await coveredTold(now, document).catch(() => null);
   const stances = await stancesOf(now);
   if (!isJoined()) return refuse("draft_unknown");
 
@@ -228,14 +238,23 @@ export async function judgeCase(
       document,
       reached: reachedBy(now, kept),
       statedAs: (id) => now.making.stated(id),
-      signer: signerOf(asked),
+      signer: orElse(() => signerOf(asked), ctx.caller),
     },
     text,
     isNew,
   );
-  const still = evidenceStill(state.given.evidencing, ctx, draft, judged.evidencePins);
+  const still = stillOf(state, ctx, draft, judged.evidencePins);
   const judging: Judging = { ...asked, tells: tells ?? [], refused, still };
+  // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
+  const shown = noticesOf({ document, now, stances });
+  const unshown = new Set<EvidencePart>(shown.unread);
+  const show = <T>(part: EvidencePart, of: () => readonly T[]): readonly T[] =>
+    orElse<readonly T[] | null>(of, null) ?? (unshown.add(part), []);
+  const documents = show("materials", () => documentsShown(now));
+  const findings = show("findings", () => findingsWeighed(now, document));
+  const concerns = show("people", () => concernsShown(now));
   const parts: readonly EvidencePart[] = [
+    ...unshown,
     ...(unread === null ? [] : [unread]),
     ...(tells === null || still.untold ? (["materials"] as const) : []),
   ];
@@ -256,14 +275,14 @@ export async function judgeCase(
     foreseen,
     faults,
     wants,
-    notices: noticesOf({ document, now, stances }),
-    documents: documentsShown(now),
+    notices: shown.notices,
+    documents,
     bar:
       document.bar === null
         ? null
         : ({ capture: document.bar.capture, connection: document.bar.connection } as C.CaseJudged["bar"]),
-    findings: findingsWeighed(now, document),
-    concerns: concernsShown(now),
+    findings,
+    concerns,
   });
 }
 

@@ -215,6 +215,7 @@ const norm: Recording = {
               period: { start: { stated: false }, end: { stated: false } },
               basis: null,
               supersedes: null,
+              corrects: null,
               reason: given.reason,
               inquiry: forWhich(given),
               restrictedTo: null,

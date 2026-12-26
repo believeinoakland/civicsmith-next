@@ -14,6 +14,7 @@ import {
 import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
 import { SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES, startSuccessRecords } from "@civicsmith/slice-success-records";
 import { starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionActsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -60,6 +61,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       stances: stancesOf(w),
       importing: importingOf(w),
       contents: contentsOf(w),
+      text: textKeepingOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
       time: timeOf(w),

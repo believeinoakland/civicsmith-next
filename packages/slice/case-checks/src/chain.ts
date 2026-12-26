@@ -21,13 +21,14 @@ import {
   isFindingKey,
 } from "@civicsmith/slice-case-facts";
 import { readVersion } from "@civicsmith/slice-citing";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
 import { legRests } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
+import { versionHeld } from "./seen.ts";
 
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 /** A question's key in the case: its id, in the words and hyphens a key may hold. It names a folder of the file. */
@@ -71,7 +72,8 @@ function concludedUnder(making: Making, stance: StanceRead | null): ConcludedUnd
   const isSame = lens.inForce ? now.inForce && now.fingerprint === lens.fingerprint : !now.inForce;
   return isSame ? "in_force" : "another";
 }
-/** What would overturn a finding: by the project's own conclusion, else by the question's; `null` where nobody said. */
+/** What would overturn a finding: by the project's own conclusion, else by the question's; `null` where nobody said, or
+ *  what was said was removed for good. */
 function falsifierOf(making: Making, stance: StanceRead | null, question: string): CaseFalsifier | null {
   const own = questionOf(making.state.given.inquiries, making.ctx, question);
   const kept = stance?.stance.conclusion?.falsifier ?? (own.ok ? own.value.conclusion?.falsifier : null) ?? null;
@@ -108,7 +110,9 @@ async function draftedNoted(making: Making, one: FindingResolved, stance: Stance
   return true;
 }
 
-/** One finding as the case states it, or `null` where something of it can't be read. */
+/** One finding as the case states it, or `null` where something of it can't be stated: whoever can mend that is told all
+ *  that stands in the way of it, and not the first thing. */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 async function findingStated(
   making: Making,
   one: FindingResolved,
@@ -117,15 +121,17 @@ async function findingStated(
 ): Promise<ChainFinding | null> {
   const inquiry = one.question as unknown as Id<"INQ">;
   const falsifier = falsifierOf(making, stance, one.question);
-  if (one.version === null || one.claim === null || falsifier === null || !one.seen) return null;
+  if (falsifier === null && one.seen) making.want({ want: "falsifier_stated", finding: one.question as QuestionId });
+  if (one.version === null || one.claim === null || !one.seen) return null;
   const legs: CaseLeg[] = [];
   for (const [at, leg] of one.legs.entries()) {
     const fact = facts[at];
     const rests = leg.seen ? await legRests(making, leg.target, { question: inquiry, leg: at }) : null;
-    if (fact === undefined || rests === null) return null;
+    if (fact === undefined || rests === null) continue;
     const { own, hunch, independentOf, applied, role, ground } = fact;
     legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });
   }
+  if (falsifier === null || legs.length < one.legs.length) return null;
   if (!(await draftedNoted(making, one, stance))) return null;
   const { dividedFrom } = one;
   const siblings = dividedFrom?.siblings.filter((id) => isPublished(making, id)) ?? [];
@@ -135,7 +141,7 @@ async function findingStated(
     question: one.words,
     version: one.version,
     claim: one.claim,
-    // No record says in this form that a finding is against an office (the unit's page, "Owed by others").
+    // No record says in this form that a finding is against an office.
     againstOffice: null,
     falsifier,
     legs,
@@ -196,6 +202,7 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
     pins.push({
       question: id,
       version: one.version,
+      digest: versionHeld(making.state, making.ctx, id, one.version),
       entry: chosen.get(id)?.entry ?? null,
       role: chosen.get(id)?.role ?? null,
       key: findingKey(id),

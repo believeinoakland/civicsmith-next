@@ -162,7 +162,8 @@ export function standsSo(held: Told): readonly View[] {
 /** The most characters shown of the words by which a document says how settled its figures are. */
 const QUOTED = 90;
 /** The words of a source by which something is said of it, as a quotation. */
-export const inItsWords = (words: string): View => {
+export const inItsWords = (words: string | null): View => {
+  if (words === null) return called("");
   const plain = words.replace(/\s+/g, " ").trim();
   return called(`“${plain.length > QUOTED ? `${plain.slice(0, QUOTED)}…` : plain}”`);
 };
