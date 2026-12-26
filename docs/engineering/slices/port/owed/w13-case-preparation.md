@@ -18,6 +18,7 @@ The package's code whole, with `slice/network`, its words and its start in `app/
   - `n457ejwd5`, `n99pzm20s`: `DetailStands` has `covered` and `not_personal` alone, for an address and a telephone number, and no act leaves one visible.
   - `ne8n4vd3r`: `taken_from_the_last` and `not_publishable` for a document destroyed alone; none of the three writes anything by itself from an entry of a public source, and the consumer of `slice/case-evidence` only removes.
 - `slice/network`: the row of [`w13-case-preparation-contracts.md`](w13-case-preparation-contracts.md), "Owed by others": `NetworkStart.worked.preparations`.
+- `slice/restore`: its test of a whole copy failed on `main` since time keeps how far it read the feed of deletions (`deletions_read`), which never leaves; the test names it now among what begins again.
 
 ## Owes
 
