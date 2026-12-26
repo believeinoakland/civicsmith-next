@@ -557,7 +557,10 @@ export const ACTS = {
   lay_out_reply: ["Set out the reply", "What the reply says of each claim stands as you found it. It rates nothing."],
   say_not_quotable: ["Say whether it may be quoted", "Their own words that say so are kept beside the reply."],
   link_arisen: ["Say what came of this reply", "The two are shown together to whoever may see both."],
-  ask_from_action: ["Ask a question about this", "It is opened as a question of the same project, tied to this entry."],
+  ask_from_action: [
+    "Ask a question about this",
+    "It is opened in the action's project, where it has one, and tied to the entry you ask about, where you name one.",
+  ],
   mark_reply_pressure: [
     "Mark this as pressure on the team",
     "It is listed with the other pressure on your team. The reply stays as it came.",

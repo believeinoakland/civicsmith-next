@@ -1950,6 +1950,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(ACTION_PACKAGE, []),
       items: itemsOf(ACTION_PACKAGE, ACTION_ITEMS),
       opener: kept(bindQuestionOpener(citing, ACTION_PACKAGE.name)),
+      citing,
+      lastDeparture: lastDepartureReader(members),
       determinations: determining,
       successes,
       inquiries,

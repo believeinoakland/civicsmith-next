@@ -3662,6 +3662,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
@@ -3759,9 +3762,6 @@ importers:
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
-      '@civicsmith/kernel-members':
-        specifier: workspace:*
-        version: link:../../kernel/members
       '@civicsmith/kernel-passages':
         specifier: workspace:*
         version: link:../../kernel/passages

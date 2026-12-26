@@ -5,7 +5,7 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { type ActionSeen, type ActionWrite, entryOf, kindNow } from "@civicsmith/slice-action-keeping";
-import { openFor } from "@civicsmith/slice-citing";
+import { armCiting, openFor } from "@civicsmith/slice-citing";
 import type { PersonUnacknowledged, QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { entryNow, pressureOf } from "./letters.ts";
@@ -151,14 +151,11 @@ export async function askFromActionRun(
     readonly acknowledged: readonly string[];
   },
 ): Promise<Outcome<{ readonly question: QuestionId }, AskRefused, OffendingItems>> {
-  return state.transact(ctx, (tx): Outcome<{ readonly question: QuestionId }, AskRefused, OffendingItems> => {
+  const done = state.transact(ctx, (tx): Outcome<{ readonly question: QuestionId }, AskRefused, OffendingItems> => {
     const { action, entry } = given.from;
     const acted = acting(state, ctx, action);
     if (!acted.ok) return acted;
     const held = acted.value;
-    const from = entry === null ? null : entryOf(state.handle, ctx, entry);
-    if (from !== null && !(from.ok && from.value.action === held.action && from.value.stands))
-      return refuse("entry_unknown", { items: [entry as never] });
     const opened = openFor(state.given.opener, tx, ctx, {
       ...{ words: given.asks.words, drafted: given.asks.drafted, project: held.project, about: [] },
       ...{ acknowledged: given.acknowledged, of: state.drawn(), surfaced: null, legs: null, concludesItself: false },
@@ -169,9 +166,11 @@ export async function askFromActionRun(
       return { ...opened, code };
     }
     const { question } = opened.value;
-    if (from === null) return accept({ question });
-    const write = { write: "arisen", entry: from.value.entry, arisen: { question } } as const;
-    const done = writes(state, tx, ctx, held.action, write, ["entry_unknown"]);
-    return done.ok ? accept({ question }) : done;
+    if (entry === null) return accept({ question });
+    const write = { write: "arisen", entry: entry as C.EntryId, arisen: { question } } as const;
+    const linked = writes(state, tx, ctx, held.action, write, ["entry_unknown"]);
+    return linked.ok ? accept({ question }) : linked;
   });
+  if (done.ok) await armCiting(state.given.citing);
+  return done;
 }

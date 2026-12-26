@@ -4,7 +4,7 @@ import { type ProductShown, planStep, stepFinds } from "@civicsmith/slice-steps"
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, type World } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { actionRebuild, takeBackEntry } from "../../contract.ts";
+import { actionRebuild, armActions, takeBackEntry } from "../../contract.ts";
 import { actionsOf, received, sent, started, words, world } from "./world.ts";
 
 async function stepped(w: World, work: string) {
@@ -26,6 +26,10 @@ export const Cases = casesObject({
     const { action } = await started(w, await entity(w, "office", "Harbour Master"), { forStep: step });
     await sent(w, action);
     const first = await received(w, action);
+    // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+    await armActions(actionsOf(w));
+    await w.pass(1000);
+    assert.equal((await productsOf(w, step)).length, 1);
     const second = await received(w, action);
     const mistaken = await received(w, action);
     const reason = words("It was of another action.");

@@ -4,7 +4,7 @@ import type * as C from "../contract.ts";
 import { judgeAddressee as judgeAddresseeIn } from "./addressees.ts";
 import { changeIn as changeInIn } from "./changing.ts";
 import { kindKeys } from "./kinds.ts";
-import { entryIn as entryInIn, receivedIn as receivedInIn } from "./letters.ts";
+import { armActions as armActionsIn, entryIn as entryInIn, receivedIn as receivedInIn } from "./letters.ts";
 import { linkMatter as linkMatterIn } from "./linking.ts";
 import { copiesEmptied as copiesEmptiedIn } from "./removing.ts";
 import { State } from "./state.ts";
@@ -21,6 +21,7 @@ export const linkMatter: typeof C.linkMatter = (actions, tx, ctx, entry, matter)
 export const entryIn: typeof C.entryIn = (actions, tx, ctx, states) => entryInIn(State.of(actions), tx, ctx, states);
 export const receivedIn: typeof C.receivedIn = (actions, tx, ctx, states) =>
   receivedInIn(State.of(actions), tx, ctx, states);
+export const armActions: typeof C.armActions = (actions) => armActionsIn(State.of(actions));
 export const changeIn: typeof C.changeIn = (actions, tx, ctx, asked) => changeInIn(State.of(actions), tx, ctx, asked);
 export const copiesEmptied: typeof C.copiesEmptied = (actions, ctx, asked) =>
   copiesEmptiedIn(State.of(actions), ctx, asked);

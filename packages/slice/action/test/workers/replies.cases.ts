@@ -16,11 +16,25 @@ import {
   linkArisen,
   linkedTo,
   markReplyPressure,
+  recordNoResponse,
   recordPromise,
   repliesMarked,
   sayNotQuotable,
 } from "../../contract.ts";
-import { above, actionsOf, code, fields, received, sent, shown, started, words, world } from "./world.ts";
+import {
+  above,
+  actionsOf,
+  changeFor,
+  code,
+  day,
+  fields,
+  received,
+  sent,
+  shown,
+  started,
+  words,
+  world,
+} from "./world.ts";
 
 const seenOf = async (w: World, action: string) => (await shown(w, action)).seen;
 
@@ -115,6 +129,14 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     assert.deepEqual(value(entryOf(actionsOf(w), ann, entry)).arisen, [{ question }, { question: again.question }]);
     assert.equal(questionOf(inquiriesOf(w), await w.as("cy"), question).ok, true);
+    // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+    value(await changeFor(w, action, { set: "reply_owed", owed: true }));
+    const { entry: sending } = await sent(w, action, { at: day("2026-05-10") });
+    const silence = { action, on: "2026-05-20", to: sending, note: null };
+    const { entry: silent } = (await w.done("ann", recordNoResponse, silence)).entry;
+    const late = await w.done("ann", askFromAction, ask("Was the silence lawful?", silent));
+    assert.deepEqual(value(entryOf(actionsOf(w), ann, silent)).arisen, [late]);
+    assert.equal(await w.refused("ann", linkArisen, { entry: silent, arisen: late }), "entry_unknown");
     const elsewhere = await started(w, await entity(w, "office", "Town Clerk"));
     const wrong = { ...ask("Is this pressure?", entry), from: { action: elsewhere.action, entry } };
     assert.equal(await w.refused("ann", askFromAction, wrong), "entry_unknown");

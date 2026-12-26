@@ -1,6 +1,6 @@
 // The consumer that ties what came back to an action to the step it was started for. It reads the feed of actions by a
 // position of its own, notes each reply it is to tie, and does a piece before it marks it done; it may be stopped at any
-// instant, or run twice. The table of how far each reply has come is in this package's `CLAUDE.md`.
+// instant, or run twice.
 //
 // A reply taken back is withdrawn from the step whatever is noted of it, since a stop may have fallen between the tying and
 // the note that it was done, and a copy put back has no notes.
@@ -28,6 +28,21 @@ const AGAIN = 60 * 60 * 1000;
 /** The row that holds how far the feed was read: it is of no entry. */
 const FEED = "";
 
+/** How far a reply has come to its step. */
+type Tie = "to_tie" | "tied" | "given_up";
+type Happened = "came" | "tying_done" | "step_gone" | "not_told_of_yet" | "taken_back";
+/** What moves a reply, from where; `none` is a reply that has no row. What a row leaves out changes nothing. */
+// canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
+const MOVES: Readonly<Record<Happened, Partial<Readonly<Record<Tie | "none", Tie | "none">>>>> = Object.freeze({
+  came: { none: "to_tie" },
+  tying_done: { to_tie: "tied" },
+  // The step is not there, or nobody has started it any more.
+  step_gone: { to_tie: "given_up" },
+  // Tried again an hour later.
+  not_told_of_yet: { to_tie: "to_tie" },
+  taken_back: { to_tie: "none", tied: "none", given_up: "none" },
+});
+
 const NAME: C.ActionConsumer = "action-step-products";
 /** What a reply is to a step: the entry itself, which its document, if it has one, is read from. */
 const productOf = (entry: C.EntryId): Product => ({ record: entry });
@@ -54,6 +69,22 @@ function wanted(state: State, now: Instant): Instant | null {
   return first === undefined ? null : (dueOf(first.tried) ?? now);
 }
 
+type Reply = { readonly entry: C.EntryId; readonly action: string; readonly step: string };
+/** Moves a reply by what happened to it, which a second telling doesn't do again. This is the one place that writes a
+ *  reply's row. */
+function happens(state: State, tx: Transaction, what: Happened, reply: Pick<Reply, "entry"> & Partial<Reply>): void {
+  const { entry, action = null, step = null } = reply;
+  const [row] = runIn(tx, sql`SELECT state FROM ${TYING} WHERE entry = ${entry}`) as unknown as readonly {
+    readonly state: Tie;
+  }[];
+  const to = MOVES[what][row?.state ?? "none"];
+  if (to === undefined) return;
+  if (to === "none") runIn(tx, sql`DELETE FROM ${TYING} WHERE entry = ${entry}`);
+  else if (row === undefined)
+    runIn(tx, sql`INSERT INTO ${TYING} (entry, action, step, state) VALUES (${entry}, ${action}, ${step}, ${to})`);
+  else runIn(tx, sql`UPDATE ${TYING} SET state = ${to}, tried = ${state.instant()} WHERE entry = ${entry}`);
+}
+
 type Owed = { readonly entry: C.EntryId; readonly step: Parameters<typeof recordProduct>[2] };
 /** Reads on in the feed: notes each reply that came back for a step, and withdraws each that was taken back. */
 // canon:rmtktn — The consequences of a change are written before the record of the change
@@ -64,7 +95,7 @@ function readOn(state: State): number {
     const held = actionOf(state.handle, state.given.whole(), action);
     return held.ok ? held.value.step : null;
   };
-  const noted: { readonly one: ActionChanged; readonly step: Owed["step"] }[] = [];
+  const noted: Reply[] = [];
   const gone: C.EntryId[] = [];
   for (const one of changes) {
     const { did, entry } = one;
@@ -75,23 +106,19 @@ function readOn(state: State): number {
       productWithdrawn(state.given.steps, state.given.whole(), step, productOf(entry), entry);
       gone.push(entry);
       // `null` for what the team sent, for a silence, and for a reply taken back since, which the feed is still to tell.
-    } else if (responseOf(state.handle, entry) !== null) noted.push({ one, step });
+    } else if (responseOf(state.handle, entry) !== null) noted.push({ entry, action: one.action, step });
   }
   state.transact(null, (tx) => {
-    for (const { one, step } of noted)
-      runIn(
-        tx,
-        sql`INSERT INTO ${TYING} (entry, action, step, state) VALUES (${one.entry}, ${one.action}, ${step}, 'to_tie') ON CONFLICT (entry) DO NOTHING`,
-      );
-    for (const entry of gone) runIn(tx, sql`DELETE FROM ${TYING} WHERE entry = ${entry}`);
+    for (const reply of noted) happens(state, tx, "came", reply);
+    for (const entry of gone) happens(state, tx, "taken_back", { entry });
     moveTo(tx, next);
     return accept(true);
   });
   return changes.length;
 }
-const mark = (state: State, entry: string, to: "to_tie" | "tied" | "given_up") =>
+const note = (state: State, entry: C.EntryId, what: Happened) =>
   state.transact(null, (tx) => {
-    runIn(tx, sql`UPDATE ${TYING} SET state = ${to}, tried = ${state.instant()} WHERE entry = ${entry}`);
+    happens(state, tx, what, { entry });
     return accept(true);
   });
 /** Ties what waits, what has waited longest first: replies are noted in the order they came, and one tried in vain waits
@@ -106,10 +133,10 @@ async function tie(state: State): Promise<number> {
   let ended = 0;
   for (const { entry, step } of owed) {
     // Marked as tried first, so that one whose tying fails outright lets the rest go before it at the next firing.
-    mark(state, entry, "to_tie");
+    note(state, entry, "not_told_of_yet");
     const done = await recordProduct(state.given.steps, state.given.whole(), step, productOf(entry), entry);
     if (!done.ok && done.code === "product_unknown") continue;
-    mark(state, entry, done.ok ? "tied" : "given_up");
+    note(state, entry, done.ok ? "tying_done" : "step_gone");
     ended += 1;
   }
   return ended;

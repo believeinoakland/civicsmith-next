@@ -46,6 +46,7 @@ import type {
   PositionCode,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { LastDepartureReader } from "@civicsmith/kernel-members";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -110,7 +111,7 @@ import type {
   Wording,
 } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
-import type { QuestionOpener } from "@civicsmith/slice-citing";
+import type { Citing, QuestionOpener } from "@civicsmith/slice-citing";
 import type { Determinations, DeterminationUnknown } from "@civicsmith/slice-determinations";
 import type { PressureKind } from "@civicsmith/slice-docket";
 import type { ActionKindReader, JurisdictionReader } from "@civicsmith/slice-guides";
@@ -142,6 +143,7 @@ import {
 } from "./src/declare.ts";
 import {
   actionKindReader as actionKindReaderImpl,
+  armActions as armActionsImpl,
   changeIn as changeInImpl,
   copiesEmptied as copiesEmptiedImpl,
   createFor as createForImpl,
@@ -271,7 +273,8 @@ export type Actions = HeldActions & { readonly acts: Branded<object, "Actions"> 
 
 /** What action is given at startup: the two holds of `slice/action-keeping`, which writes for no other; its store
  *  handle; its holds on ops, the record, the scheduler and items, bound with `ACTION_ITEMS`; its hold on questions
- *  it opens; the handles it judges by; authority's readers; the active profiles read as one; the team's
+ *  it opens, and the handle by which what such a question owes is armed for; the handles it judges by; authority's
+ *  readers; the active profiles read as one; the team's
  *  jurisdiction, in whose zone the day of an act is read; the context of the scheduler's own calls, which sees every
  *  project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -284,6 +287,7 @@ export type ActionStart = {
   readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly opener: QuestionOpener;
+  readonly citing: Citing;
   readonly determinations: Determinations;
   readonly successes: Successes;
   readonly inquiries: Inquiries;
@@ -295,6 +299,7 @@ export type ActionStart = {
   readonly contribute: ContributeReader;
   readonly stances: ProjectStances;
   readonly activeMember: ActiveMemberReader;
+  readonly lastDeparture: LastDepartureReader;
   readonly profiles: JurisdictionReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly whole: () => CallContext;
@@ -356,8 +361,9 @@ export const ACTION_ITEMS: readonly [ItemKind<BasisMovedCode>] = ACTION_ITEMSImp
  *  sending or a law's citation. */
 export const ACTION_TEXT_MAX: { readonly long: 2000; readonly note: 500; readonly name: 200 } = ACTION_TEXT_MAXImpl;
 
-/** The most one action holds of each: offices copied; partners; laws; things it rests on; records it seeks; claims laid
- *  out for one reply. */
+/** The most a member states of each for one action: offices copied; partners; laws; things it rests on; records it
+ *  seeks; claims laid out for one reply. What the action names already that the member may not see is kept beside them
+ *  and isn't counted, since a refusal would tell how much there is of it. */
 export const ACTION_MAX: {
   readonly copied: 20;
   readonly partners: 20;
@@ -463,6 +469,12 @@ export const actionKinds: Op<
  *  holds of it, or `null`. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawAsked = { readonly level: LawLevel; readonly citation: Wording; readonly norm: string | null };
+
+/** A law on the action's list, by its key, that stays as it stands. It is how one stays whose citation was removed for
+ *  good, since nobody can write its words again. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type LawKept = { readonly law: string };
 
 /** The level is not one of the levels a law is made at. */
 export type LevelUnknown = "level_unknown";
@@ -618,7 +630,7 @@ export type ActionChange =
  *  another kind. */
 export type NotForThisKind = "not_for_this_kind";
 
-/** The member named as contact is no active member. */
+/** The member named as contact is no active member, or whoever is said to have spoken for the team never was one. */
 export type ContactUnknown = "contact_unknown";
 
 /** Takes an action, how it read and one change, and makes it, what stood before staying in the history. Rung:
@@ -646,7 +658,8 @@ export const changeAction: Op<
 > = changeActionImpl;
 
 /** One thing changed about an action that needs the member's reason. `tier`, the risk they judge it to carry.
- *  `laws`, the whole list of those that govern it. `claims_breach`, whether its text says that a norm was broken,
+ *  `laws`, the whole list of those that govern it, one that names a key the list hasn't got refused as `action_moved`,
+ *  since the list isn't as the member read it. `claims_breach`, whether its text says that a norm was broken,
  *  with a ground where no determination does. `confidential`, whether it is kept inside the team: it is then in
  *  nothing published from then on, and what was published stays. `reply_owed`, whether whoever it is addressed to
  *  owes the team a reply: until a member says that they do, their silence is never recorded as a refusal to answer;
@@ -658,7 +671,7 @@ export const changeAction: Op<
 // canon:5j4vm2 — An action to a body that owes no reply never records silence as non-response
 export type ReasonedChange =
   | { readonly set: "tier"; readonly tier: RiskTier }
-  | { readonly set: "laws"; readonly laws: readonly LawAsked[] }
+  | { readonly set: "laws"; readonly laws: readonly (LawAsked | LawKept)[] }
   | { readonly set: "claims_breach"; readonly claims: boolean; readonly ground: OverrideGroundAsked | null }
   | { readonly set: "confidential"; readonly confidential: boolean }
   | { readonly set: "reply_owed"; readonly owed: boolean };
@@ -731,9 +744,9 @@ export type ReceiptAsked = {
 };
 
 /** What a sending states, unchecked: the action; the day or moment it was sent; by what means; what was sent; its
- *  stage, or `null`; the member who spoke or signed for the team, or `null`; the entry it answers, or `null`; and
- *  when it was received, where the member knows, else `null`. The date the next stage is due by is stated beside it,
- *  to `recordSent` of `slice/action-dates`, by which a member records a sending. */
+ *  stage, or `null`; the member who spoke or signed for the team, though they have left it since, or `null`; the reply
+ *  it answers, or `null`; and when it was received, where the member knows, else `null`. The date the next stage is due
+ *  by is stated beside it, to `recordSent` of `slice/action-dates`, by which a member records a sending. */
 // canon:30y5b7 — At a meeting a member speaks for the team, held to every rule here, or as themselves in their own notes
 export type SentAsked = {
   readonly action: string;
@@ -829,7 +842,8 @@ export type ReplyRefused =
  *  it is told to whoever re-examines (`responsesAfter`), and a member cites it, opens a question of it, or puts it
  *  on a case's docket by `fileToDocket` of `slice/docket`, an act of its own, since of a letter that came more than
  *  one way the member is asked which arrival it was, and recording a reply is never refused for that. It is the one
- *  way a reply is recorded: `recordReceived` of `slice/action-dates` writes by it. */
+ *  way a reply is recorded: `recordReceived` of `slice/action-dates` writes by it, and calls `armActions` once its
+ *  transaction has committed, so that a reply to an action started for a step is tied to it. */
 // canon:j7jxx2 — A response is recorded wherever it is found
 // canon:zs5006 — The body's response is evidence, and the team's own act never is
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
@@ -840,6 +854,12 @@ export const receivedIn: (
   ctx: CallContext,
   states: ReceivedAsked,
 ) => Outcome<EntryShown, ActRefused | ReplyRefused, OffendingItems> = receivedInImpl;
+
+/** Takes the handle, and leaves the alarm armed at what this package's consumer wants. Called, in no transaction, by the
+ *  package whose own one has committed that `receivedIn` joined; an op here arms by itself. A reply never armed for is
+ *  still found at the next start, at the next firing, or at a request. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export const armActions: (actions: Actions) => Promise<void> = armActionsImpl;
 
 /** Takes an action, the day of it, the sending nobody answered and a note or `null`, and records that no reply came.
  *  It is a fact, and no finding that anything was broken, and moves nothing: the action awaits until a member moves

@@ -1068,7 +1068,10 @@ export const REFUSALS = {
     "Finish the determination first, or say what the ground is.",
   ],
   clock_unknown: ["There is no such dated entry that you can see.", "Open the action to see its dates."],
-  contact_unknown: ["The member named as contact is not active on your team.", "Choose an active member."],
+  contact_unknown: [
+    "The member named as contact is not active on your team, or whoever spoke for it was never a member.",
+    "Choose a contact who is active, or a speaker who is or was a member.",
+  ],
   entry_held: ["This document is already entered on the action.", "Open the entry named here."],
   kind_unknown: ["That is not one of the kinds offered.", "Choose one from the list."],
   law_missing: [

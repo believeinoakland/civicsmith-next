@@ -2,8 +2,9 @@
 // given, and what is said of an entry once it stands. Recording what happened is refused for no fault of what happened,
 // only for what can't be kept as it is given.
 //
-// How an action then stands, which sending a letter answers where none is named, and whether a document or an answer is
-// there already are judged where they are written, by `slice/action-keeping`, whose codes these acts refuse by.
+// How an action then stands, whether the entry that a letter names is one it can answer, which it answers where it names
+// none, and whether a document or an answer is there already are judged where they are written, by
+// `slice/action-keeping`, whose codes these acts refuse by.
 
 import { decimalText, parseDecimal } from "@civicsmith/found-calc";
 import { bounds, isCalendarDate, type When } from "@civicsmith/found-civil-time";
@@ -11,7 +12,7 @@ import type { ArgumentsMalformed, CapabilityMissing, NotASession, PositionCode }
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { parseActor, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, parseActor, type Transaction } from "@civicsmith/kernel-store";
 import { type EntryKept, entryOf, kindNow } from "@civicsmith/slice-action-keeping";
 import { type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -19,7 +20,18 @@ import { isDocument } from "./basis.ts";
 import { actingOnEntry } from "./linking.ts";
 import { JOINING_PARSE } from "./parsing.ts";
 import { acting, type State, today, writes } from "./state.ts";
-import { accept, atField, type Field, lineOf, must, quotedOrNull, refuse, TEXT_MAX, wordingOf } from "./values.ts";
+import {
+  accept,
+  atField,
+  type Field,
+  lineOf,
+  must,
+  quotedOrNull,
+  refuse,
+  TEXT_MAX,
+  told,
+  wordingOf,
+} from "./values.ts";
 
 type ActRefused = NotASession | CapabilityMissing | C.ActionUnknown | PositionCode;
 type Kept<P extends keyof EntryKept> = Exclude<EntryKept[P], null>;
@@ -54,19 +66,6 @@ function stageRefused(state: State, held: C.ActionHeld, stage: string | null): b
   const kind = kindNow(state.handle, held.kind);
   if (kind?.own !== "records_request") return true;
   return kind.stages !== null && !kind.stages.includes(stage);
-}
-/** The entry of the action that a letter names, of the kind it can name: one that stands. */
-function namedIn(
-  state: State,
-  ctx: CallContext,
-  held: C.ActionHeld,
-  named: string,
-  { field, may }: { readonly field: Field; readonly may: (entry: C.EntryShown) => boolean },
-): Outcome<C.EntryShown, C.EntryUnknown, OffendingItems> {
-  const one = entryOf(state.handle, ctx, named);
-  return one.ok && one.value.action === held.action && one.value.stands && may(one.value)
-    ? one
-    : refuse("entry_unknown", atField(field, named));
 }
 // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
 function receiptOf(
@@ -136,14 +135,15 @@ function feeOf(
   if (!/^[A-Z]{3}$/.test(currency)) return refuse("amount_malformed", atField("currency"));
   const basis = quotedOrNull(given.basis, "fee_basis", TEXT_MAX.note);
   if (!basis.ok) return basis;
-  const revises =
-    given.revises === null
-      ? accept(null)
-      : namedIn(state, ctx, held, given.revises, { field: "revises", may: (one) => one.fee !== null });
-  if (!revises.ok) return revises;
+  const revised = given.revises === null ? null : entryOf(state.handle, ctx, given.revises);
+  // What a fee revises is a fee of this action that stands, which only this act judges.
+  const isFee =
+    revised === null ||
+    (revised.ok && revised.value.action === held.action && revised.value.stands && revised.value.fee !== null);
+  if (!isFee) return refuse("entry_unknown", atField("revises", given.revises ?? ""));
   return accept({
     ...{ amount: decimalText(amount), currency, basis: basis.value },
-    revises: revises.value?.entry ?? null,
+    revises: given.revises as C.EntryId | null,
   });
 }
 
@@ -163,11 +163,17 @@ function recorded<K extends C.EntryHeld | C.EntryUnknown | C.NoReplyOwed | C.Ans
   may: readonly K[],
 ): Outcome<C.EntryShown, K, OffendingItems> {
   const done = writes(state, tx, ctx, held.action, { write: "entry", entry }, may);
-  return done.ok ? accept(entryNow(state, ctx, done.value.entry ?? "")) : done;
+  if (done.ok) return accept(entryNow(state, ctx, done.value.entry ?? ""));
+  // Only the entry it answers can be unknown to it, and the refusal says which part named that.
+  return done.code === "entry_unknown" ? { ...done, facts: [told("field", "answers"), ...(done.facts ?? [])] } : done;
 }
 /** An entry as the member who just wrote to it sees it. */
 export const entryNow = (state: State, ctx: CallContext, entry: string): C.EntryShown =>
   must(entryOf(state.handle, ctx, entry), "an entry just written to");
+
+/** Whether somebody is a member of the team, or was one. */
+const wasMember = (state: State, who: Actor): boolean =>
+  state.given.activeMember(who) || state.given.lastDeparture(who) !== null;
 
 /** Records that a member sent something. */
 // canon:1j8n2m — A records request and its reply are one round trip
@@ -193,13 +199,8 @@ export function entryIn(
   if (stageRefused(state, action, states.stage)) return refuse("stage_refused", atField("stage"));
   // canon:30y5b7 — At a meeting a member speaks for the team, held to every rule here, or as themselves in their own notes
   const spoke = states.spokenBy === null ? null : parseActor(states.spokenBy);
-  if (spoke !== null && !(spoke.ok && state.given.activeMember(spoke.value)))
+  if (spoke !== null && !(spoke.ok && wasMember(state, spoke.value)))
     return refuse("contact_unknown", atField("spoken_by"));
-  const answers =
-    states.answers === null
-      ? accept(null)
-      : namedIn(state, ctx, action, states.answers, { field: "answers", may: (one) => one.is === "received" });
-  if (!answers.ok) return answers;
   const receipt = states.receipt === null ? accept(null) : receiptOf(state, ctx, states.receipt);
   if (!receipt.ok) return receipt;
   return recorded(
@@ -209,7 +210,7 @@ export function entryIn(
     action,
     {
       ...{ ...NONE, is: "sent", at: at.value, by: by.value, held: held.value, stage: states.stage },
-      ...{ spokenBy: spoke?.value ?? null, answers: answers.value?.entry ?? null, receipt: receipt.value },
+      ...{ spokenBy: spoke?.value ?? null, answers: states.answers as C.EntryId | null, receipt: receipt.value },
     },
     ["entry_held", "entry_unknown"],
   );
@@ -240,11 +241,6 @@ export function receivedIn(
   const held = heldAs(state, ctx, states.held);
   if (!held.ok) return held;
   if (stageRefused(state, action, states.stage)) return refuse("stage_refused", atField("stage"));
-  const answers =
-    states.answers === null
-      ? accept(null)
-      : namedIn(state, ctx, action, states.answers, { field: "answers", may: (one) => one.is === "sent" });
-  if (!answers.ok) return answers;
   const decided = decidedOf(state, action, states.decided);
   if (!decided.ok) return decided;
   const fee = feeOf(state, ctx, action, states.fee);
@@ -258,7 +254,7 @@ export function receivedIn(
     action,
     {
       ...{ ...NONE, is: "received", at: at.value, saidBy: by.value, came: states.came, held: held.value },
-      ...{ stage: states.stage, answers: answers.value?.entry ?? null, decided: decided.value },
+      ...{ stage: states.stage, answers: states.answers as C.EntryId | null, decided: decided.value },
       ...{ fee: fee.value, pressure: pressure.value },
     },
     ["entry_held", "entry_unknown"],
@@ -287,16 +283,16 @@ export async function recordNoResponseRun(
     if (!isCalendarDate(given.on) || given.on > last) return refuse("day_malformed", atField("day"));
     const note = given.note === null ? accept(null) : wordingOf(given.note, "note", TEXT_MAX.note);
     if (!note.ok) return note;
-    const sending = namedIn(state, ctx, held.value, given.to, { field: "answers", may: (one) => one.is === "sent" });
-    if (!sending.ok) return sending;
     // Where the profiles state no zone, the day is read where the sending's was.
-    const at = { value: given.on, precision: "day", zone: zone ?? zoneOf(sending.value.at) ?? "UTC" } as const;
+    const sending = zone === null ? entryOf(state.handle, ctx, given.to) : null;
+    const zoned = zone ?? (sending?.ok ? zoneOf(sending.value.at) : null) ?? "UTC";
+    const at = { value: given.on, precision: "day", zone: zoned } as const;
     const done = recorded(
       state,
       tx,
       ctx,
       held.value,
-      { ...NONE, is: "no_response", at, note: note.value, answers: sending.value.entry },
+      { ...NONE, is: "no_response", at, note: note.value, answers: given.to as C.EntryId },
       ["entry_unknown", "no_reply_owed", "answered_already"],
     );
     return done.ok ? accept({ entry: done.value }) : done;
@@ -329,6 +325,12 @@ export async function recordReceiptRun(
   });
 }
 
+/** Leaves the alarm armed for a reply that another package's transaction recorded. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function armActions(state: State): Promise<void> {
+  await arm(state.given.scheduler);
+}
+
 /** Marks an entry as recorded by mistake. What follows for a step it was tied to is the consumer's to do, which is woken. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export async function takeBackEntryRun(
@@ -349,6 +351,6 @@ export async function takeBackEntryRun(
       return written.ok ? accept({ entry: entryNow(state, ctx, entry.entry) }) : written;
     },
   );
-  if (done.ok) await arm(state.given.scheduler);
+  if (done.ok) await armActions(state);
   return done;
 }
