@@ -49,9 +49,20 @@ export function* passing(state: State): Generator<Passing> {
   for (const one of running) if (goesOn(eyes, one.date.action)) yield one;
 }
 /** When there is something to tell, asked afresh of what is held: now, where a date has passed. */
-function wanted(state: State, now: Instant): Instant | null {
+function due(state: State, now: Instant): Instant | null {
   for (const { over } of passing(state)) return over < now ? now : over;
   return null;
+}
+/** An event is moved by an act that nobody here is told of, and a date that goes by one is then due earlier, or again. So
+ *  while one is open the dates are looked at each day, and with none there is no wake but for a date. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+const LOOK = 24 * 60 * 60 * 1000;
+function wake(state: State, now: Instant): Instant | null {
+  const first = due(state, now);
+  const look = instantAt(Date.parse(now) + LOOK, "millisecond");
+  if (first !== null && first <= look) return first;
+  const eyes = new Eyes(state, state.given.whole());
+  return clocksOpen(state).some(({ event, action }) => event !== null && goesOn(eyes, action)) ? look : first;
 }
 
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
@@ -61,8 +72,8 @@ export const datesConsumer = (state: State): ConsumerSpec => ({
   name: "action-dates" satisfies ActionDatesConsumer,
   // After the packages beneath, whose events and duties these dates go by.
   phase: must(parsePhase(6), "the phase"),
-  wake: (now) => wanted(state, now),
-  due: (now) => wanted(state, now),
+  wake: (now) => wake(state, now),
+  due: (now) => due(state, now),
   holdsItself: false,
   async run() {
     const now = state.instant();

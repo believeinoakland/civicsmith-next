@@ -1,4 +1,5 @@
 // The contract's functions over the handle they are given.
+import { joinTransaction, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { judgeBasis } from "./basis.ts";
 import { Eyes } from "./eyes.ts";
@@ -22,12 +23,14 @@ export const registerReplyFollower: typeof C.registerReplyFollower = (dates, fol
   return accept(true);
 };
 
+/** A package above's open transaction, as this package writes in it. */
+const joined = (dates: C.ActionDates, tx: Transaction): Transaction => joinTransaction(tx, State.of(dates).given.store);
 export const recordSentFor: typeof C.recordSentFor = (dates, tx, ctx, states) => {
-  const sent = sentIn(State.of(dates), tx, ctx, states);
+  const sent = sentIn(State.of(dates), joined(dates, tx), ctx, states);
   return sent.ok ? accept(sent.value.entry) : sent;
 };
 export const takeReminder: typeof C.takeReminder = (dates, tx, asked) =>
-  readers.takeReminder(State.of(dates), tx, asked);
+  readers.takeReminder(State.of(dates), joined(dates, tx), asked);
 export const datesChangedAfter: typeof C.datesChangedAfter = (dates, after, limit) =>
   readers.datesChangedAfter(State.of(dates), after, limit);
 export const datesExpungedUnderHold: typeof C.datesExpungedUnderHold = (dates, after, limit) =>

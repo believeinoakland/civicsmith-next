@@ -1,6 +1,6 @@
 // The dates an action runs under: what is judged of one, how each stands, whose eyes see what, and a member's reminder.
 import assert from "node:assert/strict";
-import { type ActionPage, actionOf } from "@civicsmith/slice-action-keeping";
+import { type ActionPage, actionOf, changeWithReason } from "@civicsmith/slice-action";
 import { declareObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -18,7 +18,6 @@ import {
   settleClock,
   stateClock,
 } from "../../contract.ts";
-import { citesOf } from "./stand-in/action.ts";
 import {
   actionsOf,
   clock,
@@ -27,6 +26,7 @@ import {
   opened,
   receivedOn,
   sent,
+  shown,
   stated,
   takenBack,
   words,
@@ -66,7 +66,7 @@ export const Cases = casesObject({
 
     const seen: Record<string, ClockStands | undefined> = {};
     seen.pending = await reads(plain);
-    await takenBack(w, action, entry);
+    await takenBack(w, entry);
     seen.taken_back = await reads(carried);
     seen.nothing_owed = await reads(off);
     await w.pass(2 * DAY);
@@ -108,12 +108,12 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, norm } = await oneOfEach(w);
     const law = (citation: string, of: string | null) => ({
-      ...{ law: null, level: "city" as never, citation: words(citation), norm: of as never },
+      ...{ level: "city" as never, citation: words(citation), norm: of as never },
     });
     const action = await opened(w, office, {
       laws: [law("Harbour Ordinance 4", norm), law("A charter nobody holds", null)],
     });
-    const whole = actionOf(actionsOf(w).actions, await w.as("ann"), action);
+    const whole = actionOf(actionsOf(w), await w.as("ann"), action);
     const [held, unheld] = whole.ok ? whole.value.laws.map((each) => each.law) : [];
     assert.ok(held !== undefined && unheld !== undefined);
     const proposed = async () => (await w.done("ann", clocksProposed, { action })).dates;
@@ -139,8 +139,13 @@ export const Cases = casesObject({
     assert.deepEqual([made.lawSets, made.proposed, made.law?.law, made.entry], [true, "rule", held, entry]);
     assert.deepEqual(made.due, rule.due);
     assert.deepEqual(await proposed(), []);
-    assert.deepEqual(citesOf(actionsOf(w).actions, action, held), [made.clock]);
-    assert.deepEqual(citesOf(actionsOf(w).actions, action, unheld), []);
+    // A law that a date cites stays on the list; another goes.
+    const keeps = async (laws: readonly ReturnType<typeof law>[]) => {
+      const { seen } = await shown(w, action);
+      return w.ask("ann", changeWithReason, { action, seen, change: { set: "laws", laws }, reason: words("So.") });
+    };
+    const without = await keeps([law("A charter nobody holds", null)]);
+    assert.ok(!without.ok && without.code === "law_cited");
 
     // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
     const { document } = await bring(w, "The answer is due on 4 January 2027.");
@@ -171,11 +176,11 @@ export const Cases = casesObject({
       ...{ reviews: null, focus: null },
     };
     const duty = await w.done("ann", declareObligation, { fields, clause: "five days" });
-    const law = { law: null, level: "city" as never, citation: words("Test Stat. § 1.140"), norm: null };
+    const law = { level: "city" as never, citation: words("Test Stat. § 1.140"), norm: null };
     const action = await opened(w, office, { project: null, laws: [law] });
     const { entry } = await sent(w, action, "2026-12-21", { receipt: receivedOn("2026-12-21") });
     const [rule] = (await w.done("ann", clocksProposed, { action })).dates;
-    const whole = actionOf(actionsOf(w).actions, await w.as("ann"), action);
+    const whole = actionOf(actionsOf(w), await w.as("ann"), action);
     assert.ok(rule !== undefined && whole.ok);
     const under = { law: String(whole.value.laws[0]?.law) };
     await w.done("ann", stateClock, { action, entry, states: clock({ basis: rule.states.basis, ...under }) });

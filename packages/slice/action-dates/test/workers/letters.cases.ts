@@ -3,22 +3,10 @@ import assert from "node:assert/strict";
 import { entriesOf } from "@civicsmith/slice-action-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
-import {
-  clocks,
-  courseOf,
-  type ReceivedWithNext,
-  recordReceived,
-  recordSent,
-  registerReplyFollower,
-} from "../../contract.ts";
-import { actionsOf, clock, datesOf, day, letter, opened, words, world } from "./world.ts";
+import { clocks, courseOf, recordReceived, recordSent, registerReplyFollower } from "../../contract.ts";
+import { actionsOf, clock, datesOf, letter, opened, replyTo, words, world } from "./world.ts";
 
 const ALL = { project: null, action: null, owedBy: null, stands: null, after: null, limit: 50 };
-const reply = (action: string, on: string, given: Partial<ReceivedWithNext> = {}): ReceivedWithNext => ({
-  ...{ action, at: day(on), saidBy: "addressee", came: "to_us", held: { account: words("They said they'd look.") } },
-  ...{ answers: null, stage: null, decided: null, fee: null, pressure: null, next: null },
-  ...given,
-});
 
 export const Cases = casesObject({
   // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
@@ -27,19 +15,19 @@ export const Cases = casesObject({
     const w = world(state, env);
     const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"));
     const letters = async () => {
-      const all = entriesOf(actionsOf(w).actions, await w.as("ann"), action);
+      const all = entriesOf(actionsOf(w), await w.as("ann"), action);
       return all.ok ? all.value.map((one) => one.entry) : [];
     };
     const wrong = letter(action, "2026-12-21", { next: clock({ law: "no such law" }) });
     assert.equal(await w.refused("ann", recordSent, wrong), "law_missing");
-    const blank = reply(action, "2026-12-21", { next: clock({ says: words(" ") }) });
+    const blank = replyTo(action, "2026-12-21", { next: clock({ says: words(" ") }) });
     assert.equal(await w.refused("ann", recordReceived, blank), "text_malformed");
     assert.deepEqual([await letters(), (await w.done("ann", clocks, ALL)).items], [[], []]);
     // Who may not act there is told so, and a project's outsider that there is no such action.
     assert.equal(await w.refused("cy", recordSent, letter(action, "2026-12-21")), "action_unknown");
 
     const { entry } = (await w.done("ann", recordSent, letter(action, "2026-12-21", { next: clock() }))).entry;
-    const answer = (await w.done("ann", recordReceived, reply(action, "2026-12-22", { answers: entry }))).entry;
+    const answer = (await w.done("ann", recordReceived, replyTo(action, "2026-12-22", { answers: entry }))).entry;
     const course = courseOf(datesOf(w), await w.as("ann"), action);
     assert.ok(course.ok);
     assert.deepEqual(
@@ -61,12 +49,12 @@ export const Cases = casesObject({
     const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"));
     const given: { who: string; entry: string; stood: number }[] = [];
     const follow = registerReplyFollower(datesOf(w), async (ctx, one) => {
-      const all = entriesOf(actionsOf(w).actions, ctx, one.action);
+      const all = entriesOf(actionsOf(w), ctx, one.action);
       given.push({ who: ctx.caller, entry: one.entry, stood: all.ok ? all.value.length : 0 });
       throw new Error("no run can be started");
     });
     assert.equal(follow.ok, true);
-    const { entry } = (await w.done("bo", recordReceived, reply(action, "2026-12-22"))).entry;
+    const { entry } = (await w.done("bo", recordReceived, replyTo(action, "2026-12-22"))).entry;
     assert.deepEqual(given, [{ who: "bo", entry, stood: 1 }]);
     const second = registerReplyFollower(datesOf(w), async () => undefined);
     assert.ok(!second.ok && second.code === "slot_filled");

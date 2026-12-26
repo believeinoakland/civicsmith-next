@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers"
   },
-  "include": ["*.ts", "stand-in/*.ts"],
+  "include": ["*.ts"],
   "references": [
     {
       "path": "../.."

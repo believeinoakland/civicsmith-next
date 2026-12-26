@@ -5,20 +5,13 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { documentOutside, restingOutside } from "@civicsmith/kernel-passages";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import {
-  type ActionDeed,
-  type ActionId,
-  actionsHeld,
-  deedsOf,
-  type EntryShown,
-  kindNow,
-  placeOf,
-} from "@civicsmith/slice-action";
+import { type ActionDeed, type ActionId, deedsOf, type EntryShown, kindNow, placeOf } from "@civicsmith/slice-action";
 import type { DueAsk } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import { goesOn, inOrder } from "./dates.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksCiting, clocksForStep, clocksOf, datedActions, type HeldClock } from "./held.ts";
+import { everyAction } from "./page.ts";
 import { askReminder, reminderOf } from "./reminders.ts";
 import { basisOf, readingOf, takenBack } from "./shown.ts";
 import type { State } from "./state.ts";
@@ -31,7 +24,8 @@ const FEED_MAX = 500;
 
 const replies = (entries: readonly EntryShown[]) =>
   entries.filter((one) => one.is === "received" && one.stands && one.saidBy === "addressee");
-/** The requests for comment on some questions, found by what each action rests on or advances. */
+/** The requests for comment on some questions. What an action only advances is on no list by what it rests on, so the
+ *  requests are gone through, as a signer asks them: once for a case. */
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
 export function openRequestsFor(
   state: State,
@@ -39,20 +33,13 @@ export function openRequestsFor(
   findings: readonly Id<string>[],
 ): readonly C.OpenRequest[] | null {
   const eyes = new Eyes(state, ctx);
-  const found = new Set<ActionId>();
-  for (const finding of new Set(findings)) {
-    const by = { project: null, kind: null, state: null, move: null, to: null, restsOn: finding, basisMoved: false };
-    for (let after: string | null = null; ; ) {
-      const page = actionsHeld(state.given.actions, ctx, by, after, 200);
-      if (!page.ok) return null;
-      for (const { action, kind } of page.value.items)
-        if (kindNow(state.given.actions, kind)?.own === "request_for_comment" && goesOn(eyes, action))
-          found.add(action);
-      after = page.value.next;
-      if (after === null) break;
-    }
-  }
-  return [...found].flatMap((action) => {
+  const isOnOne = (action: ActionId): boolean =>
+    eyes.action(action)?.rests.some(({ on }) => "question" in on && findings.includes(on.question)) === true;
+  const found = everyAction(state, ctx, null)
+    .filter(({ kind }) => kindNow(state.given.actions, kind)?.own === "request_for_comment")
+    .map(({ action }) => action)
+    .filter((action) => goesOn(eyes, action) && isOnOne(action));
+  return found.flatMap((action) => {
     const entries = eyes.entries(action);
     const to = eyes.action(action)?.to;
     const asked = entries.find((one) => one.is === "sent" && one.stands);

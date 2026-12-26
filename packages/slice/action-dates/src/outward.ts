@@ -59,6 +59,14 @@ function spokenTo({ state, ctx }: Eyes, { to }: ActionHeld): string | null {
   const entity = entityOf(state.given.entities, ctx, of);
   return entity.ok ? ` to ${entity.value.label}` : null;
 }
+/** What a kind is called: by the product's own word, else by the label that its place's profile gives it. */
+function nounOf(state: State, kind: string, own: string | null): string {
+  const { view } = state.given.profiles();
+  const kinds: readonly unknown[] = Array.isArray(view.action_kinds) ? view.action_kinds : [];
+  const listed = kinds.find((one) => isObject(one) && one.kind === kind);
+  const label = isObject(listed) && typeof listed.label === "string" ? listed.label : kind.replaceAll("_", " ");
+  return (own === null ? undefined : KINDS[own]) ?? label;
+}
 const article = (noun: string): string => (/^[aeiou]/.test(noun) ? `an ${noun}` : `a ${noun}`);
 /** What was sent: the first letter is the request or the letter itself, and a later one what its stage says. */
 function sentAs(noun: string, { stage }: EntryShown, isFirst: boolean): string {
@@ -92,7 +100,7 @@ function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
   const kind = kindNow(state.given.actions, action.kind);
   const whom = spokenTo(eyes, action);
   if (whom === null) return null;
-  const noun = KINDS[kind?.own ?? action.kind] ?? action.kind.replaceAll("_", " ");
+  const noun = nounOf(state, action.kind, kind?.own ?? null);
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
   const is = kind?.evidenceSeeking === true && !action.claimsBreach ? "evidence_seeking" : "act";
   const sent = eyes.entries(action.action).filter((one) => one.is === "sent" && one.stands);

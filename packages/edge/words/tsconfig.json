@@ -4,7 +4,10 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts", "src"],
+  "include": [
+    "contract.ts",
+    "src"
+  ],
   "references": [
     {
       "path": "../../kernel/members"
@@ -293,9 +296,6 @@
     },
     {
       "path": "../../slice/register-imports"
-    },
-    {
-      "path": "../../slice/reevaluation"
     },
     {
       "path": "../../slice/register-list"

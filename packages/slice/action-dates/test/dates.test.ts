@@ -1,3 +1,3 @@
-import { suiteOverStandIns } from "./stand-in.ts";
+import { workersSuite } from "@civicsmith/workers-test";
 
-await suiteOverStandIns("dates");
+workersSuite(new URL("./workers/dates.cases.ts", import.meta.url));

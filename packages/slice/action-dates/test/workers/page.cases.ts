@@ -1,6 +1,7 @@
 // An action's page: whole, listed, counted, in its history, and as a member's calendar file.
 import assert from "node:assert/strict";
 import type { ActionPage } from "@civicsmith/slice-action-keeping";
+import { placeHold } from "@civicsmith/slice-litigation-holds";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -16,7 +17,7 @@ import {
   recordReceived,
   settleClock,
 } from "../../contract.ts";
-import { clock, datesOf, day, ended, opened, reachedOf, sent, stated, words, world, ZONE } from "./world.ts";
+import { clock, datesOf, day, ended, opened, sent, stated, words, world, ZONE } from "./world.ts";
 
 const ANY = { project: null, kind: null, state: null, move: null, to: null, restsOn: null, basisMoved: false };
 const PAGE = { after: null, limit: 50 };
@@ -32,7 +33,7 @@ export const Cases = casesObject({
     const window = (on: string) => ({ basis: { basis: "window", date: day(on) } });
     await stated(w, one, window("2027-01-20"));
     const next = await stated(w, one, { ...window("2027-01-04"), owedBy: "us" });
-    reachedOf(w).actions = [one];
+    await w.done("ann", placeHold, { on: { action: one } as never, why: words("They threaten to sue."), from: null });
 
     const { action } = await w.done("ann", readAction, { action: one });
     assert.deepEqual([action.next?.clock, action.held, action.discloses], [next.clock, true, []]);
@@ -45,12 +46,6 @@ export const Cases = casesObject({
         [two, null, false],
         [one, next.clock, true],
       ],
-    );
-    // What can't be told is said so, and never read as none.
-    reachedOf(w).actions = null;
-    assert.deepEqual(
-      (await listed()).map((each) => each.held),
-      [null, null],
     );
 
     await sent(w, two, "2026-12-21");

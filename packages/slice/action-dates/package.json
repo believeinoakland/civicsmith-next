@@ -92,7 +92,6 @@
     "@civicsmith/world-stances": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
-    "esbuild": "0.28.2",
     "typescript": "7.1.2"
   }
 }
