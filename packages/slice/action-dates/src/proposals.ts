@@ -288,6 +288,8 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
       if (!changed.ok) return narrowed(changed);
     }
     decide(tx, proposal, "taken");
+    // Its words are the member's now, held where they were written: a copy kept here would outlive their removal there.
+    runIn(tx, sql`DELETE FROM ${PROPOSED} WHERE proposal = ${proposal}`);
     const project = new Eyes(state, ctx).action(action)?.project ?? null;
     must(
       append(tx, TAKEN, {

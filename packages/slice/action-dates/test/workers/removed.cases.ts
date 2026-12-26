@@ -8,6 +8,7 @@ import { id } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
   ACTION_DATES_PACKAGE,
+  acceptForAction,
   actionHistory,
   clocks,
   datesExpungedUnderHold,
@@ -118,6 +119,15 @@ export const Cases = casesObject({
     assert.deepEqual(datesExpungedUnderHold(datesOf(w), next, 9), { removed: [], next });
     const why = (await acts(one)).find((each) => each.did === "expunged" && each.on === again.clock) ?? assert.fail();
     assert.equal(why.wrote?.words, REASON);
+
+    // Of words that were proposed first no copy is left with the proposal, though only the date's act is named.
+    const later = { ...proposal, basis: { basis: "window", date: day("2027-02-01") } } as never;
+    const sentIn = (await w.done("bo", proposeForAction, { request: null, proposal: later })).proposal as never;
+    const { seen } = await shown(w, one);
+    await w.done("ann", acceptForAction, { proposal: sentIn, taken: { uptake: "as_proposed" }, seen, reason: null });
+    const [taken] = (await acts(one)).filter((each) => each.wrote?.words === secret.words);
+    await w.done("ann", expungeFromAction, { what: [{ act: String(taken?.act) }], ground: UNLAWFUL, reason: REASON });
+    assert.deepEqual(w.keeps(ACTION_DATES_PACKAGE, secret.words), []);
     assert.equal(await refused({ what: [{ act: why.act }] }), "nothing_there");
   },
 
