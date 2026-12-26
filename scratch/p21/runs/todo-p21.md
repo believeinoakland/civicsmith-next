@@ -1,7 +1,21 @@
 # Port #21 (newer than todo-p20.md, and it governs; the order is units/graph/graph.md)
 - 26 December 2026, 06:30 UTC: taken over from claude/p20-scratch c7fa8569. take.sh <commit> brings in what Port #20 changes from then on. Port #20's own branches: its list's "Refresh". 848 (registers' family) MERGED 06:25: claude/w9-registers-family is done.
 - 06:28 STARTED, each early, SAY in say-<name>.txt: wave14-3 (say-w14-action), wave14-4 (say-w14-holds), wave14-5 (say-w14-dates), six-6 (say-six-escalation), six-5 (say-six-filings), all from origin/claude/w14-action-keeping; wave13-5 (say-w13-preparation), six-4 (say-six-signing), from origin/claude/w13-case-checks. wave14-5 closes nzg03wq9j too.
-- Workers: a preparer (small-p21-1: flaws without a job, nry9681wc, n6bmcr5dn, n3tfbfaem, nywcx5n3f), records (claude/records-p21-1; its to-number.md goes to Arch).
-- Arch #13 told of the takeover. TELL IT: where to-number.md stands.
+- Workers: a preparer (small-p21-1: flaws without a job, nry9681wc, n6bmcr5dn, n3tfbfaem, nywcx5n3f), records (claude/records-p21-1).
+- Arch #13 told of the takeover. It numbers 838 to 848 itself and makes the folds w57fr8, 0vxfpt, 1a76ee, after the two of the docket for Port #20 (its message, 06:28): nothing to send it. It tells the next free number when done.
 - NEXT, once claude/w10-docket-family is on main: the landings 1 to 6 of the "Refresh" section, one after the other.
 - Bob has not answered: one more blind reader over slice/answer-check alone before six-10.
+- STARTED small-p21-1: fl21-1 (claude/sm-21-1: n6bmcr5dn, substrate/organisations), fl21-2 (claude/sm-21-2: nywcx5n3f, slice/export and what restores it). ONCE claude/bn-2 IS ON MAIN: `python3 start.py small-p21-1-time`, then Workflow (fl21-3: n3tfbfaem, substrate/time).
+- nry9681wc is mended on claude/w10-docket-family (212c6f365): see that its landing closes it.
+- n3ktxn40b (slice/case-signing, words of a comment on PUBLISHING_TRIED_HOURS) belongs to six-4: name it in the SAY of its landing (land.py six-pieces-4-case-signing six-case-signing land).
+- Places are full (ten): nothing new until one ends.
+- 06:45: Port #20's docket family is written (212c6f365), waits for Arch's two folds. 849 (records, handoff) auto-merges. claude/w12-projects FINISHED (3a509edc4), so ours: a worker puts `stamp` into claude/w12-project-journal (with claude/st-1) and merges that into claude/w12-projects; then wave12-5 from 'check' (halves), without waiting for the landings.
+- nwftg5azn (kernel/authority, a requirement: the password list without "entering a court order"): see after the docket's landing whether it met it; else with the next small unit.
+- 849 MERGED. claude/w13-case-checks FINISHED (746e7b9d4), ours: once the docket's family is on main, SAY="$(cat say-w13-checks.txt say-w13-checks-2.txt say-w13-checks-3.txt say-w13-checks-4.txt)" python3 start.py wave13-pieces-4-join, then Workflow (worktree is made). fl21-4 (claude/sm-21-4, RowExtract of slice/registers) being prepared (small-p21-1-rows).
+- STARTED fl21-4 (claude/sm-21-4: n8y4qaswn, RowExtract of slice/registers). The docket family is pull request 850.
+- 851 (Arch) on main: 839 to 848 are items 838 to 847, NEXT FREE ITEM 848; folds w57fr8, 0vxfpt, 1a76ee made. Arch #13 is being refreshed: Arch #14 writes when it has taken over; results and folds go to it from then on, the merge of 850 first.
+- 06:40: THE DISCUSSION SESSION is now Arch #14, session_01RAN5ekVz9tdMj8r4f1MeQU (Arch #13 announced it). Owed to it: the merge of 850.
+- BOB, typed: "Run the blind reader" (slice/answer-check, once more, before six-10). fl21-5, claude/sm-21-5, small-p21-5, from check.
+- 852 (fl21-1) auto-merges, closes n6bmcr5dn. claude/st-2 FINISHED (6ffa40cbe, n2j59wvms mended in it): stances lands with it merged in; closes also n2j59wvms, nt8wx8g3m, n0jrss1sq, nqmnfy0rr.
+- STARTED wave11-5b (say-5b.txt) on the docket's pushed branch, without waiting for 850's ci; its lander waits for 850.
+- 06:45 BOB, typed: "Complete the development work that has already started then stop so that development can be moved to another account." So NO NEW PACKAGE, PIECE OR FLAW UNIT IS STARTED. What runs goes to its end (what can't land yet ends pushed, with its left.md). The finished branches still land in their order, since that only completes them: reevaluation (running), stances with st-2, journal, run-web, determinations, success-records with dt-1, case-evidence with bn-3. NOT started here, for the next account: wave13-4-join (case-checks: join, check; script ready), wave12-5 from 'check' (projects), small-p21-1-time (fl21-3), and by graph.md six-5b, six-7, six-8, six-10. At the end: every branch pushed, the handoff on main, the scratch saved; then stop.

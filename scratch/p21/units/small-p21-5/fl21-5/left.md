@@ -1,0 +1,2 @@
+# fl21-5: slice/answer-check, read once more
+Nothing is written on this branch: it is origin/main as of 26 December 2026, 06:45 UTC. The package came with pull request 831 and was mended in 846 after a first blind reading. What the builders and that reading knew: /tmp/claude-0/s/053059964164/scratchpad/p18/six-pieces/six-answer-check/account.md and check/; /tmp/claude-0/s/053059964164/scratchpad/p19/small-p20-6/gd-1/account.md, body.md and check/. Read those only after your own findings are written.

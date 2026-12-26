@@ -1,0 +1,30 @@
+{
+ "plan": "one more blind reading of a finished package, approved by Bob on 26 December 2026.",
+ "scratch": "/tmp/claude-0/s/053059964164/scratchpad/p19/small-p21-5",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "short": "fl21-5",
+    "wt": "/home/user/sm-21-5",
+    "branch": "claude/sm-21-5",
+    "dir": "packages/slice/answer-check",
+    "npm": "@civicsmith/slice-answer-check",
+    "owed": "slice/answer-check`",
+    "workers": true,
+    "name": "slice/answer-check read once more by a stranger",
+    "mode": "a finished package on main, read blind once more; code changes only where the reading finds a fault",
+    "title": "The check of what an AI wrote lets no false sentence through that its contract says it stops",
+    "read": "docs/engineering/slices/port/owed/six-answer-check.md and gd-1.md; `cg7pwa`",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is, with every pull request up to 851 in it but the held ones, 407 and 410. The coordinator is Port #21. Nothing is waited for, and no other branch changes slice/answer-check. ",
+    "task": "Read slice/answer-check whole once more, blind, as Bob approved on 26 December 2026 (\"Run the blind reader\"), and mend in that package what is found. Nobody writes anything before the check. At most slice/answer-check and, for a new code, edge/words change.",
+    "probes": "**slice/answer-check whole, as it stands on origin/main, against its contract and its canon entries.** Of pull request 846 its last 30 mends were read by the lander alone: read `git diff` of that merge's first parent against it for packages/slice/answer-check first, each mend by itself: does it stop what it was made for, does it stop its like, and does it now refuse a true sentence that the contract says passes? Then write sentences of your own, true and false, of every kind that the contract names (figures, dates, negations, causes, verdicts, acts said to be done, quotations cut short or changed by a word, two sources mixed, a claim in a subordinate clause, words of another language), try them in one script that ends in about a minute, and give every false one that passes and every true one that is refused. A false sentence that passes is always a finding; say which rule of the contract it breaks. No standing test is asked for beyond one case for each fault mended",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes no notice but one that the check itself raised and that is met here. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  If the check found nothing to mend, there is nothing to land: open no pull request, and return \"NOTHING TO LAND\". Whatever is mended after the blind check begins your answer with \"UNCHECKED CHANGES: \" and the commits, for the coordinator to read before the merge.",
+    "from": "check"
+   }
+  ]
+ ]
+}
