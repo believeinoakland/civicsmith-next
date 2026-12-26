@@ -44,6 +44,7 @@
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
+    "@civicsmith/slice-contradiction-acts": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

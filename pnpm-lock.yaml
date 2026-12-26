@@ -205,6 +205,9 @@ importers:
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../../slice/docket-signing
       '@civicsmith/slice-export':
         specifier: workspace:*
         version: link:../../slice/export
@@ -1054,6 +1057,9 @@ importers:
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../../slice/docket-signing
       '@civicsmith/slice-escalation':
         specifier: workspace:*
         version: link:../../slice/escalation
@@ -6002,6 +6008,9 @@ importers:
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
+      '@civicsmith/slice-contradiction-acts':
+        specifier: workspace:*
+        version: link:../contradiction-acts
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading

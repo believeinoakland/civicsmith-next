@@ -786,6 +786,39 @@ export const Cases = casesObject({
     refused(await readPublishedFile(w.publication, MINUTES, whole), "files_unavailable");
   },
 
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a file whose drop the bucket failed at first is carried anew a minute after a later drop is answered": async (
+    state,
+    env,
+  ) => {
+    let down = false;
+    const bucket = new Proxy(env.FILES, {
+      get: (target, name) => {
+        const its = Reflect.get(target, name) as unknown;
+        return typeof its !== "function"
+          ? its
+          : (...given: unknown[]) => {
+              if (down) throw new Error("the bucket is down");
+              return Reflect.apply(its, target, given);
+            };
+      },
+    });
+    const w = await world(state, env, bucket);
+    const cleared = value(await clearing(w, caseOf(newCase(w))));
+    await carry(w, cleared);
+    down = true;
+    refused(await dropCarried(w.publication, MINUTES), "files_unavailable");
+    down = false;
+    assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
+    await carry(w, cleared);
+    // What failed may still land for a moment, and then no more.
+    const early = value(await readyEdition(w.publication, w.ctx, cleared));
+    refused(publishEdition(w.publication, early), "file_being_destroyed", { file: MINUTES });
+    w.clock.advance(60_000);
+    await publish(w, caseOf(newCase(w)));
+    assert.ok(await hasFile(w.files, MINUTES));
+  },
+
   // canon:0m1gtg — For publishing, the capability governs the surface and the key the authority
   // canon:ben2x2 — A case is committed only under an owner's signature
   "the key is asked again after the files, and the owners in the commit": async (state, env) => {

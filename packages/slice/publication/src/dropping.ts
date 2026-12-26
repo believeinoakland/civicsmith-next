@@ -69,6 +69,9 @@ export function removedSince(kernel: Kernel, files: readonly Sha256Hex[], before
 /** How long after the store failed, or after the instance that asked it stopped, a removal it was asked for may still take
  *  the file. The store names no such time; this is far longer than a request to it lives. */
 const LANDING_MILLISECONDS = 15 * 60_000;
+/** The same, once the store has answered a later removal of the same file: it is at work again, and finishes now, if at
+ *  all, what it failed before. */
+const LANDING_ANSWERED_MILLISECONDS = 60_000;
 
 const countRemoved = (kernel: Kernel, sha256: string): void =>
   void kernel.removed.set(sha256, (kernel.removed.get(sha256) ?? 0) + 1);
@@ -106,7 +109,7 @@ export function takeUpRemovals(kernel: Kernel): void {
 /** Asks the store to remove a file, unless it is needed, and returns its answer, or `null` where it is needed. That it is
  *  not is seen in the commit that says it is going, after which no act that carries it is committed until this removal,
  *  and every other of the same file, can no longer take it: each has a row of its own, which ends as the store says the
- *  file is gone, or where it fails, once the time to land has passed. */
+ *  file is gone, or where it fails, once the time to land has passed, a short one after a later removal is answered. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export async function remove<C extends string>(
   kernel: Kernel,
@@ -134,6 +137,12 @@ export async function remove<C extends string>(
           ? sql`DELETE FROM ${DROPPING} WHERE n = ${row}`
           : sql`UPDATE ${DROPPING} SET until = ${kernel.later(LANDING_MILLISECONDS)} WHERE n = ${row}`,
       );
+      // One that still waits for the store's answer has no time yet, and keeps the file back however long it takes.
+      if (gone.ok)
+        change(
+          tx,
+          sql`UPDATE ${DROPPING} SET until = min(until, ${kernel.later(LANDING_ANSWERED_MILLISECONDS)}) WHERE sha256 = ${sha256} AND until IS NOT NULL`,
+        );
       return accept(true);
     }),
     "what became of a file that was going",

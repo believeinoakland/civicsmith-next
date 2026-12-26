@@ -591,8 +591,8 @@ export type CarriedDropped = "dropped" | "not_held" | "named";
  *  published, or all that carried it was deleted for cause, by entries that give the ground, and it was stored again by
  *  an act that was under way. So what was destroyed for cause doesn't stay, and `destroyedAt` holds. An upload of it
  *  still open is abandoned first (`abandonCarrying`). Another act under way that carries the same file is refused as it
- *  is committed (`file_being_destroyed`) or made ready (`file_not_carried`), and carries it anew. The caller calls
- *  again until this accepts. */
+ *  is committed (`file_being_destroyed`) or made ready (`file_not_carried`), and carries it anew: at once, or, where
+ *  the store failed an earlier try, a minute after this accepts. The caller calls again until it does. */
 // canon:2fvj3r — Expunging
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why

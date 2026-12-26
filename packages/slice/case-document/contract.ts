@@ -474,7 +474,11 @@ export type DisclosedContradiction = {
   | { readonly standing: "not_shown"; readonly sides: readonly [CarriedSide] }
 );
 
-/** One side of a contradiction that the case carries: where it is, and what it says. */
+/** One side of a contradiction that the case carries: where it is, and what it says: `says` is the side's words exactly
+ *  as the record gives them (`SideShown.words` of `slice/contradiction`), neither cut nor worded anew, since by them
+ *  alone it is known afterwards which conflict the case disclosed. What the publisher says of it stands in
+ *  `publisherSays`. */
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type CarriedSide = { readonly at: Cite; readonly says: string };
 
 /** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
