@@ -933,12 +933,13 @@ export type QuestionListed = {
 };
 
 /** A question as its page reads it: what a list shows; how it stands (`seen`); the project it was asked in, `null`
- *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of a
- *  machine's draft on its words; its live basis; who last said how its legs belong together, by the newest such
- *  act that `questionHistory` answers this call, `null` where that is none; its own conclusion; why it was set aside, `null` once expunged, by whom and when, `by` being `null` where the
- *  system deferred it, whose reason is the code `NobodyActed` of `slice/inquiry`; the questions it was divided into; its waits; the documents captured for it that somebody set
- *  aside, whose asker may restore them; the editions it is published in; the hunches it holds; and those that were
- *  cleared, newest first. A hunch on what the caller may not see is in neither list. */
+ *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of
+ *  a machine's draft on its words; its live basis; who last said how its legs belong together, by the newest such act
+ *  that `questionHistory` answers this call, `null` where that is none; its own conclusion; why it was set aside,
+ *  `null` once expunged, by whom and when, `by` being `null` where the system deferred it, whose reason is the code
+ *  `NobodyActed` of `slice/inquiry`; the questions it was divided into; its waits; the documents captured for it that
+ *  somebody set aside, whose asker may restore them; the editions it is published in; the hunches it holds; and those
+ *  that were cleared, newest first. A hunch on what the caller may not see is in neither list. */
 // canon:vcecev — Question
 // canon:b2jv60 — Inquiry
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
@@ -1029,8 +1030,8 @@ export type QuestionAct = {
 };
 /** Takes a question, a position (or `null`) and a limit, and answers what was done to it, newest first. An act on a
  *  leg, a suggestion or a document the call may not see is left out, and so is one that names none and was on such
- *  legs or subjects alone, as a grouping may be (`linesSeen` of `slice/question-keeping`). A reminder is no act on the question. No act names
- *  the project it was done from. */
+ *  legs or subjects alone, as a grouping may be (`linesSeen` of `slice/question-keeping`). A reminder is no act on
+ *  the question. No act names the project it was done from. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export const questionHistory: Op<
@@ -1213,10 +1214,10 @@ export type FlagStamp = Branded<string, "FlagStamp">;
 /** One event that set the record's flag on a question, or came while it stood (`HeldFlagEvent` of
  *  `slice/question-keeping`); the legs it reaches the question through, each with its version, one whose grade was
  *  read through the thing among them; and whether the call may be told of it: `false` where it may not see what it
- *  happened to, or every leg it reaches is withheld from the call, which is then left out of `through`; and where it is
- *  an act on another question of which `movesSeen` says `withheld`, with no leg in `through`. A move of an edition reaches
- *  the legs on that edition alone, and one superseded those on every edition before the new one. No leg is given
- *  where none is reached: every leg on the case names another edition, or none rests on the thing any longer. */
+ *  happened to, or every leg it reaches is withheld from the call, which is then left out of `through`; and where it
+ *  is an act on another question of which `movesSeen` says `withheld`, with no leg in `through`. A move of an edition
+ *  reaches the legs on that edition alone, and one superseded those on every edition before the new one. No leg is
+ *  given where none is reached: every leg on the case names another edition, or none rests on the thing any longer. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
