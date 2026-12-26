@@ -7,6 +7,12 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/query"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -26,6 +32,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/record"
@@ -56,6 +65,9 @@
     },
     {
       "path": "../../slice/steps"
+    },
+    {
+      "path": "../../substrate/entities"
     },
     {
       "path": "../../substrate/interest-checks"

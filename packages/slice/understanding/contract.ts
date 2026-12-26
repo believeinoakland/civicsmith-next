@@ -35,6 +35,7 @@
 // of `kernel/ops`): an act, a proposal, a leg, or one of several things given by its place, from 0. What a package
 // beneath told of its refusal is passed on whole. Nothing in either tells of a thing hidden from the caller.
 
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -42,6 +43,7 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  EveryProjectReader,
   HiddenReader,
   NotASession,
   PositionCode,
@@ -62,6 +64,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { OutsideReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -107,11 +110,29 @@ import type {
 } from "@civicsmith/slice-inquiry";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Steps } from "@civicsmith/slice-steps";
+import type { Entities } from "@civicsmith/substrate-entities";
 import type { InterestChecks } from "@civicsmith/substrate-interest-checks";
 import type { Money } from "@civicsmith/substrate-money";
 import type { MoneySums } from "@civicsmith/substrate-money-sums";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Patterns } from "@civicsmith/substrate-patterns";
+import {
+  ABOUT_MAX as ABOUT_MAXImpl,
+  HYPOTHESIS_ID as HYPOTHESIS_IDImpl,
+  holdHypothesis as holdHypothesisImpl,
+  hypotheses as hypothesesImpl,
+  readHypothesis as readHypothesisImpl,
+  reviseHypothesis as reviseHypothesisImpl,
+  SIDE_BY_SIDE_MAX as SIDE_BY_SIDE_MAXImpl,
+  sayBearing as sayBearingImpl,
+  TEXT_MAX as TEXT_MAXImpl,
+  UNDERSTANDING_PACKAGE as UNDERSTANDING_PACKAGEImpl,
+  UNDERSTANDING_PAGE_MAX as UNDERSTANDING_PAGE_MAXImpl,
+  weighSideBySide as weighSideBySideImpl,
+  withdrawHypothesis as withdrawHypothesisImpl,
+} from "./src/declare.ts";
+import { HYPOTHESIS_FIND_FIELDS as HYPOTHESIS_FIND_FIELDSImpl } from "./src/dimension.ts";
+import { startUnderstanding as startUnderstandingImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -121,7 +142,7 @@ import type { Patterns } from "@civicsmith/substrate-patterns";
  *  of a project what was decided in it; a hypothesis held in a project that was purged is seen by nobody from then on,
  *  and `understanding-orphans` removes it. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const UNDERSTANDING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const UNDERSTANDING_PACKAGE: PackageDeclaration<MeaningScope> = UNDERSTANDING_PACKAGEImpl;
 /** What this package's rows name, for an export. Hypotheses, bearings, how each thing named was limited, proposals
  *  taken up, and decisions on something noticed, with the name by which a question was made of it, go with a copy of
  *  either kind, a project's marked with it. Private notes, every other proposal, the run one came from, the feeds and
@@ -134,7 +155,7 @@ export declare const UNDERSTANDING_READINGS: OwnerReadings;
  *  refuses it by its form (`isHypothesis`). */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
-export declare const HYPOTHESIS_ID: IdKind<"HYP">;
+export const HYPOTHESIS_ID: IdKind<"HYP"> = HYPOTHESIS_IDImpl;
 /** A hypothesis' id. */
 export type HypothesisId = Id<"HYP">;
 
@@ -149,9 +170,14 @@ export type DemandKindReader = () => readonly string[];
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound
  *  with `HYPOTHESIS_WORK`, items, bound with `UNDERSTANDING_ITEMS`, and the registry of dimensions; its hold on the
- *  questions it opens; the handles of the packages it reads, the four that notice something among them; authority's
- *  readers, of which `hidden` alone says whether a project is hidden now; the kinds of lawful demand; the clock and the
- *  randomness. What the substrate noticed is read through its ops, and one check's results by the handles. */
+ *  questions it opens; the handles of the packages it reads, the four that notice something among them, and entities',
+ *  which alone says who may see one; authority's readers, of which `hidden` alone says whether a project is hidden now;
+ *  the root's reader of how whatever the record names stands with whoever sees none of some projects (`standsOutside`
+ *  of `kernel/passages`), and that of every project, by which it is told to whom a row is limited; the kinds of lawful
+ *  demand; the team's jurisdiction, in whose zone the days a search asks are read; the clock and the randomness; and the
+ *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, by which a row
+ *  held no more is told from a hidden one, and under which nothing is written and nothing read is shown. What the
+ *  substrate noticed is read through its ops, and one check's results by the handles. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type UnderstandingStart = {
   readonly store: PackageStore;
@@ -167,6 +193,7 @@ export type UnderstandingStart = {
   readonly steps: Steps;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
+  readonly entities: Entities;
   readonly money: Money;
   readonly moneySums: MoneySums;
   readonly checks: InterestChecks;
@@ -177,9 +204,13 @@ export type UnderstandingStart = {
   readonly hidden: HiddenReader;
   readonly fence: ProjectFence;
   readonly activeMember: ActiveMemberReader;
+  readonly stands: OutsideReader;
+  readonly everyProject: EveryProjectReader;
   readonly demandKinds: DemandKindReader;
+  readonly jurisdiction: () => Jurisdiction;
   readonly clock: Clock;
   readonly randomness: Randomness;
+  readonly whole: () => CallContext;
 };
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
@@ -228,13 +259,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
-export declare const startUnderstanding: (
+export const startUnderstanding: (
   start: UnderstandingStart,
 ) => Outcome<
   Understanding,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startUnderstandingImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: both feeds
  *  below go on past the last position given, and the consumer reads again from the start what it hears of. Private
@@ -245,7 +276,7 @@ export declare const understandingRebuild: (understanding: Understanding) => Own
 
 /** The most items one page of a read holds, here and in `slice/reevaluation` and `slice/aspirations`. A larger limit is
  *  read as this one, and one that is no positive whole number as 1. */
-export declare const UNDERSTANDING_PAGE_MAX: 200;
+export const UNDERSTANDING_PAGE_MAX: 200 = UNDERSTANDING_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. It says nothing of what it passed over. In every list here told by date, newest or oldest
  *  first, what has no date comes before all that has one, in an order that is the same at every reading. */
@@ -261,7 +292,7 @@ export type PositionMalformed = "position_malformed";
 export type TextMalformed = "text_malformed";
 /** The longest texts, in characters, here and in `slice/reevaluation` and `slice/aspirations`: what is stated, as by a
  *  hypothesis; why, and any other note a member adds to an act; and a private note. */
-export declare const TEXT_MAX: { readonly statement: 4000; readonly reason: 2000; readonly note: 100000 };
+export const TEXT_MAX: { readonly statement: 4000; readonly reason: 2000; readonly note: 100000 } = TEXT_MAXImpl;
 
 /** The id of one act, opaque. Every text a member wrote here, but for a private note, or in `slice/reevaluation` or
  *  `slice/aspirations`, was written by an act, and is named by it. */
@@ -302,7 +333,7 @@ export type HypothesisKind = "cause" | "identity" | "relation" | "flow" | "other
 // canon:3ms3r3 — While open, a hunch links the evidence it joins
 export type Joined<M> = { readonly from: M; readonly to: M };
 /** The most other things one hypothesis is about. */
-export declare const ABOUT_MAX: 50;
+export const ABOUT_MAX: 50 = ABOUT_MAXImpl;
 
 /** Where a hypothesis stands: it is held; or it was withdrawn, and stays readable as that, which nothing leads back
  *  from. That its words were expunged is no state of it: it is held as before, and says something again once it is
@@ -373,7 +404,7 @@ export type HypothesisSaid = {
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
-export declare const holdHypothesis: Op<
+export const holdHypothesis: Op<
   HypothesisSaid & {
     readonly question: string;
     readonly project: string | null;
@@ -392,7 +423,7 @@ export declare const holdHypothesis: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = holdHypothesisImpl;
 
 /** The hypothesis is another member's. A member who thinks otherwise holds one of their own. */
 // canon:46z4a8 — A hypothesis is held inside an inquiry, labeled as a hypothesis and as the member's, with no grade
@@ -405,7 +436,7 @@ export type HypothesisWithdrawn = "hypothesis_withdrawn";
  *  said before the change. A revision that drops what somebody may not see does not open it to them: one like it is
  *  held anew. Rung: reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const reviseHypothesis: Op<
+export const reviseHypothesis: Op<
   HypothesisSaid & {
     readonly hypothesis: string;
     readonly reason: Wording;
@@ -423,28 +454,28 @@ export declare const reviseHypothesis: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = reviseHypothesisImpl;
 /** Takes a hypothesis and why, and withdraws it: it stays readable, joins nothing any more, and says who withdrew it.
  *  It is its holder's act; once the holder has left the team, that of any contributing member who sees it. Rung:
  *  reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const withdrawHypothesis: Op<
+export const withdrawHypothesis: Op<
   { readonly hypothesis: string; readonly reason: Wording },
   { readonly hypothesis: Hypothesis },
   ActRefused | HypothesisUnknown | NotTheHolder | HypothesisWithdrawn | TextMalformed,
   "authored"
->;
+> = withdrawHypothesisImpl;
 
 /** Takes a question, whether those withdrawn are asked for too, a position (or `null`) and a limit, and answers the
  *  hypotheses members hold in it, the oldest first. The system's are never among them (`openHypothesisProposals`). */
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 // canon:0d4fj5 — Only a member holds a hypothesis
-export declare const hypotheses: Op<
+export const hypotheses: Op<
   { readonly question: string; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Hypothesis>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
->;
+> = hypothesesImpl;
 /** One thing done on a hypothesis: which; by whom; when; why, which for its first holding is why it was opened to the
  *  team (`takeUpHypothesisForTeam`), or `null`; and what it said from then on, `null` where the act changed none of
  *  it. */
@@ -465,18 +496,18 @@ export type HypothesisAct = {
  *  it named. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const readHypothesis: Op<
+export const readHypothesis: Op<
   { readonly hypothesis: string; readonly after: string | null; readonly limit: number },
   { readonly hypothesis: Hypothesis; readonly history: UnderstandingPage<HypothesisAct> },
   ArgumentsMalformed | HypothesisUnknown | PositionMalformed,
   "look"
->;
+> = readHypothesisImpl;
 
 /** The fields a search may ask of a hypothesis: its `kind`; its `state`; who it is `held_by`; when it was `held`; and
  *  the `question` it is held in. The text searched is what it says. Every answer says that it is a hypothesis. */
 // canon:3ms3r3 — While open, a hunch links the evidence it joins
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-export declare const HYPOTHESIS_FIND_FIELDS: readonly FindField[];
+export const HYPOTHESIS_FIND_FIELDS: readonly FindField[] = HYPOTHESIS_FIND_FIELDSImpl;
 
 // ---- what bears for and against ----
 
@@ -508,7 +539,7 @@ export type LegUnknown = "leg_unknown";
  *  strength. Rung: reversible. */
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
 // canon:7016j9 — Six forms present a contradiction, one per purpose
-export declare const sayBearing: Op<
+export const sayBearing: Op<
   {
     readonly hypothesis: string;
     readonly weighed: WeighedAsked;
@@ -518,9 +549,9 @@ export declare const sayBearing: Op<
   { readonly bearing: Bearing | null },
   ActRefused | HypothesisUnknown | HypothesisWithdrawn | LegUnknown | MatterUnknown | TextMalformed,
   "authored"
->;
+> = sayBearingImpl;
 /** The most hypotheses set side by side at once. */
-export declare const SIDE_BY_SIDE_MAX: 20;
+export const SIDE_BY_SIDE_MAX: 20 = SIDE_BY_SIDE_MAXImpl;
 /** More hypotheses are named than `SIDE_BY_SIDE_MAX`, or fewer than one; facts give the `size` and the `bound`. */
 export type SideBySideMiscounted = "side_by_side_miscounted";
 /** Takes hypotheses of one question, a position (or `null`) and a limit, and answers them side by side: the hypotheses,
@@ -535,7 +566,7 @@ export type SideBySideMiscounted = "side_by_side_miscounted";
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
-export declare const weighSideBySide: Op<
+export const weighSideBySide: Op<
   {
     readonly question: string;
     readonly hypotheses: readonly string[];
@@ -549,7 +580,7 @@ export declare const weighSideBySide: Op<
   }>,
   ArgumentsMalformed | QuestionUnknown | HypothesisUnknown | SideBySideMiscounted | PositionMalformed,
   "look"
->;
+> = weighSideBySideImpl;
 
 // ---- the system's own hypotheses ----
 

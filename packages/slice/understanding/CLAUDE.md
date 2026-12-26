@@ -1,6 +1,6 @@
 # `slice/understanding`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/understanding.md`.
+The contract is `contract.ts`; it is this package's only export. An item still declared there has no code yet. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/understanding.md`.
 
 ## Keys this package implements
 
@@ -43,6 +43,21 @@ Seven rules a change must keep.
 
 Export classes: hypotheses, bearings, proposals taken up and decisions are exported; private notes, every other proposal and the run a proposal came from, never.
 
+## How it is built
+
+- `src/state.ts`: the handle, who may do what, positions of pages, and `writeAct`, the one place where an act, its words and the feed's row are written. Its head holds the tables of states, and says which one place answers each fact.
+- `src/tables.ts`: every table, those of what is not bound yet too. A state, an end or a count is never a column: it is told by the acts. A proposal stands in the tables that never leave until it is first taken up, and then moves whole into those that do.
+- `src/named.ts`: `Look`, one call's reading, judges all that is named here: who may name it, to whom it was limited then, who sees it since, and whether a document is gone whose words are still to be removed. A transaction makes a `Look` of its own.
+- `src/texts.ts`: words, judged before they are written and read back by their act. `src/hypotheses.ts`: `hypothesisFor`, the only way to one for a call, and `holdIn`, the only way one is made. `src/bearings.ts`: what bears on them; a leg and the thing it is on are one, by `legsOf`. `src/proposals.ts`: `proposalFor`, the only way to a proposal. `src/noticed.ts`: whether something is noticed now. `src/dimension.ts`: the walk and the search.
+
+Rules the code can't show:
+
+- To whom a row is limited its owner doesn't tell. It is worked out as it is named, by `stands` over every project: which project is enough by itself, and, where none of the caller's is, the fewest of theirs that together are.
+- Words are withheld from the moment a document is gone until the consumer has removed them, by the time of each act: what was written after it was gone stays. So the consumer removes only what was written until then.
+- An expunging takes the hold's answer of one project for rows whose `bundle` names that project alone, and what was made in a project on a question goes with the question: the act sets `bundle` to the project first, in its own transaction.
+
+The tests' world is `tools/world`, with a kind of row of its own that a test limits and removes at will.
+
 ## Dependencies
 
-`slice/inquiry` (questions, legs), `slice/citing` (the questions opened here, a type), `slice/question-reading`, `slice/steps` (who is told of finds), `slice/content`, `slice/basis` (a type); `intake/withholding` (what a removed document takes with it; what rests on one), `intake/file-safety` (a type); `substrate/money`, `money-sums`, `interest-checks`, `patterns`, `obligations` (what they noticed); `kernel/authority`, `dimension`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work`. No third-party dependency.
+`slice/inquiry` (questions, legs), `slice/citing` (the questions opened here, a type), `slice/question-reading`, `slice/steps` (who is told of finds), `slice/content`, `slice/basis` (a type); `intake/withholding` (what a removed document takes with it; what rests on one), `intake/file-safety` (a type); `substrate/entities` (who may see one); `substrate/money`, `money-sums`, `interest-checks`, `patterns`, `obligations` (what they noticed); `found/query` (what a search asks), `civil-time` (a type); `kernel/authority`, `dimension`, `grammar`, `notice`, `ops`, `passages` (a type), `record`, `scheduler`, `store`, `work`. No third-party dependency.

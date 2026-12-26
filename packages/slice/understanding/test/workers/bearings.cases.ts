@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { MINE, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import {
+  type Bears,
+  readHypothesis,
+  reviseHypothesis,
+  sayBearing,
+  weighSideBySide,
+  withdrawHypothesis,
+} from "../../contract.ts";
+import { held, row, said, stated, world } from "./world.ts";
+
+const PAGE = { after: null, limit: 50 };
+const bears = (
+  w: World,
+  who: string,
+  hypothesis: string,
+  weighed: object,
+  how: Bears | null,
+  why: string | null = null,
+) =>
+  w.done(who, sayBearing, { hypothesis, weighed: weighed as never, bears: how, why: why === null ? null : said(why) });
+
+export const Cases = casesObject({
+  // canon:7016j9 — Six forms present a contradiction, one per purpose
+  // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
+  "hypotheses side by side: every leg first, weighed or not, then the rest as first weighed, whatever anybody said":
+    async (state, env) => {
+      const w = world(state, env);
+      const question = await opened(w, "Who was paid for the lease?");
+      const { document } = await bring(w, "The Board approved the lease.\n\nThe clerk was paid.\n\nNobody was.\n");
+      const place = async (n: number, role: "supports" | "cuts_against") =>
+        cited(w, question, { document, place: paragraph(n) }, { role });
+      const first = await place(0, "supports");
+      const against = await place(1, "cuts_against");
+      const one = await held(w, question);
+      const two = await held(w, question, {}, "bo");
+      const lease = row(w, "lease");
+      const piece = await passage(w, document, 2);
+
+      await bears(w, "bo", two, { record: lease }, "neither");
+      await bears(w, "ann", one, { piece }, "for", "It says so.");
+      await bears(w, "cy", one, { leg: against }, "against");
+      await bears(w, "ann", two, { leg: against }, "for");
+      const side = await w.done("dee", weighSideBySide, { question, hypotheses: [two, one], ...PAGE });
+      assert.deepEqual(
+        side.items.map(({ bearings, role, weighed }) => [
+          weighed,
+          role,
+          bearings.map(({ bears, by, hypothesis }) => [hypothesis === one ? "one" : "two", by, bears]),
+        ]),
+        [
+          [{ leg: first }, "supports", []],
+          [
+            { leg: against },
+            "cuts_against",
+            [
+              ["two", "ann", "for"],
+              ["one", "cy", "against"],
+            ],
+          ],
+          [{ record: lease }, null, [["two", "bo", "neither"]]],
+          [{ piece }, null, [["one", "ann", "for"]]],
+        ],
+      );
+      const pages: unknown[] = [];
+      for (let after: string | null = null; ; ) {
+        const page: typeof side = await w.done("dee", weighSideBySide, {
+          question,
+          hypotheses: [two, one],
+          after,
+          limit: 1,
+        });
+        pages.push(...page.items);
+        after = page.next;
+        if (after === null) break;
+      }
+      assert.deepEqual(pages, side.items);
+
+      // A passage cited since is the leg from then on, and what was said of it stays said of the same thing.
+      const third = await place(2, "supports");
+      const now = await w.done("dee", weighSideBySide, { question, hypotheses: [one], ...PAGE });
+      const row3 = now.items.find(({ weighed }) => "leg" in weighed && weighed.leg === third);
+      assert.deepEqual(
+        row3?.bearings.map(({ why }) => why?.words),
+        ["It says so."],
+      );
+      await bears(w, "ann", one, { piece }, "against");
+      const again = await w.done("dee", weighSideBySide, { question, hypotheses: [one], ...PAGE });
+      const standing = again.items.flatMap(({ bearings }) => bearings.filter(({ by }) => by === "ann"));
+      assert.deepEqual(
+        standing.map(({ bears }) => bears),
+        ["against"],
+      );
+    },
+
+  "a judgment is each member's own, replaced or taken back by them, and marked once the hypothesis says something else":
+    async (state, env) => {
+      const w = world(state, env);
+      const question = await opened(w, "Who was paid for the lease?");
+      const id = await held(w, question);
+      const lease = { record: row(w, "lease") };
+      const { bearing } = await bears(w, "bo", id, lease, "for");
+      assert.equal(bearing?.beforeRevision, false);
+      await bears(w, "cy", id, lease, "against");
+      const was = (await w.done("ann", readHypothesis, { hypothesis: id, ...PAGE })).hypothesis.statement.act;
+      await w.done("ann", reviseHypothesis, { ...stated(), hypothesis: id, was, reason: said("Clearer.") });
+      await bears(w, "cy", id, lease, "neither");
+      const stands = async () =>
+        (await w.done("ann", weighSideBySide, { question, hypotheses: [id], ...PAGE })).items.flatMap(({ bearings }) =>
+          bearings.map(({ bears, beforeRevision, by }) => [by, bears, beforeRevision]),
+        );
+      assert.deepEqual(await stands(), [
+        ["bo", "for", true],
+        ["cy", "neither", false],
+      ]);
+      assert.deepEqual(await bears(w, "bo", id, lease, null), { bearing: null });
+      assert.deepEqual(await bears(w, "bo", id, lease, null), { bearing: null });
+      assert.deepEqual(await stands(), [["cy", "neither", false]]);
+      await w.done("ann", withdrawHypothesis, { hypothesis: id, reason: said("No.") });
+      const more = { hypothesis: id, weighed: lease, bears: "for" as const, why: null };
+      assert.equal(await w.refused("bo", sayBearing, more), "hypothesis_withdrawn");
+      assert.deepEqual(await stands(), [["cy", "neither", false]]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what is weighed that a member may not see is in no row, and is refused as what isn't there": async (state, env) => {
+    const w = world(state, env);
+    const question = await opened(w, "Who was paid for the lease?");
+    const id = await held(w, question);
+    const secret = { record: row(w, "secret", [[MINE]]) };
+    await bears(w, "ann", id, secret, "for", "It is all there.");
+    const asked = { question, hypotheses: [id], ...PAGE };
+    assert.equal((await w.done("ann", weighSideBySide, asked)).items.length, 1);
+    assert.deepEqual((await w.done("bo", weighSideBySide, asked)).items, []);
+    const ask = async (weighed: object) => {
+      const answer = await w.ask("bo", sayBearing, {
+        hypothesis: id,
+        weighed: weighed as never,
+        bears: "for",
+        why: null,
+      });
+      return answer.ok ? "accepted" : [answer.code, answer.facts];
+    };
+    assert.deepEqual(await ask(secret), ["matter_unknown", [{ name: "place", value: 0 }]]);
+    assert.deepEqual(await ask({ record: "ROW-2026-none" }), ["matter_unknown", [{ name: "place", value: 0 }]]);
+    assert.deepEqual(await ask({ leg: "none" }), ["leg_unknown", [{ name: "leg", value: "none" }]]);
+  },
+});
