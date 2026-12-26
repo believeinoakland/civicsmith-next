@@ -292,6 +292,9 @@
       "path": "../../slice/reevaluation"
     },
     {
+      "path": "../../slice/register-list"
+    },
+    {
       "path": "../../slice/registers"
     },
     {

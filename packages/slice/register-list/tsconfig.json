@@ -1,0 +1,76 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/register-files"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/follow-readings"
+    },
+    {
+      "path": "../../slice/standing-acts"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/time"
+    }
+  ]
+}

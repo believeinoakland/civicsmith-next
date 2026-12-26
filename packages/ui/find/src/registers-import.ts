@@ -1,14 +1,16 @@
 // Bringing a register in: which one and which rows, what it would add, and then beginning it, for a project or ahead for
 // the team. Every step is a fixed one, and no machine reader takes part.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
   day,
   field,
   figure,
+  fold,
   form,
+  type Given,
   layout,
   list,
   moment,
@@ -28,15 +30,20 @@ import {
 } from "@civicsmith/ui-shell";
 import { choosing } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { asked, asText, line, sentences, space, turning } from "./parts.ts";
+import { asked, asText, joined, line, orNull, sentences, space, turning } from "./parts.ts";
+import { sideBySide } from "./registers-between.ts";
+import { allStated, askedOf, besideBetter, coversSaid, type FileAsked, fileAsked, filesOf } from "./registers-files.ts";
+import { filesHeld, reasonsLacking } from "./registers-kept.ts";
 import { limitOf } from "./registers-listed.ts";
 import {
   askedSaid,
+  type Cut,
   figureSaid,
   filterFields,
   filterOf,
   type Import,
   inPart,
+  lastReadSaid,
   missing,
   type Plan,
   projectOf,
@@ -49,16 +56,27 @@ import {
 
 const NONE = "none";
 
-/** Why a reading or a count ended early. */
-const cutSaid = (cut: { readonly why: string }): View =>
-  said(codeWord("registers.reading-cut", cut.why as Parameters<typeof codeWord<"registers.reading-cut">>[1]));
+/** The packages whose code may say why a source, or a document read in its place, gave nothing that could be read. */
+const SOURCES = ["intake-fetch", "found-register-files", "intake-file-safety", "kernel-record"] as const;
+/** Why a reading or a count ended early; and where that was the source or what it gave, what was wrong with it. */
+function cutSaid(cut: Cut | Extract<Plan["counted"], { readonly count: "ended" }>["cut"]): View {
+  const more =
+    cut.why === "source"
+      ? SOURCES.map((owner) => foreignCodeWord(`@civicsmith/${owner}` as never, asText(cut.code)))
+      : [];
+  const word = more.find((one) => one !== null) ?? null;
+  return sentences(said(codeWord("register-imports.reading-cut", cut.why)), word === null ? null : said(word));
+}
 
 /** What the plan would do, with how each figure was come by. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 function planned(view: RegistersView, plan: Plan): View {
-  const { remember } = view;
+  const { memory, remember } = view;
   const { counted, watched } = plan;
   const id = asText(plan.plan);
+  const register = registerIn(view.readings, asText(plan.register));
+  const files = filesOf(plan, memory.stated);
+  const why = `why-${id}`;
   const team = plan.for === "team";
   return layout(
     "stack",
@@ -70,13 +88,14 @@ function planned(view: RegistersView, plan: Plan): View {
         beneath: line(
           figureSaid(plan.adds, "screen.registers.new-rows"),
           figureSaid(plan.changes, "screen.registers.changed-rows"),
+          figureSaid(plan.behind, "screen.registers.behind-rows"),
           figureSaid(plan.holds, "screen.registers.same-rows"),
           figureSaid(plan.asks, "screen.registers.bytes-asked"),
           figureSaid(plan.keeps, "screen.registers.bytes-kept"),
         ),
         says: layout(
           "stack",
-          paragraph(askedSaid(plan, registerIn(view.readings, asText(plan.register)))),
+          paragraph(askedSaid(plan, register)),
           paragraph(
             plan.minutes === null
               ? undetermined(said("screen.registers.minutes-untold"))
@@ -85,7 +104,7 @@ function planned(view: RegistersView, plan: Plan): View {
           paragraph(
             watched.watched
               ? said("screen.registers.will-watch")
-              : together(said("screen.registers.not-watched"), space, said(codeWord("registers", watched.why))),
+              : together(said("screen.registers.not-watched"), space, said(codeWord("register-imports", watched.why))),
           ),
           plan.leftOut.length === 0
             ? null
@@ -93,12 +112,12 @@ function planned(view: RegistersView, plan: Plan): View {
                 paragraph(said("screen.registers.left-out")),
                 list(
                   plan.leftOut.map(({ heading, why }) =>
-                    together(called(heading), called(": "), said(codeWord("registers", why))),
+                    together(called(heading), called(": "), said(codeWord("register-list.column", why))),
                   ),
                 ),
               ),
           paragraph(
-            strong(said(codeWord("registers.plan-count", counted.count))),
+            strong(said(codeWord("register-imports.plan-count", counted.count))),
             counted.count === "going_on"
               ? together(
                   called(". "),
@@ -119,31 +138,82 @@ function planned(view: RegistersView, plan: Plan): View {
         said("screen.registers.contacts-left-out"),
       ),
     ),
-    layout(
-      "acts",
-      counted.count === "going_on"
-        ? act(OPS.stopCounting, {
+    counted.count === "going_on"
+      ? layout(
+          "acts",
+          act(OPS.stopCounting, {
             key: id,
             label: "screen.registers.stop-counting",
             args: () => ({ plan: id }),
             then: ({ written }) => remember({ plan: written }),
-          })
-        : act(OPS.importRegister, {
-            key: id,
-            label: team ? "screen.registers.read-ahead" : "screen.registers.bring-in-this",
-            tone: "primary",
-            args: () => ({ plan: id }),
-            then: ({ written: { stood } }) => remember({ plan: null, begun: { stood } }),
           }),
-      press({
-        label: "screen.registers.plan-away",
-        means: "screen.registers.plan-away-means",
-        tone: "quiet",
-        does: () => remember({ plan: null }),
-      }),
-    ),
+          away(view),
+        )
+      : form(
+          subsection(
+            "screen.registers.files-cover",
+            layout("small", said("screen.registers.files-cover-says")),
+            layout("sheet", ...files.map((file) => fileAsked(view, file, register))),
+          ),
+          besideBetter(why, plan, register),
+          layout(
+            "acts",
+            act(OPS.importRegister, {
+              key: id,
+              label: team ? "screen.registers.read-ahead" : "screen.registers.bring-in-this",
+              tone: "primary",
+              reason: "own",
+              args: (given) => {
+                const all = allStated(view, given, files);
+                if ("missing" in all) return all;
+                if (all.untold.length > 0) return missing("screen.registers.what-covers-needed");
+                // The plan was worked out by what it takes each file to cover, so nothing is begun on another word.
+                if (all.anew) return missing("screen.registers.plan-again-needed");
+                return {
+                  plan: id,
+                  confirmed: all.stated.map(({ part, covers }) => ({ part, covers })),
+                  reason: orNull(given.typed(why)),
+                };
+              },
+              then: ({ written: { stood } }) => remember({ plan: null, stated: [], covering: {}, begun: { stood } }),
+            }),
+            act(OPS.planImport, {
+              key: `${id}-again`,
+              label: "screen.registers.plan-again",
+              tone: "quiet",
+              args: (given) => {
+                const all = allStated(view, given, files);
+                return "missing" in all
+                  ? all
+                  : {
+                      register: asText(plan.register),
+                      parts: plan.parts,
+                      filter: plan.filter,
+                      from: plan.from,
+                      for: plan.for,
+                      stated: all.stated,
+                      by: counted.count === "not_asked" ? ("estimate" as const) : ("count" as const),
+                    };
+              },
+              next: async (_answer, given) => {
+                const all = allStated(view, given, files);
+                if (!("missing" in all)) remember({ stated: all.stated });
+              },
+              then: ({ written }) => remember({ plan: written, covering: {} }),
+            }),
+            away(view),
+          ),
+          layout("small", said("screen.registers.plan-again-says")),
+        ),
   );
 }
+const away = ({ remember }: RegistersView): View =>
+  press({
+    label: "screen.registers.plan-away",
+    means: "screen.registers.plan-away-means",
+    tone: "quiet",
+    does: () => remember({ plan: null, stated: [], covering: {} }),
+  });
 
 /** The form for the register that is chosen. */
 function wanted(view: RegistersView, chosen: Register): View {
@@ -180,10 +250,11 @@ function wanted(view: RegistersView, chosen: Register): View {
               ? { at: "source" as const }
               : { at: "document" as const, document: memory.document.id },
           for: whom === "team" || project === null ? ("team" as const) : { project },
+          stated: [],
           by,
         };
       },
-      then: ({ written: plan }) => remember({ plan, begun: null }),
+      then: ({ written: plan }) => remember({ plan, stated: [], covering: {}, begun: null }),
     });
   return layout(
     "stack",
@@ -300,8 +371,9 @@ export function bringingIn(view: RegistersView): View {
 
 /** Reading an import again from a newer document, which a member captured or was given. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
-const fromNewer = ({ memory, readings, remember }: RegistersView, id: string): View =>
-  layout(
+function fromNewer(view: RegistersView, id: string, files: readonly FileAsked[]): View {
+  const { memory, readings, remember } = view;
+  return layout(
     "box",
     choosing({
       name: "newer",
@@ -318,20 +390,44 @@ const fromNewer = ({ memory, readings, remember }: RegistersView, id: string): V
         on: id,
         key: "document",
         label: "screen.registers.read-from-it",
-        args: () =>
+        args: (given) =>
           memory.newer === null
             ? missing("screen.registers.document-needed")
-            : { import: id, from: { at: "document" as const, document: memory.newer.id } },
-        then: () => remember({ again: null, newer: null }),
+            : readAgain(view, given, id, files, { at: "document", document: memory.newer.id }),
+        then: () => remember({ again: null, newer: null, covering: {} }),
       }),
     ),
   );
+}
+/** The line for why files are brought in though better ones are held, by the import's last reading, so that a reason
+ *  given for one reading isn't sent with the next. */
+const reasonAgain = ({ readings: { imports } }: RegistersView, id: string): string => {
+  const items = imports.is === "read" ? imports.value.given.items : [];
+  return `why-${id}-${asText(items.find((one) => one.import === id)?.last.reading ?? "")}`;
+};
+/** What reading an import again takes: where from, what the member says of the files it asks about, and a reason. The
+ *  one whose file said another period than was confirmed has to be confirmed first, since the reading would end there
+ *  again. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+function readAgain(
+  view: RegistersView,
+  given: Given,
+  id: string,
+  files: readonly FileAsked[],
+  from: { readonly at: "source" } | { readonly at: "document"; readonly document: string },
+) {
+  const all = allStated(view, given, files);
+  if ("missing" in all) return all;
+  if (files.some(({ part, said: told }) => told !== null && all.untold.includes(part)))
+    return missing("screen.registers.what-covers-needed");
+  return { import: id, from, stated: all.stated, reason: orNull(given.typed(reasonAgain(view, id))) };
+}
 
 /** One import: whose it is, what was asked, how its last reading went, whether it is watched, and what is done with
  *  it. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function importRow(view: RegistersView, one: Import, standings: Reads["imports"]["each"]): View {
-  const { address, memory, readings, remember } = view;
+  const { address, me, memory, readings, remember } = view;
   const id = asText(one.import);
   const { last, watched } = one;
   const register = registerIn(readings, asText(one.register));
@@ -344,13 +440,22 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   const named = standings.find((each) => each.is === "read" && each.value.project === project);
   const { rows } = last;
+  const files = going || unlisted ? [] : askedOf(id, last.cut, last.unsaid);
+  // One whose member left, or whose browser was never read, waits until another member stands behind it. Whether whoever
+  // began a reading left isn't told where another stands behind the import, so the act stands there and may be refused.
+  const waitsFor =
+    (watched.watched &&
+      !watched.turn.runs &&
+      watched.turn.why.some((why) => why === "member_gone" || why === "browser_unread")) ||
+    (going && (one.behind.active === false || (last.as !== one.behind.member && last.as !== me?.member)));
+  const unconfirmed = last.cut?.why === "period_unconfirmed";
   return row({
     key: id,
     mark: withIcon("capture"),
     words: [
       strong(register === null ? said("screen.registers.a-register") : called(register.name)),
       space,
-      tag(codeWord("registers", last.doing), { as: last.doing === "cut" ? "attention" : "plain" }),
+      tag(codeWord("register-imports", last.doing), { as: last.doing === "cut" ? "attention" : "plain" }),
     ],
     beneath: line(
       project === null
@@ -380,6 +485,9 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
         said({ key: "screen.registers.rows-changed", values: { count: rows.changed } }),
         space,
         said({ key: "screen.registers.rows-gone", values: { count: rows.gone } }),
+        rows.behind === 0
+          ? null
+          : together(space, said({ key: "screen.registers.rows-behind", values: { count: rows.behind } })),
         rows.notFound === 0
           ? null
           : together(space, said({ key: "screen.registers.rows-not-found", values: { count: rows.notFound } })),
@@ -390,7 +498,36 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
           ? null
           : together(space, said({ key: "screen.registers.rows-unread", values: { count: rows.undetermined } })),
       ),
-      last.cut === null ? null : paragraph(strong(cutSaid(last.cut)), called(" "), said("screen.registers.cut-stays")),
+      last.cut === null
+        ? null
+        : paragraph(
+            strong(cutSaid(last.cut)),
+            unconfirmed ? null : together(space, said("screen.registers.cut-stays")),
+          ),
+      one.covers.length === 0
+        ? null
+        : paragraph(
+            said("screen.registers.confirmed-covers"),
+            space,
+            joined(
+              one.covers.map(({ part, covers }) =>
+                together(
+                  one.covers.length < 2
+                    ? null
+                    : called(`${register?.parts.find((is) => is.part === part)?.name ?? part}: `),
+                  coversSaid(covers),
+                ),
+              ),
+              "; ",
+            ),
+          ),
+      files.length === 0
+        ? null
+        : together(
+            paragraph(said(unconfirmed ? "screen.registers.confirm-to-read" : "screen.registers.passed-over-untold")),
+            layout("sheet", ...files.map((file) => fileAsked(view, file, register))),
+          ),
+      going ? null : reasonsLacking(view, id, last.files),
       paragraph(
         watched.watched
           ? together(
@@ -402,13 +539,27 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
                   : together(said("screen.registers.next"), space, moment(asText(watched.turn.next)))
                 : together(...watched.turn.why.flatMap((why) => [said(codeWord("following", why)), space])),
             )
-          : together(said("screen.registers.not-watched"), space, said(codeWord("registers", watched.why))),
+          : together(said("screen.registers.not-watched"), space, said(codeWord("register-imports", watched.why))),
         one.until === null
           ? null
           : together(called(" "), said("screen.registers.last-day"), space, day(one.until.day), called(".")),
       ),
+      going || unlisted
+        ? null
+        : fold(
+            `why-${id}`,
+            "screen.registers.better-if",
+            field({
+              name: reasonAgain(view, id),
+              label: "screen.registers.better-why",
+              help: ["screen.document.brought-help", "screen.registers.better-why-help"],
+              takes: "line",
+              ownWords: true,
+            }),
+          ),
       layout(
         "acts",
+        waitsFor ? act(OPS.takeOverStanding, { on: id, args: () => ({ standing: id }) }) : null,
         going
           ? act(OPS.stopReading, { on: id, label: "screen.registers.stop-reading", args: () => ({ import: id }) })
           : unlisted || closed
@@ -416,9 +567,10 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
             : act(OPS.readImportAgain, {
                 on: id,
                 label: "screen.registers.read-again",
-                args: () => ({ import: id, from: { at: "source" as const } }),
+                args: (given) => readAgain(view, given, id, files, { at: "source" }),
+                then: () => remember({ covering: {} }),
               }),
-        going || unlisted || !(closed || last.cut?.why === "source_whole")
+        going || unlisted || !(closed || unconfirmed || last.cut?.why === "source_whole")
           ? null
           : press({
               key: id,
@@ -441,8 +593,8 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
               })
             : null,
       ),
-      unlisted ? layout("small", said(codeWord("registers", "no_longer_listed"))) : null,
-      memory.again !== id || going || unlisted ? null : fromNewer(view, id),
+      unlisted ? layout("small", said(codeWord("register-list", "no_longer_listed"))) : null,
+      memory.again !== id || going || unlisted ? null : fromNewer(view, id, files),
     ),
   });
 }
@@ -467,13 +619,32 @@ export function heldHere(view: RegistersView): View {
                   beneath: line(
                     together(said("screen.registers.from"), space, called(one.source)),
                     together(figure(one.held.rows), space, said("screen.registers.rows")),
-                    together(said("screen.registers.read-on"), space, moment(asText(one.held.lastRead))),
+                    lastReadSaid(one.held.lastRead),
                   ),
-                  says: limitOf(one.useLimit),
+                  says: together(
+                    limitOf(one.useLimit),
+                    layout(
+                      "acts",
+                      press({
+                        key: asText(one.register),
+                        label: "screen.registers.files-show",
+                        means: "screen.registers.files-show-means",
+                        tone: "quiet",
+                        on: memory.filesOf === one.register,
+                        does: () =>
+                          remember({
+                            ...{ filesOf: memory.filesOf === one.register ? null : asText(one.register), filesOn: [] },
+                            ...{ settling: null, first: null, pair: null, pairOn: [], covering: {}, passages: {} },
+                          }),
+                      }),
+                    ),
+                  ),
                 }),
               ),
             );
       }),
+      filesHeld(view),
+      sideBySide(view),
       state(asked(readings.imports), ({ given: { items, next }, each: standings }) =>
         items.length === 0
           ? null
