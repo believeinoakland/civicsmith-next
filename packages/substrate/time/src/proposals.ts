@@ -17,7 +17,8 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { CitationRefused, CitedPassage, Page, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
-import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
+import type { CascadeReach, DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
+import { NOTHING_MOVED } from "./cascade.ts";
 import { mayCite } from "./citing.ts";
 import { type Given, holdFacts } from "./dated-facts.ts";
 import { readDate } from "./dates.ts";
@@ -238,7 +239,7 @@ export async function acceptTimeProposalRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly made: Id<string> | ParticipantId | DatedFactId | null },
+  { readonly made: Id<string> | ParticipantId | DatedFactId | null; readonly cascade: CascadeReach },
   | "arguments_malformed"
   | "not_a_member"
   | "event_unknown"
@@ -272,20 +273,25 @@ export async function acceptTimeProposalRun(
   if (!now.ok) return now;
   const { content, uptake } = now.value;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
-  const made = perform(state, ctx, content, cited.value[0] ?? null, taking);
-  return made.ok ? accept({ made: made.value as Id<string> | null }) : made;
+  return perform(state, ctx, content, cited.value[0] ?? null, taking);
 }
 
+/** What an act that moves no event's date made, by its id. */
+const madeStill = (id: string | null) => accept({ made: id as Id<string> | null, cascade: NOTHING_MOVED });
+
 /** Performs what a proposal proposes as the member's act, answering the id of what it made (`null` for a deadline,
- *  which its owner adopts), the proposal marked taken up in the act's transaction; a dated fact is held as asked for by
- *  the proposal. */
+ *  which its owner adopts) and what the cascade reached where it moved an event's date, the proposal marked taken up
+ *  in the act's transaction; a dated fact is held as asked for by the proposal. */
 function perform(
   state: TimeState,
   ctx: CallContext,
   proposal: TimeProposal,
   unchecked: UncheckedBound | null,
   taking: Taking,
-): Outcome<string | null, ForeignCode | "hypothesis_cited" | "part_unknown"> {
+): Outcome<
+  { readonly made: Id<string> | ParticipantId | null; readonly cascade: CascadeReach },
+  ForeignCode | "hypothesis_cited" | "part_unknown"
+> {
   const foreign = (outcome: { readonly ok: false; readonly code: string }) =>
     refuse(outcome.code === "hypothesis_cited" ? "hypothesis_cited" : (outcome.code as ForeignCode));
   if ("datedFact" in proposal) {
@@ -302,7 +308,7 @@ function perform(
       const asked = { as: "proposal", id: taking.id } as const;
       const [id = null] = holdFacts(state, tx, ctx, fact.passage.document, asked, [given]);
       must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
-      return accept(id);
+      return madeStill(id);
     });
   }
   if ("event" in proposal) {
@@ -322,7 +328,7 @@ function perform(
       attestation.passage === null ? null : unchecked,
       taking,
     );
-    return held.ok ? accept(held.value.id) : foreign(held);
+    return held.ok ? madeStill(held.value.id) : foreign(held);
   }
   if ("participant" in proposal) {
     const p = proposal.participant;
@@ -343,7 +349,7 @@ function perform(
     if (attestation === "part_unknown") return refuse("part_unknown");
     const asked = { from: p.from, to: p.to, kind: p.kind, attestation };
     const held = relateEventsNow(state, ctx, asked, attestation.passage === null ? null : unchecked, taking);
-    return held.ok ? accept(held.value.id) : foreign(held);
+    return held.ok ? madeStill(held.value.id) : foreign(held);
   }
   must(
     inTransaction(state, ctx, (tx) => {
@@ -352,7 +358,7 @@ function perform(
     }),
     "a proposal's uptake",
   );
-  return accept(null);
+  return madeStill(null);
 }
 
 /** Sets a proposal aside as the member's own act, writing nothing it proposes: refused as its acceptance is where it is
