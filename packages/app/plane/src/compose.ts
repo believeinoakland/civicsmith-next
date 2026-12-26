@@ -2375,7 +2375,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () =>
       registerOfficeReader(calendar, (ctx, named) => {
         const office = officeReadAs(organisations, named);
-        return { office, entry: seededOffice(organisations, ctx, office)?.rule.entry ?? null };
+        return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
       }),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),

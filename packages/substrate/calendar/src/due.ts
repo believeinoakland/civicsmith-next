@@ -26,7 +26,7 @@ import {
   type Outcome,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import { walk } from "@civicsmith/substrate-traverse";
 import type {
@@ -46,6 +46,7 @@ import { parsePageArgs, parseProposeDeadline } from "./declare.ts";
 import {
   factIn,
   factReader,
+  givenBy,
   jurisdictionGoverned,
   localFactOf,
   localToday,
@@ -70,33 +71,19 @@ function ruleOf(state: CalendarState, key: string): Loose | null {
 
 /** The office to read in an office's place, and the profile's entry that one was made from. */
 const readAs = (state: CalendarState, ctx: CallContext, office: Id<string>): OfficeRead =>
-  state.slots.offices?.(ctx, office as EntityId) ?? { office: office as EntityId, entry: null };
+  state.slots.offices?.(ctx, office as EntityId) ?? { office: office as EntityId, rule: null };
 
-const plain = (name: unknown): string => String(name).trim().toLowerCase();
-
-/** The profiles' entries of the office itself: the one it was made from, else those that its label or an alias names,
- *  by role and body together, else by body alone. A role's title alone names none: every city has a clerk. That of a
- *  body it is part of isn't taken for its own: a body may be part of one at another level. */
+/** The profiles' entry that the office was made from, or `null` where it was made from none that they hold, or from one
+ *  they give in several ways. Its name tells nothing: every city has a clerk and a finance department. That of a body it
+ *  is part of isn't taken for its own: a body may be part of one at another level. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:8ghvb1 — Undetermined is a first-class answer
-function entriesOf(state: CalendarState, ctx: CallContext, office: Id<string>): readonly Loose[] {
-  const read = readAs(state, ctx, office);
-  const found = entityOf(state.entities, ctx, read.office);
-  const names = new Set(found.ok ? [found.value.label, ...found.value.aliases].map(plain) : []);
-  const parties = state.jurisdiction().view.counterparties;
-  const list = (Array.isArray(parties) ? parties : []).filter(isObject);
-  return (
-    [
-      list.filter(({ role, body }) => read.entry === `counterparties/${role}/${body}`),
-      list.filter(({ role, body }) => names.has(plain(`${role}, ${body}`))),
-      list.filter(({ body }) => names.has(plain(body))),
-    ].find((entries) => entries.length > 0) ?? []
-  );
-}
-
-/** The one entry the profiles have of the office, or `null` where they have none, or several. */
 function entryOf(state: CalendarState, ctx: CallContext, office: Id<string>): Loose | null {
-  const [entry, ...others] = entriesOf(state, ctx, office);
+  const { rule } = readAs(state, ctx, office);
+  const parties = state.jurisdiction().view.counterparties;
+  const [entry, ...others] = (Array.isArray(parties) ? parties : [])
+    .filter(isObject)
+    .filter((one) => rule?.entry === `counterparties/${one.role}/${one.body}` && givenBy(one, rule.profile));
   return entry === undefined || others.length > 0 ? null : entry;
 }
 
@@ -291,7 +278,7 @@ export function dueDateRun(
         office = String(governing.entry.role);
         jurisdiction = onlyOf(jurisdiction, governing.entry);
       }
-      level = levelOf(entriesOf(state, ctx, ask.office).map((entry) => entry.level));
+      level = levelOf([entryOf(state, ctx, ask.office)?.level]);
     }
     return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, level, office, factOf }));
   }

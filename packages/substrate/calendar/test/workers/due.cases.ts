@@ -15,7 +15,6 @@ import {
   proposeDeadline,
   registerGoverningLines,
   registerLiveDeadlines,
-  registerOfficeReader,
   rulesDue,
 } from "../../contract.ts";
 import {
@@ -28,6 +27,7 @@ import {
   HARBOR,
   jurisdiction,
   refusedWith,
+  seeded,
   testimony,
   value,
   whole,
@@ -248,7 +248,7 @@ export const Cases = casesObject({
       before: (calendar, entities) =>
         value(registerGoverningLines(calendar, [entityKinds(entities).declared.member_of])),
     });
-    const clerk = await entity(w, "office", "Town Clerk, Town of Harbor");
+    const clerk = await seeded(w, "Town Clerk, Town of Harbor");
     const desk = await entity(w, "office", "Records Desk");
     const alone = await entity(w, "office", "Harbor Master");
     await wrote(w, declareRelation, {
@@ -286,8 +286,8 @@ export const Cases = casesObject({
           counterparties: [...HARBOR.counterparties, { ...clerkParty, role: "Port Clerk", body: "Port of Harbor" }],
         }),
       );
-      const clerk = await entity(w, "office", "Town Clerk, Town of Harbor");
-      const port = await entity(w, "office", "Port Clerk, Port of Harbor");
+      const clerk = await seeded(w, "Town Clerk, Town of Harbor");
+      const port = await seeded(w, "Port Clerk, Port of Harbor", "Port Clerk", "Port of Harbor");
       const desk = await entity(w, "office", "Records Desk");
       w.lines.push(
         { from: desk, to: clerk, fromDay: "2026-01-01", toDay: "2026-06-30" },
@@ -320,14 +320,10 @@ export const Cases = casesObject({
 
   // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "the receipt rule of the team's own city moves no date for certain of an office known by its role's title alone":
+  "the receipt rule of the team's own city moves no date for certain of an office that its name alone ties to it":
     async (s) => {
       const { basis } = HARBOR.time_zone;
-      const read = new Map<string, OfficeRead>();
-      const w = await world(s, {
-        before: (calendar) =>
-          value(registerOfficeReader(calendar, (_ctx, office) => read.get(office) ?? { office, entry: null })),
-      });
+      const w = await world(s);
       const receipt = { rule: "next_business_day", citation: "Test Code § 5", status: "researched", basis };
       const venue = { name: "The clerk's counter", how: "email", bodies: ["city"], receipt, basis };
       w.setJurisdiction(
@@ -341,18 +337,15 @@ export const Cases = casesObject({
         const notes = "trace" in answer ? (answer.trace as { readonly notes: readonly { code: string }[] }).notes : [];
         return { due: dueOf(answer), isOpen: notes.some(({ code }) => code === "receipt_rule_open") };
       };
-      const anothers = await entity(w, "office", "Town Clerk");
-      const seeded = await entity(w, "office", "Records counter");
-      read.set(seeded, { office: seeded as never, entry: "counterparties/Town Clerk/Town of Harbor" });
+      const made = await seeded(w, "Records counter");
       const corrected = await entity(w, "office", "City Clerk");
-      read.set(corrected, read.get(seeded) as OfficeRead);
-      const byBody = await entity(w, "office", "Town of Harbor");
+      w.offices.set(corrected, w.offices.get(made) as OfficeRead);
       const certain = { due: day("2026-12-14"), isOpen: false };
       const either = { candidates: [day("2026-12-11"), day("2026-12-14")] };
-      assert.deepEqual(counted(anothers), { due: either, isOpen: true }, "another place's clerk has the same title");
-      assert.deepEqual(counted(seeded), certain, "made from the profile's entry");
+      assert.deepEqual(counted(made), certain, "made from the profile's entry");
       assert.deepEqual(counted(corrected), certain, "read as the one it was corrected to");
-      assert.deepEqual(counted(byBody), certain, "named by its body");
+      for (const name of ["Town Clerk", "Town of Harbor", "Town Clerk, Town of Harbor"])
+        assert.deepEqual(counted(await entity(w, "office", name)), { due: either, isOpen: true }, name);
     },
 
   // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
@@ -534,7 +527,7 @@ export const Cases = casesObject({
     const another = { ...clerk, body: "Town of Elsewhere", hours: { ...clerk?.hours, weekly: mornings } };
     const counterparties = [another, ...HARBOR.counterparties];
     w.setJurisdiction(jurisdiction({ ...HARBOR, counterparties, deadlines: [brief] }));
-    const office = await entity(w, "office", "Town Clerk, Town of Harbor");
+    const office = await seeded(w, "Town Clerk, Town of Harbor");
     const counted = () => {
       const at = { value: "2026-12-07T21:00:00", precision: "second", zone: "UTC" } as const;
       const ask = { basis: "rule", rule: "reply_brief", anchor: { at }, office } as const;

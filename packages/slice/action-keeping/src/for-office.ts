@@ -2,7 +2,7 @@
 // whose body a thing is for.
 import type { LawLevel } from "@civicsmith/found-jurisdictions";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs, seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { heldAction } from "./held.ts";
@@ -11,31 +11,19 @@ import { type State, sightInto } from "./state.ts";
 import { isObject, textOf } from "./values.ts";
 
 const LEVELS = ["state", "county", "city", "district"] as const satisfies readonly C.OfficeLevel[];
-/** The level of an office's body: by the profile's entry it was made from, else by the entries it is named by, role and
- *  body together, else body alone. A role's title alone tells nothing. `null` where none is found, or some that aren't of
- *  one level. */
+/** The level of an office's body: that of the profile's entry it was made from, read for the office it was corrected to
+ *  where it was. Its name tells nothing: another place's office may have the same. `null` where it was made from none
+ *  that the profiles hold, or from one that they give in several ways. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 function levelOf(state: State, office: EntityId | null): C.OfficeLevel | null {
   if (office === null) return null;
-  const { entities, organisations, profiles, whole } = state.given;
-  const plain = (name: unknown): string => String(name).trim().toLowerCase();
-  const [ids, ctx] = [[office, officeReadAs(organisations, office)], whole()];
-  const made = new Set(ids.map((id) => seededOffice(organisations, ctx, id)?.rule.entry));
-  const names = new Set(
-    ids.flatMap((id) => {
-      const held = entityOf(entities, ctx, id);
-      return held.ok ? [held.value.label, ...held.value.aliases].map(plain) : [];
-    }),
+  const { organisations, profiles, whole } = state.given;
+  const rule = seededOffice(organisations, whole(), officeReadAs(organisations, office))?.rule;
+  const [entry, ...others] = listOf(profiles().view.counterparties).filter(
+    ({ role, body, bases }) =>
+      rule?.entry === `counterparties/${role}/${body}` && listOf(bases).some(({ profile }) => profile === rule.profile),
   );
-  const offices = listOf(profiles().view.counterparties);
-  const named =
-    [
-      offices.filter(({ role, body }) => made.has(`counterparties/${role}/${body}`)),
-      offices.filter(({ role, body }) => names.has(plain(`${role}, ${body}`))),
-      offices.filter(({ body }) => names.has(plain(body))),
-    ].find((found) => found.length > 0) ?? [];
-  const [level, ...others] = new Set(named.map((one) => one.level));
-  return others.length === 0 ? (LEVELS.find((one) => one === level) ?? null) : null;
+  return others.length === 0 ? (LEVELS.find((one) => one === entry?.level) ?? null) : null;
 }
 
 /** The records request that an action of another kind goes back to, as far as the call sees it: the one it follows, or
