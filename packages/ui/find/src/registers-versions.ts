@@ -20,6 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { asked, asText, line, sentences, space, turning } from "./parts.ts";
 import { cellsListed, rowNamed } from "./registers-cells.ts";
+import { citedSo, citeIt } from "./registers-citing.ts";
 import { cameSaid, datedSaid } from "./registers-files.ts";
 import { AMENDING_SHOWN, amendingOf, type RegistersView, type Row } from "./registers-seen.ts";
 
@@ -62,9 +63,11 @@ const cellsOf = (key: string, { cells, heldFrom }: Version): View =>
     : paragraph(strong(said("screen.registers.row-held")));
 const fileSaid = ({ from, at }: Version): View =>
   line(datedSaid(from.dated), cameSaid(from), together(said("screen.registers.brought-in"), space, moment(asText(at))));
-/** A version, by the first file in order that has the row so. */
-const versionRow = (id: string, version: Version): View => {
+/** A version, by the first file in order that has the row so, and citing it. */
+// canon:xrz93h — The difference between two states of a register can be seen and cited as evidence
+const versionRow = (view: RegistersView, id: string, version: Version): View => {
   const file = asText(version.from.file);
+  const citable = { key: `${id}-${file}`, row: id, version, document: asText(version.document) };
   return row({
     key: `${id}-${file}`,
     mark: withIcon("document"),
@@ -75,13 +78,19 @@ const versionRow = (id: string, version: Version): View => {
         : [space, tag(codeWord("registers", version.order), { as: "plain" as const })]),
     ],
     beneath: fileSaid(version),
-    says: cellsOf(`version-${id}-${file}`, version),
+    says: layout(
+      "stack",
+      cellsOf(`version-${id}-${file}`, version),
+      layout("acts", citeIt(view, citable, "screen.registers.cite-version")),
+      citedSo(view, citable),
+    ),
   });
 };
 
 /** The versions of the row that is opened, those out of order apart; and the rows of the same entry. */
 // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
-export function versionsOf({ memory, readings, remember }: RegistersView, one: Row): View | null {
+export function versionsOf(view: RegistersView, one: Row): View | null {
+  const { memory, readings, remember } = view;
   const id = asText(one.row);
   if (memory.opened !== id) return null;
   return layout(
@@ -93,12 +102,13 @@ export function versionsOf({ memory, readings, remember }: RegistersView, one: R
       return layout(
         "stack",
         paragraph(strong(said("screen.registers.versions-title"))),
-        inPlace.length === 0 ? null : layout("sheet", ...inPlace.map((version) => versionRow(id, version))),
+        layout("small", said("screen.registers.served-order")),
+        inPlace.length === 0 ? null : layout("sheet", ...inPlace.map((version) => versionRow(view, id, version))),
         apart.length === 0
           ? null
           : together(
               layout("small", said("screen.registers.versions-apart")),
-              layout("sheet", ...apart.map((version) => versionRow(id, version))),
+              layout("sheet", ...apart.map((version) => versionRow(view, id, version))),
             ),
         turning(`versions-${id}`, memory.openedOn, next, (openedOn) => remember({ openedOn })),
         each.length === 0

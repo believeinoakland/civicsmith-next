@@ -26,6 +26,7 @@ import {
 import { asText, documentAt, inItsWords, line, orNull, sentences, space } from "./parts.ts";
 import { dated } from "./recording.ts";
 import { type Cut, missing, type Plan, type Register, type RegistersView } from "./registers-seen.ts";
+import { type StandingSaid, standingAsked, standingGiven } from "./registers-standing.ts";
 
 export type PlanFile = Plan["files"][number];
 export type SourceFile = NonNullable<PlanFile["better"]>;
@@ -39,7 +40,7 @@ export type Stated = {
   readonly part: string;
   readonly covers: FileCovers;
   readonly date: { readonly on: ReturnType<typeof dated>; readonly reason: string } | null;
-  readonly standing: null;
+  readonly standing: StandingSaid;
 };
 
 // ---- saying it ----
@@ -57,16 +58,24 @@ export const coversSaid = (covers: FileCovers): View =>
       ? day(covers.period.start)
       : together(day(covers.period.start), called(" – "), day(covers.period.end));
 
+/** The same of a file that is held, and that nobody confirmed it, where nobody did. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+export const coversMarked = (covers: FileCovers, confirmed: SourceFile["confirmed"]): View =>
+  confirmed === null
+    ? together(coversSaid(covers), called(" ("), strong(said("screen.registers.by-nobody")), called(")"))
+    : coversSaid(covers);
+
 /** That nothing read of the file says it. What is read of a file for this is less than the file, which the screen says
- *  beside it (`screen.registers.said-elsewhere`). */
+ *  beside it (`screen.registers.said-elsewhere`); of one that wasn't opened (`opened`), only its name and its address. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const untold = (): View => undetermined(said("screen.registers.file-untold"));
+const untold = (opened: boolean): View =>
+  undetermined(said(opened ? "screen.registers.file-untold" : "screen.registers.file-untold-unopened"));
 
 /** A file's own date, and how it is known. */
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
-export function datedSaid(date: FileDate): View {
+export function datedSaid(date: FileDate, opened = true): View {
   const label = together(said("screen.registers.file-dated"), space);
-  if (date.dated === "undetermined") return together(label, untold());
+  if (date.dated === "undetermined") return together(label, untold(opened));
   const how = said(codeWord("register-list.dated", date.dated));
   if (date.dated === "member")
     return together(label, onSaid(date.on), called(". "), how, space, written(date.reason), space, by(asText(date.by)));
@@ -84,13 +93,13 @@ const by = (member: string): View => together(said("screen.registers.by"), space
 
 /** How settled a file's source says its figures are, in its words, and where they stand. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-export function standingSaid({ standing, words, passage, by: member }: FileStanding): View {
+export function standingSaid({ standing, words, passage, by: member }: FileStanding, opened = true): View {
   const label = together(said("screen.find.settled"), space);
   if (standing === "undetermined")
     return together(
       label,
       member === null
-        ? untold()
+        ? untold(opened)
         : together(said(codeWord("calc.standing", standing)), called(", "), by(asText(member))),
     );
   return together(
@@ -104,20 +113,53 @@ export function standingSaid({ standing, words, passage, by: member }: FileStand
 /** Where a file came from, and when. An address that the record tells no more is said to be that. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cameSaid = ({ origin }: Pick<SourceFile, "origin">): View =>
+  together(
+    origin.came === "served"
+      ? addressSaid(origin.address)
+      : together(said(codeWord("register-list", origin.came)), publishedSaid(origin)),
+    called(", "),
+    moment(asText(origin.at)),
+  );
+/** Where the member who gave a file says that it is published; nothing where they say none. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+const publishedSaid = ({ published }: Extract<SourceFile["origin"], { readonly came: "given" }>): View | null =>
+  published === null
+    ? null
+    : together(called(", "), said("screen.registers.published-at"), space, identifier(published));
+/** The file that an extract is of, by from where it came. */
+export const givenSaid = (origin: SourceFile["origin"]): View =>
   origin.came === "served"
-    ? together(addressSaid(origin.address), called(", "), moment(asText(origin.at)))
-    : together(said(codeWord("register-list", origin.came)), called(", "), moment(asText(origin.at)));
-export const addressSaid = (address: string | null): View =>
+    ? addressSaid(origin.address)
+    : together(said("screen.registers.a-given-file"), publishedSaid(origin));
+const addressSaid = (address: string | null): View =>
   address === null ? said("screen.registers.address-untold") : identifier(address);
+
+/** Whether a file states another day than the one its source gave it on. */
+const isDatedApart = ({ dated }: Pick<SourceFile, "dated">): boolean =>
+  dated.dated === "stated" || dated.dated === "changed";
+/** When its source gave a file that states another day, so that both dates are shown. */
+// canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
+export const servedSaid = (file: Pick<SourceFile, "dated" | "origin">): View | null =>
+  file.origin.came === "served" && isDatedApart(file)
+    ? together(said("screen.registers.served-on"), space, moment(asText(file.origin.at)))
+    : null;
+/** That a file this program read at its register's own address has its place by the day its source gave it, whatever day
+ *  it states. One that is a document of the record, or was one until that was expunged, goes by its own date. */
+// canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
+export const placeSaid = (file: SourceFile): View | null =>
+  file.origin.came === "served" && file.origin.address !== null && file.document === null && isDatedApart(file)
+    ? together(said("screen.registers.goes-by-served"), space, moment(asText(file.origin.at)))
+    : null;
 
 /** One file read already, by what it covers, its date, its standing and from where it came. */
 export const fileRow = (file: SourceFile): View =>
   row({
     key: asText(file.file),
     mark: withIcon("document"),
-    words: strong(coversSaid(file.data.covers)),
+    words: strong(coversMarked(file.data.covers, file.confirmed)),
     beneath: line(
       datedSaid(file.dated),
+      placeSaid(file),
       standingSaid(file.standing),
       cameSaid(file),
       file.document === null ? null : documentAt(asText(file.document)),
@@ -127,16 +169,17 @@ export const fileRow = (file: SourceFile): View =>
 // ---- asking for it ----
 
 /** A file whose period a member is asked for: by what name its fields go on this screen; its part; what the file says of
- *  itself, `null` where it wasn't told; what confirming it confirms, `null` where nothing says what it covers; and what
+ *  itself, `null` where it wasn't told, and whether it was opened for that; what confirming it confirms, `null` where nothing says what it covers; and what
  *  the member said of it already. */
 export type FileAsked = {
   readonly name: string;
   readonly part: string;
   readonly said: FileSaid | null;
+  readonly opened: boolean;
   readonly covers: FileCovers | null;
   readonly before: Stated | null;
 };
-/** What a member chooses a file to cover: what stands above, a period they name, or how things stood on its date. */
+/** What a member chooses a file to cover: what it is taken to cover, a period they name, or how things stood on its date. */
 export type Covering = "so" | "period" | "as_it_stands";
 
 /** Whether two files, or what is said of them, cover the same. */
@@ -147,10 +190,11 @@ export const alike = (one: FileCovers, other: FileCovers): boolean =>
 
 /** The files a plan is of, to be confirmed. What was said of one before holds while the plan goes by it. */
 export const filesOf = (plan: Plan, stated: readonly Stated[]): readonly FileAsked[] =>
-  plan.files.map(({ part, said: told, covers }) => ({
+  plan.files.map(({ part, said: told, covers, opened }) => ({
     name: `file-${asText(plan.plan)}-${part}`,
     part,
     said: told,
+    opened,
     covers,
     before: stated.find((one) => one.part === part && covers !== null && alike(one.covers, covers)) ?? null,
   }));
@@ -161,6 +205,7 @@ export const askedOf = (id: string, cut: Cut | null, unsaid: readonly string[]):
     name: `file-${id}-${part}`,
     part,
     said: told,
+    opened: true,
     covers: told?.covers?.covers ?? null,
     before: null,
   });
@@ -170,18 +215,21 @@ export const askedOf = (id: string, cut: Cut | null, unsaid: readonly string[]):
   ];
 };
 
-/** The fields by which a member confirms or corrects what a file covers and dates it. Nothing is chosen beforehand. A
- *  date is asked for in the open only where none is known (`undated`). */
+/** The fields by which a member confirms or corrects what a file covers, dates it and says how final its source calls it.
+ *  Nothing is chosen beforehand. What is confirmed stands in the choice itself. A date is asked for in the open only
+ *  where none is known (`undated`), and a member's word on how final it is can be taken back where one was said
+ *  (`isSaid`). */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 // canon:jfhj0y — A register file whose own date isn't known is dated by a member with a reason, or stands out of order
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function fieldsAsked(
-  { memory, remember }: RegistersView,
+  view: RegistersView,
   { name, covers }: Pick<FileAsked, "name" | "covers">,
-  undated: boolean,
+  { undated, isSaid }: { readonly undated: boolean; readonly isSaid: boolean },
 ): View {
+  const { memory, remember } = view;
   const chosen = memory.covering[name] ?? null;
-  const choice = (value: Covering, words: Phrase, means: Phrase) => ({ value, words: said(words), means });
+  const choice = (value: Covering, words: View, means: Phrase) => ({ value, words, means });
   const dating = layout(
     "stack",
     field({
@@ -198,9 +246,11 @@ export function fieldsAsked(
       label: "screen.registers.what-covers",
       takes: {
         one: [
-          ...(covers === null ? [] : [choice("so", "screen.registers.covers-so", "screen.registers.covers-so-means")]),
-          choice("period", "screen.registers.covers-period", "screen.registers.covers-period-means"),
-          choice("as_it_stands", codeWord("register-list.covers", "as_it_stands"), "screen.registers.covers-as-means"),
+          ...(covers === null ? [] : [choice("so", coversSaid(covers), "screen.registers.covers-so-means")]),
+          choice("period", said("screen.registers.covers-period"), "screen.registers.covers-period-means"),
+          ...(covers?.covers === "as_it_stands"
+            ? []
+            : [choice("as_it_stands", coversSaid({ covers: "as_it_stands" }), "screen.registers.covers-as-means")]),
         ],
       },
       choices: "plain",
@@ -216,14 +266,24 @@ export function fieldsAsked(
           field({ name: `${name}-last`, label: "screen.registers.its-last-day", takes: "day" }),
         ),
     undated ? dating : fold(`${name}-dating`, "screen.registers.date-otherwise", dating),
+    standingAsked(view, name, isSaid),
   );
 }
 
 /** What is known of a file of which nothing has come in yet, and the fields by which a member confirms or corrects
  *  it. */
 export function fileAsked(view: RegistersView, file: FileAsked, register: Register | null): View {
-  const { name, part, said: told, before } = file;
+  const { name, part, said: told, opened, before } = file;
   const undated = told !== null && told.dated.dated === "undetermined" && before?.date == null;
+  const stated = before?.standing ?? null;
+  const isSaid = stated !== null || (told?.standing ?? { by: null }).by !== null;
+  // What is told of a file is never all that it may say, so where something is lacking what was looked at is said.
+  const isWhole =
+    told !== null &&
+    opened &&
+    told.covers !== null &&
+    !undated &&
+    (told.standing.standing !== "undetermined" || isSaid);
   return row({
     key: name,
     mark: withIcon("document"),
@@ -234,7 +294,7 @@ export function fileAsked(view: RegistersView, file: FileAsked, register: Regist
         said("screen.registers.file-covers"),
         space,
         told?.covers == null
-          ? untold()
+          ? untold(opened)
           : together(
               coversSaid(told.covers.covers),
               called(". "),
@@ -252,13 +312,24 @@ export function fileAsked(view: RegistersView, file: FileAsked, register: Regist
             before.date === null
               ? null
               : together(called(". "), said("screen.registers.you-date"), space, called(before.date.on.value)),
+            stated === null || stated === "withdrawn"
+              ? null
+              : together(
+                  called(". "),
+                  said("screen.registers.you-say-standing"),
+                  space,
+                  said(codeWord("calc.standing", stated.standing)),
+                ),
           ),
-      told === null ? null : paragraph(datedSaid(told.dated)),
-      told === null ? null : paragraph(standingSaid(told.standing)),
-      told !== null && told.covers !== null && !undated
+      told === null ? null : paragraph(datedSaid(told.dated, opened)),
+      told === null ? null : paragraph(standingSaid(told.standing, opened)),
+      isWhole
         ? null
-        : layout("small", said("screen.registers.said-elsewhere")),
-      fieldsAsked(view, file, undated),
+        : layout(
+            "small",
+            said(opened ? "screen.registers.said-elsewhere" : "screen.registers.said-elsewhere-unopened"),
+          ),
+      fieldsAsked(view, file, { undated, isSaid }),
     ),
   });
 }
@@ -266,10 +337,15 @@ export function fileAsked(view: RegistersView, file: FileAsked, register: Regist
 /** What the member says of a file as it stands on the screen, `null` where nothing; whether that is another thing than
  *  what a plan was worked out by; or what is missing of it. */
 export function statedOf(
-  { memory, readings: { zone } }: RegistersView,
-  { typed }: Given,
+  view: RegistersView,
+  given: Given,
   { name, part, covers, before }: FileAsked,
 ): Missing | { readonly stated: Stated | null; readonly anew: boolean } {
+  const {
+    memory,
+    readings: { zone },
+  } = view;
+  const { typed } = given;
   const chosen = memory.covering[name] ?? null;
   const [first, last] = [orNull(typed(`${name}-first`)), orNull(typed(`${name}-last`))];
   if (chosen === "period" && (first === null || last === null)) return missing("screen.registers.days-needed");
@@ -284,7 +360,11 @@ export function statedOf(
   const [on, reason] = [orNull(typed(`${name}-date`)), orNull(typed(`${name}-date-why`))];
   if (on === null && reason !== null) return missing("screen.registers.date-needed");
   if (on !== null && reason === null) return missing("screen.registers.date-why-needed");
-  if (now === null) return on === null ? { stated: null, anew: false } : missing("screen.registers.what-covers-needed");
+  const settled = standingGiven(view, given, name);
+  if ("missing" in settled) return settled;
+  const { standing } = settled;
+  const isSilent = on === null && standing === null;
+  if (now === null) return isSilent ? { stated: null, anew: false } : missing("screen.registers.what-covers-needed");
   const stands = zone?.is === "read" ? zone.value.zone : null;
   if (on !== null && stands === null) return missing("screen.find-in.zone-needed");
   return {
@@ -293,9 +373,9 @@ export function statedOf(
       covers: now,
       date:
         on === null || reason === null || stands === null ? (before?.date ?? null) : { on: dated(on, stands), reason },
-      standing: null,
+      standing: standing ?? before?.standing ?? null,
     },
-    anew: on !== null || covers === null || !alike(now, covers),
+    anew: !isSilent || covers === null || !alike(now, covers),
   };
 }
 /** The same of several files: what is said of each that something is said of, or the first thing missing. */

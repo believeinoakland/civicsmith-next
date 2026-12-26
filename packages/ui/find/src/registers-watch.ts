@@ -200,6 +200,9 @@ function alertRow(one: Alert): View {
         ? null
         : layout(
             "acts",
+            !running.runs && running.why.some((why) => why === "member_gone")
+              ? act(OPS.takeOverStanding, { on: id, args: () => ({ standing: id }) })
+              : null,
             act(OPS.stopAlert, { on: id, label: "screen.registers.stop-watching", args: () => ({ alert: id }) }),
           ),
     ),

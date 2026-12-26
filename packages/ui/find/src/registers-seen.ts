@@ -92,7 +92,10 @@ export type Memory = {
   readonly within: string | null;
   readonly sought: Sought | null;
   readonly on: Turned;
-  /** The register whose files are shown, and the page; the file a member is saying something of; the one chosen to be set
+  /** The passages chosen for where a file's source says how final it is, by its fields' name. */
+  readonly passages: Readonly<Record<string, Chosen | null>>;
+  /** The register whose files are shown, and the page; the file a member is saying something of (`settlingAt`), which
+   *  may stand in the list of files and under an import; the one chosen to be set
    *  beside another; the two that stand side by side, which of their rows, and the page. */
   readonly filesOf: string | null;
   readonly filesOn: Turned;
@@ -106,11 +109,15 @@ export type Memory = {
   /** The row whose versions are shown, and the page. */
   readonly opened: string | null;
   readonly openedOn: Turned;
-  /** What was made of rows: how each cited one is cited; and what stands open under one. */
-  readonly cited: Readonly<Record<string, { readonly document: string; readonly address: string }>>;
+  /** The rows, or versions of one, made something to cite, and those cited in a question, each by its key; and what
+   *  stands open under a row. */
+  readonly cited: readonly string[];
   readonly legs: readonly string[];
   readonly matching: { readonly row: string; readonly heading: string } | null;
   readonly entity: Chosen | null;
+  /** What came of removing a row, or a register's older words, for good. */
+  readonly removed: Answer<"removeRow"> | null;
+  readonly expunged: Answer<"expungeRegisterWords"> | null;
   /** Watching by number: in which register. */
   readonly watching: string | null;
   /** What the member last asked to be watched and was watched already, so that what they gave with it was not taken. */
@@ -131,6 +138,7 @@ export const BEGINS: Memory = {
   plan: null,
   stated: [],
   covering: {},
+  passages: {},
   begun: null,
   document: null,
   looking: null,
@@ -150,10 +158,12 @@ export const BEGINS: Memory = {
   differs: [],
   opened: null,
   openedOn: [],
-  cited: {},
+  cited: [],
   legs: [],
   matching: null,
   entity: null,
+  removed: null,
+  expunged: null,
   watching: null,
   stood: null,
   naming: null,
@@ -170,12 +180,20 @@ export const projectOf = ({ subject, within }: Address): string | null =>
 export const registerOf = ({ subject }: Address, { register }: Memory): string | null =>
   register ?? (subject !== null && !isProject(subject) ? subject : null);
 
+/** The name by which the passage is looked for that says how final a file is, by the file's fields' name. */
+export const passageFor = (name: string): string => `standing-${name}`;
+const isPassage = (name: string): boolean => name.startsWith("standing-");
+/** Where a file's form stands: in the list of a register's files, or under an import. */
+export const settlingAt = (file: string, under: string | null): string => (under === null ? file : `${under}/${file}`);
+
 const MANY = 200;
 const PAGE = 25;
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const project = projectOf(address);
   const register = registerOf(address, memory);
-  const looked = lookedFor(memory.looking, [memory.looking?.for === "entity" ? "subjects" : "documents"]);
+  const { looking } = memory;
+  const among = looking?.for === "entity" ? "subjects" : isPassage(looking?.for ?? "") ? "passages" : "documents";
+  const looked = lookedFor(looking, [among]);
   return {
     ...(project !== null && { project: look(OPS.projectStanding, { project }) }),
     zone: look(OPS.teamZone, {}),

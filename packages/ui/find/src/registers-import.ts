@@ -8,6 +8,7 @@ import {
   day,
   field,
   figure,
+  fold,
   form,
   type Given,
   layout,
@@ -32,7 +33,7 @@ import { OPS } from "./ops.ts";
 import { asked, asText, joined, line, orNull, sentences, space, turning } from "./parts.ts";
 import { sideBySide } from "./registers-between.ts";
 import { allStated, askedOf, besideBetter, coversSaid, type FileAsked, fileAsked, filesOf } from "./registers-files.ts";
-import { filesHeld } from "./registers-kept.ts";
+import { filesHeld, reasonsLacking } from "./registers-kept.ts";
 import { limitOf } from "./registers-listed.ts";
 import {
   askedSaid,
@@ -398,8 +399,15 @@ function fromNewer(view: RegistersView, id: string, files: readonly FileAsked[])
     ),
   );
 }
-/** What reading an import again takes: where from, and what the member says of the files it asks about. The one whose
- *  file said another period than was confirmed has to be confirmed first, since the reading would end there again. */
+/** The line for why files are brought in though better ones are held, by the import's last reading, so that a reason
+ *  given for one reading isn't sent with the next. */
+const reasonAgain = ({ readings: { imports } }: RegistersView, id: string): string => {
+  const items = imports.is === "read" ? imports.value.given.items : [];
+  return `why-${id}-${asText(items.find((one) => one.import === id)?.last.reading ?? "")}`;
+};
+/** What reading an import again takes: where from, what the member says of the files it asks about, and a reason. The
+ *  one whose file said another period than was confirmed has to be confirmed first, since the reading would end there
+ *  again. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 function readAgain(
   view: RegistersView,
@@ -412,14 +420,14 @@ function readAgain(
   if ("missing" in all) return all;
   if (files.some(({ part, said: told }) => told !== null && all.untold.includes(part)))
     return missing("screen.registers.what-covers-needed");
-  return { import: id, from, stated: all.stated, reason: null };
+  return { import: id, from, stated: all.stated, reason: orNull(given.typed(reasonAgain(view, id))) };
 }
 
 /** One import: whose it is, what was asked, how its last reading went, whether it is watched, and what is done with
  *  it. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function importRow(view: RegistersView, one: Import, standings: Reads["imports"]["each"]): View {
-  const { address, memory, readings, remember } = view;
+  const { address, me, memory, readings, remember } = view;
   const id = asText(one.import);
   const { last, watched } = one;
   const register = registerIn(readings, asText(one.register));
@@ -433,6 +441,13 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
   const named = standings.find((each) => each.is === "read" && each.value.project === project);
   const { rows } = last;
   const files = going || unlisted ? [] : askedOf(id, last.cut, last.unsaid);
+  // One whose member left, or whose browser was never read, waits until another member stands behind it. Whether whoever
+  // began a reading left isn't told where another stands behind the import, so the act stands there and may be refused.
+  const waitsFor =
+    (watched.watched &&
+      !watched.turn.runs &&
+      watched.turn.why.some((why) => why === "member_gone" || why === "browser_unread")) ||
+    (going && (one.behind.active === false || (last.as !== one.behind.member && last.as !== me?.member)));
   const unconfirmed = last.cut?.why === "period_unconfirmed";
   return row({
     key: id,
@@ -512,6 +527,7 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
             paragraph(said(unconfirmed ? "screen.registers.confirm-to-read" : "screen.registers.passed-over-untold")),
             layout("sheet", ...files.map((file) => fileAsked(view, file, register))),
           ),
+      going ? null : reasonsLacking(view, id, last.files),
       paragraph(
         watched.watched
           ? together(
@@ -528,8 +544,22 @@ function importRow(view: RegistersView, one: Import, standings: Reads["imports"]
           ? null
           : together(called(" "), said("screen.registers.last-day"), space, day(one.until.day), called(".")),
       ),
+      going || unlisted
+        ? null
+        : fold(
+            `why-${id}`,
+            "screen.registers.better-if",
+            field({
+              name: reasonAgain(view, id),
+              label: "screen.registers.better-why",
+              help: ["screen.document.brought-help", "screen.registers.better-why-help"],
+              takes: "line",
+              ownWords: true,
+            }),
+          ),
       layout(
         "acts",
+        waitsFor ? act(OPS.takeOverStanding, { on: id, args: () => ({ standing: id }) }) : null,
         going
           ? act(OPS.stopReading, { on: id, label: "screen.registers.stop-reading", args: () => ({ import: id }) })
           : unlisted || closed
@@ -604,7 +634,7 @@ export function heldHere(view: RegistersView): View {
                         does: () =>
                           remember({
                             ...{ filesOf: memory.filesOf === one.register ? null : asText(one.register), filesOn: [] },
-                            ...{ settling: null, first: null, pair: null, pairOn: [], covering: {} },
+                            ...{ settling: null, first: null, pair: null, pairOn: [], covering: {}, passages: {} },
                           }),
                       }),
                     ),
