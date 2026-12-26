@@ -66,8 +66,8 @@ export function connectionsRemoved(state: TiesState, ctx: CallContext, node: str
 /** Marks that a derived connection goes, given its row: the row of any other stays, and tells it. */
 export function keepConnectionNote(state: TiesState, tx: Transaction, ctx: CallContext, row: Row): void {
   const rests = connectionRead(state, ctx)(row);
-  for (const of of [row.from_id, row.to_id, row.through])
-    if (of !== null) keepRemovedNote(tx, keeps(state), connectionsNoted(of), rests);
+  for (const place of [row.from_id, row.to_id, row.through])
+    if (place !== null) keepRemovedNote(tx, keeps(state), connectionsNoted(place), rests);
 }
 
 const membersNoted = (theme: unknown): NotePlace => ({ of: text(theme) as Id<string>, field: "members" });

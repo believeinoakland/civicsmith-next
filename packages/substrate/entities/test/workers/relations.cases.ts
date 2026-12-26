@@ -51,6 +51,7 @@ export const Cases = casesObject({
       at: "2026-12-21T09:30:00.250Z",
       justification: "leads it",
       cites: whole("DOC-2026-0001"),
+      removed: [],
     });
     assert.ok(!("grade" in (relation ?? {})), "no grade is held or answered");
     value(
