@@ -14,6 +14,10 @@
 
 - A connection worked out from the record (`derived_connection` of `LegTarget`) can't be cited here: no read lists one with the five values its id is made from. One that is cited is shown.
 
+- What ops of the packages used here offer, and the canon gives to no act of a screen, so that it is built nowhere: of `slice/steps`, a step's day, reminder, waits, costs, looks and products, rewording and deleting it, and writing to those who share its cost; of `slice/understanding`, taking back the hunch of a member who has left the team; of `substrate/ties`, making a theme.
+- Before a suggested reading is accepted, the drawing says whether the bias it was composed under has moved since: no op tells it. It waits for `slice/assistant`.
+- Of which reading a published case froze the strength, no op tells. So today's strength beside it is that of the question as it stands now, and the page says so.
+
 ## Must act
 
 - `ui/question` * -> none: the package is new.

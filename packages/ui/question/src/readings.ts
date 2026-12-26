@@ -24,7 +24,7 @@ const NOW = valueOf(null);
  *  put out of sight or rejected is left out of the choice, unless it is the one shown. */
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
 export function readingChosen(view: QuestionView, shown: Shown): View | null {
-  const versions = valueIn(view.readings.versions)?.items ?? [];
+  const versions = valueIn(view.readings.versions)?.given.items ?? [];
   if (versions.length === 0 && shown.version === null) return null;
   const stands = stanceIn(view)?.stance.stands?.version ?? null;
   const here = versions.filter(

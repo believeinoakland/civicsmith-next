@@ -1,0 +1,510 @@
+// The work toward an answer: each step taken for the question, with what it did for it; planning one, once what is done
+// already was looked for; and a check asked of whoever knows such things.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  act,
+  called,
+  day,
+  empty,
+  field,
+  fold,
+  form,
+  type Given,
+  layout,
+  type Missing,
+  moment,
+  origin,
+  row,
+  said,
+  section,
+  state,
+  subsection,
+  tag,
+  together,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { courtOver, isWorked, mayDo, told, typedIn, whyField } from "./acting.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { asked, byWhom, line, member, projectNamed, space, valueIn } from "./parts.ts";
+import { knownIn, projectName, type Question, type QuestionView } from "./seen.ts";
+import { type Known, toldOf } from "./targets.ts";
+
+type Step = Answer<"steps">["items"][number];
+type Proposed = Answer<"openStepProposals">[number];
+type Outcome = NonNullable<Step["outcomes"][number]["outcome"]>;
+const OUTCOMES: readonly Outcome[] = ["helped", "dead_end"];
+
+const workOf = ({ work }: Step): View =>
+  work.words === null ? said("screen.question.words-removed") : written(work.words);
+const doneBy = ({ doer, state: stands }: Step): View | null =>
+  doer === null
+    ? null
+    : doer.by === "member"
+      ? together(
+          said(stands === "under_way" ? "screen.question.step-doing-by" : "screen.question.step-done-by"),
+          space,
+          member(doer.member),
+        )
+      : origin({ by: "machine", facts: together(said("screen.question.step-run-by"), space, member(doer.startedBy)) });
+
+/** What a member says a step did for this question: that it helped, that it was a dead end, or nothing yet. */
+// canon:e4s6q4 — Each question a step serves records its own outcome, by someone working on the question, never by the system
+function judging(view: QuestionView, question: string, step: Step): View | null {
+  const { memory, remember } = view;
+  if (step.state === "planned" || !mayDo(view, OPS.judgeOutcome)) return null;
+  const here = step.outcomes.find((one) => one.question === question) ?? null;
+  const of = (part: string): string => `outcome-${part}-${step.step}-${memory.done}`;
+  const given = { step: step.step, question, was: here?.judged?.at ?? null };
+  const then = () => remember({ done: memory.done + 1 });
+  return fold(
+    `outcome-${step.step}`,
+    "screen.question.step-judge",
+    form(
+      field({
+        name: of("what"),
+        label: "screen.question.step-did",
+        takes: { one: OUTCOMES.map((one) => ({ value: one, words: said(codeWord("steps", one)) })) },
+        choices: "plain",
+      }),
+      whyField(of("note")),
+      layout(
+        "acts",
+        act(OPS.judgeOutcome, {
+          key: step.step,
+          args: (from) => {
+            const outcome = OUTCOMES.find((one) => one === from.chosen(of("what")));
+            return outcome === undefined
+              ? { missing: "screen.question.step-did-needed" }
+              : { ...given, outcome, note: typedIn(from, of("note")) };
+          },
+          ...told(view, OPS.judgeOutcome),
+          then,
+        }),
+        here?.outcome == null
+          ? null
+          : act(OPS.judgeOutcome, {
+              key: `${step.step}-back`,
+              label: "screen.question.step-unjudge",
+              tone: "quiet",
+              args: () => ({ ...given, outcome: null, note: null }),
+              then,
+            }),
+      ),
+    ),
+  );
+}
+
+/** What a member does with a step: starts it or takes it over, ends it, or sets it aside. Only one that ended is done. */
+function moving(view: QuestionView, question: string, one: Step): View {
+  const { step, state: stands, doer, place } = one;
+  const { memory, remember } = view;
+  const isMine = doer?.by === "member" && doer.member === view.me?.member;
+  const isOpen = stands === "planned" || stands === "under_way";
+  const why = `step-why-${step}-${memory.done}`;
+  const then = () => remember({ done: memory.done + 1 });
+  const start =
+    stands === "under_way" && isMine
+      ? null
+      : act(OPS.startStep, {
+          key: step,
+          ...(stands === "under_way"
+            ? { label: "screen.question.step-take-over" as const }
+            : !isOpen && { label: "screen.question.step-again" as const }),
+          args: () => ({ step, takeOver: stands === "under_way" }),
+          ...told(view, OPS.startStep),
+        });
+  return layout(
+    "stack",
+    start === null ? null : layout("acts", start),
+    !isOpen || !mayDo(view, OPS.setStepAside)
+      ? null
+      : fold(
+          `close-${step}`,
+          stands === "under_way" ? "screen.question.step-close" : "screen.question.step-leave",
+          form(
+            field({ name: why, label: "screen.question.step-note", takes: "lines", ownWords: true }),
+            layout(
+              "acts",
+              stands === "under_way"
+                ? act(OPS.endStep, {
+                    key: step,
+                    args: (given) => ({ step, note: typedIn(given, why) }),
+                    ...told(view, OPS.endStep),
+                    then,
+                  })
+                : null,
+              act(OPS.setStepAside, {
+                key: step,
+                args: (given) => ({ step, reason: typedIn(given, why) }),
+                ...told(view, OPS.setStepAside),
+                then,
+              }),
+            ),
+          ),
+        ),
+    judging(view, question, one),
+    place.on !== "project" &&
+      place.questions.length > 1 &&
+      one.outcomes.every((at) => at.question !== question || at.outcome === null)
+      ? layout("acts", act(OPS.unreferStep, { key: step, tone: "quiet", args: () => ({ step, question }) }))
+      : null,
+  );
+}
+
+/** One step: its work, where it stands, who does it, by when, and what it did for this question. */
+// canon:ytmrem — Step
+function stepRow(view: QuestionView, question: Question, known: Known, one: Step): View {
+  const { step, state: stands, waiting, takenIn, plannedBy, proposed, at, ended, outcomes, foundLater } = one;
+  const here = outcomes.find((outcome) => outcome.question === question.question) ?? null;
+  const { within } = view.address;
+  return row({
+    key: `step-${step}`,
+    mark: withIcon(stands === "ended" ? "accepted" : stands === "set_aside" ? "sever" : "todo", called("")),
+    words: workOf(one),
+    beneath: line(
+      tag(codeWord("steps", stands), { as: stands === "ended" ? "good" : "plain" }),
+      doneBy(one),
+      together(said("screen.question.step-planned-by"), space, byWhom(plannedBy, at)),
+      takenIn === null
+        ? null
+        : projectNamed(
+            takenIn,
+            takenIn === within ? projectName(view) : (toldOf(known, takenIn, "project")?.project.name ?? null),
+          ),
+      one.day === null
+        ? null
+        : together(
+            said("screen.question.step-by-day"),
+            space,
+            day(one.day.day),
+            one.day.stands === "near" || one.day.stands === "past"
+              ? together(space, tag(codeWord("steps", one.day.stands), { as: "attention" }))
+              : null,
+          ),
+      waiting ? said(codeWord("steps", "waiting")) : null,
+      ended === null ? null : moment(ended),
+      proposed?.machine === true ? said("screen.question.step-from-machine") : null,
+    ),
+    says: layout(
+      "stack",
+      here === null || stands === "planned"
+        ? null
+        : layout(
+            "small",
+            here.outcome === null
+              ? said("screen.question.step-not-judged")
+              : together(
+                  said(codeWord("steps", here.outcome)),
+                  here.judged === null ? null : together(called(" · "), byWhom(here.judged.by, here.judged.at)),
+                  here.judged?.note == null
+                    ? null
+                    : together(
+                        called(": "),
+                        here.judged.note.words === null
+                          ? said("screen.question.words-removed")
+                          : written(`“${here.judged.note.words}”`),
+                      ),
+                ),
+          ),
+      foundLater === null ? null : layout("small", said("screen.question.step-found-later"), space, moment(foundLater)),
+      isWorked(question) ? moving(view, question.question, one) : null,
+    ),
+  });
+}
+
+/** Steps that do the work already or work like it, for the member to use one of them, or to say that theirs is another. */
+// canon:ddebj4 — Before a step is created, an existing one doing the same work is looked for and referred to instead
+function likeIt(view: QuestionView, question: string, key: string, apart: string): View | null {
+  const { memory, readings, remember } = view;
+  if (memory.alike?.key !== key) return null;
+  return layout(
+    "box",
+    layout("small", said("screen.question.steps-alike")),
+    state(asked(readings.alike), ({ steps, more }) => [
+      layout(
+        "sheet",
+        ...steps.map(({ step }) =>
+          row({
+            key: `alike-${step.step}`,
+            words: workOf(step),
+            beneath: line(said(codeWord("steps", step.state)), doneBy(step)),
+            end:
+              step.place.on === "project"
+                ? null
+                : act(OPS.referStep, {
+                    key: `${key}-${step.step}`,
+                    label: "screen.question.step-use",
+                    args: () => ({ step: step.step, question }),
+                    ...told(view, OPS.referStep),
+                    then: () => remember({ alike: null, done: memory.done + 1 }),
+                  }),
+          }),
+        ),
+      ),
+      more ? layout("small", said("screen.question.steps-alike-more")) : null,
+      field({
+        name: apart,
+        label: "screen.question.steps-apart",
+        takes: { any: [{ value: "yes", words: said("screen.question.steps-apart-yes") }] },
+      }),
+    ]),
+  );
+}
+/** The steps like it that a member said are other work. */
+const apartIn = (
+  { memory, readings }: QuestionView,
+  key: string,
+  apart: string,
+  { ticked }: Given,
+): readonly string[] =>
+  memory.alike?.key === key && ticked(apart).length > 0
+    ? (valueIn(readings.alike)?.steps ?? []).map(({ step }) => step.step)
+    : [];
+
+const PLAN = "plan";
+function planning(view: QuestionView, question: string): View | null {
+  const { memory, remember, address } = view;
+  if (!mayDo(view, OPS.planStep)) return null;
+  const of = (part: string): string => `step-${part}-${memory.done}`;
+  let work: string | null = null;
+  return fold(
+    "plan-step",
+    "screen.question.step-plan",
+    form(
+      courtOver(view, OPS.planStep),
+      field({
+        name: of("work"),
+        label: "screen.question.step-work",
+        help: "screen.question.step-work-help",
+        takes: "line",
+        most: 500,
+        ownWords: true,
+      }),
+      field({ name: of("day"), label: "screen.question.step-day", help: "screen.document.optional", takes: "day" }),
+      field({
+        name: of("start"),
+        label: "screen.question.step-start",
+        takes: { any: [{ value: "yes", words: said("screen.question.step-start-yes") }] },
+      }),
+      likeIt(view, question, PLAN, of("apart")),
+      layout(
+        "acts",
+        act(OPS.planStep, {
+          args: (given) => {
+            work = typedIn(given, of("work"));
+            if (work === null) return { missing: "screen.question.step-work-needed" };
+            return {
+              work,
+              place: { on: "questions" as const, questions: [question] },
+              project: address.within,
+              day: typedIn(given, of("day")),
+              // Another wording may be like other steps, which the member hasn't looked at.
+              apart: memory.alike?.work === work ? apartIn(view, PLAN, of("apart"), given) : [],
+              start: given.ticked(of("start")).length > 0,
+            };
+          },
+          ...told(view, OPS.planStep),
+          refused: ({ code }) => {
+            if (code === "alike_unweighed" && work !== null) remember({ alike: { key: PLAN, work } });
+          },
+          then: () => remember({ alike: null, done: memory.done + 1 }),
+        }),
+      ),
+    ),
+  );
+}
+
+/** A step that was suggested, which nobody does until a member takes it up. */
+// canon:nzhmby — Machine work is labeled as the machine's until a member takes it up
+function proposedRow(view: QuestionView, question: string, { id, proposal, machine, by, at }: Proposed): View {
+  const { memory, remember, address } = view;
+  const of = (part: string): string => `proposed-${part}-${id}-${memory.done}`;
+  const then = () => remember({ alike: null, done: memory.done + 1 });
+  return row({
+    key: `proposed-${id}`,
+    mark: machine ? origin({ by: "machine", facts: said("screen.question.step-by-machine") }) : null,
+    words:
+      proposal.propose === "step" ? written(proposal.work) : said(codeWord("steps.step-proposal.propose", "refer")),
+    beneath: line(
+      machine ? null : together(said("screen.question.suggested-by"), space, member(by)),
+      moment(at),
+      written(proposal.why),
+    ),
+    says: mayDo(view, OPS.acceptStep)
+      ? layout(
+          "stack",
+          likeIt(view, question, id, of("apart")),
+          layout(
+            "acts",
+            act(OPS.acceptStep, {
+              key: id,
+              args: (given) => ({
+                proposal: id,
+                taken: { uptake: "as_proposed" },
+                apart: apartIn(view, id, of("apart"), given),
+                project: address.within,
+              }),
+              ...told(view, OPS.acceptStep),
+              refused: ({ code }) => {
+                if (code === "alike_unweighed" && proposal.propose === "step")
+                  remember({ alike: { key: id, work: proposal.work } });
+              },
+              then,
+            }),
+          ),
+          fold(
+            `decline-${id}`,
+            "screen.question.step-decline",
+            form(
+              whyField(of("why")),
+              layout(
+                "acts",
+                act(OPS.declineStep, {
+                  key: id,
+                  args: (given) => ({ proposal: id, reason: typedIn(given, of("why")) }),
+                  then,
+                }),
+              ),
+            ),
+          ),
+        )
+      : null,
+  });
+}
+/** Whether a proposal is for this question. */
+const isFor =
+  (question: string) =>
+  ({ proposal }: Proposed): boolean =>
+    proposal.propose === "refer"
+      ? proposal.question === question
+      : proposal.place.on === "questions" && proposal.place.questions.includes(question);
+
+/** The checks that owners of projects asked for, what was found, and asking for one. It gates nothing. */
+// canon:v1cqjq — A project owner may ask for a check by naming an expertise
+function checking(view: QuestionView, question: string): View {
+  const { memory, readings, remember, address } = view;
+  const project = address.within;
+  const isOwner = valueIn(readings.project)?.position === "owner";
+  const of = (part: string): string => `check-${part}-${memory.done}`;
+  const missing: Missing = { missing: "screen.question.check-field-needed" };
+  return subsection(
+    "screen.question.checks",
+    state(readings.checks, ({ checks }) =>
+      checks.length === 0
+        ? empty("screen.question.checks-none")
+        : layout(
+            "sheet",
+            ...checks.map(({ task, by, at, expertise, note, takenBy, said: found }) =>
+              row({
+                key: `check-${task}`,
+                mark: withIcon(found === null ? "clock" : found.says === "holds" ? "accepted" : "flagged", called("")),
+                words: together(said("screen.question.check-of"), space, called(expertise)),
+                beneath: line(
+                  together(said("screen.question.check-asked-by"), space, byWhom(by, at)),
+                  note === null ? null : written(`“${note}”`),
+                  takenBy === null
+                    ? said("screen.question.check-untaken")
+                    : together(said("screen.question.check-taken-by"), space, member(takenBy)),
+                ),
+                says:
+                  found === null
+                    ? null
+                    : layout(
+                        "stack",
+                        layout(
+                          "small",
+                          said(codeWord("feed", found.says)),
+                          called(" · "),
+                          moment(found.at),
+                          called(": "),
+                          written(`“${found.words}”`),
+                        ),
+                        layout(
+                          "small",
+                          said(
+                            found.expertise === null
+                              ? "screen.question.check-not-declared"
+                              : found.confirmed
+                                ? "screen.question.check-confirmed"
+                                : "screen.question.check-declared",
+                          ),
+                        ),
+                      ),
+              }),
+            ),
+          ),
+    ),
+    project === null || !isOwner || !mayDo(view, OPS.askForCheck)
+      ? null
+      : fold(
+          "ask-check",
+          "screen.question.check-ask",
+          form(
+            courtOver(view, OPS.askForCheck),
+            field({
+              name: of("field"),
+              label: "screen.question.check-field",
+              help: "screen.question.check-field-help",
+              takes: "line",
+            }),
+            field({
+              name: of("note"),
+              label: "screen.question.check-what",
+              help: "screen.document.optional",
+              takes: "lines",
+              ownWords: true,
+            }),
+            layout(
+              "acts",
+              act(OPS.askForCheck, {
+                args: (given) => {
+                  const expertise = typedIn(given, of("field"));
+                  return expertise === null
+                    ? missing
+                    : { project, of: { kind: "question", id: question }, expertise, note: typedIn(given, of("note")) };
+                },
+                ...told(view, OPS.askForCheck),
+                then: () => remember({ done: memory.done + 1 }),
+              }),
+            ),
+          ),
+        ),
+  );
+}
+
+/** What is being done toward an answer. */
+export function doing(view: QuestionView, question: Question): View {
+  const id = question.question;
+  const offered = (valueIn(view.readings.stepsProposed) ?? []).filter(isFor(id));
+  return section(
+    "screen.question.steps",
+    together(
+      state(view.readings.steps, (read) => {
+        const known = knownIn("steps", read);
+        const { items, next } = read.given;
+        return [
+          items.length === 0
+            ? empty("screen.question.steps-none")
+            : layout("sheet", ...items.map((one) => stepRow(view, question, known, one))),
+          next === null ? null : layout("small", said("screen.question.steps-more")),
+        ];
+      }),
+      isWorked(question) ? planning(view, id) : null,
+      isWorked(question)
+        ? layout("acts", act(OPS.askForSteps, { tone: "quiet", args: () => ({ over: "question" as const, id }) }))
+        : null,
+      !isWorked(question) || offered.length === 0
+        ? null
+        : subsection(
+            "screen.question.steps-offered",
+            layout("small", said("screen.question.steps-offered-says")),
+            layout("sheet", ...offered.map((one) => proposedRow(view, id, one))),
+          ),
+      checking(view, id),
+    ),
+    { means: "screen.question.steps-means" },
+  );
+}

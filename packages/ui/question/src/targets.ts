@@ -84,6 +84,15 @@ export const labelsAsk = (ids: readonly string[]): Wanted => ({
   ask: taken(look(OPS.labelsOf, { ids }), (labels) => ({ of: "labels" as const, labels })),
 });
 
+/** What each published edition says of a finding. */
+export const publishedAsk = (question: string): Wanted => ({
+  key: valueOf("published", question),
+  ask: taken(look(OPS.readPublishedFinding, { question, after: null, limit: PUBLISHED_AT_ONCE }), (page) => ({
+    of: "published" as const,
+    page,
+  })),
+});
+
 /** Where a leg's own thing is found among what was read. */
 export const keyOf = (target: Target): string => {
   switch (target.kind) {
@@ -132,15 +141,7 @@ function wantedOf(target: Target): readonly Wanted[] {
     case "inquiry":
       return [questionAsk(target.inquiry)];
     case "published_case":
-      return [
-        {
-          key,
-          ask: taken(
-            look(OPS.readPublishedFinding, { question: target.finding, after: null, limit: PUBLISHED_AT_ONCE }),
-            (page) => ({ of: "published" as const, page }),
-          ),
-        },
-      ];
+      return [publishedAsk(target.finding)];
     case "imported_finding": {
       const { imported, edition } = target;
       return [
@@ -244,6 +245,10 @@ export const marksAsk = (sides: readonly Side[]): Wanted => ({
   key: marksKey(sides),
   ask: taken(look(OPS.marksOn, { sides: sides.slice(0, SIDES) }), (marks) => ({ of: "marks" as const, marks })),
 });
+/** What is asked to say what things are, nothing twice, and nothing of what contradicts them. */
+export const wantedOnly = (targets: readonly Target[]): readonly Wanted[] => [
+  ...new Map(targets.flatMap(wantedOf).map((one) => [one.key, one])).values(),
+];
 /** All that is asked to show these legs, nothing twice; `claims` are the other sides whose marks are wanted with them. */
 export function wantedFor(legs: readonly Leg[], claims: readonly Side[]): readonly Wanted[] {
   const all = new Map(legs.flatMap((leg) => wantedOf(targetOf(leg))).map((one) => [one.key, one]));
@@ -356,6 +361,12 @@ const unread = (leg: Leg, reading: Reading<unknown>): Said => ({
   notes: [],
   name: said(codeWord("basis", leg.target.kind)),
 });
+
+/** Something the registry holds, by its label. */
+export const entityNamed = (id: string, label: string | null): View => {
+  const name = label === null ? said("screen.question.not-named") : called(label);
+  return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
+};
 
 /** A finding by its claim, or as the question it still is, which leads to its page. */
 const findingNamed = (id: string, words: string): View => {
@@ -546,11 +557,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
     };
   }
   if (target.kind === "derived_connection" && told.of === "labels") {
-    const end = (id: string): View => {
-      const label = told.labels.find((one) => one.id === id)?.label ?? null;
-      const name = label === null ? said("screen.question.not-named") : called(label);
-      return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
-    };
+    const end = (id: string): View => entityNamed(id, told.labels.find((one) => one.id === id)?.label ?? null);
     const both = together(end(target.from), called(" → "), end(target.to));
     return {
       words: both,
@@ -565,6 +572,10 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
   }
   return unread(leg, { is: "unreached" });
 }
+
+/** What something that is no leg here is called, by what it would rest on were it one. */
+export const nameOf = (target: Target, known: Known, question: string): View =>
+  saidOf({ target, readInPart: false, wordsWider: false, inherits: null } as unknown as Leg, known, question).name;
 
 /** Where a question stands, in a framed word. */
 export const stateOf = (state: Answer<"readQuestion">["state"]): View =>

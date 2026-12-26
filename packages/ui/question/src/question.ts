@@ -16,16 +16,21 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { readings } from "./accounts.ts";
 import { courtOver, isLive } from "./acting.ts";
 import { cite } from "./citing.ts";
 import { concluded } from "./concluded.ts";
+import { doing } from "./doing.ts";
 import { grouping } from "./grouping.ts";
 import { head, history } from "./head.ts";
+import { hunches } from "./hunches.ts";
 import { citeImported } from "./imported.ts";
 import { evidence } from "./legs.ts";
 import { OPS } from "./ops.ts";
 import { AT, valueIn } from "./parts.ts";
 import { readingChosen, readingIs } from "./readings.ts";
+import { around, frozen } from "./relies.ts";
+import { secondLook } from "./second-look.ts";
 import {
   asks,
   BEGINS,
@@ -77,11 +82,17 @@ function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View 
       citeImported(view, question),
     ),
     putBack(view, question),
+    hunches(view, naming),
     leaningOn(view, question, shown),
+    readings(view, naming, shown),
+    around(view, naming),
+    frozen(view, naming),
+    secondLook(view, question),
     concluded(view, question),
     within === null
       ? null
       : tensionsOn(shown, legs, { conclusion: { question: question.question, project: within } }, "conclusion"),
+    doing(view, question),
   );
 }
 

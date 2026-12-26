@@ -15,10 +15,15 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as stances from "@civicsmith/slice-project-stances";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
+import * as reevaluation from "@civicsmith/slice-reevaluation";
+import * as steps from "@civicsmith/slice-steps";
+import * as understanding from "@civicsmith/slice-understanding";
 import * as analysis from "@civicsmith/substrate-analysis";
 import * as entities from "@civicsmith/substrate-entities";
 import * as binding from "@civicsmith/substrate-norm-binding";
 import * as obligations from "@civicsmith/substrate-obligations";
+import * as ties from "@civicsmith/substrate-ties";
+import * as feed from "@civicsmith/ui-feed";
 import { misnamed, type Reading } from "@civicsmith/ui-shell";
 import { OPS } from "../src/ops.ts";
 import {
@@ -59,6 +64,11 @@ test("each op is asked for by its own name", () => {
     ...obligations,
     ...questionReading,
     ...citing,
+    ...reevaluation,
+    ...steps,
+    ...understanding,
+    ...ties,
+    ...feed,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });

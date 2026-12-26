@@ -12,6 +12,7 @@ import {
   type ScreenView,
   taken,
 } from "@civicsmith/ui-shell";
+import { type Matter, mattersWanted } from "./matters.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { pageAt, type Turned, valueIn } from "./parts.ts";
 import {
@@ -21,12 +22,16 @@ import {
   type Leg,
   labelsAsk,
   projectAsk,
+  publishedAsk,
   questionAsk,
   type Side,
   sidesOf,
+  type Target,
   type Told,
+  targetOf,
   type Wanted,
   wantedFor,
+  wantedOnly,
 } from "./targets.ts";
 
 export type Question = Answer<"readQuestion">;
@@ -57,7 +62,35 @@ export type Reads = {
   /** The version the member chose to see, and its strength. */
   readonly chosen: Naming<Version>;
   readonly chosenStrength: Strength;
-  readonly versions: Answer<"versionsOf">;
+  /** Its readings, with the strength of each that is listed (`listedIn`). */
+  readonly versions: { readonly given: Answer<"versionsOf">; readonly each: readonly Reading<Strength>[] };
+  /** What differs between the reading shown and the one the member compares it with, and that one. */
+  readonly compared: Answer<"compareVersionsOf">;
+  readonly comparedWith: Naming<Version>;
+  /** What was suggested as a reading, word for word, and nobody has decided on. */
+  readonly offered: Answer<"openSuggestedVersions">;
+  /** The projects that draw on it, by their names; and the questions that rest on it. */
+  readonly drawings: Naming<Answer<"drawingsOf">>;
+  readonly resting: Naming<Answer<"restingOn">>;
+  /** The hunches members hold in it; those that were suggested; and some of them side by side. */
+  readonly hunches: Naming<Answer<"hypotheses">>;
+  readonly proposed: Naming<Answer<"openHypothesisProposals">>;
+  readonly weighed: Naming<Answer<"weighSideBySide">>;
+  /** The member's own private notes, by which they alone see which became a hunch. */
+  readonly notes: Answer<"notes">;
+  /** The persons in no public role whom the words a member is writing name. */
+  readonly persons: Answer<"personsNamed">;
+  /** What moved under it, and under every question the team or the project concluded. */
+  readonly moved: Naming<Answer<"reevaluationOf">>;
+  readonly movedElsewhere: Naming<Answer<"reevaluations">>;
+  /** The work toward an answer; what of it was suggested; and what is like the work a member would plan. */
+  readonly steps: Naming<Answer<"steps">>;
+  readonly stepsProposed: Answer<"openStepProposals">;
+  readonly alike: Answer<"alikeSteps">;
+  readonly checks: Answer<"checksOf">;
+  /** The themes that what it cites is in, by document; and those there are to place a passage in. */
+  readonly themed: { readonly given: Question; readonly each: readonly Reading<InThemes>[] };
+  readonly themes: Answer<"themes">;
   /** The project the question was opened from: its name, its bar, and where it stands on the question. */
   readonly project: Answer<"projectStanding">;
   readonly bar: Answer<"projectBar">;
@@ -90,6 +123,12 @@ export type Reads = {
   readonly noticed: Answer<"newerCopiesNoticed">;
   /** What was done to it lately, with what each thing taken back rested on. */
   readonly removed: Naming<Answer<"questionHistory">>;
+};
+
+/** The themes that one document, or a passage of it, is in. */
+export type InThemes = {
+  readonly given: Answer<"connectionsOf">;
+  readonly each: readonly Reading<Answer<"readTheme">>[];
 };
 
 /** A place in a document, as an act is given it. */
@@ -145,6 +184,24 @@ export type Memory = {
   /** What is wrong with the answers just read, `null` where nothing is. */
   readonly unfit: Phrase | null;
   readonly removed: boolean;
+  /** Whether the readings that were rejected or put out of sight are listed too. */
+  readonly everyReading: boolean;
+  /** Two readings that are compared, the second being the one shown as they were; `null` for the question as it stands
+   *  now. */
+  readonly compare: { readonly first: string | null; readonly second: string | null } | null;
+  /** Whether the hunches that were taken back are listed too, and those set side by side. */
+  readonly takenBack: boolean;
+  readonly beside: readonly string[] | null;
+  readonly besideTurned: Turned;
+  /** The words being written that may name somebody in no public role, by their field; and whom an act was refused for. */
+  readonly persons: { readonly field: string; readonly words: string; readonly also: readonly string[] } | null;
+  /** The suggestions that were refused because taking them up shows them to the whole team. */
+  readonly toOpen: readonly string[];
+  /** Whether the themes are shown, and what needs a second look elsewhere. */
+  readonly themes: boolean;
+  readonly elsewhere: Turned | null;
+  /** The work that is planned, by the act that was refused because there is work like it. */
+  readonly alike: { readonly key: string; readonly work: string } | null;
   /** The acts that were refused because something they cite is limited, by their keys. */
   readonly limited: readonly string[];
   /** How many acts were done with a form of this screen: each begins blank again after it. */
@@ -162,6 +219,16 @@ export const BEGINS: Memory = {
   regrouping: false,
   unfit: null,
   removed: false,
+  everyReading: false,
+  compare: null,
+  takenBack: false,
+  beside: null,
+  besideTurned: [],
+  persons: null,
+  toOpen: [],
+  themes: false,
+  elsewhere: null,
+  alike: null,
   limited: [],
   done: 0,
 };
@@ -211,6 +278,7 @@ function wantedBy(question: Question, every: boolean, project: string | null): r
     ...questionsNamedIn(question).map(questionAsk),
     ...(entities.length === 0 ? [] : [labelsAsk(entities)]),
     ...question.about.flatMap((one) => ("document" in one ? [documentAsk(one.document)] : [])),
+    ...(question.publishedIn.length === 0 ? [] : [publishedAsk(question.question)]),
     ...question.documentsAside.map(({ document }) => documentAsk(document)),
     ...[question.askedIn, ...question.waits.map(({ setIn }) => setIn)].flatMap((one) =>
       one === null || one === project ? [] : [projectAsk(one)],
@@ -218,6 +286,83 @@ function wantedBy(question: Question, every: boolean, project: string | null): r
   ];
   return [...new Map(all.map((one) => [one.key, one])).values()];
 }
+
+/** The readings that are listed, each with its strength: not those a member rejected or put out of sight, until asked. */
+const READINGS = 20;
+export const listedIn = ({ everyReading }: Memory, all: readonly Listed[]): readonly Listed[] =>
+  all.filter(({ hidden, state }) => everyReading || (!hidden && state !== "rejected")).slice(0, READINGS);
+
+/** What a hunch names: the two things it joins, and what else it is about. */
+type Joining = {
+  readonly joins: { readonly from: Matter; readonly to: Matter } | null;
+  readonly about: readonly Matter[];
+};
+const namedBy = ({ joins, about }: Joining): readonly Matter[] => [
+  ...(joins === null ? [] : [joins.from, joins.to]),
+  ...about,
+];
+const namedInHunches = ({ items }: Answer<"hypotheses">) => mattersWanted(items.flatMap(namedBy));
+const namedInProposals = (all: Answer<"openHypothesisProposals">) =>
+  mattersWanted(all.flatMap(({ proposal }) => [...namedBy(proposal), ...proposal.from.map(({ matter }) => matter)]));
+const namedInWeighing = ({ items }: Answer<"weighSideBySide">) =>
+  mattersWanted(items.flatMap(({ weighed }) => ("leg" in weighed ? [] : [weighed])));
+const namedInMoves = ({ causes, closed }: Answer<"reevaluationOf">) =>
+  wantedOnly(
+    [...causes, ...closed.map(({ cause }) => cause)].flatMap(({ target }) =>
+      target === null ? [] : [target as unknown as Target],
+    ),
+  );
+const namedInDrawings = ({ items }: Answer<"drawingsOf">) => items.map(({ project }) => projectAsk(project));
+const namedInSteps = ({ items }: Answer<"steps">) =>
+  [...new Set(items.flatMap(({ takenIn }) => takenIn ?? []))].map(projectAsk);
+/** The questions that rest on this one, each once, with whether any of its legs still counts as resting here. */
+export const restingHere = ({ items }: Answer<"restingOn">): ReadonlyMap<string, boolean> =>
+  items.reduce(
+    (all, { question, live }) => all.set(question, live || all.get(question) === true),
+    new Map<string, boolean>(),
+  );
+const namedInResting = (all: Answer<"restingOn">) => [...restingHere(all).keys()].map(questionAsk);
+const namedInOthers = ({ items }: Answer<"reevaluations">) => items.map(({ question }) => questionAsk(question));
+
+/** An answer whose things are named by what was asked of it, with how each is found again. */
+const NAMES = {
+  hunches: namedInHunches,
+  proposed: namedInProposals,
+  weighed: namedInWeighing,
+  moved: namedInMoves,
+  drawings: namedInDrawings,
+  steps: namedInSteps,
+  resting: namedInResting,
+  movedElsewhere: namedInOthers,
+} as const;
+type Namer = keyof typeof NAMES;
+type GivenTo<Name extends Namer> = Parameters<(typeof NAMES)[Name]>[0];
+const withNames = <Name extends Namer>(name: Name, ask: Ask<GivenTo<Name>>): Ask<Naming<GivenTo<Name>>> =>
+  each(ask, (answer) => (NAMES[name] as (answer: GivenTo<Name>) => readonly Wanted[])(answer).map((one) => one.ask));
+/** What was read of the things that an answer names. */
+export const knownIn = <Name extends Namer>(name: Name, { given, each: told }: Naming<GivenTo<Name>>): Known =>
+  knownOf((NAMES[name] as (answer: GivenTo<Name>) => readonly Wanted[])(given), told);
+
+/** The documents that the question cites passages of. */
+const DOCUMENTS = 25;
+export const documentsCited = ({ basis }: Question): readonly string[] =>
+  [
+    ...new Set(
+      basis.legs.flatMap((leg) => {
+        const target = targetOf(leg);
+        return target.kind === "content" && target.document.startsWith("INFO-") ? [target.document] : [];
+      }),
+    ),
+  ].slice(0, DOCUMENTS);
+/** The themes that hold a document or a passage of it, by the connections it has. */
+const themesAt = ({ items }: Answer<"connectionsOf">, document: string): readonly string[] =>
+  [
+    ...new Set(
+      items.flatMap(({ kind, from, to }) =>
+        kind === "theme_member" ? [String(from) === document ? String(to) : String(from)] : [],
+      ),
+    ),
+  ].slice(0, DOCUMENTS);
 
 type Asked = { readonly [Name in keyof Reads]?: Ask<Reads[Name]> };
 
@@ -298,6 +443,58 @@ export const takenBack = ({ items }: Answer<"questionHistory">): readonly Leg[] 
 export const removedKnown = ({ given, each: read }: Naming<Answer<"questionHistory">>): Known =>
   knownOf(wantedFor(takenBack(given), []), read);
 
+const FEW = 50;
+/** What is asked of the thinking around a question: its hunches, what relies on it, what moved under it and the work
+ *  toward it. */
+function around(question: string, project: string | null, memory: Memory): Asked {
+  const { beside, besideTurned, elsewhere, persons, alike, takenBack } = memory;
+  const open = { request: null, after: null, limit: MANY };
+  return {
+    offered: look(OPS.openSuggestedVersions, open),
+    drawings: withNames("drawings", look(OPS.drawingsOf, { question, after: null, limit: MANY })),
+    resting: withNames("resting", look(OPS.restingOn, { on: question, after: null, limit: MANY })),
+    hunches: withNames("hunches", look(OPS.hypotheses, { question, withdrawn: takenBack, after: null, limit: MANY })),
+    proposed: withNames("proposed", look(OPS.openHypothesisProposals, { question, ...open })),
+    notes: look(OPS.notes, { after: null, limit: MANY }),
+    ...(beside !== null && {
+      weighed: withNames(
+        "weighed",
+        look(OPS.weighSideBySide, { question, hypotheses: beside, after: pageAt(besideTurned), limit: FEW }),
+      ),
+    }),
+    ...(persons !== null && {
+      persons: look(OPS.personsNamed, {
+        text: persons.words,
+        subjects: persons.also.map((entity) => ({ entity })),
+      }),
+    }),
+    moved: withNames("moved", look(OPS.reevaluationOf, { question })),
+    ...(elsewhere !== null && {
+      movedElsewhere: withNames(
+        "movedElsewhere",
+        look(OPS.reevaluations, { project, after: pageAt(elsewhere), limit: READINGS }),
+      ),
+    }),
+    steps: withNames(
+      "steps",
+      look(OPS.steps, { which: { of: "question", question }, states: null, after: null, limit: FEW }),
+    ),
+    stepsProposed: look(OPS.openStepProposals, open),
+    ...(alike !== null && { alike: look(OPS.alikeSteps, { work: alike.work }) }),
+    checks: look(OPS.checksOf, { of: { kind: "question", id: question } }),
+    ...(memory.themes && {
+      themed: each(look(OPS.readQuestion, { question }), (read) =>
+        documentsCited(read).map((document) =>
+          each(look(OPS.connectionsOf, { of: document, after: null, limit: MANY }), (connections) =>
+            themesAt(connections, document).map((theme) => look(OPS.readTheme, { theme, limit: MANY })),
+          ),
+        ),
+      ),
+      themes: look(OPS.themes, { words: null, after: null, limit: MANY }),
+    }),
+  };
+}
+
 export function asks(address: Address, memory: Memory): Asked {
   const question = address.subject ?? "";
   const project = address.within;
@@ -315,6 +512,7 @@ export function asks(address: Address, memory: Memory): Asked {
   return {
     ...toCite(memory),
     ...into(question, memory),
+    ...around(question, project, memory),
     bearing: bearing(chosen),
     leaning: leaning(chosen),
     court: look(OPS.courtNotice, {}),
@@ -328,7 +526,13 @@ export function asks(address: Address, memory: Memory): Asked {
       wantedBy(read, every, project).map(({ ask }) => ask),
     ),
     strength: strength(null),
-    versions: look(OPS.versionsOf, { question, after: null, limit: MANY }),
+    versions: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
+      listedIn(memory, items).map(({ name }) => strength(name)),
+    ),
+    ...(memory.compare !== null && {
+      compared: look(OPS.compareVersionsOf, { question, ...memory.compare }),
+      ...(memory.compare.first !== null && { comparedWith: version(memory.compare.first) }),
+    }),
     history,
     ...(turned.length > 0 && {
       earlier: look(OPS.questionHistory, { question, after: pageAt(turned), limit: ACTS }),
@@ -439,6 +643,13 @@ function stoodOn<Of extends StoodOn["of"]>(
     ? { is: "read", value: reading.value as Extract<StoodOn, { readonly of: Of }> }
     : { is: "waiting" };
 }
+/** What was read of all that a version read by itself rests on. */
+export const knownOfVersion = (
+  { given, each: told }: Naming<Version>,
+  question: string,
+  every: boolean,
+  project: string | null,
+): Known => knownOf(wantedIn(given.basis, every, claimsOf(question, given.name, project)), told);
 /** What was read of all that the question itself names. */
 export const headKnown = ({ address, memory }: QuestionView, { given, each: told }: Naming<Question>): Known =>
   knownOf(wantedBy(given, memory.every, address.within), told);

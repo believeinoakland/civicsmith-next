@@ -50,6 +50,15 @@
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/reevaluation"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/understanding"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {
@@ -60,6 +69,12 @@
     },
     {
       "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../feed"
     },
     {
       "path": "../shell"

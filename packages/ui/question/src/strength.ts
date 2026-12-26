@@ -46,8 +46,10 @@ export const readingOn = (strength: Strength | null, axis: Axis, key: string): L
 
 /** Whether this reading's letters may be shown: not before a member has said how what supports it belongs together. */
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
-export const structureStated = ({ structure }: Strength, { legs }: Shown["basis"]): boolean =>
-  structure === "stated" || !legs.some(({ role }) => role === "supports");
+export const structureStated = (
+  { structure }: Pick<Strength, "structure">,
+  { legs }: { readonly legs: readonly Pick<Leg, "role">[] },
+): boolean => structure === "stated" || !legs.some(({ role }) => role === "supports");
 
 /** Why an axis can't be told, from the legs that leave it so. */
 // canon:8ghvb1 — Undetermined is a first-class answer

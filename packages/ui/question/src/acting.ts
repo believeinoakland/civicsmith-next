@@ -2,6 +2,7 @@
 // saying that something limited is cited knowingly.
 
 import {
+  called,
   field,
   type Given,
   layout,
@@ -12,6 +13,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
+import { valueIn } from "./parts.ts";
 import type { Question, QuestionView, Shown } from "./seen.ts";
 
 /** Whether what members do with its evidence is offered at all: a question that was divided takes no more. */
@@ -60,6 +62,41 @@ export function knowingly(view: QuestionView, key: string) {
     },
   } as const;
 }
+
+/** Words that may name somebody who holds no public role: each such person is shown beside the field, for the member to
+ *  say that they mean to name them. `paused` is for the field; `box` stands beneath it; `meant` is whom they mean; and
+ *  `refused` asks of those whom the words don't name but what goes with them does. */
+export function naming(view: QuestionView, at: string) {
+  const { memory, readings, remember } = view;
+  const mine = memory.persons?.field === at ? memory.persons : null;
+  const persons = mine === null ? [] : (valueIn(readings.persons)?.persons ?? []);
+  const name = `persons-${at}`;
+  return {
+    paused: (typed: string): void => {
+      const words = typed.trim();
+      remember({ persons: words === "" ? null : { field: at, words, also: mine?.also ?? [] } });
+    },
+    box:
+      persons.length === 0
+        ? null
+        : field({
+            name,
+            label: "screen.notes.names-persons",
+            help: "screen.notes.names-persons-help",
+            takes: { any: persons.map(({ person, label }) => ({ value: person, words: called(label) })) },
+            choices: "plain",
+          }),
+    meant: ({ ticked }: Given): readonly string[] => ticked(name),
+    refused: ({ code, items }: RefusalCame): void => {
+      if (code === "person_unacknowledged" && items !== undefined)
+        remember({ persons: { field: at, words: mine?.words ?? "", also: items } });
+    },
+  } as const;
+}
+
+/** Why, where a member may leave it unsaid. */
+export const whyField = (name: string): View =>
+  field({ name, label: "screen.question.why-optional", takes: "lines", ownWords: true });
 
 /** What is typed in a field, `null` where nothing is. */
 export const typedIn = ({ typed }: Given, name: string): string | null => {
