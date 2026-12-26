@@ -1,6 +1,6 @@
 # `w9-import-lens`: `slice/import-lens`, cut out above `slice/import`
 
-The second of the three pull requests of the family of `slice/import` ([`w9-import-contracts.md`](w9-import-contracts.md), "In what order"). What this team applies to an imported edition, weighing it again, and a project's redoing of the work have their own package, with their tables, tests and words. The code is moved. Contracts in bytes: `slice/import-lens` 27,700; `slice/import` 95,000, which was 116,177: under 100,000, and over 90,000 until `slice/import-arrivals` (some 47,000) takes its items.
+The second of the three pull requests of the family of `slice/import` ([`w9-import-contracts.md`](w9-import-contracts.md), "In what order"). What this team applies to an imported edition, weighing it again, and a project's redoing of the work have their own package, with their tables, tests and words. The code is moved. Contracts in bytes: `slice/import-lens` 27,628; `slice/import` 96,414, which was 116,177: under 100,000, and over 90,000 until `slice/import-arrivals` (some 47,000) takes its items.
 
 The paper of `slice/import-lens` has left `splits/contracts/`. Of `slice-import.ts` only what comes with `slice/import-arrivals` stays there.
 

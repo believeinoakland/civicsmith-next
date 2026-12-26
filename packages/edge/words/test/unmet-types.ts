@@ -1240,7 +1240,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/import": {
     starting: ["ImportSlotFilled"],
     names: ["ImportConsumer"],
-    between_packages: ["ImportChange", "WrittenOnEdition"],
+    between_packages: ["ImportChange"],
   },
   "slice/import-lens": {
     starting: ["ProjectsRegistered"],
