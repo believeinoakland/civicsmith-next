@@ -14,7 +14,7 @@ For a builder (`docs/engineering/substrate/workflows/BUILDERS.md`, rule 3). What
 - the start function, registrations, providing ops, a slot another package fills, a feed for others: `src/start.ts`
 - the handle and its state, transactions, a position kept, sight, a member's session, capability and position, sealed page positions: `src/state.ts`
 - reads, paging, acts, refusals, a provider's write inside one transaction (`askRun`), expunging and the hold: `src/acts.ts`
-- a consumer: wake, due, a feed read by position, done before marked: `src/consumer.ts`
+- a consumer: wake, due, a feed read by position, done before marked, what a hold stops tried again a day later: `src/consumer.ts`
 - a kind of item, its producer: `src/items.ts`
 - `READINGS`, the rebuild after a copy is put back, the resting reader: `src/readings.ts`
 
@@ -35,7 +35,7 @@ A slice that keeps something about a document, or drawn from one, owes all of th
 
 1. **Sight at each reading:** `heldAndVisible`, never a copy of the answer. A document may be limited later.
 2. **Limiting:** a resting reader, registered with `intake/withholding`, which names what of yours others would still see (`src/readings.ts`). The composition root lists your package in its `resting`.
-3. **Expunging:** a consumer on its `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`).
+3. **Expunging:** a consumer on its `documentsGone`, which removes your words and derived rows on the same ground and by the same member (`src/consumer.ts`). What a litigation hold stops waits apart for its next try, at an instant to come: a wake of now that nothing ends has the alarm fire without end (`gcrkad`).
 4. **Use:** cite or read a passage by `kernel/passages`' `readPassage`, which refuses one held out of use; and only through `intake/file-safety` read a file.
 5. **Purge:** the document is the row's bundle column.
 6. **A newer copy** never changes what you keep; say that there is one.

@@ -1,130 +1,291 @@
-// What a cell reads as: names, numbers, amounts, days and places, as the filter, the search and the index all read them.
-// Nothing is guessed: what can be read two ways is not read. Pure.
-import type { DayOrder } from "../contract.ts";
+// A row's cells: cut down as they arrive, compared, and read back. Pure.
 
-const MARKS = /\p{M}+/gu;
-/** Words without case or accents, for comparing. */
-export const folded = (text: string): string => text.normalize("NFKD").replace(MARKS, "").toLowerCase();
-const APART = /[^\p{L}\p{N}]+/u;
-/** The words of a name, whatever their case, accents and marks: "O'Brien" is one word. */
-export const wordsOf = (name: string): readonly string[] =>
-  folded(name).replace(/['’`]/g, "").split(APART).filter(Boolean);
-/** A place or a kind of entry as it is compared: folded, its spaces one. */
-export const placeKey = (text: string): string => folded(text).replace(/\s+/g, " ").trim();
+import { isCalendarDate } from "@civicsmith/found-civil-time";
+import type { View } from "@civicsmith/found-jurisdictions";
+import {
+  type AddressKept,
+  addressSaid,
+  type CellRead,
+  type ColumnCut,
+  PHONE_LEFT_OUT,
+  REGISTER_LIMITS,
+  type RowCutter,
+  rowCutter,
+} from "@civicsmith/found-register-files";
+import type { ColumnRole, DayOrder, RegisterRead } from "@civicsmith/slice-register-list";
+import type * as C from "../contract.ts";
+import { type CellOf, decimalOf } from "./filter.ts";
+import type { Older } from "./state.ts";
+import { accept, digestOf, headingForm, refuse, there, utf8 } from "./values.ts";
 
-// ---- amounts ----
+/** A column kept, as a kept file has it: its heading, and what it holds. */
+export type Column = { readonly heading: string; readonly role: ColumnRole };
+export const keptColumns = (read: Pick<RegisterRead, "columns">): readonly Column[] =>
+  read.columns.flatMap((column) => (column.keeps ? [{ heading: column.heading, role: column.role }] : []));
+export const leftOut = (read: Pick<RegisterRead, "columns">): readonly string[] =>
+  read.columns.filter(({ keeps }) => !keeps).map(({ heading }) => heading);
 
-/** An amount as decimal text, or `null` where it reads as none. A comma parts thousands and nothing else, so an amount
- *  written with one for the decimals is not read. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export function amountIn(written: string): string | null {
-  let text = written.trim();
-  let isNegative = false;
-  if (/^\(.*\)$/.test(text)) {
-    isNegative = true;
-    text = text.slice(1, -1).trim();
+/** What becomes of a column's cells by what it holds. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function cutOf(role: ColumnRole): ColumnCut {
+  switch (role.holds) {
+    case "address":
+      return "address";
+    case "place":
+      return role.is ?? "words";
+    case "day":
+    case "identifier":
+    case "amount":
+    case "amendment":
+      return "exact";
+    default:
+      return "words";
   }
-  if (/^[-−]/.test(text)) {
-    if (isNegative) return null;
-    isNegative = true;
-    text = text.slice(1).trim();
-  }
-  text = text.replace(/^\p{Sc}\s*/u, "");
-  if (/^-/.test(text) && !isNegative) {
-    isNegative = true;
-    text = text.slice(1);
-  }
-  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)?(?:\.\d*)?$/.test(text) || !/\d/.test(text)) return null;
-  const [whole = "", part = ""] = text.replaceAll(",", "").split(".");
-  const digits = whole.replace(/^0+(?=\d)/, "") || "0";
-  const plain = part === "" ? digits : `${digits}.${part}`;
-  return isNegative && /[1-9]/.test(plain) ? `-${plain}` : plain;
 }
 
-/** Sets two amounts of decimal text against each other, however many places either has. */
-export function compareAmounts(one: string, other: string): number {
-  const places = Math.max(...[one, other].map((text) => text.split(".")[1]?.length ?? 0));
-  const scaled = (text: string): bigint => {
-    const [whole = "0", part = ""] = text.replace("-", "").split(".");
-    const value = BigInt(whole + part.padEnd(places, "0"));
-    return text.startsWith("-") ? -value : value;
-  };
-  const [a, b] = [scaled(one), scaled(other)];
-  return a < b ? -1 : a > b ? 1 : 0;
-}
+// ---- a row's cells as they are set aside ----
 
-// ---- days ----
-
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const TIME = String.raw`(?:[T\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:[AP]M)?\s*(?:Z|[+-]\d{2}:?\d{2})?)?`;
-const MARKED = new RegExp(String.raw`^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})${TIME}$`, "i");
-const NAMED_FIRST = new RegExp(String.raw`^([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})${TIME}$`, "i");
-const DAY_FIRST = new RegExp(String.raw`^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([a-z]{3,9})\.?,?[\s-]+(\d{4})${TIME}$`, "i");
-
-function dayOf(year: number, month: number, day: number): string | null {
-  if (year < 1000 || month < 1 || month > 12 || day < 1) return null;
-  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  if (day > last) return null;
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
-const inOrder = (order: DayOrder, [a, b, c]: readonly [string, string, string]): string | null => {
-  const [year, month, day] =
-    order === "year_month_day" ? [a, b, c] : order === "month_day_year" ? [c, a, b] : [c, b, a];
-  return year.length === 4 ? dayOf(Number(year), Number(month), Number(day)) : null;
+/** What is kept of the address in one cell: which cell; the cell without what was worked out of it; and what was kept. */
+type Placed = readonly [cell: number, stated: string, address: AddressKept];
+/** A row's kept cells, by the columns of `by`, with the view of the profiles its addresses were read by. */
+export type Cells = {
+  readonly by: readonly string[];
+  readonly cells: readonly string[];
+  readonly at: readonly Placed[];
+  readonly view: string;
+  /** What told such a row before, where its register was described otherwise once. */
+  readonly older?: Older;
 };
-const ORDERS: readonly DayOrder[] = ["year_month_day", "month_day_year", "day_month_year"];
+export const keptText = (cells: Cells): C.RowKept => JSON.stringify(cells) as C.RowKept;
+export const cellsKept = (kept: C.RowKept): Cells => JSON.parse(kept) as Cells;
 
-/** A day as `YYYY-MM-DD`, read in the order given; with none, only where every order that fits gives one day. A year of
- *  two digits is not read. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export function dayIn(written: string, order: DayOrder | null): string | null {
-  const text = written.trim();
-  const named = NAMED_FIRST.exec(text) ?? null;
-  const [month, day, year] =
-    named !== null
-      ? [named[1], named[2], named[3]]
-      : ((found) => [found?.[2], found?.[1], found?.[3]])(DAY_FIRST.exec(text));
-  if (month !== undefined && day !== undefined && year !== undefined) {
-    const at = MONTHS.indexOf(month.slice(0, 3).toLowerCase());
-    return at === -1 ? null : dayOf(Number(year), at + 1, Number(day));
-  }
-  const marked = MARKED.exec(text);
-  const partsIn = (of: DayOrder): readonly [string, string, string] | null => {
-    if (marked !== null) return [marked[1] ?? "", marked[2] ?? "", marked[3] ?? ""];
-    if (!/^\d{8}$/.test(text)) return null;
-    return of === "year_month_day"
-      ? [text.slice(0, 4), text.slice(4, 6), text.slice(6)]
-      : [text.slice(0, 2), text.slice(2, 4), text.slice(4)];
+/** What two rows are compared by: the cells as their source wrote them, all of them and with what was worked out here;
+ *  and of each address the town and the postal code. */
+export type Compared = {
+  readonly stated: string;
+  readonly written: string;
+  readonly view: string;
+  readonly places: readonly (readonly [string | null, string | null])[];
+};
+/** The cells of a row by some headings, in their order, `null` where it hasn't one of them. */
+function comparedBy(cells: Cells, by: readonly string[]): Compared | null {
+  const at = by.map((heading) => cells.by.indexOf(heading));
+  if (at.includes(-1)) return null;
+  const placed = new Map(cells.at.map((one) => [one[0], one]));
+  return {
+    stated: digestOf(at.map((cell) => placed.get(cell)?.[1] ?? cells.cells[cell])),
+    written: digestOf(at.map((cell) => cells.cells[cell])),
+    view: cells.view,
+    places: at.flatMap((cell) => {
+      const address = placed.get(cell)?.[2];
+      return address === undefined ? [] : [[address.town, address.postalCode] as const];
+    }),
   };
-  const read = (of: DayOrder): string | null => {
-    const parts = partsIn(of);
-    return parts === null ? null : inOrder(of, parts);
-  };
-  if (order !== null) return read(order);
-  const days = new Set(ORDERS.map(read).filter((one) => one !== null));
-  const [only = null] = days;
-  return days.size === 1 ? only : null;
+}
+export const comparedOf = (cells: Cells): Compared => there(comparedBy(cells, cells.by), "a row's own columns");
+
+/** Whether two rows of the same columns read the same. Read by two views of the profiles, what each worked out of an
+ *  address is no difference; a town or a postal code that both tell is compared still. */
+export function isAlike(a: Compared, b: Compared): boolean {
+  if (a.view === b.view) return a.written === b.written;
+  return (
+    a.stated === b.stated &&
+    a.places.length === b.places.length &&
+    a.places.every((place, at) =>
+      place.every((one, part) => {
+        const other = b.places[at]?.[part as 0 | 1] ?? null;
+        return one === null || other === null || one === other;
+      }),
+    )
+  );
+}
+/** Whether a row that came reads as one held that was kept by other columns: by those of the held one, where what came
+ *  has them all, since a column described since is no change of the register's; `null` where it lacks one. */
+export function isAlikeBy(came: Cells, held: Compared, by: readonly string[]): boolean | null {
+  const compared = comparedBy(came, by);
+  return compared === null ? null : isAlike(compared, held);
 }
 
-/** A day as a number that orders it. */
-export const dayNumber = (day: string): number => Number(day.replaceAll("-", ""));
+// ---- what tells a row ----
 
-// ---- headings ----
+/** What tells a row among those of its part: its key, or, of a register that has none, its cells. */
+export const knownBy = (key: readonly string[] | null, stated: string): C.RowKnown =>
+  digestOf(key === null ? ["cells", stated] : ["key", ...key]) as C.RowKnown;
+export const keyCells = (columns: readonly string[], cells: readonly string[], key: readonly string[]) =>
+  key.map((heading) => {
+    const at = columns.indexOf(headingForm(heading));
+    return at === -1 ? null : (cells[at] ?? "").trim();
+  });
+/** What tells the entry a row amends or is, by the column of amendments: `entry`, what tells it among those of its data,
+ *  and `nth`, which of its amendments this is, 0 for the original, `null` where the row names the entry by its key. A
+ *  row that says nothing of an amendment has no entry. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export function amends(columns: readonly Column[], cells: readonly string[], key: readonly string[]) {
+  const at = columns.findIndex(({ role }) => role.holds === "amendment");
+  const role = columns[at]?.role;
+  if (role?.holds !== "amendment") return null;
+  const written = (cells[at] ?? "").trim();
+  if (role.says === "of") return written === "" ? null : { entry: knownBy([written], ""), nth: null };
+  const nth = written === "" ? 0 : Number(written);
+  if (!Number.isSafeInteger(nth)) return null;
+  const forms = columns.map(({ heading }) => headingForm(heading));
+  const rest = key.filter((heading) => headingForm(heading) !== forms[at]);
+  return { entry: digestOf(["entry", ...keyCells(forms, cells, rest)]), nth };
+}
 
-const headingWords = (heading: string): readonly string[] =>
-  folded(heading.replace(/([a-z])([A-Z])/g, "$1 $2"))
-    .split(APART)
-    .filter(Boolean);
-const PHONE = /^(?:tele)?(?:phones?|phon|fax(?:es)?|facsimile|mobile|cellphone|telephones?|tel)\d*$/;
-const ADDRESS = /^(?:addr(?:ess(?:es)?)?|adr|street|strt|domicile)\d*$/;
-const NOT_STREET = /^(?:e|email|mail|web|url|ip|internet|http|website)$/;
+// ---- a row as it arrives ----
 
-/** What a heading says its cells are, where that is a contact: a telephone number or a street address. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export function headingReads(heading: string): "address" | "phone" | null {
-  const words = headingWords(heading);
-  if (words.some((word) => PHONE.test(word))) return "phone";
-  if (words.some((word) => ADDRESS.test(word)) && !words.some((word) => NOT_STREET.test(word))) return "address";
+/** What takes the rows of one opened file: which of its cells each kept column has, and the cutter. */
+export type Taker = {
+  readonly columns: readonly Column[];
+  readonly by: readonly string[];
+  readonly from: readonly number[];
+  readonly cutter: RowCutter;
+  readonly view: string;
+};
+/** `null` where the file lacks one of the columns. */
+export function takerOf(
+  columns: readonly Column[],
+  headings: readonly string[],
+  view: View,
+  viewed: string,
+): Taker | null {
+  const forms = headings.map(headingForm);
+  const by = columns.map(({ heading }) => headingForm(heading));
+  const from = by.map((form) => forms.indexOf(form));
+  if (from.includes(-1)) return null;
+  return {
+    columns,
+    by,
+    from,
+    cutter: rowCutter(
+      view,
+      columns.map(({ role }) => cutOf(role)),
+    ),
+    view: viewed,
+  };
+}
+
+function cutBy(taker: Taker, cells: readonly (string | null)[]) {
+  const cut = taker.cutter.cut(taker.from.map((at) => cells[at] ?? null));
+  const kept: Cells = {
+    by: taker.by,
+    cells: cut.map((cell) => cell.written),
+    at: cut.flatMap((cell, at) => (cell.address === null ? [] : [[at, cell.stated, cell.address] as const])),
+    view: taker.view,
+  };
+  return { cut, kept };
+}
+/** What tells a row by the keys its register had before, wherever its file has the cells of one still, though others may
+ *  be gone or kept no longer; and by all its cells of the columns it had, where the file has every one (`hasAll`). */
+export function toldBefore(
+  takers: readonly { readonly taker: Taker; readonly hasAll: boolean }[],
+  keys: readonly (readonly string[])[],
+  cells: readonly (string | null)[],
+) {
+  const [known, stated] = [new Set<string>(), new Set<string>()];
+  for (const { taker, hasAll } of takers) {
+    const { kept } = cutBy(taker, cells);
+    if (hasAll) stated.add(comparedOf(kept).stated);
+    for (const key of keys) {
+      const keyed = keyCells(taker.by, kept.cells, key);
+      if (key.length > 0 && !keyed.includes(null)) known.add(knownBy(keyed as string[], ""));
+    }
+  }
+  return { known: [...known], stated: [...stated] };
+}
+export function takeRow(taker: Taker, key: readonly string[], cells: readonly (string | null)[]) {
+  const { cut, kept } = cutBy(taker, cells);
+  const written = kept.cells;
+  const keyed = keyCells(taker.by, written, key);
+  // One blank among several may tell a row still, as the original's number of amendment is; a key all blank tells none.
+  if (key.length > 0 && keyed.every((cell) => cell === "" || cell === null)) return refuse("key_missing");
+  if (written.reduce((sum, cell) => sum + utf8(cell).length, 0) > REGISTER_LIMITS.rowBytes)
+    return refuse("cells_too_long");
+  return accept({
+    kept,
+    known: knownBy(key.length === 0 ? null : (keyed as string[]), comparedOf(kept).stated),
+    emptied: cut.flatMap((cell, at) => (cell.emptied ? [(taker.columns[at] as Column).heading] : [])),
+  });
+}
+
+// ---- what a cell reads as ----
+
+/** An amount as its source writes it: digits, with commas between thousands, a sign, a currency's mark, or parentheses
+ *  about one that is less than nothing. Anything that could be read two ways is none. */
+function amountOf(written: string): string | null {
+  const trimmed = written.trim();
+  const inner = /^\((.*)\)$/.exec(trimmed)?.[1];
+  const parts = /^([-+])?\s*\p{Sc}?\s*([-+])?(\d{1,3}(?:,\d{3})+|\d+)?(\.\d+)?$/u.exec(inner ?? trimmed);
+  if (parts === null || (parts[3] === undefined && parts[4] === undefined)) return null;
+  if (parts[1] !== undefined && parts[2] !== undefined) return null;
+  const isLess = inner !== undefined || parts[1] === "-" || parts[2] === "-";
+  return decimalOf(`${isLess ? "-" : ""}${(parts[3] ?? "0").replaceAll(",", "")}${parts[4] ?? ""}`);
+}
+const ORDERS: Readonly<Record<DayOrder, readonly [year: number, month: number, day: number]>> = {
+  year_month_day: [0, 1, 2],
+  month_day_year: [2, 0, 1],
+  day_month_year: [2, 1, 0],
+};
+/** A day as its source writes it, with or without marks and an hour after it; where nobody has said in which order,
+ *  only one that is a day in one of them alone. */
+function dayOf(written: string, order: DayOrder | null): string | null {
+  const [day = ""] = written.trim().split(/[T\s]/);
+  const readAs = (one: DayOrder): string | null => {
+    const isFirst = one === "year_month_day";
+    const marked = isFirst ? /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/ : /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/;
+    const bare = isFirst ? /^(\d{4})()(\d{2})(\d{2})$/ : /^(\d{2})()(\d{2})(\d{4})$/;
+    const parts = marked.exec(day) ?? bare.exec(day);
+    if (parts === null) return null;
+    const figures = [parts[1], parts[3], parts[4]] as string[];
+    const [year, month, dayIn] = ORDERS[one].map((at) => figures[at] as string) as [string, string, string];
+    const read = `${year}-${month.padStart(2, "0")}-${dayIn.padStart(2, "0")}`;
+    return isCalendarDate(read) ? read : null;
+  };
+  if (order !== null) return readAs(order);
+  const read = new Set((Object.keys(ORDERS) as DayOrder[]).map(readAs).filter((one) => one !== null));
+  return read.size === 1 ? ([...read][0] as string) : null;
+}
+
+/** What tells of an area by its name whose map it is of, and what it rests on, as the view that read it had it. */
+export type AreaOf = (kind: "neighborhood" | "district", town: string | null) => Pick<Area, "map" | "basis"> | null;
+export type Area = Extract<AddressKept["neighborhood"], { readonly name: string }>;
+
+/** A cell as it is read: what its words say by its column's role, and in whatever column an address stood what was kept
+ *  of it. `later` is what a later reading told of that address, and when. */
+export function readCell(
+  { role }: Column,
+  written: string,
+  areaOf: AreaOf,
+  later: { readonly address: AddressKept; readonly since: string } | null,
+): CellRead {
+  if (later !== null) return later;
+  const address = addressSaid(written);
+  if (address !== null) {
+    const whole = (kind: "neighborhood" | "district"): AddressKept["neighborhood"] => {
+      const said = address[kind];
+      if ("undetermined" in said) return said;
+      return { name: said.name, ...(areaOf(kind, address.town) ?? { map: { title: "", publisher: "" }, basis: [] }) };
+    };
+    const { town, postalCode } = address;
+    return {
+      address: { town, postalCode, neighborhood: whole("neighborhood"), district: whole("district") },
+      since: null,
+    };
+  }
+  if (role.holds === "amount") {
+    const amount = amountOf(written);
+    return amount === null ? { undetermined: true } : { amount, currency: role.currency };
+  }
+  if (role.holds === "day") {
+    const day = dayOf(written, role.order);
+    return day === null ? { undetermined: true } : { day };
+  }
   return null;
 }
+export const cellShown = ({ heading, role }: Column, { written, read }: Pick<CellOf, "written" | "read">): C.Cell => ({
+  heading,
+  role,
+  written: written === PHONE_LEFT_OUT ? null : written,
+  read,
+});

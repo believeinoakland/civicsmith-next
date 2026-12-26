@@ -46,7 +46,7 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `findingsUnderLens` holds no finding that a withdrawal ended, whether or not it was given before, so that nothing is owed for it.
 - `thinkingOf` gives one mark for a question that is kept back, and none for each act on it, whose number would tell how much is. An act whose words would tell of a source is replaced whole. A question since purged is told as limited, there being no third word. `lookAgain` is `null` there always.
 - `stanceWords` counts an expunging's own reason as no text of the project's: it is the tombstone's.
-- `bringStances` brings a question that the team set aside, and one that was divided, the latter without its version, which nobody may stand on anew. A stance is brought in one transaction with its version, so that an act cut short leaves none half brought.
+- `bringStances` brings a question that the team set aside, where the project didn't, and one that was divided, the latter without its version, which nobody may stand on anew. A stance is brought in one transaction with its version, so that an act cut short leaves none half brought.
 - `importReader` answers `undetermined` for the bar of a project that the call may not read, and `null` for its reading.
 - A mark of a machine's draft beside an absence of a falsifier is `arguments_malformed`, there being no text that it could mark.
 

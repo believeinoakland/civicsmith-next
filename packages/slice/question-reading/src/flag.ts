@@ -8,6 +8,7 @@ import {
   type HeldLeg,
   type HeldQuestion,
   heldFlag,
+  movesOn as heldMovesOn,
   movesSeen as heldMovesSeen,
   heldQuestion,
   INQUIRY_ID,
@@ -78,6 +79,9 @@ function sourceSeen(state: State, ctx: CallContext, source: Id<string>, reached:
 // canon:m3nb22 — A count is a disclosure
 export const movesSeen: typeof C.movesSeen = (reading, ctx, question, instants) =>
   heldMovesSeen(State.of(reading).given.held, ctx, question, instants);
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const movesOn: typeof C.movesOn = (reading, question, instants) =>
+  heldMovesOn(State.of(reading).given.held, question, instants);
 
 /** Whether an event is of an act on another question that the call may not be told of, since what that was on is
  *  withheld from it. */

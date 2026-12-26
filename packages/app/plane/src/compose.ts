@@ -11,6 +11,7 @@ import { partLocks } from "@civicsmith/found-part-locks";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
+  registerWorkOrder as acquisitionOrder,
   liveCalibration,
   startAcquisition,
 } from "@civicsmith/intake-acquisition";
@@ -204,8 +205,17 @@ import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/
 import { AI_USE_PACKAGE, startAiUse } from "@civicsmith/slice-ai-use";
 import { guideRules } from "@civicsmith/slice-answer-check";
 import {
+  ASPIRATIONS_PACKAGE,
+  type AspirationPosition,
+  type Aspiring,
+  aspirationsChangedAfter,
+  startAspirations,
+  workServes,
+} from "@civicsmith/slice-aspirations";
+import {
   BIAS_BUNDLE,
   BIAS_PACKAGE,
+  registerWorkOrder as biasOrder,
   biasSetText,
   POLICY_STATEMENTS_WORK,
   registerMeasure,
@@ -270,6 +280,7 @@ import {
   watchedReader as followingWatched,
   followsResting,
   interestTurns,
+  registerFollowOrder,
   registerInterestSource,
   startFollowReadings,
 } from "@civicsmith/slice-follow-readings";
@@ -298,6 +309,7 @@ import {
   INQUIRY_TYPES,
   type Inquiries,
   type InstanceNamer,
+  registerWorkOrder as inquiryOrder,
   questionBegun,
   startInquiry,
 } from "@civicsmith/slice-inquiry";
@@ -364,18 +376,17 @@ import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@ci
 import {
   ALERT_KEY,
   interestSource,
+  REGISTER_IMPORTS_BUNDLES,
+  REGISTER_IMPORTS_PACKAGE,
   REGISTER_WORK,
   REGISTERS_ITEMS,
+  registerImportsResting,
   registerInterestTurns,
   standingBehind as registersBehind,
+  startRegisterImports,
 } from "@civicsmith/slice-register-imports";
-import {
-  REGISTERS_BUNDLES,
-  REGISTERS_PACKAGE,
-  registersResting,
-  rowPlaces,
-  startRegisters,
-} from "@civicsmith/slice-registers";
+import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
+import { REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
@@ -394,6 +405,7 @@ import {
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
 import {
   standingBehind as actsBehind,
+  registerWorkOrder as actsOrder,
   OPERATIONS_BUNDLES,
   OPERATIONS_TEAM_TEXTS,
   registerProjectStanding,
@@ -402,6 +414,7 @@ import {
   startStandingActs,
 } from "@civicsmith/slice-standing-acts";
 import {
+  registerStepOrder,
   STEP_WORK,
   STEPS_ITEMS,
   STEPS_PACKAGE,
@@ -478,6 +491,7 @@ import {
   entitiesResting,
   entityOf,
   entitySeen,
+  registerEntityRows,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -638,6 +652,22 @@ const understandingWorked =
         at,
         byMember: by !== null,
       }),
+    );
+
+/** What an act by which the system fetches serves: a gap it was made for by its own id, or what the thing it is over
+ *  serves, the stronger answer standing. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+const actServes = (aspiring: Aspiring, act: Id<string>, over: Id<string> | null, project: Id<string> | null) => {
+  const answers = [act, ...(over === null ? [] : [over])].map((one) => workServes(aspiring, one, project));
+  return answers.find((one) => one === "objective_gap") ?? answers.find((one) => one !== null) ?? null;
+};
+
+/** What members did on aspirations and goals. */
+const aspirationsWorked =
+  (aspiring: Aspiring): RowsWorked =>
+  (after, limit) =>
+    aspirationsChangedAfter(aspiring, after as AspirationPosition | null, limit).changes.map(
+      ({ at, of, position, project }) => ({ position, row: of, project, at, byMember: true }),
     );
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
@@ -833,6 +863,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(registerEntityRows(entities, recordOf(ENTITIES_PACKAGE)));
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
@@ -982,6 +1013,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     SWEEPS_PACKAGE,
     FOLLOW_READINGS_PACKAGE,
     WATCHES_PACKAGE,
+    // It asks the package after it what the document was.
+    REGISTER_IMPORTS_PACKAGE,
     REGISTERS_PACKAGE,
     FIND_PACKAGE,
     STANDING_PACKAGE,
@@ -1374,6 +1407,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
   let understandingMade: Understanding | null = null;
+  let aspiringMade: Aspiring | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1383,6 +1417,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         steps: later(() => (stepsMade === null ? undefined : stepsWorked(stepsMade))),
         drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
+        aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
       },
       publication,
       projects: everyProject,
@@ -1547,6 +1582,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   understandingMade = understanding;
+  const aspiring = kept(
+    startAspirations({
+      ...holds(ASPIRATIONS_PACKAGE),
+      ...common,
+      record: recordOf(ASPIRATIONS_PACKAGE),
+      understanding,
+      inquiries,
+      entities,
+      calendar,
+    }),
+  );
+  aspiringMade = aspiring;
   const intake = { fetching, capturing, safety, provenance, looks };
   const acts = kept(
     startStandingActs({
@@ -1637,6 +1684,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
     }),
   );
+  const list = kept(
+    startRegisterList({
+      ...holds(REGISTER_LIST_PACKAGE),
+      ...common,
+      ...intake,
+      reviewing,
+      record: recordOf(REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES),
+      time,
+      // No profile lists a register yet, so a team brings in those its members name. The federal
+      // limit on campaign finance data is told whatever its profiles state.
+      listed: (view) => ({ registers: [], ...publicRegisters(view) }),
+    }),
+  );
   const registers = kept(
     startRegisters({
       ...holds(REGISTERS_PACKAGE),
@@ -1646,17 +1706,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reviewing,
       withholding,
       derived: derivedOf(REGISTERS_PACKAGE),
-      record: recordOf(REGISTERS_PACKAGE, REGISTERS_BUNDLES),
-      work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
-      items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
-      secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
-      acts,
+      record: recordOf(REGISTERS_PACKAGE),
+      list,
       contents,
+      entities,
+    }),
+  );
+  const bringingIn = kept(
+    startRegisterImports({
+      ...holds(REGISTER_IMPORTS_PACKAGE),
+      ...common,
+      ...intake,
+      reviewing,
+      withholding,
+      derived: derivedOf(REGISTER_IMPORTS_PACKAGE),
+      record: recordOf(REGISTER_IMPORTS_PACKAGE, REGISTER_IMPORTS_BUNDLES),
+      work: workOf(REGISTER_IMPORTS_PACKAGE, [REGISTER_WORK]),
+      items: itemsOf(REGISTER_IMPORTS_PACKAGE, REGISTERS_ITEMS),
+      secrets: kept(bindSecretsPackage(credentials.sealed, REGISTER_IMPORTS_PACKAGE.name, [ALERT_KEY])),
+      registers,
+      list,
+      acts,
       following,
       entities,
-      // No profile lists a register yet, so a team brings in those its members name. The federal
-      // limit on campaign finance data is told whatever its profiles state.
-      listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );
   const importKeeping = kept(
@@ -1824,8 +1896,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contents,
       away,
       questions: questionCheck(reading),
-      // What work serves is told by the package that keeps objectives and aspirations.
-      serves: () => null,
+      serves: (over, project) => workServes(aspiring, over, project),
     }),
   );
   const drafts = kept(
@@ -1878,7 +1949,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       const behind = [
         actsBehind(acts, "watch"),
         followingBehind(following),
-        registersBehind(registers),
+        registersBehind(bringingIn),
         importsStandingBehind(arrivals),
       ];
       const said = await Promise.all(behind.map((read) => read(member)));
@@ -1913,6 +1984,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       NBF: apart,
       CASE: apart,
       THEME: apart,
+      ENT: apart,
     })(asked);
   const resting: Readonly<Record<string, RestingReader>> = {
     [ENTITIES_PACKAGE.name]: entitiesResting(entities),
@@ -1934,6 +2006,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
     [FOLLOW_READINGS_PACKAGE.name]: followsResting(readings),
     [REGISTERS_PACKAGE.name]: registersResting(registers),
+    [REGISTER_IMPORTS_PACKAGE.name]: registerImportsResting(bringingIn),
     [INQUIRY_PACKAGE.name]: inquiryResting(reading),
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [UNDERSTANDING_PACKAGE.name]: hypothesesResting(understanding),
@@ -1952,8 +2025,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
-  kept(registerInterestSource(readings, interestSource(registers)));
-  kept(registerInterestTurns(registers, interestTurns(readings)));
+  kept(registerInterestSource(readings, interestSource(bringingIn)));
+  kept(registerInterestTurns(bringingIn, interestTurns(readings)));
 
   for (const register of [
     () => tiesHypotheses(ties, isHypothesis),
@@ -1989,6 +2062,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
+    () => inquiryOrder(inquiries, (question) => workServes(aspiring, question, null)),
+    () => registerStepOrder(steps, (question) => workServes(aspiring, question, null)),
+    () => biasOrder(bias, (over, project) => workServes(aspiring, over, project)),
+    () => acquisitionOrder(acquiring, (document) => workServes(aspiring, document, null)),
+    () => actsOrder(acts, ({ act, over, project }) => actServes(aspiring, act, over, project)),
+    () => registerFollowOrder(readings, ({ followed, over, project }) => actServes(aspiring, followed, over, project)),
   ])
     kept<unknown>(register());
 
@@ -2085,13 +2164,16 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     reviewCopies,
     guides,
     understanding,
+    aspiring,
     acts,
     operating,
     sweeping,
     readings,
     following,
     watches,
+    list,
     registers,
+    bringingIn,
     finding,
     reevaluating,
     stances,

@@ -310,64 +310,77 @@ export const Cases = casesObject({
 
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
   // canon:92rbqw — A flag older than the policy age is a surfaced finding
-  "a look at what some may not see is told to the others alone, and a flag that nobody can be told of goes": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const joining = joiningOf(w);
-    const { question: its } = await question(w);
-    const [paper, later] = [await limitedPaper(w), await limitedPaper(w, "What she gave us later.")];
-    const { stance } = await w.done("ann", drawOn, on(its));
-    await w.settle();
-    await w.pass(SECOND);
-    const flags = async (who: string) => stanceFlags(joining, await w.as(who), TIPS, null, 10).flags;
-    const words = async (who: string) => stanceWords(joining, await w.as(who), TIPS, null, 10);
-    const look = async (who: string) =>
-      value(lookAtStanceFlag(joining, await w.as(who), TIPS, stance.stance, note, (await flags(who))[0]?.stamp ?? ""));
-    await reworded(w, its);
-    await w.settle();
-    await look("bo");
-    await w.pass(SECOND);
-    await citedLimited(w, its, paper);
-    await w.settle();
-    await w.pass(SECOND);
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a look at what some may not see is told to the others alone, a flag that nobody can be told of goes, and the words of a look at it are found by the document purged":
+    async (state, env) => {
+      const w = world(state, env);
+      const joining = joiningOf(w);
+      const { question: its } = await question(w);
+      const [paper, later] = [await limitedPaper(w), await limitedPaper(w, "What she gave us later.")];
+      const { stance } = await w.done("ann", drawOn, on(its));
+      await w.settle();
+      await w.pass(SECOND);
+      const flags = async (who: string) => stanceFlags(joining, await w.as(who), TIPS, null, 10).flags;
+      const words = async (who: string) => stanceWords(joining, await w.as(who), TIPS, null, 10);
+      const look = async (who: string) =>
+        value(
+          lookAtStanceFlag(joining, await w.as(who), TIPS, stance.stance, note, (await flags(who))[0]?.stamp ?? ""),
+        );
+      await reworded(w, its);
+      await w.settle();
+      await look("bo");
+      await w.pass(SECOND);
+      await citedLimited(w, its, paper);
+      await w.settle();
+      await w.pass(SECOND);
 
-    // His own words still stand for him, though she looked since.
-    const his = await words("bo");
-    assert.deepEqual(
-      his.words.map(({ by, stands }) => [by, stands]),
-      [["bo", true]],
-    );
-    const since = (await w.done("ann", drawOn, on(its))).stance.at;
-    const changed = () => stancesChangedSince(joining, TIPS, since);
-    assert.equal(changed(), false);
-    await look("ann");
-    assert.deepEqual([await words("bo"), changed()], [his, false]);
-    const hers = (await words("ann")).words;
-    assert.deepEqual(
-      hers.map(({ by, stands }) => [by, stands]),
-      [
-        ["ann", true],
-        ["bo", false],
-      ],
-    );
-    const act = hers[0]?.written.act ?? "";
-    const ask = async (who: string) =>
-      value(await askStanceWords(joining, await w.as(who), TIPS, { acts: [act] }, { ground: "confidential" })).held;
-    assert.deepEqual([await ask("bo"), await ask("ann")], [[], [act]]);
+      // His own words still stand for him, though she looked since.
+      const his = await words("bo");
+      assert.deepEqual(
+        his.words.map(({ by, stands }) => [by, stands]),
+        [["bo", true]],
+      );
+      const since = (await w.done("ann", drawOn, on(its))).stance.at;
+      const changed = () => stancesChangedSince(joining, TIPS, since);
+      assert.equal(changed(), false);
+      await look("ann");
+      assert.deepEqual([await words("bo"), changed()], [his, false]);
+      const hers = (await words("ann")).words;
+      assert.deepEqual(
+        hers.map(({ by, stands }) => [by, stands]),
+        [
+          ["ann", true],
+          ["bo", false],
+        ],
+      );
+      const act = hers[0]?.written.act ?? "";
+      const ask = async (who: string) =>
+        value(await askStanceWords(joining, await w.as(who), TIPS, { acts: [act] }, { ground: "confidential" })).held;
+      assert.deepEqual([await ask("bo"), await ask("ann")], [[], [act]]);
 
-    // The one document that the flag is of is purged, and no member is left who could look.
-    await w.pass(SECOND);
-    await citedLimited(w, its, later);
-    await w.settle();
-    const { record } = w.holds(PROJECT_STANCES_PACKAGE);
-    const stands = () => value(flagOn(onProject(record(), TIPS), w.whole(), stance.stance)) !== null;
-    assert.deepEqual([stands(), (await flags("ann")).length], [true, 1]);
-    await w.purge(later as never);
-    await w.pass(DAY);
-    assert.deepEqual([await flags("ann"), stands()], [[], false]);
-  },
+      // The one document that the flag is of is purged, and no member is left who could look.
+      await w.pass(SECOND);
+      await citedLimited(w, its, later);
+      await w.settle();
+      const { record } = w.holds(PROJECT_STANCES_PACKAGE);
+      const stands = () => value(flagOn(onProject(record(), TIPS), w.whole(), stance.stance)) !== null;
+      assert.deepEqual([stands(), (await flags("ann")).length], [true, 1]);
+      await w.purge(later as never);
+      await w.pass(DAY);
+      assert.deepEqual([await flags("ann"), stands()], [[], false]);
+
+      // Once nobody can be told of her look, its words are found by the document that what she looked at was on, and
+      // by it alone; and until then by no document.
+      const under = async (who: string, purged: string) =>
+        value(await askStanceWords(joining, await w.as(who), TIPS, { purged }, { ground: "confidential" })).held;
+      assert.deepEqual([await under("ann", paper), await under("ann", later)], [[], []]);
+      await w.purge(paper as never);
+      assert.deepEqual((await words("ann")).words.length, 1);
+      assert.deepEqual(
+        [await under("ann", paper), await under("bo", paper), await under("ann", later)],
+        [[act], [act], []],
+      );
+    },
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

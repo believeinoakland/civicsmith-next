@@ -23,6 +23,7 @@ import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
+import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
@@ -125,6 +126,7 @@ import {
 } from "./slice-ai-catalog.ts";
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
+import { aspirations } from "./slice-aspirations.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -194,15 +196,24 @@ import { questionKeeping } from "./slice-question-keeping.ts";
 import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
 import { reevaluation } from "./slice-reevaluation.ts";
 import {
-  registers,
-  registersAlertNotRunning,
-  registersNamePart,
-  registersPlanCount,
-  registersReadingCut,
-  registersRegisterForm,
-  registersRegisterKind,
-  registersUnmet,
-} from "./slice-registers.ts";
+  registerImports,
+  registerImportsAlertNotRunning,
+  registerImportsPlanCount,
+  registerImportsReadingCut,
+} from "./slice-register-imports.ts";
+import {
+  registerList,
+  registerListAmendment,
+  registerListColumn,
+  registerListCovers,
+  registerListDated,
+  registerListNamePart,
+  registerListPassage,
+  registerListRegisterForm,
+  registerListRegisterKind,
+  registerListUnmet,
+} from "./slice-register-list.ts";
+import { registers, registersBetween, registersUnmet } from "./slice-registers.ts";
 import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
@@ -427,13 +438,22 @@ export const VOCABULARIES = {
   operations,
   "operations.look.because": operationsLookBecause,
   "operations.found-unreachable.found": operationsFoundUnreachableFound,
+  "register-files": registerFiles,
+  "register-list": registerList,
+  "register-list.amendment": registerListAmendment,
+  "register-list.column": registerListColumn,
+  "register-list.covers": registerListCovers,
+  "register-list.dated": registerListDated,
+  "register-list.name-part": registerListNamePart,
+  "register-list.passage": registerListPassage,
+  "register-list.register-form": registerListRegisterForm,
+  "register-list.register-kind": registerListRegisterKind,
   registers,
-  "registers.alert-not-running": registersAlertNotRunning,
-  "registers.name-part": registersNamePart,
-  "registers.plan-count": registersPlanCount,
-  "registers.reading-cut": registersReadingCut,
-  "registers.register-form": registersRegisterForm,
-  "registers.register-kind": registersRegisterKind,
+  "registers.between": registersBetween,
+  "register-imports": registerImports,
+  "register-imports.alert-not-running": registerImportsAlertNotRunning,
+  "register-imports.plan-count": registerImportsPlanCount,
+  "register-imports.reading-cut": registerImportsReadingCut,
   "publication.edition-refusal": publicationEditionRefusal,
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
   renditions,
@@ -449,6 +469,7 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  aspirations,
   understanding,
   watches,
   "web-search": webSearch,
@@ -513,6 +534,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/public-read": publicReadUnmet,
   "slice/public-docket": publicDocketUnmet,
   "slice/review-copies": reviewCopiesUnmet,
+  "slice/register-list": registerListUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
   "slice/watches": watchesUnmet,

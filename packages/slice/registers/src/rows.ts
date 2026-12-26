@@ -1,255 +1,326 @@
-// A row as it is told: its versions, each with its cells read back from the file that keeps it; how it stands; whom its
-// numbers match; and the limit on its use.
-import type { SheetRangeExtent } from "@civicsmith/found-passages";
+// Rows as they are answered: a version, a row whole, and what became of a reading's files and rows.
+
+import { localDay } from "@civicsmith/found-civil-time";
 import type { InformationId } from "@civicsmith/intake-capture";
-import { useOf } from "@civicsmith/intake-file-safety";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
-import { type ExpungeGround, sql } from "@civicsmith/kernel-store";
-import { type AsJson, entityByIdentifier } from "@civicsmith/substrate-entities";
-import type { Cell, CellRead, RegisterId, RegisterRow, RowId, RowMatch, RowStanding, RowVersion } from "../contract.ts";
-import { amountIn, dayIn } from "./cells.ts";
-import { type KeptColumn, limitNow, REGISTERS_WAIT } from "./describing.ts";
-import { type Place, placeIn, rowIdOf } from "./ids.ts";
-import { type AreaBases, addressIn, PHONE_LEFT_OUT } from "./keeping.ts";
-import { accept, refuse } from "./outcome.ts";
-import type { IndexReader } from "./segment.ts";
-import { cellsAt, indexOf, lineAt, RowsHeld, type Segment, segmentAt } from "./segments.ts";
-import type { RegistersState } from "./state.ts";
-import { GONE, MARK, REMOVED, SEGMENT, VERSION } from "./tables.ts";
-import { json } from "./values.ts";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import { describedNow, REGISTERS_PAGE_MAX } from "@civicsmith/slice-register-list";
+import { type EntityId, entityByIdentifier } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
+import { ROWS_ANSWER_MAX } from "./bounds.ts";
+import { cellShown } from "./cells.ts";
+import { type FileRow, fileAt, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
+import type { CellOf } from "./filter.ts";
+import { type History, historyOf, type Run, type World } from "./history.ts";
+import { alikeIn, type Ready, type RowRow, readied, rootOf, rowOf, spoke, worldFor } from "./moving.ts";
+import { numberAt, numberOrNull, positionAt, State } from "./state.ts";
+import { DATA, DESCRIBED, FOUND, KEPT_FILE, KEPT_NONE, MEANT, ROW, TEXT } from "./tables.ts";
+import { cellsOf, closedFor, type KeptRow, keptAt, type TextRow, textsAt } from "./texts.ts";
+import { accept, jsonOf, limitOf, refuse, there, utf8 } from "./values.ts";
 
-/** The assistant reads no row until the assisted part has come. */
-// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export const assistedWaits = (ctx: CallContext): "assisted_waits" | null =>
-  ctx.class === "assistant" && REGISTERS_WAIT.assisted !== null ? "assisted_waits" : null;
-
-// ---- which row an id names ----
-
-/** Where a row stands: its first place, which its id names, and every place it has a version at, the last first. */
-export type Found = { readonly home: Place; readonly token: string; readonly places: readonly Place[] };
-export type Missing = "row_unknown" | "row_removed";
-
-/** The versions of a row in files that are in use, the last first. */
-export function placesOfRow(state: RegistersState, home: Place): readonly Place[] {
-  const rows = state.rows(
-    sql`SELECT v.seg, v.n FROM ${VERSION} v JOIN ${SEGMENT} s ON s.seg = v.seg WHERE v.home = ${home.seg} AND v.home_n = ${home.n} AND s.state = 'ready' ORDER BY v.turn DESC`,
-  );
-  if (rows.length > 0) return rows.map(({ seg, n }) => ({ seg: Number(seg), n: Number(n) }));
-  const hasOthers = state.row(
-    sql`SELECT 1 AS held FROM ${VERSION} WHERE home = ${home.seg} AND home_n = ${home.n} LIMIT 1`,
-  );
-  const segment = hasOthers === null ? segmentAt(state, home.seg) : null;
-  return segment?.isReady === true && home.n < segment.rows ? [home] : [];
+/** The one sheet of a kept file, as `found/formats` names that of a delimited one. */
+export const SHEET = "csv";
+/** The column a number stands for as a sheet names it, counted from 1. */
+export const lettersOf = (column: number): string =>
+  column <= 26
+    ? String.fromCharCode(64 + column)
+    : `${lettersOf(Math.floor((column - 1) / 26))}${String.fromCharCode(65 + ((column - 1) % 26))}`;
+export const columnAt = (letters: string): number =>
+  [...letters].reduce((column, letter) => column * 26 + letter.charCodeAt(0) - 64, 0);
+/** The place of a row in its kept file: its whole line, as a sheet of one name is cited. */
+export function placeAt(line: number, columns: number): C.RowVersion["place"] {
+  const range = columns === 1 ? `A${line}` : `A${line}:${lettersOf(columns)}${line}`;
+  return { kind: "sheet-range", ref: `${SHEET}!${range}`, sheet: SHEET, range };
 }
 
-export function findRow(
-  state: RegistersState,
-  id: string,
-): Outcome<Found, Missing, { readonly ground?: ExpungeGround["ground"]; readonly at?: Instant }> {
-  const place = placeIn(id);
-  if (place === null) return refuse("row_unknown");
-  const { token, n } = place;
-  const gone = state.row(sql`SELECT * FROM ${GONE} WHERE token = ${token}`);
-  const held = state.row(sql`SELECT seg FROM ${SEGMENT} WHERE token = ${token}`);
-  const seg = held?.seg ?? gone?.seg ?? null;
-  if (seg === null) return refuse("row_unknown");
-  const home = { seg: Number(seg), n };
-  const removed = state.row(sql`SELECT ground, at FROM ${REMOVED} WHERE home = ${home.seg} AND home_n = ${n} LIMIT 1`);
-  const mark = removed ?? gone;
-  const places = removed === null ? placesOfRow(state, home) : [];
-  if (places.length > 0) return accept({ home, token, places });
-  if (mark === null) return refuse("row_unknown");
-  const { ground } = json<ExpungeGround>(mark.ground);
-  return refuse("row_removed", { ground, at: String(mark.at) as Instant });
-}
-
-export const rowIdAt = (state: RegistersState, { seg, n }: Place): RowId => {
-  const token =
-    state.row(sql`SELECT token FROM ${SEGMENT} WHERE seg = ${seg}`) ??
-    state.row(sql`SELECT token FROM ${GONE} WHERE seg = ${seg}`);
-  return rowIdOf(String(token?.token), n);
+/** What a page of rows is told by, read once for all of them. */
+export type Shelf = {
+  readonly state: State;
+  readonly ctx: CallContext;
+  readonly ready: Ready;
+  readonly files: Map<number, C.SourceFile>;
+  readonly kept: Map<number, KeptRow>;
+  readonly described: Map<number, C.RegisterThen>;
+  readonly worlds: Map<string, (row: RowRow) => World>;
 };
-
-/** The first place of a row given that of any version. */
-export function homeOf(state: RegistersState, place: Place): Place {
-  const row = state.row(sql`SELECT home, home_n FROM ${VERSION} WHERE seg = ${place.seg} AND n = ${place.n}`);
-  return row === null ? { seg: place.seg, n: place.n } : { seg: Number(row.home), n: Number(row.home_n) };
+const GONE: readonly string[] = ["barring", "gone"];
+const once = <K, V>(held: Map<K, V>, key: K, make: () => V): V => {
+  const before = held.get(key);
+  if (before !== undefined) return before;
+  const made = make();
+  held.set(key, made);
+  return made;
+};
+export async function shelfFor(
+  state: State,
+  ctx: CallContext,
+  rows: readonly RowRow[],
+  more: readonly number[] = [],
+  forAll = false,
+): Promise<Shelf> {
+  const ready = await readied(state, rows, [...new Set(rows.map(({ data }) => data))], forAll);
+  for (const [n, text] of textsAt(state, more)) ready.texts.set(n, text);
+  const kept = keptAt(
+    state,
+    [...ready.texts.values()].map((text) => text.kept),
+  );
+  // A text whose file was expunged is none any more, though the marks of its rows are still being written.
+  const isGone = (text: number | null): boolean =>
+    text !== null && GONE.includes(kept.get(ready.texts.get(text)?.kept ?? -1)?.stands ?? "");
+  const alike = alikeIn(ready.texts);
+  for (const [row, says] of ready.says) {
+    // The same cells kept elsewhere are the same version, and stand.
+    const left = says.flatMap(({ text }) => (text === null || isGone(text) ? [] : [text]));
+    const instead = (gone: number | null): number | null =>
+      gone === null ? null : (left.find((text) => alike(text, gone)) ?? null);
+    ready.says.set(
+      row,
+      says.map((say) => (isGone(say.text) ? { ...say, text: instead(say.text) } : say)),
+    );
+  }
+  return { state, ctx, ready, files: new Map(), kept, described: new Map(), worlds: new Map() };
 }
-
-export function standingOf(state: RegistersState, { seg, n }: Place): RowStanding {
-  const row = state.row(sql`SELECT standing, since FROM ${MARK} WHERE home = ${seg} AND home_n = ${n}`);
-  if (row === null) return { standing: "stands" };
+type OfRow = { readonly register: C.RegisterId; readonly part: string; readonly covers: C.FileCovers };
+const dataOf = (state: State, data: number): OfRow => {
+  const row = there(state.one(sql`SELECT register, part, covers FROM ${DATA} WHERE data = ${data}`), "the data");
   return {
-    standing: String(row.standing) as Exclude<RowStanding["standing"], "stands">,
-    since: String(row.since) as Instant,
+    register: String(row.register) as C.RegisterId,
+    part: String(row.part),
+    covers: JSON.parse(String(row.covers)),
+  };
+};
+export function worldIn(shelf: Shelf, row: RowRow): World {
+  const { register, part } = dataOf(shelf.state, row.data);
+  return once(shelf.worlds, `${register}\n${part}`, () => worldFor(shelf.state, register, part))(row);
+}
+export const fileIn = (shelf: Shelf, n: number): C.SourceFile =>
+  once(shelf.files, n, () => {
+    const file: FileRow = there(fileAt(shelf.state, n), "a file");
+    return tellFile(shelf.state, shelf.ctx, file, worldOf(shelf.state, file.data));
+  });
+export const thenIn = (shelf: Shelf, n: number): C.RegisterThen =>
+  once(shelf.described, n, () => {
+    const row = there(
+      shelf.state.one(sql`SELECT name, source, address FROM ${DESCRIBED} WHERE n = ${n}`),
+      "a register",
+    );
+    return { name: String(row.name), source: String(row.source), address: String(row.address) };
+  });
+/** A row's versions and how it stands; it has no version once its last document is expunged, and is then in no answer. */
+export const historyIn = (shelf: Shelf, row: RowRow): History =>
+  historyOf(shelf.ready.says.get(row.n) ?? [], worldIn(shelf, row), alikeIn(shelf.ready.texts));
+
+/** One version of a row, with its cells, which are left out while its file is held from use. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export function versionOf(shelf: Shelf, run: Run, cells: readonly CellOf[] | null): C.RowVersion {
+  const text = there(shelf.ready.texts.get(run.text), "a text");
+  const kept = there(shelf.kept.get(text.kept), "a kept file");
+  const closed = closedFor(shelf.state, kept) ?? (cells === null ? "index_not_ready" : null);
+  return {
+    then: thenIn(shelf, text.described),
+    document: kept.document as C.RowVersion["document"],
+    place: placeAt(text.line, kept.columns.length),
+    source: fileIn(shelf, text.file),
+    line: text.fileLine,
+    from: nameFile(fileIn(shelf, run.from)),
+    order: run.order,
+    at: text.at as Instant,
+    cells: closed === null ? kept.columns.map((column, at) => cellShown(column, there(cells?.[at], "a cell"))) : [],
+    heldFrom: closed as C.RowVersion["heldFrom"],
   };
 }
 
-// ---- cells ----
+/** The last file told to every member to speak of a row, by what is written of it or by how it was found. */
+function speaksLast(shelf: Shelf, row: RowRow, history: History): number {
+  const world = worldIn(shelf, row);
+  const place = history.speaks === null ? 0 : (world.get(history.speaks) ?? 0);
+  const later = [...world].filter(([, at]) => at !== null && at > place).sort(([, a], [, b]) => (b ?? 0) - (a ?? 0));
+  const found = later.find(([file]) => spoke(shelf.state, shelf.ready, row, file));
+  return found?.[0] ?? history.speaks ?? there(history.runs[0], "a version").from;
+}
 
-const lettersOf = (column: number): string =>
-  column < 1 ? "" : lettersOf(Math.floor((column - 1) / 26)) + String.fromCharCode(65 + ((column - 1) % 26));
-/** The whole of a row as a place of its kept file, whose first row is its headings. */
-export function extentOf(n: number, columns: number): SheetRangeExtent {
-  const row = n + 2;
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+function amendmentOf(state: State, row: RowRow, text: TextRow, world: World): C.RowAmendment {
+  // Files out of order come after those that have a place, as they were brought in.
+  const beside = [...world.keys()];
+  const orderOf = (file: number): number =>
+    world.get(file) ?? beside.length + (world.has(file) ? beside.indexOf(file) + 1 : beside.length + 1);
+  const shown = (entry: string): readonly { readonly row: C.RowId; readonly nth: number | null }[] =>
+    [
+      ...state.rows(
+        sql`SELECT r.row, t.nth, t.file, t.file_line FROM ${TEXT} t JOIN ${ROW} r ON r.shown = t.n WHERE t.entry = ${entry} AND r.data = ${row.data} AND r.into_row IS NULL AND r.n <> ${row.n}`,
+      ),
+    ]
+      .sort((a, b) => orderOf(Number(a.file)) - orderOf(Number(b.file)) || Number(a.file_line) - Number(b.file_line))
+      .map((one) => ({ row: String(one.row) as C.RowId, nth: numberOrNull(one.nth) }));
+  const by = shown(row.known).filter(({ nth }) => nth === null);
+  if (text.entry === null) return { of: null, by: by.map((one) => one.row) };
+  if (text.nth === null) {
+    const amended = state.rows(
+      sql`SELECT row FROM ${ROW} WHERE data = ${row.data} AND known = ${text.entry} AND into_row IS NULL AND n <> ${row.n}`,
+    );
+    const of = amended.length === 1 ? (String(amended[0]?.row) as C.RowId) : "not_held";
+    return { of, by: by.map((one) => one.row) };
+  }
+  const nth = text.nth;
+  const states = shown(text.entry).flatMap((one) => (one.nth === null ? [] : [{ row: one.row, nth: one.nth }]));
+  const before = states.filter((one) => one.nth < nth).sort((a, b) => b.nth - a.nth)[0];
+  const next = Math.min(...states.map((one) => one.nth).filter((one) => one > nth));
   return {
-    kind: "sheet-range",
-    ref: `row ${row}`,
-    sheet: "csv",
-    range: `A${row}:${lettersOf(columns)}${row}`,
-  } as SheetRangeExtent;
+    of: before?.row ?? (nth === 0 ? null : "not_held"),
+    by: states.filter((one) => one.nth === next).map((one) => one.row),
+  };
 }
 
-function readAs({ role }: KeptColumn, written: string, areas: AreaBases): CellRead {
-  const address = written.startsWith("[") ? addressIn(written, areas) : null;
-  if (address !== null) return { address };
-  if (written.trim() === "") return null;
-  if (role.holds === "amount") {
-    const amount = amountIn(written);
-    return amount === null ? { undetermined: true } : { amount, currency: role.currency };
+/** Whom the numbers in a row belong to in the registry, on the row's own day. */
+// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
+async function matchesOf(state: State, ctx: CallContext, version: C.RowVersion): Promise<readonly C.RowMatch[]> {
+  const days = version.cells.flatMap(({ read }) => (read !== null && "day" in read ? [read.day] : []));
+  const read = localDay(version.at.replace(/\.\d+Z$/, "Z"), state.given.zone() ?? "UTC");
+  const at = days[0] ?? (typeof read === "string" ? read : version.at.slice(0, 10));
+  const matches: C.RowMatch[] = [];
+  for (const { heading, role, written } of version.cells) {
+    if (role.holds !== "identifier" || role.space === null || (written ?? "").trim() === "") continue;
+    const found = await call(state.given.ops, ctx, entityByIdentifier, {
+      space: role.space,
+      value: (written ?? "").trim(),
+      at,
+    });
+    if (found.ok && found.value.found === "entity") matches.push({ heading, entity: found.value.entity as EntityId });
   }
-  if (role.holds === "day") {
-    const day = dayIn(written, role.order);
-    return day === null ? { undetermined: true } : { day };
-  }
-  return null;
+  return matches;
 }
 
-export const cellsTold = ({ columns, areas }: Segment, cells: readonly string[]): readonly Cell[] =>
-  columns.map((column, i) => {
-    const written = cells[i] ?? "";
-    const isPhone = written.trim() === PHONE_LEFT_OUT;
-    return {
-      heading: column.heading,
-      role: column.role,
-      written: isPhone ? null : written,
-      read: readAs(column, written, areas),
-    };
-  });
-
-/** Why a document is held out of use, or `null`. */
-export function heldFrom(state: RegistersState, ctx: CallContext, document: InformationId): ForeignCode | null {
-  const use = useOf(state.given.safety, ctx, document, null);
-  if (use.ok && use.value.use === "released") return null;
-  return (use.ok && use.value.use !== "released" ? use.value.why : "awaiting_scan") as string as ForeignCode;
+/** Rows as a call reads them, in the order given, with the cells of their latest versions. */
+export async function registerRows(shelf: Shelf, rows: readonly RowRow[]): Promise<readonly C.RegisterRow[]> {
+  const { state, ctx } = shelf;
+  const latest = rows.map((row) => ({ row, history: historyIn(shelf, row) }));
+  const cells = await cellsOf(
+    state,
+    latest.map(({ history }) => there(shelf.ready.texts.get(there(history.runs[0], "a version").text), "a text")),
+  );
+  const told: C.RegisterRow[] = [];
+  for (const { row, history } of latest) {
+    const run = there(history.runs[0], "a version");
+    const { register, part, covers: of } = dataOf(state, row.data);
+    const version = versionOf(shelf, run, cells.get(run.text) ?? null);
+    told.push({
+      row: row.row,
+      register,
+      of: { part, covers: of },
+      latest: version,
+      versions: history.runs.length,
+      beside: history.runs.filter(({ order }) => order === "out_of_order").length,
+      standing:
+        row.standing === "stands"
+          ? { standing: "stands" }
+          : { standing: row.standing, since: there(row.since, "since when") as Instant },
+      asOf: nameFile(fileIn(shelf, speaksLast(shelf, row, history))),
+      amendment: amendmentOf(state, row, there(shelf.ready.texts.get(run.text), "a text"), worldIn(shelf, row)),
+      matches: await matchesOf(state, ctx, version),
+      useLimit: describedNow(state.given.list, register)?.useLimit ?? null,
+    });
+  }
+  return told;
 }
+/** How many bytes of cells a version has, by which a page of rows is bounded. */
+export const bytesOf = ({ cells }: Pick<C.RowVersion, "cells">): number =>
+  cells.reduce((sum, { written }) => sum + utf8(written ?? "").length, 0);
 
-/** The files a call reads rows of, each opened once. */
-export class RowsRead {
-  readonly #state: RegistersState;
-  readonly #ctx: CallContext;
-  readonly #segments = new Map<
-    number,
-    { readonly segment: Segment; readonly index: IndexReader; readonly held: ForeignCode | null }
-  >();
-  readonly #matches = new Map<string, RowMatch["entity"] | null>();
+// ---- a reading ----
 
-  constructor(state: RegistersState, ctx: CallContext) {
-    this.#state = state;
-    this.#ctx = ctx;
-  }
+export const keptOf: typeof C.keptOf = (registers, reading) => {
+  const state = State.of(registers);
+  const kept = state.rows(sql`SELECT * FROM ${KEPT_FILE} WHERE reading = ${reading}`);
+  const meant = state.rows(sql`SELECT file_no FROM ${MEANT} WHERE reading = ${reading}`);
+  const none = state.rows(sql`SELECT file_no FROM ${KEPT_NONE} WHERE reading = ${reading}`);
+  const sum = (field: string): number => kept.reduce((all, row) => all + Number(row[field]), 0);
+  const files = [
+    ...meant.map((row) => ({ file: Number(row.file_no), document: null, stands: "meant" as const, heldFrom: null })),
+    ...none.map((row) => ({ file: Number(row.file_no), document: null, stands: "gone" as const, heldFrom: null })),
+    ...kept.map((row) => {
+      const document = row.document === null ? null : (String(row.document) as InformationId);
+      const stands = String(row.stands) as C.KeptState;
+      const isJudged = document !== null && stands !== "gone" && stands !== "barring";
+      const code = isJudged ? state.heldFrom(document, String(row.sha256)) : null;
+      return {
+        file: Number(row.file_no),
+        document,
+        stands,
+        heldFrom: code === "awaiting_scan" ? null : (code as C.KeptOf["heldFrom"]),
+      };
+    }),
+  ].sort((a, b) => a.file - b.file);
+  return { files, added: sum("added"), changed: sum("changed"), behind: sum("behind") };
+};
 
-  open(seg: number) {
-    const known = this.#segments.get(seg);
-    if (known !== undefined) return known;
-    const segment = segmentAt(this.#state, seg);
-    const index = indexOf(this.#state, seg);
-    if (segment === null || index === null) return null;
-    const opened = { segment, index, held: heldFrom(this.#state, this.#ctx, segment.document) };
-    this.#segments.set(seg, opened);
-    return opened;
-  }
-
-  /** The cells of rows at the places given, in the order given; `null` for one held from use or gone since. */
-  async cells(places: readonly Place[]): Promise<readonly (readonly string[] | null)[]> {
-    const found = new Map<string, readonly string[]>();
-    const bySeg = new Map<number, number[]>();
-    for (const { seg, n } of places) bySeg.set(seg, [...(bySeg.get(seg) ?? []), n]);
-    for (const [seg, numbers] of bySeg) {
-      const opened = this.open(seg);
-      if (opened === null || opened.held !== null) continue;
-      try {
-        const rows = await opened.index.rows(numbers);
-        const cells = await cellsAt(this.#state, this.#ctx, opened.segment, rows);
-        for (const [i, { n }] of rows.entries()) found.set(`${seg}:${n}`, cells[i] ?? []);
-      } catch (thrown) {
-        if (!(thrown instanceof RowsHeld)) throw thrown;
-      }
+export const rowsOfReading: typeof C.rowsOfReading = async (registers, ctx, reading, which, after, limit) => {
+  const state = State.of(registers);
+  const list = jsonOf(["reading", reading, which]);
+  const from = after === null ? accept(0) : numberAt(state, list, after);
+  if (!from.ok) return refuse("position_malformed");
+  const most = limitOf(limit, REGISTERS_PAGE_MAX);
+  const found = state
+    .rows(
+      sql`SELECT f.n AS place, f.before, f.text, r.* FROM ${FOUND} f JOIN ${ROW} r ON r.n = f.row WHERE f.reading = ${reading} AND f.did = ${which} AND f.n > ${from.value} AND r.shown IS NOT NULL ORDER BY f.n LIMIT ${most + 1}`,
+    )
+    .map((row) => ({
+      place: Number(row.place),
+      before: numberOrNull(row.before),
+      text: numberOrNull(row.text),
+      row: rootOf(state, rowOf(row)),
+    }));
+  const whole = found.slice(0, most);
+  const others = whole.flatMap(({ before, text }) => [
+    which === "changed" ? before : null,
+    which === "behind" ? text : null,
+  ]);
+  const shelf = await shelfFor(
+    state,
+    ctx,
+    whole.map(({ row }) => row),
+    others.filter((text) => text !== null),
+  );
+  const page = whole.filter(({ row }) => historyIn(shelf, row).runs.length > 0);
+  const rows = await registerRows(
+    shelf,
+    page.map(({ row }) => row),
+  );
+  const cells = await cellsOf(
+    state,
+    others.flatMap((text) => (text === null ? [] : (shelf.ready.texts.get(text) ?? []))),
+  );
+  const versionAt = (row: RowRow, text: number | null): C.RowVersion | null => {
+    const held = text === null ? undefined : shelf.ready.texts.get(text);
+    if (text === null || held === undefined) return null;
+    const runs = historyIn(shelf, row).runs;
+    const alike = alikeIn(shelf.ready.texts);
+    const run = runs.find((one) => one.text === text) ?? runs.find((one) => alike(one.text, text));
+    return versionOf(
+      shelf,
+      { text, from: run?.from ?? held.file, order: run?.order ?? "earlier" },
+      cells.get(text) ?? null,
+    );
+  };
+  const items: { row: C.RegisterRow; before: C.RowVersion | null; behind: C.RowVersion | null }[] = [];
+  let [bytes, last, isCut] = [0, whole.at(-1)?.place ?? from.value, false];
+  for (const [at, one] of page.entries()) {
+    const row = there(rows[at], "a row");
+    bytes += bytesOf(row.latest);
+    if (items.length > 0 && bytes > ROWS_ANSWER_MAX) {
+      last = page[at - 1]?.place ?? last;
+      isCut = true;
+      break;
     }
-    return places.map(({ seg, n }) => found.get(`${seg}:${n}`) ?? null);
+    items.push({
+      row,
+      before: which === "changed" ? versionAt(one.row, one.before) : null,
+      behind: which === "behind" ? versionAt(one.row, one.text) : null,
+    });
   }
+  return accept({ items, next: isCut || found.length > most ? positionAt(state, list, last) : null });
+};
 
-  /** One version of a row, given its cells. */
-  version({ seg, n }: Place, cells: readonly string[] | null): RowVersion {
-    const opened = this.open(seg);
-    if (opened === null) throw new TypeError("registers: a version of a row is in no file");
-    const { segment, held } = opened;
-    return {
-      then: segment.described,
-      document: segment.document,
-      place: extentOf(n, segment.columns.length) as unknown as AsJson<SheetRangeExtent>,
-      source: segment.source,
-      line: lineAt(segment, n),
-      at: segment.at as Instant,
-      cells: cells === null ? [] : cellsTold(segment, cells),
-      heldFrom: cells === null ? (held ?? ("awaiting_scan" as string as ForeignCode)) : null,
-    };
-  }
-
-  /** Whom the numbers of a row are of, in the registry: compared within each column's space, and never by a name. */
-  // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
-  async matches({ columns }: Segment, cells: readonly string[]): Promise<readonly RowMatch[]> {
-    const found: RowMatch[] = [];
-    const at = this.#state.instant();
-    for (const [i, { heading, role }] of columns.entries()) {
-      const value = (cells[i] ?? "").trim();
-      if (role.holds !== "identifier" || role.space === null || value === "") continue;
-      const key = `${role.space}\u0000${value}`;
-      let entity = this.#matches.get(key);
-      if (entity === undefined) {
-        const asked = await call(this.#state.given.ops, this.#ctx, entityByIdentifier, {
-          space: role.space,
-          value,
-          at,
-        });
-        const one = asked.ok ? (asked.value as { readonly found: string; readonly entity?: RowMatch["entity"] }) : null;
-        entity = one?.entity ?? null;
-        this.#matches.set(key, entity);
-      }
-      if (entity !== null) found.push({ heading, entity });
-    }
-    return found;
-  }
-
-  /** A row, given the place of its latest version and its cells there. */
-  async row(place: Place, cells: readonly string[] | null, versions: number | null = null): Promise<RegisterRow> {
-    const opened = this.open(place.seg);
-    if (opened === null) throw new TypeError("registers: a row is in no file");
-    const { segment } = opened;
-    const home = homeOf(this.#state, place);
-    return {
-      row: rowIdAt(this.#state, home),
-      register: segment.register as RegisterId,
-      latest: this.version(place, cells),
-      versions: versions ?? Math.max(1, placesOfRow(this.#state, home).length),
-      standing: standingOf(this.#state, home),
-      matches: cells === null ? [] : await this.matches(segment, cells),
-      useLimit: limitNow(this.#state, segment.register),
-    };
-  }
-}
-
-/** How many bytes a row's cells take in an answer. */
-export const sizeOf = (cells: readonly string[] | null): number =>
-  2 * (cells ?? []).reduce((sum, cell) => sum + cell.length + 40, 200);
-
-/** As many from the first as an answer holds, and one at least. */
-export function fitting<T>(items: readonly T[], size: (item: T) => number, most: number): readonly T[] {
-  let total = 0;
-  for (const [i, item] of items.entries()) {
-    total += size(item);
-    if (i > 0 && total > most) return items.slice(0, i);
-  }
-  return items;
-}
+export const sourceFileOf: typeof C.sourceFileOf = (registers, ctx, register, file) =>
+  sourceOf(State.of(registers), ctx, register, file);
