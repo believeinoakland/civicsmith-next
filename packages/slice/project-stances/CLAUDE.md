@@ -53,7 +53,11 @@ Export classes: everything a member wrote is exported; positions, what was told 
 - **A cause is settled by its name** (`src/look-again.ts`): a digest of what moved and which move it was. The stamp is the names shown, and `settled` of an act the names it closed, for as long as the stance is kept. A cause that is read has a name that changes with each move, or it could never be told again.
 - **An act of a stance** (`src/acts.ts`) judges in the turn that writes, after everything it waits for. `conclude` has the member's own version accepted last, once nothing else can refuse it, since `slice/citing` commits that by itself.
 - **A drawing's number** (`src/drawings.ts`) is worked out from the stance's entries and what an expunging took from the latest.
-- **The tests' world** starts this package by hand (`test/workers/world.ts`), and `slice/reevaluation` with what it reads (`test/workers/reevaluating.ts`); the others take `tools/world-stances`.
+- **What a consumer keeps says where to look, never what stands.** The table `needs_look` (`src/needs-look.ts`) has a stance from the moment something may have moved under it (a feed told of it, a cascade flagged it, or an act took a version) until the consumer finds that nothing stands. The item (`src/items.ts`) asks `lookAgainAt` of those alone, by its reader's own eyes. So an act that takes a version belongs in `MAY_NEED_LOOK` (`src/acts.ts`), or no item is ever told of what had moved before it.
+- **Each project has its own place in every feed** (`kept`), so that a consumer stopped midway goes on where that project stood. A drawing not told is found without one: its number is higher than the one told (`untoldOf`).
+- **What is opened to the public** (`src/thinking.ts`) is read by eyes that are nobody's: everything is seen, and whatever tells of a source or is limited to anybody is replaced. What is to be looked at again is never told there, not even as nothing.
+- **A withdrawal takes every finding before it from the lens** (`findingsOf` of `src/readers.ts`): `slice/bias` then holds none, and nothing is owed.
+- **The tests' world** starts this package by hand (`test/workers/world.ts`), and `slice/reevaluation` with what it reads (`test/workers/reevaluating.ts`); the others take `tools/world-stances`, whose two files of the same names say the same: change both.
 
 ## Dependencies
 

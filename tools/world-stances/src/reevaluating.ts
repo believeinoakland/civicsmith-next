@@ -10,7 +10,6 @@ import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/s
 import { at, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
-import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { inboxOf, sourcesOf } from "@civicsmith/world/intake-sources";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
@@ -47,7 +46,6 @@ const started = starter("slice-reevaluation", (w) => {
     publication: publicationOf(w),
     looks: looksOf(w),
     entities: entitiesOf(w),
-    fetching: fetchingOf(w),
   };
   const docket = value(
     startDocket({
