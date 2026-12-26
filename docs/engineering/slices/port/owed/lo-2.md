@@ -1,6 +1,6 @@
 # `lo-2`: a declared table and a member's workbook hold no telephone number and no home address
 
-The second of two units that mend `ntrh36ef9`, which this one closes; `lo-1` is the first.
+The second of two units that mend `ntrh36ef9`, which this one closes; `lo-1` is the first. It closes `nsfdy7sjw` too: a heading that counts or measures addresses or telephone numbers names no column of them.
 
 ## For the canon
 
@@ -10,7 +10,7 @@ The second of two units that mend `ntrh36ef9`, which this one closes; `lo-1` is 
 
 ## Owed by others
 
-- `found/register-files` `headingReads` reads "Number of addresses" and "Addresses inspected" as columns of street addresses, so a count under such a heading is left out of a table unless a member says that the column's addresses are none of a person's. Notice `nsfdy7sjw` says more; it stands in the way of this unit's merge.
+- `slice/registers` (`src/cells.ts`; `claude/w9-registers-family` holds it): its own `headingReads(heading)` answers "address" or "phone" for a heading that counts them, as "Number of addresses" does. Remove it, with `PHONE`, `ADDRESS` and `NOT_STREET`, and have its callers ask `headingReads(view, heading)` of `found/register-files`, which answers `null` for such a heading by the words of the view's language.
 
 ## Must act
 
@@ -18,3 +18,5 @@ The second of two units that mend `ntrh36ef9`, which this one closes; `lo-1` is 
 - `substrate/datasets` `TableTaking`, `CellWhy` -> none: only their comments say more.
 - `substrate/analysis` `RangeRefused`, `bindWorkbookInput`, `addWorkbook` -> none: `edge/words` has the words here.
 - `substrate/analysis` `Recompute` -> none: two texts listed as differing may read alike, where only what was left out of them differs; `ui/subjects` shows both as they are.
+- `found/jurisdictions` `languageWordKinds`, `LanguageWord` -> none: the kind `counting_heading_words` is new, and `found/register-files` alone reads it.
+- `found/register-files` `headingReads` -> `slice/registers`: as under "Owed by others"; `substrate/datasets` needs nothing.
