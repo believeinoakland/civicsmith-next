@@ -1,7 +1,7 @@
 // What content declares: its package, and its ops with the parsers their arguments enter by from outside. A parser
 // checks only each argument's type; what each holds is judged by the op.
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
-import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
+import type { ArgumentsMalformed, NotASession } from "@civicsmith/kernel-authority";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
@@ -188,7 +188,13 @@ export const proposeCitable: typeof C.proposeCitable = must(
     { readonly document: string; readonly place: JsonValue; readonly quote: string | null },
     "one",
     C.ContentShown,
-    ArgumentsMalformed | DocumentUnknown | C.NotCitableNow | C.PlaceRefused | C.QuoteAbsent | C.QuoteMissing,
+    | ArgumentsMalformed
+    | DocumentUnknown
+    | C.NotCitableNow
+    | C.PlaceRefused
+    | C.QuoteAbsent
+    | C.QuoteMissing
+    | NotASession,
     ProposeNature
   >({
     ...common(

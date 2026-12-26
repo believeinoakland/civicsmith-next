@@ -2,9 +2,16 @@
 // nothing; an attestation it may not see is no part of the event to it; and the order of two events is read from
 // the dates the call may see.
 import assert from "node:assert/strict";
-import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { deleteBundle, heldAndVisible, judge, readBundle } from "@civicsmith/kernel-record";
+import {
+  cascadesSetOff,
+  deleteBundle,
+  heldAndVisible,
+  judge,
+  readBundle,
+  releaseRestriction,
+} from "@civicsmith/kernel-record";
 import { run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -15,6 +22,7 @@ import {
   correctParticipant,
   eventDateHeld,
   eventForAct,
+  eventMovesSeen,
   holdEvent,
   mergeEvents,
   readEvent,
@@ -34,6 +42,8 @@ import {
   documentText,
   entity,
   event,
+  expungeDocument,
+  fireOnce,
   pkg,
   refusedWith,
   testimony,
@@ -43,6 +53,8 @@ import {
   writing,
   wrote,
 } from "./support.ts";
+
+const NOTHING_MORE = { where: null, concerns: [], within: null };
 
 /** An event Ann holds from two dated facts of a document restricted to her project, which Bo may not see. */
 async function hiddenEvent(w: World) {
@@ -479,5 +491,110 @@ export const Cases = casesObject({
       ),
     );
     assert.equal(eventDateHeld(w.time, id), null);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "whoever a moved date or a corrected participant concerns is told of it later, as things stand then, and nobody else":
+    async (s) => {
+      const w = await world(s);
+      const [papers, gone, purged] = [document(w, true), document(w, true), document(w)];
+      const [said3, said5] = [testimony("I was there.", "2026-12-03"), testimony("So was I.", "2026-12-05")];
+      const cited = async (from: string, day: string) => ({
+        ...{ datedFact: (await datedFact(w, from, `2026-12-0${day}`)).id, passage: null },
+      });
+      const meeting = async (attestation: unknown) =>
+        (await wrote(w, holdEvent, { kind: "meeting", status: "scheduled", attestation, ...NOTHING_MORE })).id;
+      /** Attests the event, or finds the attestation named, and has it govern. */
+      const govern = async (event: string, by: unknown) => {
+        w.clock.advance(1000);
+        const last =
+          typeof by === "string" ? by : (await wrote(w, attest, { event, attestation: by })).attestations.at(-1)?.id;
+        w.clock.advance(1000);
+        await wrote(w, chooseGoverning, { event, attestation: last, reason: "It is the later notice." });
+      };
+      /** Who is told of each cascade over the source, in the order set off: Ann, Bo, both or neither. */
+      const told = (source: string) => {
+        const fed = value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades;
+        const changes = fed.filter((one) => one.event.source === source).map(({ event, at }) => ({ ...event, at }));
+        const [ann, bo] = [w.ctx.ann, w.ctx.bo].map((ctx) => eventMovesSeen(w.time, ctx, changes));
+        return changes.map((_, i) => `${ann?.[i] === "seen" ? "Ann " : ""}${bo?.[i] === "seen" ? "Bo" : ""}`.trim());
+      };
+
+      const openly = await meeting(said3);
+      const first = value(await act(w, readEvent, { event: openly })).attestations[0]?.id;
+      await govern(openly, said5);
+      await govern(openly, first);
+      assert.deepEqual(told(openly), ["Ann Bo", "Ann Bo"], "it moved and came back by open words");
+
+      const hidden = await meeting(said3);
+      await govern(hidden, await cited(papers, "5"));
+      await govern(hidden, testimony("The clerk told me.", "2026-12-03"));
+      assert.deepEqual(told(hidden), ["Ann", "Ann"], "Bo read the third throughout");
+
+      const between = await meeting(said5);
+      await govern(between, await cited(papers, "3"));
+      await govern(between, said3);
+      // Whether somebody who sees the papers now saw them then isn't known, so what moved by open words alone is told.
+      assert.deepEqual(told(between), ["Ann", "Ann Bo"], "Bo read the fifth and then the third, both by open words");
+
+      const lost = await meeting(await cited(gone, "3"));
+      w.clock.advance(1000);
+      await wrote(w, attest, { event: lost, attestation: said5 });
+      const forgotten = await meeting(said3);
+      await govern(forgotten, await cited(purged, "5"));
+      assert.deepEqual([told(lost), told(forgotten)], [[""], ["Ann Bo"]], "to Bo the first was unknown");
+
+      const part = await wrote(w, addParticipant, {
+        ...{ event: hidden, entity: await entity(w, "person", "Sam Ortiz"), role: "present", vote: null },
+        attestation: value(await act(w, readEvent, { event: hidden })).attestations[1]?.id,
+      });
+      const someone = await entity(w, "person", "Sam Ortega");
+      w.clock.advance(1000);
+      await wrote(w, correctParticipant, { participant: part.id, entity: someone, reason: "Another Sam." });
+      assert.deepEqual([told(part.id), told(hidden)], [["Ann"], ["Ann", "Ann", "Ann"]]);
+
+      w.clock.advance(1000);
+      await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+      await w.purgeBundle(purged);
+      await fireOnce(w);
+      assert.deepEqual(told(lost), ["", "Ann"], "an expunged document is told of to whoever could see it");
+      assert.deepEqual(told(forgotten), ["", ""], "and a purged one to nobody");
+
+      const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+      const release = { bundle: papers as Id<string>, reason: "It may be read now." };
+      value(transact(w.docs.store, by, (tx) => releaseRestriction(w.docs.hold, tx, w.ctx.admin, release)));
+      assert.deepEqual([told(part.id), told(hidden)], [["Ann Bo"], ["Ann Bo", "Ann Bo", "Ann Bo"]]);
+      assert.deepEqual(told(between), ["Ann Bo", "Ann Bo"], "what Bo was told of is told him still");
+
+      const never = { source: openly, at: "2026-01-01T00:00:00.000Z" as Instant };
+      assert.deepEqual(eventMovesSeen(w.time, w.ctx.ann, [never]), ["withheld"]);
+    },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  "a new day of an event put off many times, each time by a document of its own, is chosen and told of": async (s) => {
+    const w = await world(s);
+    const stated = async (isLimited: boolean, day: string) => ({
+      ...{ datedFact: (await datedFact(w, document(w, isLimited), day)).id, passage: null },
+    });
+    const { id } = await wrote(w, holdEvent, {
+      ...{ kind: "meeting", status: "scheduled", attestation: await stated(false, "2026-12-01"), ...NOTHING_MORE },
+    });
+    const put = async (status: string, isLimited: boolean, day: string) =>
+      (await wrote(w, setStatus, { event: id, status, attestation: await stated(isLimited, day) })).attestations.at(-1)
+        ?.id;
+    for (let day = 2; day < 26; day += 1)
+      await put("postponed", day % 2 === 0, `2026-12-${String(day).padStart(2, "0")}`);
+    const attestation = await put("rescheduled", false, "2026-12-28");
+    w.clock.advance(1000);
+    await wrote(w, chooseGoverning, { event: id, attestation, reason: "It is the new day." });
+    const fed = value(cascadesSetOff(w.findings.hold, w.ctx.scheduler, "meaning", null, 100)).cascades;
+    const last = fed.at(-1);
+    assert.ok(last !== undefined);
+    const change = { source: last.event.source, at: last.at };
+    assert.deepEqual(
+      [w.ctx.ann, w.ctx.bo].map((ctx) => eventMovesSeen(w.time, ctx, [change])),
+      [["seen"], ["seen"]],
+    );
   },
 });

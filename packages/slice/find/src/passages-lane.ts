@@ -1,7 +1,7 @@
 // The lane of passages: the units of documents' text, found by their words, their kind of part, whose text they are
 // and whether the file hides them.
 import { conditionStands, keysHeld, wordsMatch } from "@civicsmith/found-query";
-import type { UnitNumber, UnitShown } from "@civicsmith/intake-text";
+import { type UnitNumber, type UnitShown, unitsNamed } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { Row } from "@civicsmith/kernel-store";
 import type { Call } from "./call.ts";
@@ -92,6 +92,11 @@ function columnsAsked(ways: readonly Way[]): readonly Fragment[] {
   });
 }
 
+/** Whether a unit is kept from the call, by its place, which only `intake/text` has. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const isKept = (call: Call, { document, unit }: UnitHeld): boolean =>
+  call.keptIn(document) !== null && unitsNamed(call.state.given.text, call.ctx, [{ document, unit }])[0] === null;
+
 type Read = (after: JsonValue, limit: number) => readonly UnitHeld[];
 
 /** Reads units of the readings that are current, through the call's sight: those the words are in, the last indexed
@@ -180,6 +185,7 @@ export const lookInPassages: LookIn<UnitHeld> = (call, look) => {
       const verdict = meetsAny(ways, (way) => meets(call, way, own(isExact), [unit.document]));
       if (verdict === false) continue;
       if (earlier.some((way) => meets(call, way, own(false), [unit.document]) !== false)) continue;
+      if (isKept(call, unit)) continue;
       const counted = isRanked ? { counts: countsIn(unit.kept, counters), length: unit.kept.length / 6 } : null;
       const place = isRanked ? {} : { at: last };
       found.push({ id: `${unit.document} ${unit.unit}`, thing: unit, undetermined: verdict, counted, ...place });

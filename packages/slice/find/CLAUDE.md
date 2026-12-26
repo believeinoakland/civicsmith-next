@@ -57,6 +57,7 @@ A query's tree becomes, for each lane, the **ways** a thing of it can meet the q
 
 - **Statements over the index** are made through `gated` (`gate.ts`) alone, by way of `Call` (`call.ts`), which holds what one call may see and nothing longer than the call.
 - **Words** are kept in the index as `tokens.ts` folds them, one space between them, so that the engine divides a text where `found/query`'s `wordsMatch` does. An item too large for a row keeps none (`itemKept`): it is judged from the record, at every search. The engine finds candidates; what is found is judged by `wordsMatch`, but where the engine was asked the whole of the query. Relevance is worked out here, over the things one look goes through.
+- **A text kept inside the team** is in the index like any other, and is left out for a caller that is no member as it is answered: `Call.keptIn`, asked by the lane of passages, "find in this" and the tally, which says how many documents hold one.
 - **What the index has not taken in** is read by `fresh.ts` with the readers the consumer writes by (`reading.ts`), so both hold the same.
 - **Positions** are sealed under a secret (`positions.ts`): put anything in one, but never outside it. A page is taken up after a row's own place where the order is of rows, and else by what was given (`given.ts`), never by a number: the record changes between pages.
 - **Two states of the same data** are put together on a page already made (`states.ts`), so no position or count turns on it.
