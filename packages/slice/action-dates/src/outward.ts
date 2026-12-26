@@ -2,8 +2,9 @@
 // said in the fixed sentences below, with an office's label and no word that a member wrote. They stand in the case as it
 // is signed, so they are that document's own text and no screen's.
 //
-// Whether any of it moved is told from the feed of `slice/action` and from the answer itself: another answer has moved;
-// and the same one has, too, where two acts since might have changed it and changed it back.
+// Whether any of it moved is told from the answer itself and from the feed of `slice/action`: another answer has moved; and
+// so has the same one, where two acts since on one action each changed what is told of it. Of two changes since that might
+// have changed the risk, or what the profile says, and changed it back, nobody can tell.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -27,6 +28,7 @@ import type * as C from "../contract.ts";
 import { dayIn } from "./days.ts";
 import { Eyes } from "./eyes.ts";
 import { everyAction } from "./page.ts";
+import { changesSince, labelOf, timesChanged } from "./profile.ts";
 import { type State, zoneOf } from "./state.ts";
 import { asJson, isObject, must } from "./values.ts";
 
@@ -38,7 +40,7 @@ type Told = { readonly acts: readonly Act[]; readonly risk: RiskTier };
 const KINDS: Readonly<Record<string, string>> = {
   records_request: "records request",
   request_for_comment: "request for comment",
-  other: "letter",
+  other: "message",
 };
 const STAGES: Readonly<Record<string, string>> = {
   fee_waiver_request: "a request to waive the fees of our",
@@ -53,28 +55,24 @@ const ENDED: Readonly<Record<Resolution, string>> = {
   completed: "it was carried out",
 };
 /** Whom an action spoke to, by the label the record has: `""` where it names nobody, and `null` where it can't be read. A
- *  reporter's outlet is named, and the reporter never. */
+ *  reporter's outlet is named, and the reporter never; an audience, which a member's own words alone describe, is called
+ *  no more than that. */
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
 function spokenTo({ state, ctx }: Eyes, { to }: ActionHeld): string | null {
   const of = to.is === "office" ? to.office : to.is === "press" ? to.outlet : "of" in to ? to.of : null;
-  if (of === null) return to.is === "audience" ? " to the public" : "";
+  if (of === null) return to.is === "audience" ? " to an audience" : "";
   const entity = entityOf(state.given.entities, ctx, of);
   return entity.ok ? ` to ${entity.value.label}` : null;
 }
 /** What a kind is called: by the product's own word, else by the label that its place's profile gives it. */
-function nounOf(state: State, kind: string, own: string | null): string {
-  const { view } = state.given.profiles();
-  const kinds: readonly unknown[] = Array.isArray(view.action_kinds) ? view.action_kinds : [];
-  const listed = kinds.find((one) => isObject(one) && one.kind === kind);
-  const label = isObject(listed) && typeof listed.label === "string" ? listed.label : kind.replaceAll("_", " ");
-  return (own === null ? undefined : KINDS[own]) ?? label;
-}
+const nounOf = (state: State, kind: string, own: string | null): string =>
+  (own === null ? undefined : KINDS[own]) ?? labelOf(state, kind) ?? kind.replaceAll("_", " ");
 const article = (noun: string): string => (/^[aeiou]/.test(noun) ? `an ${noun}` : `a ${noun}`);
-/** What was sent: the first letter is the request or the letter itself, and a later one what its stage says. */
+/** What was sent, by whatever means: the first is the thing itself, and a later one what its stage says. */
 function sentAs(noun: string, { stage }: EntryShown, isFirst: boolean): string {
   const later = stage === null ? undefined : STAGES[stage];
   if (later !== undefined) return `${later} ${noun}`;
-  return isFirst || stage === "request" ? article(noun) : `a further letter on our ${noun}`;
+  return isFirst || stage === "request" ? article(noun) : `a further message on our ${noun}`;
 }
 
 // ---- the answer ----
@@ -117,9 +115,11 @@ function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
   const zone = zoneOf(state);
   const day: DateTime = { value: dayIn(end.at, zone), precision: "day", zone };
   // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
-  if (action.state === "abandoned")
+  if (action.state === "abandoned" && is === "act")
     return [...acts, { is: "stopped_pursuing", what: `Our ${noun}${whom}`, when: day, reason: null }];
-  const how = action.resolution === null ? "" : `: ${ENDED[action.resolution]}`;
+  // What only asked for evidence is context to the end, and that it was let go says nothing of what the team pursues.
+  const dropped = action.state === "abandoned" ? ": we didn't go on with it" : "";
+  const how = action.resolution === null ? dropped : `: ${ENDED[action.resolution]}`;
   return [...acts, { is, what: `Our ${noun}${whom} ended${how}`, when: day }];
 }
 
@@ -138,7 +138,7 @@ function riskOf(claiming: readonly ActionHeld[]): RiskTier {
  *  whoever sees everything, since what may be published is the same for every reader. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
-function ofFamily(state: State, project: Id<string>): Told | null {
+function ofFamily(state: State, project: Id<string>): (Told & { readonly kinds: readonly string[] }) | null {
   if (state.given.counselMatter(project)) return null;
   const eyes = new Eyes(state, state.given.whole());
   const out = everyAction(state, eyes.ctx, project).flatMap(({ action }) =>
@@ -151,7 +151,8 @@ function ofFamily(state: State, project: Id<string>): Told | null {
     if (told === null) return null;
     acts.push(...told.map((act) => ({ action: one.action, act })));
   }
-  return { acts, risk: riskOf(out.filter((one) => one.claimsBreach)) };
+  const kinds = [...new Set(out.map(({ kind }) => kind as string))].sort();
+  return { acts, risk: riskOf(out.filter((one) => one.claimsBreach)), kinds };
 }
 const byDay = (acts: readonly Act[]): readonly Act[] =>
   acts
@@ -199,16 +200,20 @@ export function seesOutward(
 
 // ---- whether it moved ----
 
-/** A position: how far the feed of actions was read, what this family told then, and each source's own position. */
+/** A position: how far the feed of actions was read, how often the profile had changed, what this family told then, and
+ *  each source's own position. */
 type Place = {
   readonly after: number | null;
+  readonly profile: number;
   readonly told: string;
   readonly sources: Readonly<Partial<Record<string, string>>>;
 };
 function placeIn(position: string): Place | null {
   try {
     const held: unknown = JSON.parse(position);
-    return isObject(held) && typeof held.told === "string" && isObject(held.sources) ? (held as Place) : null;
+    return isObject(held) && typeof held.told === "string" && isObject(held.sources) && typeof held.profile === "number"
+      ? (held as Place)
+      : null;
   } catch {
     return null;
   }
@@ -224,28 +229,40 @@ function doneSince(state: State, project: Id<string>, from: number | null) {
     after = next;
   }
 }
-/** How many of an action's latest acts could have changed what is told of it. */
-function couldChange(eyes: Eyes, action: ActionId, count: number): number {
+/** What an action's latest acts did to what is told of it: how many changed what is told as they were done, so that the
+ *  same answer after two of them was another between; and how many might have changed the risk, whose values no history
+ *  tells. */
+function doneTo(eyes: Eyes, action: ActionId, count: number): { readonly told: number; readonly risk: number } {
   const deeds = deedsIn(eyes, action);
   const since = deeds.slice(0, count);
-  const isSending = (entry: ActionDeed["entry"]) => entry !== null && eyes.entry(entry)?.is === "sent";
-  if (!eyes.entries(action).some((one) => one.is === "sent")) return 0;
-  const hides = (one: ActionDeed) => one.did === "changed" && one.what === "confidential";
-  // One kept inside all along told nothing, whatever was done to it.
-  if (eyes.action(action)?.confidential !== false && !since.some(hides)) return 0;
-  return since.filter((one, at) => {
-    switch (one.did) {
-      case "recorded":
-      case "taken_back":
-        return isSending(one.entry);
-      case "moved":
-        return isEnd(one.what) || isEnd(deeds.slice(at + 1).find((before) => before.did === "moved")?.what ?? null);
-      case "changed":
-        return one.what === "tier" || one.what === "claims_breach" || one.what === "confidential";
-      default:
-        return false;
-    }
+  const takenBack = new Set(since.flatMap(({ did, entry }) => (did === "taken_back" ? (entry ?? []) : [])));
+  // One of which nothing sent stood, then or since, told nothing, whatever was done to it.
+  const sendings = new Set(
+    eyes
+      .entries(action)
+      .filter((one) => one.is === "sent" && (one.stands || takenBack.has(one.entry)))
+      .map(({ entry }) => entry),
+  );
+  const changes = (what: ActionDeed["what"]) =>
+    since.filter((one) => one.did === "changed" && one.what === what).length;
+  const hides = changes("confidential");
+  const held = eyes.action(action);
+  // Nor did one kept inside all along.
+  if (held === null || sendings.size === 0 || (held.confidential && hides === 0)) return { told: 0, risk: 0 };
+  const changed = since.filter((one, at) => {
+    if (one.did === "recorded" || one.did === "taken_back") return one.entry !== null && sendings.has(one.entry);
+    return (
+      one.did === "moved" &&
+      (isEnd(one.what) || isEnd(deeds.slice(at + 1).find((before) => before.did === "moved")?.what ?? null))
+    );
   }).length;
+  const claims = changes("claims_breach");
+  // Whether it is told as context goes by whether it claims a breach; and the risk is of those that claim one alone.
+  const isContext = kindNow(eyes.state.given.actions, held.kind)?.evidenceSeeking === true;
+  return {
+    told: changed + hides + (isContext ? claims : 0),
+    risk: claims + (held.claimsBreach || claims > 0 ? changes("tier") : 0),
+  };
 }
 
 /** An action is read with how each breach it rests on stands, which asks how a prepared case stands, which asks this in
@@ -267,11 +284,20 @@ function movedSince(state: State, project: Id<string>, position: string | null) 
   if (position !== null && from === null) return null;
   const own = ofFamily(state, project);
   if (own === null) return null;
-  const told = sha256(canonicalJson(asJson(own)));
+  const { kinds, ...tells } = own;
+  const told = sha256(canonicalJson(asJson(tells)));
   const { done, after } = doneSince(state, project, from?.after ?? null);
-  const eyes = new Eyes(state, state.given.whole());
-  const undone = () => [...done].reduce((sum, [action, count]) => sum + couldChange(eyes, action, count), 0) > 1;
-  let moved = from === null || from.told !== told || undone();
+  let moved = from === null || from.told !== told;
+  // Whether it may have been another between, with nothing held that says whether it was.
+  let isUntold = false;
+  if (from !== null && !moved) {
+    const eyes = new Eyes(state, state.given.whole());
+    const each = [...done].map(([action, count]) => doneTo(eyes, action, count));
+    moved = each.some((one) => one.told > 1);
+    const risks = each.reduce((sum, { risk }) => sum + risk, 0);
+    const releases = changesSince(state, from.profile, kinds);
+    isUntold = own.acts.length > 0 && (releases === null || risks + releases > 1);
+  }
   const sources: { [name: string]: string } = {};
   for (const [name, source] of state.sources) {
     const theirs = source.movedAfter(project, from?.sources[name] ?? null);
@@ -279,7 +305,9 @@ function movedSince(state: State, project: Id<string>, position: string | null) 
     moved ||= theirs.moved;
     sources[name] = theirs.next;
   }
-  return { moved, next: JSON.stringify({ after, told, sources } satisfies Place) };
+  if (!moved && isUntold) return null;
+  const profile = timesChanged(state);
+  return { moved, next: JSON.stringify({ after, profile, told, sources } satisfies Place) };
 }
 
 export function addSource(state: State, name: string, source: C.OutwardActSource): boolean {

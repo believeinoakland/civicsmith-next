@@ -1,8 +1,10 @@
 // What is proposed for an action and what a member makes of it, and what is told before an action is started.
 import assert from "node:assert/strict";
 import { layOutReply } from "@civicsmith/slice-action";
+import { declareProgression } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, TIPS } from "@civicsmith/world";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   type ActionProposal,
@@ -72,6 +74,16 @@ export const Cases = casesObject({
     const more = await propose({ action, propose: "laws", laws: both as never, why });
     const longer = (await accept(more, AS_PROPOSED, "Both do.")).laws;
     assert.deepEqual([longer[0], longer[1]?.citation.words, longer.length], [law, "Lease Bylaw 9", 2]);
+
+    const body = await entity(w, "body", "The Port Board", "ann");
+    const agenda = { key: "agenda", name: "agenda", after: [], holds: "any", timing: null } as const;
+    await w.done("ann", declareProgression, {
+      ...{ key: "port-meeting", name: "A meeting of the port", follows: ["body"], basis: null, revises: null },
+      stages: [{ ...agenda, required: "sometimes", nature: "temporal" }],
+    });
+    const seeks = [{ progression: "port-meeting", of: body, stage: "agenda" }];
+    const sought = await propose({ action, propose: "seeks", seeks, why } as never);
+    assert.deepEqual((await accept(sought, AS_PROPOSED)).seeks, seeks);
 
     const tier = await propose({ action, propose: "tier", tier: "file_with_caution", why });
     assert.equal((await accept(tier, AS_PROPOSED, "A fine may follow.")).tier.stated, "file_with_caution");
@@ -162,7 +174,7 @@ export const Cases = casesObject({
     const { office, determination } = await oneOfEach(w);
     const first = await opened(w, office);
     const asked = states(office, { claimsBreach: true });
-    const countedFrom = { at: day("2026-12-21") };
+    const countedFrom = { starts: "received", at: day("2026-12-21") };
     const told = await w.done("ann", beforeStarting, { states: asked, countedFrom });
     assert.deepEqual(told.refusedFor, ["breach_ungrounded"]);
     assert.deepEqual(told.openWithOffice, [first]);
@@ -182,7 +194,16 @@ export const Cases = casesObject({
       carried.discloses.map((one) => one.discloses),
       ["checked_not_published"],
     );
-    const from = { event: "EVT-2026-none" };
+    const from = { starts: "received", event: "EVT-2026-none" };
     assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");
+    // A day is the start of what the member says it is, and of no other rule's time.
+    const claim = states(office, { kind: "commitment_claim" });
+    const ruled = { starts: "entered", at: day("2026-12-21") };
+    const { dates } = await w.done("ann", beforeStarting, { states: claim, countedFrom: ruled });
+    assert.deepEqual(
+      dates.flatMap(({ states: { basis } }) => ("anchor" in basis && basis.anchor !== null ? [basis] : [])),
+      [{ basis: "rule", rule: "appeal_window", anchor: { at: ruled.at }, office }],
+    );
+    assert.equal(dates.length, 4);
   },
 });

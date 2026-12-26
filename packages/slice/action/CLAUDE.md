@@ -72,8 +72,6 @@ A reply taken back is withdrawn from the step whatever the table says of it: a s
 
 **Which acts wrote an entry's words** is told by the action's history (`actsOn`, `src/removing.ts`), since an entry shows quoted words with no act, and a mark that was replaced not at all.
 
-**A definition of a flow has to be waited for,** so `flowsOf` reads those that a change of `seeks` names before the transaction, and the change is judged by them in it. `changeIn` can wait for nothing, so it refuses every flow as `progression_unknown` (`NO_FLOW`, `src/changing.ts`) until `substrate/calendar` answers a definition at once.
-
 **A code told as a fact** carries this package's name (`told`), since an act of a package above may hand the refusal on. So does one that `writeAction` told, whose words stand under this package too.
 
 ## Dependencies

@@ -1,6 +1,7 @@
-// The consumer that notes once that a date passed. It decides nothing: how a date stands is worked out at each read. The
-// note is a line of the action's history, and is itself the mark that it was made, so that it may be stopped at any
-// instant and run twice; it keeps no position.
+// The consumer that notes once that a date passed, and what the place's profile says of a kind of action (`profile.ts`). It
+// decides nothing: how a date stands is worked out at each read. The first note is
+// a line of the action's history, and is itself the mark that it was made, so that it may be stopped at any instant and
+// run twice; it keeps no position.
 import { bounds } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -10,6 +11,7 @@ import { goesOn } from "./dates.ts";
 import type { Days } from "./days.ts";
 import { Eyes } from "./eyes.ts";
 import { clocksOpen, type HeldClock } from "./held.ts";
+import { isToNote, noteProfile } from "./profile.ts";
 import { readingOf } from "./shown.ts";
 import type { State } from "./state.ts";
 import { DEED } from "./tables.ts";
@@ -48,21 +50,35 @@ export function* passing(state: State): Generator<Passing> {
     .sort((a, b) => (a.over < b.over ? -1 : a.over > b.over ? 1 : 0));
   for (const one of running) if (goesOn(eyes, one.date.action)) yield one;
 }
-/** When there is something to tell, asked afresh of what is held: now, where a date has passed. */
+/** When there is something to do, asked afresh of what is held: now, where a date has passed, or the profile says
+ *  something else than was noted. */
 function due(state: State, now: Instant): Instant | null {
+  if (isToNote(state)) return now;
   for (const { over } of passing(state)) return over < now ? now : over;
   return null;
 }
-/** An event is moved by an act that nobody here is told of, and a date that goes by one is then due earlier, or again. So
- *  while one is open the dates are looked at each day, and with none there is no wake but for a date. */
+/** Whether something beneath may move a date with nobody here told of it: the event it goes by, or what a rule is counted
+ *  by, which is the rule itself, a closure and the office's calendar. */
+const isMovable = ({ event, basis }: HeldClock): boolean => event !== null || "rule" in basis;
+const DAY = 24 * 60 * 60 * 1000;
+/** So while one is open the dates are looked at again: each day while it is still to be told, since it may be due earlier
+ *  now; and one that was told, or of which nothing can be told, after as long again as that has stood, since it may be due
+ *  anew, and is the less likely to be the longer nothing came of it. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-const LOOK = 24 * 60 * 60 * 1000;
-function wake(state: State, now: Instant): Instant | null {
-  const first = due(state, now);
-  const look = instantAt(Date.parse(now) + LOOK, "millisecond");
-  if (first !== null && first <= look) return first;
+// canon:aqe6nw — What a consumer costs a team
+function lookAt(state: State, now: Instant): Instant | null {
+  const running = new Set([...passing(state)].map(({ date }) => date.clock));
   const eyes = new Eyes(state, state.given.whole());
-  return clocksOpen(state).some(({ event, action }) => event !== null && goesOn(eyes, action)) ? look : first;
+  const waits = clocksOpen(state)
+    .filter((date) => isMovable(date) && goesOn(eyes, date.action))
+    .map(({ clock, at }) =>
+      running.has(clock) ? DAY : Math.max(DAY, Date.parse(now) - Date.parse(toldOf(state, clock)?.at ?? at)),
+    );
+  return waits.length === 0 ? null : instantAt(Date.parse(now) + Math.min(...waits), "millisecond");
+}
+function wake(state: State, now: Instant): Instant | null {
+  const [first, look] = [due(state, now), lookAt(state, now)];
+  return first === null || (look !== null && look < first) ? look : first;
 }
 
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
@@ -76,6 +92,8 @@ export const datesConsumer = (state: State): ConsumerSpec => ({
   due: (now) => due(state, now),
   holdsItself: false,
   async run() {
+    const isNoted = isToNote(state);
+    if (isNoted) noteProfile(state);
     const now = state.instant();
     const passed: Passing[] = [];
     for (const one of passing(state)) {
@@ -87,6 +105,6 @@ export const datesConsumer = (state: State): ConsumerSpec => ({
         did(state, tx, null, date, { did: "date_passed", day });
         return accept(true);
       });
-    return { endedRows: passed.length > 0 };
+    return { endedRows: isNoted || passed.length > 0 };
   },
 });

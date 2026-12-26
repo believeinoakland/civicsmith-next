@@ -186,13 +186,25 @@ export async function actionHistoryRun(
   const before = from.value === null ? null : { at: at as C.ActionAct["at"], act };
   const theirs = deedsOf(state.given.actions, ctx, action, before, most);
   if (!theirs.ok) return theirs;
+  const doneBefore = (place: { readonly at: C.ActionAct["at"]; readonly act: string } | null) => {
+    const next = deedsOf(state.given.actions, ctx, action, place, 1);
+    return next.ok && next.value.length > 0;
+  };
+  // Of one instant, those of the action stand as they were given, by the order done, and the two kinds by their ids.
+  const given = new Map(theirs.value.map(({ act }, at) => [act as string, at]));
+  const later = (a: C.ActionAct, b: C.ActionAct): number => {
+    if (a.at !== b.at) return a.at < b.at ? 1 : -1;
+    const [one, other] = [given.get(a.act), given.get(b.act)];
+    return one !== undefined && other !== undefined ? one - other : a.act < b.act ? 1 : -1;
+  };
   const acts: C.ActionAct[] = [
     ...theirs.value.map(({ act, did, what, by, at, wrote, entry }) => ({ act, did, what, by, at, wrote, on: entry })),
     ...datesDone(eyes, action, before),
-  ].sort((a, b) => (a.at === b.at ? (a.act < b.act ? 1 : -1) : a.at < b.at ? 1 : -1));
+  ].sort(later);
   const items = acts.slice(0, most);
   const last = items.at(-1);
-  const more = acts.length > most || theirs.value.length === most;
+  // A page filled by the action's own acts alone may be the last there is.
+  const more = acts.length > most || (theirs.value.length === most && doneBefore(theirs.value.at(-1) ?? null));
   return accept({ items, next: last !== undefined && more ? positionAt(state, list, `${last.at}|${last.act}`) : null });
 }
 /** What was done to an action's dates, before an act. */
