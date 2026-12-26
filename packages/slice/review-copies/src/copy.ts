@@ -52,7 +52,7 @@ function missingFor(parts: DraftParts, { kept }: Evidence, told: C.MissingToldTo
   if (kept === null) return { judged: "undetermined", missing: own, more: false };
   const same = new Set(own.map(keyOf));
   const found = kept.missing.map(({ told: to, ...one }) => ({
-    // Why the published record would refuse a case may tell of an order or of another project.
+    // Why the published record would refuse a case may tell of a document unlawful to hold or of another project.
     to: one.check === "not_publishable" ? ("owners" as const) : to,
     one,
   }));

@@ -16,9 +16,7 @@
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
-    "@civicsmith/slice-case-document": "workspace:*",
-    "@civicsmith/slice-case-facts": "workspace:*",
-    "@civicsmith/slice-case-judging": "workspace:*"
+    "@civicsmith/slice-case-facts": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",

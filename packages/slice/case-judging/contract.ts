@@ -119,10 +119,10 @@ export type RecordNamed = {
 /** Takes a case document and returns every record it names, each once, by the most it is there: a question that is a
  *  finding of the case is that. A record is named by a field that gives an id: the case and its project; a finding's
  *  question, what it was divided from and beside; what a leg rests on; a document, an observation or a calculation; a
- *  determination, its norms and the published findings it rests on; an outcome's own record; a
- *  question of the edition before; and the case whose docket names an order. An id in words somebody
- *  wrote names nothing. It is the one list of those fields: what a published edition is said to name, and which lines of
- *  a weekly seal are opened for it and found in it, all go by it. */
+ *  determination, its norms and the published findings it rests on; an outcome's own record; and a
+ *  question of the edition before. An id in words somebody wrote names nothing. It is the one list of those fields:
+ *  what a published edition is said to name, and which lines of a weekly seal are opened for it and found in it, all go
+ *  by it. */
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export const recordsNamed: (document: CaseDocument) => readonly RecordNamed[] = recordsNamedImpl;
@@ -212,8 +212,7 @@ export type DocumentCheck =
    *  extracts states one sealed. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "original_fingerprint_told"
-  /** A covered copy covers nothing, or one kind of thing or left-out part is listed twice; or something is said to be
-   *  left visible in what the case does not carry, or for no reason. */
+  /** A covered copy covers nothing, or one kind of thing or left-out part is listed twice. */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "cover_unexplained"
   /** A document that travels as extracts of a register's rows is none this team kept, or has two of one row, one that no
@@ -243,9 +242,9 @@ export type DocumentCheck =
    *  a cure the breach it is of, a success what shows it, and the edition before another published edition. What a
    *  determination says of a norm rests on that norm, and its act and its cause on all of them; an outcome's own words
    *  rest on what a sentence that cites it does. A sentence that cites none of these, and no finding or leg, rests on
-   *  what the title does. Words a sentence quotes are another's and are not judged; nor is what rests on another
-   *  published edition, or on something the case does not carry, since whether what stands beneath that binds is not in
-   *  the document. */
+   *  what the title does. Words that a sentence, a determination or an outcome quotes are another's and are not judged;
+   *  nor is what rests on another published edition, or on something the case does not carry, since whether what stands
+   *  beneath that binds is not in the document. */
   // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
   // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
   | "benchmark_called_violation"
@@ -339,7 +338,7 @@ export type DocumentCheck =
    *  - in what the case says of the material, its title and a member's signed account of it included, such a day with a
    *    time of day beside it; a time of day in what a hop did; or one, where no day but another is named, in how the
    *    source knows, why a name is withheld, why its author is undetermined, why it was relied on though self-attested,
-   *    why something was left visible in it, or why it was released from a hold;
+   *    or why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day
    *    where the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of
    *    other material did, a comment, an exclusion, a stake, a tie, a reason, one that a norm binds or was in force
@@ -484,8 +483,7 @@ export type RecordCheck =
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "copy_outdated"
   /** No member looked, for this case, for a person's home address or telephone number in a document it carries, or in one
-   *  that an archive it carries holds; or what is covered in the copy, or said to be left visible and why, is not what
-   *  members decided. */
+   *  that an archive it carries holds; or what is covered in the copy is not what members decided. */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "home_details_unchecked"
   /** The case tells what one of its copies covers: the same address or number stands anywhere else in what it states or
@@ -493,8 +491,8 @@ export type RecordCheck =
    *  account, or what a calculation carries; in the address a document came from, its archived copy's or any other
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
-   *  carried, or why something was left visible there. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+   *  carried. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   | "home_detail_told"
   /** The document names something of the record that is not published by it. What a leg rests on and states is
    *  published by it. */
@@ -546,7 +544,7 @@ export type RecordCheck =
    *  is, that something shows it which the case does carry included; or one stated reads undetermined, or was
    *  superseded. */
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
   | "determination_misstated"
   /** The outcomes are not those that members carried to this case: one that holds and waits for no publication is left
    *  out, one is stated that nobody carried or that holds no more, or otherwise than the record has it; or one says
@@ -589,7 +587,7 @@ export const CHECKS: {
  *  - `instant`: something of such a day is stated to the instant, and not by the day;
  *  - `order`: the case does not list its material in the order of the digests;
  *  - `draft_words`: words written for this case: a sentence, an exclusion, how a source knows, the reason a document is
- *    relied on though self-attested or something was left visible in it, the publisher's words on a contradiction, or
+ *    relied on though self-attested, the publisher's words on a contradiction, or
  *    what is disclosed of a calculation;
  *  - `record_words`: words the record holds: anything else that is said of the material, of other material or of what the
  *    team did. */

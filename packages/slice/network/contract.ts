@@ -307,11 +307,9 @@ export type OpeningPosition = Branded<string, "OpeningPosition">;
  *  **Which weeks:** each one, up to and including the one the edition was published in, that has a line whose record
  *  the edition's signed text names, once it is sealed and timestamped. Every edition is opened for by itself, though
  *  an earlier one opened the same line. Nobody chooses: publishing opens them, and `weeksToOpen` tells the signer
- *  before. A line whose record the text names only where a court order then withholds the naming stays closed, and
- *  the edition's own stamps tell of the order. How many lines stay closed is never said. */
+ *  before. How many lines stay closed is never said. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OpeningMade = EditionRef & { readonly week: SealWeek; readonly at: Instant; readonly text: string };
 
 /** The most bytes of text a page of openings holds, 1 MiB. */
@@ -323,7 +321,7 @@ export const OPENINGS_PAGE_BYTES: 1048576 = OPENINGS_PAGE_BYTESImpl;
  *  at most the limit, at most 100, and no more than `OPENINGS_PAGE_BYTES` of text together, so only a page of none
  *  says that nothing follows; a limit that is not a positive whole number gives none. It takes no caller: an opening
  *  is public from when it is made, whatever becomes of the edition. The public door does not read this scope, so
- *  `slice/public-read` keeps its own copy, and withholds one that names what a court order has withheld since. */
+ *  `slice/public-read` keeps its own copy. */
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const openingsAfter: (

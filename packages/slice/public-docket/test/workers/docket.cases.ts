@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { NS_RATIFY } from "@civicsmith/found-signatures";
 import { sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
-import { orderedWords } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   appendDocketEntry,
@@ -40,7 +39,6 @@ import {
   file,
   keyOf,
   nowOf,
-  order,
   PROJECT,
   place,
   publish,
@@ -50,7 +48,6 @@ import {
   sign,
   signedEntry,
   today,
-  unseal,
   value,
   withdrawal,
   world,
@@ -99,7 +96,6 @@ export const Cases = casesObject({
 
     const text = writeDocketEntry(entry);
     const read = value(docketEntryAt(w.docket, of, 1));
-    assert.ok("text" in read.says);
     assert.deepEqual(
       { ...read, says: { text: read.says.text, entry: read.says.entry } },
       {
@@ -117,10 +113,10 @@ export const Cases = casesObject({
     );
     const docket = { case: of, entry: 1 };
     assert.deepEqual(entriesCarrying(w.docket, copy), [
-      { docket, as: "captured_copy", bytes: REPLY.length, withheld: null, deletedBy: null },
+      { docket, as: "captured_copy", bytes: REPLY.length, deletedBy: null },
     ]);
     assert.deepEqual(entriesCarrying(w.docket, sha256(text)), [
-      { docket, as: "entry", bytes: text.length, withheld: null, deletedBy: null },
+      { docket, as: "entry", bytes: text.length, deletedBy: null },
     ]);
     assert.deepEqual([entryTextOf(w.docket, sha256(text)), entryTextOf(w.docket, copy)], [text, null]);
     assert.deepEqual(entryKeys(w.docket), [keyOf(w, ANA_M).key]);
@@ -279,18 +275,10 @@ export const Cases = casesObject({
     const w = await world(state);
     publish(w, of);
     w.clock.advance(1_000);
-    publish(w, of, {
-      whatChanged: [WHAT_CHANGED],
-      words: { "statements.what_changed[0]": WHAT_CHANGED },
-    });
+    publish(w, of, { whatChanged: [WHAT_CHANGED] });
     for (const wrong of [["We corrected the dredging."], [WHAT_CHANGED, "And more."]])
       refused(await clearing(w, entryOf(w, of, newEdition(wrong))), "quote_differs");
-    // What an order withholds of it is quoted as the format says it.
-    const by = await place(w, of, order("seal", [{ part: "field", edition: 2, at: "statements.what_changed[0]" }]), {
-      edition: 2,
-    });
-    refused(await clearing(w, entryOf(w, of, newEdition([WHAT_CHANGED]))), "quote_differs");
-    await place(w, of, newEdition([orderedWords({ case: of, entry: by }, "civicsmith-case/1")]));
+    await place(w, of, newEdition([WHAT_CHANGED]));
   },
 
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
@@ -314,10 +302,10 @@ export const Cases = casesObject({
       grant,
       reason: "The berth is gone",
     });
-    for (const body of [holder(first), ended(first), ended(9), takeBack(9), takeBack(2), unseal(first), unseal(9)])
+    for (const body of [holder(first), ended(first), ended(9), takeBack(9), takeBack(2)])
       refused(await clearing(w, entryOf(w, of, body)), "entry_unknown", {}, JSON.stringify(body));
     const grant = await place(w, of, granted);
-    const received = await place(w, of, holder(grant));
+    await place(w, of, holder(grant));
     const grantAt = { case: of, entry: grant };
     assert.equal(value(endOfGrant(w.docket, grantAt)), null);
     const end = await place(w, of, ended(grant));
@@ -325,14 +313,12 @@ export const Cases = casesObject({
     assert.deepEqual(value(endOfGrant(w.docket, grantAt)), { by: { case: of, entry: end }, on: today(w) });
     refused(endOfGrant(w.docket, { case: of, entry: first }), "entry_unknown");
     const withdrawn = await place(w, of, withdrawal());
-    const ordered = await place(w, of, order("seal", [{ part: "entry", entry: received }]));
     const back = await place(w, of, takeBack(first));
-    for (const entry of [grant, end, withdrawn, ordered, back, first])
+    for (const entry of [grant, end, withdrawn, back, first])
       refused(await clearing(w, entryOf(w, of, takeBack(entry))), "entry_final", {}, String(entry));
 
     const read = value(docketEntryAt(w.docket, of, first));
     assert.deepEqual(read.takenBack, { by: back, date: today(w) });
-    assert.ok("text" in read.says);
     refused(docketEntryAt(w.docket, of, 99), "entry_unknown");
     const page = value(docketOf(w.docket, of, null, 4));
     assert.ok(page.next !== null);
@@ -346,15 +332,13 @@ export const Cases = casesObject({
         [4, "standing_withdrawn"],
         [5, "standing_withdrawn"],
         [6, "withdrawal"],
-        [7, "court_order"],
-        [8, "take_back"],
+        [7, "take_back"],
       ],
     );
     assert.equal(rest.next, null);
   },
 
   // canon:rmtktn — The consequences of a change are written before the record of the change
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   "nothing of an entry stands where the published editions fail to answer, or nothing answers for them": async (
     state,
   ) => {
@@ -363,7 +347,7 @@ export const Cases = casesObject({
     refused(registerEditions(w.docket, w.editions), "editions_registered");
     const rows = everyRow(w);
     w.editions.isFailing = true;
-    await assert.rejects(place(w, of, order("seal", [{ part: "edition" }])), /could not be written/);
+    await assert.rejects(place(w, of, withdrawal()), /could not be written/);
     assert.equal(everyRow(w), rows);
     const silent = startPublicDocket(w.given);
     assert.throws(() => docketEntryAt(silent, of, 1), /nothing answers/);

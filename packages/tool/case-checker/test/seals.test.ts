@@ -123,19 +123,19 @@ test("a case names a record in a field that gives an id, never in a title or a s
       legs: [legOn(DREDGED), ...targets.map((one) => legOn(DREDGED, { target: one } as Partial<CaseLeg>))],
     }),
   ];
-  const order = { withheldBy: { case: "CASE-2026-0008-ordered" as Id<"CASE">, entry: 1 } };
   const before = "INQ-2026-0071-asked-before" as Id<"INQ">;
+  const strength = caseOf().findings[0]?.strength ?? assert.fail("the case has no finding");
   const rich: CaseDocument = {
     ...calculated(calculation()),
     chain,
     previous: {
-      ...{ edition: 1, document: digest("first"), preparedAt: instant(), title: order },
-      findings: [{ inquiry: before, claim: "It was asked", role: "supporting", strength: order }],
+      ...{ edition: 1, document: digest("first"), preparedAt: instant(), title: "Pier rent" },
+      findings: [{ inquiry: before, claim: "It was asked", role: "supporting", strength }],
     },
   };
   const all = [
     ...[DREDGED, cited, relied, "STD-2026-0001-open-votes", "IMP-2026-0001-their-case"],
-    ...["DUT-2026-0001-yearly-report", parent, sibling, calculation().calculation, before, order.withheldBy.case],
+    ...["DUT-2026-0001-yearly-report", parent, sibling, calculation().calculation, before],
   ];
   for (const one of all) assert.equal(named(rich, one), true, one);
 });
