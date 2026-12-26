@@ -53,21 +53,23 @@ export async function placed(w: World, its: string, date: JsonValue): Promise<vo
 const bound = (date: string | null, document: string) =>
   date === null ? { stated: false } : { stated: true, date: day(date), cites: { document, extent: paragraph(0) } };
 /** A policy whose text is a document of the team's, in force over the days given, of a league of ports or of the office
- *  given; limited to a project where one is named. */
+ *  given; limited to a project where one is named, and with a text in further documents too where they are. */
 export async function norm(
   w: World,
   citation: string,
   [from, to]: readonly [string | null, string | null] = ["2000-01-01", "2030-12-31"],
   office: string | null = null,
   only: typeof DUES | null = null,
+  kind: "policy" | "standard" = "policy",
+  beside: readonly string[] = [],
 ) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
   if (only !== null) await limit(w, document, [only]);
   const { id } = await w.done("ann", declareNorm, {
     citation,
-    kind: "policy",
+    kind,
     issuer: office === null ? { name: "The League of Ports" } : { entity: office },
-    held: { state: "text", text: [{ document, extent: paragraph(0) }] },
+    held: { state: "text", text: [document, ...beside].map((one) => ({ document: one, extent: paragraph(0) })) },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: bound(from, document), end: bound(to, document) },
     basis: null,

@@ -2,12 +2,21 @@
 // whoever asks. Nothing here is stored but that a norm fell since a look, which a copy put back must still know.
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
+import {
+  type AttestationId,
+  dateGiven,
+  type Event,
+  eventDateHeld,
+  eventOf,
+  type LimitedTo,
+  limitedTo,
+  seenOrGone,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { Eyes } from "./eyes.ts";
+import type { Eyes, Showing } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type {
@@ -35,7 +44,7 @@ import {
   supersededBy,
 } from "./kept.ts";
 import { type Mark, mark, since } from "./moves.ts";
-import { actDay, normRefused, normThen, turnsOn } from "./norms.ts";
+import { actDay, normFallsBy, normRefused, normThen, normTold, turnsOn } from "./norms.ts";
 import { eventNow, isOurs, normKey, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
@@ -46,8 +55,16 @@ import { accept, refuse } from "./values.ts";
 /** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; and how far the feeds went that
  *  tell what these turn on. */
 export type NormPin = { readonly then: NormThen | null; readonly mark: Mark };
-/** What is pinned of the event: when it happened, and who took part as what. */
-export type EventPin = { readonly when: JsonValue; readonly took: readonly string[] };
+/** What an event tells of itself here: when it happened, and who took part as what. */
+export type EventTold = { readonly when: JsonValue; readonly took: readonly string[] };
+/** An attestation by which something was told, and who could see it then: neither is shown to anybody. */
+type Witness = { readonly by: AttestationId; readonly to: LimitedTo };
+/** What is pinned of the event: that, with what told when it happened, all of which a reader had to see to read so; and
+ *  what told of each who took part, any one of which was enough. */
+export type EventPin = EventTold & {
+  readonly whenBy: readonly Witness[];
+  readonly tookBy: Readonly<Record<string, readonly Witness[]>>;
+};
 /** What is pinned of the question of a finding of ours: the conclusion it stood on, `null` for none; and how far the feed
  *  went that tells of what moves under it. */
 export type QuestionPin = { readonly concluded: string | null; readonly mark: Mark };
@@ -55,14 +72,65 @@ export type QuestionPin = { readonly concluded: string | null; readonly mark: Ma
 const jsonOf = (pin: NormPin | EventPin | QuestionPin): string => canonicalJson(pin as unknown as JsonValue);
 export const pinIn = <T extends NormPin | EventPin | QuestionPin>(pin: string): T => JSON.parse(pin) as T;
 
-/** An event's participants, as they are compared: who and as what. */
-export const tookPart = (
-  participants: readonly { readonly entity: string; readonly role: string }[],
-): readonly string[] => [...new Set(participants.map(({ entity, role }) => `${role} ${entity}`))].sort();
+const partOf = ({ entity, role }: { readonly entity: string; readonly role: string }): string => `${role} ${entity}`;
+/** What an event tells, as it was read: its participants are compared by who and as what. */
+const eventTold = (read: Event | null, when: Event["when"]): EventTold => ({
+  when: when as unknown as JsonValue,
+  took: [...new Set((read?.participants ?? []).map(partOf))].sort(),
+});
+const eventRead = (state: State, ctx: CallContext, event: string): Event | null => {
+  const read = eventOf(state.given.time, ctx, event);
+  return read.ok ? read.value : null;
+};
+/** What it tells now, by all that is held of it. */
+export const eventToldNow = (state: State, event: string): EventTold =>
+  eventTold(eventRead(state, state.given.whole(), event), eventDateHeld(state.given.time, event));
 export function eventPinNow(state: State, event: string): EventPin {
-  const read = eventOf(state.given.time, state.given.whole(), event);
-  const when = eventDateHeld(state.given.time, event) as unknown as JsonValue;
-  return { when, took: read.ok ? tookPart(read.value.participants) : [] };
+  const { time, whole } = state.given;
+  const read = eventRead(state, whole(), event);
+  const told = eventToldNow(state, event);
+  const witness = (by: AttestationId): Witness => ({ by, to: limitedTo(time, by) });
+  const governs = (read?.attestations ?? []).filter((one) => one.governs).map(({ id }) => id);
+  // One put off or canceled gives no day by its status, whatever day is stated of it.
+  const status = told.when === null && read !== null && read.statusBy !== null ? [read.statusBy] : [];
+  const tookBy: Record<string, Witness[]> = {};
+  for (const one of read?.participants ?? []) (tookBy[partOf(one)] ??= []).push(witness(one.attestation));
+  return { ...told, whenBy: [...new Set([...governs, ...status])].map(witness), tookBy };
+}
+const could = (state: State, ctx: CallContext, { by, to }: Witness): boolean =>
+  seenOrGone(state.given.time, ctx, by, to);
+/** Whether a call could read the day that stood of an event when it was pinned. */
+export const readDay = (state: State, ctx: CallContext, { whenBy }: EventPin): boolean =>
+  whenBy.every((one) => could(state, ctx, one));
+/** Whether a call saw an event move since it was pinned, or, where it reads as it did then, may have seen it move and
+ *  come back. A move is seen by who could read what stood before and reads what stands now: of a day or a person told by
+ *  a document kept from it, a call hears nothing. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function eventMovedSeen(
+  state: State,
+  ctx: CallContext,
+  event: string,
+  stood: EventPin,
+): "moved" | "back" | null {
+  const read = eventRead(state, ctx, event);
+  if (read === null) return null;
+  const [now, seen] = [eventToldNow(state, event), eventTold(read, dateGiven(read))];
+  const isSame = (one: unknown, other: unknown) =>
+    canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
+  const readsDay = isSame(seen.when, now.when) && readDay(state, ctx, stood);
+  const isDayMoved = !isSame(stood.when, now.when);
+  const left = stood.took.filter((one) => !now.took.includes(one));
+  const came = now.took.filter((one) => !stood.took.includes(one));
+  if (isDayMoved && readsDay) return "moved";
+  if (
+    left.some((one) => stood.tookBy[one]?.some((by) => could(state, ctx, by))) ||
+    came.some((one) => seen.took.includes(one))
+  )
+    return "moved";
+  // Another day can have stood meanwhile only by another attestation.
+  const isBack = !isDayMoved && left.length === 0 && came.length === 0;
+  return isBack && readsDay && read.attestations.length > 1 ? "back" : null;
 }
 /** The conclusion a question stands on, or `null` while it stands on none: one reopened and concluded anew stands on
  *  another. */
@@ -191,16 +259,19 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
-const same = (one: unknown, other: unknown): boolean =>
-  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
-/** Whether a call reads of a norm what holds of it: where it doesn't, something that bears on it is kept from the call,
- *  and nothing of the difference is told. */
-export function readsAsItIs(showing: Parameters<StandingShown>[0], kept: DeterminationKept, norm: NormKept): boolean {
-  const { state, ctx } = showing.eyes;
-  if (!showing.eyes.sees(norm.norm) || !showing.eyes.sees(eventNow(state, kept.event))) return false;
-  const day = actDay(state, kept.event);
-  const seen = normThen(state, ctx, norm, kept, day);
-  return same(seen.ok ? seen.value : null, normThenWhole(state, kept, norm, day));
+/** Whether a call is told that a norm fell: where what fells it reads to it as it is (`normTold`), as whom the norm binds
+ *  though not whether it was in force. How a determination stands is one for every reader, so of any other fall it is
+ *  told that the cause is withheld. One that was put back fell by whatever moved, so by all of it. */
+function fallTold({ eyes }: Showing, kept: DeterminationKept, norm: NormKept): boolean {
+  const { state, ctx } = eyes;
+  if (!eyes.sees(norm.norm) || !eyes.sees(eventNow(state, kept.event))) return false;
+  const { so, isSo } = normTold(state, ctx, norm, kept);
+  if (!isSo.binds) return isSo.inForce && normFallsBy(norm.norm, so, "unclear") !== null;
+  if (isSo.inForce) return true;
+  if (norm.outcome === "noncompliant" && so.binds.answer !== "binds") return true;
+  const stood = pinOf(stoodOf(state, kept.determination)?.pins ?? [], "norm", normKey(norm.norm, norm.portion));
+  const moved = stood === null ? [] : normMovedSince(state, kept, norm, pinIn<NormPin>(stood), so);
+  return moved.length > 1 && moved.every((one) => one.startsWith("bindings "));
 }
 export const standingShown: StandingShown = (showing, kept) => {
   const stands = standingOf(showing.eyes.state, kept);
@@ -208,7 +279,7 @@ export const standingShown: StandingShown = (showing, kept) => {
   const told = stands.causes.filter((cause) => {
     const isSeen =
       "norm" in cause
-        ? readsAsItIs(showing, kept, cause.norm)
+        ? fallTold(showing, kept, cause.norm)
         : showing.eyes.sees(isOurs(cause.finding) ? cause.finding.finding : cause.finding.work);
     if (!isSeen) showing.leaveOut();
     return isSeen;

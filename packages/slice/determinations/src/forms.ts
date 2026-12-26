@@ -41,7 +41,7 @@ export type PinAnew = (state: State, pin: C.FindingPin) => C.FindingPin;
 export type ActDay = { readonly first: string; readonly last: string } | "undated";
 export type ActDayOf = (state: State, event: string) => ActDay;
 /** What a norm's two owners answer for the day of the act, joined over both ends of it; or why neither could be asked,
- *  the call not seeing the norm, or the portion being held no more. */
+ *  the call not seeing the norm or the portion, or the portion being held no more. */
 export type NormThen = {
   readonly inForce: NonNullable<C.NormShown["inForce"]>;
   readonly binds: NonNullable<C.NormShown["binds"]>;
@@ -53,6 +53,19 @@ export type NormThenOf = (
   act: { readonly event: string; readonly office: string },
   day: ActDay,
 ) => Outcome<NormThen, NormUnknown | PortionUnknown>;
+/** What a call is told of it, each `null` where it is withheld; and beside it what is so, and whether that is what the
+ *  call reads, neither of which is shown to anybody. */
+export type NormTold = { readonly [K in keyof NormThen]: NormThen[K] | null };
+export type NormToldOf = (
+  state: State,
+  ctx: CallContext,
+  norm: Parameters<NormThenOf>[2],
+  act: Parameters<NormThenOf>[3],
+) => {
+  readonly told: NormTold;
+  readonly so: NormThen;
+  readonly isSo: Readonly<Record<keyof NormThen, boolean>>;
+};
 /** Why `determine` refuses a norm with an outcome, by what its owners answer, or `null`. A norm that stands in a
  *  determination has fallen where this refuses it. */
 export type NormFallsBy = (

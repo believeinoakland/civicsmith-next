@@ -23,8 +23,8 @@
 // | a refusal, as for a member invited who has not joined | nothing: it answers exactly as one that does not exist, and no list, total, item or refusal turns on it |
 //
 // Rule: what is withheld. Whoever sees a record and may not see something it names (`thingsSeen` of
-// `slice/project-stances`; of another determination, the rule above) is told by `withheld` that something is, and not
-// what or how many. Where one thing is named it reads `null`, a calculation by its id too; one of a list, a row that
+// `slice/project-stances`; of the text of a norm it names, `normDocuments` of `substrate/norms` too; of another
+// determination, the rule above) is told by `withheld` that something is, and not what or how many. Where one thing is named it reads `null`, a calculation by its id too; one of a list, a row that
 // names it, and a norm of a determination are left out whole. Nothing then reads as none, unproven or not established
 // that is only withheld.
 //
@@ -604,7 +604,7 @@ export type NormRefused =
 /** One norm of a determination as it is read. `outcome` is how it reads now: the member's, or `undetermined` while the
  *  determination is (`Standing`), when `determined` still says what the member found. `inForce` and `binds` are the
  *  norm's own answers for the act's date, read anew (rule: the day of the act): an undetermined one is stated with its
- *  reason, and both are `null` where the event is withheld. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
+ *  reason, and each is `null` where what it turns on is withheld. `disagrees` says that the rows the call sees point the other way from the outcome, which is stated and
  *  corrects nothing. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
@@ -773,7 +773,8 @@ export type Unsettled =
  *  reopened, or something under it moved; a newer edition of its case was published; a norm's force or binding on the
  *  act's date reads otherwise; the event was placed at another date, or its participants changed; a piece stands no
  *  longer in the newest copy; a figure of it, or of its harm, moved (`figureNow`); or the record flagged something that
- *  either cites. It is told only where the call sees the thing that moved, and `withheld` says that another may have. */
+ *  either cites. It is told only where the call sees the thing that moved. Of one that the record names and
+ *  the call may not see, `withheld` says that it may have; of any other, nothing. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type Stirred =
   | "finding_reopened"
