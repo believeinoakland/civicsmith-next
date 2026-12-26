@@ -375,6 +375,9 @@ export const Cases = casesObject({
     await govern(spoken);
     assert.equal(await bound("ann"), "benchmark");
     assert.deepEqual(await held(w, onDay, "bo"), was);
+    // The day moved for whoever read the paper, and never for him.
+    const stirred = async (who: Who) => (await seenBy(w, onDay, who)).stirred;
+    assert.deepEqual([await stirred("ann"), await stirred("bo")], [["event_moved"], []]);
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");
@@ -459,7 +462,7 @@ export const Cases = casesObject({
     await adopts(w, its, office);
     await placed(w, act, day("2024-06-04"));
     const before = await seenBy(w, id, "bo");
-    assert.deepEqual([before.standing.is, before.stirred.includes("flagged")], ["undetermined", true]);
+    assert.deepEqual([before.standing.is, before.stirred.includes("event_moved")], ["undetermined", true]);
     await w.pass(SECOND);
     const other = await finding(w, "Was the tenant told?");
     const anew = { from: "published", ...(await other.publish()), finding: other.question } as const;

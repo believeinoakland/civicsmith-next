@@ -2,8 +2,11 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { withdrawFact } from "@civicsmith/substrate-money";
+import { attest, chooseGoverning, holdEventFound, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { limit } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { aboveOf } from "@civicsmith/world-stances";
 import { concludedFor } from "@civicsmith/world-stances/cases";
@@ -86,6 +89,43 @@ export const Cases = casesObject({
     assert.deepEqual([next.items.map((each) => each.success), next.next], [[success], null]);
     const outside = { project: null, about: null, after: "a place nobody gave", limit: 1 };
     assert.equal(await w.refused("ann", successRecords, outside), "position_malformed");
+  },
+
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  // canon:m3nb22 — A count is a disclosure
+  "a moved day under a success is told as flagged to whoever may hear that it moved, and to no other": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const shown = await piece(w, "The minutes: the lease was put to a vote.");
+    const paper = await piece(w, "The lease was signed on 5 June 2024.");
+    const { document, extent } = { document: paper.document, extent: paragraph(0) };
+    const signed = await w.done("ann", holdEventFound, {
+      ...{ kind: "award", status: "scheduled", passage: { document, extent }, directness: "direct" },
+      date: { passage: { document, extent }, kind: "meeting", value: day("2024-06-05"), method: "read" },
+      ...{ where: null, concerns: [], within: null },
+    } as never);
+    const testimony = { basis: "I was there.", date: day("2024-06-03") };
+    const { attestations } = await w.done("ann", attest, { event: signed.id, attestation: { testimony } } as never);
+    const spoken = attestations.find((one) => one.id !== signed.attestations[0]?.id);
+    const govern = (attestation = "") =>
+      w.done("ann", chooseGoverning, { event: signed.id, attestation, reason: "The clerk knows." });
+    await govern(signed.attestations[0]?.id);
+    await limit(w, document, [DUES]);
+    const { success } = await recorded(w, stating({ event: signed.id }, [shown.given]));
+    // It moves for whoever read the paper that is limited to a project of ann's, and never for bo.
+    await govern(spoken?.id);
+    const [ann, bo] = [await read(w, success), await read(w, success, "bo")];
+    assert.deepEqual([ann.stirred, bo.stirred, bo.withheld], [["flagged"], [], false]);
+    // This day moved for him too.
+    await w.done("ann", attest, {
+      event: signed.id,
+      attestation: { testimony: { basis: "The clerk told me.", date: day("2024-06-07") } },
+    } as never);
+    const all = (await w.done("ann", readEvent, { event: signed.id })).attestations;
+    await govern(all.find(({ id: one }) => !attestations.some((before) => before.id === one))?.id);
+    assert.deepEqual((await read(w, success, "bo")).stirred, ["flagged"]);
   },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

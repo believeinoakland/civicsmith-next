@@ -15,8 +15,9 @@ import { MOVED } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** One feed, as it bears on a determination:
- *  - `norms`: what bears on when a norm was in force. A temporal relation or an override, by the norm and the portion it
- *    acts on, and, of one withdrawn, by `undone` of the same; that a version was known to be in force, by the record;
+ *  - `norms`: what bears on when a norm was in force. That what bounds it went with a document, by the norm. A temporal relation or an override, by the norm and the portion it
+ *    acts on, and, of one withdrawn, by `undone` of the same; that a version was known to be in force, by the record and
+ *    by `known` of the norm;
  *    and a declaration, by `declared` of the norm, which may be another version of an instrument. What each comes to is
  *    `forces.ts`'. That a norm was superseded or released, that a portion was held, what force its words have and what
  *    cites it change by themselves nothing that a determination would be refused for.
@@ -52,11 +53,18 @@ type Reader = (state: State, after: number | null, limit: number) => Page;
  *  `norms` does. */
 export const undone = (norm: string): string => `undone ${norm}`;
 /** That a norm was declared, as `norms` names it. */
-export const declared = (norm: string): string => `declared ${norm}`;
+export const DECLARED = "declared ";
+export const declared = (norm: string): string => `${DECLARED}${norm}`;
+/** Any record that a norm was known in force, as `norms` names it, beside the record's own id: one whose document is
+ *  gone is found by the norm alone. */
+export const known = (norm: string): string => `known ${norm}`;
 /** What a change bears on as to when a norm was in force, or nothing. */
 function forceMoved(_: State, change: NormChanged): readonly string[] {
-  if (!("fact" in change)) return change.did === "declared" ? [declared(change.norm)] : [];
-  if (change.is === "known_through") return [change.fact];
+  if (!("fact" in change)) {
+    if (change.did === "declared") return [declared(change.norm)];
+    return change.did === "expunged" ? [normKey(change.norm, null)] : [];
+  }
+  if (change.is === "known_through") return [change.fact, ...change.norms.slice(0, 1).map(known)];
   if (change.is !== "override" && (change.is !== "relation" || change.set !== "temporal")) return [];
   const key = normKey(change.on.norm, change.on.path);
   return change.did === "withdrawn" ? [key, undone(key)] : [key];
@@ -160,8 +168,14 @@ export function mark(state: State, tx: Transaction): Mark {
   return { copy: copyOf(state), n: lastKept(state), at: state.instant() };
 }
 
+/** One thing that a feed told of, at its place, and when. */
+export type Entry = { readonly thing: string; readonly position: number; readonly at: string };
 /** What a feed told since a mark, read once and then asked of any number of things. */
 export type Since = {
+  /** What it told of any of the things, asked as `of` is. */
+  readonly entries: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly Entry[];
+  /** Every declaration it told of. */
+  readonly declared: () => readonly Entry[];
   /** The places in the feed at which any of the things moved, each once; or, of those of whom a norm binds, at which
    *  any of the norms did for a body that `isBody` takes. */
   readonly of: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly number[];
@@ -180,26 +194,31 @@ export function since(state: State, feed: Feed, from: Mark): Since {
   }
   const [n, at] = isHere ? [from.n, ""] : [0, from.at];
   const kept = state.row(sql`SELECT 1 AS one FROM ${MOVED} WHERE feed = ${feed} AND n > ${n} AND at > ${at} LIMIT 1`);
+  /** What is told of whatever lies between two names, as they are kept, and is asked for. */
+  const between = (first: string, last: string, isAsked: (told: string) => boolean): readonly Entry[] => {
+    const rows =
+      kept === null
+        ? []
+        : state.rows(
+            sql`SELECT thing, position, at FROM ${MOVED} WHERE feed = ${feed} AND thing BETWEEN ${first} AND ${last} AND n > ${n} AND at > ${at}`,
+          );
+    return [
+      ...rows.map((row) => ({ thing: String(row.thing), position: Number(row.position), at: String(row.at) })),
+      ...tail.flatMap((one) => one.things.map((thing) => ({ thing, position: one.position, at: one.at }))),
+    ].filter(({ thing }) => thing >= first && thing <= last && isAsked(thing));
+  };
+  const entries: Since["entries"] = (things, isBody) =>
+    [...things].flatMap((thing) =>
+      isBody === undefined
+        ? between(thing, thing, () => true)
+        : between(bindingThing(thing, ""), bindingThing(thing, "~"), (told) => isBody(told.split(" ")[1] ?? "")),
+    );
   return {
     any: kept !== null || tail.some(({ things }) => things.length > 0),
-    of(things, isBody) {
-      const isAsked = (told: string): boolean => {
-        if (isBody === undefined) return things.has(told);
-        const [norm = "", body = ""] = told.split(" ");
-        return things.has(norm) && isBody(body);
-      };
-      const found = new Set<number>();
-      for (const thing of kept === null ? [] : things) {
-        const [first, last] =
-          isBody === undefined ? [thing, thing] : [bindingThing(thing, ""), bindingThing(thing, "~")];
-        for (const row of state.rows(
-          sql`SELECT thing, position FROM ${MOVED} WHERE feed = ${feed} AND thing BETWEEN ${first} AND ${last} AND n > ${n} AND at > ${at}`,
-        ))
-          if (isAsked(String(row.thing))) found.add(Number(row.position));
-      }
-      for (const one of tail) if (one.things.some(isAsked)) found.add(one.position);
-      return [...found].sort((a, b) => a - b);
-    },
+    entries,
+    declared: () => between(DECLARED, `${DECLARED}~`, () => true),
+    of: (things, isBody) =>
+      [...new Set(entries(things, isBody).map(({ position }) => position))].sort((one, other) => one - other),
   };
 }
 /** Whether a feed holds more than is kept here. */

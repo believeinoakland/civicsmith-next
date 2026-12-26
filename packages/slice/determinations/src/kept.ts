@@ -121,8 +121,9 @@ export const restsAt = (state: State, look: string): readonly RestsKept[] =>
   }));
 /** What else is pinned: a norm's force and binding, by `normKey`; the event of the act, by its id as kept; a figure, by
  *  the calculation or the fact it is from; a question, by its id; a piece, by its document and address (`pieceKey`), the copies of
- *  that document known by then. */
-export type StoodWhat = "norm" | "event" | "figure" | "question" | "piece";
+ *  that document known by then. And, by its name, with no pin: what the member who looked could not be told was changed of
+ *  a norm (`left`, `changed.ts`), and what their look settled of a flag that stands on (`settled`, `flags.ts`). */
+export type StoodWhat = "norm" | "event" | "figure" | "question" | "piece" | "left" | "settled";
 export type Pinned = { readonly what: StoodWhat; readonly name: string; readonly pin: string };
 /** What stood, at the latest look that pinned anything of it, of what a determination or a part of its harm names, but
  *  for its pieces, each of which is pinned by itself (`copiesKnown`). */

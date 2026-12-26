@@ -58,6 +58,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       contradictions: contradictionActsOf(w),
       publication: publicationOf(w),
       reevaluating: reevaluatingOf(w),
+      reading: questionReadingOf(w),
       stances: stancesOf(w),
       importing: importingOf(w),
       contents: contentsOf(w),

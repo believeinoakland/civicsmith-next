@@ -3,17 +3,19 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { acting, actOn, clearFlag, makeDetermination, onRecord } from "./acts.ts";
+import { acting, actOn, makeDetermination, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
+import { leftByLook } from "./changed.ts";
 import { copiesAtLook, piecesOfOwn } from "./copies.ts";
 import { tellCures } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { EFFECTS } from "./effects.ts";
 import { allOf, type Pieces } from "./evidence.ts";
-import { actingIn, determinationSeen, type Eyes } from "./eyes.ts";
+import { actingIn, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
 import { takeEditions } from "./feed.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding, pinAnew } from "./findings.ts";
+import { settleFlag } from "./flags.ts";
 import type { FindingJudged } from "./forms.ts";
 import {
   eachOnce,
@@ -99,7 +101,9 @@ function recorded(
   pieces: Pieces,
   inPlaceOf: DeterminationKept | null,
 ): C.DeterminationId {
-  const stood = [...stoodNow(eyes.state, tx, stated, rests), ...pieces.pinsOf(piecesOfOwn(stated))];
+  // What the one before it left to be told to others is told of this one too.
+  const left = inPlaceOf === null ? [] : leftByLook(eyes, wholeEyes(eyes.state, eyes.project), inPlaceOf, stated.norms);
+  const stood = [...stoodNow(eyes.state, tx, stated, rests), ...left, ...pieces.pinsOf(piecesOfOwn(stated))];
   return makeDetermination(eyes.state, tx, eyes, stated, { texts, rests, stood, inPlaceOf });
 }
 
@@ -229,7 +233,7 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
     ctx,
     () => {
       const on = onNewest(state, ctx, args.determination);
-      return !on.ok || seenHolds(state, on.value.kept, args.seen) ? on : refuse("determination_moved");
+      return !on.ok || seenHolds(on.value.eyes, on.value.kept, args.seen) ? on : refuse("determination_moved");
     },
     async ({ kept, eyes }) => {
       const sized = tooMany({ findings: args.findings ?? [], norms: [] });
@@ -252,8 +256,10 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       takeEditions(state, tx, kept);
       const texts: Texts = new Map([["reason", why.value]]);
       const more = { rests: rests.value };
+      const whole = wholeEyes(state, kept.project);
+      const left = leftByLook(eyes, whole, kept);
       const look = actOn(state, tx, eyes, "reevaluate", determination, determination, texts, more);
-      keepStood(tx, look, determination, stoodNow(state, tx, kept, rests.value));
+      keepStood(tx, look, determination, [...stoodNow(state, tx, kept, rests.value), ...left]);
       for (const [about, pins] of copiesAtLook(state, kept)) keepStood(tx, look, about, pins);
       for (const part of harm)
         keepStood(
@@ -266,7 +272,7 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
             pin: figurePin(state, from),
           })),
         );
-      for (const bundle of [determination, ...harm]) clearFlag(eyes, tx, bundle, look);
+      for (const bundle of [determination, ...harm]) settleFlag(eyes, whole, tx, bundle, look);
       renewBundle(state, tx, ctx, determination);
       if (EFFECTS.reevaluate.ofCured) tellCures(state, tx, kept.line);
       return accept({ eyes, kept });

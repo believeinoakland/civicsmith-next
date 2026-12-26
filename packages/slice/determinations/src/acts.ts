@@ -100,12 +100,12 @@ function settle(
 /** Clears the record's flag on a bundle, if it has one. The record keeps the act that looked, and not its words, which
  *  stand in one place alone. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, act: C.DeterminationActId): void {
+export function clearFlag(eyes: Eyes, tx: Transaction, bundle: Id<string>, note: string): void {
   const { record, whole } = eyes.state.given;
   const flag = must(flagOn(record, whole(), bundle), "the flag on a record");
   if (flag === null) return;
   const { version } = must(readBundle(record, whole(), bundle), "a record's bundle");
-  must(recordReevaluation(record, tx, eyes.ctx, bundle, version, act), "a look at a flagged record");
+  must(recordReevaluation(record, tx, eyes.ctx, bundle, version, note), "a look at a flagged record");
 }
 
 /** Keeps an act on a record that stands: `on` is the bundle it is on, and `told` the determination the feed names. Of

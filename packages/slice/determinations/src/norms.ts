@@ -246,11 +246,12 @@ export function boundBy(
   { norm }: { readonly norm: NormId },
   { office }: { readonly office: string },
   day: ActDay,
+  ctx: CallContext = state.given.whole(),
 ): Bound {
-  const turns = bindingTurnsOn(state.given.bindings, state.given.whole(), norm, isOffice(state, office));
+  const turns = bindingTurnsOn(state.given.bindings, ctx, norm, isOffice(state, office));
   const by = turns.ok ? turns.value : [{ norm, facts: [], laws: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
-  return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };
+  return { by, owns: [...each].map((one) => ownOf(state, one, null, day, ctx)) };
 }
 /** The standing relations by which others incorporate a norm. */
 function incorporationsOf(state: State, norm: NormId): readonly Relation[] {

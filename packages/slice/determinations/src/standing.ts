@@ -40,7 +40,7 @@ import {
 } from "./kept.ts";
 import { declared, type Mark, mark, since } from "./moves.ts";
 import { actDay, type Bound, boundBy, boundThroughout, leadsIn, normRefused, normThen, versionsIn } from "./norms.ts";
-import { eventNow, isOffice, isOurs, normKey, sameNorm } from "./spelling.ts";
+import { isOffice, isOurs, normKey, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -259,28 +259,16 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
-const same = (one: unknown, other: unknown): boolean =>
-  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
-/** Whether a call reads of a norm what holds of it: where it doesn't, something that bears on it is kept from the call,
- *  and nothing of the difference is told. */
-export function readsAsItIs(showing: Parameters<StandingShown>[0], kept: DeterminationKept, norm: NormKept): boolean {
-  const { state, ctx } = showing.eyes;
-  if (!showing.eyes.sees(norm.norm) || !showing.eyes.sees(eventNow(state, kept.event))) return false;
-  const day = actDay(state, kept.event);
-  const seen = normThen(state, ctx, norm, kept, day);
-  return same(seen.ok ? seen.value : null, normThenWhole(state, kept, norm, day));
-}
-export const standingShown: StandingShown = (showing, kept) => {
-  const stands = standingOf(showing.eyes.state, kept);
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:cyhzyr — Matter
+export const standingShown: StandingShown = ({ eyes }, kept) => {
+  const stands = standingOf(eyes.state, kept);
   if (stands.is !== "undetermined") return stands;
-  const told = stands.causes.filter((cause) => {
-    const isSeen =
-      "norm" in cause
-        ? readsAsItIs(showing, kept, cause.norm)
-        : showing.eyes.sees(isOurs(cause.finding) ? cause.finding.finding : cause.finding.work);
-    if (!isSeen) showing.leaveOut();
-    return isSeen;
-  });
+  // That it reads undetermined is one answer for everybody, and so is why: what is named is a finding or a norm that
+  // the determination shows to whoever sees it, and never what moved it.
+  const told = stands.causes.filter((cause) =>
+    eyes.sees("norm" in cause ? cause.norm.norm : isOurs(cause.finding) ? cause.finding.finding : cause.finding.work),
+  );
   return { is: "undetermined", because: [...new Set(told.map(({ because }) => because))] };
 };
 

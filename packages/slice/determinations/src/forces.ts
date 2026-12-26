@@ -2,6 +2,7 @@
 // closely that nothing counts by which the answer can't have been another for a while. A look pins what stood then,
 // since what was withdrawn or ended since is told of by no read; what stands now is read anew beside it.
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   knownThroughOf,
   type NormId,
@@ -11,7 +12,7 @@ import {
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import type { ActDay } from "./forms.ts";
-import { declared, type Mark, since, undone } from "./moves.ts";
+import { declared, known, type Mark, since, undone } from "./moves.ts";
 import { normKey } from "./spelling.ts";
 import type { State } from "./state.ts";
 
@@ -39,16 +40,23 @@ const datesOf = (days: readonly ActDay[]): readonly string[] => [
 ];
 const isGiven = <T>(one: T | undefined): one is T => one !== undefined;
 /** The events by which a norm's own period begins and ends. */
-function periodEvents(state: State, norm: NormId): readonly string[] {
-  const held = normOf(state.given.norms, state.given.whole(), norm);
+function periodEvents(state: State, norm: NormId, ctx: CallContext): readonly string[] {
+  const held = normOf(state.given.norms, ctx, norm);
   if (!held.ok) return [];
   const { start, end } = held.value.period;
   return [start, end].flatMap((bound) => (bound.stated && "event" in bound ? [bound.event] : []));
 }
 
-export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): Own {
-  const { norms, whole } = state.given;
-  const relations = relationsAt(norms, whole(), norm, "temporal");
+/** Both are read by the whole record's sight, for what is so, unless a call's context is given, for what it is told. */
+export function ownOf(
+  state: State,
+  norm: NormId,
+  path: Portion,
+  day: ActDay,
+  ctx: CallContext = state.given.whole(),
+): Own {
+  const { norms } = state.given;
+  const relations = relationsAt(norms, ctx, norm, "temporal");
   const acting = (relations.ok ? relations.value : []).filter(
     ({ to }) => to.norm === norm && (to.path === null || to.path === path),
   );
@@ -57,17 +65,28 @@ export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): O
   );
   const later = new Map<NormId, Later>();
   for (const date of datesOf([day])) {
-    const own = versionInForce(norms, whole(), { norm, date });
+    const own = versionInForce(norms, ctx, { norm, date });
     for (const { id } of own.ok ? own.value.laterVersions : [])
-      later.set(id, { norm: id, events: periodEvents(state, id) });
+      later.set(id, { norm: id, events: periodEvents(state, id, ctx) });
   }
-  return { norm, path, events: [...new Set([...periodEvents(state, norm), ...starting])], later: [...later.values()] };
+  return {
+    norm,
+    path,
+    events: [...new Set([...periodEvents(state, norm, ctx), ...starting])],
+    later: [...later.values()],
+  };
 }
-export function forceOf(state: State, norm: NormId, path: Portion, day: ActDay): Force {
-  const { norms, whole } = state.given;
+export function forceOf(
+  state: State,
+  norm: NormId,
+  path: Portion,
+  day: ActDay,
+  ctx: CallContext = state.given.whole(),
+): Force {
+  const { norms } = state.given;
   const overrides = new Map<string, Overriding>();
   for (const date of path === null ? [] : datesOf([day])) {
-    const held = overridesAt(norms, whole(), { norm, path: path as PortionPath, date });
+    const held = overridesAt(norms, ctx, { norm, path: path as PortionPath, date });
     for (const { override, own, ends } of held.ok ? held.value : []) {
       const { id, by } = override;
       const before = overrides.get(id);
@@ -76,12 +95,12 @@ export function forceOf(state: State, norm: NormId, path: Portion, day: ActDay):
         const hasEnded = has === "yes" && (before?.ends.every((one) => !isEnd(one, end) || one.hasEnded) ?? true);
         return "event" in override.until
           ? { norm: null, events: [end], hasEnded }
-          : { norm: end as NormId, events: periodEvents(state, end as NormId), hasEnded };
+          : { norm: end as NormId, events: periodEvents(state, end as NormId, ctx), hasEnded };
       });
-      overrides.set(id, { ...ownOf(state, by.norm, by.path, day), id, isOut, ends: ended });
+      overrides.set(id, { ...ownOf(state, by.norm, by.path, day, ctx), id, isOut, ends: ended });
     }
   }
-  return { ...ownOf(state, norm, path, day), overrides: [...overrides.values()] };
+  return { ...ownOf(state, norm, path, day, ctx), overrides: [...overrides.values()] };
 }
 const isEnd = (one: End, end: string): boolean => one.norm === end || (one.norm === null && one.events.includes(end));
 
@@ -115,6 +134,10 @@ export function changesSince(
     const records = knownThroughOf(norms, whole(), norm);
     if (!held.ok || held.value.period.end.stated || !records.ok) return [];
     const each = records.value.map((one) => ({ ...one, at: told.of(new Set([one.id])) }));
+    // What was told of a record that no read gives any more, the document it cites being gone: through which day it had
+    // the version known isn't kept, so it counts unless another says the same all the while.
+    const listed = new Set(each.flatMap(({ at }) => at));
+    const gone = told.of(new Set([known(norm)])).filter((place) => !listed.has(place));
     return datesOf(days).flatMap((date) => {
       const saying = each.filter(({ through }) => through >= date);
       // A record that stood at the look was told of since by its withdrawal alone, and one made since by its making first.
@@ -123,7 +146,8 @@ export function changesSince(
         at.map((place, n) => ({ place, by: withdrawn !== null && n === at.length - 1 ? -1 : 1 })),
       );
       let standing = stood;
-      const turned: string[] = [];
+      const isKnownStill = saying.some(({ at, withdrawn }) => at.length === 0 && withdrawn === null);
+      const turned: string[] = isKnownStill ? [] : gone.map((place) => `norms ${place}`);
       for (const { place, by } of steps.sort((one, other) => one.place - other.place)) {
         if (standing === 0 || standing + by === 0) turned.push(`norms ${place}`);
         standing += by;

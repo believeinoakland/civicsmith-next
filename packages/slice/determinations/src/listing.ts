@@ -77,14 +77,12 @@ function isAsked(state: State, { kept, eyes }: Seen<DeterminationKept>, asked: A
 async function listed(state: State, ctx: CallContext, id: string): Promise<C.DeterminationListed | null> {
   const first = determinationSeen(state, ctx, id);
   if (first === null) return null;
-  const told = first.eyes.showing();
-  const stirred = await stirredShown(told, first.kept);
+  const stirred = await stirredShown(first.eyes, first.kept);
   const seen = determinationSeen(state, ctx, id);
   const made = seen === null ? null : actKept(state, seen.kept.act);
   if (seen === null || made === null) return null;
   const { kept, eyes } = seen;
   const showing = eyes.showing();
-  if (told.withheld) showing.leaveOut();
   const read = {
     act: { event: showing.thing(eventNow(state, kept.event)), office: officeNow(state, kept.office) },
     norms: normsListed(showing, kept),

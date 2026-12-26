@@ -3,7 +3,7 @@
 import { isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { flagOn } from "@civicsmith/kernel-record";
+import { type CascadeEvent, flagOn } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   DETERMINATIONS_PAGE_MAX,
@@ -13,9 +13,10 @@ import {
   type FigurePin,
   figureNow,
 } from "@civicsmith/slice-determinations";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
-import { eventOf } from "@civicsmith/substrate-time";
+import { movesSeen } from "@civicsmith/slice-question-reading";
+import { eventMovesSeen, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { bundleReplaced, type Cites, documentOf, machineWrote, makeBundle, type Said } from "./bundles.ts";
 import { evidenceJudged, type Given, piecesTaken, SUCCESS_RECORDS_MAX } from "./evidence.ts";
@@ -120,8 +121,24 @@ const citesOf = (
 
 // ---- reading one ----
 
-/** What moved under a success since it was made, told only of what the call sees; of anything else that did, that
- *  something is withheld. One that was replaced has nothing left to settle. */
+/** Whether a call may be told of one event under a flag: of a moved day or a corrected participant, as time answers; of
+ *  an act on a question, as the question's owner does; and of anything else where it sees what set the flag. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+function isTold(
+  { given: { time, reading } }: State,
+  showing: Showing,
+  { event: { source, cause }, at }: { readonly event: CascadeEvent; readonly at: Instant },
+): boolean {
+  const { ctx } = showing;
+  if (cause === "date_moved" || cause === "participant_corrected")
+    return !showing.tells(source) && eventMovesSeen(time, ctx, [{ source, at }])[0] === "seen";
+  if (!showing.sees([source]).includes(true)) return false;
+  const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
+  return !isAct || movesSeen(reading, ctx, source, [at])[0] === "seen";
+}
+/** What moved under a success since it was made, told only of what the call may hear of; of anything else nothing is
+ *  said. One that was replaced has nothing left to settle. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 function stirredOf(
   state: State,
@@ -139,8 +156,8 @@ function stirredOf(
   const { record, whole } = state.given;
   const flag = flagOn(record, whole(), success);
   if (flag.ok && flag.value !== null) {
-    const sources = [flag.value.event.source, ...flag.value.later.map(({ event }) => event.source)];
-    if (showing.sees(sources).includes(true)) stirred.push("flagged");
+    const { event, setAt, later } = flag.value;
+    if ([{ event, at: setAt }, ...later].some((one) => isTold(state, showing, one))) stirred.push("flagged");
   }
   return stirred;
 }

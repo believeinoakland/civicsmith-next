@@ -2009,6 +2009,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contradictions: contradictionActs,
       publication,
       reevaluating,
+      reading,
       stances,
       importing,
       contents,

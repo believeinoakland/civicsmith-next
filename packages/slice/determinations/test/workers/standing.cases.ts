@@ -2,7 +2,7 @@
 // it is read by who may see all of it, some of it and nothing of it.
 import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
-import { declareBenchmark, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { declareBenchmark, recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, holdPortion, recordKnownThrough, withdrawFact } from "@civicsmith/substrate-norms";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { recordImplements, recordOverride } from "@civicsmith/substrate-policies";
@@ -23,6 +23,7 @@ import {
   type RowAsked,
   readDetermination,
 } from "../../contract.ts";
+import { wholeEyes } from "../../src/eyes.ts";
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
@@ -37,6 +38,7 @@ import {
   looked,
   norm,
   placed,
+  seenBy,
   stated,
   stating,
 } from "./support.ts";
@@ -404,7 +406,7 @@ export const Cases = casesObject({
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     await placed(w, act, day("2024-06-04"));
     const { determination } = await w.done("ann", readDetermination, { determination: id });
-    assert.deepEqual([determination.standing, determination.stirred], [{ is: "live" }, ["event_moved", "flagged"]]);
+    assert.deepEqual([determination.standing, determination.stirred], [{ is: "live" }, ["event_moved"]]);
     await placed(w, act, day("2024-06-03"));
     assert.equal(await stands(w, id), "norm_moved");
     await w.pass(SECOND);
@@ -502,8 +504,67 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", readDetermination, { determination: "DETR-nothing" }), "determination_unknown");
   },
 
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "what was changed of a norm is marked beside it for whoever may see the change, until one who was shown it looks":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, its, withdraw, act, found } = await begun(w);
+      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+      const other = await norm(w, "LP 202");
+      const secret = await norm(w, "Resolution 9", undefined, office, DUES);
+      const norms = [its, other].map((one) => ({ ...one, outcome: "compliant" }) as const);
+      const id = await determined(w, { event: act, office, findings: [asked], norms });
+      const adoptedUnseen = async () =>
+        (
+          await w.done("ann", recordAdoption, {
+            ...{ norm: other.norm, body: null, act: { norm: secret.norm }, detail: null },
+            ...{ cites: { document: secret.document, extent: paragraph(0) }, from: { date: "2020-01-01" } },
+            reason: "The board adopted it behind closed doors.",
+          })
+        ).id;
+      /** Beside which norms the mark stands, for ann and for bo, and what is withheld from him. */
+      const marked = async (on = id) => {
+        const [ann, bo] = [await seenBy(w, on), await seenBy(w, on, "bo")];
+        for (const { norms: each, stirred } of [ann, bo])
+          assert.equal(
+            stirred.includes("norm_reads_otherwise"),
+            each.some(({ changed }) => changed),
+          );
+        assert.deepEqual([ann.standing.is, bo.withheld], ["live", false]);
+        return [ann, bo].map((one) => one.norms.map(({ changed }) => changed));
+      };
+      const [none, first, second] = [
+        [false, false],
+        [true, false],
+        [false, true],
+      ];
+      assert.deepEqual(await marked(), [none, none]);
+
+      // An open adoption goes, and one that bo doesn't see comes and goes: each is told by itself, to whom it is no secret.
+      await w.pass(SECOND);
+      await withdraw();
+      assert.deepEqual(await marked(), [first, first]);
+      const hidden = await adoptedUnseen();
+      await w.done("ann", withdrawBinding, { fact: hidden, reason: "It was read wrong." });
+      assert.deepEqual(await marked(), [[true, true], first]);
+
+      // What bo was shown his look settles for all, and the rest stands for ann until she looks.
+      await w.pass(SECOND);
+      assert.equal((await looked(w, id, null, "bo")).ok, true);
+      assert.deepEqual(await marked(), [second, none]);
+      await w.pass(SECOND);
+      assert.equal((await looked(w, id)).ok, true);
+      assert.deepEqual(await marked(), [none, none]);
+      // So where he puts another determination in its place.
+      await adoptedUnseen();
+      const states = { event: act, office, findings: [asked], norms: norms.toReversed(), inPlaceOf: id };
+      assert.deepEqual(await marked(await determined(w, states, "bo")), [first, none]);
+    },
+
   // canon:343836 — A write over a stale base is never silently applied
-  "the stamp of how one read is every reader's, and holds until something under it moves": async (state, env) => {
+  "the stamp of how one read holds until something under it moves": async (state, env) => {
     const w = world(state, env);
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
@@ -512,16 +573,17 @@ export const Cases = casesObject({
     const own = State.of(determinationsOf(w));
     const kept = determinationKept(own, id);
     assert.ok(kept !== null);
+    const eyes = wholeEyes(own, kept.project);
     await w.settle();
     const seen = (await w.done("bo", readDetermination, { determination: id })).determination.seen;
     await w.settle();
     await w.pass(SECOND);
-    assert.equal(seenOf(own, kept), seen);
-    assert.equal(seenHolds(own, kept, seen), true);
+    assert.equal(seenOf(eyes, kept), seen);
+    assert.equal(seenHolds(eyes, kept, seen), true);
     // Another norm's binding moves nothing here.
     await (await adopts(w, await norm(w, "LP 202"), office))();
-    assert.equal(seenHolds(own, kept, seen), true);
+    assert.equal(seenHolds(eyes, kept, seen), true);
     await withdraw();
-    assert.equal(seenHolds(own, kept, seen), false);
+    assert.equal(seenHolds(eyes, kept, seen), false);
   },
 });

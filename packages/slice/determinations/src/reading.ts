@@ -8,6 +8,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { normChanges } from "./changed.ts";
 import { curesShown } from "./cures.ts";
 import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
@@ -101,11 +102,13 @@ function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): No
   return told;
 }
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 function normShown(
   showing: Showing,
   kept: DeterminationKept,
   one: NormKept,
   isUndetermined: boolean,
+  isChanged: boolean,
 ): readonly C.NormShown[] {
   const norm = showing.thing(one.norm);
   if (norm === null) return [];
@@ -131,6 +134,7 @@ function normShown(
         seen.map(({ row }) => row),
       ),
       questions: one.questions.filter((question) => showing.thing(question) !== null),
+      changed: isChanged,
     },
   ];
 }
@@ -161,9 +165,12 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
   const made = actKept(state, kept.act);
   if (made === null) throw new TypeError("determinations: a determination no act made");
   const standing = standingShown(showing, kept);
+  const changes = normChanges(eyes, kept);
   const { act, norms, rests, cause } = {
     act: actShown(showing, kept),
-    norms: kept.norms.flatMap((one) => normShown(showing, kept, one, standing.is === "undetermined")),
+    norms: kept.norms.flatMap((one) =>
+      normShown(showing, kept, one, standing.is === "undetermined", changes.has(one.place)),
+    ),
     rests: restsShown(showing, kept),
     cause:
       kept.causeShownBy === null
@@ -205,13 +212,11 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
     const read = await acceptedWork(state.given.importing, ctx, rests.finding);
     if (read.ok) work.set(JSON.stringify(rests.finding), read.value as never);
   }
-  const told = eyes.showing();
-  const stirred = await stirredShown(told, kept);
+  const stirred = await stirredShown(eyes, kept);
   // Sight is asked anew: the call may see less than when it began to wait.
   const now = eyesOn(state, ctx, kept.project, kept.norms);
   if (now === null) return null;
   const showing = now.showing();
-  if (told.withheld) showing.leaveOut();
   const { rests, ...held } = shownBy(showing, kept);
   return {
     ...held,
@@ -219,7 +224,7 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
       one.from === "accepted" ? { ...one, work: work.get(JSON.stringify(one.finding)) ?? null } : one,
     ),
     stirred,
-    seen: seenOf(state, kept),
+    seen: seenOf(now, kept),
   };
 };
 
@@ -306,8 +311,10 @@ export function markOf(state: State, all: readonly DeterminationKept[]): C.Deter
         return question.ok ? question.value.words : null;
       }),
     );
+    // That a norm was changed since the last look is told beside it, and changes nothing that a case says of it.
+    const { norms, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
     return [
-      apart(wholeEyes(state, kept.project).showing(), kept),
+      { ...held, norms: norms.map(({ changed: _, ...norm }) => norm) },
       event.ok ? event.value.kind : null,
       eventDateHeld(time, kept.event),
       words,
