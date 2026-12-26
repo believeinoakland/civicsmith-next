@@ -54,7 +54,7 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
-import { couldSee, keepBehind, wentBy } from "./behind.ts";
+import { Beneath, couldSee, keepBehind, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { asFilesStand } from "./citations.ts";
@@ -88,6 +88,7 @@ import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
+import { wentRemoved } from "./removed.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
 import { idText, isObject, json, memberReason, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
@@ -796,6 +797,7 @@ export function staleSinceRun(
   if (after !== null && position === undefined) return refuse("position_malformed");
   const items: Staled[] = [];
   let next = after;
+  let beneath: Beneath | null = null;
   for (const row of state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${Number(position?.seq ?? 0)} ORDER BY seq`)) {
     if (items.length === limit) break;
     const { seq, id, calculation, input, at } = stalingOf(row);
@@ -803,7 +805,9 @@ export function staleSinceRun(
     if (isGone ? !couldSee(state, ctx, calculation) : calculationRow(state, ctx, calculation) === null) continue;
     const stale = isGone ? { input, since: seq } : stalingSeen(state, ctx, calculation);
     if (stale?.since !== seq) continue;
-    items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant });
+    if (isGone) beneath ??= new Beneath(state);
+    const removed = isGone && beneath !== null ? wentRemoved(state, ctx, beneath, calculation) : [];
+    items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant, removed });
     next = id as string as StalePosition;
   }
   return accept({ items, next });

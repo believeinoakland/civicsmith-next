@@ -70,7 +70,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -1159,8 +1159,16 @@ export const calculationForCase: (
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
- *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are. */
-export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
+ *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are.
+ *  Of one that went with a letter's old file, `removed` names the letter, a passage of which was removed, and the day
+ *  (`removedNotes` of `kernel/passages`); it is empty for any other. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type Staled = {
+  readonly calculation: CalculationId;
+  readonly input: string;
+  readonly at: Instant;
+  readonly removed: readonly RemovedNote[];
+};
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
  *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,

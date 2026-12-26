@@ -852,6 +852,11 @@ export const Cases = casesObject({
         value(staleSince(w.analysis, ctx, null, 100))
           .items.map(({ calculation, input }) => [calculation as string, input])
           .toSorted();
+      /** The letters that those told of are said to have gone with. */
+      const noted = (ctx: typeof w.ctx.ann) =>
+        value(staleSince(w.analysis, ctx, null, 100))
+          .items.map(({ calculation, removed }) => [calculation, ...removed.map(({ document }) => document)].join(" "))
+          .toSorted();
       const evidence = async () => (await looked(w, readCalculation, { calculation: measured })).evidenceOf.length;
       const fired = async () => {
         later(w, 1);
@@ -876,6 +881,10 @@ export const Cases = casesObject({
       await fired();
       await isHidden();
       assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [of(inputs, open), of(open)]);
+      const went = (document: string, some: ReadonlyMap<string, string>) =>
+        [...some.keys()].map((id) => `${id} ${document}`);
+      const letters = [[...went(letter, inputs), ...went(enclosed, open)].toSorted(), went(enclosed, open).toSorted()];
+      assert.deepEqual([noted(w.ctx.ann), noted(w.ctx.bo)], letters);
       assert.equal(rows("gave_way").length, 2);
       assert.ok(JSON.stringify(rows("held_json")).includes("4217"));
 
@@ -910,6 +919,7 @@ export const Cases = casesObject({
         ["{}"],
       );
       assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], [of(inputs, open), of(open)]);
+      assert.deepEqual([noted(w.ctx.ann), noted(w.ctx.bo)], letters, "told alike once it is removed");
 
       // A second time takes what was made of the first copy.
       await givesWay(w, enclosed, follows, file(3));
