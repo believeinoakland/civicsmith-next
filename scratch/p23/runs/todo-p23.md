@@ -56,3 +56,10 @@
 - 21:20 w14-action e967d73aa READ, sound: land right after 923: python3 land.py wave14-pieces-3-action w14-action land; closes nn8yq0343,nbce22kt2. Still unread: 3a8506edc (dates).
 - 21:25 923 MERGED, 4 closed. land-w14-action waits for room.
 - 21:32 Arch: Port B #3 has slice/action-keeping src/for-office.ts (927, ntx0e1d8n, n7sxsedpa: a name alone never tells whose an office is, only its profile entry): leave that file to it; merge main into action-dates (and action if not landed) after 927. We have nothing unpushed there.
+- 21:45 928 = action: 984b6a94a reverted (927 has that file); merged.sh 928 nn8yq0343,nbce22kt2,n2sknbf4z. n7sxsedpa, ntx0e1d8n are 927's.
+- 21:55 sm-23-e: one fault left (copies after an expunging). DECIDED: substrate/norms keeps digests and addresses of an unfree text. small-p23-e2 on the same branch, blind check of all after 1a0894bed. Before case-signing.
+- 22:00 STARTED land-w14-litigation-holds (takes in action's branch; opens after 928). 8tgk19: tell Arch as it lands.
+- 22:08 927 on main (for-office.ts free). action-dates: merge main after holds. Escalation's landing SAY: say-23-escalation-land.txt. 928 failed ci on formatting alone, mended d3692c372, merged.sh again.
+- 22:14 928 (action) MERGED, 3 closed.
+- 22:20 931 = litigation-holds, merged.sh runs (tell Arch: retire 8tgk19). land-w14-action-dates next (reads 3a8506edc too).
+- 22:32 931 failed on slice/action's changing.cases (927 x 928; main fails too): mended in 931; merged.sh again.

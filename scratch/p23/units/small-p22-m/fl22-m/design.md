@@ -13,3 +13,8 @@ Phases: datasets 28 (below obligations 29, calendar 30, money 33), analysis 27. 
 - Mends that follow: rows written anew when the same bytes are declared again; a binding judged by its own declaration's columns; an ingest whose rows went ends.
 
 ## analysis: below, once its code is read
+
+## analysis (as built)
+- `CALC_BEHIND` (calculation, ref: a document, a table's key, or `untold`; `limited_to` once deleted), written with the calculation; columns `behind` on evidence, `behind`/`taken_behind` on proposals; `gone` on the calculation. WORKBOOK gets its document as bundle column.
+- The design's "ids noted when it marks" is wrong for facts, events and sets: by the marking the document is deleted, and no read beneath answers. So they are noted as written.
+- Told: `marks` adds a staling of its own and `gone` names it; `staleSince` answers it by who could see (`couldSee`).
