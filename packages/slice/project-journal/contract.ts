@@ -479,7 +479,8 @@ export type MilestoneUnknown = "milestone_unknown";
 export type WaitsForNothing = "waits_for_nothing";
 /** Takes a project, a milestone it revises or `null` for a new one, what to call it, its day, what it waits for, why,
  *  `null` only for a new one, and the act they saw last on it; and sets it. It waits for questions the project draws on
- *  and steps the member may see. Whatever it waited for that the new list leaves out is taken off, on the record, with
+ *  and steps the member may see; one that was dismissed for the team meanwhile is refused as `question_unknown`, unless
+ *  it was waited for already. Whatever it waited for that the new list leaves out is taken off, on the record, with
  *  that reason (`takenOff`), as `takeOffMilestone` does; what is withheld from the member stays, and the answer says
  *  that something is, and the bound counts only what they give. Rung: reversible. */
 // canon:twv1mv — Milestone

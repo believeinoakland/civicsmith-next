@@ -135,7 +135,10 @@ export function writeAct(
   });
   if (landed === "too_many") return refuse("too_many");
   if (landed === "unlinked") {
-    const had = new Set((before?.view.edges ?? []).map(({ target }) => target));
+    // An edge severed cites nothing, so one that stands again is judged as a new one.
+    const had = new Set(
+      (before?.view.edges ?? []).flatMap(({ target, status }) => (status === "severed" ? [] : [target])),
+    );
     const fresh = edgesOf(holds, acts).flatMap(({ target, status }) =>
       status === "severed" || had.has(target) ? [] : [target],
     );

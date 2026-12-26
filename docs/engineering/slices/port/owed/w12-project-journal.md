@@ -24,6 +24,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`. It re
 - A selection has an edge to what is in it, and none to what was taken out: what a member took out bears on the work no longer, and its history says that it was there. *Tradeoff:* when such a thing is removed, the project isn't told.
 - The bound of a selection counts what whoever adds to it may see (`m3nb22`), so that no refusal at it tells how much is withheld; `bringJournal` likewise. What the record itself holds, of one document and of one project (12,000 citations), stands far above it; a refusal there is `too_many` without a figure.
 - What no edge may be drawn to from the project is refused as `thing_unknown`: an account that another project keeps, or a question that was dismissed. `writeAct` answers it, and only then asks the record's gate of each thing the act names, in a transaction that is undone. An undoing and `bringJournal` leave such things out; what the other project's members told is not brought by `startFrom` either.
+- A milestone is refused as `question_unknown` where the question was dismissed for the team by somebody who can't know that this project draws on it; a report on such a question, as `thing_unknown`. An edge that was severed and stands again is judged as a new one.
 - An expunging of an account looks again, in the transaction that takes its words, for claims quoted from it since they were asked for, and those go first.
 - A change of the selection of which the caller may see nothing is left out whole, with its reason, which may name what is withheld.
 - Taking out names what the caller doesn't see as unknown, whether it is there or not.
@@ -66,5 +67,6 @@ The package whole, its start in `app/plane` and its words in `edge/words`. It re
 - `slice/project-journal` `ProjectJournalStart`, `startProjectJournal` -> none: `app/plane`, which starts it, is brought into step here.
 - `slice/project-journal` `MilestoneCode`, `ReminderCode`, `PROJECT_JOURNAL_ITEMS` -> none: it says which values come with each code, and has three for a milestone whose name was expunged; `edge/words` has them.
 - `slice/project-journal` `SELECTION_MAX`, `Selected` -> none: what the bound counts, and what can't be named; `slice/projects`, which will use both, has no code yet.
+- `slice/project-journal` `setMilestone` -> none: its comment says when a question dismissed for the team is refused.
 - `slice/project-journal` `Milestone` -> none: `slice/projects`, which will draft a report from it, has no code yet.
 - `slice/project-journal` * -> none: bound to their code, with their words as they were.

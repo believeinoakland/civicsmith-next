@@ -234,7 +234,9 @@ export async function setMilestoneRun(
     });
     if (written.ok) return accept({ milestone: answered(eyes, milestone) });
     if (written.code === "too_many") return written;
-    throw new TypeError("project-journal: what a milestone waits for can't be named, though it was judged");
+    // A question somebody dismissed for the team, who may not know that this project draws on it. A step is a row, which
+    // the record always resolves.
+    return refuse("question_unknown", { items: written.items });
   });
 }
 

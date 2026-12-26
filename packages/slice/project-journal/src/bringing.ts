@@ -42,7 +42,9 @@ export const bringJournal: typeof C.bringJournal = async (joining, ctx, project,
   // Nothing can be named here that only the other project reaches, as what its members told it, or that was retired.
   const now = both(state, ctx, project, from);
   if (!now.ok) return now;
-  const named = toBring(now.value, new Left()).map(thingOf);
+  const waited = new Milestones(now.value.of).inOrder().flatMap((one) => one.waitsFor.map(waitedKey));
+  const seen = waited.filter((one) => now.value.of.of(one) === "seen");
+  const named = [...toBring(now.value, new Left()).map(thingOf), ...seen];
   const unlinked = unlinkableNow(state, ctx, now.value.into.project, named);
 
   const selection = state.transact(project, ctx, (tx) => {
@@ -78,9 +80,8 @@ export const bringJournal: typeof C.bringJournal = async (joining, ctx, project,
     for (const one of new Milestones(of).inOrder().filter(({ off, milestone }) => !off && !there.has(milestone))) {
       const waitsFor = one.waitsFor.filter((item: Waited) => {
         const stands = of.waited(item);
-        return (
-          left.shows(stands) && stands === "seen" && (!("question" in item) || drawn.has(waitedKey(item) as never))
-        );
+        if (!left.shows(stands) || stands !== "seen") return false;
+        return !("question" in item) || (drawn.has(item.question as never) && !unlinked.has(item.question));
       });
       if (waitsFor.length === 0) continue;
       if (room <= 0) {

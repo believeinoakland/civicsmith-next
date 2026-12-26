@@ -41,12 +41,15 @@ export const Cases = casesObject({
     });
     await change(w, [a, ours, dismissed]);
     const out = await change(w, [], [a, dismissed]);
-    await w.done("ann", setQuestionAside, { question: dismissed, seen, to: "dismissed", reason: "Not now." });
-    const unknown = (item: string) => ({ ok: false, code: "thing_unknown", items: [item] });
     const text = bare("All is in.");
     const { claim: theirs } = (
       await w.done("ann", C.recordClaim, { project: DUES, text, from: null, body: null, acknowledged: [] })
     ).claim;
+    // The claim was tied to the question once, and no longer is.
+    for (const found of [{ record: dismissed }, null])
+      await w.done("ann", C.tieToClaim, { project: DUES, claim: theirs, tie: { found } });
+    await w.done("ann", setQuestionAside, { question: dismissed, seen, to: "dismissed", reason: "Not now." });
+    const unknown = (item: string) => ({ ok: false, code: "thing_unknown", items: [item] });
     for (const one of [ours, dismissed]) {
       const add = [{ record: a }, { record: one }];
       const selecting = { project: DUES, add, remove: [], why: null };
