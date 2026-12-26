@@ -87,6 +87,41 @@ export const Cases = casesObject({
     value(await expunged(w, { action, acts: all, entries: [entry] }));
     assert.equal(value(deedsOf(heldOf(w), ctx, action, null, 1))[0]?.act, last?.act);
   },
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  "a law and a partner whose words are gone stay as they stand while a list is stated anew": async (state, env) => {
+    const w = world(state, env);
+    const partner = (await entity(w, "institution", "The Pier Society")) as never;
+    const other = (await entity(w, "institution", "The Tide")) as never;
+    const action = await opened(w, await entity(w, "office", "Harbour Master"));
+    const cites = (text: string) => ({ law: null, level: "state", citation: words(text), norm: null }) as const;
+    value(await said(w, action, "laws", { laws: [cites("Jane's Law, § 1")] }, "It governs."));
+    value(await said(w, action, "partners", { partners: [{ role: words("Jane's own"), of: partner }] }));
+    const [law] = (await shown(w, action)).laws;
+    const [held] = (await shown(w, action)).partners;
+    value(await expunged(w, { action, acts: [String(law?.citation.act), String(held?.role.act)] }));
+
+    const [stands] = (await shown(w, action)).laws;
+    assert.deepEqual([stands?.law, stands?.citation.words], [law?.law, null]);
+    const kept = { law: law?.law ?? null, level: "state", citation: null, norm: null } as const;
+    const same = await said(w, action, "laws", { laws: [kept] }, "As before.");
+    assert.equal(same.ok ? "accepted" : same.code, "nothing_changed");
+    value(await said(w, action, "laws", { laws: [kept, cites("Test Stat. § 2")] }, "A second."));
+    const partners = [
+      { role: null, of: partner },
+      { role: words("Prints it"), of: other },
+    ];
+    value(await said(w, action, "partners", { partners }));
+    const after = await shown(w, action);
+    assert.deepEqual(after.laws[0], stands);
+    assert.deepEqual(
+      [after.laws, after.partners].map((list) => list.map((one) => ("role" in one ? one.role : one.citation).words)),
+      [
+        [null, "Test Stat. § 2"],
+        [null, "Prints it"],
+      ],
+    );
+  },
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
   "of the versions, those that held the words go, and no other": async (state, env) => {
