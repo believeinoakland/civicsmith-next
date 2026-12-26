@@ -161,7 +161,7 @@ function sample(): any {
       recommendation_openers: [{ pattern: { re: "We propose" }, basis: "2026-10-01 source 7" }],
       template_blanks: [{ pattern: { re: "\\[BLANK\\]" }, basis: "2026-10-01 source 7" }],
     },
-    practice: { minutes_due_days: { value: 14, basis: "UNMEASURED" } },
+    practice: { minutes_due_days: { value: 14, bodies: ["city"], basis: "UNMEASURED" } },
     locale: { value: "en-CA", basis: "2026-10-01 source 10" },
     time_zone: { value: "America/Toronto", status: "researched", basis: "2026-10-01 source 14" },
     search_terms: [{ term: "sample", basis: "UNMEASURED" }],
@@ -1988,7 +1988,8 @@ test("The test profile: test true, every basis TEST, every section and vocabular
     combine([FIRST, TEST]).conflicts.filter(
       (c: any) =>
         !c.at.startsWith("practice") &&
-        !["locale", "time_zone", "weekend", "records_help", "address_form", "fiscal_year[*]"].includes(c.at) &&
+        !["locale", "time_zone", "weekend", "records_help", "address_form"].includes(c.at) &&
+        !c.at.startsWith("fiscal_year[") &&
         !c.at.startsWith("action_kinds[records_request]"),
     ),
     [],
@@ -1996,7 +1997,16 @@ test("The test profile: test true, every basis TEST, every section and vocabular
 
   assert.deepEqual(combine([FIRST, TEST]).conflicts.filter((c: any) => c.at === "records_help").length, 1);
 
-  assert.deepEqual(combine([FIRST, TEST]).conflicts.filter((c: any) => c.at === "fiscal_year[*]").length, 1);
+  // The first says a federal body's year by its level, and the other by the one of whoever is not named.
+  assert.deepEqual(
+    combine([FIRST, TEST])
+      .conflicts.filter((c: any) => c.code === "fiscal_year")
+      .map((c: any) => [c.at, c.values.map((v: any) => v.value.start)]),
+    [
+      ["fiscal_year[*]", ["07-01", "04-01"]],
+      ["fiscal_year[federal]", ["10-01", "04-01"]],
+    ],
+  );
 });
 
 test("The first profile's action sections: the product's earlier action kinds, their tiers, the records law's period and citation, the offices", () => {

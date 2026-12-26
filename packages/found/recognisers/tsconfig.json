@@ -13,6 +13,9 @@
       "path": "../formats-container"
     },
     {
+      "path": "../id-spaces"
+    },
+    {
       "path": "../jurisdictions"
     }
   ]
