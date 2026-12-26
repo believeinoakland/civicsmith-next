@@ -6,13 +6,12 @@
 
 ## Owed by others
 
-- `app/plane`, in the landing of the registers family: `listed` of `startRegisterList` is `(view) => ({ registers: [], ...publicRegisters(view) })`, limits and words both; on `main` it stands in `startRegisters`, with the limits alone, and goes from there (`w9-registers-contracts.md`). `RegisterFileWord` fits `RegisterWord` of `slice/register-list`, and `RegisterUseLimit` fits its `ListedLimit`, as they stand. The case "a register that a member names at the federal commission's site…" of `test/workers/program.cases.ts` stays, and asks the op that then names a register.
 - `slice/register-list`, in the landing: the words are in small letters. Besides those its page lists, "partial" and "amended" are given; "provisional" is `preliminary` and "revised" is `amended`.
 
 ## Owes
 
 - `found/jurisdictions`, data: the registers themselves, as `registers` beside `limits` and `words` of `public_registers` (a third row of `registerLists` in `src/registers.ts`, with its own faults): the rest of the row in `OWED.md`.
-- `found/jurisdictions`, data: the bulk files that the Commission gives out have their headings in a file apart, which stands on `www.fec.gov` alone and is not reachable from here. Of a copy of one kept at another address the limit is told only where the member who names it states it. It stands in the same row of `OWED.md`.
+- `found/jurisdictions`, data: the bulk files that the Commission gives out have their headings in a file apart. Those headings are in the limit since 26 December ([`fl22-t`](fl22-t.md)), so a copy kept anywhere that has them, or whose headings the member gives, carries the notice. Of a copy at another address read without them the limit is told only where the member who names it states it: to know it by its rows needs a new item of `RegisterUseLimit`, and `slice/register-list` to go by it. It stands in the same row of `OWED.md`.
 
 ## Must act
 
