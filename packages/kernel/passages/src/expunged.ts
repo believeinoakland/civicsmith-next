@@ -5,7 +5,7 @@
 // the member that the record's history of the document states.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHistory, type CascadePosition, cascadesSetOff, purgedBundle } from "@civicsmith/kernel-record";
+import { type CascadePosition, cascadesSetOff, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import {
   askHold,
@@ -120,22 +120,14 @@ function readDeletions(given: OnceExpunged, ctx: CallContext): void {
 /** The ground and the member of a document's expunging. */
 type Act = Pick<ExpungedDocument, "ground" | "by">;
 
-/** The act by which a document was expunged, as the record's history of it states: the whole of its history went last, so
- *  that is the newest thing told of it. `null` while the record doesn't tell it, or once a purge took the history. */
-function actOf(given: OnceExpunged, ctx: CallContext, document: Id<string>): Act | null {
-  const history = bundleHistory(given.record, ctx, document, 0, 50);
-  const act = history.ok ? history.value.expunged.find(({ version }) => version === null) : undefined;
-  return act === undefined ? null : { ground: act.ground, by: act.by };
-}
-
-/** Keeps with each mark by which act its document was expunged, as soon as the record tells it, so that a purge of the
- *  document later doesn't take that. */
+/** Keeps with each mark by which act its document was expunged, as soon as the record tells it: of one deleted and not
+ *  expunged yet it tells none. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 function keepActs(given: OnceExpunged, ctx: CallContext): void {
   const { gone } = given.tables;
   const acts = rowsOf(read(given.store, sql`SELECT document FROM ${gone} WHERE ground IS NULL`)).flatMap((row) => {
     const document = String(row.document) as Id<string>;
-    const act = actOf(given, ctx, document);
+    const act = wholeExpunging(given.record, document);
     return act === null ? [] : [{ document, act }];
   });
   if (acts.length === 0) return;

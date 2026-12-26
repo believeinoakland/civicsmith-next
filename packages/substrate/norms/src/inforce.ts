@@ -78,7 +78,7 @@ const dayBefore = (day: string | null): string | null => (day === null ? null : 
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function relationEnds(state: NormsState, ctx: Asker, norm: string, path: string | null): readonly RelationEnd[] {
   const rows = state.rows(
-    sql`SELECT * FROM ${RELATION} WHERE to_norm = ${norm} AND set_name = 'temporal' ORDER BY write_order`,
+    sql`SELECT * FROM ${RELATION} WHERE to_norm = ${norm} AND set_name = 'temporal' ORDER BY coalesce(place, write_order)`,
   );
   const out: RelationEnd[] = [];
   for (const row of rows) {
@@ -161,7 +161,7 @@ function knownThrough(
 /** The versions of the instrument the call may see, oldest declared first. */
 export function versionRows(state: NormsState, ctx: CallContext, key: string): readonly Row[] {
   return state
-    .rows(sql`SELECT * FROM ${NORM} WHERE instrument = ${key} ORDER BY write_order`)
+    .rows(sql`SELECT * FROM ${NORM} WHERE instrument = ${key} ORDER BY coalesce(place, write_order)`)
     .filter((row) => state.normRow(ctx, row.id) !== null);
 }
 

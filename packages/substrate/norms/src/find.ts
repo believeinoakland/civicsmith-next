@@ -31,7 +31,7 @@ import { namedEvents, namedPassages, namesOf } from "./named.ts";
 import { textReadable, withdrawalOf } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
-import type { NormsState } from "./state.ts";
+import { type NormsState, placeOf } from "./state.ts";
 import { DETAIL_NAMES, FACT, FORCE, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 export const FIND_SCAN_MAX = 1000 as const;
@@ -109,7 +109,7 @@ function* norms(state: NormsState, ctx: CallContext, after: number): Generator<R
     for (const row of batch) if (wholeSeen(state, ctx, row)) yield row;
     const end = batch.at(-1);
     if (end === undefined) return;
-    last = Number(end.write_order);
+    last = placeOf(end);
   }
 }
 
@@ -369,17 +369,16 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
   );
   const cited = [...own, ...beside].flatMap(({ norm, by, at, passages }) =>
     passages.flatMap((one) => {
-      const read = one.document === document ? readExtent(one.extent) : null;
-      if (read === null || !read.ok) return [];
+      const held = normSeen(norm);
+      const read = held !== null && one.document === document ? readExtent(one.extent) : null;
+      if (held === null || read === null || !read.ok) return [];
       const recorded: RecordedAt = {
         record: norm as Id<string>,
         type: NORM_TYPE,
         extent: one.extent as never,
         recordedBy: by as RecordedAt["recordedBy"],
       };
-      return [
-        { place: Number(normSeen(norm)?.write_order), extent: canonicalExtent(read.extent), at: at ?? "", recorded },
-      ];
+      return [{ place: placeOf(held), extent: canonicalExtent(read.extent), at: at ?? "", recorded }];
     }),
   );
   // The sort keeps the order given within one instant: the core's own, then what stands beside norms.
