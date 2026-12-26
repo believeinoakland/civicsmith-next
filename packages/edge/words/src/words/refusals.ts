@@ -1597,7 +1597,7 @@ export const REFUSALS = {
   sides_over: ["You named more things than can be compared at once.", "Choose fewer."],
   determination_unknown: ["There is no such determination that you can see.", "Go back to the list."],
   edition_not_standing: [
-    "This edition was withdrawn or deleted, or a newer one replaced it.",
+    "This edition was withdrawn, or a newer one replaced it.",
     "Begin from the current edition.",
   ],
   held_untold: [
