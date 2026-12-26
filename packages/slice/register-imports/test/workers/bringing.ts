@@ -65,8 +65,13 @@ export const broughtIn = async (w: World, read: RegisterRead, asked: Asked = {})
   return importOf(w, begun, asked.who);
 };
 
-/** Runs what is due, but that the program is stopped right after the package's nth write, and answers how many it made. */
-export async function stopsAfter(w: World, nth: number): Promise<number> {
+/** Runs what is due, or an act, but that the program is stopped right after the package's nth write, and answers how many
+ *  it made. */
+export async function stopsAfter(
+  w: World,
+  nth: number,
+  act: () => Promise<unknown> = () => w.settle(),
+): Promise<number> {
   const ours = importingOf(w) as unknown as { transact: (...given: readonly unknown[]) => unknown };
   const plain = ours.transact.bind(ours);
   let writes = 0;
@@ -76,7 +81,7 @@ export async function stopsAfter(w: World, nth: number): Promise<number> {
     if (writes === nth) throw new Error("stopped");
     return made;
   };
-  await w.settle().catch(() => undefined);
+  await act().catch(() => undefined);
   ours.transact = plain;
   return writes;
 }

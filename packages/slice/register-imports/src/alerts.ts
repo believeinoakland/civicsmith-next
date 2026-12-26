@@ -41,6 +41,8 @@ export type AlertHeld = {
   readonly state: AlertState;
   readonly until: WatchEnd | null;
   readonly asked: Instant | null;
+  /** When it was last asked about and got no answer, `null` once one came. */
+  readonly tried: Instant | null;
   readonly countFrom: number | null;
   /** How far a count of its new entries has come, over more pages than one. */
   readonly counting: { readonly next: PublicAddress; readonly entries: number; readonly newest: Entry } | null;
@@ -56,6 +58,7 @@ const alertFrom = (state: State, row: Row): AlertHeld => ({
   state: stateNow(state, row),
   until: orNothing(row.until),
   asked: textOrNull(row.asked) as Instant | null,
+  tried: textOrNull(row.tried) as Instant | null,
   countFrom: row.count_from === null || row.count_from === undefined ? null : Number(row.count_from),
   counting: orNothing(row.counting),
   made: String(row.made) as Instant,
@@ -80,7 +83,13 @@ export function whyNotRunning(state: State, alert: AlertHeld): readonly C.AlertN
   if (alert.state !== "standing") return [alert.state];
   const connection = connectionOf(state, alert.service);
   const key: readonly C.AlertNotRunning[] =
-    connection === null ? ["not_connected"] : connection.refusedAt !== null ? ["key_refused"] : [];
+    connection === null
+      ? ["not_connected"]
+      : connection.refusedAt !== null
+        ? ["key_refused"]
+        : connection.isSealed
+          ? ["keys_unready"]
+          : [];
   return [...running(state, { by: alert.behind, project: alert.project, unattended: true }), ...key];
 }
 export type Told = { readonly entries: number; readonly newest: string | null; readonly at: Instant };
@@ -176,7 +185,7 @@ export async function connectRun(
     const at = state.instant();
     runIn(
       tx,
-      sql`INSERT INTO ${SERVICE_KEY} (service, secret) VALUES (${service.value}, ${kept.value.id}) ON CONFLICT (service) DO UPDATE SET secret = excluded.secret, refused_at = NULL, unreachable_since = NULL, due = NULL, claim = NULL, claimed_until = NULL`,
+      sql`INSERT INTO ${SERVICE_KEY} (service, secret) VALUES (${service.value}, ${kept.value.id}) ON CONFLICT (service) DO UPDATE SET secret = excluded.secret, sealed = 0, refused_at = NULL, unreachable_since = NULL, due = NULL, claim = NULL, claimed_until = NULL`,
     );
     runIn(
       tx,
@@ -195,20 +204,20 @@ export async function disconnectRun(
   ctx: CallContext,
   asked: { readonly service: string },
 ): Answered<C.AlertService, "arguments_malformed" | ServiceRefused | "not_connected"> {
-  const done = state.transact(ctx, (tx) => {
-    const service = toTurn(state, ctx, asked.service);
-    if (!service.ok) return service;
-    if (connectionOf(state, service.value) === null) return refuse("not_connected");
-    offIn(tx, service.value);
-    return service;
-  });
-  if (!done.ok) return done;
-  // With it any that a connecting left which was stopped before it was done.
+  const service = toTurn(state, ctx, asked.service);
+  if (!service.ok) return service;
+  // The key goes first, so that an act stopped between the two leaves a service that can still be turned off; and with it
+  // any that a connecting left which was stopped before it was done.
   const { secrets } = state.given;
   for (const { id, subject, destroyed } of sealedSecrets(secrets)) {
     if (subject === HOST && destroyed === null) destroySecret(secrets, ctx, id);
   }
-  return accept(serviceAs(state, done.value));
+  const done = state.transact(ctx, (tx) => {
+    if (connectionOf(state, service.value) === null) return refuse("not_connected");
+    offIn(tx, service.value);
+    return service;
+  });
+  return done.ok ? accept(serviceAs(state, done.value)) : done;
 }
 
 // ---- asked for, stopped, listed ----

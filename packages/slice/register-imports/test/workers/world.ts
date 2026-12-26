@@ -533,6 +533,7 @@ const started = starter("slice-registers", (w) => {
       joined: w.authority.joined,
       owners: w.authority.owners,
       activeProject: w.authority.activeProject,
+      hidden: w.authority.hidden,
       activeMember: w.authority.activeMember,
       demandKnown: w.demandKnown,
       clock: w.clock,

@@ -132,7 +132,10 @@ export async function placeRefused(state: State, ctx: CallContext, stated: reado
 }
 /** Why a reason a member gives isn't taken: it is blank or too long, or begins with a web address, since nothing cuts it
  *  later. */
-export function reasonRefused(reason: string) {
+export const reasonRefused = (reason: string) =>
+  lineRefused(reason) ?? (beginsWithAddress(reason) ? refuseWith("reason_malformed", []) : null);
+/** Why words given as a reason, whoever's they are, can't be kept as one: they are blank or too long. */
+export function lineRefused(reason: string) {
   const size = [...reason].length;
   if (size > REASON_MAX) {
     return refuseWith("reason_malformed", [
@@ -140,7 +143,7 @@ export function reasonRefused(reason: string) {
       { name: "bound", value: REASON_MAX },
     ]);
   }
-  return lineOf(reason, REASON_MAX) === null || beginsWithAddress(reason) ? refuseWith("reason_malformed", []) : null;
+  return lineOf(reason, REASON_MAX) === null ? refuseWith("reason_malformed", []) : null;
 }
 
 // ---- which of two files is the better ----

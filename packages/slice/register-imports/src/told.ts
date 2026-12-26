@@ -1,15 +1,17 @@
 // Imports and their readings as a call is told them, and the rows of one reading.
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { registerOf } from "@civicsmith/slice-register-list";
 import {
   keptOf,
+  REGISTERS_PAGE_MAX,
   type ReadingId,
   type RegisterRow,
   type RegistersPage,
   type RowVersion,
+  readRow,
   rowsOfReading,
   type SourceFile,
   sourceFileOf,
@@ -20,6 +22,7 @@ import { confirmedFor } from "./imports.ts";
 import { DOING } from "./moves.ts";
 import { toPlace } from "./reading.ts";
 import { lastRunOf, type Run, runOf, summed } from "./runs.ts";
+import { besidesOwn } from "./since.ts";
 import { importSeen, type Standing, type State, sees, standingFrom } from "./state.ts";
 import { IMPORT, READING } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
@@ -185,9 +188,29 @@ export async function readingRowsRun(
   RegistersPage<{ readonly row: RegisterRow; readonly before: RowVersion | null; readonly behind: RowVersion | null }>,
   "arguments_malformed" | "import_unknown" | "reading_unknown" | "position_malformed" | "assisted_waits"
 > {
-  if (ctx.class !== "interface") return refuse("assisted_waits");
+  if (ctx.class !== "interface" && state.assistedWaits) return refuse("assisted_waits");
   const held = importSeen(state, ctx, asked.import);
   if (held === null) return refuse("import_unknown");
   if (runOf(state, "reading", asked.reading)?.owner !== held.import) return refuse("reading_unknown");
-  return rowsOfReading(state.given.registers, ctx, asked.reading as ReadingId, asked.which, asked.after, asked.limit);
+  const { reading, which, after } = asked;
+  const besides = after === null ? null : (BESIDES.exec(after)?.[1] ?? null);
+  if (besides === null) {
+    const own = await rowsOfReading(state.given.registers, ctx, reading as ReadingId, which, after, asked.limit);
+    if (!own.ok || own.value.next !== null || which === "behind") return own;
+    const isMore = besidesOwn(state, reading, which, "", 1).rows.length > 0;
+    return isMore ? accept({ ...own.value, next: "besides " }) : own;
+  }
+  if (which === "behind") return refuse("position_malformed");
+  // What others brought in or moved since the turn before, each row as it stands now.
+  const { rows, next } = besidesOwn(state, reading, which, besides, limitOf(asked.limit, REGISTERS_PAGE_MAX));
+  const items = [];
+  for (const row of rows) {
+    const held = await call(state.given.ops, ctx, readRow, { row, after: null, limit: 2 });
+    // One removed since is told of no more.
+    if (!held.ok) continue;
+    const before = which === "changed" ? (held.value.items[1] ?? null) : null;
+    items.push({ row: held.value.row, before, behind: null });
+  }
+  return accept({ items, next: next === null ? null : `besides ${next}` });
 }
+const BESIDES = /^besides (.*)$/;

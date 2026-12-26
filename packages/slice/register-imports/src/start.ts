@@ -82,9 +82,8 @@ const askedOfFile =
       .flatMap(({ number }) => orNothing<NonNullable<typeof run.filter.identifiers>[number]>(number) ?? []);
     return {
       filter: numbers.length === 0 ? run.filter : { ...run.filter, identifiers: numbers },
-      // Nothing given here tells which projects every member may see, so only the team's own import counts as such: what
-      // a project's reading found as it was is told to nobody else, hidden or not.
-      open: run.project === null,
+      // One that nothing tells of is taken to be hidden.
+      open: run.project === null || state.given.hidden(run.project as Id<string>)?.hidden === false,
     };
   };
 

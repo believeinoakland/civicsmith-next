@@ -105,6 +105,8 @@ export type Run = {
   readonly from: C.ImportFrom;
   readonly project: string | null;
   readonly by: Actor;
+  /** Since when it is theirs: from its beginning, or from when they took it over. */
+  readonly since: Instant;
   readonly because: "member_asked" | "watched";
   readonly began: Instant;
   readonly ended: Instant | null;
@@ -191,6 +193,7 @@ function runFrom(state: State, kind: RunKind, row: Row): Run {
     from: parsed(row.source),
     project: textOrNull(row.project),
     by: String(row.by_actor) as Actor,
+    since: String(row.since) as Instant,
     because: String(row.because) as Run["because"],
     began: String(row.began) as Instant,
     ended: textOrNull(row.ended) as Instant | null,
@@ -269,7 +272,7 @@ export function beginRun(
   const { read, from } = begun;
   runIn(
     tx,
-    sql`INSERT INTO ${RUNS[begun.kind]} (run, owner, register, stamp, filter, source, document, project, by_actor, because, began, counted, state, file) VALUES (${begun.run}, ${begun.owner}, ${read.register}, ${read.stamp}, ${JSON.stringify(begun.filter)}, ${JSON.stringify(from)}, ${from.at === "document" ? from.document : null}, ${begun.project}, ${begun.by}, ${begun.because}, ${begun.began}, ${begun.counted}, 'to_do', 0)`,
+    sql`INSERT INTO ${RUNS[begun.kind]} (run, owner, register, stamp, filter, source, document, project, by_actor, since, because, began, counted, state, file) VALUES (${begun.run}, ${begun.owner}, ${read.register}, ${read.stamp}, ${JSON.stringify(begun.filter)}, ${JSON.stringify(from)}, ${from.at === "document" ? from.document : null}, ${begun.project}, ${begun.by}, ${begun.began}, ${begun.because}, ${begun.began}, ${begun.counted}, 'to_do', 0)`,
   );
   for (const [n, file] of begun.files.entries()) {
     runIn(
@@ -368,6 +371,12 @@ export function movedIn(
     tx,
     sql`UPDATE ${RUNS[kind]} SET state = ${move.to}, file = ${file}, kept = ${kept}, cut = ${written(change.cut ?? null)}, ended = ${move.ends ? now : null} WHERE run = ${run.run}`,
   );
+  if (move.ends && kind === "reading") {
+    runIn(
+      tx,
+      sql`UPDATE ${READING} SET nth = (SELECT COALESCE(MAX(nth), 0) + 1 FROM ${READING}) WHERE run = ${run.run}`,
+    );
+  }
   if (move.ends) {
     // What it set aside goes with it, the piece of the file's own text among it.
     letGo(tx, run.run);

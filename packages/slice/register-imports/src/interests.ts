@@ -3,16 +3,16 @@
 // that a call stopped before its answer was kept is answered alike when it is made again.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import type { InterestRead, StatedInterest } from "@civicsmith/slice-follow-readings";
 import { registerRead } from "@civicsmith/slice-register-list";
-import { keptOf, type ReadingId } from "@civicsmith/slice-registers";
 import type * as C from "../contract.ts";
 import { filesFor } from "./asking.ts";
 import { dueOf, takesUp } from "./consumers.ts";
 import { readingRows } from "./declare.ts";
 import { confirmedFor, readingIn } from "./imports.ts";
-import { isUnderWay, lastRunOf, type Run, readsAt, runOf, summed } from "./runs.ts";
+import { isUnderWay, lastRunOf, type Run, readsAt, runOf } from "./runs.ts";
+import { foundIn } from "./since.ts";
 import { importHeld, runIn, type Standing, State, standingFrom } from "./state.ts";
 import { IMPORT, READING } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -92,17 +92,12 @@ function takesTurn(state: State, ctx: CallContext, asked: Standing, counted: Ins
   return done.ok ? done.value : null;
 }
 /** What a reading that has ended came to, as a turn is told it: the same however often it is asked. */
-function cameTo(state: State, run: Run): InterestRead {
+async function cameTo(state: State, ctx: CallContext, run: Run): Promise<InterestRead> {
   if (run.state === "cut") return { came: "cut" };
-  if (run.files.every(({ unchanged }) => unchanged !== null)) return { came: "unchanged" };
-  const { added, changed } = keptOf(state.given.registers, run.run as ReadingId);
-  const { gone, notFound } = summed(run);
-  const [before] = state.rows(
-    sql`SELECT 1 FROM ${READING} WHERE owner = ${run.owner} AND state = 'done' AND began < ${run.began} LIMIT 1`,
-  ) as readonly (Row | undefined)[];
-  // The first that ended whole has none to differ from: what it brought in is what was asked for, and no change.
-  const rows =
-    before === undefined ? { added: 0, changed: 0, gone: 0, notFound: 0 } : { added, changed, gone, notFound };
+  const rows = await foundIn(state, ctx, run);
+  if (rows === null) return { came: "going_on" };
+  const isUnchanged = run.files.every(({ unchanged }) => unchanged !== null);
+  if (isUnchanged && Object.values(rows).every((n) => n === 0)) return { came: "unchanged" };
   return { came: "read", reading: run.run, rows };
 }
 
@@ -117,7 +112,7 @@ export const interestSource: typeof C.interestSource = (importing) => {
       const held = importHeld(state, interest);
       if (held === null) return { came: "cut" };
       const before = countedAs(state, held, counted);
-      if (before !== null && !isUnderWay(before)) return cameTo(state, before);
+      if (before !== null && !isUnderWay(before)) return cameTo(state, ctx, before);
       const taken = before === null ? takesTurn(state, ctx, held, counted) : "counted";
       if (taken === null) return { came: "cut" };
       const run = countedAs(state, held, counted);
@@ -126,7 +121,7 @@ export const interestSource: typeof C.interestSource = (importing) => {
       const due = isUnderWay(run) ? dueOf(state, run, now) : null;
       if (due !== null && due <= now) await takesUp(state, ctx, run, { bytes: ONE_STRETCH });
       const after = runOf(state, "reading", run.run);
-      return after === null || isUnderWay(after) ? { came: "going_on" } : cameTo(state, after);
+      return after === null || isUnderWay(after) ? { came: "going_on" } : cameTo(state, ctx, after);
     },
     covers(interest, address, reached) {
       const run = lastRunOf(state, "reading", interest);

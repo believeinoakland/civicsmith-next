@@ -212,7 +212,7 @@ function paused(state: State, ctx: CallContext): readonly Item<C.StandingPausedC
     const isReading = last !== null && last.ended === null && isGone(last.by);
     const isWatch = isGone(held.behind) && watchedNow(state, ctx, held) === null;
     if (!isReading && !isWatch) return [];
-    const since = isWatch ? held.since : last?.began;
+    const since = isWatch ? held.since : last?.since;
     return [itemFor("import", held.import, held.project, String(since), nameOf(state, ctx, held.register))];
   });
   const alertsOf = alertsStanding(state)

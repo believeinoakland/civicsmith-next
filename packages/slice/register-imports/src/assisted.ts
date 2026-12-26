@@ -3,7 +3,7 @@
 // asked for or held, so there is no proposal to list or to decide.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
   askForWork,
@@ -36,7 +36,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { isProposal, REGISTER_WORK } from "./declare.ts";
 import { subjectOf } from "./numbers.ts";
-import { reasonRefused } from "./settled.ts";
+import { lineRefused, reasonRefused } from "./settled.ts";
 import { inSession, mayAct, runIn, type State, sees } from "./state.ts";
 import { PROPOSAL, WORK_ASKED } from "./tables.ts";
 import { accept, lineOf, parsed, refuse, refuseWith, textOrNull } from "./values.ts";
@@ -118,12 +118,13 @@ async function judge(
   state: State,
   ctx: CallContext,
   proposal: C.RegisterProposal,
+  isOwn: boolean,
 ): Answered<Judged, "arguments_malformed" | C.RegisterProposalRefused> {
   if (!isProposal(proposal)) return refuse("arguments_malformed");
-  if (lineOf(proposal.why, REASON_MAX) === null) return refuse("reason_malformed");
-  // What a member writes here nothing could cut later; the assistant's own words are taken as they are.
+  // What a member writes here nothing could cut later; the assistant's own words are taken as they are, as it proposes
+  // them and as a member takes them up.
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  const refused = ctx.class === "interface" ? reasonRefused(proposal.why) : null;
+  const refused = isOwn ? reasonRefused(proposal.why) : lineRefused(proposal.why);
   if (refused !== null) return refused;
   switch (proposal.propose) {
     case "search": {
@@ -172,7 +173,9 @@ type Held = {
   readonly made: Instant;
   readonly isOpen: boolean;
 };
-const heldFrom = (row: Row): Held => ({
+/** Whether an acceptance has it in hand, which ends by itself. */
+const isTaken = (row: Row, now: Instant): boolean => row.claimed_until !== null && String(row.claimed_until) > now;
+const heldFrom = (row: Row, now: Instant): Held => ({
   n: Number(row.n),
   id: String(row.proposal) as WorkProposalId,
   request: textOrNull(row.request) as WorkRequestId | null,
@@ -182,7 +185,7 @@ const heldFrom = (row: Row): Held => ({
   project: textOrNull(row.project),
   proposal: parsed(row.content),
   made: String(row.made) as Instant,
-  isOpen: row.state === "open",
+  isOpen: row.state === "open" && !isTaken(row, now),
 });
 /** Whether a call sees a proposal: its project; and of a search, that the caller asked for it or proposed it. */
 // canon:m3nb22 — A count is a disclosure
@@ -191,7 +194,7 @@ const seenBy = (ctx: CallContext, held: Held): boolean =>
   (held.proposal.propose !== "search" || held.forMember === ctx.caller || held.by === ctx.caller);
 function proposalSeen(state: State, ctx: CallContext, id: string): Held | null {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${id}`);
-  const held = row === undefined ? null : heldFrom(row);
+  const held = row === undefined ? null : heldFrom(row, state.instant());
   return held !== null && seenBy(ctx, held) ? held : null;
 }
 
@@ -204,13 +207,13 @@ export async function proposeRun(
   if (state.assistedWaits) return refuse("assisted_waits");
   const isMember = ctx.class === "interface";
   if (isMember && !inSession(ctx)) return refuse("arguments_malformed");
-  const judged = await judge(state, ctx, proposal);
+  const judged = await judge(state, ctx, proposal, isMember);
   if (!judged.ok) return judged;
   const [asked] = request === null ? [] : state.rows(sql`SELECT * FROM ${WORK_ASKED} WHERE request = ${request}`);
   // One that the call may not see is no request, as one that was never made.
   if (request !== null && (asked === undefined || !sees(ctx, textOrNull(asked.project))))
     return refuse("arguments_malformed");
-  // Of a search with no request, only a member's own session says whose it is.
+  // Of a search with no request, only a member's own session says whose it is: a run's call names no member.
   if (proposal.propose === "search" && asked === undefined && !isMember) return refuse("arguments_malformed");
   const askedFor = textOrNull(asked?.project);
   const project = proposal.propose === "watch" ? proposal.project : askedFor;
@@ -240,7 +243,7 @@ export async function openProposalsRun(
     .rows(
       sql`SELECT * FROM ${PROPOSAL} WHERE state = 'open' AND (${request} IS NULL OR request = ${request}) AND (${from?.n ?? null} IS NULL OR n < ${from?.n ?? null}) ORDER BY n DESC`,
     )
-    .map(heldFrom)
+    .map((row) => heldFrom(row, state.instant()))
     .filter((held) => seenBy(ctx, held));
   return accept({
     items: found.slice(0, limit).map((held) => ({
@@ -257,16 +260,37 @@ export async function openProposalsRun(
 
 // ---- decided ----
 
-/** Writes how a proposal was decided; answers whether it was still open. */
-function decides(state: State, ctx: CallContext, id: string, as: "taken" | "set_aside", decided: object): boolean {
-  const done = state.transact(ctx, (tx) =>
-    accept(
-      runIn(
-        tx,
-        sql`UPDATE ${PROPOSAL} SET state = ${as}, decided = ${JSON.stringify(decided)} WHERE proposal = ${id} AND state = 'open' RETURNING n`,
-      ).length > 0,
-    ),
+/** After longer than the platform would let an act run. */
+const CLAIM_MS = 15 * 60_000;
+/** Takes an open proposal in hand, so that while its act is done nobody else takes it up or sets it aside; answers the
+ *  claim, or `null` where it is open no more. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+function takesInHand(state: State, ctx: CallContext, id: string): string | null {
+  const claim = state.drawn(32);
+  return writes(
+    state,
+    ctx,
+    sql`UPDATE ${PROPOSAL} SET claim = ${claim}, claimed_until = ${state.instant(CLAIM_MS)} WHERE proposal = ${id} AND state = 'open' AND (claimed_until IS NULL OR claimed_until <= ${state.instant()}) RETURNING n`,
+  )
+    ? claim
+    : null;
+}
+/** Writes how a proposal was decided; answers whether it was still open, and in nobody else's hand. */
+const decides = (
+  state: State,
+  ctx: CallContext,
+  id: string,
+  as: "taken" | "set_aside",
+  claim: string | null,
+  decided: object,
+): boolean =>
+  writes(
+    state,
+    ctx,
+    sql`UPDATE ${PROPOSAL} SET state = ${as}, decided = ${JSON.stringify(decided)}, claim = NULL, claimed_until = NULL WHERE proposal = ${id} AND state = 'open' AND (claim IS ${claim} OR claimed_until <= ${state.instant()}) RETURNING n`,
   );
+function writes(state: State, ctx: CallContext, statement: Statement): boolean {
+  const done = state.transact(ctx, (tx) => accept(runIn(tx, statement).length > 0));
   return done.ok && done.value;
 }
 type Took =
@@ -299,16 +323,24 @@ export async function acceptRun(
   const uptake = judgeUptake(REGISTER_WORK, taken);
   if (!uptake.ok) throw new TypeError("register imports: taking up a proposal here vouches for nothing");
   const content = uptake.value.uptake === "as_proposed" ? held.proposal : uptake.value.content;
-  const judged = await judge(state, ctx, content);
+  const judged = await judge(state, ctx, content, content.why !== held.proposal.why);
   if (!judged.ok) return judged;
   // Another kind, or another project, is another proposal: one that others see would else leave their list for it.
   const isSame =
     content.propose === held.proposal.propose &&
     (content.propose !== "watch" || held.proposal.propose !== "watch" || content.project === held.proposal.project);
   if (!isSame) return refuse("arguments_malformed");
-  const done = await does(state, ctx, judged.value, content);
-  if (done.ok) decides(state, ctx, id, "taken", { taken: uptake.value, by: ctx.caller, at: state.instant() });
-  return done;
+  const claim = takesInHand(state, ctx, id);
+  if (claim === null) return refuse("proposal_unknown");
+  let done: Awaited<ReturnType<typeof does>> | null = null;
+  try {
+    done = await does(state, ctx, judged.value, content);
+    if (done.ok) decides(state, ctx, id, "taken", claim, { taken: uptake.value, by: ctx.caller, at: state.instant() });
+    return done;
+  } finally {
+    if (done?.ok !== true)
+      writes(state, ctx, sql`UPDATE ${PROPOSAL} SET claim = NULL, claimed_until = NULL WHERE claim = ${claim}`);
+  }
 }
 async function does(
   state: State,
@@ -356,6 +388,6 @@ export async function declineRun(
   const refused = reason === null ? null : reasonRefused(reason);
   if (refused !== null) return refused;
   const at = state.instant();
-  if (!decides(state, ctx, id, "set_aside", { by: ctx.caller, at, reason })) return refuse("proposal_unknown");
+  if (!decides(state, ctx, id, "set_aside", null, { by: ctx.caller, at, reason })) return refuse("proposal_unknown");
   return accept({ proposal: id, by: ctx.caller, at, reason });
 }

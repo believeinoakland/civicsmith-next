@@ -45,6 +45,18 @@ export function entriesIn(bytes: Uint8Array): EntriesPage | null {
     const at = typeof one.date_created === "string" ? Date.parse(one.date_created) : Number.NaN;
     entries.push({ id: one.id as number, at: Number.isNaN(at) ? null : new Date(at).toISOString() });
   }
-  const following = typeof next === "string" ? readPublicAddress(next) : null;
-  return { entries, next: following?.ok === true ? following.value : null };
+  if (next === null || next === undefined) return { entries, next: null };
+  // One that leads elsewhere is asked for never, and how many entries follow it can't be told.
+  const following = typeof next === "string" && next.startsWith(`https://${HOST}/`) ? readPublicAddress(next) : null;
+  return following?.ok === true ? { entries, next: following.value } : null;
+}
+/** What the service itself says is wrong with a request, in its own form: the key, of which it says why under `detail`;
+ *  or the docket, none of its own; `null` for anything else, as an answer of whatever stands before it. */
+export function faultIn(bytes: Uint8Array): "key" | "docket" | null {
+  try {
+    const said = orNothing<{ readonly detail?: unknown; readonly docket?: unknown }>(textIn(bytes));
+    return Array.isArray(said?.docket) ? "docket" : typeof said?.detail === "string" ? "key" : null;
+  } catch {
+    return null;
+  }
 }

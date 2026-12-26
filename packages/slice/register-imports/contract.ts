@@ -29,6 +29,7 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  HiddenReader,
   JoinedReader,
   NotASession,
   NotJoined,
@@ -200,9 +201,10 @@ import { registerWordsExpungedUnderHold as registerWordsExpungedUnderHoldImpl } 
 
 /** What this package declares to the store and to ops: its name, the corpus, its tables, the two kinds of id and its
  *  dependencies. Exported are the imports with their filters and readings, and the alerts, each of a project marked
- *  with it; and that an alert service was connected, by whom and when. Never exported are plans and their counts,
- *  claims, what a reading set aside, proposals, everything of an assisted search, the key of a service, and who
- *  expunged words under a hold. None asks who gave the team something, so none is a source's. */
+ *  with it; that an alert service was connected, by whom and when; and the marks `expungeRegisterWords` leaves. Never
+ *  exported are plans and their counts, claims, what a reading set aside, proposals, everything of an assisted
+ *  search, the key of a service, and which words were expunged under a hold. None asks who gave the team something,
+ *  so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const REGISTER_IMPORTS_PACKAGE: PackageDeclaration<CorpusScope> = REGISTER_IMPORTS_PACKAGEImpl;
@@ -244,7 +246,8 @@ export type RegisterImports = Branded<object, "RegisterImports">;
  *  list of registers, fetch, capture, review (the documents held), withholding, file safety, provenance, the log of
  *  looks, standing acts (the pause), following and entities; the reader of the active profiles' view; the team's time
  *  zone, `null` for none, when days are read in UTC; the readers of the contribute capability, of a caller's position
- *  in a project, of whether a member has joined one, of a project's owners, of whether it is active and of who is
+ *  in a project, of whether a member has joined one, of a project's owners, of whether it is active, of whether it is
+ *  hidden, by which `slice/registers` is told whether every member could see an import (`AskedOfFile`), and of who is
  *  active; whether a kind of lawful demand is one the profiles list; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type RegisterImportsStart = {
@@ -275,6 +278,7 @@ export type RegisterImportsStart = {
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly activeProject: ActiveProjectReader;
+  readonly hidden: HiddenReader;
   readonly activeMember: ActiveMemberReader;
   readonly demandKnown: KnownDemand;
   readonly clock: Clock;
@@ -292,7 +296,9 @@ export type RegistrationRefused = "registration_refused";
  *  **What each costs a team.** `register-imports`: the requests one reading takes, a few for a register served by a
  *  query and one for each stretch of a large file, and the whole of that file read though a filter keeps little of it,
  *  since most sources cannot be asked for part; the plan says how much first (`ImportPlan`). A count costs the same
- *  requests as the reading it counts for. `register-alerts`: one request a day for each alert, on the team's own key.
+ *  requests as the reading it counts for. `register-alerts`: one request a day for each alert, on the team's own key,
+ *  and one more for each twenty new entries past the first; and where no answer comes one an hour, for all its alerts
+ *  together, until one does.
  *  `register-upkeep`: no request; once a day its own tables. None asks an AI. What the rows brought in cost,
  *  `slice/registers` says (`RegisterRowsConsumer`). A team that brought in no register and asked for no alert pays
  *  nothing. */
@@ -942,7 +948,9 @@ export type ReadingUnknown = "reading_unknown";
 /** Takes an import, one of its readings, which rows to read (those it added, those that read otherwise than before,
  *  those that got a version behind the one shown, those gone, or those not found), a position (or `null`) and a limit,
  *  and answers them. For one that reads otherwise, `before` is the version it replaced, and for one that got a version
- *  behind, `behind` is that; for any other both are `null`. A difference is what the register did, and never what the
+ *  behind, `behind` is that; for any other both are `null`. After those of a reading that was a watched import's turn
+ *  come the rows that others added or moved so since the turn before, as `interestSource` counts them, each as it
+ *  stands now, `before` being the version before the last. A difference is what the register did, and never what the
  *  profiles have since learned of an address (`Cell` of `slice/registers`); and it never says what it means. Admitted
  *  as `searchRegisters` of `slice/registers` is. */
 // canon:k96jgc — Following watches and captures, and never says what a change means
@@ -1069,7 +1077,11 @@ export type AlertServiceName = "courtlistener";
  *  | off | `connectAlerts` | connected |
  *  | connected | `disconnectAlerts` | off, its key destroyed |
  *  | connected | an answer that refuses the key | refusing it (`key_refused`), until `connectAlerts` is given another |
- *  | connected | no answer | unreachable, since the first that failed; told after two days; ended by any answer | */
+ *  | connected | no answer | unreachable, since the first that failed; told after two days; ended by any answer |
+ *  | connected | no key to open sealed secrets by is set | connected, its alerts `keys_unready` until one is |
+ *  | connected | its key can be opened no more | off, its key destroyed |
+ *
+ *  That one number gets no answer holds up no other: those that are due are asked about first. */
 // canon:7zxj55 — No background process uses a paid account of the team's, and a paid officeholder feed is never a dependency
 export type AlertService = {
   readonly service: AlertServiceName;
@@ -1132,14 +1144,15 @@ export const disconnectAlerts: Op<
 > = disconnectAlertsImpl;
 
 /** Why an alert is not being asked about now: as operations says of an act, or that its service is off or refuses the
- *  key. */
+ *  key, or that the key can't be opened, no sealing key being set. */
 export type AlertNotRunning =
   | Extract<
       NotRunning,
       "fetching_paused" | "pause_unread" | "member_gone" | "stopped" | "ended" | "project_deactivated"
     >
   | NotConnected
-  | KeyRefused;
+  | KeyRefused
+  | KeysUnready;
 
 /** One alert: its id; the service and the number; its project, `null` for none; the member behind it; whether it runs,
  *  or why not; its last day, `null` for none; when the service last answered; and what it last told of: how many
@@ -1178,8 +1191,8 @@ export type AlertsFull = "alerts_full";
  *  entries. The number is the service's own for the docket, in digits, as its page's address has it, since a case's
  *  number is given by many courts; any other is `identifier_unnamed`. One number has one alert in each project, and one
  *  of no project, and where it stood, `stood` says so; a stopped or ended one stands again as now asked. The service is
- *  asked once a day. Admitted to a session of a member who holds contribute and, where a project is named, has joined
- *  it. */
+ *  asked once a day, and again after an hour or more where it gave no answer (`RegistersConsumer`). Admitted to a
+ *  session of a member who holds contribute and, where a project is named, has joined it. */
 // canon:6w0wxd — Public registers
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:wy6nt9 — A member may follow a register's query for one identifier they name, and nothing wider
@@ -1295,7 +1308,9 @@ export type RegisterProposalRefused =
   | ReasonMalformed;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as the act it proposes would, and holds it,
- *  changing nothing. One about a project is held only from a call that sees it. Admitted to a member's session and to
+ *  changing nothing. One about a project is held only from a call that sees it; and a search from the assistant only in
+ *  answer to a request, since a run's call names no member whose the search would be: any other is
+ *  `arguments_malformed`. Admitted to a member's session and to
  *  the assistant. */
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -1317,7 +1332,7 @@ export const openRegisterProposals: Op<
   "look"
 > = openRegisterProposalsImpl;
 
-/** No open proposal of that id is held, or the call may not see it. */
+/** No open proposal of that id is held, another act is just taking it up, or the call may not see it. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal and how it is taken, as proposed or changed, and does what it says as the caller's own act: a
@@ -1370,8 +1385,15 @@ export const registerInterestTurns: (importing: RegisterImports, turns: Interest
  *  source no more than one stretch; `covers` answers only while a reading a watch began is under way; and `rowsOf` is
  *  `readingRows`. Until it is given nothing is read by itself. One reading of an import is under way at a time, whoever
  *  asks: where a member or `register-imports` has it in hand, `read` answers `going_on`. `unchanged` is answered where
- *  the source said so of every file. How a reading ended is answered alike when it is asked again. Internal: it applies
- *  no sight. */
+ *  the source said so of every file, and nothing else came in.
+ *
+ *  **What a turn found** is what its project hasn't been told: what was made of the rows its filter covers, in the data
+ *  it read, since the turn before that ended whole, by its own reading or by any other that ended by then, one of
+ *  another import or a turn that was cut among them; each row once, as it stands now, and none that a member's own
+ *  reading of the import, which is no turn, told that member of. Of a part that the import reads whole for the first
+ *  time, the rows its reading adds are what was asked for and no change, so they aren't counted. Where others'
+ *  readings count, it is worked out over several calls, which ask nothing of the source. How a reading ended is
+ *  answered alike when it is asked again. Internal: it applies no sight. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 export const interestSource: (importing: RegisterImports) => InterestSource = interestSourceImpl;

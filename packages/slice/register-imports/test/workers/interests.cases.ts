@@ -5,7 +5,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import { FOLLOWING_PACKAGE, followSubject } from "@civicsmith/slice-following";
 import { registerRead } from "@civicsmith/slice-register-list";
-import { searchRegisters } from "@civicsmith/slice-registers";
+import { filesOfRegister, type RegisterRow, type RowVersion, searchRegisters } from "@civicsmith/slice-registers";
 import { addIdentifier, createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, DAY, DUES, MINE, SCHEDULER, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -23,10 +23,12 @@ import {
   REGISTER_IMPORTS_PACKAGE,
   type RegisterProposal,
   readImportAgain,
+  readingRows,
   readPlan,
   registerImportsRebuild,
   registerImportsResting,
   standingBehind,
+  stopReading,
   takeOverStanding,
 } from "../../contract.ts";
 import {
@@ -81,6 +83,10 @@ const changes = async (w: World, who: string) =>
   (await w.items(who, FOLLOWING_PACKAGE)).map(
     ({ case: bears }) => bears !== null && bears !== "installation" && bears.id,
   );
+type Page = {
+  readonly items: readonly { readonly row: RegisterRow; readonly before: RowVersion | null }[];
+  readonly next: string | null;
+};
 const under = (w: World, nth: number): Instant => at(w.clock.now() + nth) as Instant;
 
 export const Cases = casesObject({
@@ -141,6 +147,101 @@ export const Cases = casesObject({
     );
     assert.deepEqual((await turn(under(w, 9))).came, "unchanged");
   },
+  // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+  "a project is told of what another's reading brought in, and of what its own had done before it was cut": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const { at: serves } = sourcesOf(w);
+    const DAN = "Dan Reed,20.00,F-4";
+    serves.set(AT, { body: csv(ADA, BEN, CID), etag: '"a"' });
+    const some = { filter: { amount: { from: "60", to: null } } } as const;
+    const held = await broughtIn(w, read, { ...tips, ...some });
+    // Ada's amount changes, Cid goes, and of two new ones the filter covers one.
+    const ADA2 = "Ada Lane,120.00,F-1";
+    const EVE = "Eve Hart,90.00,F-5";
+    serves.set(AT, { body: csv(ADA2, BEN, DAN, EVE), etag: '"b"' });
+    await broughtIn(w, read);
+    const source = interestSource(importingOf(w));
+    const turn = async (counted: Instant) => {
+      for (let n = 0; n < 40; n += 1) {
+        const came = await source.read(await w.as(SCHEDULER), held.import as Id<string>, counted);
+        if (came.came !== "going_on") return came;
+        w.clock.advance(1000);
+        await w.settle();
+      }
+      return assert.fail("the turn never ends");
+    };
+    const first = under(w, 0);
+    const came = await turn(first);
+    assert.ok(came.came === "read");
+    assert.deepEqual(came.rows, { added: 1, changed: 1, gone: 1, notFound: 0 });
+    assert.deepEqual(await turn(first), came);
+    const rows = async (which: "added" | "changed" | "gone") => {
+      const found: (string | null | undefined)[][] = [];
+      let after: string | null = null;
+      for (let page = 0; page < 5; page += 1) {
+        const { items, next }: Page = await w.done("bo", readingRows, {
+          import: held.import,
+          reading: came.reading,
+          which,
+          after,
+          limit: 1,
+        });
+        found.push(
+          ...items.map(({ row, before }) => [row.latest.cells[0]?.written, before?.cells[1]?.written ?? null]),
+        );
+        if (next === null) return found;
+        after = next;
+      }
+      return assert.fail("the pages never end");
+    };
+    assert.deepEqual(
+      [await rows("added"), await rows("changed"), await rows("gone")],
+      [[["Eve Hart", null]], [["Ada Lane", "100.00"]], [["Cid Moor", null]]],
+    );
+    // Told once: the next turn has nothing of it.
+    assert.deepEqual((await turn(under(w, 5))).came, "unchanged");
+    // A turn stopped once its rows were kept told of none, so the next one does.
+    serves.set(AT, { body: csv(ADA2, BEN, DAN, EVE, "Fay Orr,70.00,F-6"), etag: '"c"' });
+    const lost = under(w, 9);
+    for (let n = 0; n < 40; n += 1) {
+      await source.read(await w.as(SCHEDULER), held.import as Id<string>, lost);
+      if ((await importOf(w, held)).last.doing === "awaiting_verdict") break;
+    }
+    await w.done("ann", stopReading, { import: held.import });
+    w.clock.advance(1000);
+    await w.settle();
+    assert.equal((await importOf(w, held)).last.cut?.why, "stopped");
+    const third = await turn(under(w, 13));
+    assert.deepEqual(third.came === "read" && third.rows, { added: 1, changed: 0, gone: 0, notFound: 0 });
+  },
+  // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
+  "a file found as it was is told to all where its import's project is in plain sight, and to nobody where it is hidden":
+    async (state, env) => {
+      const w = world(state, env);
+      const read = await named(w);
+      const { at: serves } = sourcesOf(w);
+      const files = async () =>
+        (
+          await w.done("cy", filesOfRegister, {
+            register: read.register as string,
+            part: null,
+            after: null,
+            limit: 10,
+          })
+        ).items.length;
+      const found: number[] = [];
+      for (const [n, project] of [TIPS, MINE, DUES].entries()) {
+        serves.set(AT, { body: csv(ADA), etag: `"${n}"` });
+        await broughtIn(w, read, { project: project as string });
+        found.push(await files());
+        await w.pass(DAY);
+      }
+      assert.deepEqual(found, [1, 1, 2]);
+    },
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   "what a member stands behind is told before they leave, and is put before its owners after": async (state, env) => {
     const w = world(state, env);
@@ -154,6 +255,23 @@ export const Cases = casesObject({
     assert.deepEqual([await told(w, "ann"), await told(w, "cy")], [[paused], []]);
     await w.done("ann", takeOverStanding, { standing: held.import });
     assert.deepEqual([await told(w, "ann"), (await behind("ann"))?.length], [[], 1]);
+    // A reading of the team's, taken over and paused again since that member left too, is another thing raised.
+    const active = (who: string, is: boolean): void => {
+      (w.here.members.get(who) as { active: boolean }).active = is;
+    };
+    active("bo", true);
+    const { import: ours } = await begins(w, read, { who: "bo" });
+    const key = async (who: string) => {
+      const items = await w.items(who, REGISTER_IMPORTS_PACKAGE);
+      return items.find((item) => item.subject.id === ours.import)?.id ?? assert.fail("it isn't told");
+    };
+    active("bo", false);
+    const first = await key("ann");
+    w.clock.advance(1000);
+    await w.done("ann", takeOverStanding, { standing: ours.import });
+    active("ann", false);
+    active("bo", true);
+    assert.notEqual(await key("bo"), first);
   },
   // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
   "the end of a reading and of a count is told to the member who began it alone": async (state, env) => {
@@ -346,5 +464,45 @@ export const Cases = casesObject({
     const mine = await sends("bo", {}, null);
     assert.deepEqual((await w.done("bo", declineForRegisters, { proposal: mine, reason: null })).by, "bo");
     assert.deepEqual((await open("bo")).items, []);
+    const long = { why: "a".repeat(5000) };
+    const { facts } = (await w.ask("bo", proposeForRegisters, { request: null, proposal: proposal(long) })) as {
+      facts?: readonly { readonly name: string }[];
+    };
+    assert.deepEqual(
+      facts?.map(({ name }) => name),
+      ["size", "bound"],
+    );
+    // The assistant's words are its own as a member takes them up: they are no result the member marks.
+    const theirsToo = await sends(aiIn(TIPS), { why: "example.com lists them." });
+    assert.equal((await w.done("ann", acceptForRegisters, { proposal: theirsToo, taken: asIs })).took, "search");
+    // Two that take one up at once, each otherwise, come to one follow; and nobody sets it aside meanwhile.
+    const twice = await w.done(aiIn(TIPS), proposeForRegisters, { request: null, proposal: follows });
+    const proposed = twice.proposal ?? assert.fail();
+    const as = (number: string) =>
+      w.ask("bo", acceptForRegisters, {
+        proposal: proposed,
+        taken: { uptake: "edited", content: { ...(follows as RegisterProposal), value: number } as RegisterProposal },
+      });
+    const both = await Promise.all([
+      as("S-00043"),
+      as("S-00044"),
+      w.ask("bo", declineForRegisters, { proposal: proposed, reason: null }),
+    ]);
+    assert.deepEqual(both.map((one) => (one.ok ? "accepted" : one.code)).sort(), [
+      "accepted",
+      "proposal_unknown",
+      "proposal_unknown",
+    ]);
+    // Once the assisted part has come, what a reading found is the assistant's to read too.
+    sourcesOf(w).at.set(AT, { body: "Contributor,Amount,Filing ID,Supplier\nAda Lane,100.00,F-1,S-00042\n" });
+    const { import: ofTips } = await begins(w, read, tips);
+    const rows = {
+      import: ofTips.import,
+      reading: ofTips.last.reading,
+      which: "added",
+      after: null,
+      limit: 1,
+    } as const;
+    assert.equal(await w.refused(aiIn(TIPS), readingRows, rows), "accepted");
   },
 });

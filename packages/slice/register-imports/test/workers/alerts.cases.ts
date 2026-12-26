@@ -1,5 +1,6 @@
 // Alerts from an outside service: its key, what it told and to whom, and what is said while it can't be asked.
 import assert from "node:assert/strict";
+import { sealedSecrets } from "@civicsmith/kernel-credentials";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, HOUR, MINE, TIPS, type World } from "@civicsmith/world";
 import {
@@ -11,24 +12,36 @@ import {
   connectAlerts,
   disconnectAlerts,
   REGISTER_IMPORTS_PACKAGE,
+  type RegisterImportsStart,
   setStandingEnd,
   stopAlert,
 } from "../../contract.ts";
-import { sourcesOf, world } from "./world.ts";
+import { stopsAfter } from "./bringing.ts";
+import { importingOf, sourcesOf, world } from "./world.ts";
 
 const SERVICE = { service: "courtlistener" } as const;
 const KEY = "0123456789abcdef0123456789abcdef01234567";
 /** What the service holds: the entries of each docket, the last it took in first, and which key it takes. */
-type Holding = { key: string; status: number | null; readonly entries: Map<string, number[]>; asked: string[] };
+type Holding = {
+  key: string;
+  status: number | null;
+  readonly entries: Map<string, number[]>;
+  asked: string[];
+  /** What it answers of one docket, in place of its entries: nothing at all, or another answer. */
+  readonly odd: Map<string, { readonly status: number; readonly body: unknown } | null>;
+};
 function serving(w: World): Holding {
-  const holding: Holding = { key: `Token ${KEY}`, status: null, entries: new Map(), asked: [] };
+  const holding: Holding = { key: `Token ${KEY}`, status: null, entries: new Map(), asked: [], odd: new Map() };
   sourcesOf(w).service = (address, key) => {
     const url = new URL(address);
     holding.asked.push(address);
     assert.equal(url.hostname, "www.courtlistener.com");
     if (holding.status !== null) return holding.status === 0 ? null : { status: holding.status, body: {} };
     if (key !== holding.key) return { status: 401, body: { detail: "Invalid token." } };
-    const all = [...(holding.entries.get(url.searchParams.get("docket") ?? "") ?? [])].sort((a, b) => b - a);
+    const docket = url.searchParams.get("docket") ?? "";
+    const odd = holding.odd.get(docket);
+    if (odd !== undefined) return odd;
+    const all = [...(holding.entries.get(docket) ?? [])].sort((a, b) => b - a);
     const from = Number(url.searchParams.get("cursor") ?? 0);
     const results = all.slice(from, from + 20).map((id) => ({ id, date_created: "2026-12-20T10:00:00-08:00" }));
     url.searchParams.set("cursor", String(from + 20));
@@ -69,7 +82,13 @@ export const Cases = casesObject({
       for (const identifier of ["24-cv-01234", "000", ""]) {
         assert.equal(await w.refused("ann", askForAlert, { ...ask, identifier }), "identifier_unnamed");
       }
-      await w.done("bo", disconnectAlerts, SERVICE);
+      // Stopped as it is turned off, it leaves no key that nobody could destroy.
+      const { given } = importingOf(w) as unknown as { given: Pick<RegisterImportsStart, "secrets"> };
+      await stopsAfter(w, 1, () => w.done("bo", disconnectAlerts, SERVICE));
+      assert.deepEqual(
+        sealedSecrets(given.secrets).filter(({ destroyed }) => destroyed === null),
+        [],
+      );
       const [service] = await w.done("bo", alertServices, {});
       assert.equal(service?.connected, null);
       assert.equal(await w.refused("bo", disconnectAlerts, SERVICE), "not_connected");
@@ -122,6 +141,50 @@ export const Cases = casesObject({
     await connects(w);
     await w.pass(2 * DAY);
     assert.equal((await told(w, "bo")).length, 2);
+    // Nor is what had been counted before the two weeks, over the pages it had come to by then.
+    entries.set("7", upTo(700));
+    const [{ asked: last } = assert.fail("no alert is listed")] = (await list(w, "bo")).items;
+    const { length } = asked;
+    await w.pass(Date.parse(last ?? "") + DAY - w.clock.now());
+    assert.ok(asked.length > length && asked.length < length + 32, "it isn't being counted");
+    await w.done("ann", disconnectAlerts, SERVICE);
+    await w.pass(20 * DAY);
+    await connects(w);
+    await w.pass(2 * DAY);
+    assert.equal((await told(w, "bo")).length, 2);
+  },
+  // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+  "one docket that gets no answer holds up no other, and only the service's own words refuse a key": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { entries, odd } = serving(w);
+    await connects(w);
+    odd.set("7", null);
+    const elsewhere = { next: "https://elsewhere.example.org/2", results: [{ id: 1, date_created: null }] };
+    odd.set("8", { status: 200, body: elsewhere });
+    odd.set("9", { status: 400, body: { docket: ["Select a valid choice."] } });
+    // A guard's page before the service, and not the service's own word on the key.
+    odd.set("10", { status: 403, body: "Too many visitors" });
+    entries.set("11", upTo(2));
+    for (const docket of ["7", "8", "9", "10", "11"]) await asks(w, docket, TIPS as string);
+    await w.pass(DAY);
+    entries.set("11", upTo(5));
+    await w.pass(2 * DAY);
+    assert.deepEqual(await told(w, "bo"), [["new_entries", 3]]);
+    const answered = (await list(w)).items.map(({ identifier, asked, running }) => [
+      identifier,
+      asked !== null,
+      running.runs,
+    ]);
+    assert.deepEqual(answered.sort(), [
+      ["10", false, true],
+      ["11", true, true],
+      ["7", false, true],
+      ["8", false, true],
+      ["9", true, true],
+    ]);
   },
   // canon:m3nb22 — A count is a disclosure
   "a service that refuses the key, or falls silent, is told to the members whose alerts it stops": async (

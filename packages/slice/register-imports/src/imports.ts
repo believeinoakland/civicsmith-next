@@ -611,7 +611,7 @@ export async function takeOverRun(
       changedIn(state, tx, ctx, id, { says: { behind: ctx.caller, until }, reason: "taken_over" });
     }
     if (theReading !== null) {
-      runIn(tx, sql`UPDATE ${READING} SET by_actor = ${ctx.caller} WHERE run = ${theReading.run}`);
+      runIn(tx, sql`UPDATE ${READING} SET by_actor = ${ctx.caller}, since = ${since} WHERE run = ${theReading.run}`);
       runIn(
         tx,
         sql`UPDATE ${WORK} SET due = ${since}, waits = NULL, claim = NULL, claimed_until = NULL WHERE run = ${theReading.run}`,

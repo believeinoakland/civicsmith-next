@@ -1,17 +1,25 @@
 // Asking an alert service: with the team's own key, on its behalf, and what its answer does to the alert and to the
 // service. Nothing of it reads or writes evidence.
 import { callService, declareService, type PublicAddress, type Service } from "@civicsmith/intake-fetch";
-import { openSecret, type SealedSecretId } from "@civicsmith/kernel-credentials";
+import { destroySecret, openSecret, type SealedSecretId } from "@civicsmith/kernel-credentials";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type AlertHeld, alertsStanding, whyNotRunning } from "./alerts.ts";
-import { type EntriesPage, entriesAt, entriesIn, HOST, headersFor, REQUESTS_A_MINUTE } from "./courtlistener.ts";
+import {
+  type EntriesPage,
+  entriesAt,
+  entriesIn,
+  faultIn,
+  HOST,
+  headersFor,
+  REQUESTS_A_MINUTE,
+} from "./courtlistener.ts";
 import { runIn, type State } from "./state.ts";
 import { ALERT, ALERT_SERVICE, ALERT_TOLD, SERVICE_KEY } from "./tables.ts";
-import { accept, must, textOrNull, written } from "./values.ts";
+import { accept, must, spelled, textOrNull, written } from "./values.ts";
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -23,6 +31,8 @@ export type Connection = {
   readonly secret: SealedSecretId;
   readonly refusedAt: Instant | null;
   readonly unreachableSince: Instant | null;
+  /** That no sealing key was set as its key was last to be opened. */
+  readonly isSealed: boolean;
   readonly due: Instant | null;
   readonly claimedUntil: Instant | null;
 };
@@ -33,6 +43,7 @@ export function connectionOf(state: State, service: C.AlertServiceName): Connect
     secret: String(row.secret) as SealedSecretId,
     refusedAt: textOrNull(row.refused_at) as Instant | null,
     unreachableSince: textOrNull(row.unreachable_since) as Instant | null,
+    isSealed: Number(row.sealed) === 1,
     due: textOrNull(row.due) as Instant | null,
     claimedUntil: textOrNull(row.claimed_until) as Instant | null,
   };
@@ -76,12 +87,12 @@ export async function askService(state: State, key: string, address: PublicAddre
     return { came: "later", until: "until" in answer ? answer.until : null, byService: false };
   }
   const { status, body } = answer.value;
-  if (status !== 200) {
+  // What stands before a service, or in its place, answers with the same numbers: only its own words say which it means.
+  const isRead = status === 200 || status === 400 || status === 403;
+  if (!isRead) {
     await body.stop();
-    if (status === 401 || status === 403) return { came: "refused" };
+    if (status === 401) return { came: "refused" };
     if (status === 429) return { came: "later", until: null, byService: true };
-    // A docket it doesn't hold has no entries yet.
-    if (status === 400 || status === 404) return { came: "entries", page: { entries: [], next: null } };
     return nothing("source_refused");
   }
   const pieces: Uint8Array[] = [];
@@ -100,6 +111,13 @@ export async function askService(state: State, key: string, address: PublicAddre
     whole.set(piece, from);
     from += piece.length;
   }
+  if (status !== 200) {
+    const fault = faultIn(whole);
+    if (status === 403 && fault === "key") return { came: "refused" };
+    // A docket it doesn't hold has no entries yet.
+    if (status === 400 && fault === "docket") return { came: "entries", page: { entries: [], next: null } };
+    return nothing("source_refused");
+  }
   const page = entriesIn(whole);
   return page === null ? nothing("source_unread") : { came: "entries", page };
 }
@@ -114,19 +132,24 @@ const CLAIM_MS = 15 * 60_000;
 const A_TURN = 5;
 const SERVICES: readonly C.AlertServiceName[] = ["courtlistener"];
 
+/** What stops an alert from being asked about; that its key can't be opened yet doesn't, since only trying tells. */
+const isStopped = (state: State, alert: AlertHeld): boolean =>
+  whyNotRunning(state, alert).some((why) => why !== "keys_unready");
 /** The alerts of a service that are asked about, the longest unasked first, each with when it is due: a day after its
- *  last answer, and at once while its entries are still being counted. */
+ *  last answer, and at once while its entries are still being counted; but one that was asked and got no answer an hour
+ *  after that, so that it stands behind every other that was due meanwhile. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 const queue = (state: State, service: C.AlertServiceName): readonly { alert: AlertHeld; due: Instant }[] =>
   alertsStanding(state)
-    .filter((one) => one.service === service && whyNotRunning(state, one).length === 0)
-    .map((alert) => ({
-      alert,
-      due: (alert.asked === null || alert.counting !== null
-        ? alert.made
-        : new Date(Date.parse(alert.asked) + DAY_MS).toISOString()) as Instant,
-    }))
+    .filter((one) => one.service === service && !isStopped(state, one))
+    .map((alert) => ({ alert, due: dueOf(alert) }))
     .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+const later = (at: Instant, by: number): Instant => new Date(Date.parse(at) + by).toISOString() as Instant;
+function dueOf({ asked, counting, made, tried }: AlertHeld): Instant {
+  const due = asked === null || counting !== null ? made : later(asked, DAY_MS);
+  const again = tried === null ? due : later(tried, HOUR_MS);
+  return again > due ? again : due;
+}
 function nextTurn(state: State): Instant | null {
   let first: Instant | null = null;
   for (const service of SERVICES) {
@@ -158,7 +181,8 @@ function claimed(state: State, service: C.AlertServiceName): string | null {
 }
 /** Writes what an answer came to, unless the service was connected anew or turned off, or another turn began, since it
  *  was asked. Any answer ends that it gave none. */
-function noted(state: State, ctx: CallContext, claim: string, alert: AlertHeld, asked: Asked): void {
+function noted(state: State, ctx: CallContext, claim: string, asking: Asking, asked: Asked): void {
+  const { alert } = asking;
   state.transact(ctx, (tx) => {
     const [held] = runIn(
       tx,
@@ -178,6 +202,7 @@ function noted(state: State, ctx: CallContext, claim: string, alert: AlertHeld, 
         break;
       case "nothing":
         set({ gone: true, due: state.instant(HOUR_MS) });
+        runIn(tx, sql`UPDATE ${ALERT} SET tried = ${now} WHERE alert = ${alert.alert}`);
         break;
       case "later": {
         const due = asked.until ?? state.instant(HOUR_MS);
@@ -187,19 +212,30 @@ function noted(state: State, ctx: CallContext, claim: string, alert: AlertHeld, 
       }
       default:
         set({ due: null });
-        countedIn(state, tx, alert.alert, asked.page, now);
+        countedIn(state, tx, asking, asked.page, now);
     }
     return accept(true);
   });
 }
+/** An alert as its service is asked about it: whether what is new is counted, or the answer only says from when it is; and
+ *  how far a count of it has come, which one left unread too long goes on with no more. */
+type Asking = { readonly alert: AlertHeld; readonly isCounted: boolean; readonly counting: AlertHeld["counting"] };
+function askingOf(state: State, alert: AlertHeld): Asking {
+  const { countFrom, asked } = alert;
+  const isCounted =
+    countFrom !== null && asked !== null && Date.parse(state.instant()) - Date.parse(asked) <= UNREAD_MS;
+  return { alert, isCounted, counting: isCounted ? alert.counting : null };
+}
 /** Counts what a page has that the service hadn't before, and tells of it once the last page with any is read. */
-function countedIn(state: State, tx: Transaction, id: string, page: EntriesPage, now: Instant): void {
+function countedIn(state: State, tx: Transaction, asking: Asking, page: EntriesPage, now: Instant): void {
+  const { counting, isCounted } = asking;
+  const id = asking.alert.alert;
   const alert = alertsStanding(state).find((one) => one.alert === id);
-  // Stopped meanwhile: nothing is told of it.
-  if (alert === undefined) return;
-  const { countFrom, counting, asked } = alert;
-  const isCounted = countFrom !== null && asked !== null && Date.parse(now) - Date.parse(asked) <= UNREAD_MS;
-  const fresh = isCounted ? page.entries.filter((one) => one.id > countFrom) : [];
+  // Stopped meanwhile, or asked for anew: nothing is told of what was asked before.
+  if (alert === undefined || spelled(alert) !== spelled(asking.alert)) return;
+  runIn(tx, sql`UPDATE ${ALERT} SET tried = NULL WHERE alert = ${id}`);
+  const { countFrom } = alert;
+  const fresh = isCounted && countFrom !== null ? page.entries.filter((one) => one.id > countFrom) : [];
   const newest = counting?.newest ?? page.entries[0] ?? null;
   const entries = (counting?.entries ?? 0) + fresh.length;
   if (newest !== null && fresh.length > 0 && fresh.length === page.entries.length && page.next !== null) {
@@ -227,21 +263,35 @@ async function serves(state: State, ctx: CallContext, service: C.AlertServiceNam
   if (claim === null) return false;
   try {
     const opened = await openSecret(state.given.secrets, ctx, connection.secret);
+    const isHeld = (tx: Transaction): boolean =>
+      (runIn(tx, sql`SELECT claim FROM ${SERVICE_KEY} WHERE service = ${service}`) as readonly Row[])[0]?.claim ===
+      claim;
     if (!opened.ok) {
-      // No key can be had of it any more, so the team is to give it again.
+      // That no sealing key is set now says nothing of this one, which opens again once it is.
+      const isSealed = opened.code === "seal_key_missing";
+      if (!isSealed) destroySecret(state.given.secrets, ctx, connection.secret);
       state.transact(ctx, (tx) => {
-        const [held] = runIn(tx, sql`SELECT claim FROM ${SERVICE_KEY} WHERE service = ${service}`) as readonly Row[];
-        if (held?.claim === claim) offIn(tx, service);
+        if (!isHeld(tx)) return accept(false);
+        // Any other can be opened no more, so the team is to give it again.
+        if (!isSealed) offIn(tx, service);
+        else
+          runIn(
+            tx,
+            sql`UPDATE ${SERVICE_KEY} SET sealed = 1, due = ${state.instant(HOUR_MS)} WHERE service = ${service}`,
+          );
         return accept(true);
       });
       return true;
     }
+    if (connection.isSealed)
+      state.transact(ctx, (tx) => accept(runIn(tx, sql`UPDATE ${SERVICE_KEY} SET sealed = 0 WHERE claim = ${claim}`)));
     for (let request = 0; request < A_TURN; request += 1) {
       const alert = isDue();
       if (alert === null) break;
-      const address = alert.counting?.next ?? entriesAt(alert.identifier);
+      const asking = askingOf(state, alert);
+      const address = asking.counting?.next ?? entriesAt(alert.identifier);
       const asked = await askService(state, opened.value.reveal(), address);
-      noted(state, ctx, claim, alert, asked);
+      noted(state, ctx, claim, asking, asked);
       if (asked.came !== "entries") break;
     }
     return true;
