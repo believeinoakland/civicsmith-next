@@ -1,5 +1,6 @@
 // What the handle offers the packages above and the composition root: the feeds of what happened and of what went under
-// a hold, what moved an edition, what would pause if a member left, and the slot by which words written on an edition above go with it.
+// a hold, what moved an edition, what would pause if a member left, and the slot by which words written on an edition
+// above go with it.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type MoveNumber, moveNumbered, movesInHand } from "@civicsmith/slice-import-keeping";

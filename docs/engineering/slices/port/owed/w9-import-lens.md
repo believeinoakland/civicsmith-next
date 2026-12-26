@@ -1,6 +1,6 @@
 # `w9-import-lens`: `slice/import-lens`, cut out above `slice/import`
 
-The second of the three pull requests of the family of `slice/import` ([`w9-import-contracts.md`](w9-import-contracts.md), "In what order"). What this team applies to an imported edition, weighing it again, and a project's redoing of the work have their own package, with their tables, tests and words. The code is moved. Contracts in bytes: `slice/import-lens` 27,628; `slice/import` 96,414, which was 116,177: under 100,000, and over 90,000 until `slice/import-arrivals` (some 47,000) takes its items.
+The second of the three pull requests of the family of `slice/import` ([`w9-import-contracts.md`](w9-import-contracts.md), "In what order"). What this team applies to an imported edition, weighing it again, and a project's redoing of the work have their own package, with their tables, tests and words. The code is moved. Contracts in bytes: `slice/import-lens` 27,628; `slice/import` 96,410, which was 116,177: under 100,000, and over 90,000 until `slice/import-arrivals` (some 47,000) takes its items.
 
 The paper of `slice/import-lens` has left `splits/contracts/`. Of `slice-import.ts` only what comes with `slice/import-arrivals` stays there.
 
@@ -13,6 +13,7 @@ The paper of `slice/import-lens` has left `splits/contracts/`. Of `slice-import.
 ## Owed by others
 
 - `slice/project-stances`, wave 12: its `importReader` fills `registerProjects` of `slice/import-lens`, by the root. Until then every bar of this team's is undetermined there and no question can be paired, as before.
+- `slice/projects`, wave 12: the comment of `importReader` still says that `slice/import` asks for the reader. `slice/project-stances`, which takes the item, has the right word on its paper; the notice `n1kwe2vm5` stands until that is bound.
 - `slice/litigation-holds` (`slice/action` today), by the root: `appliedExpungedUnderHold` is read by the handle of `slice/import-lens`, for which `app/plane` keeps none until something takes it.
 
 ## Owes

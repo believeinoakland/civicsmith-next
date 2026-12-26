@@ -799,9 +799,8 @@ export const clearFlag: Op<
 > = clearFlagImpl;
 /** One thing done to an imported case or found of it, for its history. No act of a project's is among them, and none
  *  about a statement applied under this team's own lens, which is said where the statement is (`Weighed` of
- *  `slice/import-lens`). A document
- *  expunged is told once for each edition that lost it, with no member where that was done where it is filed, which
- *  `intake/withholding` tells of; which document, `importedMaterials` says. */
+ *  `slice/import-lens`). A document expunged is told once for each edition that lost it, with no member where that was
+ *  done where it is filed, which `intake/withholding` tells of; which document, `importedMaterials` says. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ImportAct = { readonly at: Instant; readonly by: Actor | null; readonly edition: number | null } & (
   | { readonly did: "brought_in" | "files_added" | "document_added" | "asked_to_check_again" }
