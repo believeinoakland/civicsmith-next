@@ -170,10 +170,12 @@ test("FOIA from Wed 2026-11-04, Veterans Day and Thanksgiving not counted, is Fr
   assert.deepEqual(candidates(foia("2026-11-04").due), ["2026-12-04", "2026-12-14"]);
 });
 
+// Fri 2026-09-25 closes the courts and not the City, and the profile doesn't say on whose closed days a request waits.
 // Sat 2026-08-01 is a day that the City's receipt rule moves, to Mon 08-03, and that Monday is one that it doesn't.
 const asked: [string, string, string, string[], string[]][] = [
   ["city", "records_response", "2026-08-01", ["2026-08-13"], []],
   ["city", "records_response", "2026-08-03", ["2026-08-13"], []],
+  ["city", "records_response", "2026-09-25", ["2026-10-05", "2026-10-08"], ["receipt_closures_open"]],
   ["county", "records_response", "2026-08-01", ["2026-08-11"], []],
   ["county", "records_response", "2026-08-03", ["2026-08-13"], []],
   ["state", "records_response", "2026-08-01", ["2026-08-11"], []],
@@ -200,6 +202,18 @@ for (const [level, rule, received, expected, notes] of asked) {
     );
   });
 }
+
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+test("the practice held beside the records rule is the City's, so for the County or an office of unknown level it is undetermined", () => {
+  for (const level of ["county", "unknown"]) {
+    const r = run(cpra(), day("2026-09-15", Z), { level });
+    assert.deepEqual(candidates(r.due), ["2026-09-28"]);
+    assert.deepEqual(
+      r.observed.map((o: any) => [o.closures, o.due, o.why.code]),
+      [["city", undefined, "practice_unstated"]],
+    );
+  }
+});
 
 // canon:z3v9ry — Rules count the law's way
 test("72 hours before a regular meeting on Tue 2026-10-20 18:00 is Sat 2026-10-17 18:00, not 18:01", () => {

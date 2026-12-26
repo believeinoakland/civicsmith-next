@@ -267,6 +267,9 @@ export type ReasonCode =
   /** The profiles disagree on the kind's venue, or on its cutoff or receipt rule, so when the office counts something as
    *  received is withheld (`at`). */
   | "receipt_withheld"
+  /** Whose usual practice a rule's practice calendar is isn't said, and the kind's venue isn't known to be for an office
+   *  of the level asked. */
+  | "practice_unstated"
   /** A venue's receipt rule is not one that is counted (`rule`). */
   | "rule_receipt"
   /** A rule's computation is not one that is counted (`rule`). */
@@ -339,6 +342,10 @@ export type NoteCode =
   /** The venue's cutoff or receipt rule moves the day of receipt (`from`, `to`), and whether it holds for the office
    *  isn't known, since the office's level isn't, so both readings are kept. */
   | "receipt_rule_open"
+  /** The venue's cutoff or receipt rule moves the day of receipt to the next business day, and on whose closed days isn't
+   *  said: the closure lists the rule names, its own and its practice's, give different days (`from`, `to`), so both
+   *  readings are kept. */
+  | "receipt_closures_open"
   /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
    *  condition holds (`when`), so it is counted from both. */
   | "start_may_be_later"
@@ -461,8 +468,9 @@ export interface ExtensionTrace {
 /**
  * A rule's full trace: the head, the closure list, every day passed over and rolled, each told once, the notes and the
  * calendar. `anchorDay` is the day counted from, or the first and the last where more than one may be it. `cutoff` and
- * `receipt` say how the venue moved the day of receipt; beside the note `receipt_rule_open` they are one of two
- * readings, the other being the day given. `startDelay` is the profile's `start_delay`: from the day received (`from`)
+ * `receipt` say how the venue moved the day of receipt; beside the note `receipt_rule_open` or `receipt_closures_open`
+ * they are one of the readings, the latest, and the note's `from` is the earliest. `calendar` tells of every entry read,
+ * those of the practice's list too where the day of receipt was looked up in it. `startDelay` is the profile's `start_delay`: from the day received (`from`)
  * to the last day the time may start (`to`).
  */
 export interface RuleTrace extends RuleHead {
@@ -497,7 +505,8 @@ export type Due = DateTime | { readonly candidates: readonly DateTime[] };
 
 /**
  * A practice calendar answered beside a rule, never as it: its list, basis and status, and its own due, or why it is
- * undetermined, or the refusal its count met.
+ * undetermined, or the refusal its count met. A rule's own practice is answered for an office that the kind's venue is
+ * for, and is undetermined (`practice_unstated`) for any other; one that the caller names is always counted.
  */
 export type Observed =
   | {
@@ -911,7 +920,8 @@ export const validAt: (
  *
  * The due date is uncertain, between its earliest and its latest day, where the office's level is `unknown` and the
  * venue's cutoff or receipt rule, which may not hold for it, would move the due date; and where the law lets the time
- * start later than the receipt it is counted from (the rule's `start_delay`). The trace says which, and why.
+ * start later than the receipt it is counted from (the rule's `start_delay`); and where the lists of closed days that the
+ * rule names disagree on the business day to which the venue moves the receipt. The trace says which, and why.
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way

@@ -273,7 +273,13 @@ test("the anchor counts from its local day in the governing zone; after a channe
   assert.equal(late.due.value, "2026-03-20");
   assert.deepEqual([late.trace.cutoff.from, late.trace.cutoff.to], ["2026-03-12", "2026-03-13"]);
   assert.equal(ev(t, "records_answer", day("2026-03-15", HFX)).due.value, "2026-03-23");
-  assert.equal(ev(t, "records_answer", day("2026-03-17", HFX)).due.value, "2026-03-24");
+  // The town is closed on 03-17 and the court is not, and whose closed days a request waits on isn't said.
+  const closed = ev(t, "records_answer", day("2026-03-17", HFX));
+  assert.deepEqual(
+    closed.due.candidates.map((c: any) => c.value),
+    ["2026-03-23", "2026-03-24"],
+  );
+  assert.equal(closed.trace.receipt.to, "2026-03-18");
   assert.equal(
     val(run(t, custom({ units: "days", amount: 1, count: "calendar" }), minute("2026-03-14T23:00", HFX))),
     "2026-03-15",
@@ -689,7 +695,8 @@ test("a trace names the rule and its citation, the anchor, each skipped and roll
   assert.equal(tr.anchorDay, "2026-09-04");
   assert.equal(r.due.value, "2026-09-14");
   assert.equal(tr.closures, "judicial");
-  assert.ok(tr.calendar.entries.every((e: any) => e.status === "unconfirmed" && e.list === "judicial"));
+  assert.ok(tr.calendar.entries.every((e: any) => e.status === "unconfirmed"));
+  assert.deepEqual([...new Set(tr.calendar.entries.map((e: any) => e.list))], ["judicial", "city"]);
   assert.equal(tr.extension.citation, ruleOf(v, "records_response").extension.citation);
   assert.equal(tr.runtime.tz, process.versions.tz || "unknown");
   assert.equal(tr.runtime.icu, process.versions.icu || "unknown");
