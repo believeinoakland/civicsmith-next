@@ -21,5 +21,5 @@
 
 ## Must act
 
-- `substrate/calendar` `stagesChangedAfter`, `StageChanged`, `StagePosition` -> none: they are new, and `slice/projects`, their one user, is brought into step here.
+- `substrate/calendar` `stagesChangedAfter`, `StageChanged`, `StagePosition` -> none: they are new; `slice/projects`, their one user, is brought into step here, and `edge/words` lists `StageChanged` among the types whose codes nobody meets.
 - `slice/projects` `ProjectsConsumer` -> none: its comment alone changed, and `edge/words` names it only in the list of what has no words; what the readers it names answer is only sooner.
