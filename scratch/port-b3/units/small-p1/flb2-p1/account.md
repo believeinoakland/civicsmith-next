@@ -1,36 +1,41 @@
-WAITS: for claude/sm-b3-k's next commit. At 3342009ef (merged here) that branch doesn't compile: the ten packages of pull request 940 don't state `files`. Its worker has the mend uncommitted, with a new shape of `ReadThen` (`readIn`, `seenBy`) that the three packages here must take. The steps, with a script for the shape: /tmp/claude-0/s/621068003472/scratchpad/p19/small-p1/flb2-p1/left.md.
+flb2-p1 is built and checked by its own tests, and ready for the blind check. Branch claude/sm-b3-p1, pushed at 346e6fa6b; no pull request. It holds claude/sm-b3-k at 38c67db42 and origin/main at 0f19a879f.
+Page: /home/user/sm-b3-p1/docs/engineering/slices/port/owed/flb2-p1.md. Design, with the list of places about a person or an organisation: /tmp/claude-0/s/621068003472/scratchpad/p19/small-p1/flb2-p1/design.md.
 
-Branch claude/sm-b3-p1, pushed at a71bbc056. No pull request. Page: /home/user/sm-b3-p1/docs/engineering/slices/port/owed/flb2-p1.md.
+**Checked after the merges:** `pnpm check` on kernel/passages, judgments, calendar, contracts, ui/subjects and edge/words: 192 tasks, 0 failed. Biome passes on them. 14 packages above them type-check, app/plane among them; their tests are left to `ci`.
 
-**Checked:** before that merge, the tests of the four packages (kernel/passages, judgments, calendar, contracts) passed when I ran them in their folders, and so did ui/subjects; edge/words and twelve dependents type-check; biome passes. **Not run:** `pnpm check`, here at all, and any test after the merge.
+## Done in this last part
+- Merged K, its side kept in kernel/passages, for lists too. flb2-k.md no longer names judgments, calendar and contracts as owing.
+- The three packages take `ReadThen` as { readIn, seenBy, at }. All rows are handed over, hidden ones too. No row's sight rests on anything but documents, so none gives `sees`. In contracts, a requirement is read in its own document and seen with its clause's.
+- `about: "party"`: one place, a body's recurrences in calendar (`ExpectedMeetings.removed`). A proceeding, a progression and a contract with its joins aren't such places. ui/subjects has none of its own.
+- Calendar's walk of the states also shows that who sees the letter, but not what went from it on a confidence, isn't told on the body.
 
-## Done, by the task's letters
-- (a) contracts: `files: true`. What was read in the old file goes from a contract's bundle, written anew first, and then from its history, with `until`; a join loses its passage. `gaveWay` is in its feed of what went under a hold. A bundle is noted again while a later file of the same letter waits. The walk of the states shows removed too, with two files one after the other.
-- (b) All three tell by `removedNotes` alone: `ProceedingFacet.removed`; `DefinitionRead.removed` and `ExpectedMeetings.removed`; `TermsVersion.removed`, a withheld `PeriodBound`'s `removed`, `ContractRead.joinsRemoved`, and `clauseAt` in its answer and its refusal. Whoever may not see the letter gets them empty.
+## Done before, by the task's letters
+- (a) contracts: `files: true`; bundle first, then its history, with `until`; its walk shows removed too.
+- (b) All three tell by `removedNotes` alone: `ProceedingFacet.removed`; `DefinitionRead.removed`, `ExpectedMeetings.removed`; `TermsVersion.removed`, a withheld `PeriodBound`'s, `clauseAt`'s in answer and refusal, `ContractRead.joinsRemoved`.
 - (c) A contract or a progression that a search found by what went is found by what is left, by whoever may see the letter. The search tells nothing.
-- (d) ui/subjects shows the sentence on Proceeding, in its list and at a flow's basis on the Timeline, leading to the letter. The ops' answers carry the note, and their purposes tell a model to say it. No screen draws a contract yet.
+- (d) ui/subjects says the one sentence on Proceeding, in its list and at a flow's basis on the Timeline. The ops' answers carry the note, and the texts for the assistant tell it to say so. No screen draws a contract yet.
 
-## Contract changes, and who must act
-- kernel/passages `removedNotes`: a list keeps its note, whatever is read again. By its own words a package hands it all that stands too, so it couldn't be asked so. Must act: none.
-- contracts `clauseAt`, `TermsVersion`, `PeriodBound`, `ContractRead`: one field more each. Must act: substrate/obligations, hand the note on where a clause or a bound it rests on is gone.
-- calendar `ExpectedMeetings`: one field more. Must act: slice/watches, say it at a body's coming meetings. `DefinitionRead` is new, answered by `readProgression` and `declareProgression`. Must act: none.
-- judgments `ProceedingFacet`: one field more. Must act: none.
+## Contract changes, and who must act (the dry run raises these two notices for this unit)
+- contracts `clauseAt`, `TermsVersion`, `PeriodBound`, `ContractRead`: one field more each. Must act: substrate/obligations, hand the note on.
+- calendar `ExpectedMeetings`: one field more. Must act: slice/watches, ask in the member's own sight and say it beside the coming meetings.
+- calendar `DefinitionRead` is new (`readProgression`, `declareProgression`); judgments `ProceedingFacet`: one field more. Must act: none.
+- kernel/passages: nothing of this unit's any more; it is K's.
 
 ## Notices
-Met: `nyqcncy6a`; `ndy655zg6` in contracts; the three packages' part of `nyvvgkc2t`, but for an event's day in calendar, which waits for substrate/time. `nedtcxjvg` (a document expunged whole) is a unit of its own.
+Met: `nyqcncy6a`; `ndy655zg6` in contracts; the three packages' part of `nyvvgkc2t`, but for an event's day in calendar. `nedtcxjvg` is a unit of its own.
 
 ## Decided (technical), with the tradeoff
-- A list says for good that something went, also once all of it was read again.
-- A facet's caption and a definition's basis are noted on their own version, so the next version says nothing of it, and the note doesn't tell that a hold stood.
-- calendar: where the caller is told that a basis went, stating one anew is written though nothing else changed (a reading of `eqp3bt`); else it could never be read again. Whoever isn't told is answered as before.
-- calendar: in the whole team's sight a recurrence that went is told only if the whole team may see the letter. A hidden recurrence can't be withdrawn, as a removed one can't.
-- contracts keeps no mark: the passage's document and the row's instant stay, and the note is told from them.
-- contracts: whoever may not see every document a contract rests on still doesn't find it in a search, so nothing they read changes.
+- New: in the whole team's sight calendar tells nothing of a recurrence that went. `removedNotes` answers for the caller, and the scheduler sees every project, so a confidence could reach every member. Tradeoff: who shows a member those meetings asks for the note in that member's own sight.
+- A facet's caption and a definition's basis are noted on their own version. Tradeoff: the next version says nothing of it.
+- calendar: where the caller is told that a basis went, stating one anew is written though nothing else changed (a reading of `eqp3bt`). Tradeoff: one version more.
+- contracts keeps no mark: the passage's document and the row's instant stay. Tradeoff: a list says for good that something went.
+- contracts: whoever may not see every document a contract rests on still doesn't find it in a search. Tradeoff: they can't tell why.
 - judgments: no facet can be read before `judgmentsFollowExpunged` is called; app/plane calls it at its start.
 
-## Known limits
-- A walk of joins (kernel/dimension) has no room for a note: a join that went is told where either contract is read, and nowhere if neither has a record.
-- One thing changes for whoever may not see the letter: a proceeding's number and description, which they were shown, read empty. They came from the letter.
-- calendar: an event's day read in the old file stays until substrate/time hides it (the next unit).
+## Open, for whoever lands it
+- substrate/time (the next unit): an event's day read in the old file, and what was raised by it, stays shown until time hides it. The page says exactly what calendar needs. This must be in before anything calls `removePassage`.
+- substrate/organisations: that a contract's party went. contracts knows only a yes or no of it, so `readContract` may say `none_recorded` with nothing told. On the page.
+- For the checker: the task says nothing changes for who may not see the letter, but a proceeding's number and description, which they were shown, read empty. They came from the letter.
+- kernel/dimension's walk has no room for a note: a join that went is told where either contract is read, and nowhere if neither has a record.
 
-No question for Bob: what is told was decided by the session with Arch #16.
+No question for Bob: what is told was decided by the session with Arch #16 (item 931).

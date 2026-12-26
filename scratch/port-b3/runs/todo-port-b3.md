@@ -65,3 +65,8 @@
 - 946 read3: 3 leaks +1; mender 3 runs (simpler rule: joined now by pairsToCompare's function, raising not told); then I read diff myself + land
 - 950 read by me, auto-merge, merged.sh 950 n9mqv0s0c,ng824g28q
 - K 38c67db42 read3 mends done; read4 runs; OPEN in K: recordArrival skips oweAttestations for letter whose file gave way/its copy fetched signed in: sign-in place not kept -> mend with read4's. small-p1b restarted. B#4 told K usable
+- 950 merged, Arch told
+- K read4: 6 findings, mender runs (about required 'party'|'other'; B#4 told). Then I read that diff, no 5th blind read. P1 must merge K after (about!)
+- 946 mends3 85f24a9fc; read4 last; then land
+- K DONE b8b6a2671 (read by me). notices on linesRemovedOf/removedOfPerson raised (ids above msg). P1 must merge K b8b6a2671: about required
+- 946 read4: 3 leaks more -> COARSER RULE (candidates over a doc with a kept text = members alone, whole); worker runs; the equality walk test is the proof; then I read + land

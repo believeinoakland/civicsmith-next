@@ -24,7 +24,7 @@ One rule for all of it: **a thing is told to a call by a name its owner gives, j
 |---|---|---|
 | 1a | newest B lacks it; an older A with it comes late | B decides: told |
 | 1b | B holds it; an older A without it comes | B decides: nothing |
-| 1c | B lacks, C holds, B served again | B is newest in the order now: told. Where somebody looked while C stood: that look told nothing, so settled nothing (it settled B before): told. Where B was there as the piece was first named: nothing, as the package's rule has it (only a copy that came since tells) |
+| 1c | B lacks, C holds, B served again | B is newest in the order now: told. Where somebody looked while C stood: that look told nothing, so settled nothing (it settled B before): told. Where somebody was told by B itself and looked: nothing anew, since each copy is told of once (`07z04q`). Where B was there as the piece was first named: nothing, as the package's rule has it (only a copy that came since tells) |
 | 1d | C, that held it, is expunged; or C, that lacked it | C is in no order any more: B decides, either way |
 | 2 | hidden C lacks it, then open B; Bo looks | B is settled and still lacks it; C, which Ann sees, isn't settled: Ann is told |
 | 3 | found wrong, settled by Bo, reopened, found wrong again | the second time met is another id: told, once `reevaluation-moves` met it. The mend is reevaluation's own: its table already says "the candidate, each time it is found wrong". A time that came and went between two looks of the consumer isn't known, as with a fall |
@@ -47,6 +47,7 @@ One rule for all of it: **a thing is told to a call by a name its owner gives, j
 
 ## Their like
 
+- **A page's cost.** One reading still grows with the findings: at the bounds a page rested on 10,000. A page ends early once it rests on 200 that the call sees.
 - **A put-in-place settles more than was told.** `settledFrom` also took every copy that the new one's member sees as known, compared or not: a copy that came that day would have been settled for all. Only what was told is settled now.
 - **The stamp.** It held the copies as the whole record is told them. Where a hidden newer copy holds the piece and an open one doesn't, Bo is told and the stamp didn't move: his look could have settled what his page didn't show. It holds both now; and the pieces of a part of the harm, which a look settles too.
 - **A look while a page waits.** The causes are read first, and what is told of them is worked out from the pins as they are after the wait.
