@@ -1,0 +1,224 @@
+// Opening an escalation, saying why the team opens none, and what a member is shown before either.
+import type { PositionCode } from "@civicsmith/kernel-authority";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems, shapes } from "@civicsmith/kernel-ops";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { newDraftId } from "@civicsmith/kernel-work";
+import type { Wording } from "@civicsmith/slice-action";
+import {
+  breachStands,
+  consequencesOf,
+  type DeterminationHeld,
+  type DeterminationId,
+  determinationOf,
+} from "@civicsmith/slice-determinations";
+import { officeReadAs } from "@civicsmith/substrate-organisations";
+import type * as C from "../contract.ts";
+import { actorRefused, keepAct, placeRefused, shownAfter } from "./acts.ts";
+import { createBundle } from "./bundles.ts";
+import { actionsOn } from "./courses.ts";
+import { type ArgsOf, act, look, type RunOf } from "./declare.ts";
+import { curesSeen } from "./exit.ts";
+import { type Reader, readerOf, reasonShown, shownTo } from "./eyes.ts";
+import { firstOf, keyOf, type Line, lastOf, lineFrom, normsPursued } from "./line.ts";
+import { standsOf } from "./standing.ts";
+import { runIn, type State } from "./state.ts";
+import { ACT, ESCALATION, NOT_ESCALATED } from "./tables.ts";
+import { accept, naming, parser, refuse, text, wording, wordingOf } from "./values.ts";
+
+type Refusal<K extends string = C.NotToEscalate> = { readonly code: K } & OffendingItems;
+type Breach = {
+  readonly reader: Reader;
+  readonly held: DeterminationHeld;
+  readonly first: DeterminationId;
+  readonly line: Line;
+};
+/** A determination as the call may see it, with its line; `null` for one it may not see. */
+export function breachSeen(state: State, ctx: CallContext, asked: string): Breach | null {
+  const held = determinationOf(state.given.determinations, ctx, asked);
+  const reader = held.ok ? readerOf(state, ctx, held.value.project) : null;
+  const first = held.ok ? firstOf(state, asked) : null;
+  const line = lineFrom(state, asked);
+  return held.ok && reader !== null && first !== null && line !== null
+    ? { reader, held: held.value, first, line }
+    : null;
+}
+
+/** What of a line stands in the way of opening an escalation of it, or of reopening the one named: another that is open
+ *  or suspended, or one that ended on the determination that stands. */
+// canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
+// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+export function inTheWay(
+  state: State,
+  first: DeterminationId,
+  determination: DeterminationId,
+): readonly Refusal<C.AlreadyEscalated | C.BreachEnded>[] {
+  const others = state
+    .rows(sql`SELECT over_bundle FROM ${ESCALATION} WHERE line = ${first} ORDER BY n DESC`)
+    .map((row) => ({ id: String(row.over_bundle), stands: standsOf(state, String(row.over_bundle)) }));
+  const going = others.find(({ stands }) => stands.state === "open" || stands.state === "suspended");
+  const ended = others.find(({ stands }) => stands.ended?.on === determination);
+  return [
+    ...(going === undefined ? [] : [{ code: "already_escalated", ...naming([going.id]) } as const]),
+    ...(ended === undefined ? [] : [{ code: "breach_ended", ...naming([ended.id]) } as const]),
+  ];
+}
+/** Why a determination isn't one to escalate, every reason in the order an act would meet them. */
+function notToEscalate(state: State, { held, first, line }: Breach): readonly Refusal[] {
+  const stands = breachStands(state.given.determinations, held.determination)?.is;
+  const why = {
+    live: [],
+    superseded: [{ code: "determination_superseded", ...naming([lastOf(line).determination]) } as const],
+    undetermined: [{ code: "determination_unsettled", ...naming([held.determination]) } as const],
+    no_breach: [{ code: "not_a_breach", ...naming([held.determination]) } as const],
+  }[stands ?? "undetermined"];
+  return [...why, ...inTheWay(state, first, held.determination)];
+}
+
+// ---- before an act ----
+
+export const PARSE = {
+  before: parser<ArgsOf<typeof C.beforeEscalating>>({ determination: text }),
+  open: parser<ArgsOf<typeof C.openEscalation>>({ determination: text, reason: wording }),
+  decline: parser<ArgsOf<typeof C.declineToEscalate>>({ determination: text, reason: wording }),
+  whether: parser<ArgsOf<typeof C.whetherEscalated>>({ determination: text }),
+};
+const which = shapes.record("Which determination.", { determination: shapes.text("The determination's id.") });
+
+export const beforeEscalating: typeof C.beforeEscalating = look("before_escalating", PARSE.before, {
+  purpose:
+    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one.",
+  args: which,
+});
+/** What the record holds for the reason: ids alone, which weigh nothing. */
+// canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
+async function openingFacts(state: State, { reader, held, first, line }: Breach): Promise<C.OpeningFacts | null> {
+  const [own] = line;
+  const broken = normsPursued([own]);
+  if (broken.size === 0) return null;
+  const seen = new Set(held.norms.map(keyOf));
+  const norms = [...broken].flatMap(([key, one]) => (seen.has(key) ? [one] : []));
+  const breaches = lineFrom(state, first) ?? line;
+  const cures = curesSeen(breaches, shownTo(state, reader.ctx, breaches))
+    .filter(({ key }) => broken.has(key))
+    .map(({ cure: { cure, norm, portion, by } }) => ({ cure, norm, portion, by }));
+  const pressed = actionsOn(state, reader, breaches);
+  const harm = await call(state.given.ops, reader.ctx, consequencesOf, { determination: held.determination });
+  const parts = harm.ok ? harm.value.parts.filter(({ replacedBy }) => replacedBy === null) : [];
+  return {
+    draft: newDraftId(state.given.randomness),
+    act: { event: held.act.event, office: officeReadAs(state.given.organisations, held.act.office) },
+    norms,
+    actions: pressed.actions,
+    consequences: parts.map(({ consequence }) => consequence),
+    cures,
+    withheld:
+      pressed.withheld ||
+      held.act.event === null ||
+      norms.length < broken.size ||
+      cures.some(({ norm }) => norm === null),
+  };
+}
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+export const runBefore: RunOf<typeof C.beforeEscalating> = async (state, ctx, { determination }) => {
+  const breach = breachSeen(state, ctx, determination);
+  if (breach === null) return refuse("determination_unknown");
+  const place = placeRefused(breach.reader);
+  const refusedFor: readonly (C.NotToEscalate | PositionCode)[] = [
+    ...(place === null || place === "not_a_session" ? [] : [place]),
+    ...notToEscalate(state, breach).map(({ code }) => code),
+  ];
+  return accept({ refusedFor, facts: await openingFacts(state, breach) });
+};
+
+// ---- opening, and declining to ----
+
+/** Judges and writes an act on a determination in one transaction; nothing of either has to be waited for. */
+function onBreach<T>(
+  state: State,
+  ctx: CallContext,
+  asked: { readonly determination: string; readonly reason: Wording },
+  write: (tx: Transaction, breach: Breach, why: Wording) => T,
+) {
+  type Refused =
+    | Exclude<ReturnType<typeof actorRefused>, null>
+    | Exclude<ReturnType<typeof placeRefused>, null>
+    | C.NotToEscalate
+    | "text_malformed";
+  return state.transact(ctx, (tx): Outcome<T, Refused, OffendingItems> => {
+    const barred = actorRefused(state, ctx);
+    if (barred !== null) return refuse(barred);
+    const breach = breachSeen(state, ctx, asked.determination);
+    if (breach === null) return refuse("determination_unknown");
+    const outside = placeRefused(breach.reader);
+    if (outside !== null) return refuse(outside);
+    const why = wordingOf(asked.reason);
+    if (!why.ok) return why;
+    const [first] = notToEscalate(state, breach);
+    if (first !== undefined) {
+      const { code, ...detail } = first;
+      return refuse(code, detail);
+    }
+    return accept(write(tx, breach, why.value));
+  });
+}
+
+export const openEscalation: typeof C.openEscalation = act("open_escalation", PARSE.open, "reasoned");
+// canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
+export const runOpen: RunOf<typeof C.openEscalation> = async (state, ctx, args) => {
+  const done = onBreach(state, ctx, args, (tx, { held, first, reader: { project } }, why) => {
+    const escalation = createBundle(state, tx, ctx, project, held.determination);
+    const office = officeReadAs(state.given.organisations, held.act.office);
+    const { n } = state.row(sql`SELECT coalesce(max(n), 0) + 1 AS n FROM ${ESCALATION}`) as Row;
+    runIn(
+      tx,
+      sql`INSERT INTO ${ESCALATION} (n, over_bundle, line, opened_on, project, office) VALUES (${Number(n)}, ${escalation}, ${first}, ${held.determination}, ${project}, ${office})`,
+    );
+    keepAct(state, tx, ctx, { did: "opened", over: escalation, project, why });
+    return escalation;
+  });
+  return done.ok ? accept({ escalation: await shownAfter(state, ctx, done.value) }) : done;
+};
+
+export const declineToEscalate: typeof C.declineToEscalate = act("decline_to_escalate", PARSE.decline, "reasoned");
+// canon:299cvm — A member may record why the team is not pursuing a live noncompliant determination now
+export const runDecline: RunOf<typeof C.declineToEscalate> = async (state, ctx, args) =>
+  onBreach(state, ctx, args, (tx, { held, first, reader }, why) => {
+    const over = held.determination;
+    const by = keepAct(state, tx, ctx, { did: "not_escalated", over, project: reader.project, why });
+    runIn(tx, sql`INSERT INTO ${NOT_ESCALATED} (act, over_bundle, line) VALUES (${by}, ${over}, ${first})`);
+    return { declined: declinesOf(state, reader, first)[0] as C.Declined };
+  });
+
+// ---- whether the team pursues it ----
+
+/** The declines to escalate a line, the latest first. */
+function declinesOf(state: State, reader: Reader, first: Id<string>): readonly C.Declined[] {
+  return state
+    .rows(
+      sql`SELECT a.act, a.by_actor, a.at FROM ${NOT_ESCALATED} d JOIN ${ACT} a ON a.act = d.act WHERE d.line = ${first} ORDER BY a.n DESC`,
+    )
+    .map((row) => ({
+      by: String(row.by_actor) as C.Declined["by"],
+      at: String(row.at) as C.Declined["at"],
+      why: reasonShown(state, reader, String(row.act)),
+    }));
+}
+export const whetherEscalated: typeof C.whetherEscalated = look("whether_escalated", PARSE.whether, {
+  purpose:
+    "Says whether the team presses the office over the rule a determination found broken, and every reason members gave for not doing so.",
+  args: which,
+});
+// canon:299cvm — A member may record why the team is not pursuing a live noncompliant determination now
+export const runWhether: RunOf<typeof C.whetherEscalated> = async (state, ctx, { determination }) => {
+  const breach = breachSeen(state, ctx, determination);
+  if (breach === null) return refuse("determination_unknown");
+  const { first, reader } = breach;
+  const last = state.row(
+    sql`SELECT a.did FROM ${ACT} a LEFT JOIN ${ESCALATION} e ON e.over_bundle = a.over_bundle LEFT JOIN ${NOT_ESCALATED} d ON d.act = a.act WHERE a.did IN ('opened', 'reopen', 'not_escalated') AND coalesce(e.line, d.line) = ${first} ORDER BY a.n DESC LIMIT 1`,
+  );
+  const stands = last === null ? "neither" : last.did === "not_escalated" ? "declined" : "escalated";
+  return accept({ stands, declines: declinesOf(state, reader, first) });
+};
