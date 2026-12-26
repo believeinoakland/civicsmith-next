@@ -3,7 +3,7 @@
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { registerFocusReader } from "@civicsmith/kernel-record";
-import { type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Actor, type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { ActionId, Actions, EntryId } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
@@ -32,10 +32,15 @@ import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@ci
 import {
   type HoldFromAsked,
   type HoldOnAsked,
+  holdCheck,
+  holdsExpungedUnderHold,
+  LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
   type LitigationHoldId,
   placeHold,
+  type RemovedUnderHold,
   registerBundleAction,
+  registerRemovedUnderHold,
   releaseLitigationHold,
   startLitigationHolds,
 } from "../../contract.ts";
@@ -128,6 +133,12 @@ export const reply = (
     if (done.entry === null) throw new TypeError("no entry was made");
     return done.entry;
   });
+/** Marks a reply as pressure of another kind, or as none. */
+export const mark = (w: World, of: ActionId, entry: EntryId, pressure: PressureKind | null, who: Who = "ann") =>
+  acting(w, who, (tx, ctx) => {
+    const said = pressure === null ? null : { kind: pressure, note: words(`It is ${pressure}.`) };
+    value(writeAction(kept(w).writing, tx, ctx, of, { write: "pressure", entry, pressure: said }));
+  });
 /** Takes a reply back. */
 export const takeBack = (w: World, of: ActionId, entry: EntryId, who: Who = "ann") =>
   acting(w, who, (tx, ctx) => {
@@ -199,7 +210,7 @@ const started = starter("slice-litigation-holds", (w) => {
       ops: own.ops,
       record: own.record(),
       scheduler: own.scheduler,
-      items: own.items([]),
+      items: own.items(LITIGATION_HOLDS_ITEMS),
       opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name),
       actions: kept(w).held as Actions,
       docket: docketOf(w),
@@ -224,7 +235,10 @@ const started = starter("slice-litigation-holds", (w) => {
       contribute: authority.contribute,
       stances: stancesOf(w),
       owners: authority.owners,
-      custody: (() => ({ administrators: [], founder: null })) as never,
+      custody: () => ({
+        administrators: [...w.here.members].flatMap(([name, one]) => (one.administers ? (name as Actor) : [])),
+        founder: null,
+      }),
       activeMember: authority.activeMember,
       demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction(),
@@ -235,11 +249,26 @@ const started = starter("slice-litigation-holds", (w) => {
   );
   const texts = new Map<string, ActionId>();
   value(registerBundleAction(holds, "slice-filings", (bundle) => texts.get(bundle) ?? null));
-  return { holds, prepared, texts };
+  const gone: RemovedUnderHold[] = [];
+  value(
+    registerRemovedUnderHold(holds, "elsewhere", (after, limit) => {
+      const from = after === null ? 0 : Number(after);
+      const removed = gone.slice(from, from + limit);
+      return { removed, next: removed.length === 0 ? after : String(from + removed.length) };
+    }),
+  );
+  value(registerRemovedUnderHold(holds, "slice-litigation-holds", holdsExpungedUnderHold(holds)));
+  return { holds, prepared, texts, gone };
 });
 export const holdsOf = (w: World) => started(w).holds;
 /** The bundles that stand in for the texts of `slice/filings`, each with the action it is for. */
 export const textsOf = (w: World) => started(w).texts;
+/** What stands in for another package's feed: what it removed under a hold, in order. */
+export const goneOf = (w: World) => started(w).gone;
+/** Has the store asked of one thing what this package answers of it. */
+export const askedOf = async (w: World, thing: Id<string>) => {
+  w.here.hold = await holdCheck(holdsOf(w))({ form: "bundle", bundle: thing });
+};
 export const preparedOf = (w: World) => started(w).prepared;
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
