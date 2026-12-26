@@ -198,6 +198,7 @@ export function confirmedHere(
     earlier,
     waits: stands === "waits",
     due: stands === "waits" ? due : null,
+    archiveUnasked: lacking.includes("archive_save") && held !== null && held.noArchiveSave !== null,
     askedAgain: stands === "not_asked" ? null : (last?.at ?? null),
     stamp,
     archive,

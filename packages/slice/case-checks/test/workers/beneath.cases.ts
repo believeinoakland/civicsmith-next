@@ -21,7 +21,7 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { calculated, column, composed, drafted, finding, judged, period, sheet, wants } from "./support.ts";
+import { calculated, column, composed, drafted, finding, judged, pause, period, sheet, wants } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 /** The one calculation of a case whose finding rests on it. */
@@ -184,12 +184,18 @@ export const Cases = casesObject({
       });
       const words = { purpose: "To count them.", sources: "The sheet.", steps: "A count.", limitations: "None known." };
       await w.done("ann", recordMethodNote, { calculation, ...words });
-      await w.done("ann", recomputeWorkbook, { calculation });
       await w.done("bo", recordSecondCheck, { calculation, outcome: "agrees", note: null });
       await w.settle();
 
       const target = { kind: "calculation", calculation };
-      const made = await composed(w, await drafted(w, [await finding(w, [{ target } as never])], [document]));
+      const draft = await drafted(w, [await finding(w, [{ target } as never])], [document]);
+      // What a member has to do before it can be stated is told, and not that it can't be read.
+      const early = (await composed(w, draft)).wants.find(({ want }) => want === "calculation_stated");
+      assert.deepEqual(early, { want: "calculation_stated", calculation, why: "not_recomputed", told: "readers" });
+      await w.done("ann", recomputeWorkbook, { calculation });
+      await w.settle();
+      await pause();
+      const made = await composed(w, draft);
       const [one] = made.evidence.facts.calculations ?? assert.fail(wants(made).join(", "));
       if (one?.workbook == null) assert.fail("no workbook");
       const [material] = made.evidence.facts.materials ?? [];

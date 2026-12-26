@@ -21,13 +21,14 @@ import {
   isFindingKey,
 } from "@civicsmith/slice-case-facts";
 import { readVersion } from "@civicsmith/slice-citing";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
 import { legRests } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
+import { versionHeld } from "./seen.ts";
 
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 /** A question's key in the case: its id, in the words and hyphens a key may hold. It names a folder of the file. */
@@ -117,6 +118,7 @@ async function findingStated(
 ): Promise<ChainFinding | null> {
   const inquiry = one.question as unknown as Id<"INQ">;
   const falsifier = falsifierOf(making, stance, one.question);
+  if (falsifier === null && one.seen) making.want({ want: "falsifier_stated", finding: one.question as QuestionId });
   if (one.version === null || one.claim === null || falsifier === null || !one.seen) return null;
   const legs: CaseLeg[] = [];
   for (const [at, leg] of one.legs.entries()) {
@@ -135,7 +137,7 @@ async function findingStated(
     question: one.words,
     version: one.version,
     claim: one.claim,
-    // No record says in this form that a finding is against an office (the unit's page, "Owed by others").
+    // No record says in this form that a finding is against an office.
     againstOffice: null,
     falsifier,
     legs,
@@ -196,6 +198,7 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
     pins.push({
       question: id,
       version: one.version,
+      digest: versionHeld(making.state, making.ctx, id, one.version),
       entry: chosen.get(id)?.entry ?? null,
       role: chosen.get(id)?.role ?? null,
       key: findingKey(id),

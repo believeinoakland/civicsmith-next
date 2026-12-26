@@ -1,29 +1,40 @@
 // What a case already published would have to disclose were it signed today and does not: of each calculation it rests
 // on and of each finding of another team's. Conflicts in the record the docket asks for itself.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { LateDisclosure, LateDisclosures } from "@civicsmith/slice-docket-signing";
-import { acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
+import { type AcceptedWorkFacts, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import { editionAsSigned } from "@civicsmith/slice-publication";
 import { calculationForCase, staleSince } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import type { State } from "./state.ts";
+import { asJson } from "./values.ts";
 
 type Ctx = Parameters<LateDisclosures>[0];
 type Late = readonly LateDisclosure[] | null;
 const late = (
   code: C.LateDisclosureCode,
-  ids: Readonly<Record<string, string | number>>,
+  values: Readonly<Record<string, string | number>>,
   since: Instant,
+  ids: readonly (string | number)[] = Object.values(values),
 ): LateDisclosure => ({
   // The code with the ids alone: the same each time, whatever the words or the instant come to be.
-  key: [code, ...Object.values(ids)].join(" "),
+  key: [code, ...ids].join(" "),
   code: code as string as ForeignCode,
-  values: ids,
+  values,
   since,
 });
+
+type Gap = Pick<AcceptedWorkFacts["missing"][number] | AcceptedWorkFacts["caveats"][number], "is">;
+/** A gap found since, by a digest of what it is. How many files of a part didn't come may change, and it is one gap. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export function gapLate(at: { readonly finding: string; readonly leg: number }, { is }: Gap, since: Instant) {
+  const { files: _, first: _first, ...same } = is as typeof is & { readonly files?: number; readonly first?: unknown };
+  const thing = sha256(canonicalJson(asJson(same)));
+  return late("gap_found", { ...at, missing: is.code }, since, [at.finding, at.leg, thing]);
+}
 
 /** Everything, or `null` where any of it can't be told, and never nothing in its place. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -33,7 +44,8 @@ export const lateDisclosuresOf =
     const signed = editionAsSigned(state.given.publication, at);
     if (!signed.ok) return null;
     const { document } = signed.value;
-    const stated = document.calculations.filter(({ recomputed }) => recomputed === "agrees");
+    // What the case says already of one that didn't come to the same is owed no more.
+    const stated = document.calculations.filter(({ disclosed }) => disclosed === null);
     const found: LateDisclosure[] = [];
     if (stated.length > 0) {
       const marked = markedStale(state, ctx);
@@ -42,8 +54,9 @@ export const lateDisclosuresOf =
         if (!read.ok) return null;
         const { status } = read.value.calculation;
         if (status !== "stale" && status !== "differs") continue;
-        const since = marked?.get(calculation);
-        // Until the pass that marks it, nothing says since when.
+        const last = read.value.workbook?.recompute;
+        const since = status === "stale" ? marked?.get(calculation) : last?.outcome === "differs" ? last.at : undefined;
+        // Until the pass that marks one stale, nothing says since when.
         if (since === undefined) return null;
         found.push(late("calculation_differs", { calculation }, since));
       }
@@ -95,7 +108,7 @@ async function ofAnother(
   if ((issues.length > 0 && flagged === undefined) || (gaps.length > 0 && moved === undefined)) return null;
   return [
     ...issues.map(({ flag }) => late("issue_flagged", { ...at, issue: flag }, flagged as Instant)),
-    ...gaps.map(({ is }) => late("gap_found", { ...at, missing: String(is) }, moved as Instant)),
+    ...gaps.map((gap) => gapLate(at, gap, moved as Instant)),
   ];
 }
 /** When a flag was last raised on a finding or its edition, and when what it came to last moved. */

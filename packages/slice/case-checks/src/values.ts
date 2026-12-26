@@ -115,3 +115,13 @@ export function wordsIn(bytes: Uint8Array): string {
   }
   return words.join("") + String.fromCodePoint(...run);
 }
+
+/** What is asked, or, where asking throws, what stands for an answer that can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function orElse<T>(ask: () => T, untold: T): T {
+  try {
+    return ask();
+  } catch {
+    return untold;
+  }
+}

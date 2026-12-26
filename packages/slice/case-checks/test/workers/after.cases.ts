@@ -6,8 +6,10 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { sql, transact } from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { bytesOf, readyEvidence } from "@civicsmith/slice-case-evidence";
+import { expungeFromQuestion } from "@civicsmith/slice-citing";
 import { docketOwes } from "@civicsmith/slice-docket-signing";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
@@ -72,6 +74,7 @@ export const Cases = casesObject({
       const { document, draft, made } = await relied(w);
       const of = kept(await made());
       const places = [{ draft, document }];
+      const twice = [...places, ...places];
       const act = { project: TIPS, places, ground: { ground: "confidential" }, reason: "It names a child." } as const;
       const none = { ...act, places: [...places, { draft, document: "INFO-2026-aaaaaaaaaaaaaaaa" }] };
       assert.equal(await w.refused("ann", C.expungeFromChecks, none), "nothing_there");
@@ -80,7 +83,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.expungeFromChecks, link), "text_malformed");
       w.here.hold = true;
       assert.equal(await w.refused("ann", C.expungeFromChecks, act), "hold_in_place");
-      const unlawful = { ...act, ground: { ground: "unlawful_to_hold" } } as const;
+      const unlawful = { ...act, places: twice, ground: { ground: "unlawful_to_hold" } } as const;
       assert.deepEqual(await w.done("ann", C.expungeFromChecks, unlawful), { expunged: 1 });
       const { expunged } = C.checksExpungedUnderHold(checking, project, null, 10);
       assert.deepEqual(
@@ -112,6 +115,10 @@ export const Cases = casesObject({
         [draft],
       );
       const of = kept(await made());
+      const isUnseen = async () => C.seenOfCase(checking, await w.as("ann"), of.pins).unseen;
+      assert.equal(await isUnseen(), false);
+      slots.hides = true;
+      assert.equal(await isUnseen(), true);
       const store = (checking as unknown as State).store(TIPS);
       const closed = () =>
         value(
@@ -186,6 +193,28 @@ export const Cases = casesObject({
     assert.equal(composer.stands(drawn.rests), false);
     assert.deepEqual(composer.mayShow(project, cites), [false, false, false, true, false, false]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a copy stands no more, and shows no finding by another account of it, once the claim it states was removed for good":
+    async (state, env) => {
+      const w = world(state, env);
+      const composer = composerOf(checksOf(w) as unknown as State);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const drawn = value(await composer.compose(await w.as("ann"), (await composed(w, draft)).asked.draft));
+      const cites = [{ to: "finding", question }] as unknown as readonly DraftCite[];
+      assert.deepEqual([composer.stands(drawn.rests), composer.mayShow(project, cites)], [true, [true]]);
+      const { seen } = await w.done("ann", readQuestion, { question });
+      const places = [{ at: "version", version: "first" }];
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromQuestion, {
+        ...{ question, seen, places, ground },
+        reason: "It names a child.",
+      } as never);
+      await w.settle();
+      assert.deepEqual([composer.stands(drawn.rests), composer.mayShow(project, cites)], [false, [false]]);
+    },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
   // canon:8ghvb1 — Undetermined is a first-class answer
