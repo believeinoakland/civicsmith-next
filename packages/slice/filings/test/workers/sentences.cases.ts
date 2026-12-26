@@ -2,9 +2,13 @@
 // the record, why it is pointed out, how that is resolved, and what is proposed.
 import assert from "node:assert/strict";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
+import { createCalculation } from "@civicsmith/substrate-analysis";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { addParticipant, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
@@ -104,6 +108,61 @@ export const Cases = casesObject({
       ["sentence_unsupported"],
       ["sentence_unsupported"],
     ]);
+  },
+
+  // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+  "a finding not yet published bears out what a calculation gives, and what fell due under a duty": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master");
+    const paper = await bring(w, "The rent was $1,150.\n\nThe rent is $4,200.");
+    const figure = (value: string, para: number) => ({
+      name: `f${para}`,
+      ref: {
+        figure: { value, sign: "+", precision: "exact", currency: "CAD" },
+        cites: { document: paper.document, extent: paragraph(para) },
+      },
+    });
+    const day = (value: string) => ({ value, precision: "day", zone: "America/Halifax" });
+    const calculation = await w.done("ann", createCalculation, {
+      ...{ question: "How far did the rent go up?", period: day("2026-03-03"), kind: "difference" },
+      terms: { counts: "the rent of the pier", population: null, definition: null, measuresOn: null, figures: null },
+      inputs: [figure("4200", 1), figure("1150", 0)],
+      ...{ recipe: null, threshold: null, methodNote: null, evidenceOf: [], focus: null },
+    });
+    const duty = await w.done("ann", declareObligation, {
+      clause: "Before the season opens.",
+      fields: {
+        ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null, exceptions: [] },
+        performance: { act: "publish the lease", moneyFacts: [], reaches: [] },
+        source: { kind: "dependency", why: "The season opens after it." },
+        trigger: { kind: "date", date: day("2026-04-01") },
+        due: { basis: "window", date: day("2026-04-17") },
+        ...{ enforcer: null, observers: [], matter: null, reported: [], delegation: null, reviews: null, focus: null },
+      },
+    });
+    const { obligation } = duty;
+    const window = { obligation, asOf: "2026-12-22T09:30:00Z", from: null, to: null };
+    const [occurrence] = (await w.done("ann", occurrencesOf, window)).occurrences;
+    const { asked } = await findingOf(w, {
+      also: [
+        { target: { kind: "calculation", calculation: calculation.id } },
+        { target: { kind: "occurrence", obligation, occurrence: occurrence?.key ?? assert.fail("no occurrence") } },
+      ],
+    });
+    const said = [
+      ["The rent went up by $3,050.", []],
+      ["The Harbour Master had to publish the lease by April 17, 2026.", []],
+      ["The rent went up by $3,060.", ["sentence_fact_not_cited"]],
+    ] as const;
+    const marks = said.map(([one]) => mark(one, { cites: [{ finding: asked }] }));
+    const text = await stating(w, await opened(w, office), joined(said), { marks });
+    assert.deepEqual(
+      (await readBy(w, text)).sentences.map((one) => [one.words, codes(one)]),
+      said.map((one) => [...one]),
+    );
   },
 
   // canon:343836 — A write over a stale base is never silently applied

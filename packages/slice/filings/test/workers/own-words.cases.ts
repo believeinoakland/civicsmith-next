@@ -23,7 +23,7 @@ export const Cases = casesObject({
   "each claim and position of a member's own words is supported, not supported or contradicted, however it is stated":
     async (state, env) => {
       const w = world(state, env);
-      const { asked } = await findingOf(w, MINE);
+      const { asked } = await findingOf(w, { project: MINE });
       const cites = [{ finding: asked }];
       const said = [
         ["The lease was approved without a vote.", "fact", cites],

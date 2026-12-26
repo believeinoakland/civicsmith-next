@@ -10,9 +10,15 @@ import {
   importFromAddress,
   startImportArrivals,
 } from "@civicsmith/slice-import-arrivals";
+import {
+  OPERATIONS_BUNDLES,
+  STANDING_ACTS_ITEMS,
+  STANDING_ACTS_PACKAGE,
+  startStandingActs,
+} from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINUTE, starter, TIPS, value, type World } from "@civicsmith/world";
-import { reviewingOf } from "@civicsmith/world/intake-capture";
+import { captureFamilyOf, reviewingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf, pagesOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
@@ -25,14 +31,27 @@ import { codes, mark, readBy, stating } from "./cited.ts";
 import { filingsOf, opened, world } from "./world.ts";
 
 const PAGE = { after: null, limit: 200 };
-/** What brings a case in. It asks of the acts by which the system fetches on its own only for what no member asked. */
+/** What fetches on its own, by which nothing is paused here. */
+const actsOf = starter("slice-standing-acts", (w) => {
+  const { store, ops, scheduler, items, record } = w.holds(STANDING_ACTS_PACKAGE);
+  const { contribute, position, owners, activeMember } = w.authority;
+  return value(
+    startStandingActs({
+      ...{ store, ops, scheduler, record: record(OPERATIONS_BUNDLES), items: items([...STANDING_ACTS_ITEMS]) },
+      ...{ fetching: fetchingOf(w), capturing: captureFamilyOf(w).capturing, contribute, position, owners },
+      ...{ custody: () => ({ administrators: [], founder: null }), activeMember },
+      ...{ demandKnown: w.demandKnown, clock: w.clock },
+    }),
+  );
+});
+/** What brings a case in. */
 const arrivalsOf = starter("slice-import-arrivals", (w) => {
   const { store, ops, scheduler, items } = w.holds(IMPORT_ARRIVALS_PACKAGE);
   return value(
     startImportArrivals({
       ...{ store: store as never, ops, scheduler, items: items([...IMPORT_ITEMS]) },
       ...{ fetching: fetchingOf(w), reviewing: reviewingOf(w), safety: safetyOf(w), provenance: provenanceOf(w) },
-      ...{ acts: {} as never, ...beneathArrivalsOf(w) },
+      ...{ acts: actsOf(w), ...beneathArrivalsOf(w) },
       ...{ contribute: w.authority.contribute, activeMember: w.authority.activeMember, demandKnown: w.demandKnown },
       ...{ clock: w.clock, randomness: w.randomness },
     }),
@@ -70,7 +89,7 @@ export const Cases = casesObject({
   // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
   "another team's finding fills a blank, is held to as its edition states it, and is disclosed with whose it is":
     async (state, env) => {
-      const w = world(state, env);
+      const w = world(state, env, { standsBehind: true });
       arrivalsOf(w);
       const its = await oneOfEach(w);
       const asked = await accepted(w);

@@ -11,19 +11,21 @@ import {
   openAction,
   writeAction,
 } from "@civicsmith/slice-action-keeping";
-import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, DUES, id, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
-import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
+import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
+import { publicReadOf } from "@civicsmith/world-drafts";
 import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 
@@ -31,22 +33,6 @@ import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 export const givenOf = starter("what a test gives", (): { stake: string | null; unread: boolean } => ({
   ...{ stake: null, unread: false },
 }));
-const TEAM = "pier-watch" as never;
-/** Public-read, by which a stamp says who the team is. Nothing is fetched or checked by it here. */
-export const publicReadOf = starter("slice-public-read", (w) => {
-  const own = w.holds(PUBLIC_READ_PACKAGE);
-  return value(
-    startPublicRead({
-      ...{ store: own.store, ops: own.ops, scheduler: own.scheduler, clock: w.clock },
-      items: own.items([...PUBLIC_READ_ITEMS]),
-      ...{ publication: publicationOf(w), docket: publicDocketOf(w), network: {} as never },
-      ...{ fetching: {} as never, checker: {} as never, team: () => TEAM },
-      keys: { owners: () => [], revoked: () => false } as never,
-      origin: () => null,
-    }),
-  );
-});
-
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
@@ -72,6 +58,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       contents: contentsOf(w),
       norms: normsOf(w),
       time: timeOf(w),
+      analysis: analysisOf(w),
+      obligations: obligationsOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
       profiles: () => w.jurisdiction(),

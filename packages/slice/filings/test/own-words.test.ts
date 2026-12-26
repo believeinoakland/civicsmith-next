@@ -1,3 +1,3 @@
-import { filingsSuite } from "./suite.ts";
+import { workersSuite } from "@civicsmith/workers-test";
 
-filingsSuite(new URL("./workers/own-words.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/own-words.cases.ts", import.meta.url));

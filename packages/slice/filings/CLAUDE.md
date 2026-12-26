@@ -2,7 +2,7 @@
 
 The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
 
-**It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 1,900 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
+**It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 2,400 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
 
 ## Keys this package implements
 
@@ -107,4 +107,4 @@ A write goes in this order, in the transaction that judged: its act (`Writing`),
 
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/case-document` (what a case's finding holds), `slice/case-facts`, `slice/case-judging`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-journal`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication`, `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/jurisdictions`; `intake/capture`, `intake/file-safety`, `intake/text`, `intake/withholding`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/passages` (what rests on a document), `kernel/provenance` (what begins with a web address), `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/case-document` (what a case's finding holds), `slice/case-facts`, `slice/case-judging`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-journal`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication`, `slice/question-reading`, `slice/review-copies`; `substrate/analysis` and `substrate/obligations` (what a finding not yet published rests on), `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/jurisdictions`; `intake/capture`, `intake/file-safety`, `intake/text`, `intake/withholding`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/passages` (what rests on a document), `kernel/provenance` (what begins with a web address), `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.

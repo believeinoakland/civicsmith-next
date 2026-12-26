@@ -1,5 +1,3 @@
-import { filingsSuite } from "./suite.ts";
+import { workersSuite } from "@civicsmith/workers-test";
 
-filingsSuite(new URL("./workers/imported.cases.ts", import.meta.url), {
-  "@civicsmith/slice-standing-acts": new URL("./workers/pausing.ts", import.meta.url),
-});
+workersSuite(new URL("./workers/imported.cases.ts", import.meta.url));

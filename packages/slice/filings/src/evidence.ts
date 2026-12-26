@@ -26,6 +26,7 @@ import {
 import { Eyes } from "./sight.ts";
 import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
+import { calculationTexts, occurrenceTexts } from "./worked-out.ts";
 
 const evidence = (texts: readonly (string | null | undefined)[], more: Partial<Evidence> = {}): Evidence => ({
   ...{ texts: texts.filter((one) => typeof one === "string"), claim: null, role: null },
@@ -81,8 +82,7 @@ class Reading {
     const held = questionOf(this.state.given.inquiries, this.eyes.ctx, id);
     return held.ok ? held.value : null;
   }
-  /** What a leg of such a finding holds. Of a calculation, or an occurrence of a duty, no words are at hand here: what
-   *  the claim says of it is. */
+  /** What a leg of such a finding holds. */
   private async leg(target: NonNullable<ReturnType<typeof accountOf>>["legs"][number]["target"]) {
     const { eyes, state } = this;
     if (target.kind === "content") {
@@ -109,7 +109,11 @@ class Reading {
     }
     if (target.kind === "derived_connection")
       return evidence([this.labelOf(target.from), this.labelOf(target.to), target.asOf]);
-    return null;
+    const texts =
+      target.kind === "calculation"
+        ? calculationTexts(eyes, target.calculation)
+        : await occurrenceTexts(eyes, target, (entity) => this.labelOf(entity));
+    return texts === null ? null : evidence(texts);
   }
 
   /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it

@@ -3,11 +3,13 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ActionId, EntryId } from "@civicsmith/slice-action";
 import type { EntryKept } from "@civicsmith/slice-action-keeping";
+import { type citeLeg, concludeQuestion } from "@civicsmith/slice-citing";
 import type { FindingAsked } from "@civicsmith/slice-determinations";
-import { at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { type ArgsOf, at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { concluded } from "@civicsmith/world/slice-inquiry";
+import { accepted, opened as asked, cited } from "@civicsmith/world/slice-inquiry";
 import { preparedOf } from "@civicsmith/world-actions";
 import type { SentenceMark, SentenceShown, TextId } from "../../contract.ts";
 import { versionsHeld } from "../../src/held.ts";
@@ -17,13 +19,24 @@ import { type BlankKept, keepVersion, makeText } from "../../src/write.ts";
 import { stateOf, writing } from "./kept.ts";
 import { words, wrote } from "./world.ts";
 
+type Rests = ArgsOf<typeof citeLeg>["rests"];
 const PREPARATION = id("PREP-2026-aaaaaaaaaaaaaaaa");
-/** A finding that a project's case holds, checked and not published: the lease was approved without a vote. */
-export async function findingOf(w: World, project: Id<string> = TIPS) {
+/** A finding that a project's case holds, checked and not published: the lease was approved without a vote. It rests on
+ *  the board's paper, and on what else a test gives. */
+export async function findingOf(
+  w: World,
+  { project = TIPS, also = [] }: { readonly project?: Id<string>; readonly also?: readonly Rests[] } = {},
+) {
   const paper = await bring(w, "The board approved the lease on March 3, 2026, for $4,200.");
-  const said = "Was the lease put to a vote?";
-  const its = await concluded(w, said, "The lease was approved without a vote", paper.document);
-  const { question, claim } = its;
+  const claim = "The lease was approved without a vote";
+  const question = await asked(w, "Was the lease put to a vote?");
+  for (const rests of [{ document: paper.document, place: null }, ...also]) await cited(w, question, rests);
+  await accepted(w, question, claim);
+  const { seen } = await w.done("ann", readQuestion, { question });
+  await w.done("ann", concludeQuestion, {
+    ...{ question, seen, version: "first", falsifier: { none: true }, drafted: null },
+  });
+  await w.settle();
   const finding = {
     ...{ preparation: PREPARATION, as: { case: id("CASE-2026-aaaaaaaaaaaaaaaa"), edition: 1 }, finding: id(question) },
     ...{ version: "first", role: "finding", checkedAt: at(START) },
@@ -33,12 +46,12 @@ export async function findingOf(w: World, project: Id<string> = TIPS) {
     stands: () => ({ is: "held" }),
     movedAfter: (_project, after) => ({ moved: [], next: after }),
   };
-  const asked: FindingAsked = { from: "held", preparation: PREPARATION, finding: question };
+  const held: FindingAsked = { from: "held", preparation: PREPARATION, finding: question };
   const publish = async (): Promise<FindingAsked> => {
     const edition = await published(w, { project, question, papers: [paper], claim });
     return { from: "published", ...edition, finding: question };
   };
-  return { question, document: paper.document, asked, publish };
+  return { question, document: paper.document, asked: held, publish };
 }
 /** Has a member record a letter of an action, or a reply, and answers its entry. */
 export async function letter(w: World, action: ActionId, on: string, given: object = {}): Promise<EntryId> {
