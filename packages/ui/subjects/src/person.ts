@@ -21,7 +21,6 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
-import { withLooks } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
@@ -187,16 +186,14 @@ function askMore(
     }),
     ...(sort === "organization" && askOffices(id, memory, now)),
     ...((sort === "organization" || sort === "person") && {
-      follows: withLooks(
-        look(OPS.follows, {
-          which: "all",
-          of: null,
-          project: null,
-          about: id,
-          after: after(memory.turned.follows),
-          limit: FOLLOWS,
-        }),
-      ),
+      follows: look(OPS.follows, {
+        which: "all",
+        of: null,
+        project: null,
+        about: id,
+        after: after(memory.turned.follows),
+        limit: FOLLOWS,
+      }),
     }),
   };
 }

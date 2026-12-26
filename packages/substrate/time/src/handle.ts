@@ -99,7 +99,8 @@ export const eventPutOffFrom = (
   time: Time,
   ctx: CallContext,
   event: Pick<Event, "id" | "status" | "putOff" | "when">,
-): TeamEvent["putOffFrom"] => daysPutOffFrom(TimeState.of(time).serve(), ctx, event.id, dateGiven(event));
+  zones: readonly string[] = [],
+): TeamEvent["putOffFrom"] => daysPutOffFrom(TimeState.of(time).serve(), ctx, event.id, dateGiven(event), zones);
 
 export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
@@ -189,6 +190,6 @@ export function noHypothesisCited(
 }
 
 // canon:m3nb22 — A count is a disclosure
-export function teamTime(time: Time, ctx: CallContext): TeamTime {
-  return teamTimeOf(TimeState.of(time).serve(), ctx);
+export function teamTime(time: Time, ctx: CallContext, zones: readonly string[] = []): TeamTime {
+  return teamTimeOf(TimeState.of(time).serve(), ctx, zones);
 }

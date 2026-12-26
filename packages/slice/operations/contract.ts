@@ -1173,7 +1173,7 @@ export const meetingsChanged: (operating: Operating, tx: Transaction, document: 
  *  `true` where one of them was looked at at or before the first instant and at or after the second, and each of its
  *  looks from the one to the other reached the source itself, never an archive's copy, and found it unchanged; `false`
  *  where one of those looks found a change or a removal; and `null` for anything else. There is one such slot: the
- *  composition root joins this with the reader of `slice/following`, `false` where either says so, else `true` where
+ *  composition root joins this with the reader of `slice/follow-readings`, `false` where either says so, else `true` where
  *  either does, and registers the two as one. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:m3nb22 — A count is a disclosure

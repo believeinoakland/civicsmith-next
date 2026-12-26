@@ -1,31 +1,14 @@
-// Holds what following's ops tell a model of their arguments to the parsers those ops have.
-import {
-  bindOpsPackage,
-  createOps,
-  describeOp,
-  provideOp,
-  registerAssistantGate,
-  registerClassResolver,
-  registerSightProducer,
-  registerSourceKey,
-  serve,
-} from "@civicsmith/kernel-ops";
+import * as ops from "@civicsmith/kernel-ops";
+import * as work from "@civicsmith/kernel-work";
 import { shapesSuite } from "@civicsmith/workers-test/shapes";
 import * as contract from "../contract.ts";
 
-const ops = {
-  bindOpsPackage,
-  createOps,
-  describeOp,
-  provideOp,
-  registerAssistantGate,
-  registerClassResolver,
-  registerSightProducer,
-  registerSourceKey,
-  serve,
-};
-const WORK = "a".repeat(32);
+const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
+const kernel = work.createWork(randomness);
+const bound = work.bindWorkPackage(kernel, contract.FOLLOWING_PACKAGE.name, [contract.FOLLOW_WORK]);
+if (!bound.ok) throw new Error(bound.code);
+const request = work.newRequestId(bound.value);
 shapesSuite(ops, contract.FOLLOWING_PACKAGE, contract, {
-  request: `work-${WORK}`,
-  "open_follow_proposals.after": `proposal-${WORK}`,
+  request,
+  "open_follow_proposals.after": work.newProposalId(bound.value),
 });

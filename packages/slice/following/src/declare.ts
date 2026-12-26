@@ -1,38 +1,62 @@
-// What following declares: its package, its kind of work, and its ops with the parsers their arguments enter by from
-// outside. A parser checks each argument's type and answers it with its own fields alone; what each says is judged by
-// the op.
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+// What the package declares: itself, its two id kinds, and its ops with the parsers their arguments enter by.
+import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
+  type ArgumentShape,
   type AuthoredNature,
+  type CallerClass,
   declareOp,
-  type Ground,
   type LookNature,
   type ModelUse,
   type Op,
   type ProposeNature,
+  type RecordShape,
   type Rung,
+  shapes,
 } from "@civicsmith/kernel-ops";
-import type { CorpusScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import {
-  declareWorkKind,
-  type ProposalHeld,
+  type CorpusScope,
+  type PackageDeclaration,
+  type PackageName,
+  parsePackageName,
+} from "@civicsmith/kernel-store";
+import {
+  openProposalsShape,
   type Proposed,
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
   parseSettingAside,
-  type WorkKind,
+  proposedShape,
 } from "@civicsmith/kernel-work";
+import { OPERATIONS_PAGE_MAX, REASON_MAX } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
-import { FOLLOW_ID, POLICY_WATCH_ID } from "./ids.ts";
-import { MODEL_USES } from "./model-uses.ts";
-import { named, PACKAGE_NAME } from "./names.ts";
-import { accept, must, refuse } from "./outcome.ts";
-import * as shape from "./shapes.ts";
 import { TABLES } from "./tables.ts";
-import { isObject } from "./values.ts";
+import {
+  type Check,
+  either,
+  listOf,
+  must,
+  number,
+  oneOf,
+  orNull,
+  parser,
+  record,
+  refuse,
+  text,
+  word,
+} from "./values.ts";
 
-// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+const nameOf = (words: string): PackageName => must(parsePackageName(`@civicsmith/${words}`), words);
+export const PACKAGE_NAME: PackageName = nameOf("slice-following");
+/** What every write names as its producer. */
+export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+
+export const FOLLOW_ID: IdKind<"FOLLOW"> = must(declareIdKind("FOLLOW", "opaque", null, false), "a follow's id kind");
+export const POLICY_WATCH_ID: IdKind<"PWATCH"> = must(
+  declareIdKind("PWATCH", "opaque", null, false),
+  "the id kind of a policy's watch",
+);
+
 export const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "corpus",
@@ -40,408 +64,271 @@ export const FOLLOWING_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze(
   idKinds: Object.freeze([FOLLOW_ID, POLICY_WATCH_ID]),
   dependsOn: Object.freeze(
     [
-      "intake-acquisition",
       "intake-capture",
       "intake-fetch",
-      "intake-file-safety",
       "intake-gathering",
       "intake-interpretation",
-      "intake-review",
-      "intake-text",
-      "intake-withholding",
       "kernel-authority",
       "kernel-grammar",
       "kernel-notice",
       "kernel-ops",
-      "kernel-provenance",
       "kernel-record",
       "kernel-scheduler",
       "kernel-store",
       "kernel-work",
+      "slice-follow-readings",
       "slice-looks",
       "slice-operations",
       "slice-standing-acts",
-      "substrate-calendar",
       "substrate-entities",
       "substrate-norms",
-      "substrate-obligations",
-      "substrate-organisations",
       "substrate-time",
-    ].map((name) => named(`@civicsmith/${name}`)),
+    ].map(nameOf),
   ),
 }) as PackageDeclaration<CorpusScope>;
 
-// ---- parsers ----
+type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
+const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
 
-type Args<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
-type Parsed<A> = Outcome<A, "arguments_malformed">;
-
-/** A reader of one argument: its value, or `undefined` for one that is not of its type. */
-type Field<T> = (value: unknown) => T | undefined;
-
-const text: Field<string> = (value) => (typeof value === "string" ? value : undefined);
-const number: Field<number> = (value) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
-const flag: Field<boolean> = (value) => (typeof value === "boolean" ? value : undefined);
-const texts: Field<readonly string[]> = (value) =>
-  Array.isArray(value) && value.every((one) => typeof one === "string") ? value : undefined;
-const orNull =
-  <T>(field: Field<T>): Field<T | null> =>
-  (value) =>
-    value === null ? null : field(value);
-const oneOf =
-  <T extends string>(...words: readonly T[]): Field<T> =>
-  (value) =>
-    words.find((word) => word === value);
-/** A field whose value another reader checks, `null` standing for one that is not of its type. */
-const read =
-  <T>(reader: (value: unknown) => T | null): Field<T> =>
-  (value) =>
-    reader(value) ?? undefined;
-
-/** A parser for arguments of the given fields: an object holding each of them, of its type, and nothing else. */
-function parser<A extends object>(fields: { readonly [K in keyof A]-?: Field<A[K]> }): (input: unknown) => Parsed<A> {
-  return (input) => {
-    if (!isObject(input) || !shape.keysAre(input, Object.keys(fields))) return refuse("arguments_malformed");
-    const out: { [key: string]: unknown } = {};
-    for (const [key, field] of Object.entries<Field<unknown>>(fields)) {
-      const value = field(input[key]);
-      if (value === undefined) return refuse("arguments_malformed");
-      out[key] = value;
-    }
-    return accept(out as A);
-  };
-}
-
-const paged = { after: orNull(text), limit: number };
-const which = oneOf<Args<typeof C.follows>["which"]>("all", "running", "due", "not_running", "changed");
-const item = read(shape.markedItem);
-
-function parseFollowProposal(input: unknown): Parsed<Proposed<C.FollowProposal>> {
-  const sent = parseProposed<C.FollowProposal>(input);
-  if (!sent.ok) return sent;
-  const proposal = shape.followProposal(sent.value.proposal);
-  return proposal === null ? refuse("arguments_malformed") : accept({ request: sent.value.request, proposal });
-}
-
-// ---- ops ----
-
-/** The kind of object an act on a follow or a policy's watch names. */
-export const TARGET = "followed";
-/** The kind of object an act on a link of a watch to a plan names. */
-export const LINK_TARGET = "watch_link";
-
-type Weighed = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
-const rung = (of: Rung): Weighed => ({ rung: of });
-
-/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside; the
- *  terminal one, an expunging, can never be undone. */
-function authored<A, T extends JsonValue, Codes extends string>(
+/** An act of a member's own session. One that destroys something for good asks for the password. */
+const act = <A, T extends JsonValue, K extends string>(
   name: string,
-  weight: Weighed,
-  parse: (input: unknown) => Outcome<A, Codes>,
-  more: {
-    readonly on?: typeof TARGET | typeof LINK_TARGET;
-    readonly reaches?: true;
-    readonly asksPassword?: boolean;
-  } = {},
-): Op<A, T, Codes, AuthoredNature> {
-  return must(
-    declareOp<A, "one", T, Codes, AuthoredNature>({
-      owner: PACKAGE_NAME,
+  parse: Parser<A>,
+  rung: Rung,
+  destroys = false,
+): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, "one", T, K, AuthoredNature>({
+      ...base,
       name,
       classes: ["interface"],
-      applies: "one",
-      target: more.on ?? null,
-      dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: weight.rung === "terminal", effectOutside: more.reaches === true },
-      asksPassword: more.asksPassword,
-      parse,
+      weight: { rung, neverUndone: destroys, effectOutside: false },
+      asksPassword: destroys ? true : undefined,
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
     }),
     `the op ${name}`,
   );
-}
+/** An act that holds a proposal apart, a member's or the assistant's. */
+const propose = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, ProposeNature> => {
+  const classes: readonly CallerClass[] = ["interface", "assistant"];
+  const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
+  const spec = { ...base, name, classes, nature: "propose", parse: parses, model } as const;
+  return must(declareOp<A, "one", T, K, ProposeNature>(spec), `the op ${name}`);
+};
+/** A read of a member's and of the assistant's. */
+const look = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, LookNature> => {
+  const classes: readonly CallerClass[] = ["interface", "assistant"];
+  const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
+  const spec = { ...base, name, classes, nature: "look", parse: parses, model } as const;
+  return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
+};
 
-/** Declares a look, a member's and the assistant's. */
-function look<A, T extends JsonValue, Codes extends string>(
-  name: keyof typeof MODEL_USES,
-  parse: (input: unknown) => Outcome<A, Codes>,
-): Op<A, T, Codes, LookNature> {
-  const model: ModelUse = MODEL_USES[name];
-  return must(
-    declareOp<A, "one", T, Codes, LookNature>({
-      owner: PACKAGE_NAME,
-      name,
-      classes: ["interface", "assistant"],
-      applies: "one",
-      target: null,
-      dryRun: false,
-      nature: "look",
-      parse,
-      model,
-    }),
-    `the op ${name}`,
-  );
-}
+// ---- what a subject and its settings are made of ----
 
-const ON = { on: TARGET } as const;
-const ON_LINK = { on: LINK_TARGET } as const;
+const IDENTIFIERS = ["filer", "license", "docket", "registration", "other"] as const;
+export const SUBJECTS = ["body", "register", "register_query", "dataset", "policy_portal"] as const;
+const CADENCES = ["daily", "weekly", "monthly"] as const;
+const PAGES = ["as_served", "as_seen"] as const;
+const ACCESSES = ["open", "account", "fee"] as const;
+const SAVES = ["ask", "declined", "team_setting"] as const;
+const WHICH = ["all", "running", "due", "not_running", "changed"] as const;
 
-// ---- follows ----
+const about: Check = oneOf({ proceeding: { id: text }, standard: { id: text }, entity: { id: text } });
+export const subject: Check = oneOf({
+  body: { body: text, period: record({ from: text, until: orNull(text) }) },
+  register: { address: text, about: orNull(about) },
+  register_query: { address: text, identifier: text, is: word(IDENTIFIERS), entity: orNull(text) },
+  dataset: { address: text, key: text },
+  policy_portal: { listings: listOf(text), under: listOf(text) },
+});
+export const settings: Check = record({
+  every: word(CADENCES),
+  page: word(PAGES),
+  access: word(ACCESSES),
+  archiveSave: word(SAVES),
+});
 
-const subject = read(shape.followSubject);
-const settings = read(shape.followSettings);
-
-export const followSubject: typeof C.followSubject = authored(
-  "follow_subject",
-  rung("reversible"),
-  parser<Args<typeof C.followSubject>>({ subject, settings, project: orNull(text), until: orNull(text) }),
+/** A follow as it is proposed, and as it is taken up in a member's words. */
+const isProposal: Check = record({ subject, settings, project: orNull(text), until: orNull(text), why: text });
+const proposedParser: Parser<Proposed<C.FollowProposal>> = (input) => {
+  const sent = parseProposed<C.FollowProposal>(input);
+  return !sent.ok || isProposal(sent.value.proposal) ? sent : refuse("arguments_malformed");
+};
+const acceptanceParser: Parser<ArgsOf<typeof C.acceptFollow>> = (input) => {
+  const sent = parseAcceptance<C.FollowProposal>(input);
+  if (!sent.ok) return sent;
+  const { taken } = sent.value;
+  return taken.uptake === "as_proposed" || isProposal(taken.content) ? sent : refuse("arguments_malformed");
+};
+const ground: Check = either(
+  record({ ground: word(["unlawful_to_hold", "confidential"]) }),
+  record({ ground: word(["court_order"]), order: text }),
+  record({ ground: word(["lawful_demand"]), demandKind: text, demand: text }),
 );
 
-export const changeFollow: typeof C.changeFollow = authored(
-  "change_follow",
-  rung("reversible"),
-  parser<Args<typeof C.changeFollow>>({ follow: text, version: text, subject, settings }),
-  ON,
-);
-
-export const setFollowEnd: typeof C.setFollowEnd = authored(
-  "set_follow_end",
-  rung("reversible"),
-  parser<Args<typeof C.setFollowEnd>>({ follow: text, until: orNull(text) }),
-  ON,
-);
-
-export const stopFollow: typeof C.stopFollow = authored(
-  "stop_follow",
-  rung("reversible"),
-  parser<Args<typeof C.stopFollow>>({ follow: text, reason: orNull(text) }),
-  ON,
-);
-
-export const takeOverFollow: typeof C.takeOverFollow = authored(
-  "take_over_follow",
-  rung("reversible"),
-  parser<Args<typeof C.takeOverFollow>>({ followed: text }),
-  ON,
-);
-
-export const follows: typeof C.follows = look(
-  "follows",
-  parser<Args<typeof C.follows>>({
-    which,
-    of: orNull(oneOf<C.FollowSubject["of"]>("body", "register", "register_query", "dataset", "policy_portal")),
+/** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
+export const PARSE = {
+  followSubject: parser<ArgsOf<typeof C.followSubject>>({
+    subject,
+    settings,
+    project: orNull(text),
+    until: orNull(text),
+  }),
+  changeFollow: parser<ArgsOf<typeof C.changeFollow>>({ follow: text, version: text, subject, settings }),
+  setFollowEnd: parser<ArgsOf<typeof C.setFollowEnd>>({ follow: text, until: orNull(text) }),
+  stopFollow: parser<ArgsOf<typeof C.stopFollow>>({ follow: text, reason: orNull(text) }),
+  takeOverFollow: parser<ArgsOf<typeof C.takeOverFollow>>({ followed: text }),
+  follows: parser<ArgsOf<typeof C.follows>>({
+    which: word(WHICH),
+    of: orNull(word(SUBJECTS)),
     project: orNull(text),
     about: orNull(text),
-    ...paged,
-  }),
-);
-
-export const followHistory: typeof C.followHistory = look(
-  "follow_history",
-  parser<Args<typeof C.followHistory>>({ followed: text, ...paged }),
-);
-
-// ---- words that may not be held ----
-
-export const expungeFollowWords: typeof C.expungeFollowWords = authored(
-  "expunge_follow_words",
-  rung("terminal"),
-  parser<Args<typeof C.expungeFollowWords>>({ item: read(shape.followWords), ground: read(shape.expungeGround) }),
-  { asksPassword: true },
-);
-
-// ---- readings ----
-
-export const followReadings: typeof C.followReadings = look(
-  "follow_readings",
-  parser<Args<typeof C.followReadings>>({ followed: text, ...paged }),
-);
-
-export const followLooks: typeof C.followLooks = look(
-  "follow_looks",
-  parser<Args<typeof C.followLooks>>({ followed: text, reading: orNull(text), ...paged }),
-);
-
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export const readFollowNow: typeof C.readFollowNow = authored(
-  "read_follow_now",
-  { rung: null, ground: "observation" },
-  parser<Args<typeof C.readFollowNow>>({ followed: text }),
-  { ...ON, reaches: true },
-);
-
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export const giveReading: typeof C.giveReading = authored(
-  "give_reading",
-  { rung: null, ground: "observation" },
-  parser<Args<typeof C.giveReading>>({ followed: text, document: text, taken: orNull(text) }),
-  ON,
-);
-
-export const compareVersions: typeof C.compareVersions = look(
-  "compare_versions",
-  parser<Args<typeof C.compareVersions>>({
-    follow: text,
-    before: text,
-    after: text,
-    position: orNull(text),
+    after: orNull(text),
     limit: number,
   }),
-);
+  followHistory: parser<ArgsOf<typeof C.followHistory>>({ followed: text, after: orNull(text), limit: number }),
+  expungeFollowWords: parser<ArgsOf<typeof C.expungeFollowWords>>({
+    item: either(record({ follow: text }), record({ proposal: text })),
+    ground,
+  }),
+  policyWatches: parser<ArgsOf<typeof C.policyWatches>>({
+    which: word(WHICH),
+    policy: orNull(text),
+    after: orNull(text),
+    limit: number,
+  }),
+  policyVersions: parser<ArgsOf<typeof C.policyVersions>>({ policy: text, after: orNull(text), limit: number }),
+  askForFollow: parser<ArgsOf<typeof C.askForFollow>>({ want: text, project: orNull(text) }),
+  proposeFollow: proposedParser,
+  openFollowProposals: parseOpenProposalsAsked,
+  acceptFollow: acceptanceParser,
+  declineFollow: parseSettingAside,
+};
 
-export const rowsLeftOut: typeof C.rowsLeftOut = look(
-  "rows_left_out",
-  parser<Args<typeof C.rowsLeftOut>>({ follow: text, ...paged }),
-);
+const said = shapes.text;
+/** The two fields by which any list is read a page at a time. */
+const paged = {
+  after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
+  limit: shapes.whole("How many to answer at most.", { least: 1, most: OPERATIONS_PAGE_MAX }),
+};
 
-export const portalEntries: typeof C.portalEntries = look(
-  "portal_entries",
-  parser<Args<typeof C.portalEntries>>({
-    follow: text,
-    which: oneOf<Args<typeof C.portalEntries>["which"]>("listed", "not_held", "gone"),
+export const followSubject: typeof C.followSubject = act("follow_subject", PARSE.followSubject, "reversible");
+export const changeFollow: typeof C.changeFollow = act("change_follow", PARSE.changeFollow, "reversible");
+export const setFollowEnd: typeof C.setFollowEnd = act("set_follow_end", PARSE.setFollowEnd, "reversible");
+export const stopFollow: typeof C.stopFollow = act("stop_follow", PARSE.stopFollow, "reversible");
+export const takeOverFollow: typeof C.takeOverFollow = act("take_over_follow", PARSE.takeOverFollow, "reversible");
+export const follows: typeof C.follows = look("follows", PARSE.follows, {
+  purpose:
+    "Lists what the team's members follow: public bodies, registers, a register's answers for one identifier, datasets and policy portals. Each is told with whether it is being read, or why not.",
+  args: shapes.record("Which follows.", {
+    which: shapes.word(
+      "All of them; those being read; those whose turn has come though they are not read; those not being read; or those whose last whole reading found a change.",
+      WHICH,
+    ),
+    of: shapes.orNull(shapes.word("The kind of thing followed, or null for any.", SUBJECTS)),
+    project: shapes.orNull(said("The id of the project they are followed for, or null for any.")),
+    about: shapes.orNull(said("The id of the body, proceeding, standard or other thing they are about, or null.")),
     ...paged,
   }),
+});
+export const followHistory: typeof C.followHistory = look("follow_history", PARSE.followHistory, {
+  purpose: "Lists what was done to one follow, or to the standing watch of one policy, newest first.",
+  args: shapes.record("Whose history.", { followed: said("The follow's or the policy watch's id."), ...paged }),
+});
+export const expungeFollowWords: typeof C.expungeFollowWords = act(
+  "expunge_follow_words",
+  PARSE.expungeFollowWords,
+  "terminal",
+  true,
 );
 
-// ---- the policies the team holds ----
-
-export const policyWatches: typeof C.policyWatches = look(
-  "policy_watches",
-  parser<Args<typeof C.policyWatches>>({ which, policy: orNull(text), ...paged }),
-);
-
-export const policyVersions: typeof C.policyVersions = look(
-  "policy_versions",
-  parser<Args<typeof C.policyVersions>>({ policy: text, ...paged }),
-);
-
-// ---- documents watched for a body's meetings ----
-
-export const nameMeetings: typeof C.nameMeetings = authored(
-  "name_meetings",
-  rung("reversible"),
-  parser<Args<typeof C.nameMeetings>>({ document: text, meetings: orNull(read(shape.meetingsOf)) }),
-);
-
-export const meetingsNamed: typeof C.meetingsNamed = look(
-  "meetings_named",
-  parser<Args<typeof C.meetingsNamed>>({ document: text }),
-);
-
-// ---- a watch, and the plan that set it running ----
-
-export const linkWatch: typeof C.linkWatch = authored(
-  "link_watch",
-  rung("reversible"),
-  parser<Args<typeof C.linkWatch>>({ plan: text, matters: orNull(texts), watch: read(shape.watchRef) }),
-);
-
-export const unlinkWatch: typeof C.unlinkWatch = authored(
-  "unlink_watch",
-  rung("reversible"),
-  parser<Args<typeof C.unlinkWatch>>({ link: text }),
-  ON_LINK,
-);
-
-export const planWatches: typeof C.planWatches = look(
-  "plan_watches",
-  parser<Args<typeof C.planWatches>>({ plan: text, ...paged }),
-);
-
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-export const answerWatchQuestion: typeof C.answerWatchQuestion = authored(
-  "answer_watch_question",
-  rung("reasoned"),
-  parser<Args<typeof C.answerWatchQuestion>>({ link: text, answer: read(shape.watchAnswer) }),
-  ON_LINK,
-);
-
-// ---- marks and flags ----
-
-// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
-export const markWatched: typeof C.markWatched = authored(
-  "mark_watched",
-  { rung: null, ground: "own_settings" },
-  parser<Args<typeof C.markWatched>>({ item, on: flag }),
-);
-
-/** A member's own look, which no assistant may make. */
-// canon:25nyjs — A watch mark is read back only to the member who set it
-export const watchMarks: typeof C.watchMarks = must(
-  declareOp<Args<typeof C.watchMarks>, "one", Answered<typeof C.watchMarks>, Refusals<typeof C.watchMarks>, LookNature>(
-    {
-      owner: PACKAGE_NAME,
-      name: "watch_marks",
-      classes: ["interface"],
-      applies: "one",
-      target: null,
-      dryRun: false,
-      nature: "look",
-      parse: parser<Args<typeof C.watchMarks>>(paged),
-    },
-  ),
-  "the op watch_marks",
-);
-type Answered<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
-type Refusals<O> = O extends Op<infer _A, infer _T, infer Codes, infer _N> ? Codes : never;
-
-export const flagSecondLook: typeof C.flagSecondLook = authored(
-  "flag_second_look",
-  rung("reversible"),
-  parser<Args<typeof C.flagSecondLook>>({ item, note: text }),
-);
-
-export const clearSecondLook: typeof C.clearSecondLook = authored(
-  "clear_second_look",
-  rung("reversible"),
-  parser<Args<typeof C.clearSecondLook>>({ item }),
-);
-
-export const secondLooks: typeof C.secondLooks = look(
-  "second_looks",
-  parser<Args<typeof C.secondLooks>>({ item: orNull(item), open: flag, ...paged }),
-);
+export const policyWatches: typeof C.policyWatches = look("policy_watches", PARSE.policyWatches, {
+  purpose:
+    "Lists the standing watches of the policies the team holds from public addresses, each with whether it is being read, or why not; of one policy that has none, it says why.",
+  args: shapes.record("Which watches.", {
+    which: shapes.word(
+      "All of them; those being read; those whose turn has come though they are not read; those not being read; or those whose last whole reading found a change.",
+      WHICH,
+    ),
+    policy: shapes.orNull(said("The policy's id, or null for any.")),
+    ...paged,
+  }),
+});
+export const policyVersions: typeof C.policyVersions = look("policy_versions", PARSE.policyVersions, {
+  purpose: "Lists each version of a policy's published copy that differed from the one served before it, newest first.",
+  args: shapes.record("Whose versions.", { policy: said("The policy's id."), ...paged }),
+});
 
 // ---- proposals ----
 
-export const askForFollow: typeof C.askForFollow = authored(
-  "ask_for_follow",
-  rung("reversible"),
-  (input): Parsed<C.FollowWork> => {
-    const work = shape.followWork(input);
-    return work === null ? refuse("arguments_malformed") : accept(work);
-  },
-);
-
-export const proposeFollow: typeof C.proposeFollow = must(
-  declareOp<Args<typeof C.proposeFollow>, "one", ProposalHeld, Refusals<typeof C.proposeFollow>, ProposeNature>({
-    owner: PACKAGE_NAME,
-    name: "propose_follow",
-    classes: ["interface", "assistant"],
-    applies: "one",
-    target: null,
-    dryRun: false,
-    nature: "propose",
-    parse: parseFollowProposal,
-    model: MODEL_USES.propose_follow,
+const thing = (description: string, of: string, fields: Readonly<Record<string, ArgumentShape>>): RecordShape =>
+  shapes.record(description, { of: shapes.word("The kind of thing.", [of]), ...fields });
+const subjectShape: ArgumentShape = shapes.either("What to follow, exactly one of these.", [
+  thing("A public body: its meetings, votes, matters and seats.", "body", {
+    body: said("The body's id."),
+    period: shapes.record("The days of its records to read, both included.", {
+      from: said("The first day, YYYY-MM-DD."),
+      until: shapes.orNull(said("The last day, YYYY-MM-DD, or null for a period that goes on.")),
+    }),
   }),
-  "the op propose_follow",
+  thing("A public register at one address, read as a whole.", "register", {
+    address: said("Its public address."),
+    about: shapes.orNull(
+      shapes.either("What the register is about.", [
+        thing("A proceeding whose register it is.", "proceeding", { id: said("The proceeding's id.") }),
+        thing("A standard whose issuer publishes it there.", "standard", { id: said("The standard's id.") }),
+        thing("Anything else the registry holds.", "entity", { id: said("Its id.") }),
+      ]),
+    ),
+  }),
+  thing("A register's own answer for one identifier. Never a query by a name.", "register_query", {
+    address: said("The address at which the register gives that answer, with the identifier in it."),
+    identifier: said("The identifier, as the register writes it."),
+    is: shapes.word("What kind of number it is.", IDENTIFIERS),
+    entity: shapes.orNull(said("The id of whom or what it belongs to, or null.")),
+  }),
+  thing("A data portal's dataset.", "dataset", {
+    address: said("The address of its rows."),
+    key: said("The field that tells one row from another."),
+  }),
+  thing("A policy portal.", "policy_portal", {
+    listings: shapes.list("The addresses of the pages that list its policies.", said("An address."), { least: 1 }),
+    under: shapes.list("The address prefixes its policies lie under.", said("A prefix."), { least: 1 }),
+  }),
+]);
+const proposalShape = shapes.record("The follow proposed.", {
+  subject: subjectShape,
+  settings: shapes.record("How it is read.", {
+    every: shapes.word("How often.", CADENCES),
+    page: shapes.word("A page as the source serves it, or as a visitor's browser shows it.", PAGES),
+    access: shapes.word("Who may read the address: anyone, or only whoever has an account there or pays.", ACCESSES),
+    archiveSave: shapes.word("Whether a public archive is asked to save each version too.", SAVES),
+  }),
+  project: shapes.orNull(said("The id of the project it is for, or null for the team at large.")),
+  until: shapes.orNull(said("The last day it is read, YYYY-MM-DD, or null for none.")),
+  why: said(`Why it is worth following, in at most ${REASON_MAX} characters.`),
+});
+
+export const askForFollow: typeof C.askForFollow = act("ask_for_follow", PARSE.askForFollow, "reversible");
+export const proposeFollow: typeof C.proposeFollow = propose("propose_follow", PARSE.proposeFollow, {
+  purpose:
+    "Proposes that the team follow a public body, a register, a register's answer for one identifier, a dataset or a policy portal. Nothing is fetched, and nothing is followed until a member takes it up.",
+  args: proposedShape(proposalShape),
+});
+export const openFollowProposals: typeof C.openFollowProposals = look(
+  "open_follow_proposals",
+  PARSE.openFollowProposals,
+  { purpose: "Lists the follows proposed and not yet taken up or set aside, newest first.", args: openProposalsShape },
 );
-
-export const openFollowProposals: typeof C.openFollowProposals = look("open_follow_proposals", parseOpenProposalsAsked);
-
-export const acceptFollow: typeof C.acceptFollow = authored(
-  "accept_follow",
-  rung("reversible"),
-  parseAcceptance<C.FollowProposal>,
-);
-
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-export const declineFollow: typeof C.declineFollow = authored("decline_follow", rung("reasoned"), parseSettingAside);
-
-// canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
-export const FOLLOW_WORK: WorkKind<C.FollowWork, C.FollowProposal> = must(
-  declareWorkKind<C.FollowWork, C.FollowProposal>("follow", proposeFollow, false),
-  "the kind of work",
-);
+export const acceptFollow: typeof C.acceptFollow = act("accept_follow", PARSE.acceptFollow, "reversible");
+export const declineFollow: typeof C.declineFollow = act("decline_follow", PARSE.declineFollow, "reasoned");

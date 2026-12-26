@@ -191,8 +191,8 @@ type Owned = Pick<
   Pick<typeof traverse, "explore"> &
   Pick<typeof review, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
-  Pick<typeof following, "followSubject" | "follows" | "giveReading"> &
-  Pick<typeof readings, "followLooks"> &
+  Pick<typeof following, "followSubject" | "follows"> &
+  Pick<typeof readings, "giveReading"> &
   Pick<typeof registers, "identifierSubject" | "registers">;
 
 /** An op under each name its owner's contract has it by. */
@@ -240,7 +240,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   expungeOfPerson: opRef("expunge_people_item"),
   factLabelsOf: opRef("money_fact_labels"),
   factsDue: opRef("facts_due"),
-  followLooks: opRef("follow_looks"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
   freezeSet: opRef("freeze_set"),

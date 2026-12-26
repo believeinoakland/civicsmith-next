@@ -1,106 +1,71 @@
-// The figures following works by, and values as rows hold them and as pages give them.
-import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
-import { INTERVAL_HOURS, OPERATIONS_PAGE_MAX, REASON_MAX } from "@civicsmith/slice-standing-acts";
-import type { FollowCadence } from "../contract.ts";
+// Makers of the shared result shapes, and readers of values from outside. Pure.
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 
-export const SECOND = 1000;
-export const MINUTE = 60 * SECOND;
-export const HOUR = 60 * MINUTE;
-export const DAY = 24 * HOUR;
-export const WEEK = 7 * DAY;
+export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
+/** A refusal, with what it tells beyond its code. */
+export const refuse = <C extends string>(code: C, detail: OffendingItems = {}): Refused<C, OffendingItems> => ({
+  ok: false,
+  code,
+  ...detail,
+});
+/** What a refusal tells of a text or a list over its limit: its size and the limit. */
+export const over = (size: number, bound: number): readonly RefusalFact[] => [
+  { name: "size", value: size },
+  { name: "bound", value: bound },
+];
+/** An outcome's value; a refusal where none can arise is a defect and throws. */
+export function must<T>(
+  outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
+  what: string,
+): T {
+  if (!outcome.ok) throw new TypeError(`following: ${what} was refused (${outcome.code})`);
+  return outcome.value;
+}
 
-export { REASON_MAX };
-
-export const FOLLOW_LIMITS = Object.freeze({
-  identifierChars: 100,
-  keyChars: 200,
-  listings: 10,
-  prefixes: 20,
-} as const);
-export const SECOND_LOOK_NOTE_MAX = 500 as const;
-
-export const CADENCES: readonly FollowCadence[] = Object.freeze(["daily", "weekly", "monthly"]);
-/** How long a cadence lasts. */
-// canon:3sh80y — The cadence vocabulary is closed, and an unknown value in a degraded record is treated as monthly
-export const everyMs = (cadence: string): number =>
-  INTERVAL_HOURS[CADENCES.find((one) => one === cadence) ?? "monthly"] * HOUR;
-
-/** How many documents another package answers about at once. */
-export const AT_ONCE = 200;
-
-export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
-export const jsonOrNull = <T>(value: unknown): T | null =>
-  value === null || value === undefined ? null : json<T>(value);
-export const textOrNull = <T extends string = string>(value: unknown): T | null =>
-  value === null || value === undefined ? null : (String(value) as T);
-export const numberOrNull = (value: unknown): number | null =>
-  value === null || value === undefined ? null : Number(value);
-export const written = (value: unknown): string => JSON.stringify(value);
-export const writtenOrNull = (value: unknown): string | null =>
-  value === null || value === undefined ? null : JSON.stringify(value);
-export const isSet = (value: unknown): boolean => Number(value) === 1;
-export const bit = (value: boolean): 0 | 1 => (value ? 1 : 0);
-/** The JSON of a value an op answers. */
-export const plain = <T>(value: T): T & JsonValue => value as T & JsonValue;
-export const idOf = <P extends string = string>(value: unknown): Id<P> => String(value) as Id<P>;
-
-type Loose = { readonly [key: string]: unknown };
-export const isObject = (value: unknown): value is Loose =>
+export type Check = (value: unknown) => boolean;
+/** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
+export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+export const word =
+  (words: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && words.includes(value);
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+export const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every((one) => check(one));
+const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Milliseconds since the epoch as an instant. */
-export const at = (ms: number): Instant => instantAt(Math.max(0, ms), "millisecond");
-export const msOf = (instant: string): number => Date.parse(instant);
-
-/** The earliest of the times that are held, or `null`. */
-export const sooner = (...times: readonly (number | null)[]): number | null => {
-  const held = times.filter((one) => one !== null);
-  return held.length === 0 ? null : Math.min(...held);
+/** An object that holds exactly the fields named. */
+export const record =
+  (fields: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    isObject(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+/** An object told from others of its kind by the word in its field `of`, with the other fields of that word. */
+export const oneOf = (kinds: Readonly<Record<string, Readonly<Record<string, Check>>>>): Check => {
+  const checks = new Map(Object.entries(kinds).map(([of, fields]) => [of, record({ of: text, ...fields })]));
+  return (value) => isObject(value) && typeof value.of === "string" && checks.get(value.of)?.(value) === true;
 };
+/** One of several shapes. */
+export const either =
+  (...checks: readonly Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
+/** A parser of arguments. It checks what each is; the act judges what it holds. */
+export const parser =
+  <A>(fields: Readonly<Record<string, Check>>) =>
+  (input: unknown): Outcome<A, "arguments_malformed"> =>
+    record(fields)(input) ? accept(input as A) : refuse("arguments_malformed");
 
-/** When what waits since an instant is next asked about where no feed tells of it: the longer it has waited, the less
- *  often, from ten minutes to a day. */
-export const nextCheck = (now: number, since: number): number =>
-  now + Math.min(Math.max(now - since, 10 * MINUTE), DAY);
-
-/** What shows nothing: white space, controls and invisible marks. */
-const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
-
-/** Whether a text shows something, is whole, and holds at most so many characters. */
-export const said = (value: string, most: number): boolean =>
-  value.length <= most && !/\p{Cs}/u.test(value) && value.replace(UNSEEN, "") !== "";
-
-/** Whether a text shows something and stands on one line. */
-export const isLine = (value: string, most: number): boolean =>
-  said(value, most) && !/[\n\r\u2028\u2029\v\f\u0085]/.test(value);
-
-/** A limit as every read takes one. */
-export const limitOf = (limit: number, most: number = OPERATIONS_PAGE_MAX): number =>
-  limit > most ? most : Number.isInteger(limit) && limit >= 1 ? limit : 1;
-
-/** A page of what is read in order, each item kept or passed over, with the place of the last one kept where another
- *  that is kept follows it. Nothing says what was passed over. */
-// canon:m3nb22 — A count is a disclosure
-export function pageOf<R, T>(
-  rows: Iterable<R>,
-  limit: number,
-  read: (row: R) => T | null,
-  place: (row: R) => string,
-): { readonly items: readonly T[]; readonly next: string | null } {
-  const most = limitOf(limit);
-  const items: T[] = [];
-  let last: string | null = null;
-  for (const row of rows) {
-    const item = read(row);
-    if (item === null) continue;
-    if (items.length === most) return { items, next: last };
-    items.push(item);
-    last = place(row);
-  }
-  return { items, next: null };
-}
-
-/** The values in lists of at most so many. */
-export function* inBatches<T>(values: readonly T[], size = AT_ONCE): Generator<readonly T[]> {
-  for (let from = 0; from < values.length; from += size) yield values.slice(from, from + size);
-}
+export const sizeOf = (value: string): number => [...value].length;
+/** Whether a text says nothing that can be seen. */
+export const isBlank = (value: string): boolean => !/[^\s\p{Cc}\p{Cf}]/u.test(value);
+export const limitOf = (value: number, most: number): number =>
+  Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
