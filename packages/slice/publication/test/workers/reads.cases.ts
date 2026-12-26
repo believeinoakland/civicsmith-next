@@ -38,8 +38,8 @@ import {
   captured,
   caseOf,
   contentLeg,
+  copyDeletion,
   DREDGING_Q,
-  deleteEdition,
   document,
   file,
   finding,
@@ -138,7 +138,7 @@ export const Cases = casesObject({
       title: "The harbor lease, corrected",
       firstPublishedAt: first,
       publishedAt: now(w),
-      standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
+      standing: { newest: null, withdrawn: false, stamps: [] },
     });
     // A project that published nothing reads as an id that names none.
     const nothing = { items: [], next: null };
@@ -180,7 +180,7 @@ export const Cases = casesObject({
       const receipt = await publish(w, doc);
       const second = caseOf(two, { project: OTHER_PROJECT }, [{ key: "lease", role: "relied_on", edition: 2 }]);
       await publish(w, second);
-      const standing = { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] };
+      const standing = { newest: null, withdrawn: false, stamps: [] };
       assert.deepEqual(value(findingAt(w.publication, at(one), LEASE_Q)), {
         at: at(one),
         project: PROJECT,
@@ -320,8 +320,7 @@ export const Cases = casesObject({
           at: at(of),
           project: PROJECT,
           as: "document",
-          withheld: null,
-          standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
+          standing: { newest: null, withdrawn: false, stamps: [] },
         },
       ],
       next: null,
@@ -330,7 +329,7 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until what did is deleted":
+  "a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until the copy is deleted":
     async (state, env) => {
       const w = await world(state, env);
       const [one, two] = [newCase(w), newCase(w)].sort() as [Id<"CASE">, Id<"CASE">];
@@ -357,12 +356,8 @@ export const Cases = casesObject({
       w.now.bytes.set(unshown, sha256("a letter"));
       await place(w, one, stating as EntryBody, {}, { brings: unshown });
       assert.deepEqual(resting(unshown), [one]);
-      const reason = "It showed something nobody may hold.";
-      const ground = { is: "unlawful_to_hold" } as const;
-      await place(w, two, { kind: "copy_deletion", shelf: "listed", entry, ground, reason });
+      await place(w, two, copyDeletion(entry));
       assert.deepEqual(resting(reply), []);
-      await deleteEdition(w, one);
-      assert.deepEqual(resting(id(MINUTES_ID), other), [two]);
     },
 
   // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners

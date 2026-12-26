@@ -1,33 +1,33 @@
-// What this package declares to the store and to ops: its name, the meaning scope and what it depends on.
-import {
-  type MeaningScope,
-  type PackageDeclaration,
-  type PackageName,
-  parsePackageName,
-} from "@civicsmith/kernel-store";
+// What the package declares: itself, and the values its contract states. Its ops are declared here as they are written.
+import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { TABLES } from "./tables.ts";
+import { must } from "./values.ts";
 
-function named(name: string): PackageName {
-  const parsed = parsePackageName(name);
-  if (!parsed.ok) throw new TypeError(`docket-inbox: ${name} is not a package's name`);
-  return parsed.value;
-}
+const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
+export const PACKAGE_NAME = nameOf("slice-docket-inbox");
 
 export const DOCKET_INBOX_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
-  name: named("@civicsmith/slice-docket-inbox"),
+  name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([]),
+  tables: TABLES,
   idKinds: Object.freeze([]),
-  dependsOn: Object.freeze([
-    named("@civicsmith/kernel-authority"),
-    named("@civicsmith/kernel-grammar"),
-    named("@civicsmith/kernel-ops"),
-    named("@civicsmith/kernel-scheduler"),
-    named("@civicsmith/kernel-store"),
-    named("@civicsmith/intake-capture"),
-    named("@civicsmith/intake-inbox"),
-    named("@civicsmith/intake-withholding"),
-    named("@civicsmith/slice-public-docket"),
-    named("@civicsmith/slice-publication"),
-    named("@civicsmith/slice-docket"),
-  ]),
-});
+  dependsOn: Object.freeze(
+    [
+      "kernel-store",
+      "kernel-ops",
+      "kernel-notice",
+      "kernel-scheduler",
+      "kernel-work",
+      "intake-capture",
+      "intake-inbox",
+      "intake-withholding",
+      "slice-docket",
+      "slice-public-docket",
+      "slice-publication",
+    ].map(nameOf),
+  ),
+}) as PackageDeclaration<MeaningScope>;
+
+export const SUBMISSION_BOUNDS: typeof C.SUBMISSION_BOUNDS = Object.freeze({ perSender: 5, inAll: 60, minutes: 60 });
+export const SUBMISSION_BYTES_MAX: typeof C.SUBMISSION_BYTES_MAX = 8_388_608;

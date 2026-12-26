@@ -1,60 +1,124 @@
-// Readers of values from outside and from rows. Pure.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { EntryDay } from "@civicsmith/slice-public-docket";
+// Makers of the shared result shapes, readers of values from outside, and the judging of a text. Pure.
+import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import type * as C from "../contract.ts";
+import { DOCKET_PAGE_MAX, DOCKET_TEXT_MAX } from "./bounds.ts";
 
-export type Loose = { readonly [key: string]: unknown };
-export const isObject = (value: unknown): value is Loose =>
+export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
+export function refuse<K extends string>(code: K): Refused<K>;
+export function refuse<K extends string>(code: K, detail: OffendingItems): Refused<K, OffendingItems>;
+export function refuse(code: string, detail: object = {}): Refused<string, object> {
+  return { ok: false, code, ...detail };
+}
+/** An outcome's value; a refusal where none can arise is a defect and throws. */
+export function must<T>(
+  outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
+  what: string,
+): T {
+  if (!outcome.ok) throw new TypeError(`docket: ${what} was refused (${outcome.code})`);
+  return outcome.value;
+}
+
+// ---- what a refusal tells ----
+
+/** Which part of what was given a refusal is about, as a code, since its words are the edge's. */
+export type Field =
+  | "because"
+  | "case"
+  | "copy"
+  | "document"
+  | "edition"
+  | "from"
+  | "in_place_of"
+  | "note"
+  | "on"
+  | "origin"
+  | "reason"
+  | "received"
+  | "says"
+  | "summary"
+  | "where"
+  | "why";
+export const fieldFact = (code: Field): RefusalFact => ({ name: "field", code });
+export const editionFact = (edition: number): RefusalFact => ({ name: "edition", value: edition });
+
+// ---- texts ----
+
+/** What each text given is bound by, whose words are lines and whose is a name on one line alone. */
+const TEXTS = {
+  reason: { most: DOCKET_TEXT_MAX.reason, oneLine: false },
+  why: { most: DOCKET_TEXT_MAX.reason, oneLine: false },
+  from: { most: DOCKET_TEXT_MAX.name, oneLine: true },
+  origin: { most: DOCKET_TEXT_MAX.origin, oneLine: false },
+  note: { most: DOCKET_TEXT_MAX.note, oneLine: false },
+  summary: { most: DOCKET_TEXT_MAX.summary, oneLine: false },
+  says: { most: DOCKET_TEXT_MAX.says, oneLine: false },
+} as const satisfies Partial<Record<Field, { readonly most: number; readonly oneLine: boolean }>>;
+export type TextField = keyof typeof TEXTS;
+
+/** Refuses a text that can't be kept as it was given; `null` for one that can. It is never cut or changed. */
+export function textRefused(field: TextField, given: string): Refused<C.TextMalformed, OffendingItems> | null {
+  const { most, oneLine } = TEXTS[field];
+  const size = [...given].length;
+  if (size > most) {
+    const facts = [fieldFact(field), { name: "size", value: size }, { name: "bound", value: most }];
+    return refuse("text_malformed", { facts });
+  }
+  const shows = /[^\s\p{Cc}\p{Cf}]/u.test(given);
+  const breaks = /[\n\r\u2028\u2029]/u.test(given);
+  // Half a surrogate pair has no form in UTF-8, and a control character none that a reader sees.
+  const kept = !/\p{Cs}/u.test(given) && !/[^\P{Cc}\t\n\r]/u.test(given);
+  return shows && kept && !(oneLine && breaks) ? null : refuse("text_malformed", { facts: [fieldFact(field)] });
+}
+
+/** Refuses a reason that nothing could cut later, as `textRefused` does, and where it begins with a web address. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const lastingRefused = (given: string): ReturnType<typeof textRefused> =>
+  textRefused("reason", given) ??
+  (beginsWithAddress(given) ? refuse("text_malformed", { facts: [fieldFact("reason")] }) : null);
+
+/** A name as two are compared: the same letters, however they were typed or spaced. */
+export const nameOf = (name: string): string => name.normalize("NFC").trim().replace(/\s+/gu, " ");
+
+// ---- values from outside ----
+
+export type Check = (value: unknown) => boolean;
+export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+export const truth: Check = (value) => typeof value === "boolean";
+export const oneOf =
+  (...codes: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && codes.includes(value);
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+export const anyOf =
+  (...checks: readonly Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
+const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Whether a value is text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
-export const isText = (value: unknown): value is string => typeof value === "string" && !/\p{Cs}/u.test(value);
-
-/** Whether a text shows anything: more than white space, controls and invisible marks. */
-const shows = (text: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(text);
-
-/** A text as it is kept, the space around it dropped; or `null` for one that is blank, longer than its bound in
- *  characters, or holds a control character other than a tab or a line break. It is never cut. */
-export function wordsOf(value: string, most: number): string | null {
-  const text = value.trim();
-  return isText(text) && shows(text) && [...text].length <= most && !/[^\P{Cc}\t\n\r]/u.test(text) ? text : null;
-}
-/** As `wordsOf`, for a text on one line. */
-export function lineOf(value: string, most: number): string | null {
-  const text = wordsOf(value, most);
-  return text === null || /[\n\r\u2028\u2029]/.test(text) ? null : text;
-}
-
-/** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
-export const limitOf = (value: number, most: number): number =>
-  value > most ? most : Number.isSafeInteger(value) && value >= 1 ? value : 1;
-
-export const textOrNull = <T extends string = string>(value: unknown): T | null =>
-  value === null || value === undefined ? null : (String(value) as T);
-export const idOf = (value: unknown): Id<string> => String(value) as Id<string>;
-export const caseId = (value: unknown): Id<"CASE"> => String(value) as Id<"CASE">;
-export const bit = (value: unknown): boolean => Number(value) === 1;
-export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
-export const jsonOrNull = <T>(value: unknown): T | null => (value === null || value === undefined ? null : json(value));
-/** A value of a contract's shape as the plain JSON it is. */
-export const plain = <T extends JsonValue = JsonValue>(value: unknown): T => value as T;
-/** The text two equal values share, whatever the order of their fields. */
-export const keyOf = (value: unknown): string => canonicalJson(plain(value));
-
-const DAY_MS = 86_400_000;
-/** Whether a text is a day of the calendar, `YYYY-MM-DD`. */
-export function isDay(value: string): value is EntryDay {
-  const at = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : Number.NaN;
-  return !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === value;
-}
-export const dayBefore = (day: EntryDay): EntryDay =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
-/** The first day it was anywhere on earth at an instant. */
-export const earliestDay = (instant: string): EntryDay =>
-  new Date(Date.parse(instant) - DAY_MS / 2).toISOString().slice(0, 10);
-
-// What both runtimes give and the language does not declare.
-declare const TextEncoder: new () => { encode(text: string): Uint8Array };
-declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };
-/** A text's bytes as UTF-8, and back. */
-export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
-export const fromUtf8 = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+/** A value that holds exactly the fields named, each as its check asks. */
+export const record =
+  (fields: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    isObject(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+/** A list of one or more, each as its check asks. */
+export const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.length > 0 && value.every(check);
+/** How many of a list are answered: at most a page, and one at the least. */
+export const limitOf = (limit: number): number =>
+  Number.isInteger(limit) && limit > 0 ? Math.min(limit, DOCKET_PAGE_MAX) : 1;
+/** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
+export const parser = <A>(fields: Readonly<Record<string, Check>>) => {
+  const fits = record(fields);
+  return (input: unknown): Outcome<A, "arguments_malformed"> =>
+    fits(input) ? accept(input as A) : refuse("arguments_malformed");
+};

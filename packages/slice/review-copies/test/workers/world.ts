@@ -964,7 +964,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     inbox,
     sources,
     inquiries,
-    docket: publicDocket,
     publication,
     publicRead,
     contribute,

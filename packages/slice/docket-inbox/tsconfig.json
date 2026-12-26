@@ -10,6 +10,15 @@
       "path": "../../intake/capture"
     },
     {
+      "path": "../../intake/captured-files"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/gathering"
+    },
+    {
       "path": "../../intake/inbox"
     },
     {
@@ -22,13 +31,22 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/notice"
+    },
+    {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
     },
     {
       "path": "../docket"

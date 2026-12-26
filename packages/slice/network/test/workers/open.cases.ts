@@ -13,7 +13,7 @@ import {
   type OpeningPosition,
   openingsAfter,
 } from "../../contract.ts";
-import { publish, seal } from "./editions.ts";
+import { publish } from "./editions.ts";
 import {
   create,
   DAY,
@@ -157,24 +157,6 @@ export const Cases = casesObject({
       summary(opened(w)).slice(2),
       ["2026-W50", "2026-W52", "2026-W53"].map((week) => `${ref.case} 2 ${week}`),
     );
-  },
-
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "a line stays closed where an order withholds every naming of its record": async (state, env) => {
-    const w = await world(state, env);
-    const question = create(w, "question", { by: "scheduler" });
-    const [unnamed, shown] = [create(w, "paper", { by: "scheduler" }), create(w, "paper", { by: "scheduler" })];
-    create(w, "note", { cites: [unnamed.id, shown.id] });
-    const about = { project: LEASE, question: question.id, papers: [unnamed.id, shown.id] };
-    const field = (at: string) => ({ part: "field", edition: 1, at }) as const;
-    const partly = await publish(w, about);
-    const whole = await publish(w, { ...about, papers: [shown.id] });
-    await seal(w, partly.case, [field("materials[0]"), field("chain[0].legs[0]")]);
-    await seal(w, whole.case, [{ part: "edition" }]);
-    await mondayAfter(w, 1);
-    await run(w);
-    assert.deepEqual(summary(opened(w)), [`${partly.case} 1 2026-W50`]);
-    assert.deepEqual(opened(w).map(linesOf), [[`cited ${shown.id}`]]);
   },
 
   "a week with more lines than an opening holds has several, together whole, in one shape however much is sealed":
