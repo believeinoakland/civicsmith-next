@@ -6721,15 +6721,6 @@ importers:
 
   packages/slice/publication:
     dependencies:
-      '@civicsmith/found-calc':
-        specifier: workspace:*
-        version: link:../../found/calc
-      '@civicsmith/found-civil-time':
-        specifier: workspace:*
-        version: link:../../found/civil-time
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -6776,9 +6767,15 @@ importers:
       '@civicsmith/clock':
         specifier: workspace:*
         version: link:../../../tools/clock
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../../found/runtime-limits

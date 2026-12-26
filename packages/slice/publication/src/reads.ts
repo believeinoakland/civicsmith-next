@@ -1,6 +1,6 @@
 // The reads of editions, of cases and of the findings they publish, and the feed of what moved.
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import type { Id, Instant, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { FindingRole } from "@civicsmith/slice-case-document";
 import type { CaseMoment } from "@civicsmith/slice-case-facts";
@@ -12,35 +12,20 @@ import {
   type EditionStanding,
   editionStanding,
   entryKeys,
-  type OrderRef,
 } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
 import type {
   FindingPublished,
-  LinkToDeleted,
   Move,
   Naming,
   PublishedCase,
   PublishedLink,
   RemovingStamp,
   RestingDocument,
-  ShownDocument,
-  WithheldLink,
 } from "../contract.ts";
 import { editionRef, inJson, Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { replacedAt, stringsOf } from "./paths.ts";
 import { page } from "./positions.ts";
-import {
-  deletedBy,
-  documentAt,
-  filesWithheldBy,
-  type Standing,
-  wholeWithheldBy,
-  withheldAt,
-  withheldFrom,
-  withheldWithin,
-} from "./standing.ts";
 import {
   DELETIONS,
   EDITIONS,
@@ -60,79 +45,22 @@ const editionRow = (kernel: Kernel, { case: of, edition }: EditionRef): Row | nu
 
 // ---- one edition ----
 
-/** What may be shown of an edition's text. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-function shownDocument(kernel: Kernel, row: Row, standing: readonly Standing[]): ShownDocument {
-  const gone = deletedBy(kernel, editionRef(row));
-  if (gone !== null) return { shown: "deleted", by: gone };
-  if (wholeWithheldBy(standing) !== null) return { shown: "withheld" };
-  const signed = textOf(kernel, text(row, "document"));
-  const document = factsOf(signed);
-  const fields = standing.flatMap(({ reached, withholding }) =>
-    reached === "field" && withholding.at !== null
-      ? [{ at: withholding.at, with: withholding as unknown as JsonValue }]
-      : [],
-  );
-  if (fields.length > 0) return { shown: "in_part", facts: replacedAt(document, fields) };
-  const signature = text(row, "signature") as Sha256Hex;
-  const isWithheld = standing.length > 0 && filesWithheldBy(kernel, [signature]) !== null;
-  return { shown: "whole", text: signed, document, signature: isWithheld ? null : textOf(kernel, signature) };
-}
-
-/** The order that withholds an edition's naming of something, or `null`: one that withholds the whole text, or that
- *  leaves no place in it where the thing is still named. */
-function namingWithheldBy(
-  kernel: Kernel,
-  ref: EditionRef,
-  name: string,
-  standing: readonly Standing[],
-): OrderRef | null {
-  const whole = wholeWithheldBy(standing);
-  if (whole !== null || !standing.some(({ reached }) => reached === "field")) return whole;
-  const document = documentAt(kernel, ref);
-  const by = [...stringsOf(document)]
-    .filter(({ text: said }) => said === name)
-    .map(({ at }) => withheldAt(standing, at));
-  return by.length > 0 && by.every((one) => one !== null) ? (by[0] ?? null) : null;
-}
-
-/** The links added to an edition. One whose finding, or whose other, an order leaves unnamed would name it, so in its
- *  place stands that an order withholds it, and which; and so for one to an edition since deleted. */
+/** The links added to an edition. */
 // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
-function linksOf(
-  kernel: Kernel,
-  ref: EditionRef,
-  standing: readonly Standing[],
-): readonly (PublishedLink | WithheldLink | LinkToDeleted)[] {
-  if (deletedBy(kernel, ref) !== null) return [];
-  return kernel
+const linksOf = (kernel: Kernel, ref: EditionRef): readonly PublishedLink[] =>
+  kernel
     .rows(sql`SELECT * FROM ${LINKS} WHERE case_id = ${ref.case} AND edition = ${ref.edition} ORDER BY write_order`)
-    .map(
-      (row): PublishedLink => ({
-        at: ref,
-        finding: text(row, "finding") as Id<"INQ">,
-        as: text(row, "link_as") as Contract.LinkAs,
-        to: {
-          case: text(row, "to_case") as Id<"CASE">,
-          edition: whole(row, "to_edition"),
-          finding: text(row, "to_finding") as Id<"INQ">,
-        },
-        linkedAt: text(row, "linked_at") as Instant,
-      }),
-    )
-    .map((link) => {
-      const { finding, as, to } = link;
-      const other = { case: to.case, edition: to.edition };
-      const own = namingWithheldBy(kernel, ref, finding, standing);
-      if (own !== null) return { at: ref, finding: null, as, withheld: own };
-      const gone = deletedBy(kernel, other);
-      if (gone !== null) return { at: ref, finding, as, deletedBy: gone };
-      const by = namingWithheldBy(kernel, other, to.finding, withheldFrom(kernel, other));
-      return by === null ? link : { at: ref, finding, as, withheld: by };
-    });
-}
+    .map((row) => ({
+      at: ref,
+      finding: text(row, "finding") as Id<"INQ">,
+      as: text(row, "link_as") as Contract.LinkAs,
+      to: {
+        case: text(row, "to_case") as Id<"CASE">,
+        edition: whole(row, "to_edition"),
+        finding: text(row, "to_finding") as Id<"INQ">,
+      },
+      linkedAt: text(row, "linked_at") as Instant,
+    }));
 
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
@@ -142,29 +70,26 @@ export const publishedEdition: typeof Contract.publishedEdition = (publication, 
   const ref = { case: of, edition };
   const row = editionRow(kernel, ref);
   if (row === null) return refuse("edition_unknown");
-  const standing = withheldFrom(kernel, ref);
+  const digest = text(row, "document") as Sha256Hex;
+  const signed = textOf(kernel, digest);
   return accept({
     ...ref,
     project: text(row, "project") as Id<string>,
-    sha256: text(row, "document") as Sha256Hex,
+    sha256: digest,
     key: text(row, "signing_key") as SshPublicKey,
     signedAt: text(row, "signed_at") as CaseMoment,
     publishedAt: text(row, "published_at") as Instant,
     delivered: text(row, "delivered") as Delivered,
     displayName: textOrNull(row, "display_name"),
-    document: shownDocument(kernel, row, standing),
-    links: linksOf(kernel, ref, standing),
+    document: { text: signed, document: factsOf(signed), signature: textOf(kernel, text(row, "signature")) },
+    links: linksOf(kernel, ref),
     standing: editionStanding(kernel.start.docket, ref),
   });
 };
 
-/** The stamps by which something is taken now from an edition that stands. */
-const removing = ({ stamps, withheld }: EditionStanding): readonly RemovingStamp[] =>
-  stamps.filter(
-    (one): one is RemovingStamp =>
-      one.is === "document_deleted" ||
-      (one.is === "ordered" && withheld.some(({ by }) => by.case === one.by.case && by.entry === one.by.entry)),
-  );
+/** The stamps by which a document was deleted from an edition. */
+const removing = ({ stamps }: EditionStanding): readonly RemovingStamp[] =>
+  stamps.filter((one) => one.is === "document_deleted");
 
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 export const removedFrom: typeof Contract.removedFrom = (publication, ref) => {
@@ -172,12 +97,12 @@ export const removedFrom: typeof Contract.removedFrom = (publication, ref) => {
   if (editionRow(kernel, ref) === null) return refuse("edition_unknown");
   const { docket } = kernel.start;
   const standing = editionStanding(docket, ref);
-  const [first, ...rest] = standing.deletedBy === null ? removing(standing) : [];
+  const [first, ...rest] = removing(standing);
   if (first === undefined) return accept(null);
   let next: number | null = null;
   for (let edition = standing.newest ?? ref.edition; next === null && edition > ref.edition; edition--) {
     const later = editionStanding(docket, { case: ref.case, edition });
-    if (later.deletedBy === null && !later.withdrawn && removing(later).length === 0) next = edition;
+    if (!later.withdrawn && removing(later).length === 0) next = edition;
   }
   return accept({ by: [first, ...rest], conclusions: "unchanged", next });
 };
@@ -186,8 +111,6 @@ export const removedFrom: typeof Contract.removedFrom = (publication, ref) => {
 export const signaturesOf: typeof Contract.signaturesOf = (publication, ref) => {
   const kernel = Kernel.of(publication);
   if (editionRow(kernel, ref) === null) return refuse("edition_unknown");
-  const gone = deletedBy(kernel, ref);
-  if (gone !== null) return refuse("edition_deleted", { order: gone });
   return accept(
     kernel
       .rows(
@@ -218,8 +141,6 @@ export const editionAsSigned: typeof Contract.editionAsSigned = (publication, re
   const kernel = Kernel.of(publication);
   const row = editionRow(kernel, ref);
   if (row === null) return refuse("edition_unknown");
-  const gone = deletedBy(kernel, ref);
-  if (gone !== null) return refuse("edition_deleted", { order: gone });
   const digest = text(row, "document") as Sha256Hex;
   const signed = textOf(kernel, digest);
   return accept({ text: signed, document: factsOf(signed), sha256: digest });
@@ -241,15 +162,13 @@ export const publishedCases: typeof Contract.publishedCases = (publication, proj
   return {
     items: items.map((row): PublishedCase => {
       const ref = editionRef(row);
-      const standing = withheldFrom(kernel, ref);
       const first = editionRow(kernel, { case: ref.case, edition: 1 });
       if (first === null) throw new Error("publication: a case has no first edition");
-      const hasTitle = deletedBy(kernel, ref) === null && withheldWithin(standing, "title") === null;
       return {
         case: ref.case,
         project: text(row, "project") as Id<string>,
         newest: ref.edition,
-        title: hasTitle ? factsOf(textOf(kernel, text(row, "document"))).title : null,
+        title: factsOf(textOf(kernel, text(row, "document"))).title,
         firstPublishedAt: text(first, "published_at") as Instant,
         publishedAt: text(row, "published_at") as Instant,
         standing: editionStanding(kernel.start.docket, ref),
@@ -286,29 +205,18 @@ export const isPublished: typeof Contract.isPublished = (publication, { case: of
 // canon:5ph26k — A case has no strength of its own
 function findingOf(kernel: Kernel, row: Row): FindingPublished {
   const ref = editionRef(row);
-  const standing = withheldFrom(kernel, ref);
-  const finding = text(row, "inquiry") as Id<"INQ">;
   const digest = text(row, "sha256") as Sha256Hex;
-  const key = text(row, "finding_key");
-  let claim: string | null = null;
-  if (wholeWithheldBy(standing) === null && deletedBy(kernel, ref) === null) {
-    // The finding's own text states its claim, and is far shorter than the case's.
-    claim = (JSON.parse(textOf(kernel, digest)) as { readonly claim: string }).claim;
-    if (standing.some(({ reached }) => reached === "field")) {
-      const place = documentAt(kernel, ref)?.chain.findIndex((one) => one.key === key) ?? -1;
-      if (withheldAt(standing, `chain[${place}].claim`) !== null) claim = null;
-    }
-  }
   return {
     at: ref,
     project: text(row, "project") as Id<string>,
-    finding,
+    finding: text(row, "inquiry") as Id<"INQ">,
     findingEdition: whole(row, "finding_edition"),
     sha256: digest,
-    key,
+    key: text(row, "finding_key"),
     role: text(row, "role") as FindingRole,
     strength: JSON.parse(text(row, "strength")) as FindingPublished["strength"],
-    claim,
+    // The finding's own text states its claim, and is far shorter than the case's.
+    claim: (JSON.parse(textOf(kernel, digest)) as { readonly claim: string }).claim,
     manifest: text(row, "manifest") as Sha256Hex,
     standing: editionStanding(kernel.start.docket, ref),
   };
@@ -355,12 +263,10 @@ export const editionsNaming: typeof Contract.editionsNaming = (publication, name
   return {
     items: items.map((row): Naming => {
       const at = editionRef(row);
-      const standing = withheldFrom(kernel, at);
       return {
         at,
         project: text(row, "project") as Id<string>,
         as: text(row, "named_as") as Naming["as"],
-        withheld: namingWithheldBy(kernel, at, name, standing),
         standing: editionStanding(kernel.start.docket, at),
       };
     }),
@@ -413,8 +319,8 @@ export const restingDocuments: typeof Contract.restingDocuments = (publication, 
   return { items, next };
 };
 
-/** The cases of which anything published names one of the documents or their bytes. An edition deleted has no names left,
- *  and which entries bring one is the docket's to say. */
+/** The cases of which anything published names one of the documents or their bytes. Which entries bring one is the
+ *  docket's to say. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesResting: typeof Contract.casesResting = (publication, captures) => {
   const kernel = Kernel.of(publication);
@@ -457,20 +363,18 @@ export const publishedRemovedUnderHold: typeof Contract.publishedRemovedUnderHol
   const { items, last } = page({ of: "publishedRemovedUnderHold" }, after, limit, (from, most) =>
     kernel
       .rows(
-        sql`SELECT h.hold, h.at AS removed_at, h.write_order, h.from_edition, h.material, d.*, e.project FROM ${REMOVED_UNDER_HOLD} h JOIN ${DELETIONS} d ON d.by_case = h.by_case AND d.by_entry = h.by_entry JOIN ${EDITIONS} e ON e.case_id = d.case_id AND e.edition = 1 WHERE h.write_order > ${startOf(from)} ORDER BY h.write_order LIMIT ${most}`,
+        sql`SELECT h.hold, h.at AS removed_at, h.write_order, h.from_edition, h.material, d.*, e.project FROM ${REMOVED_UNDER_HOLD} h JOIN ${DELETIONS} d ON d.by_case = h.by_case AND d.by_entry = h.by_entry JOIN ${EDITIONS} e ON e.case_id = d.by_case AND e.edition = 1 WHERE h.write_order > ${startOf(from)} ORDER BY h.write_order LIMIT ${most}`,
       )
       .map((row) => {
-        const of = text(row, "case_id") as Id<"CASE">;
+        const of = text(row, "by_case") as Id<"CASE">;
         const what =
-          row["edition"] !== null
-            ? { was: "edition" as const, edition: editionRef(row) }
-            : row["entry"] !== null
-              ? { was: "copy" as const, docket: { case: of, entry: whole(row, "entry") } }
-              : {
-                  was: "document" as const,
-                  edition: { case: of, edition: whole(row, "from_edition") },
-                  material: text(row, "material") as Sha256Hex,
-                };
+          row["entry"] !== null
+            ? { was: "copy" as const, docket: { case: of, entry: whole(row, "entry") } }
+            : {
+                was: "document" as const,
+                edition: { case: of, edition: whole(row, "from_edition") },
+                material: text(row, "material") as Sha256Hex,
+              };
         return {
           place: whole(row, "write_order"),
           item: {

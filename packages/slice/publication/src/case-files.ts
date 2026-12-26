@@ -34,7 +34,6 @@ import { claimOf, dropUpload } from "./deletion.ts";
 import { add, change, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { tell } from "./moves.ts";
 import { accept, must } from "./outcome.ts";
-import { deletedBy } from "./standing.ts";
 import { ARCHIVED, ARCHIVES, ARCHIVING, DELETIONS, EDITIONS, FILES, SYSTEM, TAKEN } from "./tables.ts";
 import { isBeingTaken, takenBy, takenPaths, timesTaken } from "./taken.ts";
 import { textOf, textRange } from "./texts.ts";
@@ -280,13 +279,13 @@ type Owed = {
 };
 
 /** The edition due by an instant that has waited longest: since it was last worked on, or since it was published. None
- *  is due that was deleted, or that something taken is still to be destroyed of. */
+ *  is due that something taken is still to be destroyed of. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 function longestWaiting(kernel: Kernel, by: Instant, passed: ReadonlySet<string>): Owed | null {
   const row = kernel
     .rows(
-      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition AND d.taken = (SELECT count(DISTINCT t.by_entry) FROM ${TAKEN} t WHERE t.case_id = e.case_id AND t.edition = e.edition)) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = e.case_id AND t.edition = e.edition AND d.state <> 'destroyed') AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
+      sql`SELECT e.case_id, e.edition, e.project, coalesce(a.failures, 0) AS failures, a.step FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition AND d.taken = (SELECT count(DISTINCT t.by_entry) FROM ${TAKEN} t WHERE t.case_id = e.case_id AND t.edition = e.edition)) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = e.case_id AND t.edition = e.edition AND d.state <> 'destroyed') AND coalesce(a.due, e.published_at) <= ${by} ORDER BY coalesce(a.worked_at, e.published_at), e.write_order LIMIT ${passed.size + 1}`,
     )
     .find((one) => !passed.has(`${text(one, "case_id")} ${whole(one, "edition")}`));
   return row === undefined
@@ -320,9 +319,9 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
       keepDue(kernel, ref, claim.until);
       continue;
     }
-    // One deleted meanwhile, or that a document was taken from, is left where it stands, for the consumer that destroys
-    // what was put of it.
-    const stands = (): boolean => deletedBy(kernel, ref) === null && !isBeingTaken(kernel, ref);
+    // One that a document was taken from meanwhile is left where it stands, for the consumer that destroys what was put
+    // of it.
+    const stands = (): boolean => !isBeingTaken(kernel, ref);
     let step: Step | null = stepKept(owed.step);
     let work: Work | null = null;
     try {
@@ -341,7 +340,7 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
     } catch (error) {
       const isLost = error instanceof Lost;
       if (isLost && work !== null && (await dropUpload(kernel, ref))) {
-        // One deleted meanwhile is left as above.
+        // One that a document was taken from meanwhile is left as above.
         if (!stands()) continue;
         end(kernel, work, project, error.digest);
         endedRows = true;
@@ -379,7 +378,7 @@ function keepDue(kernel: Kernel, ref: EditionRef, due: Instant): void {
 /** When the next edition owed its archives is due, or `null` with none owed. */
 function nextDue(kernel: Kernel): Instant | null {
   const row = kernel.one(
-    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition AND d.taken = (SELECT count(DISTINCT t.by_entry) FROM ${TAKEN} t WHERE t.case_id = e.case_id AND t.edition = e.edition)) AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = e.case_id AND t.edition = e.edition AND d.state <> 'destroyed')`,
+    sql`SELECT min(coalesce(a.due, e.published_at)) AS due FROM ${EDITIONS} e LEFT JOIN ${ARCHIVING} a ON a.case_id = e.case_id AND a.edition = e.edition WHERE NOT EXISTS (SELECT 1 FROM ${ARCHIVED} d WHERE d.case_id = e.case_id AND d.edition = e.edition AND d.taken = (SELECT count(DISTINCT t.by_entry) FROM ${TAKEN} t WHERE t.case_id = e.case_id AND t.edition = e.edition)) AND NOT EXISTS (SELECT 1 FROM ${TAKEN} t JOIN ${DELETIONS} d ON d.by_case = t.case_id AND d.by_entry = t.by_entry WHERE t.case_id = e.case_id AND t.edition = e.edition AND d.state <> 'destroyed')`,
   );
   return row === null ? null : (textOrNull(row, "due") as Instant | null);
 }
