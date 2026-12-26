@@ -57,6 +57,7 @@ import { type Reads, readsOf } from "./formula-reads.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
 import { isPlaceKept, isTableKept } from "./kept.ts";
+import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, CODES_OF, over, passedOn, textRefused } from "./refusals.ts";
 import { resultsOf } from "./results.ts";
@@ -724,7 +725,7 @@ export async function bindRun(
   if (workbookRow(state, ctx, calculation) === null) return refuse("workbook_unknown");
   const at = state.now();
   // The source is indexed as the calculation's input, so the workbook is found by it and marked stale when it changes.
-  const ref = "table" in source ? source.table : (source.cites as CitedPassage).document;
+  const ref = notedBy(state, "table" in source ? source.table : (source.cites as CitedPassage).document);
   // The bindings that stand are read in the act's own transaction, since another may have been made while the passage
   // was asked for.
   const bound = state.transact(ctx, (tx) => {

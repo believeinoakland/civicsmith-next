@@ -38,6 +38,7 @@ import type {
 import { chosenHeld, saidOfFigure, termsHeld } from "./chosen.ts";
 import { type GivenAs, periodSaid, standingIn, standingOver } from "./figures.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
+import { isTableThen } from "./noted.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -473,7 +474,8 @@ export function calculationRow(
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
   if (row === undefined || row.gone !== null || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
-  for (const input of inputsHeld(state, id)) if (!refSeen(state, ctx, input.ref, within)) return null;
+  for (const { ref } of inputsHeld(state, id))
+    if (!refSeen(state, ctx, ref, within) || ("table" in ref && !isTableThen(state, id, ref.table))) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
   if (chosenHeld(row) !== null && !besideSeen(state, ctx, id)) return null;
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -540,7 +542,7 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
   return state.rows(sql`SELECT source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`).every((binding) => {
     const source = json<{ readonly table?: TableKey; readonly cites?: CitedPassage }>(binding.source);
     return source.table !== undefined
-      ? countedSeen(state, ctx, { table: source.table }) !== null
+      ? countedSeen(state, ctx, { table: source.table }) !== null && isTableThen(state, calculation, source.table)
       : source.cites !== undefined && state.sees(ctx, source.cites.document);
   });
 }

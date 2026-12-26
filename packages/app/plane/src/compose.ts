@@ -1501,6 +1501,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
       captures: captureReader(safety),
       keptFrom: (ctx) => keptFrom(text, ctx),
+      randomness,
     }),
   );
   const analysis = kept(

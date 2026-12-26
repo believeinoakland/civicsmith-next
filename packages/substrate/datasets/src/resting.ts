@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Column, CountedOutside, CountedRef, Datasets, SeenThrough } from "../contract.ts";
-import { declarationsOf, usesOf } from "./datasets.ts";
+import { declarationsNamed, declarationsOf, usesOf } from "./datasets.ts";
 import { heldList, listOf } from "./lists.ts";
 import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
@@ -222,7 +222,7 @@ export function countedThrough(datasets: Datasets, key: string): readonly (reado
     stated: stated as SeenThrough["stated"],
   });
   const whole = (of: string): readonly SeenThrough[] => [
-    ...declarationsOf(state, of).map((row) => {
+    ...declarationsNamed(state, of).map((row) => {
       if (row.document !== null) return way(row.focus, [row.document]);
       const { events, rests } = usesOf(state, row);
       return way(row.focus, events, rests);

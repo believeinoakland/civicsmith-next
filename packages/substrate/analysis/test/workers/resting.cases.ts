@@ -4,16 +4,26 @@ import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
-import { freezeSet, freezeUses, recordDraw, recordVisit } from "@civicsmith/substrate-datasets";
+import {
+  freezeSet,
+  freezeUses,
+  recordDraw,
+  recordVisit,
+  type TableKey,
+  tableSources,
+  tableStandIn,
+} from "@civicsmith/substrate-datasets";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptAnalysisProposal,
   addWorkbook,
   analysesResting,
   bindWorkbookInput,
+  calculationsOf,
   calculationsOutside,
   createCalculation,
   gradeFactsOf,
@@ -754,5 +764,72 @@ export const Cases = casesObject({
       assert.deepEqual([told(w.ctx.scheduler, silent), left(silent)], [0, []]);
       assert.ok(every("staleness_cursor").length === 1);
       assert.deepEqual(every("gone_document"), []);
+    },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:2fvj3r — Expunging
+  "no key of an expunged table stays anywhere, and the same table declared again is told of nothing that rested on it":
+    async (s) => {
+      const w = await world(s);
+      w.fakes.suggesting.add("ann");
+      const holding = (word: string) =>
+        s.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
+          .toArray()
+          .map(({ name }) => String(name))
+          .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
+      const read = await held(w, 1);
+      const over = await counted(w, { table: read.key });
+      const types = { table: read.key, columns: [column("office"), column("closed", "boolean")] };
+      const asked = { request: requestId(1), proposal: { types } };
+      const { proposal } = value(await act(w, proposeToAnalysis, asked as never));
+      const { made } = await wrote(w, acceptAnalysisProposal, {
+        proposal,
+        taken: { uptake: "as_proposed" },
+        reason: "They are yes or no.",
+      } as never);
+      const drawn = await wrote(w, recordDraw, { set: read.key, n: 1, seed: "s", question: "Was it?", focus: null });
+      const visit = { draw: drawn.key, item: drawn.sample[0], testimony: account(w, "ann"), finding: "yes" };
+      assert.equal((await wrote(w, recordVisit, { ...visit, exhibits: [], observedAt: null })).item, drawn.sample[0]);
+      const visited = await counted(w, { draw: drawn.key });
+      const standIn = tableStandIn(w.datasets, read.key as TableKey) as TableKey;
+      const sources = (named: string) =>
+        tableSources(w.datasets)(null, named as TableKey).map(({ passage }) => passage.document);
+      const expunged = async (document: string) => {
+        await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+        later(w, 1);
+        assert.deepEqual((await fireOnce(w)).threw, []);
+      };
+      assert.ok(holding(read.key).length > 0);
+
+      await expunged(read.document);
+      for (const key of [read.key, String(made)]) assert.deepEqual(holding(key), []);
+      assert.deepEqual([sources(read.key), sources(standIn)], [[], [read.document]]);
+
+      const back = await held(w, 1);
+      assert.equal(back.key, read.key);
+      assert.deepEqual([sources(back.key), sources(standIn)], [[back.document], [read.document]]);
+      const anew = await counted(w, { table: back.key });
+      const { items } = await looked(w, calculationsOf, { focus: null, input: back.key, after: null, limit: 10 });
+      assert.deepEqual(
+        items.map(({ id }) => id),
+        [anew],
+      );
+      const told = () =>
+        value(staleSince(w.analysis, w.ctx.ann, null, 10))
+          .items.map(({ calculation }) => calculation)
+          .toSorted();
+      assert.deepEqual(told(), [over, visited].toSorted());
+
+      // So where analysis hears of an expunging only after the table's rows went and it came in again.
+      const heard = "meaning__substrate_analysis__deletions_read";
+      s.storage.sql.exec(`UPDATE "${heard}" SET position = position + 1000`);
+      await expunged(back.document);
+      await held(w, 1);
+      refusedWith(await act(w, readCalculation, { calculation: anew }), "calculation_unknown");
+      s.storage.sql.exec(`DELETE FROM "${heard}"`);
+      later(w, 61);
+      assert.deepEqual((await fireOnce(w)).threw, []);
+      assert.deepEqual(told(), [over, visited, anew].toSorted());
     },
 });

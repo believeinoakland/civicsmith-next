@@ -95,7 +95,7 @@ const proposalsUnseen = (state: AnalysisState, ctx: CallContext) =>
       { holder: heldAs.uptake(id), uptake, content: uptake?.content ?? null },
     ];
     return parts.flatMap(({ content, ...part }) =>
-      content !== null && !isNamedSeen(state, ctx, content) ? [{ ...part, row }] : [],
+      content !== null && !isNamedSeen(state, ctx, part.holder, content) ? [{ ...part, row }] : [],
     );
   });
 

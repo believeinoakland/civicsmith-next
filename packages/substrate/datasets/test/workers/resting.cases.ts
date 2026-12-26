@@ -24,6 +24,7 @@ import {
   stateTableData,
   type TableKey,
   tableSources,
+  tableStandIn,
   writeMoneyFromTable,
 } from "../../contract.ts";
 import {
@@ -369,8 +370,12 @@ export const Cases = casesObject({
       const period = rows("table_said").find(({ part }) => part === "resolution");
       assert.deepEqual([period?.said, period?.author], [JSON.stringify({ rows: { unit: "fiscal_year" } }), "ann"]);
       assert.deepEqual([lists("asked").length, lists("drawn").length], [0, 1]);
-      const everywhere = tableSources(w.datasets)(null, key).map(({ passage }) => passage.document);
-      assert.deepEqual(everywhere, [documentOf(first), documentOf(second)]);
+      const readFrom = (named: typeof key) =>
+        tableSources(w.datasets)(null, named).map(({ passage }) => passage.document);
+      const standIn = tableStandIn(w.datasets, key);
+      assert.ok(standIn !== null && standIn !== key);
+      for (const named of [key, standIn]) assert.deepEqual(readFrom(named), [documentOf(first), documentOf(second)]);
+      assert.deepEqual(tableSources(w.datasets)(w.ctx.ann, standIn), [], "no call reads a table by its stand-in");
 
       // With the last document the rows go, and the same bytes captured again are read again.
       await expunged(documentOf(second));
@@ -383,8 +388,19 @@ export const Cases = casesObject({
       assert.deepEqual([draw?.frame_hash, draw?.frame_size, draw?.author, lists("drawn").length], ["", 0, "ann", 0]);
       const tombstones = s.storage.sql.exec("SELECT key_json FROM store__meaning__tombstones").toArray();
       assert.ok(!JSON.stringify(tombstones).includes(key), "a tombstone holds no digest of the cells");
-      const again = value(await table(w, ledger, columns)).written;
+      const anywhere = (word: string) => [
+        ...says(word),
+        ...(JSON.stringify(rows("draw")).includes(word) ? ["draw"] : []),
+      ];
+      assert.deepEqual(anywhere(key), [], "the key is a digest of the cells, and is held nowhere");
+      assert.deepEqual(readFrom(standIn), [documentOf(first), documentOf(second)]);
+      const newly = capture(w, `${ledger}\r\n\r\n`);
+      const again = value(await table(w, ledger, columns, { capture: newly })).written;
       assert.equal(again.key, key);
+      assert.deepEqual(
+        [readFrom(key), readFrom(standIn)],
+        [[documentOf(newly)], [documentOf(first), documentOf(second)]],
+      );
       const back = await looked(w, readTable, { table: key, after: null, limit: 10 });
       assert.equal(back.rows.items.length, 1);
 
@@ -400,7 +416,7 @@ export const Cases = casesObject({
       const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
       assert.ok(says(subject.entity).includes("table_row"));
       await expunged(only.document);
-      assert.ok(!says(subject.entity).includes("table_row") && says(uses.table.key).includes("data_table"));
+      assert.ok(!says(subject.entity).includes("table_row") && !says(uses.table.key).includes("data_table"));
 
       // So does one that a power was adopted from, by whose office alone the row says who decided.
       const report = captured(w);

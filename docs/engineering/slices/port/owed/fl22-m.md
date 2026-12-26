@@ -11,10 +11,10 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 
 - The phases: `substrate/datasets` 28, `substrate/analysis` 27, each below all that it rests on.
 - `substrate/datasets`: `DatasetsStart` takes `money`, since four places alone start the package.
-- `substrate/datasets`: a declaration stays without its capture's digest, extent, columns, header, counts, undetermined cells, vintage and what was left out. The table's key stays, though it is a digest of its cells: `tableSources` answers by it, of a table whose document is gone too, so that whoever keeps something said of the table can remove it (`slice/contradiction`), and draws, visits, adoptions and calculations name the table by it. No tombstone holds it: a table's rows are expunged by the number of the declaration that wrote them. Rows held before that number was kept can only be named by the key.
+- `substrate/datasets`: a declaration stays without its capture's digest, extent, columns, header, counts, undetermined cells, vintage and what was left out. No tombstone holds the table's key: a table's rows are expunged by the number of the declaration that wrote them. What becomes of the key is in [`fl23-m2.md`](fl23-m2.md).
 - `substrate/datasets`: a table's rows go once no other declaration has a claim on them: one whose document is held, or is itself expunged and still to be removed. They go in one statement, not in pieces: they were written in one turn, within the bound of a table. The same bytes captured again are read again.
 - `substrate/datasets`: an adoption's roles name columns, so it is written anew without them. The money facts go when no adoption of their binding stands, and also when a crosswalk stands no more by which a party was read, since that one said whom they name. *Tradeoff:* a table whose rows another document still has loses the facts written by an adoption over the expunged one, which nobody saw any more; they are written again by a new adoption.
-- `substrate/datasets`: the numbers of the rows that money facts were asked from go, and with a table those a draw drew, how many it was drawn from and the digest of their names. A visit stays as it is, the row it was made to with it, since it is never changed (`pygct7`).
+- `substrate/datasets`: the numbers of the rows that money facts were asked from go, and with a table those a draw drew, how many it was drawn from and the digest of their names. A visit stays as it is, the number of the row it was made to with it, since it is never changed (`pygct7`).
 - `substrate/datasets`: of what a member said of a table's period its unit stays, a code; never `null`, which would say that they took it back.
 - `substrate/datasets`: a frozen table of uses goes too, once a document that alone states something of a row is expunged, or one that a power in it was adopted from: its cells were read there. Which go is kept as the document is first heard of.
 - `substrate/datasets`, `substrate/analysis`: rows held before they named what they go by are found all the same: an adoption and an outcome by their declaration, since a migration may change no append-only row; what stands behind a calculation, a piece of evidence and a proposal is noted at the first run after.
@@ -29,10 +29,6 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 - `substrate/obligations`: `occurrencesFor` reads events by the read of `substrate/time` that takes a call of any class, as `occurrenceAt` does, since the op beneath refuses the scheduler's.
 - `app/plane`: the feeds of what went though a hold stood, of `substrate/ties`, `norm-binding`, `obligations`, `money-sums`, `datasets` and `analysis`, are given to `slice/litigation-holds`, which is on `main` since.
 - `app/plane`: what picks a member's cures out of the feed of `slice/determinations` stands in a file of its own (`src/cures.ts`), so that a plain test proves it.
-
-## A fault still open
-
-- `substrate/datasets`, `substrate/analysis`: the key of an expunged table, a digest of its cells, stays in the rows that name it. `whenExpunged` of `kernel/passages` asks that each id that is a digest of what was read go, and items [521](../../../../harvest/rulings/521.md) and [921](../../../../harvest/rulings/921.md) read `d5kpaf` so: whoever can read the store can test a guess at a small table. `tableSources` promises to answer by that key. Either the key gives way to a stand-in wherever it is named, which `slice/contradiction` and `substrate/money` have to follow, or the contract of `kernel/passages` allows this one.
 
 ## Must act
 

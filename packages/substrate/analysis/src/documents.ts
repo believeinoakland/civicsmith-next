@@ -25,6 +25,7 @@ import type { GradeFacts, InputDocuments, InputRef, Threshold } from "../contrac
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
 import { countedSeen, factsUnder, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import { notedBy } from "./noted.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -313,7 +314,7 @@ export function behindOf(
 ): readonly string[] {
   const names = new Set<string>();
   const documents = new Behind(state, ctx, names).all(refs, ids);
-  return [...new Set([...documents, ...names])];
+  return [...new Set([...documents, ...names])].map((name) => notedBy(state, name));
 }
 
 /** The same of a calculation held: its inputs, with the other states of their money facts and what says how settled its

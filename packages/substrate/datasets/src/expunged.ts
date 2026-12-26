@@ -1,8 +1,10 @@
 // What datasets does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). A
 // declaration of a table read from it stays, since calculations, draws, bindings and what supersedes what name one, with
-// the table's key, who declared it and when; what was read of the document goes. Two documents of the same bytes share
-// one table's rows, so these go with the last of them. A frozen table of uses was read of the documents that state what
-// its rows tell, so it goes with one of them once nobody could be told it whole.
+// the table, who declared it and when; what was read of the document goes. Two documents of the same bytes share one
+// table's rows, so these go with the last of them. The table's key, a digest of its cells, goes with its rows, and the
+// table's stand-in takes its place (`stand-in.ts`), by which whoever above keeps something said of the table names it. A
+// frozen table of uses was read of the documents that state what its rows tell, so it goes with one of them once nobody
+// could be told it whole.
 import { canonicalJson, type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
@@ -18,6 +20,7 @@ import { heldList, holdList, listOf } from "./lists.ts";
 import { must } from "./outcome.ts";
 import { emptied, saysOf } from "./said.ts";
 import { json, text } from "./shapes.ts";
+import { holdStandIn } from "./stand-in.ts";
 import { DatasetsState, runIn } from "./state.ts";
 import {
   DATA_TABLE,
@@ -175,13 +178,45 @@ function apartOf(state: DatasetsState, ctx: CallContext, document: Id<string>) {
   return { own: own.map((row) => Number(row.seq)), lost, said, matched };
 }
 
-/** The rows of a table by what they are expunged by: the declaration that wrote them, or, held before that was kept, the
- *  table. */
+/** Takes the rows of the tables lost, each by the declaration that wrote it, never by the table's key, which the tombstone
+ *  would keep. Those held before that number was kept go all together, and any that is of another table is written anew
+ *  with the number of its first declaration. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-const rowsBy = (tx: Transaction, key: string): readonly Row[] =>
-  runIn(tx, sql`SELECT DISTINCT declaration FROM ${TABLE_ROW} WHERE data_table = ${key}`).map(({ declaration }) =>
-    declaration == null ? { data_table: key } : { declaration },
-  );
+function takeRows(tx: Transaction, lost: readonly string[], gone: ExpungedDocument): void {
+  const keys = canonicalJson(lost);
+  const of = sql`SELECT DISTINCT declaration FROM ${TABLE_ROW} WHERE data_table IN (SELECT value FROM json_each(${keys}))`;
+  const by = runIn(tx, of).map(({ declaration = null }) => declaration);
+  if (by.includes(null)) {
+    const others = runIn(
+      tx,
+      sql`SELECT r.*, (SELECT min(d.seq) FROM ${DATA_TABLE} d WHERE d.key = r.data_table) AS first FROM ${TABLE_ROW} r WHERE r.declaration IS NULL AND r.data_table NOT IN (SELECT value FROM json_each(${keys})) ORDER BY r.write_order`,
+    );
+    took(tx, TABLE_ROW, { declaration: null }, gone);
+    for (const { write_order: _, first = null, ...row } of others)
+      must(append(tx, TABLE_ROW, { ...row, declaration: first } as Row), "a table's row with its declaration");
+  }
+  for (const declaration of by) if (declaration !== null) took(tx, TABLE_ROW, { declaration }, gone);
+}
+
+/** Puts each table's stand-in in the place of its key wherever the key is held: in its declarations, in the columns of
+ *  the tables read through it as a crosswalk, and in the adoptions over it. The draws from it have it already. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function takeKeys(state: DatasetsState, tx: Transaction, lost: readonly string[], gone: ExpungedDocument): void {
+  for (const key of lost) {
+    const standIn = holdStandIn(state, tx, key);
+    if (standIn === key) continue;
+    const adopted = runIn(tx, sql`SELECT * FROM ${MONEY_BINDING} WHERE data_table = ${key} ORDER BY write_order`);
+    for (const declaration of new Set(adopted.map((row) => Number(row.declaration))))
+      took(tx, MONEY_BINDING, { declaration }, gone);
+    for (const { write_order: _, ...row } of adopted)
+      must(append(tx, MONEY_BINDING, { ...row, data_table: standIn } as Row), "an adoption by its table's stand-in");
+    runIn(
+      tx,
+      sql`UPDATE ${DATA_TABLE} SET columns = replace(columns, ${key}, ${standIn}) WHERE instr(columns, ${key}) > 0`,
+    );
+    runIn(tx, sql`UPDATE ${DATA_TABLE} SET key = ${standIn} WHERE key = ${key}`);
+  }
+}
 
 /** Takes a list whole, where it is held. */
 function tookList(tx: Transaction, list: string, gone: ExpungedDocument): void {
@@ -190,8 +225,9 @@ function tookList(tx: Transaction, list: string, gone: ExpungedDocument): void {
 }
 
 /** Takes what tells where in a table's sheet something stood, and how much there was: the numbers of the rows that money
- *  facts were asked from and that a draw drew, and what a draw was drawn from. */
+ *  facts were asked from and that a draw drew, and what a draw was drawn from, but for the table's stand-in. */
 function takePlaces(
+  state: DatasetsState,
   tx: Transaction,
   { own, lost }: Pick<ReturnType<typeof apartOf>, "own" | "lost">,
   gone: ExpungedDocument,
@@ -208,7 +244,15 @@ function takePlaces(
   for (const { write_order: _, ...row } of draws) {
     tookList(tx, listOf.drawn(text(row.key)), gone);
     took(tx, DRAW, { key: row.key ?? null }, gone);
-    must(append(tx, DRAW, { ...row, frame_hash: "", frame_size: 0 } as Row), "a draw without what it drew");
+    must(
+      append(tx, DRAW, {
+        ...row,
+        frame: holdStandIn(state, tx, text(row.frame)),
+        frame_hash: "",
+        frame_size: 0,
+      } as Row),
+      "a draw without what it drew",
+    );
   }
 }
 
@@ -231,15 +275,27 @@ function takeUndocumented(tx: Transaction, own: readonly number[], gone: Expunge
   for (const { ingest = null } of outcomes) took(tx, INGEST_OUTCOME, { ingest }, gone);
 }
 
+/** Lets go of the money facts written by a binding that nobody is shown any more, by either hold's answer: one asked of
+ *  the whole store covers the document too. */
+function takeFacts(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
+  for (const { table, binding } of loosed(state, ctx, [gone.document], true)) {
+    expungeTableFacts(state.money, tx, { table, binding }, gone);
+    runIn(tx, sql`UPDATE ${INGEST} SET done = 1, next = 0, total = 0 WHERE binding = ${binding}`);
+  }
+}
+
 /** Removes that. A table's rows go in one statement, as they were written in one turn. What was said keeps who said it,
  *  when and a reason of their own, and is written anew under its own key. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { own, lost, said, matched } = apartOf(state, ctx, gone.document);
-  for (const by of lost.flatMap((key) => rowsBy(tx, key))) took(tx, TABLE_ROW, by, gone);
-  takePlaces(tx, { own, lost }, gone);
+  // Money knows a table's facts by the key, so they go before it does.
+  takeFacts(state, tx, ctx, gone);
+  takeRows(tx, lost, gone);
+  takePlaces(state, tx, { own, lost }, gone);
   takeUndocumented(tx, own, gone);
+  takeKeys(state, tx, lost, gone);
   for (const { write_order: _, ...row } of said) {
     took(tx, TABLE_SAID, { declaration: row.declaration ?? null, seq: row.seq ?? null }, gone);
     must(append(tx, TABLE_SAID, { ...row, said: JSON.stringify(emptied(row)) } as Row), "what was said of a table");
@@ -273,10 +329,7 @@ function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
 // canon:2fvj3r — Expunging
 function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { document } = gone;
-  for (const { table, binding } of loosed(state, ctx, [document], true)) {
-    expungeTableFacts(state.money, tx, { table, binding }, gone);
-    runIn(tx, sql`UPDATE ${INGEST} SET done = 1, next = 0, total = 0 WHERE binding = ${binding}`);
-  }
+  takeFacts(state, tx, ctx, gone);
   const own = canonicalJson(readOf(state, ctx, [document]).map((row) => Number(row.seq)) as JsonValue);
   runIn(
     tx,

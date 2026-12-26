@@ -648,6 +648,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
       scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
       money,
+      randomness,
     }),
   );
   const start: AnalysisStart = {

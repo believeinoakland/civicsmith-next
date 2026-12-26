@@ -39,6 +39,7 @@ import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisPr
 import { behindOf } from "./documents.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
+import { isTableThen } from "./noted.ts";
 import { accept, refuse } from "./outcome.ts";
 import { textRefused } from "./refusals.ts";
 import { isObject, keysAre, memberReason, shaKey, text, textOrNull } from "./shapes.ts";
@@ -211,10 +212,20 @@ function namedIn(proposal: Exclude<AnalysisProposal, { structure: unknown }>): {
   return { refs: [table, ...through].map((key) => ({ table: key })), ids: [] };
 }
 
+/** Whether each table that what is proposed names is the one it was proposed of (`holder` is what it is noted under). */
+const areTablesThen = (state: AnalysisState, holder: string, proposal: AnalysisProposal): boolean =>
+  "structure" in proposal ||
+  namedIn(proposal).refs.every((ref) => !("table" in ref) || isTableThen(state, holder, ref.table));
+
 /** Whether the call sees all that what is proposed names. A structure is read from one capture, whose document alone it is
  *  asked of. */
-export function isNamedSeen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): boolean {
-  if ("structure" in proposal) return false;
+export function isNamedSeen(
+  state: AnalysisState,
+  ctx: CallContext,
+  holder: string,
+  proposal: AnalysisProposal,
+): boolean {
+  if ("structure" in proposal || !areTablesThen(state, holder, proposal)) return false;
   const { refs, ids } = namedIn(proposal);
   return refs.every((ref) => refSeen(state, ctx, ref)) && ids.every((id) => calculationRow(state, ctx, id) !== null);
 }
@@ -241,7 +252,8 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
 /** Whether the call may see everything a held proposal names, a capture held out of use since included. To a caller who
  *  may not, the proposal is as one not held: neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
+async function seen(state: AnalysisState, ctx: CallContext, id: string, proposal: AnalysisProposal): Promise<boolean> {
+  if (!areTablesThen(state, id, proposal)) return false;
   const read = judged(state, ctx, proposal, true);
   if (typeof read === "string" && UNSEEN.includes(read)) return false;
   // Asked of one held before a rule that refuses it now, too.
@@ -322,7 +334,8 @@ export async function openAnalysisProposalsRun(
     const [row] = state.rows(
       sql`SELECT seq FROM ${PROPOSAL} WHERE id = ${after} AND (member IS NULL OR member = ${ctx.caller})`,
     );
-    if (row === undefined || !(await seen(state, ctx, contentOf(state, after)))) return refuse("position_malformed");
+    if (row === undefined || !(await seen(state, ctx, after, contentOf(state, after))))
+      return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -331,7 +344,7 @@ export async function openAnalysisProposalsRun(
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
     const proposal = contentOf(state, text(row.id));
-    if (!(await seen(state, ctx, proposal))) continue;
+    if (!(await seen(state, ctx, text(row.id), proposal))) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -366,7 +379,7 @@ function isOpen(state: AnalysisState, ctx: CallContext, id: string): boolean {
 async function decidable(state: AnalysisState, ctx: CallContext, id: string): Promise<AnalysisProposal | null> {
   if (!isOpen(state, ctx, id)) return null;
   const proposal = contentOf(state, id);
-  return (await seen(state, ctx, proposal)) ? proposal : null;
+  return (await seen(state, ctx, id, proposal)) ? proposal : null;
 }
 
 /** Sets a proposal aside as the member's own act, writing nothing it proposes: it is no longer open and is never taken

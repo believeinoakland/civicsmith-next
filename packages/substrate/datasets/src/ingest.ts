@@ -3,7 +3,7 @@
 // keeps every row's outcome; and the resolver money's slot is filled with.
 import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import { type Extent, readExtent } from "@civicsmith/found-passages";
-import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql } from "@civicsmith/kernel-store";
@@ -38,6 +38,7 @@ import {
   crossed,
   declarationOf,
   declarationSeen,
+  declarationsNamed,
   declarationsOf,
   rowFrom,
   rowNumbersOf,
@@ -52,6 +53,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
 import { dataOf, givenDate } from "./said.ts";
 import { isObject, json, memberReason, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
+import { keyedDigest, secretOf, standInOf } from "./stand-in.ts";
 import { DatasetsState, isMember, runIn } from "./state.ts";
 import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING, TABLE_ROW } from "./tables.ts";
 
@@ -219,7 +221,10 @@ export async function adoptBindingRun(
       : roleRefused(roles.refused, Object.hasOwn(ROLES, roles.refused));
   const unseen = unseenThrough(state, ctx, roles, cols);
   if (unseen !== null) return roleRefused(unseen, true);
-  const key = sha256(canonicalJson({ table: text(table.key), roles: roles as unknown as JsonValue }));
+  // The roles name columns, and the key stays once the table is expunged.
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  const of = { table: standInOf(state, text(table.key)), roles: roles as unknown as JsonValue };
+  const key = keyedDigest(secretOf(state, ctx), "binding", of);
   const held = bindingRow(state, ctx, key);
   if (held !== null) return accept(bindingOf(held));
   state.write(ctx, (tx) =>
@@ -278,9 +283,8 @@ export async function writeMoneyRun(
       return refuse("arguments_malformed");
   }
   const at = state.now();
-  const key = sha256(
-    canonicalJson({ binding: text(binding.key), rows: asked as JsonValue, by: ctx.caller, at }),
-  ) as IngestKey;
+  const of = { binding: text(binding.key), rows: asked as JsonValue, by: ctx.caller, at };
+  const key = keyedDigest(secretOf(state, ctx), "ingest", of) as IngestKey;
   // Asked twice at the same instant, it is one request.
   if (state.rows(sql`SELECT 1 AS held FROM ${INGEST} WHERE key = ${key}`).length > 0) return accept({ ingest: key });
   const total = asked === null ? held.length : asked.length;
@@ -521,14 +525,19 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
   };
 }
 
-/** Where a table was read from, by each of its declarations: those a call sees, or, with no call's context, every one,
- *  whether or not its document is held still. */
+/** Where a table was read from, by each of its declarations: those a call sees of the key, or, with no call's context,
+ *  every one of the table so named, whether or not its document is held still. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableSources(datasets: Datasets): TableSourcesReader {
   const state = DatasetsState.of(datasets);
-  return (ctx, table) =>
-    declarationsOf(state.serve(), table).flatMap((row): readonly TableSource[] => {
+  return (ctx, table) => {
+    const rows = ctx === null ? declarationsNamed(state.serve(), table) : declarationsOf(state.serve(), table);
+    return rows.flatMap((row): readonly TableSource[] => {
       const passage = ctx === null || tableSeen(state, ctx, row) ? passageOf(row) : null;
-      return passage == null ? [] : [{ passage, at: text(row.made_at) as Instant }];
+      const standIn = row.stand_in === null ? standInOf(state, text(row.key)) : text(row.stand_in);
+      return passage == null
+        ? []
+        : [{ passage, at: text(row.made_at) as Instant, standIn: (standIn ?? table) as TableKey }];
     });
+  };
 }

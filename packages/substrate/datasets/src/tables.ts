@@ -2,7 +2,7 @@
 // record keeps the document whose sight it follows, or the records it rests on, so each read applies the call's sight; a
 // record is never changed in place but by how far an ingest has come, and a visit is never changed at all.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const table = (
@@ -12,6 +12,7 @@ const table = (
   statements: Migration["statements"],
   further: readonly Migration[] = [],
   bundleColumn: string | null = null,
+  exportClass: ExportClass = "exported",
 ) =>
   must(
     declareTable({
@@ -19,7 +20,7 @@ const table = (
       mode,
       key,
       purge: "clear",
-      exportClass: "exported",
+      exportClass,
       bundleColumn,
       migrations: [{ step: 1, statements }, ...further],
     }),
@@ -48,7 +49,8 @@ const READ_IN: readonly Migration[] = [
  *  and the dates their documents state, or a member said, under the call's sight, never stored: one the call may not see
  *  supersedes nothing for it, and a date may be drawn or marked stale later. The order declared says it only of two
  *  readings of one place in one capture. Of one whose document is expunged the capture and the columns are empty, and
- *  what else was read there is gone. */
+ *  what else was read there is gone. `stand_in` is what whoever keeps something said of the table names it by
+ *  (`stand-in.ts`), the same in each declaration, and stands in the key's place too once the table is expunged. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table(
@@ -60,12 +62,35 @@ export const DATA_TABLE = table(
     sql`CREATE INDEX ${t}_by_vintage ON ${t} (vintage_key, seq)`,
     sql`CREATE INDEX ${t}_by_key ON ${t} (key, seq)`,
   ],
-  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN left_out TEXT`] }],
+  [
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN left_out TEXT`] },
+    {
+      step: 3,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN stand_in TEXT`,
+        sql`CREATE INDEX ${t}_by_stand_in ON ${t} (stand_in, seq)`,
+      ],
+    },
+  ],
+);
+
+/** The secret that stand-ins, and the keys of bindings and ingests, are digests under. It goes along in a team's own copy,
+ *  marked for administrators, and no answer, log or refusal tells it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const STAND_IN_KEY = table(
+  "stand_in_key",
+  "mutable",
+  [],
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
+  [],
+  null,
+  "administrators_only",
 );
 
 /** Every row of every table in canonical form: its table, its order in the table, the row number its sheet gave it,
  *  its cells (as JSON, `null` for an empty or undetermined cell), and the number of the declaration that wrote it, by
- *  which it is expunged, so that no tombstone holds a digest of the cells (`null` for a row held before step 2). */
+ *  which it is expunged, so that no tombstone holds a digest of the cells (`null` for a row held before step 2, which is
+ *  numbered before any is expunged). */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const TABLE_ROW = table(
@@ -109,7 +134,8 @@ export const TABLE_SAID = table("table_said", "append-only", ["declaration", "se
 /** Every adoption of a money binding: the binding's key, the table's declaration it was adopted over, whose sight it
  *  follows, its table, its roles (as JSON) and the reason, who adopted it and when, and that declaration's document. One
  *  key may be adopted over several declarations of the same bytes, each answered only to who may see its own. The roles
- *  name columns, so they are empty once that document is expunged. */
+ *  name columns, so they are empty once that document is expunged, and the table is then named by its stand-in once it is
+ *  expunged itself. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const MONEY_BINDING = table(
@@ -157,14 +183,16 @@ export const FROZEN_SET = table("frozen_set", "mutable", [], (t) => [
 
 /** Every recorded draw: its key, the set or table it was drawn from, the hash and size of the names drawn from, the
  *  seed, how many, the method, the question, its focus, who drew it and when. What was drawn is in `HELD_LIST`. Of one
- *  drawn from a table that is expunged the hash is empty, the size 0, and what was drawn is gone. */
+ *  drawn from a table that is expunged the hash is empty, the size 0, and what was drawn is gone; the table is named by
+ *  its stand-in. */
 // canon:prp5rz — Draw
 export const DRAW = table("draw", "append-only", ["key"], (t) => [
   sql`CREATE TABLE ${t} (key TEXT NOT NULL, frame TEXT NOT NULL, frame_hash TEXT NOT NULL, frame_size INTEGER NOT NULL, seed TEXT NOT NULL, n INTEGER NOT NULL, method TEXT NOT NULL, question TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_frame ON ${t} (frame)`,
 ]);
 
-/** Every visit, never changed or removed: the draw, the item, the testimony, the finding, the exhibits (as JSON), when
+/** Every visit, never changed or removed: the draw, the item (of a declared table's rows its number alone, so that no
+ *  visit holds the table's key), the testimony, the finding, the exhibits (as JSON), when
  *  observed (as JSON), the visitor and when it was recorded, numbered in the order recorded. */
 // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
 export const VISIT = table("visit", "append-only", ["draw", "seq"], (t) => [
@@ -182,6 +210,7 @@ export const EXPUNGED = declareExpungedTables();
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATA_TABLE,
+  STAND_IN_KEY,
   TABLE_ROW,
   ROSTER_MATCH,
   TABLE_SAID,

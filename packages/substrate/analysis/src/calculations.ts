@@ -76,6 +76,7 @@ import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
 import { isPlaceKept, isTableKept } from "./kept.ts";
+import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
@@ -253,7 +254,8 @@ export async function judgeCalculation(
     hold(tx, heldAs.passages(made), cited.undetermined);
     hold(tx, heldAs.read(made), read);
     keepRows(tx, made, computed.kept);
-    for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
+    for (const ref of computed.refs)
+      must(append(tx, CALC_INPUT, { calculation: made, ref: notedBy(state, ref) }), "an input's index");
     keepEvidence(state, tx, ctx, { calculation: made as CalculationId, evidence });
     keepBehind(state, tx, ctx, made);
     return made as CalculationId;
@@ -412,7 +414,7 @@ export async function calculationsOfRun(
     focus !== null
       ? state.rows(sql`SELECT * FROM ${CALCULATION} WHERE focus = ${focus} AND seq > ${after} ORDER BY seq`)
       : state.rows(
-          sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${input} AND c.seq > ${after} ORDER BY c.seq`,
+          sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${notedBy(state, input ?? "")} AND c.seq > ${after} ORDER BY c.seq`,
         );
   const items: Calculation[] = [];
   for (const row of rows) {

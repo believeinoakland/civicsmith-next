@@ -61,7 +61,7 @@ export const COMPUTED_ROW = table("computed_row", "append-only", ["calculation",
   sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, input TEXT NOT NULL, seq INTEGER NOT NULL, rows TEXT NOT NULL)`,
 ]);
 
-/** What each calculation's inputs refer to, one row per reference (a table, a money fact, a passage's document, a
+/** What each calculation's inputs refer to, one row per reference (a table, by its stand-in, a money fact, a passage's document, a
  *  calculation, a set or a draw), so calculations are found by an input. */
 export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "ref"], (t) => [
   sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, ref TEXT NOT NULL)`,
@@ -70,7 +70,7 @@ export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "re
 
 /** By name, what stands behind a calculation, a proposal, what a member took up in one's place (`${id} uptake`) and an
  *  obligation named as measured, kept as each is written, since what it rests on can't be asked once a document is
- *  deleted: the documents of its facts, events, duties and norms; and each table, set, draw and calculation by its key or
+ *  deleted: the documents of its facts, events, duties and norms; and each table by its stand-in, and each set, draw and calculation by its key or
  *  id, whose own documents are read as they stand. An empty name says that it was looked for. A document that is deleted
  *  names itself, with whom it was limited to (as JSON), by which what went with it is told to nobody more; and an id that
  *  is answered to nobody any more names the documents that were deleted as it went. */
@@ -143,7 +143,7 @@ export const WORKBOOK_NOTE = table("workbook_note", "append-only", ["calculation
 /** Every proposal received from the work route, held apart under its own id until a member decides it: the request it
  *  answers (`null` for none), the capture it names (`null` where it is of no table's structure), who proposed it,
  *  whether as machine work, and for whom (`null` where the call names no member), when; and by whom it was taken up,
- *  when, why and what it made; or its setting aside (as JSON: by whom, when and why). At most one of the two decides
+ *  when, why and what it made, a table by its stand-in; or its setting aside (as JSON: by whom, when and why). At most one of the two decides
  *  it. The proposal, and how it was taken up, are in `HELD_JSON`. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table("proposal", "mutable", [], (t) => [

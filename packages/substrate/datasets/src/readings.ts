@@ -13,6 +13,7 @@ import {
   INGEST_OUTCOME,
   MONEY_BINDING,
   ROSTER_MATCH,
+  STAND_IN_KEY,
   TABLE_ROW,
   TABLE_SAID,
   VISIT,
@@ -40,6 +41,7 @@ export const DATASETS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [DATA_TABLE.name]: DECLARED,
+    [STAND_IN_KEY.name]: SAYS_NOTHING,
     [TABLE_ROW.name]: SAYS_NOTHING,
     [ROSTER_MATCH.name]: SAYS_NOTHING,
     [TABLE_SAID.name]: SAYS_NOTHING,

@@ -89,6 +89,7 @@ import {
   text,
   wholeIn,
 } from "./shapes.ts";
+import { holdStandIn, secretOf, throughStandIns } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
@@ -311,7 +312,8 @@ const csvField = (cell: string | null): string =>
 
 /** The canonical bytes of a table: the canonical JSON of its columns and declared header, then its header, and each row
  *  with the number its sheet gave it before its cells, as RFC 4180 lines ended CRLF, in UTF-8. One table has one
- *  fingerprint whatever delimiter the source used, and a table's types and its rows' numbers are part of what it is. */
+ *  fingerprint whatever delimiter the source used, and a table's types and its rows' numbers are part of what it is. The
+ *  columns are given as `throughStandIns` has them. */
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export function canonicalBytes(
   cols: readonly Column[],
@@ -450,6 +452,10 @@ export function tableRow(state: DatasetsState, ctx: CallContext, key: string): R
 /** Every declaration of a key, in the order declared. */
 export const declarationsOf = (state: DatasetsState, key: string): readonly Row[] =>
   state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key} ORDER BY seq`);
+
+/** Every declaration of a table named by its key or by its stand-in, whether the table is expunged or not. */
+export const declarationsNamed = (state: DatasetsState, name: string): readonly Row[] =>
+  state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${name} OR stand_in = ${name} ORDER BY seq`);
 
 /** Where in its document a declaration was read from. A sheet held under what is left of its name is no longer told by
  *  it, so that is anywhere. */
@@ -932,10 +938,12 @@ async function declaring<C extends string, G extends string>(
   const cells = built.rows.length * names.length;
   const cellsBound = boundOf("table", "cells");
   if (cells > cellsBound) return over("table_over", cells, cellsBound);
-  const bytes = canonicalBytes(cols, names, built.rows);
+  // The secret is there before the first stand-in is asked for.
+  secretOf(state, ctx);
+  const through = throughStandIns(state, cols);
+  const bytes = canonicalBytes(through, names, built.rows);
   const bytesBound = boundOf("table", "bytes");
   if (bytes.byteLength > bytesBound) return over("table_over", bytes.byteLength, bytesBound);
-  const key = sha256(bytes) as TableKey;
   const declared = {
     extent: canonicalJson(extent as unknown as JsonValue),
     columns: JSON.stringify(cols),
@@ -961,6 +969,10 @@ async function declaring<C extends string, G extends string>(
   if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
   const waiting = heldOutOfUse(state, ctx, says === null ? [document] : [document, says]);
   if (waiting !== null) return waiting;
+  // A crosswalk that was expunged and came in again meanwhile is another table.
+  const throughNow = throughStandIns(state, cols);
+  const isSame = JSON.stringify(throughNow) === JSON.stringify(through);
+  const key = sha256(isSame ? bytes : canonicalBytes(throughNow, names, built.rows)) as TableKey;
   // The same bytes declared again from the same capture, extent, vintage and focus are the declaration held; from
   // another capture, or one the call may not see, they are a declaration of their own, whose sight is its capture's.
   const held = repeated(
@@ -984,6 +996,7 @@ async function declaring<C extends string, G extends string>(
       sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, left_out, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${given.capture}, ${declared.extent}, ${document}, ${JSON.stringify(grade)}, ${declared.columns}, ${declared.header}, ${rows.length}, ${bytes.byteLength}, ${built.count}, ${declared.undetermined}, ${declared.leftOut}, ${vintage?.key ?? null}, ${declared.vintage}, ${given.focus}, ${ctx.caller}, ${at}) RETURNING seq`,
     );
     const seq = Number(made?.seq);
+    holdStandIn(state, tx, key);
     saidAsDeclared(tx, seq, { cells: told, said, carried }, { by: ctx.caller, at });
     for (const [place, matched] of Object.entries(resolved))
       must(

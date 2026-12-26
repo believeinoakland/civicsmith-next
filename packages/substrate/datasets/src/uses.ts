@@ -25,6 +25,7 @@ import { weakest } from "./drawing.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { over } from "./refusals.ts";
 import { idText, json } from "./shapes.ts";
+import { holdStandIn } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { governingOf, Stated } from "./stated.ts";
 import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
@@ -173,6 +174,7 @@ export async function freezeUsesRun(
             sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${state.now()}) RETURNING seq`,
           );
           const declaration = Number(inserted?.seq);
+          holdStandIn(state, tx, key);
           holdUses(tx, declaration, read);
           if (!rowsHeld)
             for (const [at, { row, cells }] of rows.entries())

@@ -582,6 +582,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
     keptFrom: (ctx) => (document) => (ctx.class === "assistant" ? (fakes.keptIn.get(document) ?? null) : null),
+    randomness,
     clock,
   };
   const datasets = value(startDatasets(start));
