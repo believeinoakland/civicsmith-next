@@ -160,8 +160,19 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Standards } from "@civicsmith/substrate-standards";
 import type { Ties } from "@civicsmith/substrate-ties";
 import type { Time } from "@civicsmith/substrate-time";
+import {
+  CHECK_VOIDS as CHECK_VOIDSImpl,
+  CHECKED as CHECKEDImpl,
+  FORESEEN_VOIDS as FORESEEN_VOIDSImpl,
+  UNREAD_AS as UNREAD_ASImpl,
+  WANTED_AS as WANTED_ASImpl,
+} from "./src/checked.ts";
 import { composeCase as composeCaseImpl } from "./src/compose.ts";
-import { CASE_CHECKS_PACKAGE as CASE_CHECKS_PACKAGE_IMPL } from "./src/declare.ts";
+import {
+  acknowledgeForCase as acknowledgeForCaseImpl,
+  CASE_CHECKS_PACKAGE as CASE_CHECKS_PACKAGE_IMPL,
+} from "./src/declare.ts";
+import { judgeCase as judgeCaseImpl } from "./src/judge.ts";
 import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
 import {
   registerDeterminations as registerDeterminationsImpl,
@@ -308,7 +319,7 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 // canon:jcf09z — A named member's own capture may still carry a case, with a stated reason
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
-export declare const acknowledgeForCase: Op<
+export const acknowledgeForCase: Op<
   DraftNamed & {
     readonly shown: string;
     readonly of:
@@ -319,7 +330,7 @@ export declare const acknowledgeForCase: Op<
   Acknowledged,
   OwnerRefused | DraftPublished | DraftAside | ShownMoved | NotAskedAgain | TextMalformed,
   "authored"
->;
+> = acknowledgeForCaseImpl;
 
 // ---- the checks ----
 
@@ -626,7 +637,7 @@ type EachOnce<T extends CheckTable> = {
  *  was lacking to confirm a document is judged as of then too: something that came since makes no case untrue. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const CHECKED: EachOnce<{
+export const CHECKED: EachOnce<{
   readonly counsel_matter: CheckedLine<[], ["counsel_matter"], ["now"]>;
   readonly finding_moved: CheckedLine<[], ["finding_moved", "bar_changed"], ["stances", "questions"]>;
   readonly contradiction_undisclosed: CheckedLine<
@@ -689,13 +700,13 @@ export declare const CHECKED: EachOnce<{
   readonly chain_incomplete: CheckedLine<["in_your_sight"], ["preparer_changed"], ["now"]>;
   readonly acceptance_incomplete: CheckedLine<["acceptance_words"], ["acceptance_lapsed"], ["imports"]>;
   readonly metadata_missing: CheckedLine<["team_address"], [], [], "prepared", false>;
-}>;
+}> = CHECKEDImpl;
 
 /** The cause a held case is void by for each reason the published record would refuse it; `null` for one that passes or
  *  settles nothing, such as a file on its way out or numbers that two copies of the team gave: it is `untold`. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const FORESEEN_VOIDS: {
+export const FORESEEN_VOIDS: {
   readonly [R in EditionRefusal]: R extends "edition_held" | "edition_stale" | "finding_edition_differs"
     ? "edition_overtaken"
     : R extends "material_unlawful"
@@ -707,20 +718,20 @@ export declare const FORESEEN_VOIDS: {
           : R extends "case_not_drawn" | "case_other_project"
             ? "check_fails"
             : null;
-};
+} = FORESEEN_VOIDSImpl;
 
 /** The check each thing wanted would fail were the case published without it, by which a review copy lists it. It is
  *  read from `CHECKED`. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
-export declare const WANTED_AS: {
+export const WANTED_AS: {
   readonly [W in Exclude<Wanted["want"], "readable">]: {
     readonly [C in keyof typeof CHECKED]: W extends (typeof CHECKED)[C]["wants"][number] ? C : never;
   }[keyof typeof CHECKED];
-};
+} = WANTED_ASImpl;
 /** The same for a part that could not be read: the check that holds a case to that part. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>>;
+export const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>> = UNREAD_ASImpl;
 
 /** For each check that needs the record, the causes a held case is void by once that check would fail, read from
  *  `CHECKED`. Every check a second judging could refuse has one, so no case that signing would refuse is told as held.
@@ -728,7 +739,7 @@ export declare const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | Re
  *  comes to be is a cause by its check; a part that can't be read is `undetermined`. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-export declare const CHECK_VOIDS: { readonly [C in RecordCheck]: (typeof CHECKED)[C]["voids"] };
+export const CHECK_VOIDS: { readonly [C in RecordCheck]: (typeof CHECKED)[C]["voids"] } = CHECK_VOIDSImpl;
 
 /** Something in the case only a reader can judge, where a source is unnamed: whether its words tell the hour or the day
  *  the source's material came in, or who they are; and, of what is said to show their document genuine, whether that is
@@ -889,6 +900,10 @@ export type CaseNotice =
   /** The method note of a calculation is published word for word. */
   // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
   | { readonly notice: "method_note"; readonly calculation: Id<"CALC"> }
+  /** Something this calculation was given reads otherwise now than when it was made. The case states what it came to then;
+   *  a member makes it again first if it is to stand as things are now. */
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  | { readonly notice: "calculation_inputs_moved"; readonly calculation: Id<"CALC"> }
   /** The project's bar is not set on this axis, or not at all, which the case says. */
   // canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
   | { readonly notice: "bar_not_set"; readonly axis: Axis }
@@ -1062,11 +1077,11 @@ export type CaseJudged = {
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const judgeCase: (
+export const judgeCase: (
   checking: Checking,
   ctx: CallContext,
   of: CaseComposed | CaseKept,
-) => Promise<Outcome<CaseJudged, NotASession | DraftUnknown>>;
+) => Promise<Outcome<CaseJudged, NotASession | DraftUnknown>> = judgeCaseImpl;
 
 /** How far everything that moved has been dealt with for one prepared case, over all the feeds; opaque. */
 export type MovedMark = Branded<JsonValue, "MovedMark">;

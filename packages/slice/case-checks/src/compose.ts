@@ -9,6 +9,7 @@ import {
   CASE_LIMITS,
   type CaseDocument,
   CHECKS_VERSION,
+  lensFingerprint,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
@@ -20,7 +21,7 @@ import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { calculationsStated } from "./calculations.ts";
-import { chainStated } from "./chain.ts";
+import { type ChainMade, chainStated } from "./chain.ts";
 import { contradictionsStated } from "./conflicts.ts";
 import { headsOf } from "./feeds.ts";
 import { Making } from "./making.ts";
@@ -43,6 +44,26 @@ const ATTEMPTS = 3;
 /** The wants that leave the text whole: the case could be stated, but not published. */
 const STATED_STILL: ReadonlySet<C.Wanted["want"]> = new Set(["credit_asked", "own_matter_stated"]);
 
+/** What a case composed was made of, which judging it goes by: all that was read and gathered; the findings with their
+ *  strength; the document with an empty part for each that could not be stated (`undrawn`), of which nothing is judged;
+ *  and what it rests on. */
+export type Composition = {
+  readonly making: Making;
+  readonly chain: ChainMade;
+  readonly document: CaseDocument;
+  readonly undrawn: ReadonlySet<EvidencePart>;
+  readonly pins: Pins;
+};
+type Composed = { readonly value: C.CaseComposed; readonly of: Composition };
+const MADE_OF = Symbol("what a case was made of");
+/** What a case that `composeCase` gave was made of. It stays with that object, and no copy of it has any. */
+export function compositionOf(composed: C.CaseComposed): Composition {
+  const of = (composed as { readonly [MADE_OF]?: Composition })[MADE_OF];
+  if (of === undefined) throw new TypeError("case-checks: the case was not given by composeCase");
+  return of;
+}
+const given = ({ value, of }: Composed): C.CaseComposed => Object.defineProperty(value, MADE_OF, { value: of });
+
 export async function composeCase(
   checking: C.Checking,
   ctx: Parameters<typeof C.composeCase>[1],
@@ -52,15 +73,15 @@ export async function composeCase(
   for (let attempt = 1; ; attempt++) {
     const refused = doorOf(state, ctx, asked);
     if (refused !== null) return refuse(refused);
-    const made = await composedOnce(state, ctx, asked);
+    const made = await composedOnce(state, ctx, asked, null);
     if (made === null) return refuse("case_too_large");
     // What each source may be shown for is asked last, in the turn that answers (rule: withheld first, consent last).
-    const still = evidenceStill(state.given.evidencing, ctx, asked.draft, made.evidencePins);
+    const still = evidenceStill(state.given.evidencing, ctx, asked.draft, made.value.evidencePins);
     const moved = still.lapsed.some(({ why }) => why !== "withdrawal_waits");
     if (!moved || attempt === ATTEMPTS) {
-      if (!moved && !still.untold) return accept(made);
+      if (!moved && !still.untold) return accept(given(made));
       // Nothing that may be shown no more is given: the documents, and all that is made from them, are unread.
-      return accept(withoutMaterial(made));
+      return accept(given(withoutMaterial(made)));
     }
   }
 }
@@ -75,15 +96,63 @@ function doorOf(state: State, ctx: Parameters<typeof C.composeCase>[1], { draft 
   return held.aside ? "draft_aside" : null;
 }
 
+/** What the record gives now for a case already prepared, by the findings and versions it pins: all but what was judged
+ *  of the moment and the words it was prepared with, its sentences, what was searched and what was opened. */
+export async function composedAgain(
+  state: State,
+  ctx: Parameters<typeof C.composeCase>[1],
+  kept: C.CaseKept,
+  pins: Pins,
+): Promise<Composition | null> {
+  const { project, draft, stands } = kept.draft;
+  const held = draftHeld(state.given.caseDrafts, project, draft);
+  if (held === null) return null;
+  const findings = pins.findings.flatMap(({ question, entry, role }) =>
+    entry === null || role === null ? [] : [{ key: entry, question, role }],
+  );
+  const { parts } = held;
+  const wordless = Object.fromEntries(
+    [...STATEMENTS.filter((part) => part !== "left_out"), "account" as const].map((part) => [
+      part,
+      { ...parts[part], words: null },
+    ]),
+  );
+  const asked = {
+    draft: {
+      project,
+      draft,
+      stands,
+      parts: { ...parts, ...wordless, findings: { ...parts.findings, words: findings } },
+      comments: [],
+      began: [],
+    },
+    opens: "closed",
+    as: kept.as,
+    attested: null,
+    at: kept.at,
+  } as unknown as C.CaseAsked;
+  return (await composedOnce(state, ctx, asked, pins))?.of ?? null;
+}
+
 async function composedOnce(
   state: State,
   ctx: Parameters<typeof C.composeCase>[1],
   asked: C.CaseAsked,
-): Promise<C.CaseComposed | null> {
+  prepared: Pins | null,
+): Promise<Composed | null> {
   const { given } = state;
   const { draft } = asked;
   const chosen = (draft.parts.findings.words ?? []).flatMap(({ key, question, role }) =>
-    typeof question === "string" ? [{ question: question as QuestionId, entry: key, role, version: null }] : [],
+    typeof question === "string"
+      ? [
+          {
+            question: question as QuestionId,
+            entry: key,
+            role,
+            version: prepared?.findings.find((pin) => pin.question === question)?.version ?? null,
+          },
+        ]
+      : [],
   );
   const of = {
     draft: draft.draft,
@@ -100,7 +169,7 @@ async function composedOnce(
   const told = await materialOf(given.evidencing, ctx, reach, null);
   const taken = stancesTaken(given.stances, ctx, draft.project);
   const stands: ReadonlyMap<Id<string>, string> = taken.ok ? taken.value : new Map();
-  const making = new Making(state, ctx, asked, reach, told);
+  const making = new Making(state, ctx, asked, reach, told, prepared);
 
   // What of the case is out of this member's sight is wanted by the draft's own entry, and nothing else is said of it.
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -116,7 +185,11 @@ async function composedOnce(
   const contradictions = await making.part("contradictions", () => contradictionsStated(making, chain));
   const timeline = await making.part("timeline", () => timelineStated(making, chain));
   const slots: SlotsRead = await slotsStated(making, chain, of);
-  const searched = await making.part("searched", () => searchedStated(making, chain, materials, calculations));
+  // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
+  const searched =
+    prepared !== null
+      ? null
+      : await making.part("searched", () => searchedStated(making, chain, materials, calculations));
   const team = teamStated(making);
   const stakes = await making.part("stakes", () => stakesStated(making));
   const previous = await making.part("previous", () => previousStated(making));
@@ -157,8 +230,12 @@ async function composedOnce(
       }),
     ),
   ];
-  const document = documentOf(making, facts, exclusions, withheld, publisher, ties);
-  ownMatterStated(making, document ?? (facts as unknown as Partial<CaseDocument>));
+  const whole = documentOf(making, facts, exclusions, withheld, publisher, ties);
+  const isStated =
+    ties !== null && making.undrawn.size === 0 && !making.wants.some(({ want }) => !STATED_STILL.has(want));
+  const document = isStated && prepared === null ? whole : null;
+  // A case already prepared is judged by its own words, by whoever holds them.
+  if (prepared === null) ownMatterStated(making, document ?? (facts as unknown as Partial<CaseDocument>));
   const text = document === null ? null : writeCaseDocument(document);
   if (text !== null && bytesIn(text) > CASE_LIMITS.documentBytes) return null;
 
@@ -182,7 +259,7 @@ async function composedOnce(
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
   };
-  return {
+  const value: C.CaseComposed = {
     asked,
     document,
     text,
@@ -196,10 +273,11 @@ async function composedOnce(
     pins: pinned(pins),
     evidencePins,
   };
+  return { value, of: { making, chain, document: whole, undrawn: making.undrawn, pins } };
 }
 
-/** The document whole, or `null` where something wanted leaves a part that can't be stated. The sentences come first:
- *  one that no case can carry is itself wanted. */
+/** The document as it stands, with an empty part for each that can't be stated. The sentences come first: one that no
+ *  case can carry is itself wanted. */
 function documentOf(
   making: Making,
   facts: Facts,
@@ -207,7 +285,7 @@ function documentOf(
   withheld: readonly Sha256Hex[],
   publisher: Credit,
   ties: CaseDocument["ties"] | null,
-): CaseDocument | null {
+): CaseDocument {
   const { draft, as, at, opens } = making.asked;
   const { title, addressed, area, related_work: related } = draft.parts;
   const statements = Object.fromEntries(
@@ -218,11 +296,8 @@ function documentOf(
   const comments = commentsStated(making);
   const thinking = opens === "public" ? thinkingStated(making, withheld) : [];
   for (const part of draft.began) making.draftedPart(part);
-  if (ties === null || making.undrawn.size > 0 || making.wants.some(({ want }) => !STATED_STILL.has(want))) return null;
-  // Nothing is left out of `facts` here: every part that is `null` for want of reading is in `undrawn`.
-  const whole = facts as unknown as Pick<CaseDocument, EvidencePart>;
   return {
-    ...whole,
+    ...filled(making, facts),
     format: CASE_FORMAT,
     language: "en",
     // A new case is composed as though it had an id already: whoever asked knows by `asked` that it has none.
@@ -241,16 +316,65 @@ function documentOf(
     account,
     machineDrafts: making.drafted(),
     exclusions,
-    ties,
+    ties: ties ?? [{ by: publisher, at: making.moment(at), signs: true, ties: [] }],
     comments,
     thinking,
   };
 }
+const NOBODY: Credit = { level: "team" };
+const LEVEL = { outcome: "no_subjects", subjects: 0, looked: 0, neverLooked: 0, unidentified: 0, lastLooked: null };
+/** What stands for a part that could not be stated. Every one is in `undrawn`, and nothing is judged of it. */
+const EMPTY = {
+  team: { slug: "", address: "" },
+  risk: "undetermined",
+  stakes: { team: null, matter: null },
+  previous: null,
+  bar: null,
+  findings: [],
+  chain: [],
+  materials: [],
+  calculations: [],
+  searched: { levels: { documents: LEVEL, content: LEVEL, internet: LEVEL, meaning: LEVEL }, looks: [] },
+  timeline: { theyDid: [], weDid: [] },
+  actions: [],
+  determinations: [],
+  outcomes: [],
+  lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
+  contradictions: [],
+  people: [],
+} as const;
+/** The evidence in the document's own form. What an owner has still to acknowledge or to say is wanted, and stands here
+ *  so that the rest of its part can be judged. */
+function filled(making: Making, facts: Facts): Pick<CaseDocument, EvidencePart> {
+  const drawn = Object.fromEntries(
+    Object.entries(facts).map(([part, one]) => [
+      part,
+      one === null && part in EMPTY ? EMPTY[part as keyof typeof EMPTY] : one,
+    ]),
+  ) as unknown as Pick<CaseDocument, EvidencePart>;
+  const at = making.moment(making.asked.at);
+  return {
+    ...drawn,
+    contradictions: drawn.contradictions.map((one) => ({
+      ...one,
+      acknowledged: one.acknowledged ?? { by: NOBODY, at },
+    })) as CaseDocument["contradictions"],
+    materials: drawn.materials.map((one) =>
+      one.source !== null && "withheld" in one.source && one.source.knows === null
+        ? { ...one, source: { ...one.source, knows: { notSafeToSay: true } } }
+        : one,
+    ) as CaseDocument["materials"],
+  };
+}
+/** The case and edition a draft is to be, as far as the published record gives them: `null` for a new case, which has no
+ *  id until it is prepared. */
+export const editionOf = ({ stands }: Pick<C.CaseKept["draft"], "stands">): C.CaseAsked["as"] =>
+  stands.as === "new_case" ? null : { case: stands.case, edition: stands.edition };
 /** The id that a case composed before it has one is written with, of the form every case's has. */
 const NO_CASE_YET = "CASE-2000-0000000000000000" as Id<"CASE">;
 
 /** A case composed whose documents may not be shown: what is made from them is unread. */
-function withoutMaterial(made: C.CaseComposed): C.CaseComposed {
+function withoutMaterial({ value: made, of }: Composed): Composed {
   const gone: readonly EvidencePart[] = [
     "chain",
     "findings",
@@ -260,7 +384,8 @@ function withoutMaterial(made: C.CaseComposed): C.CaseComposed {
     "contradictions",
   ];
   const { facts, undrawn } = made.evidence;
-  return {
+  const empty = Object.fromEntries(gone.map((part) => [part, EMPTY[part as keyof typeof EMPTY]]));
+  const value: C.CaseComposed = {
     ...made,
     document: null,
     text: null,
@@ -274,5 +399,13 @@ function withoutMaterial(made: C.CaseComposed): C.CaseComposed {
     ],
     files: [],
     notes: [],
+  };
+  return {
+    value,
+    of: {
+      ...of,
+      document: { ...of.document, ...empty } as CaseDocument,
+      undrawn: new Set([...of.undrawn, ...gone]),
+    },
   };
 }

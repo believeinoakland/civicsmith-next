@@ -9,7 +9,7 @@ import type { FindingResolved } from "@civicsmith/slice-question-reading";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
-import type { Making } from "./making.ts";
+import { type Making, thingKey } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
 import { asCarried } from "./quoted.ts";
 import { COVERED_SIDE, WORDLESS } from "./said.ts";
@@ -104,6 +104,7 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
   const shown = making.state.shown(making.project, "conflict", [pin.question, pin.version, one]);
   const of = { kind: "conflict", thing: candidate, finding: pin.question } as const;
   const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, shown);
+  making.acknowledgeable.set(thingKey(of), { shown, asked: true });
   const act = standing.is === "stands" ? standing.of : null;
   if (act === null) {
     const unseen = one.standing === "unseen";

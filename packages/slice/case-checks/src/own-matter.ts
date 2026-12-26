@@ -1,7 +1,7 @@
 // A member's own matter with a public body, whose owner says of the case as it stands that nothing in it is about the
 // private person concerned.
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import type { Making } from "./making.ts";
+import { type Making, thingKey } from "./making.ts";
 import { standingOf } from "./standing.ts";
 
 /** How the case stands, for one who read it: all it says, but for when it was composed, which moves at every look, and
@@ -30,6 +30,7 @@ export function ownMatterStated(making: Making, made: Partial<CaseDocument>): vo
   if (!state.given.ownMatter(project)) return;
   const shown = state.shown(project, "own_matter", saidBy(made));
   const of = { kind: "own_matter", thing: "", finding: "" } as const;
+  making.acknowledgeable.set(thingKey(of), { shown, asked: true });
   const standing = standingOf(state, project, asked.draft.draft, of, shown);
   if (standing.is === "stands") making.rests.acknowledged.push(standing.of.act);
   else making.want({ want: "own_matter_stated", shown });

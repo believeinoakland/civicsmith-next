@@ -1,8 +1,11 @@
 // Starting: the slots beneath this package filled, and the handle made.
+import { provideOp } from "@civicsmith/kernel-ops";
 import { registerLateDisclosures } from "@civicsmith/slice-docket-signing";
 import { registerDraftComposer } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
+import { acknowledgeRun } from "./acknowledge.ts";
 import { composerOf } from "./composer.ts";
+import * as D from "./declare.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -20,5 +23,17 @@ export const startCaseChecks: typeof C.startCaseChecks = (start) => {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
+  const { PARSE } = D;
+  const provided = provideOp(
+    start.ops,
+    D.acknowledgeForCase,
+    async (ctx, given) => {
+      const args = PARSE.acknowledgeForCase(given);
+      return args.ok ? await acknowledgeRun(state, ctx, args.value) : args;
+    },
+    null,
+    null,
+  );
+  if (!provided.ok) return provided;
   return accept(held as C.Checking);
 };

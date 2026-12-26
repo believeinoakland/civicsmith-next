@@ -20,7 +20,7 @@ import {
 import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
-import type { Making, Stated } from "./making.ts";
+import { type Making, type Stated, thingKey } from "./making.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -36,7 +36,7 @@ import {
   US,
   WROTE,
 } from "./said.ts";
-import { standingOf } from "./standing.ts";
+import { type AcknowledgedAct, acknowledgedIn, standingOf } from "./standing.ts";
 
 /** What an owner acknowledges of a document that nothing confirms: that document, as it stands, with what is lacking.
  *  When it was asked for again is no part of it. */
@@ -171,6 +171,8 @@ async function extractsStated(making: Making, { material }: Stated): Promise<Tra
       useLimit: useLimit === null ? null : { law: useLimit.law, words: useLimit.words },
     });
     making.rests.rows.push(address);
+    const named = making.rowNames.get(material) ?? [];
+    making.rowNames.set(material, [...new Set([...named, ...read.value.names])]);
   }
   return { as: "register_extract", rows };
 }
@@ -251,6 +253,7 @@ async function documentStated(
     ({ document }) => document === one.material,
   );
   // Of a document that also came from nobody the case tells that arrival, and nothing of whoever gave it as well.
+  if (receipts.some(({ fetch }) => fetch?.signedInAs != null)) making.signedIn.add(one.material);
   const receipt = (rests === "no_source" ? receipts.find((each) => !isGiven(each)) : null) ?? receipts[0];
   const [authority] = authoritiesHeld(given.provenance, [{ document: one.material, capture: one.own }]);
   if (receipt === undefined || authority == null) return null;
@@ -381,20 +384,31 @@ function relayedStated(making: Making, one: Stated) {
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 function selfAttestedOf(making: Making, one: Stated): SelfAttested | null {
-  const { lacking, askedAgain } = one.confirmed;
-  if (lacking.length === 0) return null;
-  const shown = shownLacking(making, one);
+  const { lacking, askedAgain, waits } = one.confirmed;
   const { material } = one;
+  const { state, project, prepared } = making;
+  const { draft } = making.asked.draft;
   const of = { kind: "self_attested", thing: material, finding: "" } as const;
-  const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, shown);
+  const shown = shownLacking(making, one);
+  if (prepared !== null) {
+    // What a case prepared could not show then it says still, whatever came of asking since.
+    const act = acknowledgedIn(state, project, prepared.acknowledged, of);
+    if (act === null) return null;
+    making.rests.acknowledged.push(act.act);
+    return stated(making, one, act);
+  }
+  if (lacking.length === 0) return null;
+  making.acknowledgeable.set(thingKey(of), { shown, asked: askedAgain !== null || waits });
+  const standing = standingOf(state, project, draft, of, shown);
   if (standing.is !== "stands" || standing.of.reason === null) {
     making.want({ want: "self_attested_acknowledged", document: material, lacking, askedAgain, shown });
     return null;
   }
-  const { by, at, reason, act } = standing.of;
-  making.rests.acknowledged.push(act);
-  return dated(making, one.source.withheld)({ by: making.creditOf(by), at, reason }) as SelfAttested;
+  making.rests.acknowledged.push(standing.of.act);
+  return stated(making, one, standing.of);
 }
+const stated = (making: Making, one: Stated, { by, at, reason }: AcknowledgedAct): SelfAttested =>
+  dated(making, one.source.withheld)({ by: making.creditOf(by), at, reason: reason ?? "" }) as SelfAttested;
 
 // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
 function releasedStated(release: Stated["releases"][number]): ReleasedFromHold {

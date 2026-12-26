@@ -75,7 +75,11 @@ function calculationStated(making: Making, id: Calculation): RecipeCalculation |
       if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "readings" });
   if (calculation.methodNote !== null) making.notes.push({ calculation: id, by: calculation.by });
   making.places.set(citeKey({ to: "calculation", calculation: id }), { to: "calculation", calculation: id });
-  making.rests.calculations.push({ calculation: id, mark: standingMark(analysis, id) });
+  making.rests.calculations.push({
+    calculation: id,
+    mark: standingMark(analysis, id),
+    stale: calculation.status === "stale",
+  });
 
   const { counts, population, definition, measuresOn, figures: chosen } = calculation.terms;
   const { figures, transfersBetweenFunds: transfers, apart } = calculation.results;

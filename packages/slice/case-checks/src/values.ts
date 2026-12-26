@@ -95,3 +95,23 @@ export function bytesIn(words: string): number {
   }
   return bytes;
 }
+/** The words that bytes are in UTF-8. A letter cut off at either end of a part of a file reads as a mark. */
+export function wordsIn(bytes: Uint8Array): string {
+  const words: string[] = [];
+  let run: number[] = [];
+  for (let at = 0; at < bytes.length; ) {
+    const first = bytes[at] ?? 0;
+    const more = first < 0x80 ? 0 : first >= 0xf0 ? 3 : first >= 0xe0 ? 2 : first >= 0xc0 ? 1 : -1;
+    const rest = more < 1 ? [] : [...bytes.subarray(at + 1, at + 1 + more)];
+    const isWhole = more >= 0 && rest.length === more && rest.every((byte) => (byte & 0xc0) === 0x80);
+    const lead = more < 1 ? first : first & (0x3f >> more);
+    const letter = isWhole ? rest.reduce((code, byte) => (code << 6) | (byte & 0x3f), lead) : 0xfffd;
+    run.push(letter <= 0x10ffff ? letter : 0xfffd);
+    at += isWhole ? more + 1 : 1;
+    if (run.length === 8_192) {
+      words.push(String.fromCodePoint(...run));
+      run = [];
+    }
+  }
+  return words.join("") + String.fromCodePoint(...run);
+}

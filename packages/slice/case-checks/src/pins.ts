@@ -54,7 +54,12 @@ export type Pins = {
     readonly readInPart: boolean;
   }[];
   readonly acknowledged: readonly number[];
-  readonly calculations: readonly { readonly calculation: string; readonly mark: string | null }[];
+  /** `stale`: an input read otherwise already as the case was composed. */
+  readonly calculations: readonly {
+    readonly calculation: string;
+    readonly mark: string | null;
+    readonly stale: boolean;
+  }[];
   readonly norms: readonly string[];
   readonly rows: readonly string[];
   readonly imported: readonly {

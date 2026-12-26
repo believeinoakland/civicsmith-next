@@ -9,7 +9,6 @@ Being written in parts. This page holds what its writers met, needed and decided
 - `substrate/analysis`: in which cells of a workbook its results stand. `WorkbookCalculation.results` of `slice/case-facts` names them and `calculation_incomplete` asks for one at least; nothing holds them, neither the calculation nor a leg on it. Until it does, a calculation by a workbook is unread, so no case can rest on one. *Recommended:* `WorkbookForCase` gives `results`, each formula cell that no other formula of the file reads, with the value the file holds, which its lint has the references for. *The other ways:* a member names them as the workbook is taken in, an act and a screen more; or the leg names them, which changes `LegTarget`, and with it every signed finding's form.
 - `substrate/norms`, flaw `nsq30m5nw`: `portionOf` answers the scheduler's call nothing of a standard read in a reading room or sold, so `slice/question-reading` lets no leg rest on a portion of one. The portion's words are stated here all the same, and shown over a law; the case with one that is sold rests on the whole.
 - `slice/case-evidence` and here: a leg may rest on a connection derived by `substrate/obligations` (`met_by`, `used_in`) or `slice/contradiction` (`in_tension_with`) too, and `connectionFrom` of `substrate/ties` knows its own alone. Of any other neither the documents behind it nor its words can be told, so it reads as out of the owner's sight and holds the case. *Recommended:* the root gives both the reader of the dimensions, whose `rederive` tells the ends of any, and each owner a function that says its connection in words with its passages, as `connectionFrom` does.
-- Nobody's: that a calculation's input reads otherwise now than when it was made (`status` is `stale`). The contract has no notice for it, `recomputed` says only that the recipe gave its results again, and `v9cwcd` refuses only one that differs or is unbound. *Recommended:* a notice in `CaseNotice`, `calculation_inputs_moved`, told to whoever prepares; part 3 has the notices.
 - `slice/registers`, flaw `nz270fskv` (it stood already; what a case shows of it is added): a row goes on telling the address of its file after that document was expunged or its address cut back, so a case prints it. `composeCase` states `null` for an empty address and needs one line changed once `FileOrigin.address` may be `null`; `nxvmjcb0z` is whole with that.
 - Nobody's: how deep a case's conflicts reach. `conflictsToDisclose` goes one level beneath a finding "which whoever publishes says", and no fixed word of `slice/case-document` says it, so a reader isn't told that a conflict further down isn't looked for. *Recommended:* a sentence beside the conflicts in the complete edition, by `slice/case-document` at its next change of format. *The other way:* asking for every finding of the chain, which goes to the bottom, and has an owner acknowledge conflicts on findings the case doesn't put forward.
 - `slice/case-drafts` and part 4 here: a sentence can cite an event, a look, a conflict or anything else but a question only once `sees` of the composer answers; until then such a cite is `cite_unknown`.
@@ -22,6 +21,8 @@ Being written in parts. This page holds what its writers met, needed and decided
 - `njt9s1e25`, `nh7s4k1g3`, `n6538aa8d`: met by `src/calculations.ts`.
 - A row of a register was stated as published by `@civicsmith/kernel-provenance`, with a hop `unrecorded`, so no case could rest on one. Its custody now names the site that published the file and Civicsmith, which kept the rows.
 - `711200`: only the draft's own parts were said to have begun as the assistant's. The findings, the declared bias, what is opened of the project's thinking, the determinations and the outcomes are too, each by the mark its text carries.
+
+- `nrqwadcb6`: `not_publishable`, by `foreseeEdition` and `unlawfulOver`, told to owners though something wanted leaves the case without a text. `nq3g8n7s6`: `finding_moved` holds the bar too. `nf6xb9f2p`: the notice `taken_from_the_last`.
 
 ## Owes
 
@@ -60,8 +61,21 @@ Being written in parts. This page holds what its writers met, needed and decided
 - `slice/case-checks`: a bias statement prints a citation by its fingerprint where this case states the document or an edition of ours carries it, and by its address where its own site served it and nobody gave it; it counts the rest as withheld.
 - `slice/case-checks`: what the slot leaves out as undetermined, ended or waiting, and how many events the timeline does, stands in the pins and is wanted of nobody: a notice tells it to the owner who prepares.
 
+- `slice/case-checks`, `CaseNotice`: new `calculation_inputs_moved`, told of a calculation given something that reads otherwise now. Nothing else said it: `recomputed` says only that the recipe gave its results again, and `v9cwcd` refuses only one that differs or is unbound.
+- `slice/case-checks`: a prepared case is judged again by composing it anew from its pins and holding its text against that, so a check has one function and no second reading of the record. *Tradeoff:* a recheck costs what composing does.
+- `slice/case-checks`: what a prepared case says of its credits, copies, coverings and sources is judged by `evidenceStill` alone, by the act, and not by comparing what it states: a timestamp that came since makes no case untrue.
+- `slice/case-checks`: a person is found in a case by the names the registry holds of them, of two words at least, in the case's own words and never in what is quoted from a document. *Tradeoff:* one the registry doesn't know isn't found, and a place named after a person is taken for them until the draft names them with a basis.
+- `slice/case-checks`: a check of the document is told of a case without a text only where every part it goes by could be stated, and a fault that something wanted stands for already is told once, as what is wanted.
+- `slice/case-checks`: whoever only joined a project may read what is missing from its draft, and that they are no owner is no fault of the case: the published record is asked for one who is.
+- `slice/case-checks`: a case whose text the published record takes for another team's, or that this program can't read, wants `team` or `method` readable: no check is of that.
+- `slice/case-checks`: who may be told of a fault: owners, where why tells of a person, a source, a tie, a conflict or what is covered; members, that it is a counsel matter or names something of the record not published; else whoever reads the copy.
+- `slice/case-checks`: `bias_debt` is told where the case itself doesn't say `in_force` of the finding, and not of one that only waits for the pass that raises debts.
+- `slice/case-checks`: an acknowledgment is refused as `not_asked_again` until `readyEvidence` was asked for the document or its timestamp waits, whichever is lacking.
+- `slice/case-checks`: an owner's word on a member's own matter is looked for in the case both closed and opened to the public, since the act doesn't say which they were shown.
+
 ## Must act
 
 - `slice/case-checks` `OutwardActsReader`, `OutwardActsForCases` -> none: each act is given with its id (`{ action, act }`), by which a draft cites it. `slice/action-dates` has no code yet and takes it as it finds it.
 - `slice/case-evidence` `CaseReach`, `ConfirmedHere` -> none: a field more in each; only `slice/case-checks` reads them.
+- `slice/case-checks` `CaseNotice` -> `edge/words`, in this pull request: words for `calculation_inputs_moved`; else none.
 - `slice/case-checks` `CaseFault`, `CaseChecksStart` -> none: `slice/case-signing` takes `CaseFault` whole and names no field, and nobody starts the package yet.

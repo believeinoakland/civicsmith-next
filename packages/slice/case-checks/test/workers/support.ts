@@ -102,3 +102,27 @@ export async function composed(
 export const wants = (one: C.CaseComposed): readonly string[] =>
   one.wants.map((want) => (want.want === "readable" ? `readable ${want.part}` : want.want)).sort();
 export type { Id };
+/** The words a draft's case needs to pass, each sentence resting on a finding. */
+export function worded(question: string): Readonly<Record<string, unknown>> {
+  const says = (text: string, as = "fact") => [{ text, cites: [{ to: "finding", question }], as, framedBy: null }];
+  return {
+    title: "The lease of the berth",
+    addressed: { to: "The Harbor Board", for: "An answer in public" },
+    area: "Harbors",
+    says: says("The lease was approved without a vote."),
+    why_this_subject: says("We chose it since nobody had asked.", "own_reason"),
+    scope: says("It covers the one lease.", "own_reason"),
+    acknowledgment: says("We could be wrong about the vote.", "opinion"),
+    account: says("The lease was approved without a vote."),
+    left_out: { sentences: says("We left out the rent.", "own_reason"), exclusions: [] },
+  };
+}
+export const judged = async (w: World, of: C.CaseComposed | C.CaseKept, who: Who = "ann"): Promise<C.CaseJudged> =>
+  value(await C.judgeCase(checksOf(w), await w.as(who), of));
+/** A case composed as the package that prepares it keeps it, under an id where it has none yet. */
+export function kept({ asked, document, text, pins, evidencePins }: C.CaseComposed): C.CaseKept {
+  if (document === null || text === null) throw new Error("the case has no text");
+  const { project, draft, stands } = asked.draft;
+  const as = { case: document.case, edition: document.edition };
+  return { draft: { project, draft, stands }, text, as, opens: asked.opens, pins, evidencePins, at: asked.at };
+}

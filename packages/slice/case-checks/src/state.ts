@@ -35,7 +35,7 @@ import {
 import type { AsShown } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { KEPT } from "./tables.ts";
+import { ACKNOWLEDGED, EXPUNGED, KEPT } from "./tables.ts";
 import { accept, asJson, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -91,6 +91,15 @@ export class State {
   shown(project: string, of: string, value: unknown): AsShown {
     return sha256(`${this.secret(project)}\n${of}\n${canonicalJson(asJson(value))}`) as string as AsShown;
   }
+}
+
+/** The number of the next act by which an owner acknowledges something, or something of it is expunged: it follows the
+ *  clock and is greater than every one before, those that a copy put back brought included. */
+export function nextAct(state: State, tx: Transaction, project: string): number {
+  const [acknowledged] = runIn(tx, sql`SELECT max(act) AS last FROM ${ACKNOWLEDGED} WHERE project = ${project}`);
+  const [expunged] = runIn(tx, sql`SELECT max(position) AS last FROM ${EXPUNGED} WHERE project = ${project}`);
+  const last = [acknowledged?.last, expunged?.last, state.kept(project, "last_act")].map((one) => Number(one ?? 0));
+  return Math.max(state.given.clock.now(), Math.max(...last) + 1);
 }
 
 /** Runs a statement in a transaction. */

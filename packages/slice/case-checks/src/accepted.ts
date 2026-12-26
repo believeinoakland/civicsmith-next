@@ -4,7 +4,9 @@ import type { AcceptedWork } from "@civicsmith/slice-case-facts";
 import { acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
+import { isObject } from "./values.ts";
 
+const isExpunged = (words: unknown): boolean => isObject(words) && "expungedBy" in words;
 /** Another team's finding as the case states it, `null` where no acceptance of it is in force. A gap that nobody has
  *  put into words yet, or whose words were expunged, is wanted of whoever accepted it (`at`: the leg that rests on it,
  *  `null` for a determination's). */
@@ -15,7 +17,10 @@ export async function acceptedStated(
   at: At | null,
 ): Promise<AcceptedWork | null> {
   const work = await acceptedWork(making.state.given.importing, making.ctx, finding);
-  if (!work.ok) return null;
+  if (!work.ok) {
+    if (at !== null) making.unaccepted.push(at);
+    return null;
+  }
   const { value } = work;
   making.rests.imported.push({ imported: finding.imported, edition: finding.edition, finding: finding.finding });
   let isUnsaid = false;
@@ -42,6 +47,11 @@ export async function acceptedStated(
     },
     openIssues: value.openIssues.map(({ issue }) => said(issue)),
   };
+  if (at !== null) {
+    const { says } = value;
+    const publisherRemoved = says !== null && (isExpunged(says.identity) || isExpunged(says.matterStake));
+    making.teams.push({ ...at, work: stated, publisherRemoved });
+  }
   if (!isUnsaid) return stated;
   if (at !== null) making.want({ want: "acceptance_words", finding: at.question as never, leg: at.leg });
   return null;

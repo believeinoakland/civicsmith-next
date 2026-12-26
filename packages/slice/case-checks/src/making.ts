@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { Cite, MachineDraft } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
+import type { AsShown } from "@civicsmith/slice-case-evidence";
 import {
   type CaseReach,
   type ContributionIn,
@@ -16,11 +17,12 @@ import {
   type MaterialHere,
   momentOf,
 } from "@civicsmith/slice-case-evidence";
-import type { CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
+import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import { limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
+import type { Thing } from "./standing.ts";
 import type { State } from "./state.ts";
 
 /** A document the case can state: one read, that the call may see. */
@@ -61,6 +63,17 @@ type Began = { readonly edited: boolean } | null;
 /** A document of the record as a search is asked of it. */
 export type Held = { readonly own: Sha256Hex; readonly address: string | null; readonly entered: Instant };
 
+/** Another team's work that a leg of the case rests on, and whether its publisher's identity or stake was expunged. */
+export type TeamsWork = {
+  readonly question: string;
+  readonly leg: number;
+  readonly work: AcceptedWork;
+  readonly publisherRemoved: boolean;
+};
+/** One thing an owner may acknowledge, as it stands; and of a document whether what confirms it was asked for again. */
+export type Acknowledgeable = { readonly shown: AsShown; readonly asked: boolean };
+export const thingKey = ({ kind, thing, finding }: Thing): string => JSON.stringify([kind, thing, finding]);
+
 export class Making {
   readonly wants: C.CaseWant[] = [];
   readonly undrawn = new Set<EvidencePart>();
@@ -79,6 +92,14 @@ export class Making {
   };
   /** The documents the case states, put here with each: the address it was served from, where the case may tell it. */
   readonly held = new Map<string, Held>();
+  /** What an owner may acknowledge of the case, whether or not one has, by `thingKey`. */
+  readonly acknowledgeable = new Map<string, Acknowledgeable>();
+  /** Another team's work it rests on, and the legs whose acceptance is in force no more. */
+  readonly teams: TeamsWork[] = [];
+  readonly unaccepted: { readonly question: string; readonly leg: number }[] = [];
+  /** The names in a register's rows that may be a person's, and the documents fetched signed in, by the document. */
+  readonly rowNames = new Map<string, readonly string[]>();
+  readonly signedIn = new Set<string>();
   readonly #drafted = new Map<string, MachineDraft>();
   /** The files the case would carry, each put here with the part that states it. */
   readonly files: FileBehind[] = [];
@@ -99,6 +120,8 @@ export class Making {
   readonly ctx: CallContext;
   readonly asked: C.CaseAsked;
   readonly reach: CaseReach;
+  /** What the case rests on as it was prepared, where one already prepared is read anew; else `null`. */
+  readonly prepared: Pins | null;
   readonly #days: DaysKept;
   readonly materials: ReadonlyMap<string, MaterialHere>;
   constructor(
@@ -107,7 +130,9 @@ export class Making {
     asked: C.CaseAsked,
     reach: CaseReach,
     told: { readonly days: DaysKept; readonly materials: readonly MaterialHere[] },
+    prepared: Pins | null = null,
   ) {
+    this.prepared = prepared;
     [this.state, this.ctx, this.asked, this.reach] = [state, ctx, asked, reach];
     this.project = asked.draft.project;
     this.#days = told.days;
