@@ -1,6 +1,6 @@
 // A body's recurrences on this copy, and its expected meetings against the meetings held.
 import assert from "node:assert/strict";
-import { addParticipant, attest, chooseGoverning, type Event, holdEvent } from "@civicsmith/substrate-time";
+import { addParticipant, attest, chooseGoverning, type Event, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { expectedMeetings, holdRecurrence, withdrawRecurrence } from "../../contract.ts";
 import {
@@ -11,6 +11,7 @@ import {
   event,
   onPage,
   refusedWith,
+  testimony,
   value,
   type World,
   world,
@@ -115,14 +116,68 @@ export const Cases = casesObject({
       zone: "America/Los_Angeles",
       from: { profile: PROFILE_PATH },
     });
-    await event(w, "meeting", "2026-12-08T19:00", [council], "postponed");
+    const postponed = await event(w, "meeting", "2026-12-08T19:00", [council], "postponed");
     await event(w, "meeting", "2026-12-10", [council], "canceled");
     for (const sight of ["own", "team"]) {
       const asked = { body: council, from: "2026-12-01", to: "2026-12-31", sight };
       const read = value(await act(w, expectedMeetings, asked));
-      assert.deepEqual([read.expected.map((x) => x.meeting), read.unexpected], [[null], []], sight);
+      assert.deepEqual(
+        [read.expected.map((x) => [x.meeting, x.held]), read.unexpected],
+        [[[postponed.id, false]], []],
+        sight,
+      );
     }
   },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:1c53r8 — Absence is never an event
+  // canon:m3nb22 — A count is a disclosure
+  "a meeting moved from its expected day or canceled on it is named there as not held, by what each sight sees of it":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w, "body", "Parks Board");
+      await wrote(w, holdRecurrence, {
+        body: board,
+        rule: "FREQ=WEEKLY;BYDAY=TH",
+        start: "2026-12-03",
+        zone: "America/Los_Angeles",
+        from: { observed: onPage(document(w), 1) },
+      });
+      const meeting = async (day: string, status?: string) => (await event(w, "meeting", day, [board], status)).id;
+      const move = async (id: string, attestation: unknown) => {
+        const { statusBy } = await wrote(w, setStatus, { event: id, status: "rescheduled", attestation });
+        await wrote(w, chooseGoverning, { event: id, attestation: statusBy, reason: "The new day." });
+        return id;
+      };
+      const toAnother = await move(await meeting("2026-12-03"), testimony("I was told.", "2026-12-08"));
+      const toNext = await move(await meeting("2026-12-10"), testimony("I was told.", "2026-12-17"));
+      const canceled = await meeting("2026-12-24", "canceled");
+      const secret = await datedFact(w, document(w, true), "2026-12-29");
+      const secretly = await move(await meeting("2026-12-31"), { datedFact: secret.id, passage: null });
+      const toTaken = await move(await meeting("2027-01-07"), testimony("I was told.", "2027-01-14"));
+      const taking = await meeting("2027-01-14");
+      const read = async (sight: string, ctx = w.ctx.ann) => {
+        const asked = { body: board, from: "2026-12-01", to: "2027-01-21", sight };
+        const { expected, unexpected } = value(await act(w, expectedMeetings, asked, ctx));
+        return [expected.map((one) => [one.instance.value, one.meeting, one.held]), unexpected];
+      };
+      const seeing = (held: boolean) => [
+        [
+          ["2026-12-03", toAnother, false],
+          ["2026-12-10", toNext, false],
+          ["2026-12-17", toNext, true],
+          ["2026-12-24", canceled, false],
+          ["2026-12-31", secretly, held],
+          ["2027-01-07", toTaken, false],
+          ["2027-01-14", taking, true],
+          ["2027-01-21", null, false],
+        ],
+        [],
+      ];
+      assert.deepEqual(await read("own"), seeing(false));
+      assert.deepEqual(await read("own", w.ctx.bo), seeing(true), "Bo is told nothing of the move he can't see");
+      assert.deepEqual(await read("team"), seeing(true), "nor is the team, though the caller sees it");
+    },
 
   "a recurrence observed on this copy cites its passage; holding refuses what the engine does not expand and what is not held or seen":
     async (s) => {
