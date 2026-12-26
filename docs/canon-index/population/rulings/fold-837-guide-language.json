@@ -1,0 +1,18 @@
+{
+ "reason": "Harvest map §6 item 837 (Bob, 26 December 2026, \"As recommended.\" on q0nrfxk5y): a reading guide in a language that its check can't read is kept from the assistant, with the reason shown, and members use it as ever.",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "cg7pwa",
+   "body": "The assistant never approves a reading guide, and no guide can loosen its rules. Code checks that none does. A guide in a language that the check can't read is kept from the assistant, with the reason shown, and members use it as ever. The AI may draft a guide but never approves one.",
+   "note": "Item 837, Bob, \"As recommended.\" on q0nrfxk5y: option 1. The third sentence is new; the rest is unchanged."
+  },
+  {
+   "op": "source",
+   "key": "cg7pwa",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 837"
+  }
+ ]
+}
