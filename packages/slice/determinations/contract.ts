@@ -2,13 +2,13 @@
 // office that did it. A determination names the act, the findings it rests on and one or more norms held in the team's
 // record, and states for each norm that the act complied, did not, or that it is unclear, with the questions still
 // open. Here too stand what follows from a breach (whom it harmed, by how much, whether that came of the act, and
-// whether it was put right) and what a later act cured. What changed for the better, and what a case is given of all
-// this to state, are `slice/success-records`', above.
+// whether it was put right) and what a later act cured. What changed for the better, and what a case states of all
+// this, are `slice/success-records`'.
 //
 // The machine sets what a norm requires beside what was done, and never says which outcome that is. Nothing here
 // holds a significance, a severity, a priority or a score, joins the outcomes of several norms into one, or adds up
 // amounts that were computed. What to do about a breach is `slice/action`'s; how an office is pressed through stages
-// is `slice/escalation`'s. It lives in the meaning scope. No record is ever edited: a later one takes its place,
+// is `slice/escalation`'s. It lives in the meaning scope. No record is edited: a later one takes its place,
 // with a reason, and the earlier stays readable.
 //
 // Rule: who sees a record. Each record here names the project it was made in. `gate` of `slice/project-stances` alone
@@ -20,7 +20,7 @@
 // |---|---|
 // | `part` or `sees` | every look; and an act, where the gate lets the member act |
 // | `opened` | looks alone; what would tell of a source is withheld (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) |
-// | a refusal, as for a member invited who has not joined | nothing: it answers exactly as one that does not exist, and no list, total, item or refusal turns on it |
+// | a refusal, as for a member invited who has not joined | nothing: it answers as one that does not exist, and no list, total, item or refusal turns on it |
 //
 // Rule: what is withheld. Whoever sees a record and may not see something it names (`thingsSeen` of
 // `slice/project-stances`; of the text of a norm it names, `normDocuments` of `substrate/norms` too; of another
@@ -62,7 +62,7 @@
 // Rule: the day of the act. A norm is read as it was in force, and as it bound the office, on the day the event gives
 // (`dateGiven` of `substrate/time`), in the team's zone. An act dated less exactly is judged at both ends, and where
 // the two answers differ the answer is undetermined. An act with no date asks the norm nothing: both are undetermined
-// for that reason, and no other day stands in for it.
+// for that, and no other day stands in.
 //
 // Rule: where a breach is read. Determinations that took one another's place are one line. A breach is one norm, and
 // one portion of it or the whole, that a determination finds noncompliant; its harm and its cures are read under the
@@ -251,17 +251,17 @@ export type ConsequenceId = Id<"HARM">;
 export const DETERMINATIONS_TYPES: readonly BundleType[] = TYPES;
 
 /** What of these a search of the team's texts may find (`registerTeamText`): a determination's cause and notes, and
- *  whom a consequence reached in words. A person a document names is found through the document. A note kept from a
- *  caller that is no member (`Row`) is found by nobody, since a search asks for no caller: a member reads it on the page. */
+ *  whom a consequence reached in words. A person a document names is found through the document. A note kept from
+ *  any but members (`Row`) is found by nobody, since a search asks for no caller. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = TEAM_TEXTS;
 
-/** Determinations' handle, given by the composition root to the packages that depend on it. */
+/** Determinations' handle, for the packages that depend on it. */
 export type Determinations = Branded<object, "Determinations">;
 
-/** What determinations asks of the package that prepares cases, made by the composition root from
- *  `slice/case-preparation`'s `heldFindings`, `heldStateOf` and `heldMovedAfter`. `findings` applies the call's sight,
+/** What determinations asks of `slice/case-preparation`, made by the composition root from its
+ *  `heldFindings`, `heldStateOf` and `heldMovedAfter`. `findings` applies the call's sight,
  *  and says in `untold` whether other prepared cases have the finding whose state can't be told; the others apply no
  *  sight. `stands` answers `null` for no such prepared case. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
@@ -417,7 +417,6 @@ export type Written = {
   readonly drafted: DraftMark | null;
 };
 
-/** An act with its reason: by whom, when and why. */
 type Reasoned = { readonly by: Actor; readonly at: Instant; readonly why: Written };
 
 /** What a statement is shown by, as an op is given it, unchecked: a piece of a document, or a question the team
@@ -425,7 +424,7 @@ type Reasoned = { readonly by: Actor; readonly at: Instant; readonly why: Writte
 export type EvidenceAsked = { readonly piece: PieceAsked } | { readonly question: string };
 /** The same as it is read. */
 export type Evidence = { readonly piece: PieceNamed } | { readonly question: QuestionId };
-/** Why something given as evidence is not taken: no such piece or question that the call may see, or a piece that
+/** Why evidence is not taken: no such piece or question that the call may see, or a piece that
  *  cannot be cited now. */
 export type EvidenceRefused = ContentUnknown | NotCitableNow | QuestionUnknown;
 
@@ -454,8 +453,7 @@ export type ActShown = {
   readonly shownBy: readonly PieceNamed[];
   readonly actors: readonly AsData<Participant>[];
 };
-/** What is named as the office is no office: a person, or a body of another kind. A determination judges an office's
- *  duty alone. */
+/** What is named as the office is no office: a person, or a body of another kind. */
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 export type NotAnOffice = "not_an_office";
 /** No piece shows that the act was done. */
@@ -552,8 +550,8 @@ export type RowAsked = {
   readonly note: Wording | null;
 };
 /** One row as it is read. Where the norm does not bind the office, one that diverges reads `below_benchmark`, and never
- *  as a breach. A note is `null` too, and `withheld` of the determination says so, for a caller that is no member where
- *  the row names a document in which a text kept inside the team lies (`keptFrom` of `intake/text`). */
+ *  as a breach. A note is `null`, and said to be withheld, for a caller that is no member where the row names a
+ *  document that holds a text kept from it (`keptFrom` of `intake/text`). */
 // canon:rq3rct — Measuring conduct against a norm
 export type Row = {
   readonly requires: PieceNamed;
@@ -881,7 +879,7 @@ export type ComparisonProposal = {
   readonly norms: readonly Pick<NormAsked, "norm" | "portion" | "rows">[];
   readonly unanswered: readonly string[];
 };
-/** The same as it is read, each row as a determination's reads (`Row`); `withheld` says that a note is withheld. */
+/** The same as it is read, each row as a determination's (`Row`); `withheld` where a note is. */
 export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
   readonly norms: readonly (Pick<NormAsked, "norm" | "portion"> & {
     readonly rows: readonly (Omit<RowAsked, "reading"> & Pick<Row, "reading">)[];

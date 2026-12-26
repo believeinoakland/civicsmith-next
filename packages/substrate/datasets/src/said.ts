@@ -345,16 +345,18 @@ export function givenDate(state: DatasetsState, declaration: number): SourceDate
 const saidBy = (held: Held | undefined): Said | null =>
   held === undefined ? null : { by: held.by as Said["by"], at: held.at as Instant };
 
-/** How settled a source says data is, as the call is told it: its words, and where they stand, only where they are not
- *  kept from the call. */
+/** A standing with its words, whoever may read them. */
+type StandingWhole = Exclude<TableStanding, { readonly membersOnly: true }>;
+/** The same as a call is told it: its words, and where they stand, only where they are not kept from it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function standingTold(state: DatasetsState, ctx: CallContext, held: StandingHeld, said: Said): TableStanding {
-  const { document, extent } = held.passage;
-  if (state.keptFrom(ctx)(document)?.(extent as unknown as Extent) !== true) return { ...held, said };
-  return { standing: held.standing, words: null, passage: null, said, membersOnly: true };
+export function standingTold(state: DatasetsState, ctx: CallContext, standing: StandingWhole): TableStanding {
+  if (standing.standing === "undetermined") return standing;
+  const { document, extent } = standing.passage;
+  if (state.keptFrom(ctx)(document)?.(extent as unknown as Extent) !== true) return standing;
+  return { standing: standing.standing, words: null, passage: null, said: standing.said, membersOnly: true };
 }
 
-/** What a declaration's data is told by: a member's word, and where they said none, what the table's cells tell. So a
+/** What a declaration's data is told by, its words whole for money's facts (`standingTold` for a call): a member's word, and where they said none, what the table's cells tell. So a
  *  member can set right what was misread there, as a year that is a fiscal one. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
@@ -363,14 +365,14 @@ export function dataOf(
   ctx: CallContext,
   declaration: number,
   columns: readonly Column[],
-): Pick<Table, "standing" | "resolution" | "sourceDate"> {
+): Pick<Table, "resolution" | "sourceDate"> & { readonly standing: StandingWhole } {
   const told = toldTo(state, ctx, declaration);
   const standing = told.get("standing");
   const isByRow = columns.some(({ role }) => role === "standing");
-  const stands: TableStanding =
+  const stands: StandingWhole =
     standing === undefined || standing.said === null
       ? { standing: "undetermined", why: isByRow ? "by_row" : "not_stated", said: saidBy(standing) }
-      : standingTold(state, ctx, standing.said as unknown as StandingHeld, saidBy(standing) as Said);
+      : { ...(standing.said as unknown as StandingHeld), said: saidBy(standing) as Said };
   const cells = told.get("cells")?.said as unknown as CellsTold | undefined;
   const resolution = told.get("resolution");
   const date = told.get("source_date");

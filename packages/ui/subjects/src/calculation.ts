@@ -782,8 +782,8 @@ export const calculation: Screen<Reads, Memory> = {
           ...(table.capture !== null && { from: askFile(table.capture) }),
           ...("passage" in table.standing &&
             table.standing.passage !== null && {
-            says: look(OPS.heldDocument, { document: table.standing.passage.document }),
-          }),
+              says: look(OPS.heldDocument, { document: table.standing.passage.document }),
+            }),
         })),
         draws: askDrawsFrom(of.id, memory.turnedDraws[of.id] ?? []),
       }),

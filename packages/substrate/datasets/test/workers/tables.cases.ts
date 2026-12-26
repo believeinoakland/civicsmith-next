@@ -602,7 +602,10 @@ export const Cases = casesObject({
       const wordless = { standing: "final", words: null, passage: null, membersOnly: true };
       assert.deepEqual([await settled(assistant), await settled(ann)], [wordless, standing]);
       const whole = value(tableWhole(w.datasets, assistant, free.key));
-      assert.deepEqual([whole.membersOnly, whole.table.standing.standing, whole.rows().length], [undefined, "final", 3]);
+      assert.deepEqual(
+        [whole.membersOnly, whole.table.standing.standing, whole.rows().length],
+        [undefined, "final", 3],
+      );
       assert.deepEqual(await listed(assistant), [[free.key, hidden.key], true]);
     },
 

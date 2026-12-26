@@ -73,6 +73,7 @@ import {
   saidAsDeclared,
   saidCited,
   saidGiven,
+  standingTold,
   toldByCells,
 } from "./said.ts";
 import {
@@ -459,7 +460,7 @@ function placeOf(row: Row): Extent {
   return { kind: "sheet-range", ref: range ?? sheet, sheet, range: range ?? "A1:XFD1048576" };
 }
 /** Whether the words of a table are kept from a call: by any place it was declared from, since each holds the same. The
- *  words by which another document says how settled its data is are that document's, and kept by themselves (`dataOf`). */
+ *  words by which another document says how settled its data is are that document's, and kept by themselves (`standingTold`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function isTableKept(state: DatasetsState, ctx: CallContext, key: string): boolean {
   const keptIn = state.keptFrom(ctx);
@@ -655,6 +656,7 @@ function orderOf(
 export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: Datasets = new Map()): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   const columns = json<readonly Column[]>(row.columns);
+  const data = dataOf(state, ctx, Number(row.seq), columns);
   return {
     key: text(row.key) as TableKey,
     // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
@@ -671,7 +673,8 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
     leftOut: row.left_out === null ? null : json<TableLeftOut>(row.left_out),
     vintage,
     ...orderOf(state, ctx, text(row.key), read),
-    ...dataOf(state, ctx, Number(row.seq), columns),
+    ...data,
+    standing: standingTold(state, ctx, data.standing),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
