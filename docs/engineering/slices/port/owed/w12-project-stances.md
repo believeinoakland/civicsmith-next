@@ -13,9 +13,6 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `slice/project-journal`: `journalFlags` and `journalWords` answer `sourceWithheld` beside `withheld`, as the two here and `ProjectsPage` do.
 - `slice/restore` needs no line: its test lists what never leaves of the packages that its own world starts, and that world starts none of the question family. That the rebuild puts back every act in its place, and has every drawing told anew, is shown here (`test/workers/told.cases.ts`).
 
-## Owed by others
-
-
 ## Decided
 
 - The documents are read by the scheduler's own context, since a published case lets in a member whose sight doesn't hold the project, and `stancesNow` and `thinkingOf` are given no caller. Who is shown what is judged by `gate`, `thingsSeen` and `tellsOfSource` alone. *Tradeoff:* a reader written without `eyesOf` would leak; so `CLAUDE.md` says that each begins with it.
