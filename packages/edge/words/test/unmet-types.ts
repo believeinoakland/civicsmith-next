@@ -594,7 +594,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["Serves"],
   },
   "intake/addresses": {
-    between_packages: ["BodyInterrupted", "DriveAddress"],
+    between_packages: ["DriveAddress"],
   },
   "intake/capture": {
     starting: ["FollowsFilingRegistered", "PaidReaderRegistered", "RegistrationRefused"],

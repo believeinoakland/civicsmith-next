@@ -335,5 +335,34 @@ export const Cases = casesObject({
       (await rowsOf(w)).map(({ standing }) => standing.standing),
       ["not_found"],
     );
+    // A list in JSON with none in it says so too, and names no heading.
+    const lists = [{ ...register, form: { as: "json_rows" as const }, rowsFor: read.rowsFor }];
+    profilesOf(w).registers = lists;
+    const json = value(registerRead(listOf(w), "ellery"));
+    const [name, amount, number] = ADA.split(",");
+    at.set(`${answer}F-1`, { body: JSON.stringify([{ Contributor: name, Amount: amount, "Filing ID": number }]) });
+    const other = await broughtIn(w, json, { filter });
+    await w.pass(HOUR);
+    assert.equal((await rowsOf(w))[0]?.standing.standing, "stands");
+    at.set(`${answer}F-1`, { body: "[]" });
+    await asks(w, other);
+    await w.pass(HOUR);
+    const { cut, rows } = (await importOf(w, other)).last;
+    assert.deepEqual([cut, rows.notFound], [null, 1]);
+  },
+  // canon:wwwc20 — A "no" always says which kind it is
+  "a whole file with the register's headings and no row is said to hold none, not to have other headings": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    const { at } = sourcesOf(w);
+    at.set(AT, { body: csv(ADA), etag: '"a"' });
+    const one = await broughtIn(w, read);
+    at.set(AT, { body: csv(), etag: '"b"' });
+    await asks(w, one);
+    await w.settle();
+    assert.deepEqual((await importOf(w, one)).last.cut, { why: "source", code: "no_rows" });
   },
 });

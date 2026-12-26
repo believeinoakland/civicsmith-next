@@ -60,8 +60,10 @@ import {
 import { betterOf, coversOf, datedBy, sameCovers, standingBy } from "./settled.ts";
 import {
   DocumentBytes,
+  FILES,
   type FileBytes,
   type Given,
+  limitsOf,
   SourceBytes,
   Stopped,
   Unchanged,
@@ -852,7 +854,7 @@ export async function headingsOf(state: State, ctx: CallContext, run: Pick<Run, 
       throw new Stopped(
         "file_refused",
         { why: "source", code: got.code as ForeignCode },
-        { wasAsked: true, reached: bytes.reached },
+        { owner: FILES, wasAsked: true, reached: bytes.reached, told: { facts: limitsOf(got) } },
       );
     return {
       names: got.value.told.headings,

@@ -2892,7 +2892,7 @@ export const REFUSALS = {
     "Leave telephone numbers out, and say of the other that it holds street addresses.",
   ],
   source_unread: [
-    "The register's site did not answer, or what it gave can't be read.",
+    "The site did not answer, or what it gave can't be read.",
     "Try again in a few minutes, or capture the file yourself and use that document.",
   ],
   no_longer_listed: [
@@ -2920,7 +2920,7 @@ export const REFUSALS = {
     "Leave that part out, or choose another register.",
   ],
   not_that_register: [
-    "This is not a file of that register: its headings are others, or it holds no rows.",
+    "This is not a file of that register: its headings are others.",
     "Choose the document again, or the register it belongs to.",
   ],
   plan_counting: ["The rows are still being counted.", "Wait for the count, or stop it."],

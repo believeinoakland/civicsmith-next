@@ -1,6 +1,7 @@
 // Alerts from an outside service: its key, what it told and to whom, and what is said while it can't be asked.
 import assert from "node:assert/strict";
 import { sealedSecrets } from "@civicsmith/kernel-credentials";
+import type { OffendingItems } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, HOUR, MINE, TIPS, type World } from "@civicsmith/world";
 import {
@@ -67,6 +68,20 @@ export const Cases = casesObject({
       const ask = { ...SERVICE, identifier: "00123", project: null, until: null };
       assert.equal(await w.refused("ann", askForAlert, ask), "not_connected");
       assert.equal(await w.refused("ann", connectAlerts, { ...SERVICE, key: "another" }), "key_refused");
+      const gave = async () => {
+        const got = await w.ask("ann", connectAlerts, { ...SERVICE, key: KEY });
+        const { askAgain, facts = [] } = got as Pick<OffendingItems, "askAgain" | "facts">;
+        return { code: got.ok ? null : got.code, askAgain, told: facts.map(({ code, value }) => code ?? value) };
+      };
+      // One that is held off says from when it may be asked again; and one that answers oddly, how.
+      const held = await gave();
+      assert.deepEqual([held.code, held.told[0], typeof held.askAgain], ["source_unread", "host_held", "string"]);
+      w.clock.advance(HOUR);
+      holding.status = 404;
+      assert.deepEqual((await gave()).told, ["source_refused", "other", 404]);
+      holding.status = 200;
+      w.clock.advance(HOUR);
+      assert.deepEqual((await gave()).told, ["no_rows"]);
       // Its requests keep a pace of their own.
       w.clock.advance(HOUR);
       assert.equal(await w.refused("ann", connectAlerts, { ...SERVICE, key: "two\nlines" }), "secret_malformed");

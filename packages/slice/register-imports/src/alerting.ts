@@ -3,9 +3,9 @@
 import { callService, declareService, type PublicAddress, type Service } from "@civicsmith/intake-fetch";
 import { destroySecret, openSecret, type SealedSecretId } from "@civicsmith/kernel-credentials";
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type PackageName, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type AlertHeld, alertsStanding, whyNotRunning } from "./alerts.ts";
 import {
@@ -17,6 +17,7 @@ import {
   headersFor,
   REQUESTS_A_MINUTE,
 } from "./courtlistener.ts";
+import { FETCH, FILES, sourceWhy, toldBy } from "./source.ts";
 import { runIn, type State } from "./state.ts";
 import { ALERT, ALERT_SERVICE, ALERT_TOLD, SERVICE_KEY } from "./tables.ts";
 import { accept, must, spelled, textOrNull, written } from "./values.ts";
@@ -61,15 +62,30 @@ const serviceOf = (state: State): Service => {
   return made;
 };
 
+/** Why a service gave no entries: the code, whose it is, and what was told beside it. */
+type Why = { readonly code: string; readonly owner: PackageName; readonly told: RefusedWhy };
 /** What a service answered: entries; that it doesn't take the key; that it is to be asked later, which is an answer too,
  *  or our own pace holds us off, which says nothing of it; or nothing that can be read. */
 export type Asked =
   | { readonly came: "entries"; readonly page: EntriesPage }
   | { readonly came: "refused" }
-  | { readonly came: "later"; readonly until: Instant | null; readonly byService: boolean }
-  | { readonly came: "nothing"; readonly code: ForeignCode };
+  | { readonly came: "later"; readonly until: Instant | null; readonly byService: boolean; readonly why: Why }
+  | { readonly came: "nothing"; readonly why: Why };
 const ANSWER_BYTES = 1024 * 1024;
-const nothing = (code: string): Asked => ({ came: "nothing", code: code as ForeignCode });
+const whyOf = (refusal: Parameters<typeof toldBy>[0]): Why => ({
+  code: refusal.code,
+  owner: FETCH,
+  told: toldBy(refusal),
+});
+/** Why, of an answer that is no entries: by its status alone, as fetch tells one of a file's source. */
+const answered = (status: number): Why =>
+  status >= 500
+    ? { code: "source_failed", owner: FETCH, told: { facts: sourceWhy("source_error", status) } }
+    : {
+        code: "source_refused",
+        owner: FETCH,
+        told: { facts: sourceWhy(status === 429 ? "too_many" : "other", status) },
+      };
 /** Asks a service one thing with a key. The key goes to that service alone, in the header it takes one in. */
 // canon:7m4571 — An outside alert service is asked only with the team's own free key, and what it says is not evidence
 export async function askService(state: State, key: string, address: PublicAddress): Promise<Asked> {
@@ -80,11 +96,10 @@ export async function askService(state: State, key: string, address: PublicAddre
     { mostBytes: ANSWER_BYTES, answerWithinMs: 30_000 },
   );
   if (!answer.ok) {
-    if (answer.code === "host_held") return { came: "later", until: answer.until, byService: false };
-    if (answer.code === "source_failed") return nothing(answer.reason);
-    if (answer.code === "body_too_large") return nothing(answer.code);
-    // The team's own browser is away or full: the service was never asked.
-    return { came: "later", until: "until" in answer ? answer.until : null, byService: false };
+    const why = whyOf(answer);
+    if (answer.code === "source_failed" || answer.code === "body_too_large") return { came: "nothing", why };
+    // Our own pace, or the team's own browser being away or full, holds it off: the service was never asked.
+    return { came: "later", until: "until" in answer ? answer.until : null, byService: false, why };
   }
   const { status, body } = answer.value;
   // What stands before a service, or in its place, answers with the same numbers: only its own words say which it means.
@@ -92,15 +107,16 @@ export async function askService(state: State, key: string, address: PublicAddre
   if (!isRead) {
     await body.stop();
     if (status === 401) return { came: "refused" };
-    if (status === 429) return { came: "later", until: null, byService: true };
-    return nothing("source_refused");
+    if (status === 429) return { came: "later", until: null, byService: true, why: answered(status) };
+    return { came: "nothing", why: answered(status) };
   }
   const pieces: Uint8Array[] = [];
   for (;;) {
     const got = await body.next();
     if (!got.ok) {
       const isOurs = got.code !== "body_interrupted" && got.code !== "body_too_large";
-      return isOurs ? { came: "later", until: null, byService: false } : nothing(got.code);
+      const why = whyOf(got);
+      return isOurs ? { came: "later", until: null, byService: false, why } : { came: "nothing", why };
     }
     if (got.value === null) break;
     pieces.push(got.value);
@@ -116,10 +132,12 @@ export async function askService(state: State, key: string, address: PublicAddre
     if (status === 403 && fault === "key") return { came: "refused" };
     // A docket it doesn't hold has no entries yet.
     if (status === 400 && fault === "docket") return { came: "entries", page: { entries: [], next: null } };
-    return nothing("source_refused");
+    return { came: "nothing", why: answered(status) };
   }
   const page = entriesIn(whole);
-  return page === null ? nothing("source_unread") : { came: "entries", page };
+  if (page !== null) return { came: "entries", page };
+  // What came is no list of entries.
+  return { came: "nothing", why: { code: "no_rows", owner: FILES, told: {} } };
 }
 
 // ---- its turns ----

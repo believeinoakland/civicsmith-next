@@ -546,11 +546,7 @@ export const Cases = casesObject({
       assert.ok(value(await further.stretch(next, 1)).rows.length > 1_000);
       assert.equal(places.length, 1);
       assert.ok((places[0] ?? 0) > 200_000);
-      for (const text of [
-        "Contributor,Amount\nA,1\n",
-        "Contributor,Amount,Amount,Filing ID\nA,1,1,2\n",
-        "Contributor,Amount,Filing ID\n",
-      ]) {
+      for (const text of ["Contributor,Amount\nA,1\n", "Contributor,Amount,Amount,Filing ID\nA,1,1,2\n"]) {
         const answer = await open(text);
         assert.equal(answer.ok ? null : answer.code, "not_that_register");
       }
@@ -561,8 +557,37 @@ export const Cases = casesObject({
       assert.deepEqual([none.rows, none.next], [[], null]);
       const other = await open("Contributor,Amount\n", null, "answer");
       assert.equal(other.ok ? null : other.code, "not_that_register");
-      const damaged = await open("");
-      assert.equal(damaged.ok ? null : damaged.code, "no_rows");
+      for (const text of ["Contributor,Amount,Filing ID\n", ""]) {
+        const empty = await open(text);
+        assert.equal(empty.ok ? null : empty.code, "no_rows");
+      }
+      // So does one that names no heading: an empty list in JSON, or blank text where the headings stand elsewhere.
+      const as = async (form: RegisterRead["form"], text: string, of: "file" | "answer" = "answer") => {
+        const headings = form.as === "delimited" ? ["Contributor", "Amount", "Filing ID"] : null;
+        const one = await openRegisterFile(
+          listOf(w),
+          { ...read, form },
+          "contributions_2024",
+          bytes(text),
+          headings,
+          null,
+          of,
+        );
+        return one.ok ? value(await one.value.stretch(null, 1_000)).rows.length : one.code;
+      };
+      const apart = { ...CSV, headings: { stand: "at_address", address: `${RECORDS}/headings.csv` } } as const;
+      assert.deepEqual(
+        [
+          await as({ as: "json_rows" }, "[]"),
+          await as({ as: "json_rows" }, '{"count":0,"results":[]}'),
+          await as({ as: "json_rows" }, '{"error":{"code":400,"details":[]}}'),
+          await as({ as: "json_rows" }, '{"message":"Not now"}'),
+          await as({ as: "json_rows" }, "[]", "file"),
+          await as(apart, "\n"),
+          await as(apart, "\n", "file"),
+        ],
+        [0, 0, "no_rows", "not_that_register", "no_rows", 0, "no_rows"],
+      );
     },
 
   // canon:nnapet — The store is accretive

@@ -72,7 +72,7 @@ export const registerImports = vocabulary<Met, Record<never, never>, typeof ELSE
   {
     asked_again: "It was asked for again.",
     last_day: "Its last day was set.",
-    set_going: "Set going again",
+    set_going: "A member set it going.",
     taken_over: "Taken over by another member",
     source: "From the register's own site",
     document: "From a document in the record",

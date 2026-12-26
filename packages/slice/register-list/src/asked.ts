@@ -92,10 +92,12 @@ const unread = ({ code, size, bound }: StretchRefused): Unasked =>
 class BodyBroken extends Error {
   readonly why: string;
   readonly bound: number | null;
-  constructor(why: string, bound: number | null = null) {
+  readonly browser: string | null;
+  constructor(why: string, bound: number | null = null, browser: string | null = null) {
     super("the body broke off");
     this.why = why;
     this.bound = bound;
+    this.browser = browser;
   }
 }
 /** The most bytes of an answer that are held, so that the reader may ask for the beginning again; and the most that are
@@ -127,7 +129,7 @@ function bytesOf({ body, observed }: Served): RegisterBytes {
         // Past what is held the body goes on for the one reader of it; whoever comes after would miss some.
         if (at !== passed) throw new BodyBroken("body_too_large", HELD_MAX);
         const next = await body.next();
-        if (!next.ok) throw new BodyBroken(next.code);
+        if (!next.ok) throw new BodyBroken(next.code, null, next.code === "browser_down" ? next.fault : null);
         if (next.value === null) {
           isWhole = true;
           return;
@@ -200,7 +202,11 @@ async function served<T>(
   } catch (error) {
     if (!(error instanceof BodyBroken)) throw error;
     const facts = [coded("reason", error.why, FETCH), ...(error.bound === null ? [] : [said("bound", error.bound)])];
-    return { answer: refuse("source_unread", { facts }), led, held: null };
+    return {
+      answer: refuse("source_unread", error.browser === null ? { facts } : { browser: error.browser, facts }),
+      led,
+      held: null,
+    };
   } finally {
     await body.stop();
   }

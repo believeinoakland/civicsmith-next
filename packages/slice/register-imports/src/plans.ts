@@ -46,7 +46,16 @@ import {
   settledRefused,
   standingBy,
 } from "./settled.ts";
-import { DocumentBytes, type FileBytes, SAFETY, SourceBytes, Stopped, WHOLE_BYTES_MOST } from "./source.ts";
+import {
+  DocumentBytes,
+  type FileBytes,
+  limitsOf,
+  SAFETY,
+  type SizeTold,
+  SourceBytes,
+  Stopped,
+  WHOLE_BYTES_MOST,
+} from "./source.ts";
 import { inSession, isMaker, mayAct, runIn, type State, sees, standingFrom } from "./state.ts";
 import { COUNT, COUNT_FILE, IMPORT, PLAN, PLAN_MAKER, READING, READING_FILE } from "./tables.ts";
 import { accept, orNothing, parsed, refuse, refuseWith, textOrNull, written } from "./values.ts";
@@ -321,17 +330,17 @@ export type PlanArgs = {
   readonly stated: readonly C.PartSettled[];
   readonly by: "estimate" | "count";
 };
-/** What the source not being read is told as: its code, and whose it is. */
+/** What the source not being read is told as: its code, whose it is, and what was told beside it. */
 function unreadBy(why: Stopped) {
   const code = why.cut.why === "source" ? why.cut.code : why.cut.why;
   if (why.owner === SAFETY && String(code) !== "files_unavailable")
-    return refuse(code === "document_unknown" ? "document_unknown" : "document_not_in_use");
+    return code === "document_unknown" ? refuse("document_unknown") : refuse("document_not_in_use", why.told);
   const facts: RefusalFact[] = [
     { name: "reason", code: String(code), ...(why.cut.why === "source" ? { owner: why.owner } : {}) },
+    ...(why.told.facts ?? []),
   ];
   if (why.headings !== null) facts.push({ name: "field", code: "headings_address" });
-  if (why.status !== null) facts.push({ name: "status", value: why.status });
-  return refuseWith("source_unread", facts);
+  return refuse("source_unread", { ...why.told, facts });
 }
 
 /** Reads a small part of the first files and sets it against what is held, as a reading would, keeping nothing. */
@@ -497,12 +506,6 @@ async function samples(state: State, ctx: CallContext, asked: PlanAsked, files: 
   };
   return accept({ planned: [...planned.values()], worked });
 }
-/** What is over a limit, by its size and the bound, where the package that read the file told them. */
-type SizeTold = { readonly size?: number; readonly bound?: number };
-const limitsOf = (refused: SizeTold): readonly RefusalFact[] => [
-  ...(refused.size === undefined ? [] : [{ name: "size", value: refused.size }]),
-  ...(refused.bound === undefined ? [] : [{ name: "bound", value: refused.bound }]),
-];
 const listedSize = (listed: ReturnType<typeof registerOf>, file: Pick<FileToRead, "part" | "number">): number | null =>
   file.number !== null ? null : (listed?.parts.find(({ part }) => part === file.part)?.bytes.figure ?? null);
 

@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { takePlace } from "./comparing.ts";
-import { type FileRow, fileAt, noteFile, placedWith, worldOf } from "./files.ts";
+import { type FileRow, fileAt, judgeLesser, noteFile, placedWith, worldOf } from "./files.ts";
 import { asksNothing } from "./filter.ts";
 import { standsAfter, until } from "./history.ts";
 import {
@@ -51,6 +51,8 @@ export function noteGiven(state: State, tx: Transaction, reading: C.ReadingId, f
   const open = state.askedOf(reading, file.sha256)?.open === true;
   const world = worldOf(state, data);
   const would = placedWith(state, data, world, there(fileAt(state, n), "the file"));
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  judgeLesser(state, tx, n, would);
   const place = would.get(n) ?? null;
   const [before] = [...would].find(([, one]) => place !== null && one === place - 1) ?? [];
   const same = before === undefined ? null : fileAt(state, before);
@@ -82,7 +84,9 @@ function displaceBy(
   n: number,
   also: readonly number[],
 ): void {
-  const { before, changed, data } = takePlace(state, tx, register, part, n);
+  const { before, after, changed, data } = takePlace(state, tx, register, part, n);
+  // By the files held now: others may have come since its source gave it.
+  judgeLesser(state, tx, n, after);
   if (changed.length + also.length === 0) return;
   const job = { job: "files", stood: [[data, [...before]]], moved: null, source: true, done: [] } as const;
   leaveMoves(state, tx, register, part, { ...job, changed: [...new Set([...changed, ...also])] });

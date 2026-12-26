@@ -598,7 +598,7 @@ export type PartUnknown = "part_unknown";
  *  out, so that no row would be known again. */
 export type ColumnsUnsaid = "columns_unsaid";
 
-/** The document is not that register's: its headings are others, or it holds no rows and is no answer for one number. */
+/** The document is not that register's: its headings are others. */
 export type NotThatRegister = "not_that_register";
 
 /** What tells one description of a register from another, as its rows are read by it: its files, their form, its
@@ -644,8 +644,9 @@ export type RegisterFileOpened = {
  *  256 KB of it, and asks for no byte before it but as `RegisterBytes` says; the first `stretch` from there answers what
  *  was read so, whatever size is asked, and any other reads as asked. Refused where it can't be read, and where its
  *  headings are not the register's: every column kept stands in it under one heading, in any order, and a heading the
- *  register does not name is left out. A part's file with no row is refused likewise; an answer with the register's
- *  headings and no row is opened, and says that the register has no row of that number. It asks no source itself, and
+ *  register does not name is left out. A part's file with no row is refused as holding none (`no_rows`). An answer
+ *  that holds no row is opened, and says that the register has none of that number: one with the register's headings
+ *  alone, an empty list in JSON, or blank text where the headings stand elsewhere. It asks no source itself, and
  *  writes nothing but what the profiles now say of their registers (`RegisterFrom`), so no transaction is open around
  *  it: under whose act the bytes are asked is the caller's. */
 // canon:wwwc20 — A "no" always says which kind it is

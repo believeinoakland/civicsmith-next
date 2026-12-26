@@ -302,6 +302,32 @@ export const Cases = casesObject({
   },
 
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  "a file given again beside a better one asks for its reason, as it did when it was first given": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    await reads(w, read, csv(ADA), { standing: "preliminary" });
+    const [given] = await filesOf(w, read);
+    w.clock.advance(72 * HOUR);
+    const on = new Date(w.clock.now() - 24 * HOUR).toISOString().slice(0, 10);
+    await reads(w, read, csv(BEN), { on, standing: "final" });
+    // First with the better file just before it, then with itself.
+    for (const nth of [1, 2]) {
+      w.clock.advance(24 * HOUR);
+      const reading = `again-${nth}` as ReadingId;
+      importsOf(w).asked.set(reading, { filter: EVERY, open: true });
+      const at = new Date(w.clock.now()).toISOString() as never;
+      const unchanged = [given?.file ?? assert.fail("no file")];
+      inOne(w, (tx) => noteRead(registersOf(w), tx, { reading, register: read.register, at, parts: [], unchanged }));
+      await w.settle();
+      const [last] = await filesOf(w, read);
+      assert.deepEqual([last?.order, last?.standing.standing, last?.why], ["last", "preliminary", "none_given"]);
+    }
+  },
+
   "a file that another call expunges as a row is taken out of it goes whole": async (state, env) => {
     const w = world(state, env);
     const read = await named(w);

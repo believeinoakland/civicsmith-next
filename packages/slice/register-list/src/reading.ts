@@ -1,5 +1,12 @@
 // A register as its files are read, and a file of it opened.
-import { REGISTER_LIMITS, type ReadFrom, readStretch } from "@civicsmith/found-register-files";
+import {
+  type FileStretch,
+  REGISTER_LIMITS,
+  type ReadFrom,
+  type RegisterBytes,
+  readStretch,
+} from "@civicsmith/found-register-files";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { joinTransaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Described, describe, headingsFit, noteMet, waitsFor } from "./described.ts";
@@ -62,6 +69,59 @@ export const noteFileMet: typeof C.noteFileMet = (list, tx, read, part, met) => 
   noteMet(state, joinTransaction(tx, state.given.store), read.register, fileOf(read, part), read.form, met);
 };
 
+type Fingerprint = Extract<FileStretch, { readonly next: null }>["sha256"];
+declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };
+/** An answer for one number that holds nothing its headings could be read from, as one stretch of no rows: a list in
+ *  JSON with none in it, or blank text where the headings stand elsewhere. `null` for any other, as one that says that
+ *  its source failed. */
+// canon:wwwc20 — A "no" always says which kind it is
+async function answerOfNone(
+  form: C.RegisterForm,
+  bytes: RegisterBytes,
+  elsewhere: readonly string[] | null,
+): Promise<FileStretch | null> {
+  const headings = form.as === "delimited" && form.headings.stand === "given" ? form.headings.headings : elsewhere;
+  if (form.as === "spreadsheet" || (form.as === "delimited" && headings === null)) return null;
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for await (const piece of bytes.from(0)) {
+    pieces.push(piece);
+    size += piece.length;
+    if (size > FIRST_STRETCH) return null;
+  }
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const piece of pieces) {
+    whole.set(piece, at);
+    at += piece.length;
+  }
+  const text = new TextDecoder().decode(whole);
+  if (form.as === "json_rows" ? !isListOfNone(text) : text.trim() !== "") return null;
+  const told = {
+    inside: null,
+    form: form.as === "delimited" ? { ...form, encoding: form.encoding ?? ("utf-8" as const) } : form,
+    headings: form.as === "delimited" ? (headings ?? []) : [],
+    size,
+    closed: null,
+  };
+  return { told, rows: [], bytesRead: size, next: null, bytes: size, sha256: sha256(whole) as unknown as Fingerprint };
+}
+/** Whether a text is JSON whose list has nothing in it, by itself or within an object that tells of no error. */
+function isListOfNone(text: string): boolean {
+  const holdsNone = (value: unknown): boolean => {
+    if (Array.isArray(value)) return value.length === 0;
+    if (typeof value !== "object" || value === null) return false;
+    const { error, errors, ...rest } = value as Readonly<Record<string, unknown>>;
+    const isError = [error, errors].some((one) => Boolean(one) && !(Array.isArray(one) && one.length === 0));
+    return !isError && Object.values(rest).some(holdsNone);
+  };
+  try {
+    return holdsNone(JSON.parse(text));
+  } catch {
+    return false;
+  }
+}
+
 export const openRegisterFile: typeof C.openRegisterFile = async (
   list,
   read,
@@ -75,13 +135,21 @@ export const openRegisterFile: typeof C.openRegisterFile = async (
   const file = fileOf(read, part);
   noteListed(state, state.now());
   const asked = { bytes, inside: file.inside, form: read.form, headings };
-  const first = await readStretch(asked, from, FIRST_STRETCH);
-  if (!first.ok) return first;
+  let first = await readStretch(asked, from, FIRST_STRETCH);
+  if (!first.ok) {
+    const isAnswer = of === "answer" && first.code === "no_rows" && from === null && file.inside === null;
+    const none = isAnswer ? await answerOfNone(read.form, bytes, headings) : null;
+    if (none === null) return first;
+    // A list of none names no heading, so there is nothing by which it could be another register's.
+    if (read.form.as === "json_rows")
+      return accept({ told: none.told, stretch: async () => ({ ok: true, value: none }) });
+    first = { ok: true, value: none };
+  }
   const { told, rows, next } = first.value;
-  const isThat = headingsFit(read.columns, told.headings) && told.headings.length <= REGISTER_LIMITS.columns;
-  const hasNone = from === null && next === null && rows.length === 0;
+  if (!headingsFit(read.columns, told.headings) || told.headings.length > REGISTER_LIMITS.columns)
+    return refuse("not_that_register");
   // canon:wwwc20 — A "no" always says which kind it is
-  if (!isThat || (hasNone && of === "file")) return refuse("not_that_register");
+  if (of === "file" && from === null && next === null && rows.length === 0) return refuse("no_rows");
   // Whoever reads on from there is given the stretch that was read to tell this, so its bytes are asked for once.
   let unread: typeof first | null = first;
   const stretch = async (after: ReadFrom | null, most: number) => {

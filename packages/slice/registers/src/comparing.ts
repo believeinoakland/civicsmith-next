@@ -125,7 +125,13 @@ function takingOf(state: State, read: C.RegisterRead, headings: readonly string[
   const [keys, sets, secret] = [by("key"), by("columns"), barKey(state, read.register)];
   const isSame = keys.every((key) => key === keyText(read.key)) && sets.every((set) => set === jsonOf(columns));
   if (secret === null || isSame) return { read, taker, before: null };
-  const takers = sets.flatMap((set) => takerOf(parsed<readonly Column[]>(set), headings, view, viewed) ?? []);
+  const forms = new Set(headings.map(headingForm));
+  const takers = sets.flatMap((set) => {
+    const were = parsed<readonly Column[]>(set);
+    const here = were.filter(({ heading }) => forms.has(headingForm(heading)));
+    const one = takerOf(here, headings, view, viewed);
+    return one === null ? [] : [{ taker: one, hasAll: here.length === were.length }];
+  });
   const keyed = keys.map((key) => parsed<readonly string[]>(key));
   return {
     read,

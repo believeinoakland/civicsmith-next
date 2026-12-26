@@ -2,6 +2,7 @@
 // which asks for them from a place on. A source is asked anew only for what the body still open can't give.
 import {
   type Body,
+  type callService,
   type FetchRefusal,
   fetchAddress,
   type PublicAddress,
@@ -11,7 +12,7 @@ import {
 } from "@civicsmith/intake-fetch";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { CallContext, ForeignCode, RefusalFact, RefusedWhy } from "@civicsmith/kernel-ops";
 import type { PackageName } from "@civicsmith/kernel-store";
 import type { RunEvent } from "./moves.ts";
 import type { State } from "./state.ts";
@@ -20,9 +21,52 @@ import { nameOf } from "./values.ts";
 export const FETCH = nameOf("intake-fetch");
 export const FILES = nameOf("found-register-files");
 export const SAFETY = nameOf("intake-file-safety");
+const ADDRESSES = nameOf("intake-addresses");
 
-/** Why a file's bytes stopped coming: what it does to the run, why, whether the source was asked anything, and from when
- *  it may be asked again. */
+// ---- what a refusal beneath told ----
+
+type Refusing<T> = Extract<T, { readonly ok: false }>;
+type FetchTold =
+  FetchRefusal | Refusing<Awaited<ReturnType<typeof callService>>> | Refusing<Awaited<ReturnType<Body["next"]>>>;
+export const sourceWhy = (why: string, status: number | null): readonly RefusalFact[] => [
+  { name: "why", code: why, owner: ADDRESSES },
+  ...(status === null ? [] : [{ name: "status", value: status }]),
+];
+/** What a refusal of fetch's tells beside its code, as a refusal here passes it on. What was tried and what could be done
+ *  next is no part: a reading is no capture, and the member captures or gives the file otherwise. */
+export function toldBy(refusal: FetchTold): RefusedWhy {
+  switch (refusal.code) {
+    case "browser_down":
+      return { browser: refusal.fault };
+    case "browser_full":
+      return { askAgain: refusal.until };
+    case "host_held":
+      return { askAgain: refusal.until, facts: [{ name: "why", code: refusal.why, owner: FETCH }] };
+    case "source_refused": {
+      const facts = sourceWhy(refusal.reason, refusal.status);
+      return refusal.until === null ? { facts } : { askAgain: refusal.until, facts };
+    }
+    case "source_failed":
+      return { facts: sourceWhy(refusal.reason, refusal.status) };
+    case "redirect_refused":
+      return { facts: [{ name: "why", code: refusal.why, owner: FETCH }] };
+    case "body_too_large":
+      return { facts: limitsOf({ size: refusal.statedBytes, bound: refusal.limitBytes }) };
+    default:
+      return {};
+  }
+}
+/** What is over a limit, by its size and the bound, where the package that read it told them. */
+export type SizeTold = { readonly size?: number | null; readonly bound?: number };
+export const limitsOf = ({ size = null, bound }: SizeTold): readonly RefusalFact[] => [
+  ...(size === null ? [] : [{ name: "size", value: size }]),
+  ...(bound === undefined ? [] : [{ name: "bound", value: bound }]),
+];
+
+// ---- a file's bytes ----
+
+/** Why a file's bytes stopped coming: what it does to the run, why, whose code that is and what it told beside it, whether
+ *  the source was asked anything, and from when it may be asked again. */
 export class Stopped extends Error {
   readonly event: Extract<RunEvent, "held_off" | "failed" | "file_refused" | "ended_early">;
   readonly cut:
@@ -32,7 +76,7 @@ export class Stopped extends Error {
   readonly owner: PackageName;
   readonly until: Instant | null;
   readonly wasAsked: boolean;
-  readonly status: number | null;
+  readonly told: RefusedWhy;
   /** The byte that follows the last that came of the file in this asking, `null` where none did. */
   readonly reached: number | null;
   /** The address of the register's headings, where it was they that were asked for, and not the file. */
@@ -44,7 +88,7 @@ export class Stopped extends Error {
       owner?: PackageName;
       until?: Instant | null;
       wasAsked?: boolean;
-      status?: number | null;
+      told?: RefusedWhy;
       reached?: number | null;
     } = {},
   ) {
@@ -54,7 +98,7 @@ export class Stopped extends Error {
     this.owner = more.owner ?? FETCH;
     this.until = more.until ?? null;
     this.wasAsked = more.wasAsked ?? false;
-    this.status = more.status ?? null;
+    this.told = more.told ?? {};
     this.reached = more.reached ?? null;
   }
 }
@@ -142,7 +186,10 @@ export class SourceBytes implements FileBytes {
   private readonly directedBy: Directed;
   constructor(state: State, ctx: CallContext, address: string, directedBy: Directed, given: Given | null) {
     const read = readPublicAddress(address);
-    if (!read.ok) throw new Stopped("file_refused", { why: "source", code: read.code as unknown as ForeignCode });
+    if (!read.ok) {
+      const cut = { why: "source", code: read.code as unknown as ForeignCode } as const;
+      throw new Stopped("file_refused", cut, { owner: ADDRESSES });
+    }
     this.state = state;
     this.ctx = ctx;
     this.address = read.value;
@@ -226,8 +273,8 @@ export class SourceBytes implements FileBytes {
     return this.next > this.began ? this.next : null;
   }
   /** Why its body goes no further, with how far it came. */
-  private stops(event: Stopped["event"], cut: Stopped["cut"]): Stopped {
-    return new Stopped(event, cut, { wasAsked: true, reached: this.reached });
+  private stops(event: Stopped["event"], cut: Stopped["cut"], told: RefusedWhy = {}): Stopped {
+    return new Stopped(event, cut, { wasAsked: true, reached: this.reached, told });
   }
   async *from(offset: number): AsyncGenerator<Uint8Array> {
     const begins = this.held[0]?.at ?? this.next;
@@ -243,7 +290,7 @@ export class SourceBytes implements FileBytes {
         const event =
           got.code === "body_interrupted" ? "failed" : got.code === "body_too_large" ? "file_refused" : "held_off";
         this.body = null;
-        throw this.stops(event, { why: "source", code: got.code as ForeignCode });
+        throw this.stops(event, { why: "source", code: got.code as ForeignCode }, toldBy(got));
       }
       if (got.value === null) return;
       const at = this.next;
@@ -269,9 +316,8 @@ export class SourceBytes implements FileBytes {
  *  back is no failure of the source's; any other is one, so that none is met again without end. */
 function stoppedBy(refusal: FetchRefusal, wasAsked: boolean): Stopped {
   const until = "until" in refusal ? (refusal.until as Instant | null) : null;
-  const status = "status" in refusal ? (refusal.status as number | null) : null;
   const cut = { why: "source", code: refusal.code as ForeignCode } as const;
-  const more = { until, wasAsked, status };
+  const more = { until, wasAsked, told: toldBy(refusal) };
   switch (refusal.code) {
     case "host_held":
     case "browser_down":
@@ -314,7 +360,8 @@ export class DocumentBytes implements FileBytes {
     const got = await readForUse(state.given.safety, ctx, document as Id<string>, null, { offset, length });
     if (got.ok) return got.value;
     const event = got.code === "files_unavailable" ? "held_off" : "ended_early";
-    throw new Stopped(event, { why: "source", code: got.code as ForeignCode }, { owner: SAFETY });
+    const told = got.why === undefined ? {} : { heldFor: got.why };
+    throw new Stopped(event, { why: "source", code: got.code as ForeignCode }, { owner: SAFETY, told });
   }
   async *from(offset: number): AsyncGenerator<Uint8Array> {
     for (let at = offset; at < this.size; at += DOCUMENT_PIECE) {

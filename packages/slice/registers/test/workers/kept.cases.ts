@@ -318,6 +318,13 @@ export const Cases = casesObject({
       const as = await reads(w, other, text(`${ADA},Port Ellery`), { year: 2027 });
       assert.deepEqual(countsOf(as), { ...NONE, passedOver: 1 });
     }
+    // Its first key tells it in a file that has no longer every column it was read by then.
+    const number = COLUMNS.find(({ heading }) => heading === "Filing ID") as typeof name;
+    const fewer = listed(w, ["Contributor", "Filing ID"], [name, number]);
+    partStands(registersOf(w), fewer, PART, null);
+    await w.settle();
+    const short = await reads(w, fewer, "Contributor,Filing ID\nAda B. Lane,F-1\n", { year: 2028 });
+    assert.deepEqual(countsOf(short), { ...NONE, passedOver: 1 });
     assert.equal((await did(w, first, "added")).length, 1);
   },
 });

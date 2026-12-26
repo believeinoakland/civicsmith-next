@@ -271,7 +271,17 @@ export const Cases = casesObject({
     const nowhere = { kind: "sheet-cell", ref: "A1", sheet: "No such sheet", cell: "A1" };
     assert.deepEqual(await refused(stands(nowhere)), ["file_misstated", "standing"]);
     sourcesOf(w).at.clear();
-    assert.deepEqual(await refused({}), ["source_unread", "source_failed"]);
+    assert.deepEqual(await refused({}), ["source_unread", "source_failed", "unreachable"]);
+    // Of its headings, at an address of their own, it says by whose code they can't be read.
+    const headings = "https://records.example.gov/headings.csv";
+    const form = { ...read.form, headings: { stand: "at_address", address: headings } };
+    const apart = await named(w, { form: form as never }, "apart");
+    sourcesOf(w).at.set(headings, { body: "<html><body>Down</body></html>" });
+    const unread = await w.ask("ann", planImport, argsOf(apart, {}));
+    assert.deepEqual((unread as { facts?: unknown }).facts, [
+      { name: "reason", code: "no_rows", owner: "@civicsmith/found-register-files" },
+      { name: "field", code: "headings_address" },
+    ]);
   },
   "a filter is begun from whom a project is about, by number before name, and says whom it leaves out": async (
     state,

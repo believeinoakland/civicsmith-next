@@ -176,17 +176,17 @@ function cutBy(taker: Taker, cells: readonly (string | null)[]) {
   };
   return { cut, kept };
 }
-/** What tells a row by keys and columns its register had before, of which its file has every cell still, though some may
- *  be kept no longer. */
+/** What tells a row by the keys its register had before, wherever its file has the cells of one still, though others may
+ *  be gone or kept no longer; and by all its cells of the columns it had, where the file has every one (`hasAll`). */
 export function toldBefore(
-  takers: readonly Taker[],
+  takers: readonly { readonly taker: Taker; readonly hasAll: boolean }[],
   keys: readonly (readonly string[])[],
   cells: readonly (string | null)[],
 ) {
   const [known, stated] = [new Set<string>(), new Set<string>()];
-  for (const taker of takers) {
+  for (const { taker, hasAll } of takers) {
     const { kept } = cutBy(taker, cells);
-    stated.add(comparedOf(kept).stated);
+    if (hasAll) stated.add(comparedOf(kept).stated);
     for (const key of keys) {
       const keyed = keyCells(taker.by, kept.cells, key);
       if (key.length > 0 && !keyed.includes(null)) known.add(knownBy(keyed as string[], ""));
