@@ -20,7 +20,6 @@ It lands with `claude/fg-money`, in one pull request, and closes the flaw `nzc6x
 
 ## Owed by others
 
-- `slice/contradiction`, at its own job: it asks `statesOf` whether two amounts are one payment, and shows `standing`. Until then it answers as before, and doesn't pass on the dimension `standing` that `reconcile` may name.
 - `substrate/contracts`, `substrate/datasets` and the worlds, with `claude/fg-money-worlds`, and `ui/subjects`, with `claude/fg-money-shown`: as `fg-money-contracts.md` has it. The list in the test of `slice/restore` doesn't name `substrate/money-sums`, whose tables travel in a complete copy now.
 
 ## For the canon
@@ -30,7 +29,6 @@ It lands with `claude/fg-money`, in one pull request, and closes the flaw `nzc6x
 ## Must act
 
 - `substrate/money-sums` `Summable`, `Reconciled`, `AmountCheck`, `contractChecks` -> `ui/subjects`: show what is waited for, the choice, a period suggested with its "accept", what was left out and why, and how two readings stand (`claude/fg-money-shown`).
-- `substrate/money-sums` `ReconcileDimension` -> `slice/contradiction`: tell how settled each side's source says it is, at its own job.
 - `substrate/money-sums` `contractMoneyReader` -> `substrate/contracts`: take the choice along to its two reads (`claude/fg-money-worlds`).
 - `substrate/money-sums` `CheckParameter`, `CitesAsked`, `stateCheckParameter`, `defineDetector`, `AmountCheckUndetermined` -> none: no package reads what a parameter cites or states one, and the new codes have their words.
 - `substrate/money-sums` * -> none: `app/plane` and `edge/words` are brought into step here, and the other items promise what they did.

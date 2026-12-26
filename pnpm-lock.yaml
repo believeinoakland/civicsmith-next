@@ -1009,6 +1009,9 @@ importers:
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
+      '@civicsmith/slice-aspirations':
+        specifier: workspace:*
+        version: link:../../slice/aspirations
       '@civicsmith/slice-assistant':
         specifier: workspace:*
         version: link:../../slice/assistant
@@ -1033,6 +1036,9 @@ importers:
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../../slice/projects
+      '@civicsmith/slice-reevaluation':
+        specifier: workspace:*
+        version: link:../../slice/reevaluation
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
