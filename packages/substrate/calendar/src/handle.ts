@@ -11,6 +11,7 @@ import type {
   InForceResolver,
   LateStageMeasure,
   LiveDeadlineSource,
+  OfficeReader,
   OverduePosition,
   OverdueRaised,
   ProgressionKey,
@@ -49,6 +50,13 @@ export function registerGoverningLines(
   const state = CalendarState.of(calendar);
   return fillOnce(state, state.slots.lines !== null, () => {
     state.slots.lines = [...kinds];
+  });
+}
+
+export function registerOfficeReader(calendar: Calendar, reader: OfficeReader): Outcome<true, SlotClosed> {
+  const state = CalendarState.of(calendar);
+  return fillOnce(state, state.slots.offices !== null, () => {
+    state.slots.offices = reader;
   });
 }
 

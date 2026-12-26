@@ -1121,15 +1121,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/action-keeping": {
     starting: ["RegistrationRefused"],
     // A kind of the product's own is named to a member as one of a profile's is, by its key alone.
-    between_packages: [
-      "ActionSays",
-      "ActionWrite",
-      "ExpungedInAction",
-      "ForOfficeUntold",
-      "OfficeLevel",
-      "OwnActionKind",
-      "VenueForOffice",
-    ],
+    between_packages: ["ActionSays", "ActionWrite", "ExpungedInAction", "OwnActionKind"],
   },
   "slice/ai-accounts": {
     between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],

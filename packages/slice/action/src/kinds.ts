@@ -1,8 +1,9 @@
-// The kinds of action a member can start, by risk. What is said of each is `slice/action-keeping`'s (`kindNow`).
+// The kinds of action a member can start, by risk. What is said of each is `slice/action-keeping`'s (`kindNow`,
+// `kindForOffice`).
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { kindNow, type OwnActionKind } from "@civicsmith/slice-action-keeping";
+import { kindForOffice, kindNow, type OwnActionKind, type SpokenTo } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import { type Entity, type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -26,11 +27,14 @@ const RISK: Readonly<Record<RiskTier, number>> = Object.freeze({
 const rowsOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
   Array.isArray(value) ? value.filter(isObject) : [];
 
-/** A kind as a member is shown it. */
-export const kindShown = (of: NonNullable<ReturnType<typeof kindNow>>): C.KindShown => {
-  const { kind, tier, evidenceSeeking, recognition, venue, guide } = of;
-  return { kind, tier, evidenceSeeking, recognition, venue, guide };
-};
+/** A kind as it is offered for whom an action speaks to. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+export function kindOffered(state: State, ctx: CallContext, key: string, to: SpokenTo): C.KindOffered | null {
+  const [of, there] = [kindNow(state.handle, key), kindForOffice(state.handle, ctx, key, to)];
+  if (of === null || there === null) return null;
+  const { kind, tier, evidenceSeeking, recognition, guide } = of;
+  return { kind, tier, evidenceSeeking, recognition, guide, ...there };
+}
 /** The keys of the kinds there are now: the profiles' in their order, then the product's own they don't have. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export function kindKeys(state: State): readonly string[] {
@@ -61,14 +65,16 @@ export async function actionKindsRun(
   state: State,
   ctx: CallContext,
   { office }: { readonly office: string | null },
-): Promise<Outcome<{ readonly kinds: readonly C.KindShown[] }, ArgumentsMalformed | EntityUnknown, OffendingItems>> {
+): Promise<Outcome<{ readonly kinds: readonly C.KindOffered[] }, ArgumentsMalformed | EntityUnknown, OffendingItems>> {
   const held = office === null ? null : entityOf(state.given.entities, ctx, office);
   if (held !== null && !held.ok) return refuse("entity_unknown", { items: idsOf(office as string) });
   const names = held === null ? new Set<string>() : namesOf(state, held.value);
-  const isFor = ({ venue }: C.KindShown) => venue !== null && names.has(plain(venue));
+  const isFor = ({ kind }: C.KindOffered) => {
+    const venue = kindNow(state.handle, kind)?.venue ?? null;
+    return venue !== null && names.has(plain(venue));
+  };
   const kinds = kindKeys(state)
-    .flatMap((key) => kindNow(state.handle, key) ?? [])
-    .map(kindShown)
+    .flatMap((key) => kindOffered(state, ctx, key, { office: held?.value.id ?? null, follows: null }) ?? [])
     .sort((a, b) => Number(isFor(b)) - Number(isFor(a)) || RISK[a.tier] - RISK[b.tier]);
   return accept({ kinds });
 }

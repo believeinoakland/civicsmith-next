@@ -105,6 +105,27 @@ export const ENDED = table("ended", ["position"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, document TEXT NOT NULL, reading TEXT, before TEXT, at TEXT NOT NULL, asked TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
+/** The held copies of an expunged document whose text was kept inside the team. Where `KEPT_COPY_OF` names no such
+ *  document for one, as in a team's copy put back, nobody can tell what has become of that text, and the copy is kept
+ *  whole. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const KEPT_COPY = table(
+  "kept_copy",
+  ["document"],
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY) WITHOUT ROWID`],
+  { exportClass: "administrators_only" },
+);
+/** Which expunged documents (`gone`) each of those copies has the bytes of. It never travels, since no team's copy says
+ *  that the bytes of a document removed as confidential are held elsewhere. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const KEPT_COPY_OF = table(
+  "kept_copy_of",
+  ["document", "gone"],
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, gone TEXT NOT NULL, PRIMARY KEY (document, gone)) WITHOUT ROWID`,
+  ],
+  { exportClass: "never" },
+);
 /** The last number given to a unit of each document. */
 export const NUMBERED = table("numbered", ["document"], (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, last INTEGER NOT NULL)`,
@@ -127,6 +148,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LANDING,
   PICTURE_TRY,
   ENDED,
+  KEPT_COPY,
+  KEPT_COPY_OF,
   NUMBERED,
   COUNT,
 ]);

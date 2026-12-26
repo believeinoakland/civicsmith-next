@@ -165,6 +165,9 @@ export const findingNow: FindingNow = (state, given) => {
     newerEdition: edition.ok && edition.value.newest > pin.newest,
   };
 };
+/** Whether a pin is, as it is taken now, of a held finding not yet published: what `rests` of `findingNow` says of it. */
+export const isUnpublished = (state: State, given: C.FindingPin): boolean =>
+  current(state, readPin(given)).pin.arm === "held";
 /** The pin of a held finding whose case is published, as it is kept from then on, with the name it has now; or `null`
  *  for any other. It keeps what stood at the look, so that an edition newer than the one it became stirs still. */
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published

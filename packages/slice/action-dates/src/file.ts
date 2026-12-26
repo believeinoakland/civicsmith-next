@@ -11,7 +11,7 @@ import { datedActions } from "./held.ts";
 import { remindedOf } from "./reminders.ts";
 import { clockHeld } from "./shown.ts";
 import { isSession, type State } from "./state.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, isObject, refuse } from "./values.ts";
 import { countedFrom, isConfirmed, traceOf } from "./worked-out.ts";
 
 /** A value of a file: its reserved marks written as the form has them, and no line break left bare. */
@@ -66,16 +66,24 @@ function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
     ? "It is counted in business days, on a calendar that a member confirmed."
     : "It is counted in business days, on a calendar that no member has confirmed.";
 }
-/** That a date is uncertain, between which days, and why. */
+/** That a date is uncertain, between which days, and why: each reason that its count tells. */
 function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown>>): string | null {
   if (first === last) return null;
   const [from, to] = countedFrom(trace) ?? ["", ""];
-  const why =
-    trace.amended !== undefined
-      ? "the rule's text changes while the time runs"
-      : from !== to
-        ? `the day it is counted from lies between ${from} and ${to}`
-        : "the day it goes by isn't known exactly";
+  const delay = isObject(trace.startDelay) ? trace.startDelay : null;
+  const notes = Array.isArray(trace.notes) ? trace.notes.filter(isObject) : [];
+  const whys = [
+    trace.amended === undefined ? null : "the rule's text changes while the time runs",
+    delay === null
+      ? null
+      : `its time may start up to ${delay.days} ${delay.count} days after the receipt, where ${delay.when} (${delay.citation})`,
+    // The days a late start adds are told above. What they were added to is uncertain where the start covers several days.
+    delay !== null && notes.some(({ code }) => code === "anchor_spans_days")
+      ? "the day of the receipt isn't known exactly"
+      : null,
+    delay === null && from !== to ? `the day it is counted from lies between ${from} and ${to}` : null,
+  ].filter((one) => one !== null);
+  const why = whys.length === 0 ? "the day it goes by isn't known exactly" : whys.join(", and because ");
   return `It is uncertain: it may fall on any day from ${first} to ${last}, because ${why}.`;
 }
 
