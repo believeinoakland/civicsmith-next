@@ -81,7 +81,7 @@ export type ActBody =
       readonly effect: AppliedStatement["effect"] | null;
       readonly fingerprint: LensFingerprint | null;
     }
-  | { readonly did: "flag_looked_at"; readonly note: Words }
+  | { readonly did: "flag_looked_at"; readonly note: Words; readonly settled: readonly string[] }
   | {
       readonly did: "expunged";
       readonly acts: readonly C.ActId[];

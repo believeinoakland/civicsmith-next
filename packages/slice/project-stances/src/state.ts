@@ -13,7 +13,9 @@
 //   where a stance stands                                  `stanceFrom` (`stance-table.ts`), from the acts of its document
 //   what the bar is, and the last act on it                `barFrom` (`bar.ts`), likewise
 //   which words an act wrote, and whether they are shown   `textsOf`, `written` (`words.ts`)
-//   what stands under a flag                               `flagStands` (`flags.ts`)
+//   when a cascade that was replayed had been set off      the table REPLAYED, by `keepReplayed` (`flag-events.ts`)
+//   what stands under a flag, and who is told of each      `flagEventsSeen` (`flag-events.ts`), by `movesSeen`
+//   what of it is still to look at, and when it is done    `flagOnStance` (`flags.ts`), by `settledIn` (`stance-table.ts`)
 //   whether a reader is told of a stance's question        `Reader.question` (`reader.ts`), by `thingsSeen`
 //   whether a reader is told of a statement applied        `Reader.keeps` (`reader.ts`), by what its leg names
 //   what a version named is now                            `standingOf` (`versions.ts`), asked of `slice/citing`
@@ -27,8 +29,10 @@
 //   a stance            the table STANCE; the bundle's own state is what its last act left
 //   the bar             declared, changed, withdrawn, declared again: one state, whose last act says which
 //   words               written, then expunged, which nothing undoes. Withheld as a source's is no state but an answer
-//   a flag              none; standing, with its events; cleared by a member's look at it, or, where the stance stands
-//                       concluded, by a `lookedAgain` or a `conclude` that was shown it; set again by the next event
+//   a flag              none; standing, with its events, each open until it is settled by name: by a member's look at
+//                       the flag, or, where the stance stands concluded, by a `lookedAgain` or a `conclude`, of a member
+//                       who was shown it; cleared by the one that leaves none open that anybody can be told of; set
+//                       again by the next event
 //   a drawing           told under a number (TOLD); to be told while the number worked out is higher
 //   a cause to look at  worked out at each reading; settled by name, by the acts whose `settled` holds it; when the same
 //                       thing moves again its name is another

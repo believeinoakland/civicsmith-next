@@ -11,9 +11,9 @@ import { acceptOwnVersion, armCiting, type VersionStanding, versionStanding } fr
 import type { LegKey, Question } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type ActBody, type FalsifierWritten, stanceOn, type VersionNamed, type Words, writeAct } from "./documents.ts";
-import { clearFlag } from "./flags.ts";
+import { clearFlag, flagOnStance } from "./flags.ts";
 import { actingIn, eyesOf } from "./gate.ts";
-import { isAllShown, isFlagSettled, lookAgainAt, namesOf, shownStill } from "./look-again.ts";
+import { isAllShown, lookAgainAt, namesOf, shownStill } from "./look-again.ts";
 import { ask } from "./needs-look.ts";
 import { Reader } from "./reader.ts";
 import { thingsSeen } from "./seen.ts";
@@ -281,7 +281,10 @@ export async function concludeRun(state: State, ctx: CallContext, args: Conclude
       lens: stampLens(given.bias, ctx, project),
       settled,
     },
-    { to: "concluded", clearsFlag: isFlagSettled(state, project, again.value.stance.bundle, settled) === true },
+    {
+      to: "concluded",
+      clearsFlag: flagOnStance(state, ctx, project, again.value.stance)?.isDoneWith(settled) === true,
+    },
   );
   await armCiting(given.citing);
   if (!wrote.ok) return wrote;
@@ -322,9 +325,9 @@ export async function lookedAgainRun(
   if (!isAllShown(stamp, args.seen)) return moved(stance);
   const settled = namesOf(stamp);
   const { project } = reader.eyes;
-  // An event may have come under the flag while the rest was read.
-  const isSettled = isFlagSettled(state, project, stance.bundle, settled);
-  if (isSettled === false) return moved(stance);
+  // An event may have come under the flag while the rest was read. One they aren't told of is no reason to refuse.
+  const flag = flagOnStance(state, ctx, project, stance);
+  if (flag?.open.some(({ name }) => !settled.includes(name)) === true) return moved(stance);
   const wrote = write(
     state,
     ctx,
@@ -335,7 +338,7 @@ export async function lookedAgainRun(
       lens: stampLens(state.given.bias, ctx, project),
       settled,
     },
-    { clearsFlag: isSettled === true },
+    { clearsFlag: flag?.isDoneWith(settled) === true },
   );
   if (!wrote.ok) return wrote;
   await workFinished(state.given.bias);
