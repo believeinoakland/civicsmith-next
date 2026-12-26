@@ -5,3 +5,11 @@
 - 14:35 started small-p22-e, small-p22-g1. Then small-p22-h-first: builds and checks H, does NOT land; later `python3 land.py small-p22-h fl22-h land`.
 - H built and checked, d52fc68cd, waits to land. PR 869 opened
 - 869 = g1: auto-merge turned off; waits for 868 to merge and a blind read of 90176bccc, 4024e3c8e
+- 868 on main; g2 written by small-p22-g2-first, doesn't land by itself. 869: blind2/findings.md being mended (5), then re-read by its checker
+- Arch: H lands as soon as nothing else is on its way (before g2, before Port 22's change of kernel/record expunge.ts)
+- Arch (Bob: 'Let Port B take repairs'): unit N after E, nqc19yxcy, small-p22-n.json (fetched). Out of units: one line to Arch, don't stop for good.
+- g2 written at 33cea2e3c; its two mends being read blind (p19/small-p22-g2/blind). Lands after H and 869.
+- g1 mended at 9e7f03848 (not pushed); description text in blind2/body-add.md
+- g2: blind read found 3-4 faults, being mended (blind/mend.md). g1: 9e7f03848 read by me, OK, ready to land after H.
+- 15:12 H landing started (871 open but its auto-merge is off, no shared file). E is in its landing: hold its auto-merge until H is in.
+- 874 = H, auto-merge on, merged.sh running (closes its 7 notices). Then E, then 869, then g2.

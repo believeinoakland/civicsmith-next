@@ -1,0 +1,50 @@
+# Blind check of 3d96f4181 (claude/sm-22-g2)
+
+F1-F4 were run in one temporary case (removed). Paths are in packages/slice/determinations.
+The builder's page owed/fl22-g2.md is in the commit's diff, so it was seen before these were written.
+
+## Faults
+
+F1. src/reading.ts:104 (`thenShown`, `if (then.ok) return then.value`) - a reason that isn't so, and nothing said to be withheld. The mended fault's like, for the WHOLE of a kept standard.
+  Input: standard with kept text, period start 2000-01-01, end not stated; a member's `recordKnownThrough` through 2025-01-01, source in the standard's own text; act of 2024-06-03; `determine` on the whole, compliant.
+  Member: inForce in_force {knownThrough}. Assistant: inForce undetermined {boundNotStated: end}, withheld FALSE.
+  Contract head, "what is withheld": nothing reads as not established that is only withheld. `readsAsItIs` (standing.ts) already compares the call's answer with what is so; `thenShown` doesn't.
+
+F2. src/reading.ts:105-107 (new code) - withheld although nothing it turns on is withheld.
+  Input: act with no date; portion "3 (b)" of a kept standard, unclear.
+  Member: inForce undetermined {eventUndated}, withheld false. Assistant: inForce null, withheld TRUE.
+  Contract head, "the day of the act": an act with no date asks the norm nothing. So the portion plays no part, the assistant sees the event has no date, and binds beside it says date_undetermined. Before the diff withheld was false.
+
+F3. src/reading.ts:105 with norms.ts:79 (`untold`) - whom the norm binds is told wrongly, to a member too, for a portion held no more. The new comments say binding turns on no portion; this branch still makes it so.
+  Input: policy bound as a benchmark, portion "3 (b)", act dated 2024-06-03; the document of the portion's passage is purged.
+  In one answer: the whole reads binds benchmark; the portion reads binds undetermined, why date_undetermined, of a dated act.
+  By reading, not run: a row whose document stays then reads "diverges" and not "below_benchmark" (rq3rct), while `comparisonRead`, mended here, reads it below. Older than the diff.
+
+F4. src/standing.ts:197-204 (`readsAsItIs`), used by standingShown, items.ts and stirred.ts:150 - a cause withheld that may be seen.
+  Input: kept standard adopted, determination noncompliant on portion "3 (b)", then the adoption withdrawn.
+  Member: because [norm_moved]. Assistant: because [], withheld true; yet the same answer now tells it binds benchmark, which is the whole cause.
+  Less sure: it is said to be withheld, so nothing false is told. But the diff settles that binding is told.
+
+## Doubtful, for a decision
+
+D1. The assistant is given `requires` {document, address} of rows against a kept text, and the portion's path, in determinationOf and openComparisons (reading.ts rowShown / normShown, comparisons.ts comparisonRead). `portionOf` and `normDocuments` of substrate/norms answer both to it as not held, and say that the asker in the scheduler's call keeps them from its own caller. The determination's contract shows a piece as its document is seen, and 5cajqx speaks of the text alone; no words of the text are answered. Older than the diff. The new case asserts that the path is shown and doesn't look at the rows.
+
+## The case
+
+- It fails without either mend: it asserts null + withheld + binds for the portion, and below_benchmark in the comparison.
+- It does not reach F1-F4: dated act, stated period, no fall, no purge.
+- It never asserts the assistant's row reading in a determination on a portion that is a benchmark (right when run: below_benchmark).
+
+## Found right
+
+- Comparison for a norm not kept: `binds` takes no portion, so the reading is the same; a portion gone now reads below, rightly.
+- A member's reading of a portion they see is unchanged (first branch). One whose passage lies in a document kept from the member now reads withheld rather than untold: right by the contract (by reading, not run).
+- determine/propose refusals tell the assistant the same for a passage in the text and one outside it.
+- The world's new kind: unbound benchmark, always kept. No other kind changed.
+
+## Added after reading body.md
+
+- "Known faults: none" doesn't hold: F1-F3. F2 comes from its decision (1), which is right only where the act has a day.
+- Decision (2), that binding is no part of the text, makes F3 and F4 inconsistent with it.
+- Decision (3), the assistant's comparison refused by one code whatever the passage: fits "a thing hidden is refused as one not held". No fault.
+- Decision (4), the one kind in the world: no fault. The body doesn't mention D1.

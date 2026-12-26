@@ -40,3 +40,31 @@ A disputed `initial` template is withheld from both places, one agreed stays. No
 np7wpnqy5 is met (555-0100-12, 555-0100-123 found unless named); nw709wcjr's comment is there. nrwqxkb0h is not touched
 by these two commits.
 Not checked: how other packages compose the words; the package's suite (as told).
+
+After the findings were written, the builder's account (owed/fl22-g1.md) was read: its "A profile's word with an escape
+or a group's name of its own no longer makes the finder throw" is untrue by 1a and 3. It records neither 1 nor 2.
+nrwqxkb0h is met by the comment of `SeededOffice` (an earlier commit of the branch).
+
+# Second read: `git diff 8b9bd63c9..2a36c6e31` (scripts t3.ts, t4.ts)
+
+The five faults of the first read are mended; each input was tried again.
+
+1. contacts.ts HOUSE (new `\d{1,3},\d{3}`): only the first number of a range may have its comma. "1,234-1,240 Oak Street"
+   (also with an en dash) -> only "1,240 Oak Street" found, so the cut text reads "1,234-[street address left out]" and a
+   house number stays. "1234-1240 Oak Street" is found whole.
+2. contacts.ts `street.test(last.word)` (older line): a street word of two words or with "/" passes `validate` and can
+   never be found, for it is tested on one word. street_words "Camino Real" or "Camino\\s+Real", "12 Old Camino Real"
+   -> nothing, the address stays without a sign. Neither the contract nor `validate` says a street word is one word.
+   Shipped lists have none.
+3. checks.ts `readsAlike`: "fits no empty text" is tried on "" alone. parcel_words "\\b" or "(?=\\d)" pass, and then
+   "call 555-0100-12" -> nothing found. Contrived.
+4. contacts.ts NO_HOUSE: the contract says the end of an amount after "$" is none; "$12.5 Oak Street" -> "5 Oak Street",
+   "$1,500-2,500 Oak Street" -> "2,500 Oak Street", "$12.50-15.75 Oak Street" -> "75 Oak Street". Errs on the covering side.
+
+Not faults, as decided (in doubt covered): "12/26/26 Oak Street", "2026/12/26 ...", "12.26.2026 ...", "Section 12.34 Park
+Place", "17.136 ...", "1/2 ...", "1,500,000 ...". What is lost can be more than the number and the street's name, up to
+three small words between ("at 10:30 crews closed Oak Street" loses "30 crews closed Oak Street"), as "at 10 crews closed
+Oak Street" did before. "10:30 Am" and "10:30 a. m." aren't told as times.
+No ordinary word is refused but by a needless escape ("lot\\-no", "\\#", "\\'"), as the owed page says; all 584 composed
+English words read alike and both shipped profiles validate. The contract's list doesn't name the refused "\\ud801\\udc00".
+The changed comments are true, save for 3 and 4. No slow input. How other packages compose the words: not checked.

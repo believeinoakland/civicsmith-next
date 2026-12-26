@@ -14,6 +14,7 @@ A court's order no longer removes anything from what is published. In the publis
 - Three tests changed and were renamed; none is new. They now ask for a court's order in the published scope and expect a refusal. Two assertions about `ground_incomplete` went, because an order there is refused before that check; other tests still cover the code.
 - A second agent checked the build and found three wordings to mend and no fault in the code. All three are mended.
 - `canon merged --dry-run`: "The merge would raise no contract notice." `canon package-keys --check --since origin/main` finds nothing out of date.
+- origin/main at 0f8cf2e6e was merged in without a conflict, and the two sides share no package, so no package was checked again; `ci` runs the rest. After it, no caller gives `deletePublishedFile` an order, none expunges in the published scope, and `mtb4xp` is cited nowhere. The dry run, the key lists and the notices were asked again, with the same answers.
 
 ## Contract changes, and who must act
 
