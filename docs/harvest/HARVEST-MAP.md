@@ -1712,6 +1712,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **845** [What the record answers of an entity, and three flaws beside it](rulings/845.md). 26 December, a session, under Bob's delegation
 - **846** [How the list of public registers, and their files and rows, are held](rulings/846.md). 26 December, a session, under Bob's delegation
 - **847** [How rows are brought in from a public register, and what its screen asks](rulings/847.md). 26 December, a session, under Bob's delegation
+- **848** [What the docket's three pieces decided together](rulings/848.md). 26 December, a session, under Bob's delegation
+- **849** [How the docket keeps and judges a filing](rulings/849.md). 26 December, a session, under Bob's delegation
+- **850** [How what is sent to the docket, and what the assistant suggests for it, is kept](rulings/850.md). 26 December, a session, under Bob's delegation
+- **851** [How the docket's entries are placed, what an owner is told is owed, and how a document is deleted](rulings/851.md). 26 December, a session, under Bob's delegation
+- **852** [What went with court orders and with a home left visible, beneath the docket](rulings/852.md). 26 December, a session, under Bob's delegation
+- **853** [What went with court orders and with a home left visible, above the published record](rulings/853.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
