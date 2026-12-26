@@ -1,8 +1,8 @@
 TITLE: slice/action has its code: starting, changing and moving an action, what was sent and what came back
 
-BEFORE IT IS OPENED: take out this head (three lines), and what has landed since by the pull request of slice/action-keeping, slice/determinations and the others beneath; give `ci`'s and the last merge's facts as they then are.
+BEFORE IT IS OPENED: take out this head (three lines); give `ci`'s and the last merge's facts as they then are. It is written as if slice/action-keeping, with all beneath it, has landed.
 -----
-`slice/action` is written whole from its contract, in the split of the packages over 100 KB (harvest map §6 items 525, 528 and 529, wave 14). It lands after `slice/action-keeping`.
+`slice/action` is written whole from its contract, in the split of the packages over 100 KB (harvest map §6 items 525, 528 and 529, wave 14). It stands over `slice/action-keeping`.
 
 ## What it does
 
@@ -12,10 +12,11 @@ BEFORE IT IS OPENED: take out this head (three lines), and what has landed since
 - Ties a reply to the step its action was started for, and unties it when it is taken back.
 - Raises one item where a determination under an action has moved. Expunges its words, and the copies that other packages hold.
 - `app/plane` starts it; `edge/words` has its words.
+- Judges what a records request seeks in its own transaction, by `progressionOf` of `substrate/calendar`, so `changeIn` takes a change of `seeks` as `changeAction` does. `fl22-a.md` loses its point on this package.
 
 ## How it was checked
 
-Its cases run over worlds of the packages beneath. A blind check read it against its contract; its nine findings and three asides are mended, with cases where a behaviour changed but for two. No case shows, in this package, that a partner the member may not see stays though its role was expunged (the keeper's case shows the write it rests on). Nor does one show this: a determination of which one norm is withheld can be taken off a list by a member who sees the rest; the tests' worlds have no limited norm, so that rests on reading the code. After main was merged in, `pnpm typecheck` passed whole, and `pnpm check` of `slice/determinations`, `edge/words` and `app/plane` passed.
+Its cases run over worlds of the packages beneath. A blind check read it against its contract; its nine findings and three asides are mended, with cases where a behaviour changed but for two. No case shows, in this package, that a partner the member may not see stays though its role was expunged (the keeper's case shows the write it rests on). Nor does one show this: a determination of which one norm is withheld can be taken off a list by a member who sees the rest; the tests' worlds have no limited norm, so that rests on reading the code. After `slice/action-keeping` was merged in, `pnpm typecheck` passed whole, and `pnpm check` of `slice/action`, `edge/words` and `app/plane` passed.
 
 ## Contract changes, and who must act
 
@@ -23,7 +24,6 @@ Its cases run over worlds of the packages beneath. A blind check read it against
 - `slice/action` `ActionStart` gains `citing` and `lastDeparture` -> `slice/action-dates`, `slice/litigation-holds`: their tests' worlds give them. `app/plane` is met here.
 - `slice/action` `ReasonedChange`: `laws` takes a law by its key (`LawKept`) -> `slice/action-dates`: a proposal of `laws` can name one so.
 - `slice/action` `ContactUnknown`, `SentAsked`, `receivedIn`, `ACTION_MAX` -> none: their words alone.
-- `slice/action-keeping` `ActionSays`: a `null` in place of a law's citation or a partner's role leaves what stands -> none: only `slice/action` writes by it.
 
 ## Technical decisions (harvest map §6)
 
@@ -31,17 +31,15 @@ Its cases run over worlds of the packages beneath. A blind check read it against
 
 ## Left open
 
-- `changeIn` with a change of `seeks`: `substrate/calendar` answers no flow's stages at once, so a flow named there is refused as `progression_unknown`. `changeAction` judges it whole. The coordinator ruled that this waits for `progressionOf` of `substrate/calendar`, and is no finding against this unit. The page says what is needed.
 - `found/jurisdictions` ties a kind to an office by the name of its venue alone; only the order of the kinds suffers.
 - The rest is on [the unit's page](docs/engineering/slices/port/owed/w14-action.md).
 
-Known faults: the first of these. `changeIn` promises to judge all that `changeAction` does, and can't for `seeks`. The coordinator let it stand until `substrate/calendar` has the item.
+Known faults: none.
 
 ## Notices
 
-- Closed by this: `nn8yq0343`, `nbce22kt2`; and `nt86ycmd0`, unless `slice/action-keeping` has closed it.
+- Closed by this: `nn8yq0343`, `nbce22kt2`.
 - On `slice/action`, of pieces that are packages of their own now, so not touched here: `slice/litigation-holds` has `nzpr2d8jd`, `ndrs78cyg`, `nrc1mh7ag`, `n0kawkytq`, `nmqkbtvdv`, `nneeqyyyj`; `slice/action-dates` has `nk3xv3mer`, `na19nd85d`, `n6bf59vwn`; `slice/action-keeping` has `n5w9a03y0`. `n90awym4h` closes when all four have done their shares; this one's is done.
-- `nt33ek19d`, on `ActionDeed` of `slice/action-keeping`: the note of a reply's first mark of pressure. It isn't touched here; its user is `slice/litigation-holds`.
 - Those on `slice/determinations`, `slice/project-stances`, `slice/inquiry` and the packages beneath them are their own jobs'.
 
 Questions for Bob: none.

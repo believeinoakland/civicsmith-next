@@ -1,28 +1,36 @@
-# slice/action: whole, waits to land after claude/w14-action-keeping (branch claude/w14-action, pushed)
+# slice/action: whole and ready, waits to land after claude/w14-action-keeping (branch claude/w14-action, pushed at 3e6c3576)
 
 No pull request is open. Its text is pr.md, beside this file. The page: docs/engineering/slices/port/owed/w14-action.md.
 
-MERGED IN on 26 December: origin/main at e982613a8 (pull request 856), claude/w12-project-stances at a34ec5fda, claude/w11-reevaluation
-at 307066323; claude/w14-action-keeping, six-determinations and six-success-records were in whole. The typecheck passed whole; `pnpm check` of
-slice/determinations, edge/words and app/plane passed. Not run since the merge: slice/action and slice/action-keeping (one side alone
-changed them; `ci` runs them).
+DONE on 26 December, by two commits:
+1. 80bf3240, the merge of claude/w14-action-keeping at d912ed4d (with its main, success-records and the rest beneath). Three files
+   conflicted, each two lists that both sides had added to; both sides' entries were kept: app/plane src/compose.ts and src/own.ts,
+   edge/words src/words/refusals.ts. In `rebuildsOf` of own.ts `actions` is `Actions` (slice/action), which holds what
+   `actionKeepingRebuild` needs too. slice/action-keeping, determinations, success-records, project-stances and reevaluation are now
+   exactly as on claude/w14-action-keeping.
+2. 3e6c3576, `NO_FLOW` is gone: the part of d307038fd in packages/slice/action, as it was, and what it lacked of fl22-a.md: a change of
+   `seeks` through `changeIn` in the case of replies.cases.ts, and the point on substrate/calendar off the page.
+   BEYOND the merge and d307038fd, in the same commit: `declareMeeting` in slice/action's test world, so that the two cases that need the flow
+   `port-meeting` share its declaration (moved out of changing.cases.ts, nothing else changed there); fl22-a.md loses its point on
+   slice/action, now met, and its point on slice/action-dates stays; w14-action.md loses the line that this branch mended
+   slice/determinations, since main has that.
+   claude/w14-action-dates removed fl22-a.md's points on both, so whoever merges second meets a small conflict there: both go.
 
-THE BRANCH STANDS ON BRANCHES NOT YET ON MAIN: reevaluation, project-stances, determinations, success-records, action-keeping. All land first.
+PASSED on what is in 3e6c3576: `pnpm typecheck` whole; `pnpm check` of slice/action, edge/words and app/plane; biome ended by itself, nothing
+to fix; `canon package-keys --check --since origin/main`: 17 lists right. Not run: slice/action-keeping (its files are its own branch's; `ci`).
 
-MENDED BY THE WAY, one commit of slice/determinations alone: `deletedBy` is gone from `EditionStanding`, so src/findings.ts didn't
-type-check over main. claude/six-determinations needs the same.
-
-COMMITS ON slice/action-keeping, each touching that package alone, for claude/w14-action-keeping, which hadn't them at 2779d651d:
-1. 3e9684029, by its contract: a sending answers a reply, `arisen` of any entry that stands (closes nt86ycmd0).
-2. 24d8cb227, a contract change (`ActionSays`: null leaves a law's citation or a partner's role as it stands). slice/action needs it.
-Both were read again here with 317666465; nothing was found.
-
-WHAT IS LEFT
-1. Once the packages beneath are on main: merge main in, `canon package-keys --check --since origin/main`, `canon merged --dry-run`,
-   `canon notices --below slice/action,app/plane,edge/words`, then open the pull request by pr.md, its first lines taken out.
-2. The one promise that waits beneath: `changeIn` with a change of `seeks` (`NO_FLOW`, src/changing.ts). Needed of substrate/calendar:
-   `progressionOf(calendar, key)`, the current definition at once or `progression_unknown`. Then `flowsOf` and `NO_FLOW` go, `seeksOf` asks
-   it in the transaction, and a case names a flow through `changeIn`.
-3. Notices to close with its number: nn8yq0343, nbce22kt2; nt86ycmd0 with whichever branch lands commit 1 first; n90awym4h once all
-   four have done their shares. nt33ek19d (`ActionDeed`) is the keeper's and is open.
-4. slice/action-dates and slice/litigation-holds act on the contract changes ("Must act" on the page); both branches stand over this one.
+WHAT IS LEFT, once claude/w14-action-keeping is on main (origin/main was not merged beyond it: it conflicts in slice/determinations, which
+claude/six-success-records settles first)
+1. Merge main in; typecheck; `canon package-keys --check --since origin/main`; `canon merged --dry-run`;
+   `canon notices --below slice/action,app/plane,edge/words`.
+2. On the page: take out, as landed by slice/action-keeping, the first two points of "Contract changed" and the last of "Must act"
+   (`ActionSays`). That package's own page has them.
+3. Open the pull request by pr.md, its first lines taken out.
+4. Close with its number: nn8yq0343, nbce22kt2. NOT with it: nt86ycmd0 and nt33ek19d, which slice/action-keeping's code mends and its
+   pull request closes; n90awym4h, which closes once all four packages have done their shares (this one's is done).
+5. Notices open on the packages this changes that are not this unit's, for the coordinator (`canon notices --below` names them and exits 1):
+   on slice/action, those of slice/litigation-holds, slice/action-dates and slice/action-keeping (listed in pr.md); on app/plane nskt0cra0,
+   which waits for claude/sm-22-j; on edge/words nh596912c (`qczjb6`: "Corrects", "Follows" or "Replaces" of a norm, item 882).
+   88 stood in all when read, most on packages far beneath.
+6. The dry run says the merge raises: to slice/action-dates `armActions`, `ActionStart`, `ReasonedChange`; to slice/litigation-holds
+   `ActionStart`. All are meant ("Must act" on the page).
