@@ -136,9 +136,10 @@ export async function readFactRun(
   if (!args.ok) return args;
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");
+  const stands = state.standing();
   const adjustments = state
     .rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} ORDER BY made_at, id`)
-    .filter((one) => factSeen(state, ctx, one))
+    .filter((one) => factSeen(state, ctx, one, stands))
     .map((one) => factView(state, ctx, rowNow(state, ctx, one)));
   const id = text(row.id);
   return accept({
@@ -185,13 +186,14 @@ export async function moneyOfRun(
     return refuse("vocabulary_unknown", tells(field("kind")));
   if (phases !== null && !phases.every((phase) => oneOf(PHASES, phase)))
     return refuse("vocabulary_unknown", tells(field("phase")));
+  const stands = state.standing();
   const rows = factsNaming(state, entity.value.id)
     .map((row) => rowNow(state, ctx, row))
     .filter((row) => kinds === null || (kinds as readonly string[]).includes(text(row.kind)))
     .filter((row) => phases === null || (phases as readonly string[]).includes(text(row.phase)))
     .filter((row) => period === null || within(row, period))
     .filter((row) => args.value.withdrawn || withdrawnOf(state, text(row.id)) === null)
-    .filter((row) => factSeen(state, ctx, row));
+    .filter((row) => factSeen(state, ctx, row, stands));
   const follows = following(inOrder(state, ctx, rows), args.value.after);
   if (follows === null) return refuse("position_malformed");
   const { rest, told } = follows;
@@ -236,10 +238,11 @@ export async function factsFromPassageRun(
   const asked = passage(args.value.passage);
   if (limit === null || asked === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, asked.document)) return refuse("passage_unknown");
+  const stands = state.standing();
   const ids = state
     .rows(sql`SELECT * FROM ${FACT} WHERE source_document = ${asked.document} ORDER BY id`)
     .filter((row) => liesIn(json<FactSource>(row.source), asked))
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands))
     .map((row) => text(row.id) as MoneyFactId);
   return accept({ facts: ids.slice(0, limit), more: ids.length > limit });
 }
@@ -322,6 +325,7 @@ export function factsOfPartyRun(
   const held = entityOf(state.entities, ctx, entity);
   if (!held.ok) return refuse("entity_unknown");
   const id = held.value.id;
+  const stands = state.standing();
   const rows = state
     .rows(
       sql`SELECT * FROM ${FACT} WHERE payer_entity = ${id} OR payer_fund = ${id} OR payer_account = ${id} OR payee_entity = ${id} OR payee_fund = ${id} OR payee_account = ${id}`,
@@ -333,7 +337,7 @@ export function factsOfPartyRun(
     })
     .map((row) => rowNow(state, ctx, row))
     .filter((row) => span === null || within(row, span))
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands))
     .sort(byPeriod);
   const from = after === null ? 0 : rows.findIndex((row) => text(row.id) === after) + 1;
   if (after !== null && from === 0) return refuse("arguments_malformed");

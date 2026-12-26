@@ -55,13 +55,14 @@ const actOf = (row: Row): SetAct => ({
 
 /** Every act in a set up to a moment (or all), oldest first, on facts the call may see. */
 function actsOf(state: MoneyState, ctx: CallContext | null, set: string, at: Instant | null): readonly Row[] {
+  const stands = state.standing();
   return state
     .rows(sql`SELECT * FROM ${SET_ACT} WHERE money_set = ${set} ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
     .filter((row) => {
       if (ctx === null) return true;
       const fact = factRow(state, row.fact);
-      return fact !== null && factSeen(state, ctx, fact);
+      return fact !== null && factSeen(state, ctx, fact, stands);
     });
 }
 

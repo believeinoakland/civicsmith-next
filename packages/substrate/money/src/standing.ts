@@ -8,14 +8,14 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, StandingSaid } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citePassage, documentsInUse } from "./citations.ts";
+import { citePassage, documentsInUse, type OfNow } from "./citations.ts";
 import { oneOf, parseStateStanding } from "./declare.ts";
 import { boundOf, factRow, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { hypothesisFence, type Judging, refused } from "./judge.ts";
 import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, passage as passageOf, text, textOrNull } from "./shapes.ts";
-import { type MoneyState, runIn } from "./state.ts";
+import { type MoneyState, runIn, type Standing } from "./state.ts";
 import { STANDING_SAID } from "./tables.ts";
 import { type Field, field, tells, textTold } from "./told.ts";
 
@@ -33,6 +33,9 @@ const ofPassage = <C extends string>(refusal: Refused<C, OffendingItems>): Refus
   facts: [field("standing_passage"), ...(refusal.facts ?? [])],
 });
 
+/** A standing judged, as it is held. */
+export type StandingJudged = OfNow & { readonly standing: FactStanding };
+
 /** A standing from outside, judged: one of the four with the source's words and the passage they stand in, judged as a
  *  fact's source is; or `undetermined` alone, which says that the source was looked at and says nothing. Words that
  *  stand in the fact's own row of a table (`inRow`) need no passage. */
@@ -43,11 +46,13 @@ export async function readStanding(
   ctx: CallContext,
   value: unknown,
   inRow: boolean,
-): Promise<Judging<FactStanding, StandingCode>> {
+): Promise<Judging<StandingJudged, StandingCode>> {
   const malformed = (code: Field) => refuse("arguments_malformed", tells(field(code)));
   if (!isObject(value) || typeof value.standing !== "string") return malformed("standing");
   if (value.standing === "undetermined")
-    return keysAre(value, ["standing"]) ? { standing: "undetermined", why: "not_stated" } : malformed("standing");
+    return keysAre(value, ["standing"])
+      ? { standing: { standing: "undetermined", why: "not_stated" }, isOfNow: () => true }
+      : malformed("standing");
   if (!oneOf(STATED, value.standing)) return refuse("vocabulary_unknown", tells(field("standing")));
   if (!keysAre(value, ["standing"], ["words", "passage"])) return malformed("standing");
   const words = memberText(value.words);
@@ -55,11 +60,16 @@ export async function readStanding(
   const [contact] = contactFinder(state.jurisdiction().view).in(words);
   if (contact !== undefined) return refuse(`${contact.is}_in_text` as const, tells(field("standing_words")));
   const given = value.passage ?? null;
-  if (given === null) return inRow ? { standing: value.standing, words, passage: null } : malformed("standing_passage");
+  if (given === null)
+    return inRow
+      ? { standing: { standing: value.standing, words, passage: null }, isOfNow: () => true }
+      : malformed("standing_passage");
   const asked = passageOf(given);
   if (asked === null) return malformed("standing_passage");
-  const cited = await citePassage(state.record, ctx, asked);
-  return cited.ok ? { standing: value.standing, words, passage: cited.value } : ofPassage(cited);
+  const cited = await citePassage(state, ctx, asked);
+  if (!cited.ok) return ofPassage(cited);
+  const { passage, isOfNow } = cited.value;
+  return { standing: { standing: value.standing, words, passage }, isOfNow };
 }
 
 /** What the cell of a table's row says of its figure's standing: a standing's name, but for case and spacing, in the
@@ -81,13 +91,16 @@ export function standingInUse(
   ctx: CallContext,
   standing: FactStanding | null,
 ): ReturnType<typeof documentsInUse> {
-  const document = passageIn(standing)?.document;
-  const used = documentsInUse(state.record, ctx, document === undefined ? [] : [document]);
+  const document = standingDocument(standing);
+  const used = documentsInUse(state.record, ctx, document === null ? [] : [document]);
   return used.ok ? used : ofPassage(used);
 }
 
 const passageIn = (standing: FactStanding | null): HeldPassage | null =>
   standing === null || standing.standing === "undetermined" ? null : standing.passage;
+
+/** The document a standing's words stand in, `null` where they name none. */
+export const standingDocument = (standing: FactStanding | null): string | null => passageIn(standing)?.document ?? null;
 
 /** A standing as the columns that hold it: `standing`, `standing_why`, `standing_words` and `standing_passage`. */
 export const standingColumns = (
@@ -123,17 +136,35 @@ const isRow = (row: Row): boolean => row.source_fact === null && row.sight_table
 const ofTable = (state: MoneyState, ctx: CallContext, row: Row): FactStanding | null =>
   isRow(row) ? (boundOf(state, ctx, row)?.standing ?? null) : null;
 
+/** A standing as said of a fact, and when it was read; `null` for a table's, which `substrate/datasets` answers as it
+ *  stands. */
+type Said = { readonly standing: FactStanding; readonly at: Instant | null };
+
+/** What the rows given say of a standing, each as old as its row. */
+const saidIn = (rows: readonly Row[]): readonly Said[] =>
+  rows.flatMap((row) => {
+    const standing = standingHeld(row);
+    return standing === null ? [] : [{ standing, at: text(row.made_at) as Instant }];
+  });
+
 /** What is said of a fact's standing, in the order in which each holds before the next: what members said, the latest
  *  first; what it was recorded with; and what its table says of its data as a whole. */
-function* standings(state: MoneyState, ctx: CallContext, row: Row): Iterable<FactStanding> {
-  for (const said of [...saidRows(state, text(row.id))].reverse()) yield standingHeld(said) as FactStanding;
-  yield* [standingHeld(row), ofTable(state, ctx, row)].filter((one) => one !== null);
+function* standings(state: MoneyState, ctx: CallContext, row: Row): Iterable<Said> {
+  yield* saidIn([...[...saidRows(state, text(row.id))].reverse(), row]);
+  const standing = ofTable(state, ctx, row);
+  if (standing !== null) yield { standing, at: null };
 }
 
-/** Whether the call may see the document of a standing's passage. */
-const isSeen = (state: MoneyState, ctx: CallContext, standing: FactStanding): boolean => {
-  const passage = passageIn(standing);
-  return passage === null || state.sees(ctx, passage.document);
+/** Whether the words of a standing are still where they were read. */
+const isStanding = (stands: Standing, { standing, at }: Said): boolean => {
+  const document = standingDocument(standing);
+  return document === null || at === null || stands(document, at);
+};
+
+/** Whether the call may see the document of a standing's passage, and it still says so. */
+const isSeen = (state: MoneyState, ctx: CallContext, stands: Standing, said: Said): boolean => {
+  const document = standingDocument(said.standing);
+  return isStanding(stands, said) && (document === null || state.sees(ctx, document));
 };
 
 /** A fact's standing for a call: the first of what is said of it whose passage the call may see, else that nobody has
@@ -141,21 +172,23 @@ const isSeen = (state: MoneyState, ctx: CallContext, standing: FactStanding): bo
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function standingOf(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): FactStanding {
+  const stands = state.standing();
   for (const one of standings(state, ctx, row))
-    if (isSeen(state, ctx, one))
-      return words === "all" ? one : standingTold(state, ctx, one, () => isUnquoted(state, ctx, row));
+    if (isSeen(state, ctx, stands, one))
+      return words === "all" ? one.standing : standingTold(state, ctx, one.standing, () => isUnquoted(state, ctx, row));
   return { standing: "undetermined", why: "not_read" };
 }
 
 /** What members said of a fact's standing since it was recorded, oldest first, as far as the call may see it. */
 export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string): readonly StandingSaid[] {
+  const stands = state.standing();
   return saidRows(state, fact)
     .map((row) => ({
       standing: standingHeld(row) as FactStanding,
       by: text(row.author) as StandingSaid["by"],
       at: text(row.made_at) as Instant,
     }))
-    .filter((one) => isSeen(state, ctx, one.standing))
+    .filter((one) => isSeen(state, ctx, stands, one))
     .map((one) => ({
       ...one,
       standing: standingTold(state, ctx, one.standing, () => {
@@ -175,11 +208,12 @@ export function standingDocuments(
   row: Row,
   unseen: (document: string) => boolean,
 ): readonly string[] {
-  const own = [...saidRows(state, text(row.id)), row]
-    .flatMap((one) => standingHeld(one) ?? [])
-    .map((one) => passageIn(one)?.document ?? null);
+  const stands = state.standing();
+  const own = saidIn([...saidRows(state, text(row.id)), row])
+    .filter((one) => isStanding(stands, one))
+    .map(({ standing }) => standingDocument(standing));
   const table = own.every((document) => document !== null && unseen(document)) ? ofTable(state, whole, row) : null;
-  return [...own, passageIn(table)?.document ?? null].filter((document) => document !== null);
+  return [...own, standingDocument(table)].filter((document) => document !== null);
 }
 
 /** Records what a member found that a fact's source says of its standing; the latest governs, and every one is kept. */
@@ -204,18 +238,21 @@ export async function stateStandingRun(
   if (row === null) return refuse("fact_unknown");
   const fact = text(row.id) as MoneyFactId;
   if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
-  const standing = await readStanding(state, ctx, args.value.standing, isRow(row));
-  if (refused(standing)) return standing;
+  const judged = await readStanding(state, ctx, args.value.standing, isRow(row));
+  if (refused(judged)) return judged;
+  if (!judged.isOfNow()) return stateStandingRun(state, ctx, given);
+  const { standing } = judged;
   type Written = { readonly fact: MoneyFactId; readonly standing: FactStanding };
-  return inTransaction<Written, StandingCode | "fact_withdrawn">(state, ctx, (tx) => {
+  return inTransaction<Written, StandingCode | "fact_unknown" | "fact_withdrawn">(state, ctx, (tx) => {
     const used = standingInUse(state, ctx, standing);
     if (!used.ok) return used;
-    // The fact may have been withdrawn while the passage was judged.
+    // The fact may have gone, or been withdrawn, while the passage was judged.
+    if (seenRow(state, ctx, fact) === null) return refuse("fact_unknown");
     if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
     const [name, why, words, passage] = standingColumns(standing);
     runIn(
       tx,
-      sql`INSERT INTO ${STANDING_SAID} (fact, standing, standing_why, standing_words, standing_passage, author, made_at) VALUES (${fact}, ${name}, ${why}, ${words}, ${passage}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${STANDING_SAID} (fact, standing, standing_why, standing_words, standing_passage, author, made_at) VALUES (${fact}, ${name}, ${why}, ${words}, ${passage}, ${ctx.caller}, ${state.readAt(standingDocument(standing))})`,
     );
     return accept({ fact, standing });
   });

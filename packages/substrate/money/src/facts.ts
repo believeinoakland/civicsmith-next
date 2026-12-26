@@ -30,7 +30,7 @@ import { areWordsKept, factUnquoted, isGivenAll } from "./kept.ts";
 import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
-import { type MoneyState, runIn } from "./state.ts";
+import { type MoneyState, runIn, type Standing } from "./state.ts";
 import { ATTESTATION, CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
 
 /** How deep a chain of facts resting on facts is followed to the fact a reading rests on. */
@@ -53,15 +53,36 @@ export function boundOf(state: MoneyState, ctx: CallContext, row: Row): AdoptedB
   return bound?.ok === true ? bound.value : null;
 }
 
-/** Whether the call may see a fact: the document its source rests on, or the binding of the table its source is a row
- *  of, and the document it names the table read from. With no resolver registered, a fact from a table is seen by no
- *  one. */
-// canon:m6svhy — A money fact follows its source's visibility
-export function factSeen(state: MoneyState, ctx: CallContext, row: Row): boolean {
-  if (row.sight_document !== null) return state.sees(ctx, text(row.sight_document));
-  const bound = boundOf(state, ctx, row);
-  return bound !== null && (bound.passage === undefined || state.sees(ctx, bound.passage.document));
+/** Whether the call may see what a fact rests on, and the document that is, `null` where its table's binding names none. */
+export type SourceSight = { readonly isSeen: boolean; readonly document: string | null };
+
+/** The sight of a fact's source: the document it rests on, or the binding of the table its source is a row of, and the
+ *  document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
+export function sourceSight(state: MoneyState, ctx: CallContext, row: Row): SourceSight {
+  const bound = row.sight_document === null ? boundOf(state, ctx, row) : null;
+  const document = textOrNull(row.sight_document) ?? bound?.passage?.document ?? null;
+  return { isSeen: document === null ? bound !== null : state.sees(ctx, document), document };
 }
+
+/** How a call stands to a fact: it sees it, or may not; or the fact is gone for everybody with what it was read from,
+ *  whether or not its words have been taken out yet. One read from a table whose binding isn't answered is told as unseen,
+ *  since only the binding names its document. Facts of one source have one `sight`. */
+// canon:m6svhy — A money fact follows its source's visibility
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function factSight(
+  state: MoneyState,
+  ctx: CallContext,
+  row: Row,
+  stands: Standing = state.standing(),
+  { isSeen, document }: SourceSight = sourceSight(state, ctx, row),
+): "seen" | "unseen" | "gone" {
+  if (document !== null && !stands(document, text(row.made_at) as Instant)) return "gone";
+  return isSeen ? "seen" : "unseen";
+}
+
+/** Whether the call may see a fact. A read of many facts gives the one `stands` that it asks of all. */
+export const factSeen = (state: MoneyState, ctx: CallContext, row: Row, stands?: Standing): boolean =>
+  factSight(state, ctx, row, stands) === "seen";
 
 /** The passage of the captured document the table a fact rests on was read from, as `substrate/datasets` names it to the
  *  call, or `null` where the fact rests on no table or none is named. */

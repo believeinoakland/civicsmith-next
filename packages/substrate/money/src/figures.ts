@@ -11,13 +11,24 @@ import type { FigureState, MayBeOne, Money, MoneyFactId, SameSaid, StatesAnswere
 import { inTransaction, isMember } from "./acts.ts";
 import { Alike, type Axis } from "./alike.ts";
 import { parseSayWhetherSame } from "./declare.ts";
-import { boundOf, concernsSeen, factRow, factSeen, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
+import {
+  boundOf,
+  concernsSeen,
+  factRow,
+  factSight,
+  figureOf,
+  isUnquoted,
+  type SourceSight,
+  seenRow,
+  sourceSight,
+  withdrawnOf,
+} from "./facts.ts";
 import { isGivenAll, unprinted } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { idText, memberReason, text, textOrNull } from "./shapes.ts";
 import { standingOf } from "./standing.ts";
-import { MoneyState, runIn } from "./state.ts";
+import { MoneyState, runIn, type Standing } from "./state.ts";
 import { FACT, SAME_FACT, SAME_SAID, WITHDRAWAL } from "./tables.ts";
 import { axis, textTold } from "./told.ts";
 
@@ -83,11 +94,14 @@ export class Figures {
   readonly #alike: Alike;
   /** By what it is told which may be one. */
   readonly #told: Alike;
-  /** The facts read that the call may see, those withdrawn among them, and the ids of those it may not. */
+  /** The facts read that the call may see, those withdrawn among them, and the ids of those it may not, and of those gone
+   *  for everybody with what they were read from. */
   readonly #facts = new Map<string, Row>();
   readonly #hidden = new Set<string>();
+  readonly #gone = new Set<string>();
   readonly #withdrawn = new Set<string>();
-  readonly #sight = new Map<string, boolean>();
+  readonly #sight = new Map<string, SourceSight>();
+  readonly #stands: Standing;
   /** The acts that name a fact read, by its id: those whose facts the call may all see, and whether there are others. */
   readonly #acts = new Map<string, Act[]>();
   readonly #actHidden = new Set<string>();
@@ -102,6 +116,7 @@ export class Figures {
     this.#state = state;
     this.#ctx = ctx;
     this.#alike = new Alike(state);
+    this.#stands = state.standing();
     this.#told = told ?? alikeTold(state, ctx, this.#alike);
     this.#judge(this.#gather(asked));
   }
@@ -110,17 +125,20 @@ export class Figures {
 
   /** Reads the facts not read yet of those named, each with its period afresh, the ones the call may not see apart. */
   #load(ids: readonly string[]): void {
-    const missing = [...new Set(ids)].filter((id) => !this.#facts.has(id) && !this.#hidden.has(id));
+    const missing = [...new Set(ids)].filter(
+      (id) => !this.#facts.has(id) && !this.#hidden.has(id) && !this.#gone.has(id),
+    );
     for (let at = 0; at < missing.length; at += IDS) {
       const listed = inList(missing.slice(at, at + IDS));
       for (const row of this.#state.rows(
         sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed}))`,
       )) {
         const [id, sight] = [text(row.id), `${row.sight_document}|${row.sight_table}|${row.sight_binding}`];
-        const seen = this.#sight.get(sight) ?? factSeen(this.#state, this.#ctx, row);
-        this.#sight.set(sight, seen);
-        if (seen) this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
-        else this.#hidden.add(id);
+        const source = this.#sight.get(sight) ?? sourceSight(this.#state, this.#ctx, row);
+        this.#sight.set(sight, source);
+        const is = factSight(this.#state, this.#ctx, row, this.#stands, source);
+        if (is === "seen") this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
+        else (is === "gone" ? this.#gone : this.#hidden).add(id);
       }
       for (const row of this.#state.rows(
         sql`SELECT fact FROM ${WITHDRAWAL} WHERE fact IN (SELECT value FROM json_each(${listed}))`,
@@ -155,7 +173,8 @@ export class Figures {
 
   /** Reads the facts asked, and from each the acts on it, the facts that they name and the fact it adjusts, until nothing
    *  new is named; and answers the acts that the call may see, the latest first. An act that names a fact out of the
-   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. */
+   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. One that names a fact gone
+   *  with what it was read from is none for anybody, and that isn't told. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #gather(asked: readonly string[]): readonly Act[] {
     const read = new Set<number>();
@@ -171,7 +190,7 @@ export class Figures {
       for (const act of found) {
         read.add(act.seq);
         if (!act.facts.every((fact) => this.#facts.has(fact))) {
-          for (const fact of act.facts) this.#actHidden.add(fact);
+          if (act.facts.some((fact) => this.#hidden.has(fact))) for (const fact of act.facts) this.#actHidden.add(fact);
           continue;
         }
         acts.push(act);

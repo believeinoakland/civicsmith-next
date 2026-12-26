@@ -79,7 +79,13 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { ExpungedDocument, LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  ExpungedDocument,
+  LimitAsked,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type {
   ConsumerName,
@@ -154,6 +160,7 @@ import {
 } from "./src/declare.ts";
 import {
   expungeTableFacts as expungeTableFactsImpl,
+  moneyExpungedUnderHold as moneyExpungedUnderHoldImpl,
   registerMoneyExpunged as registerMoneyExpungedImpl,
 } from "./src/expunged.ts";
 import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
@@ -279,8 +286,12 @@ export const startMoney: (
 
 /** Takes the handle and money's scheduler hold, and registers the consumer `money-expunged` (`whenExpunged`), or
  *  refuses. A fact that follows an expunged document's sight stays, seen by nobody, without its figure, period, parties
- *  and words, and what else cites it without the passage. Called at startup. */
+ *  and words, and what else cites it without the passage. The same goes, of a document that stays while its file gives
+ *  way to a copy (`replaceOriginal` of `kernel/record`), for what was read up to then; what is read in the copy is held
+ *  anew, and stands. From the moment the document is deleted, or its file gives way, no read here answers or counts any
+ *  of it, though a hold may keep it here a while. Called at startup. */
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const registerMoneyExpunged: (
   money: Money,
   scheduler: SchedulerHold,
@@ -288,14 +299,36 @@ export const registerMoneyExpunged: (
 
 /** Takes the handle, the caller's open transaction, a table and a binding, and lets go of the facts written through it:
  *  with `null`, as the table's document is marked, it moves `moneyMoved`; else it takes out what they say, leaving a
- *  tombstone. For `substrate/datasets`, which knows the document. */
+ *  tombstone: with a file (`FileWent`), of those written up to when it gave way, since one written later through the
+ *  same binding is of the copy. For `substrate/datasets`, which knows the document. */
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const expungeTableFacts: (
   money: Money,
   tx: Transaction,
   of: { readonly table: TableKey; readonly binding: BindingKey },
   expunged: ExpungedDocument | null,
 ) => void = expungeTableFactsImpl;
+
+/** A position in the feed of what money expunged under a litigation hold, of a type of its own, so that one of another
+ *  package's feed is never taken for it. Positions only increase, and are no count. */
+export type MoneyUnderHoldPosition = Branded<number, "MoneyUnderHoldPosition">;
+
+/** What was read here out of a file that gave way, expunged while a hold stood, or could not be asked (`DespiteHold` of
+ *  `kernel/passages`): once for the file, and once for each table's facts. `over` is the document, which stays. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type MoneyExpungedDespiteHold = DespiteHold<MoneyUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
+ *  went on under a hold, in order, for the package that keeps the holds. `next` is the position to read after, the one
+ *  given where none is returned. In a copy put back each made before reads `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const moneyExpungedUnderHold: (
+  money: Money,
+  after: MoneyUnderHoldPosition | null,
+  limit: number,
+) => { readonly expunged: readonly MoneyExpungedDespiteHold[]; readonly next: MoneyUnderHoldPosition | null } =
+  moneyExpungedUnderHoldImpl;
 
 // ---- the slots money declares ----
 
@@ -1280,8 +1313,9 @@ export type StatesHeld = {
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` where no such fact
  *  is held or the call may not see it; `unsaid`, the facts asked, but for withdrawn ones, that may state one payment
  *  though nobody has said so, each group those that hang together so; and `unseen`, whether a fact asked, another state
- *  of its figure, or a fact that an act on any of these names, was left out because the call may not see it. `unseen`
- *  is for the package that asks, which tells it to no caller of an op.
+ *  of its figure, or a fact that an act on any of these names, was left out because the call may not see it; one gone
+ *  with what it was read from (`registerMoneyExpunged`) is as if it had never been entered. `unseen` is for the package
+ *  that asks, which tells it to no caller of an op.
  *
  *  Two facts may state one payment where every state of the one's figure is alike to every state of the other's (rule:
  *  which facts are alike), no act that holds says that they are two, and they come from two documents, with nothing
@@ -1313,8 +1347,8 @@ export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<strin
 // ---- for the package that takes facts together ----
 
 /** Facts read for a question: the standing ones the call may see, in id order, and whether any other was left out
- *  because it may not. `unseen` is for the package that asks, which withholds by it what rests on every fact, and tells
- *  it to no caller of an op. */
+ *  because it may not, but for one gone as at `StatesAnswered`. `unseen` is for the package that asks, which withholds by
+ *  it what rests on every fact, and tells it to no caller of an op. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type FactsGiven = { readonly facts: readonly MoneyFact[]; readonly unseen: boolean };
@@ -1346,8 +1380,8 @@ export const setsIncluding: (
 
 /** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and answers
  *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded, withdrawn
- *  or gone with an expunged document, an act on a fact in a set, what was said of facts that may be one figure, or a
- *  fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before a
+ *  or gone with an expunged document or a file, an act on a fact in a set, what was said of facts that may be one figure,
+ *  or a fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before a
  *  run and kept with it, it tells afterward whether another is due; what moves during one brings on the next. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
@@ -1569,7 +1603,7 @@ export const setFundType: Op<
 > = setFundTypeImpl;
 
 /** A fund's type as read: the fund, its type, who set it and when, and on what basis: the passage that states it, the
- *  member's own word, or `null` where the passage lies in a document the call's sight may not see. */
+ *  member's own word, or `null` where the passage lies in a document the call's sight may not see, or went. */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export type FundTypeRead = {
   readonly fund: EntityId;

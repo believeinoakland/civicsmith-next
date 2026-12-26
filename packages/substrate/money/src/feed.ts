@@ -13,6 +13,9 @@ import { FACT, WITHDRAWAL } from "./tables.ts";
  *  clock, which a copy put back starts from. */
 const PER_MILLISECOND = 1000;
 
+/** The first position that a millisecond gives. */
+export const positionAt = (ms: number): number => ms * PER_MILLISECOND;
+
 /** Past every number given to what was done before the feed, and before every position the clock gives: a reader past it
  *  has read all of the former. */
 const FIRST_OF_CLOCK = 1e12;
@@ -23,7 +26,7 @@ export function nextPosition(state: MoneyState, tx: Transaction): number {
     tx,
     sql`SELECT max(coalesce((SELECT max(position) FROM ${FACT}), 0), coalesce((SELECT max(withdrawn_position) FROM ${FACT}), 0)) AS last`,
   );
-  return Math.max(Number(row?.last) + 1, state.nowMs() * PER_MILLISECOND);
+  return Math.max(Number(row?.last) + 1, positionAt(state.nowMs()));
 }
 
 /** What was done to facts after a position, in order. */
