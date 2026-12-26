@@ -4,7 +4,7 @@ import { type AuthoredNature, declareOp, type LookNature, type Op, type Rung } f
 import { type PackageDeclaration, type ProjectScope, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { flag, must, number, oneOf, orNull, parser, text } from "./values.ts";
+import { flag, ground, listOf, must, number, oneOf, orNull, parser, text } from "./values.ts";
 
 /** A package's declared name, from its words after `@civicsmith/`. */
 export const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
@@ -30,7 +30,8 @@ export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A 
 type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
 const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
 
-/** An act of a member's own session. */
+/** An act of a member's own session; one that removes for good asks for the password. */
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
@@ -42,7 +43,8 @@ const act = <A, T extends JsonValue, K extends string>(
       name,
       classes: ["interface"],
       nature: "authored",
-      weight: { rung, neverUndone: false, effectOutside: false },
+      weight: { rung, neverUndone: rung === "terminal", effectOutside: false },
+      asksPassword: rung === "terminal" ? true : undefined,
       parse: parse as unknown as (input: unknown) => Outcome<A, K>,
     }),
     `the op ${name}`,
@@ -61,6 +63,8 @@ const look = <A, T extends JsonValue, K extends string>(name: string, parse: Par
 
 const opens = oneOf("closed", "team", "public");
 const named = { project: text, preparation: text } as const;
+/** The most prepared cases one expunging names. */
+const AT_ONCE = 200;
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   checkCase: parser<ArgsOf<typeof C.checkCase>>({ project: text, draft: text, opens }),
@@ -75,6 +79,12 @@ export const PARSE = {
   readPrepared: parser<ArgsOf<typeof C.readPrepared>>(named),
   settlePrepared: parser<ArgsOf<typeof C.settlePrepared>>(named),
   endHold: parser<ArgsOf<typeof C.endHold>>({ ...named, reason: text }),
+  expungeFromPreparation: parser<ArgsOf<typeof C.expungeFromPreparation>>({
+    project: text,
+    preparations: (value) => listOf(text, AT_ONCE)(value) && (value as readonly unknown[]).length > 0,
+    ground,
+    reason: text,
+  }),
 };
 
 export const checkCase: typeof C.checkCase = look("check_case", PARSE.checkCase);
@@ -83,3 +93,8 @@ export const preparedCases: typeof C.preparedCases = look("prepared_cases", PARS
 export const readPrepared: typeof C.readPrepared = look("read_prepared", PARSE.readPrepared);
 export const settlePrepared: typeof C.settlePrepared = act("settle_prepared", PARSE.settlePrepared, "reversible");
 export const endHold: typeof C.endHold = act("end_hold", PARSE.endHold, "reasoned");
+export const expungeFromPreparation: typeof C.expungeFromPreparation = act(
+  "expunge_from_preparation",
+  PARSE.expungeFromPreparation,
+  "terminal",
+);

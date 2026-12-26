@@ -1,15 +1,22 @@
 // A prepared case as it is kept, and where it stands: the one place that answers either.
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
-import { type CaseKept, type CaseMoved, type MovedMark, whatMoved } from "@civicsmith/slice-case-checks";
+import {
+  type CaseComposed,
+  type CaseKept,
+  type CaseMoved,
+  type MovedMark,
+  whatMoved,
+} from "@civicsmith/slice-case-checks";
 import { type DraftHeld, draftHeld, draftNaming } from "@civicsmith/slice-case-drafts";
+import type { FileBehind } from "@civicsmith/slice-case-evidence";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { pieces, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, ENDED, PINNED, PREPARED } from "./tables.ts";
-import { fromJson } from "./values.ts";
+import { fromJson, json } from "./values.ts";
 
 /** One finding of a case: its question, its key in the text, the version pinned and its role. */
 export type FindingHeld = C.PreparedShown["findings"][number] & { readonly key: string };
@@ -25,9 +32,13 @@ export type Held = {
   readonly opens: C.PreparedShown["opens"];
   readonly words: Sha256Hex;
   readonly findings: readonly FindingHeld[];
+  /** The calculations whose method notes its text states, with who wrote each. */
+  readonly notes: CaseComposed["notes"];
   readonly namedAt: Instant;
   readonly pins: CaseKept["pins"];
   readonly evidencePins: CaseKept["evidencePins"];
+  /** The files its text states, and what gives each. */
+  readonly files: readonly FileBehind[];
   /** The text, `null` once it was cleared. Whether it may be given is `stateOf`'s to say. */
   readonly text: string | null;
   readonly mark: MovedMark | null;
@@ -36,11 +47,14 @@ export type Held = {
   readonly closed: boolean;
 };
 
+/** What a case was checked over and what it carries, as `pinned` holds it. */
+export type Pinned = Pick<Held, "pins" | "evidencePins" | "files">;
+
 function heldOf(state: State, row: Row): Held {
   const [project, preparation] = [String(row.project), String(row.preparation)];
   const pinned = pieces(state, PINNED, project, preparation);
   if (pinned === null) throw new TypeError("case-preparation: a prepared case has nothing it was checked over");
-  const { pins, evidencePins } = fromJson<Pick<Held, "pins" | "evidencePins">>(pinned);
+  const { pins, evidencePins, files } = fromJson<Pinned>(pinned);
   const ended = state.rows(
     project,
     sql`SELECT became, causes, findings FROM ${ENDED} WHERE project = ${project} AND preparation = ${preparation}`,
@@ -65,9 +79,11 @@ function heldOf(state: State, row: Row): Held {
     opens: String(row.opens) as Held["opens"],
     words: String(row.words) as Sha256Hex,
     findings: fromJson(row.findings),
+    notes: fromJson(row.notes),
     namedAt: String(row.named_at) as Instant,
     pins,
     evidencePins,
+    files,
     text: pieces(state, CASE_TEXT, project, preparation),
     mark: dealt === undefined ? null : fromJson<MovedMark | null>(dealt.mark),
     ended: voided === undefined ? null : { why: fromJson(voided.causes), findings: fromJson(voided.findings) },
@@ -87,6 +103,14 @@ export const heldBefore = (state: State, project: string, act: number, limit: nu
     state,
     project,
     sql`SELECT * FROM ${PREPARED} WHERE project = ${project} AND act < ${act} ORDER BY act DESC LIMIT ${limit}`,
+  );
+/** The prepared cases of a project that nothing written has ended, newest first; those alone
+ *  whose findings name `containing`, where it is given. */
+export const unended = (state: State, project: string, containing: string | null = null): readonly Held[] =>
+  all(
+    state,
+    project,
+    sql`SELECT * FROM ${PREPARED} p WHERE p.project = ${project} AND instr(p.findings, ${containing === null ? "" : json(containing)}) > 0 AND NOT EXISTS (SELECT 1 FROM ${ENDED} e WHERE e.project = p.project AND e.preparation = p.preparation) ORDER BY p.act DESC`,
   );
 /** The last prepared case of an edition, whichever draft it came from. */
 export const lastOf = (state: State, project: string, as: EditionRef): Held | null =>
@@ -115,6 +139,10 @@ export function draftMoved(state: State, { draft: { project, draft }, words }: H
 
 // ---- where it stands ----
 
+/** Whether the edition published under a prepared case's number has its very text. */
+export const isPublished = (state: State, { as, sha256 }: Held): boolean =>
+  editionsOf(state.given.publication, as.case).some((one) => one.edition === as.edition && one.sha256 === sha256);
+
 /** What a prepared case is looked at with, each thing read once and only when it is asked. */
 class Looking {
   readonly state: State;
@@ -123,13 +151,6 @@ class Looking {
   constructor(state: State, held: Held) {
     this.state = state;
     this.held = held;
-  }
-  /** Whether the edition published under this number has this very text. */
-  isPublished(): boolean {
-    const { as, sha256 } = this.held;
-    return editionsOf(this.state.given.publication, as.case).some(
-      (one) => one.edition === as.edition && one.sha256 === sha256,
-    );
   }
   /** What moved since it was last dealt with; `null` where that can't be asked, its text being gone or a read failing. */
   moved(): CaseMoved | null {
@@ -176,7 +197,7 @@ export const STANDS: readonly {
 }[] = [
   {
     reads: "published",
-    when: (looking) => (looking.isPublished() ? { is: "published", as: looking.held.as } : null),
+    when: (looking) => (isPublished(looking.state, looking.held) ? { is: "published", as: looking.held.as } : null),
   },
   {
     reads: "void",

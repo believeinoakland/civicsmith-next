@@ -1,5 +1,6 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
@@ -7,6 +8,8 @@ import { checkRun } from "./checking.ts";
 import { consumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { endRun } from "./ending.ts";
+import { expungeRun } from "./expunging.ts";
+import { producer } from "./items.ts";
 import { prepareRun } from "./preparing.ts";
 import { settleRun } from "./settling.ts";
 import { listRun, readRun } from "./shown.ts";
@@ -19,6 +22,7 @@ export const startCasePreparation: typeof C.startCasePreparation = (start) => {
   const state = new State(start);
   const held: object = state;
   const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer(state))],
   ];
   for (const [name, register] of registrations) {
@@ -49,6 +53,7 @@ export const startCasePreparation: typeof C.startCasePreparation = (start) => {
     provide(D.readPrepared, PARSE.readPrepared, readRun),
     provide(D.settlePrepared, PARSE.settlePrepared, settleRun),
     provide(D.endHold, PARSE.endHold, endRun),
+    provide(D.expungeFromPreparation, PARSE.expungeFromPreparation, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Preparing);

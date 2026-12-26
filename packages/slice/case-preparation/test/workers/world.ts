@@ -316,7 +316,7 @@ export const preparationOf = starter("slice-case-preparation", (w) => {
       store: own.store,
       ops: own.ops,
       scheduler: own.scheduler,
-      items: {} as never,
+      items: own.items(C.CASE_PREPARATION_ITEMS),
       evidencing: evidenceOf(w),
       checking: checksOf(w),
       caseDrafts: caseDraftsOf(w),

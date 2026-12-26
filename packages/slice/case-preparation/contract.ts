@@ -117,6 +117,7 @@ import {
   CASE_PREPARATION_PACKAGE as CASE_PREPARATION_PACKAGE_IMPL,
   checkCase as checkCaseImpl,
   endHold as endHoldImpl,
+  expungeFromPreparation as expungeFromPreparationImpl,
   PREPARATION_ID as PREPARATION_ID_IMPL,
   prepareCase as prepareCaseImpl,
   preparedCases as preparedCasesImpl,
@@ -128,6 +129,27 @@ import {
   preparedWasPublished as preparedWasPublishedImpl,
   registerPreparationHolds as registerPreparationHoldsImpl,
 } from "./src/ending.ts";
+import { preparationsExpungedUnderHold as preparationsExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { CASE_PREPARATION_ITEMS as CASE_PREPARATION_ITEMS_IMPL } from "./src/items.ts";
+import {
+  CASE_PREPARATION_READINGS as CASE_PREPARATION_READINGS_IMPL,
+  casePreparationRebuild as casePreparationRebuildImpl,
+} from "./src/readings.ts";
+import {
+  heldFindings as heldFindingsImpl,
+  heldMovedAfter as heldMovedAfterImpl,
+  heldStateOf as heldStateOfImpl,
+  preparationsResting as preparationsRestingImpl,
+  preparationsWorkedAfter as preparationsWorkedAfterImpl,
+  preparedCaseSeen as preparedCaseSeenImpl,
+} from "./src/resting.ts";
+import {
+  lastLook as lastLookImpl,
+  preparedFor as preparedForImpl,
+  preparedWithheld as preparedWithheldImpl,
+  readOwedFile as readOwedFileImpl,
+  recheck as recheckImpl,
+} from "./src/signing.ts";
 import { startCasePreparation as startCasePreparationImpl } from "./src/start.ts";
 
 // ---- starting ----
@@ -142,7 +164,7 @@ import { startCasePreparation as startCasePreparationImpl } from "./src/start.ts
 export const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope> = CASE_PREPARATION_PACKAGE_IMPL;
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_PREPARATION_READINGS: OwnerReadings;
+export const CASE_PREPARATION_READINGS: OwnerReadings = CASE_PREPARATION_READINGS_IMPL;
 
 /** A prepared case's id kind: prefix `PREP`, opaque and with no slug. */
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -216,7 +238,7 @@ export const startCasePreparation: (
  *  that puts a copy back. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const casePreparationRebuild: (preparing: Preparing) => OwnerRebuild;
+export const casePreparationRebuild: (preparing: Preparing) => OwnerRebuild = casePreparationRebuildImpl;
 
 /** A reader of holds is already registered. */
 export type PreparationHoldsRegistered = "preparation_holds_registered";
@@ -486,7 +508,7 @@ export const endHold: Op<
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeFromPreparation: Op<
+export const expungeFromPreparation: Op<
   {
     readonly project: string;
     readonly preparations: readonly string[];
@@ -505,7 +527,7 @@ export declare const expungeFromPreparation: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeFromPreparationImpl;
 
 /** A position in one of this package's feeds, of one project. Positions only increase. */
 export type PreparationPosition = Branded<number, "PreparationPosition">;
@@ -515,7 +537,7 @@ export type PreparationPosition = Branded<number, "PreparationPosition">;
  *  by whom and when, and what the hold was asked of (`over`: the project, whose hold covers all that is here, as one on
  *  any case of it does), by which its placers are found; and never what went. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const preparationsExpungedUnderHold: (
+export const preparationsExpungedUnderHold: (
   preparing: Preparing,
   project: Id<string>,
   after: PreparationPosition | null,
@@ -530,7 +552,7 @@ export declare const preparationsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: PreparationPosition | null;
-};
+} = preparationsExpungedUnderHoldImpl;
 
 // ---- for the package that signs ----
 
@@ -559,12 +581,12 @@ export type PreparedCase = Omit<PreparedShown, "state" | "unseen"> & {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
-export declare const preparedFor: (
+export const preparedFor: (
   preparing: Preparing,
   ctx: CallContext,
   project: Id<string>,
   preparation: unknown,
-) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld>;
+) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld> = preparedForImpl;
 
 /** What a prepared case withholds, for the package that signs to compare what may be shown of a project's thinking:
  *  where the case stands; whether it rests on anything the caller may not see; and, by the record's own digest, every
@@ -581,12 +603,12 @@ export type PreparedWithheld = {
  *  shown to nobody and stated in no text. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export declare const preparedWithheld: (
+export const preparedWithheld: (
   preparing: Preparing,
   ctx: CallContext,
   project: unknown,
   preparation: unknown,
-) => Outcome<PreparedWithheld, PreparationUnknown | NotAnOwner>;
+) => Outcome<PreparedWithheld, PreparationUnknown | NotAnOwner> = preparedWithheldImpl;
 
 /** Why a prepared case may not be signed or published now: its check is void or cannot be told, with where it stands;
  *  and what fails or is wanted, where the checks were run again. `state` reads `undetermined` where all that stands
@@ -608,7 +630,7 @@ export type RecheckDetail = {
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:36t8tj — The checks before signing
 // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
-export declare const recheck: (
+export const recheck: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
@@ -618,7 +640,7 @@ export declare const recheck: (
     PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady,
     RecheckDetail
   >
->;
+> = recheckImpl;
 
 /** Takes the same, and answers at once, waiting for nothing, whether anything the case shows of a source lacks consent
  *  or a public record of it, whether whoever prepared it is an owner still, whether a withdrawal waits, whether an
@@ -630,11 +652,12 @@ export declare const recheck: (
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
-export declare const lastLook: (
+export const lastLook: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
-) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail>;
+) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail> =
+  lastLookImpl;
 
 /** The prepared case carries no such file. */
 export type FileNotOwed = "file_not_owed";
@@ -651,7 +674,7 @@ export type FileNotOwed = "file_not_owed";
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
-export declare const readOwedFile: (
+export const readOwedFile: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
@@ -669,7 +692,7 @@ export declare const readOwedFile: (
     | FileAbsent
     | FilesUnavailable
   >
->;
+> = readOwedFileImpl;
 
 /** Takes the handle, a project, a prepared case and the edition published from it, and closes it: it stands as
  *  `published`, its text is cleared, since the published record holds it, every level of credit in it is permanent, and
@@ -708,27 +731,24 @@ export type HeldFinding = {
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const heldFindings: (
+export const heldFindings: (
   preparing: Preparing,
   ctx: CallContext,
   project: unknown,
   question: unknown,
-) => { readonly held: readonly HeldFinding[]; readonly untold: boolean };
+) => { readonly held: readonly HeldFinding[]; readonly untold: boolean } = heldFindingsImpl;
 /** Takes the handle, a project and a prepared case, and returns where it stands, `null` for none such. Internal: it
  *  applies no sight, for the package whose record rests on it. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-export declare const heldStateOf: (
-  preparing: Preparing,
-  project: Id<string>,
-  preparation: Id<string>,
-) => HeldState | null;
+export const heldStateOf: (preparing: Preparing, project: Id<string>, preparation: Id<string>) => HeldState | null =
+  heldStateOfImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
  *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
  *  member looks again, or moves to the edition. Internal: it applies no sight. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-export declare const heldMovedAfter: (
+export const heldMovedAfter: (
   preparing: Preparing,
   project: Id<string>,
   after: PreparationPosition | null,
@@ -741,14 +761,14 @@ export declare const heldMovedAfter: (
     readonly at: Instant;
   }[];
   readonly next: PreparationPosition | null;
-};
+} = heldMovedAfterImpl;
 
 /** Takes the handle and returns the reader of which prepared cases rest on a document, for the composition root to give
  *  `registerRestingReader` of `intake/withholding`: those of other projects than the ones named that are held, or can't
  *  be told, and state it (`caseStates` of `slice/case-checks`). It judges no sight, and that package names to the
  *  member only what they see. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const preparationsResting: (preparing: Preparing) => RestingReader;
+export const preparationsResting: (preparing: Preparing) => RestingReader = preparationsRestingImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns which of the
  *  project's prepared cases a member worked on since, in order: by preparing one, ending its hold or expunging from it.
@@ -756,7 +776,7 @@ export declare const preparationsResting: (preparing: Preparing) => RestingReade
  *  `slice/case-drafts` is, and says nothing of who did or what; what members did to make a case ready,
  *  `evidenceMovedAfter` of `slice/case-evidence` and `acknowledgedAfter` of `slice/case-checks` tell. Internal: it
  *  applies no sight. */
-export declare const preparationsWorkedAfter: (
+export const preparationsWorkedAfter: (
   preparing: Preparing,
   project: Id<string>,
   after: PreparationPosition | null,
@@ -768,7 +788,7 @@ export declare const preparationsWorkedAfter: (
     readonly at: Instant;
   }[];
   readonly next: PreparationPosition | null;
-};
+} = preparationsWorkedAfterImpl;
 
 // ---- for the package that keeps litigation holds ----
 
@@ -779,12 +799,12 @@ export declare const preparationsWorkedAfter: (
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const preparedCaseSeen: (
+export const preparedCaseSeen: (
   preparing: Preparing,
   ctx: CallContext,
   project: unknown,
   id: unknown,
-) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
+) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null = preparedCaseSeenImpl;
 
 // ---- what others are told ----
 
@@ -807,4 +827,5 @@ export type NoteTravelsCode = "method_note_in_a_case";
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-export declare const CASE_PREPARATION_ITEMS: readonly [ItemKind<CheckVoidCode>, ItemKind<NoteTravelsCode>];
+export const CASE_PREPARATION_ITEMS: readonly [ItemKind<CheckVoidCode>, ItemKind<NoteTravelsCode>] =
+  CASE_PREPARATION_ITEMS_IMPL;

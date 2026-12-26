@@ -25,10 +25,19 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/organisations"
     },
     {
       "path": "../case-checks"
@@ -56,9 +65,6 @@
     },
     {
       "path": "../review-copies"
-    },
-    {
-      "path": "../../substrate/organisations"
     }
   ]
 }

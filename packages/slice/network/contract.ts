@@ -67,9 +67,20 @@ export type RowWorked = {
  *  positions and instants that only increase. It applies no sight, and what it answers is shown to nobody. */
 export type RowsWorked = (after: number | null, limit: number) => readonly RowWorked[];
 
+/** The readers of what members did to prepare a project's cases for publishing, one for each package that keeps some of
+ *  it, since each counts its positions by itself: on the evidence of a draft's case (`evidenceMovedAfter` of
+ *  `slice/case-evidence`), acknowledging what stands against one (`acknowledgedAfter` of `slice/case-checks`), and on a
+ *  prepared case (`preparationsWorkedAfter` of `slice/case-preparation`). */
+export type PreparationsWorked = {
+  readonly evidence: RowsWorked;
+  readonly checks: RowsWorked;
+  readonly prepared: RowsWorked;
+};
+
 /** What network is given at startup: its own handles, that on ops among them; a projector of its own, opened on every
  *  scope but the published; the readers of what was done on steps (`stepsChangedAfter` of `slice/steps`), on the
- *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`), on hypotheses and what the system noticed
+ *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`), on preparing them
+ *  (`PreparationsWorked`), on hypotheses and what the system noticed
  *  (`understandingChangedAfter` of `slice/understanding`), and on aspirations and goals (`aspirationsChangedAfter` of
  *  `slice/aspirations`); the published record; the reader of the projects; the reader of the producing team recorded,
  *  the one `kernel/record` is given; the handle of `intake/attestations`, by which it calls `timestampMade` and nothing
@@ -84,6 +95,7 @@ export type NetworkStart = {
   readonly worked: {
     readonly steps: RowsWorked;
     readonly drafts: (project: Id<string>) => RowsWorked;
+    readonly preparations: (project: Id<string>) => PreparationsWorked;
     readonly understanding: RowsWorked;
     readonly aspirations: RowsWorked;
   };
@@ -275,8 +287,8 @@ export const sealsBehind: Op<
  *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that
  *  belongs to the project, as `kernel/record`'s `focusOf` answers: one that belongs to several counts for each. So does
  *  what a member did by their own act on a step taken in the project, one deleted since included, on a draft of one
- *  of its cases, on a hypothesis held in it, on something noticed, or on an aspiration or a goal in it, which are no
- *  records of the feed (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
+ *  of its cases, on preparing one for publishing, on a hypothesis held in it, on something noticed, or on an aspiration
+ *  or a goal in it, which are no records of the feed (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
  *  assistant's, a scheduled and a mechanical write never count, nor does reading or searching, nor work on the
  *  project's own record, such as a new name or member; no line names the project. A project closed since is sealed
  *  like any other.

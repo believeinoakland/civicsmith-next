@@ -4,6 +4,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type CaseFault,
+  type CaseKept,
   type CaseMoved,
   type CaseWant,
   CHECK_VOIDS,
@@ -16,8 +17,9 @@ import {
   whatMoved,
 } from "@civicsmith/slice-case-checks";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
+import type * as C from "../contract.ts";
 import { writeVoid } from "./ending.ts";
-import { type Held, keptOf, stateOf } from "./held.ts";
+import { type Held, isOpen, keptOf, stateOf } from "./held.ts";
 import { type Named, reached, shownAgain, shownOf } from "./shown.ts";
 import { runIn, type State } from "./state.ts";
 import { DEALT } from "./tables.ts";
@@ -87,31 +89,89 @@ export const deal = (tx: Transaction, { draft: { project }, preparation }: Held,
     sql`UPDATE ${DEALT} SET mark = ${json(mark)}, looked = ${at} WHERE project = ${project} AND preparation = ${preparation}`,
   );
 
+/** What stands against a case by the record at this instant, asked with nothing waited for; one that can't be asked is
+ *  told as such and never as a fault. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function judgedNow(state: State, ctx: CallContext, kept: CaseKept, after: MovedMark | null) {
+  try {
+    return judgeCaseNow(state.given.checking, ctx, kept, after);
+  } catch {
+    const moved: CaseMoved = { causes: [], findings: [], untold: true, mark: after as MovedMark };
+    return { faults: [], moved };
+  }
+}
+/** How far what moved up to now goes, `null` where that can't be asked. */
+function markOf(state: State, kept: CaseKept, after: MovedMark | null): MovedMark | null {
+  try {
+    return whatMoved(state.given.checking, kept, after).mark;
+  } catch {
+    return null;
+  }
+}
+const alike = <T>(values: readonly T[]): readonly T[] => [...new Map(values.map((one) => [json(one), one])).values()];
+
+/** A case judged again whole over its own text: how it stands once judging has waited; what stands against it, `null`
+ *  where it could not be judged at all or has its check no more; and what was found. */
+export type Weighed = {
+  readonly held: Held;
+  readonly stands: C.HeldState;
+  readonly against: (Against & { readonly mark: MovedMark }) | null;
+  readonly faults: readonly CaseFault[];
+  readonly wants: readonly CaseWant[];
+};
+/** Judges a prepared case again, whole, in the session of whoever prepared it; `door` lets them in again once that has
+ *  waited. It writes nothing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export async function weigh<R extends { readonly ok: false }>(
+  state: State,
+  ctx: CallContext,
+  asked: Held,
+  door: () => { readonly ok: true; readonly value: Held } | R,
+) {
+  const { checking } = state.given;
+  const kept = keptOf(asked);
+  // Taken before the judging begins: what it finds whole deals with everything up to here.
+  const before = kept === null ? null : markOf(state, kept, asked.mark);
+  const judged = kept === null || before === null ? null : await judgeCase(checking, ctx, kept);
+  const again = door();
+  if (!again.ok) return again;
+  const held = again.value;
+  const { stands } = stateOf(state, held);
+  if (kept === null || before === null || judged === null || !judged.ok || !isOpen(stands))
+    return accept<Weighed>({ held, stands, against: null, faults: [], wants: [] });
+  // What judging waited for may have moved meanwhile, and what may be told of a source is asked last.
+  const { moved, faults: lapsed } = judgedNow(state, ctx, kept, before);
+  const faults = alike([...judged.value.faults, ...lapsed]);
+  const { wants, foreseen } = judged.value;
+  const { why, findings, unread } = againstOf(held, { faults, wants }, moved);
+  const against = { why, findings, unread: unread || !foreseen, mark: moved.mark };
+  return accept<Weighed>({ held, stands, against, faults, wants });
+}
+/** Notes, once judging found a case whole, that nothing which had moved bears on it. */
+export const settled = (state: State, ctx: CallContext, held: Held, mark: MovedMark): void =>
+  void state.transact(ctx, held.draft.project, (tx) => {
+    deal(tx, held, mark, state.instant());
+    return accept(true);
+  });
+
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function settleRun(state: State, ctx: CallContext, named: Named) {
-  const { checking } = state.given;
-  const door = reached(state, ctx, named, "preparer");
-  if (!door.ok) return door;
-  const kept = keptOf(door.value);
-  if (stateOf(state, door.value).stands.is !== "undetermined" || kept === null)
-    return accept(shownOf(state, ctx, door.value));
-  // Taken before the judging begins: what it finds whole deals with everything up to here.
-  const before = whatMoved(checking, kept, door.value.mark);
-  const judged = await judgeCase(checking, ctx, kept);
-  const again = reached(state, ctx, named, "preparer");
-  if (!again.ok) return again;
-  const held = again.value;
-  if (judged.ok && stateOf(state, held).stands.is === "undetermined") {
-    // What judging waited for may have moved meanwhile, and what may be told of a source is asked last.
-    const last = judgeCaseNow(checking, ctx, kept, before.mark);
-    const { faults, wants, foreseen } = judged.value;
-    const { why, findings, unread } = againstOf(held, { faults: [...faults, ...last.faults], wants }, last.moved);
-    state.transact(ctx, named.project, (tx) => {
-      if (why.length > 0) writeVoid(state, tx, held, { why, findings }, null);
-      else if (!unread && foreseen) deal(tx, held, last.moved.mark, state.instant());
-      return accept(true);
-    });
+  const door = () => reached(state, ctx, named, "preparer");
+  const first = door();
+  if (!first.ok) return first;
+  if (stateOf(state, first.value).stands.is !== "undetermined") return accept(shownOf(state, ctx, first.value));
+  const weighed = await weigh(state, ctx, first.value, door);
+  if (!weighed.ok) return weighed;
+  const { held, stands, against } = weighed.value;
+  if (stands.is === "undetermined" && against !== null) {
+    const { why, findings, unread, mark } = against;
+    if (why.length > 0)
+      state.transact(ctx, named.project, (tx) => {
+        writeVoid(state, tx, held, { why, findings }, null);
+        return accept(true);
+      });
+    else if (!unread) settled(state, ctx, held, mark);
   }
   return accept(shownAgain(state, ctx, named.project, held.preparation));
 }

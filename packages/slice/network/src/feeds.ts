@@ -1,6 +1,6 @@
 // The feeds the week is read from: the record's changes in each team-wide scope but the published, and in each project;
-// and what was done on steps, on each project's drafts, on hypotheses and what was noticed, and on aspirations and
-// goals, which their packages keep as rows.
+// and what was done on steps, on each project's drafts and on preparing its cases, on hypotheses and what was noticed,
+// and on aspirations and goals, which their packages keep as rows.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Change, type ProjectorPlace, type ProjectorPosition, projectedChanges } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -19,7 +19,8 @@ export type Feed = ChangeFeed | RowFeed;
 const STEPS = "steps";
 const UNDERSTANDING = "understanding";
 const ASPIRATIONS = "aspirations";
-const DRAFTS = "drafts ";
+/** What is read for each project apart: the name of each feed is one of these and the project's id. */
+const OF_A_PROJECT = { drafts: "drafts ", evidence: "evidence ", checks: "checks ", prepared: "prepared " } as const;
 const TEAM_WIDE = ["head", "corpus", "meaning"] as const;
 const PAGE = 500;
 
@@ -37,21 +38,24 @@ export const feedNamed = (name: string): ChangeFeed =>
 /** Every feed, or only those of the projects seen before where the projects cannot be read now. */
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 export function feedsFor(kernel: Kernel, projects: readonly Id<string>[] | null): readonly Feed[] {
-  const { steps, drafts, understanding, aspirations } = kernel.start.worked;
+  const { steps, drafts, preparations, understanding, aspirations } = kernel.start.worked;
   const of = (held: readonly Id<string>[]): readonly Feed[] => [
     ...teamFeeds,
     ...held.map(projectFeed),
     { name: STEPS, rows: steps },
     { name: UNDERSTANDING, rows: understanding },
     { name: ASPIRATIONS, rows: aspirations },
-    ...held.map((project) => ({ name: DRAFTS + project, rows: drafts(project) })),
+    ...held.flatMap((project) => {
+      const rows = { drafts: drafts(project), ...preparations(project) };
+      const kinds = Object.keys(OF_A_PROJECT) as readonly (keyof typeof OF_A_PROJECT)[];
+      return kinds.map((kind) => ({ name: OF_A_PROJECT[kind] + project, rows: rows[kind] }));
+    }),
   ];
   if (projects !== null) return of(projects);
   const read = kernel.rows(sql`SELECT feed FROM ${POSITIONS} ORDER BY feed`).map((row) => text(row, "feed"));
   const others: readonly string[] = ["published", STEPS, UNDERSTANDING, ASPIRATIONS, ...TEAM_WIDE];
-  return of(
-    read.filter((name) => !others.includes(name) && !name.startsWith(DRAFTS)).map((name) => name as Id<string>),
-  );
+  const isApart = (name: string) => Object.values(OF_A_PROJECT).some((kind) => name.startsWith(kind));
+  return of(read.filter((name) => !others.includes(name) && !isApart(name)).map((name) => name as Id<string>));
 }
 
 export function positionOf(kernel: Kernel, feed: string): string | null {

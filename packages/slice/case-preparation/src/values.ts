@@ -60,6 +60,13 @@ export const parser =
   <A>(each: Readonly<Record<string, Check>>) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     fields(each)(input) ? accept(input as A) : refuse("arguments_malformed");
+/** One of the four grounds an expunging may rest on, in its form. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const ground: Check = either(
+  fields({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  fields({ ground: oneOf("court_order"), order: text }),
+  fields({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);
 
 /** A text as it was written, the space around it dropped; `null` for one that is blank, too long or can't be kept. */
 export function textOf(value: string, most: number): string | null {

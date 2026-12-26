@@ -8,7 +8,7 @@
 //   the fact                                                its one place
 //   which prepared case it is, of which draft and edition,
 //   by whom, when, over which text and findings             `prepared`
-//   what it was checked over                                `pinned`, in pieces
+//   what it was checked over, and which files it carries    `pinned`, in pieces
 //   whose sources it withholds, by digest                   `withheld`
 //   its text, while it may still be needed                  `case_text`, in pieces; no row once it is cleared
 //   that it is void for good, why and since when; that it
@@ -59,7 +59,8 @@ export const PREPARED = table("prepared", ["project", "preparation"], (t) => [
 const inPieces = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, piece INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, preparation, piece))`,
 ];
-/** What a case was checked over: the pins of `slice/case-checks` and of `slice/case-evidence`. They name no source. */
+/** What a case was checked over, the pins of `slice/case-checks` and of `slice/case-evidence`, which name no source; and
+ *  the files its text states, with what gives each. */
 export const PINNED = table("pinned", ["project", "preparation", "piece"], inPieces);
 /** The text, unsigned, which leaves with no export. */
 export const CASE_TEXT = table("case_text", ["project", "preparation", "piece"], inPieces, { exportClass: "never" });

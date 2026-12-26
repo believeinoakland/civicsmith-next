@@ -4,18 +4,29 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { acknowledgeForCase } from "@civicsmith/slice-case-checks";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { readDraft, writeDraft } from "@civicsmith/slice-case-drafts";
-import { checkHomeDetails, chooseCredit, homeDetails, readyEvidence } from "@civicsmith/slice-case-evidence";
-import { type ArgsOf, actor, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
+import {
+  bytesOf,
+  checkHomeDetails,
+  chooseCredit,
+  type FileBehind,
+  homeDetails,
+  readyEvidence,
+} from "@civicsmith/slice-case-evidence";
+import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { type ArgsOf, actor, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { carried } from "@civicsmith/world/editions";
 import { capture } from "@civicsmith/world/intake-capture";
 import { keyOf } from "@civicsmith/world/keys";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { conflict } from "@civicsmith/world/slice-contradiction";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publishedFamilyOf } from "@civicsmith/world/slice-publication";
 import { draftOn } from "@civicsmith/world-drafts";
 import { publishCase } from "@civicsmith/world-published/publishers";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
+import { evidenceOf } from "./world.ts";
 
 /** Ends one storage operation, which the platform allows thirty seconds, as requests in production are apart. */
 export const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -109,8 +120,33 @@ export async function prepare(w: World, draft: string, who: Who = "ann"): Promis
   await w.pass(SECOND);
   return made;
 }
+/** A conflict that a claim of a finding is in with another's of the same document, which members hold to be
+ *  irreconcilable: it reads as resolved, and a case would have to state it. */
+export async function irreconcilable(w: World, document: string, question: string): Promise<void> {
+  const other = await finding(w, document, "Nobody can tell whether it was put to a vote");
+  const claim = (one: string) => ({ claim: { question: one, version: "first" } });
+  const candidate = await conflict(w, claim(question), claim(other));
+  const asks = { candidate, around: "a", words: "Was there a vote?", drafted: null, project: null } as const;
+  const { question: taken } = await w.done("ann", takeUpCandidate, {
+    ...{ ...asks, about: [], acknowledged: [], limited: false },
+  });
+  await accepted(w, taken, "Both cannot be so");
+  const { seen } = await w.done("ann", readQuestion, { question: taken });
+  await w.done("ann", concludeCandidate, {
+    ...{ question: taken, seen: seen as string, version: "first", falsifier: { none: true }, drafted: null },
+    turnedOut: { kind: "irreconcilable" },
+  });
+  await w.pass(SECOND);
+}
 export const readBack = (w: World, preparation: string, who: Who = "ann") =>
   w.done(who, C.readPrepared, { project: TIPS, preparation });
+/** The files that a case of one captured document carries, given those of the document itself. */
+export async function filesOf(w: World, { materials }: CaseDocument, bytes: Uint8Array): Promise<Uint8Array[]> {
+  const [material] = materials;
+  const file = { sha256: material?.text, material: material?.document, is: "text" } as FileBehind;
+  const read = await bytesOf(evidenceOf(w), await w.as("ann"), file, { offset: 0, length: 10_000 });
+  return [bytes, value(read).bytes];
+}
 /** Publishes a prepared case's very document, as an owner signs it; `files` are the bytes it carries. */
 export async function publish(w: World, document: CaseDocument, files: readonly Uint8Array[]): Promise<void> {
   for (const file of files) carried(file);

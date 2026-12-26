@@ -14,7 +14,7 @@ import type * as C from "../contract.ts";
 import { type Checked, checked, editionOf, ownerOn, replacedBy } from "./checking.ts";
 import { PREPARATION_ID } from "./declare.ts";
 import { writeVoid } from "./ending.ts";
-import { type Ended, type FindingHeld, type Held, lastOf, stateOf, wordsOf } from "./held.ts";
+import { type Ended, type FindingHeld, type Held, lastOf, type Pinned, stateOf, wordsOf } from "./held.ts";
 import { shownAgain } from "./shown.ts";
 import { nextAct, putPieces, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, DRAWN_CASE, DRAWN_PREPARATION, PINNED, PREPARED, WITHHELD } from "./tables.ts";
@@ -111,7 +111,7 @@ function record(
   before: ReturnType<typeof judgeCaseNow>,
 ) {
   const { given } = state;
-  const { asked, document, text, withheld, notes, pins, evidencePins } = composed;
+  const { asked, document, text, withheld, files, notes, pins, evidencePins } = composed;
   const as = asked.as;
   if (document === null || text === null || as === null) return refuse("case_not_ready");
   const { project, draft, stands } = asked.draft;
@@ -148,7 +148,7 @@ function record(
       tx,
       sql`INSERT INTO ${PREPARED} (project, preparation, act, draft, stands, case_id, edition, by_actor, at, sha256, opens, words, findings, notes, named_at) VALUES (${project}, ${preparation}, ${nextAct(state, tx, project)}, ${draft}, ${json(stands)}, ${as.case}, ${as.edition}, ${ctx.caller}, ${asked.at}, ${sha256(text)}, ${asked.opens}, ${words}, ${json(findings)}, ${json(notes)}, ${named.value.at})`,
     );
-    putPieces(tx, PINNED, project, preparation, json({ pins, evidencePins }));
+    putPieces(tx, PINNED, project, preparation, json({ pins, evidencePins, files } satisfies Pinned));
     putPieces(tx, WITHHELD, project, preparation, json(withheld));
     putPieces(tx, CASE_TEXT, project, preparation, text);
     runIn(

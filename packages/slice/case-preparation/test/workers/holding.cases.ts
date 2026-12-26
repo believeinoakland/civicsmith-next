@@ -2,16 +2,25 @@
 // its text goes, and what follows once its edition is published.
 import assert from "node:assert/strict";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
-import { bytesOf, chooseCredit, type FileBehind } from "@civicsmith/slice-case-evidence";
-import { concludeCandidate, sayHowTheyDiffer, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import { chooseCredit } from "@civicsmith/slice-case-evidence";
+import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { conflict } from "@civicsmith/world/slice-contradiction";
-import { accepted } from "@civicsmith/world/slice-inquiry";
 import * as C from "../../contract.ts";
-import { check, finding, type Id, prepare, publish, readBack, ready, write } from "./support.ts";
-import { evidenceOf, NOTHING_DETERMINED, preparationOf, slotsOf, world } from "./world.ts";
+import {
+  check,
+  filesOf,
+  finding,
+  type Id,
+  irreconcilable,
+  prepare,
+  publish,
+  readBack,
+  ready,
+  write,
+} from "./support.ts";
+import { NOTHING_DETERMINED, preparationOf, slotsOf, world } from "./world.ts";
 
 const PACKAGE = C.CASE_PREPARATION_PACKAGE;
 const WORDS = "The lease was approved without a vote.";
@@ -118,19 +127,7 @@ export const Cases = casesObject({
     assert.deepEqual(await stands(), { is: "held" });
 
     // One that the team holds irreconcilable reads as resolved too, and is one that the case would have to state.
-    const third = await finding(w, document, "Nobody can tell whether it was put to a vote");
-    const again = await conflict(w, claim(question), claim(third));
-    const asks = { candidate: again, around: "a", words: "Was there a vote?", drafted: null, project: null } as const;
-    const { question: taken } = await w.done("ann", takeUpCandidate, {
-      ...{ ...asks, about: [], acknowledged: [], limited: false },
-    });
-    await accepted(w, taken, "Both cannot be so");
-    const { seen } = await w.done("ann", readQuestion, { question: taken });
-    await w.done("ann", concludeCandidate, {
-      ...{ question: taken, seen: seen as string, version: "first", falsifier: { none: true }, drafted: null },
-      turnedOut: { kind: "irreconcilable" },
-    });
-    await w.pass(SECOND);
+    await irreconcilable(w, document, question);
     assert.deepEqual(await stands(), { is: "undetermined" });
     const voided = { is: "void", why: ["conflict_moved"], findings: [question] };
     assert.deepEqual((await w.done("ann", C.settlePrepared, named)).state, voided);
@@ -154,11 +151,7 @@ export const Cases = casesObject({
       C.preparedWasPublished(preparationOf(w), TIPS as Id<string>, preparation, { ...as, edition });
     assert.deepEqual(close(1), { ok: false, code: "edition_unknown" });
     slotsOf(w).isAway = true;
-    const [material] = read.materials;
-    const file = { sha256: material?.text, material: material?.document, is: "text" } as FileBehind;
-    const ctx = await w.as("ann");
-    const told = value(await bytesOf(evidenceOf(w), ctx, file, { offset: 0, length: 10_000 }));
-    await publish(w, read, [bytes, told.bytes]);
+    await publish(w, read, await filesOf(w, read, bytes));
     const published = { is: "published", as };
     const after = await readBack(w, preparation);
     assert.deepEqual([after.state, after.text], [published, null]);
@@ -174,5 +167,49 @@ export const Cases = casesObject({
     assert.equal(close(1).ok, true);
     assert.equal(slotsOf(w).published.length, 1);
     assert.deepEqual((await readBack(w, preparation)).state, published);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a case goes from each state to each it can reach, and what is published stands whatever voided it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { draft, bytes } = await ready(w);
+    const { preparation, as } = await prepare(w, draft);
+    const stands = async () => {
+      const { state: reads, text } = await readBack(w, preparation);
+      assert.equal(text !== null, reads.is === "held" || reads.is === "undetermined");
+      assert.deepEqual(C.heldStateOf(preparationOf(w), TIPS as Id<string>, preparation), reads);
+      return reads;
+    };
+    const document = value(readCaseDocument((await readBack(w, preparation)).text ?? ""));
+    const files = await filesOf(w, document, bytes);
+    const untold = (is: boolean) => {
+      slotsOf(w).moved.determined = is ? Number.NaN : 0;
+    };
+    for (const is of [false, true, false, true]) {
+      untold(is);
+      assert.deepEqual(await stands(), { is: is ? "undetermined" : "held" });
+    }
+    // One that can't be told can be ended too, and what can be told again changes nothing of that.
+    const ended = { is: "void", why: ["ended"], findings: [] };
+    assert.deepEqual((await w.done("ann", C.endHold, { project: TIPS, preparation, reason })).state, ended);
+    assert.deepEqual(await stands(), ended);
+    untold(false);
+    assert.deepEqual(await stands(), ended);
+    await publish(w, document, files);
+    const published = { is: "published", as };
+    assert.deepEqual(await stands(), published);
+    slotsOf(w).moved.outward += 1;
+    await w.pass(DAY);
+    assert.deepEqual(await stands(), published);
+    assert.equal(C.preparedWasPublished(preparationOf(w), TIPS as Id<string>, preparation, as).ok, true);
+    const { moved } = C.heldMovedAfter(preparationOf(w), TIPS as Id<string>, null, 10);
+    assert.deepEqual(
+      moved.map((one) => one.state),
+      [ended, published],
+    );
   },
 });
