@@ -32,6 +32,7 @@ import {
   mentionsOf,
   namingDocuments,
   referencesIn,
+  referencesRemoved,
   registerEntityRows,
   relationsOf,
   reportWrongResolution,
@@ -534,6 +535,24 @@ export const Cases = casesObject({
     };
     const feed = (after: ReturnType<typeof resolutionsChangedAfter>["next"]) =>
       resolutionsChangedAfter(w.entities, after, 10);
+    /** The days on which a call is told that something went: of the firm's numbers, of the documents that concern Pat, of
+     *  what each relation cites, and of the letter's references. */
+    const notes = async (ctx: CallContext) => {
+      const relations = value(await act(w, relationsOf, { entity: firm }, ctx));
+      const page = { entity: pat, after: null, limit: 10 };
+      const letters = await act(w, referencesRemoved, { document: letter }, ctx);
+      const told = [
+        value(entityOf(w.entities, ctx, firm)).removed,
+        value(await act(w, concerns, page, ctx)).removed,
+        value(await act(w, namingDocuments, page, ctx)).removed,
+        ...relations.map((one) => one.removed),
+        letters.ok ? letters.value.removed : [],
+      ];
+      return told.map((of) =>
+        of.map((one) => (one.went === "passage" && one.document === letter ? one.on : "another")).join(),
+      );
+    };
+    const UNTOLD = ["", "", "", "", ""];
 
     // Read, and the file gives way on a confidence that a hold stops: hidden before any run, and told once by one.
     const old = await reads("V-000012");
@@ -541,14 +560,22 @@ export const Cases = casesObject({
     assert.deepEqual(before.held, ["Pat Lee", "Mx Nobody V-000012"]);
     assert.deepEqual([before.numbers, before.cited, before.found], [["V-12", "V-12"], [old], "entity"]);
     assert.deepEqual([before.seen, before.isNamed, before.resting.length], [[true, true], [1, 1, 1, 1], 2]);
+    assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
     await expunge(confidence, { ground: "confidential" });
     await expunge(court, { ground: "court_order", order: "Order 14" });
     w.clock.advance(DAY);
     const from = feed(null).next;
     await givesWay(letter, confidence);
     assert.deepEqual(await shown(), NOTHING);
+    // Whoever could not see the document removed is told of the letter alone, and on nobody's page.
+    const [first, second] = ["2026-12-22", "2026-12-23"];
+    const FIRST = [first, first, first, first, first];
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [FIRST, ["", "", "", "", first]]);
+    // Every text counts as kept inside the team here, so whoever is no member is told on what members state alone.
+    assert.deepEqual(await notes(w.ctx.assistant), [first, "", "", first, ""]);
     holds.add(letter);
     await fire();
+    assert.deepEqual(await notes(w.ctx.ann), FIRST);
     const told = feed(from);
     assert.deepEqual(told.entities, [pat, firm].sort());
     assert.ok(heldIn(s, "Not her V-000012.").length > 0, "a hold keeps the rows");
@@ -558,12 +585,21 @@ export const Cases = casesObject({
     const now = await shown();
     assert.deepEqual({ ...now, since: null }, { ...before, cited: [again], resting: [firm, again], since: null });
     assert.notEqual(now.since, before.since);
+    assert.deepEqual(
+      await notes(w.ctx.ann),
+      [first, first, first, first, "", first],
+      "a list read again keeps its note",
+    );
 
     // No hold stops a court's order: what was read in both files goes with the second, and neither is told again.
     const told2 = feed(told.next);
     w.clock.advance(DAY / 2);
+    w.clock.advance(DAY / 2);
     await givesWay(letter, court);
     assert.deepEqual(await shown(), NOTHING);
+    const LAST = [second, second, second, first, second, second];
+    const OPEN = [second, second, second, "", second, second];
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [LAST, OPEN]);
     const third = await reads("V-000013");
     const last = feed(told2.next).next;
     await fire();
@@ -571,6 +607,11 @@ export const Cases = casesObject({
     assert.deepEqual(
       ["V-000012", "Not her V-000012."].flatMap((text) => heldIn(s, text)),
       [],
+    );
+    // What is told is the same once the rows are gone.
+    assert.deepEqual(
+      [await notes(w.ctx.ann), await notes(w.ctx.bo)],
+      [LAST, OPEN].map((told) => [...told.slice(0, 5), "", second]),
     );
     const left = await shown();
     assert.deepEqual([left.numbers, left.cited, left.isNamed], [["V-13", "V-13"], [third], [1, 1, 1, 1]]);
@@ -590,6 +631,7 @@ export const Cases = casesObject({
     await expunge(letter, { ground: "unlawful_to_hold" });
     assert.deepEqual([identifiersHeld(w.entities, firm), (await shown()).found], [[], "none"]);
     await fire();
+    assert.deepEqual(await notes(w.ctx.ann), [...UNTOLD, "", ""]);
     assert.deepEqual(
       ["V-000013", "Not her V-000013."].flatMap((text) => heldIn(s, text)),
       [],

@@ -30,7 +30,7 @@ import type { NotASession } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { DespiteHold } from "@civicsmith/kernel-passages";
+import type { DespiteHold, RemovedNote } from "@civicsmith/kernel-passages";
 import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
 import type {
   ConsumerName,
@@ -67,6 +67,7 @@ import {
   RELATION_ID as RELATION_IDImpl,
   RELATION_KINDS as RELATION_KINDSImpl,
   readEntity as readEntityImpl,
+  referencesRemoved as referencesRemovedImpl,
   relationsOf as relationsOfImpl,
   reportWrongResolution as reportWrongResolutionImpl,
   resolutionsFor as resolutionsForImpl,
@@ -262,6 +263,14 @@ export const registerKeptReader: (entities: Entities, kept: KeptReader) => void 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type LeftOut = { readonly membersOnly?: true };
 
+/** On an answer: `removed` is what the call is told went from it, read in a letter that stays, a passage of which was
+ *  removed: which letter, and the day (`removedNotes` of `kernel/passages`). It is always there, empty where nothing
+ *  went or the call isn't told: what went as confidential is told on an entity or a relation only to whoever could see
+ *  the document removed too, so that no page tells that a letter named somebody. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type Removed = { readonly removed: readonly RemovedNote[] };
+
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";
 
@@ -373,7 +382,7 @@ export type SchemeIdentifier = {
 } & Unchecked;
 
 /** An entity as the registry holds it: its id, kind and label, its standing aliases, its standing scheme identifiers,
- *  and when it was registered. */
+ *  when it was registered, and what is told went from its identifiers (`Removed`). */
 // canon:mzcg54 — Subject registry
 // canon:31pfem — The subject registry and the entity registry are one construct
 export type Entity = {
@@ -383,7 +392,7 @@ export type Entity = {
   readonly aliases: readonly string[];
   readonly identifiers: readonly SchemeIdentifier[];
   readonly registered: Instant;
-};
+} & Removed;
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
@@ -450,7 +459,7 @@ export const RELATION_KINDS: readonly RelationKind[] = RELATION_KINDSImpl;
 
 /** A declared relation: its id, its two entities, its kind, its author, when it was declared, its justification, and
  *  the passage it cites, or `null` for none or where the call's sight may not see its document. It carries no grade:
- *  a citation does not make it evidence. */
+ *  a citation does not make it evidence. `removed` is of the passage it cited. */
 // canon:ydnysg — Constitutive relation
 // canon:pmmj9c — A relation the team declares between two entities is constitutive, not evidentiary
 // canon:rzgax3 — The registry holds relations no source identifier could derive
@@ -463,7 +472,8 @@ export type DeclaredRelation = {
   readonly at: Instant;
   readonly justification: string;
   readonly cites: CitedPassage | null;
-} & Unchecked;
+} & Unchecked &
+  Removed;
 
 /** The relation's kind is not one of `RELATION_KINDS`. */
 export type RelationKindUnknown = "relation_kind_unknown";
@@ -705,6 +715,16 @@ export const resolutionsFor: Op<
   "look"
 > = resolutionsForImpl;
 
+/** Takes a document, and answers what the call is told went from the references read in it, for whatever shows them; to a
+ *  call that any of its words are kept from, nothing. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const referencesRemoved: Op<
+  { readonly document: string },
+  Removed,
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = referencesRemovedImpl;
+
 /** A document as a reverse read answers it: the document, its strongest resolution to the entity, and since when it has
  *  named the entity: the earliest instant at which one of its references was resolved to it, by whatever method. A
  *  reference that a later reading no longer gives counts; one reported as wrong (`Disputed`) doesn't, unless all are. */
@@ -717,24 +737,25 @@ export type ConcernedDocument = {
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
  *  holding a reference resolved to it, each with its strongest resolution, strongest first. A document with references
  *  kept from the call is answered by the others alone, `since` too, and is left out where there is none (rule: what is
- *  kept inside the team). */
+ *  kept inside the team). The first page alone says what went from the whole list (`Removed`), and only to a call that
+ *  nothing is ever kept from. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<ConcernedDocument> & LeftOut,
+  Page<ConcernedDocument> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = concernsImpl;
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that name it: those
  *  holding a reference whose text or name is one of its aliases, resolved or not. One kept from the call doesn't count
- *  (rule: what is kept inside the team). */
+ *  (rule: what is kept inside the team). `removed` is as `concerns` has it. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<DocumentId> & LeftOut,
+  Page<DocumentId> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = namingDocumentsImpl;

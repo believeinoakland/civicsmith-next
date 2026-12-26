@@ -29,6 +29,7 @@ import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, RELATION_KINDS } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed } from "./registry.ts";
+import { toldOf } from "./removed.ts";
 import { citedIfSeen, memberReason, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, type Standing, text, uncheckedOf } from "./state.ts";
 import { RELATION } from "./tables.ts";
@@ -36,10 +37,15 @@ import { RELATION } from "./tables.ts";
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** One relation row as the contract's `DeclaredRelation`, its citation left out where the call may not see its
- *  document or the passage no longer stands. */
+ *  document or the passage no longer stands, and then with what the call is told went. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function relationOf(row: Row, sees: (document: DocumentId) => boolean, stands: Standing): DeclaredRelation {
-  const cites = citedIfSeen(row.cites, (document) => stands(document, text(row.made_at) as Instant) && sees(document));
+function relationOf(state: EntitiesState, ctx: CallContext, stands: Standing, row: Row): DeclaredRelation {
+  const cited = citedIfSeen(row.cites, () => true);
+  const cites =
+    cited !== null && stands(cited.document, text(row.made_at) as Instant) && state.sees(ctx, cited.document)
+      ? cited
+      : null;
+  const rests = cited === null ? [] : [{ document: cited.document, at: text(row.made_at) }];
   return {
     id: text(row.id) as RelationId,
     from: text(row.from_entity) as EntityId,
@@ -50,6 +56,7 @@ export function relationOf(row: Row, sees: (document: DocumentId) => boolean, st
     justification: text(row.justification),
     cites,
     ...(cites === null ? {} : uncheckedOf(row)),
+    removed: toldOf(state, ctx, text(row.id), "cites", rests),
   };
 }
 
@@ -145,7 +152,7 @@ export function standingRelations(
     .rows(
       sql`SELECT * FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND withdrawn_at IS NULL ORDER BY id`,
     )
-    .map((row) => relationOf(row, (document) => state.sees(ctx, document), stands));
+    .map((row) => relationOf(state, ctx, stands, row));
 }
 
 /** The entities a statement about the entity reaches: those its standing declared relations join to it, one step,

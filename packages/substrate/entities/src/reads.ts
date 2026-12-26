@@ -14,12 +14,14 @@ import type {
   LeftOut,
   Page,
   PositionMalformed,
+  Removed,
   Resolution,
 } from "../contract.ts";
 import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declare.ts";
 import { isGivenAll, isRowKept, type KeptOf, keptIn, notCounted, resolutionsApart, standingOf } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
+import { documentsRemoved } from "./removed.ts";
 import { reportsOn, resolutionsOfRows } from "./resolve.ts";
 import { documentId, fold } from "./shapes.ts";
 import { type EntitiesState, text } from "./state.ts";
@@ -178,7 +180,7 @@ export async function concernsRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<ConcernedDocument> & LeftOut, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
+): Answer<Page<ConcernedDocument> & LeftOut & Removed, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
   const args = parsePage(given);
   if (!args.ok) return args;
   if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
@@ -190,7 +192,8 @@ export async function concernsRun(
   const { documents, more } = strongestAfter(state, ctx, entity, after, args.value.limit, keptOf);
   const last = documents[documents.length - 1];
   const next = more && last !== undefined ? `c:${rankOfGrade(last.strongest.grade.letter)}:${last.document}` : null;
-  return accept({ items: documents, next, ...notCounted(ctx) });
+  const removed = args.value.after === null ? documentsRemoved(state, ctx, entity) : [];
+  return accept({ items: documents, next, ...notCounted(ctx), removed });
 }
 
 const rankOfGrade = (letter: "A" | "B" | "C" | "D" | null): number =>
@@ -204,7 +207,7 @@ export async function namingDocumentsRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<DocumentId> & LeftOut, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
+): Answer<Page<DocumentId> & LeftOut & Removed, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
   const args = parsePage(given);
   if (!args.ok) return args;
   if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
@@ -241,7 +244,9 @@ export async function namingDocumentsRun(
   }
   const items = kept.slice(0, limit);
   const last = items[items.length - 1];
-  return accept({ items, next: kept.length > limit && last !== undefined ? `n:${last}` : null, ...notCounted(ctx) });
+  const next = kept.length > limit && last !== undefined ? `n:${last}` : null;
+  const removed = position === null ? documentsRemoved(state, ctx, entity) : [];
+  return accept({ items, next, ...notCounted(ctx), removed });
 }
 
 /** A page of the entities, of the kinds asked, whose label or one standing alias holds every word given, compared

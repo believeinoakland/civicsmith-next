@@ -17,6 +17,7 @@ import { type Row, sql, type TableDeclaration, type Transaction } from "@civicsm
 import type { Entities, EntitiesExpungedDespiteHold, EntitiesUnderHoldPosition, EntityId } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { must } from "./outcome.ts";
+import { keepNote } from "./removed.ts";
 import { changed } from "./resolve.ts";
 import { EntitiesState, runIn, text, textOrNull } from "./state.ts";
 import { DISPUTE, EXPUNGED, IDENTIFIER, REFERENCE, RELATION, RESOLUTION, STALE } from "./tables.ts";
@@ -66,14 +67,32 @@ function tell(state: EntitiesState, tx: Transaction, asked: readonly Went[]): vo
 /** Takes out what no table of the document's own holds. What another document or a member states of an entity stands in
  *  a row of its own. A relation cites one document or none, and a member's word stands without it. */
 // canon:2fvj3r — Expunging
-function takeStated(tx: Transaction, went: ExpungedDocument): void {
+function takeStated(state: EntitiesState, tx: Transaction, went: ExpungedDocument): void {
   const { document } = went;
-  for (const { seq, made_at } of runIn(tx, sql`SELECT seq, made_at FROM ${IDENTIFIER} WHERE document = ${document}`))
-    if (goesWith(went, text(made_at))) runIn(tx, sql`DELETE FROM ${IDENTIFIER} WHERE seq = ${Number(seq)}`);
+  const stating = sql`SELECT seq, entity, made_at, withdrawn_at FROM ${IDENTIFIER} WHERE document = ${document}`;
+  for (const { seq, entity, made_at, withdrawn_at } of runIn(tx, stating)) {
+    if (!goesWith(went, text(made_at))) continue;
+    if (withdrawn_at === null) keepNote(state, tx, text(entity), "identifiers", [{ document, at: text(made_at) }]);
+    runIn(tx, sql`DELETE FROM ${IDENTIFIER} WHERE seq = ${Number(seq)}`);
+  }
   const citing = sql`SELECT id, made_at FROM ${RELATION} WHERE json_extract(cites, '$.document') = ${document}`;
-  for (const { id, made_at } of runIn(tx, citing))
-    if (goesWith(went, text(made_at)))
-      runIn(tx, sql`UPDATE ${RELATION} SET cites = NULL, unchecked = NULL WHERE id = ${text(id)}`);
+  for (const { id, made_at } of runIn(tx, citing)) {
+    if (!goesWith(went, text(made_at))) continue;
+    keepNote(state, tx, text(id), "cites", [{ document, at: text(made_at) }]);
+    runIn(tx, sql`UPDATE ${RELATION} SET cites = NULL, unchecked = NULL WHERE id = ${text(id)}`);
+  }
+}
+
+/** Marks what goes with the document's own tables: a reference on the document, and what each resolved to on the
+ *  entity. */
+// canon:tnxf4b — The removal of cited material is never silent
+function noteReferences(state: EntitiesState, tx: Transaction, went: ExpungedDocument): void {
+  const { document } = went;
+  const isGoing = ({ at }: Row): boolean => goesWith(went, textOrNull(at));
+  const references = sql`SELECT DISTINCT document, read_at AS at FROM ${REFERENCE} WHERE document = ${document}`;
+  keepNote(state, tx, document, "references", runIn(tx, references).filter(isGoing));
+  const resolved = sql`SELECT DISTINCT r.entity, r.document, f.read_at AS at FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document}`;
+  for (const row of runIn(tx, resolved).filter(isGoing)) keepNote(state, tx, text(row.entity), "documents", [row]);
 }
 
 /** The document's rows of a table that were read in the copy: its references by when each was read, and every other row
@@ -108,7 +127,10 @@ export const entitiesExpunged = (state: EntitiesState, record: RecordHold): Cons
     tables: EXPUNGED,
     held: (tx, _ctx, went) => heldOf(tx, went),
     marks: (tx, _ctx, went) => tell(state, tx, went),
-    remove: (tx, _ctx, went) => takeStated(tx, went),
+    remove: (tx, _ctx, went) => {
+      noteReferences(state, tx, went);
+      takeStated(state, tx, went);
+    },
     under: [REFERENCE, STALE, RESOLUTION, DISPUTE],
     stays: readSince,
   });

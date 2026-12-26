@@ -44,6 +44,7 @@ import type {
   RelationKindUnknown,
   RelationSelf,
   RelationUnknown,
+  Removed,
   Resolution,
   ResolutionUnknown,
   SchemeIdentifier,
@@ -428,6 +429,13 @@ export const entityByIdentifier: Op<
 > = lookOp("entity_by_identifier", parseByIdentifier, ["interface", "assistant", "scheduler"]);
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const referencesRemoved: Op<
+  { readonly document: string },
+  Removed,
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = lookOp("references_removed", parseDocument);
+
 export const resolutionsFor: Op<
   { readonly document: string },
   readonly ((Resolution | Unresolved) & LeftOut)[],
@@ -439,7 +447,7 @@ export const resolutionsFor: Op<
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   PageArgs,
-  Page<ConcernedDocument> & LeftOut,
+  Page<ConcernedDocument> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_concerning", parsePage);
@@ -448,7 +456,7 @@ export const concerns: Op<
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   PageArgs,
-  Page<DocumentId> & LeftOut,
+  Page<DocumentId> & LeftOut & Removed,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_naming", parsePage);

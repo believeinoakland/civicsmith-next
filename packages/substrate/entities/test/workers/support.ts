@@ -36,6 +36,7 @@ import {
   registerSightProducer,
   type SessionId,
 } from "@civicsmith/kernel-ops";
+import { registerWentReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   cascade,
@@ -44,6 +45,7 @@ import {
   declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
+  originalsOf,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -326,6 +328,11 @@ export async function world(
     const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
     const record = createRecord(clock, randomness);
     value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
+    // What went from a letter as confidential was of a document that Bo could not see.
+    const grounds = new Map<string, ExpungeGround["ground"]>();
+    value(
+      registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+    );
     const captures = value(bindPackage(store, CAPTURES));
     const held = value(bindRecordPackage(record, scopes.corpus, CAPTURES, [KEPT_TYPE]));
     const operation = value(declareMechanicalOperation(held, "replace_file", ["last_updated"]));
@@ -373,6 +380,7 @@ export async function world(
               }),
             ),
           );
+          grounds.set(originalsOf(held, document).gone.at(-1)?.at ?? "", grounds.get(follows) ?? "confidential");
         },
         async expunge(document, ground) {
           const base = value(readBundle(held, ctx, document)).version;
@@ -385,6 +393,7 @@ export async function world(
             ),
           );
           documents.delete(document);
+          grounds.set(document, ground.ground);
         },
         holds,
         async fire() {

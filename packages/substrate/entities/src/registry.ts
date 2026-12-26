@@ -20,6 +20,7 @@ import type {
 } from "../contract.ts";
 import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, parseWithdrawAlias } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { toldOf } from "./removed.ts";
 import { ALIASES_MAX, citedIfSeen, fold, memberReason, memberText, NAME_MAX, plainForm } from "./shapes.ts";
 import { type EntitiesState, runIn, text, textOrNull, uncheckedOf } from "./state.ts";
 import { ALIAS, ENTITY, IDENTIFIER, NAMED } from "./tables.ts";
@@ -54,8 +55,8 @@ export function holdNamed(tx: Transaction, entities: readonly EntityId[]): void 
 const parsed = (value: unknown): JsonValue => JSON.parse(text(value)) as JsonValue;
 
 /** The entities of the ids given, as the registry holds them, in the order given; an id it does not hold is left out.
- *  Each carries its standing aliases and its standing identifiers, each in the order given, and when it was
- *  registered. */
+ *  Each carries its standing aliases and its standing identifiers, each in the order given, when it was registered, and
+ *  what the call is told went from its identifiers. */
 export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly string[]): readonly Entity[] {
   if (ids.length === 0) return [];
   const list = canonicalJson([...new Set(ids)]);
@@ -75,6 +76,14 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
     sql`SELECT * FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND entity IN (SELECT value FROM json_each(${list})) ORDER BY seq`,
   );
   const once = new Set<string>();
+  /** The rows of each entity's identifiers that a document states, whether or not they still stand. */
+  const read = new Map<string, Row[]>();
+  for (const row of given) {
+    if (row.document === null) continue;
+    const held = read.get(text(row.entity)) ?? [];
+    held.push({ document: text(row.document), at: text(row.made_at) });
+    read.set(text(row.entity), held);
+  }
   for (const row of stated(state, given)) {
     // Each is answered by the first that states it.
     const key = canonicalJson([row.entity, row.space, row.normal, row.form].map(text));
@@ -94,6 +103,7 @@ export function entitiesOf(state: EntitiesState, ctx: CallContext, ids: readonly
         aliases: aliases.get(id) ?? [],
         identifiers: identifiers.get(id) ?? [],
         registered: text(row.made_at) as Instant,
+        removed: toldOf(state, ctx, id, "identifiers", read.get(id) ?? []),
       };
       return [id, entity] as const;
     }),

@@ -34,6 +34,7 @@ import {
   parseLabels,
   RELATION_KINDS,
   readEntity,
+  referencesRemoved,
   relationsOf,
   reportWrongResolution,
   resolutionsFor,
@@ -59,7 +60,9 @@ import {
   withdrawAliasRun,
 } from "./registry.ts";
 import { declareRelationRun, reachOf, standingRelations, withdrawRelationRun } from "./relations.ts";
+import { referencesRemoved as removedOfLetter } from "./removed.ts";
 import { markStaleRun, reportRun, resolutionsForRun, resolveRun, testifyRun } from "./resolve.ts";
+import { documentId } from "./shapes.ts";
 import { EntitiesState, type KindNames } from "./state.ts";
 
 /** The most ids one `labelsOf` call takes. */
@@ -145,6 +148,19 @@ export function startEntities(
         const args = parseDocument(given);
         return args.ok ? resolutionsForRun(state, ctx, args.value.document) : Promise.resolve(args);
       },
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      referencesRemoved,
+      looked(parseDocument, (ctx, args) => {
+        const document = documentId(args.document);
+        if (document === null) return refuse("arguments_malformed");
+        return state.sees(ctx, document)
+          ? accept({ removed: removedOfLetter(state, ctx, document) })
+          : refuse("document_unknown");
+      }),
       null,
       null,
     ),
