@@ -6,7 +6,7 @@ the key list pass. NOT run: `pnpm check packages/slice/docket-inbox`, since star
 slice/docket, still `later` there, so every workers case fails in the tree as committed.
 
 ## Run over what
-Over the docket's real code at 33b73ab03 with registerFilingExpunged alone stood in for (./real2; run.test.ts): 20 of 21 workers cases
+Over the docket's real code at 33b73ab03 with registerFilingExpunged alone stood in for (./real2; run.test.ts): 19 of 20 workers cases
 pass. The one left: expunging.cases.ts, "the suggestion that a filing was taken up from goes ...": expungeFromDocket,
 registerFilingExpunged.
 

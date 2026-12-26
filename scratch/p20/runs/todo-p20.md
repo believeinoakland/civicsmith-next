@@ -27,3 +27,10 @@
 - 824 MERGED; 825 (mq-1) auto-merges, closes n5pfr92cg; its late change read by me, sound.
 - 02:12: six-3 (determinations) started EARLY from origin/main.
 - 02:14: BOB, typed: "Let's hold off adding any more workflows until the ones already running are completed (or at least closed to being completed) so that we can get a sense for how much work can be done here given out token allowance." So START NO NEW RUN until the ten are done or nearly done, or he says otherwise. Going on with a unit that has to (mend, land, a WAITS) is part of the running ones.
+- 02:26: BOB, typed: "The weekly quote is 72% used, but during this week Anthropic is giving twice the tokens as usual for an Ultra account." tokens.py measures; tokens.log holds the reading at 72%. The next reading of his gives how much one percent is.
+- w10-docket-inbox WAITS (117ff3538) as expected: for part 3 of slice/docket and hold in FilingExpunged (n8yhy393x; put as an open point into w10-docket/account.md). After w10-docket is fixed: python3 land.py wave10-pieces-4-docket-inbox w10-docket-inbox build (part 2). A2: a flaw of tools/template by gcrkad, no notice possible: see its left.md, wants a small unit.
+- 827 (w9-import-arrivals) MERGED: wave10-6 waits for the docket's three pieces alone; six-2d can start (HOLD: not now).
+- 826 (w14-names), 828 (w14-contracts) auto-merge; 828 closes n4gx8yyyv,n61jez5a2,ns0b56ay7,nxh8f5q1m. HOLD: six-2c not started.
+- FINISHED claude/w9-register-imports 25ce2153d. wave9-5 is ready, HELD by Bob's word. Start: git branch --no-track -f claude/w9-register-imports origin/claude/w9-register-imports; SAY="$(cat say-registers-family.txt say-registers-family-p20.txt)" (the first is Port #19's and newer, it governs).
+- 826, 828, 830 (lo-1; closes nzp6r9we3) MERGED; lo-2 runs. slice/docket's FilingExpunged has hold now (its fixer).
+- 831 (six-answer-check) MERGED. Question q0nrfxk5y open to Bob, told him.

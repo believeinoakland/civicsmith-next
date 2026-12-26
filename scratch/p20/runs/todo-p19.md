@@ -123,3 +123,9 @@ FINISHED claude/w10-docket-pieces 70424b77d (it has claude/w10-orders-beneath 33
 - 813 (handoff for Port #20), 814 (records) MERGED. No job yet: n5pfr92cg (slice/inquiry), n7nr4k4zp (ui/shell each, a sentence of a comment). slice/contradiction stands at 90,808 bytes: cut before anything is added.
 - claude/w11-names is pushed whole (af8e76c6f), 816 auto-merges: wave11-5, wave12-2 and wave11-3 can start from it now.
 - 816 (w11-names) MERGED: start wave11-5, wave12-2, wave11-3 with BASE=origin/main.
+- 817 (contradiction screen) auto-merges, closes n6s0zq7nm,na972pgv1,njpd79x0p,n7nr4k4zp,npyxt0kae (so n7nr4k4zp has its mend).
+- 817 MERGED: contradiction whole.
+- 820 (import-lens) MERGED, notices closed; 827 (import-arrivals) auto-merges: slice/import 58,382 bytes. With it six-2d and, once the docket's pieces are written, wave10-6 have their import.
+- 827 MERGED: import whole.
+
+FINISHED claude/w9-register-imports 25ce2153d (with claude/w9-registers and claude/w9-register-list in it). wave9-pieces-5-registers-family goes on from it: SAY="$(cat say-registers-family.txt)", which holds the one known fault (an answer with headings and no row), the commits that its blind checker reads, and the notices; it replaces what point 4 of "Refresh" says of its SAY. Its base in the .json is claude/w9-register-imports: make the local branch first.

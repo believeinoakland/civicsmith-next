@@ -44,3 +44,6 @@ Met in what this piece judges: naw8jef0m, nrfdfpwrn, nv5nq3h98, ng6t9m0y6, nw64w
 None.
 
 - Committed on claude/w10-docket as 447e537d8 and not pushed: this task said to push only where it waits.
+
+## Open point, added by the coordinator (26 December 2026, 02:32 UTC), to be judged and mended with the rest
+`FilingExpunged` has no `hold: HoldAnswer`. slice/docket-inbox, written beside this package, removes its own words in the same transaction by the store's `expunge`, which needs the hold's answer; what is called there may not wait, so it can't ask for one itself (flaw notice `n8yhy393x`, open on this item; the exact need: /tmp/claude-0/s/095118760139/scratchpad/p18/wave10-pieces/w10-docket-inbox/left.md, V1). Without it the words go by a plain DELETE, with no tombstone. The mend: `expungeFromDocket` hands on the answer it already has, the contract's item gains the field, and the notice is closed by the family's landing. A checker who reads this adds it as a finding (A).
