@@ -89,6 +89,7 @@ import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import {
   inForce as inForceImpl,
   inForceResolver as inForceResolverImpl,
+  overridesAt as overridesAtImpl,
   versionInForce as versionInForceImpl,
 } from "./src/inforce.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
@@ -1145,6 +1146,27 @@ export const writeOverride: (
     OffendingItems
   >
 > = writeOverrideImpl;
+
+/** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then, as
+ *  `inForce` would; and `ends`, each thing that may end it, with whether it has by then: its event, or each norm that
+ *  may be a later revision of the overriding norm's key. It displaces the portion while `own` is in force and none has
+ *  ended it. */
+export type OverrideHeld = {
+  readonly override: Override;
+  readonly own: InForceAnswer["answer"];
+  readonly ends: readonly { readonly by: EventId | NormId; readonly ended: "yes" | "no" | "undetermined" }[];
+};
+
+/** Takes the handle, the call's context, a norm, a path and a date, and answers every standing override of that portion
+ *  the call may see, oldest first, whether or not it displaces it on the date. For a package that keeps an answer of
+ *  `inForce` and has to know that it may have been another for a while; writes nothing. */
+// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+// canon:7twzkr — The in-force read writes nothing
+export const overridesAt: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly path: PortionPath; readonly date: string },
+) => Outcome<readonly OverrideHeld[], NormUnknown | PortionUnknown | DateMalformed> = overridesAtImpl;
 
 // ---- releasing a restricted norm ----
 

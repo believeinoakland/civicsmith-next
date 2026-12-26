@@ -8,16 +8,18 @@ import { importChangesAfter } from "@civicsmith/slice-import";
 import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { type BindingChanged, bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
-import { type NormChanged, type NormId, normOf, normsChangedAfter, roleKinds } from "@civicsmith/substrate-norms";
+import { type NormChanged, normsChangedAfter, roleKinds } from "@civicsmith/substrate-norms";
 import { normKey } from "./spelling.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { MOVED } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** One feed, as it bears on a determination:
- *  - `norms`: a fact that bears on when a norm was in force, by the norm and the portion it acts on, and by the same of
- *    that norm's instrument (`forceThings`). That a norm was declared, superseded or released, that a portion was held,
- *    what force its words have and what cites it change by themselves nothing that a determination would be refused for.
+ *  - `norms`: what bears on when a norm was in force. A temporal relation or an override, by the norm and the portion it
+ *    acts on, and, of one withdrawn, by `undone` of the same; that a version was known to be in force, by the record;
+ *    and a declaration, by `declared` of the norm, which may be another version of an instrument. What each comes to is
+ *    `forces.ts`'. That a norm was superseded or released, that a portion was held, what force its words have and what
+ *    cites it change by themselves nothing that a determination would be refused for.
  *  - `incorporations`: that a norm was incorporated by another, which then binds whom that one does: by the norm, by the
  *    relation, and, of one withdrawn, by `undone` of the norm.
  *  - `bindings`: a fact by which a norm binds a body, by the norm it is of with that body (`bindingThing`).
@@ -46,22 +48,18 @@ type Told = { readonly position: number; readonly at: string; readonly things: r
 type Page = { readonly told: readonly Told[]; readonly next: number | null };
 type Reader = (state: State, after: number | null, limit: number) => Page;
 
-/** A norm or a portion of it, and then the same of its instrument, whose versions are read together as to which was in
- *  force, as `norms` names them. */
-export function forceThings(state: State, norm: NormId, portion: string | null): readonly string[] {
-  const held = normOf(state.given.norms, state.given.whole(), norm);
-  const key = held.ok && "key" in held.value.instrument ? [normKey(held.value.instrument.key, portion)] : [];
-  return [normKey(norm, portion), ...key];
-}
-/** The withdrawal of what stood of a norm, as `incorporations` names it. */
+/** The withdrawal of what stood of a norm, as `incorporations` names it, or of what acted on a norm or a portion, as
+ *  `norms` does. */
 export const undone = (norm: string): string => `undone ${norm}`;
-/** What of a norm a change bears on as to when it was in force, or nothing. */
-function forceMoved(state: State, change: NormChanged): readonly string[] {
-  if (!("fact" in change)) return [];
-  if (change.is === "known_through") return change.norms.flatMap((norm) => forceThings(state, norm, null));
-  if (change.is === "override" || (change.is === "relation" && change.set === "temporal"))
-    return forceThings(state, change.on.norm, change.on.path);
-  return [];
+/** That a norm was declared, as `norms` names it. */
+export const declared = (norm: string): string => `declared ${norm}`;
+/** What a change bears on as to when a norm was in force, or nothing. */
+function forceMoved(_: State, change: NormChanged): readonly string[] {
+  if (!("fact" in change)) return change.did === "declared" ? [declared(change.norm)] : [];
+  if (change.is === "known_through") return [change.fact];
+  if (change.is !== "override" && (change.is !== "relation" || change.set !== "temporal")) return [];
+  const key = normKey(change.on.norm, change.on.path);
+  return change.did === "withdrawn" ? [key, undone(key)] : [key];
 }
 /** What an incorporation recorded or withdrawn is about, or nothing for any other change. */
 function incorporated(state: State, change: NormChanged): readonly string[] {

@@ -13,10 +13,11 @@ import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
 import { calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
+import { changesSince } from "./forces.ts";
 import type { HeldShown, NormThen, WholeShown } from "./forms.ts";
 import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
 import { since, undone, workThing } from "./moves.ts";
-import { actDaySeen, boundBy, normThen, untold } from "./norms.ts";
+import { actDay, actDaySeen, boundBy, normThen, untold } from "./norms.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -227,22 +228,35 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
  *  can't have been put back, and one that only records an adoption, an imposition, a benchmark or an incorporation puts
  *  nothing back, since each has a name of its own that an answer resting on it gives. */
 function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood: NormPin): readonly unknown[] {
-  const both = [stood.bound, boundBy(state, one, kept)];
+  const day = actDay(state, kept.event);
+  const now = boundBy(state, one, kept, day);
+  const both = [stood.bound, now];
   const leads = both.flatMap(({ by }) => by);
   const bound = new Set<string>(leads.map(({ norm }) => norm));
-  const events = new Set<string>(both.flatMap((at) => at.events));
   const isOurs = isOffice(state, kept.office);
-  const laws = leads.flatMap((lead) => lead.laws);
-  const moved = since(state, "norms", stood.mark).of(new Set([...bound, ...laws].map((one) => normKey(one, null))));
-  const dated = since(state, "dates", stood.mark).of(events);
+  const acted = since(state, "dates", stood.mark).of(new Set([kept.event])).length > 0;
+  const changed = changesSince(state, stood.mark, [stood.day, day], acted);
+  const moved = new Set([
+    ...both
+      .flatMap(({ owns }) => owns)
+      .flatMap((its) =>
+        changed.own(
+          stood.bound.owns.find(({ norm }) => norm === its.norm),
+          its,
+          true,
+        ),
+      ),
+    ...since(state, "dates", stood.mark)
+      .of(new Set(leads.flatMap(({ events }) => events)))
+      .map((at) => `dates ${at}`),
+  ]);
   const ofFacts = (["bindings", "benchmarks"] as const).flatMap((feed) =>
     since(state, feed, stood.mark).of(bound, isOurs),
   );
   const incorporations = since(state, "incorporations", stood.mark);
-  const count = moved.length + dated.length + ofFacts.length + incorporations.of(bound).length;
+  const count = moved.size + ofFacts.length + incorporations.of(bound).length;
   const told = [
-    moved,
-    dated,
+    [...moved],
     since(state, "unbound", stood.mark).of(bound, isOurs),
     incorporations.of(new Set([...bound].map(undone))),
   ];
