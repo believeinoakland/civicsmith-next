@@ -1,7 +1,7 @@
 // What the assistant proposes in analysis, held apart and labeled as the machine's until a member takes it up: a recipe
 // for a member's question, a table's types or structure, an explanation of lint; the member's act that takes one up,
 // performing what it proposes as the member's own, the uptake kept; and the member's act that sets one aside.
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -26,11 +26,13 @@ import {
   takeUpTable,
 } from "@civicsmith/substrate-datasets";
 import type { Page } from "@civicsmith/substrate-entities";
+import type { ContactInText } from "@civicsmith/substrate-money";
 import type { AnalysisProposal, CalculationId } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { heldOutOfUse, readCapture } from "./citations.ts";
 import { askedOf } from "./compute.ts";
+import { contactRefused } from "./contacts.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
@@ -63,14 +65,19 @@ const tableSeen = (state: AnalysisState, ctx: CallContext, key: string | null): 
   key !== null && countedSeen(state, ctx, { table: key as TableKey }) !== null;
 
 type Judged =
-  AnalysisProposal | ReturnType<typeof textRefused> | "arguments_malformed" | "table_unknown" | "workbook_unknown";
+  | AnalysisProposal
+  | ReturnType<typeof textRefused>
+  | Refused<ContactInText, OffendingItems>
+  | "arguments_malformed"
+  | "table_unknown"
+  | "workbook_unknown";
 
 /** A proposal from outside, judged against what the call may see: its inputs, its table (and any crosswalk's table a
  *  column names) or its workbook must be material the member brought or chose, which the call sees; its capture is
  *  asked for apart (`captureRefused`). One sent to be held (`proposed`) has every part of its type, and carries no
  *  figure: a recipe's input written as a figure is refused, since its value would be the model's. A text of it that
- *  would be the member's own reason once taken up is judged as one. A member's own edit is judged by the act it
- *  performs, with that act's codes. */
+ *  would be the member's own reason once taken up is judged as one, and the words it quotes from a source as the act
+ *  that takes it up judges them. A member's own edit is judged by the act it performs, with that act's codes. */
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
 function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed: boolean): Judged {
@@ -118,7 +125,13 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
     const said = p.said ?? null;
     const known = isObject(said) && isObject(said.sourceDate) ? said.sourceDate.reason : null;
     if (proposed && typeof known === "string" && memberReason(known) === null) return textRefused("reason", known);
-    if (proposed && said !== null && !isTableSaid(said)) return "arguments_malformed";
+    if (proposed && said !== null) {
+      if (!isTableSaid(said)) return "arguments_malformed";
+      const { standing } = said;
+      const isQuoted = standing !== null && "words" in standing;
+      const contact = isQuoted ? contactRefused(state, [{ field: "words", words: standing.words, input: null }]) : null;
+      if (contact !== null) return contact;
+    }
     return {
       structure: {
         capture: capture as never,
@@ -191,6 +204,7 @@ export async function proposeRun(
   { readonly proposal: WorkProposalId },
   | "arguments_malformed"
   | "text_malformed"
+  | ContactInText
   | "suggestions_off"
   | "table_unknown"
   | "capture_unknown"

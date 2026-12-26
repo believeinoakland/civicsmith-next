@@ -14,11 +14,13 @@ import {
   namedPeriod,
   parseEdtf,
 } from "@civicsmith/found-civil-time";
+import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
+import type { ContactInText } from "@civicsmith/substrate-money";
 import type {
   Column,
   ResolutionWhy,
@@ -70,7 +72,7 @@ export type CellsTold = ResolutionHeld | { readonly undetermined: Exclude<Resolu
 type Part = keyof SaidHeld | "cells";
 type Days = Pick<CivilPeriod, "start" | "end">;
 
-type SaidCode = "arguments_malformed" | "vocabulary_unknown" | "text_malformed" | "date_malformed";
+type SaidCode = "arguments_malformed" | "vocabulary_unknown" | "text_malformed" | ContactInText | "date_malformed";
 type Judged<T> = Outcome<T, SaidCode, OffendingItems>;
 
 // ---- reading what a member says ----
@@ -86,7 +88,8 @@ function passageOf(value: unknown): CitedPassage | null {
 }
 
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-function standingGiven(value: unknown): Judged<StandingHeld | null> {
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function standingGiven(value: unknown, jurisdiction: Jurisdiction | null): Judged<StandingHeld | null> {
   if (!isObject(value)) return refuse("arguments_malformed");
   if (value.standing === "undetermined")
     return keysAre(value, ["standing"]) ? accept(null) : refuse("arguments_malformed");
@@ -95,6 +98,8 @@ function standingGiven(value: unknown): Judged<StandingHeld | null> {
     return refuse("arguments_malformed");
   const words = memberText(value.words);
   if (words === null) return textRefused("words", value.words, PROSE_MAX);
+  const [contact] = jurisdiction === null ? [] : contactFinder(jurisdiction.view).in(words);
+  if (contact !== undefined) return about(`${contact.is}_in_text` as const, "words");
   const passage = passageOf(value.passage);
   return passage === null ? refuse("arguments_malformed") : accept({ standing: value.standing, words, passage });
 }
@@ -133,12 +138,12 @@ function dateGiven(value: unknown): Judged<DateHeld | null> {
 }
 
 /** What a member says of a table's data, from outside: each part of it, or the first refused. `null` says nothing. With no
- *  jurisdiction a period keeps no unit but its two days. */
+ *  jurisdiction a period keeps no unit but its two days, and no telephone number or street address is looked for. */
 export function saidGiven(value: unknown, jurisdiction: Jurisdiction | null): Judged<SaidHeld> {
   if (value === null) return accept({});
   if (!isObject(value) || !keysAre(value, ["standing", "resolution", "sourceDate"]))
     return refuse("arguments_malformed");
-  const standing = value.standing === null ? null : standingGiven(value.standing);
+  const standing = value.standing === null ? null : standingGiven(value.standing, jurisdiction);
   if (standing !== null && !standing.ok) return standing;
   const resolution = value.resolution === null ? null : resolutionGiven(value.resolution, jurisdiction);
   if (resolution !== null && !resolution.ok) return resolution;
