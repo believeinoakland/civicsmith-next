@@ -51,8 +51,4 @@ For `claude/w10-docket-family`:
 
 ## Must act
 
-- `slice/docket` `FilingExpunged` -> `slice/docket-inbox`: `gone` also has `hold`, by which it expunges the suggestion's words, leaving a tombstone.
-- `slice/docket` `declineFiling`, `CauseNotSo` -> none: a new code, `cause_not_so`, which the family words in `edge/words`.
-- `slice/docket` `FilingNow`, `FilingShown` -> `slice/docket-signing`: `document` is `null` too where a purge took the one in force.
-- `slice/docket` `expungeFromDocket`, `fileToDocket` -> none: their comments say of which document the hold is asked, and that what was sent keeps its arrival when it is filed again as from the same.
-- `slice/docket` * -> none: beyond these only comments' wrapping and what each item is bound to changed.
+- `slice/docket` * -> none: the three pieces land in one pull request, which brings `slice/docket-inbox`, `slice/docket-signing`, `app/plane` and `edge/words` into step by "Owed by others" above. Beyond the contracts' page, written with the code: `FilingExpunged` hands on `hold`; `declineFiling` has the code `cause_not_so`; `document` of `FilingNow` and `FilingShown` is `null` too where a purge took the one in force; and four comments say more (`expungeFromDocket`, `fileToDocket`, `ExpungedPlace`, `PlacingBar`).
