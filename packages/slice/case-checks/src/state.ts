@@ -1,0 +1,124 @@
+// The state, which the handle is: what the composition root gave, and what fills the two slots. It holds nothing read
+// from storage, so nothing outlives a request. Whoever reads or writes names a project, and every row is that
+// project's.
+//
+// What goes through several states. Nothing of the first three is kept as a state: each is worked out at every read
+// from what is, by the one function named.
+//
+// | Thing | Reads | When | Moved on by |
+// |---|---|---|---|
+// | An acknowledgment (`standing.ts`) | `none` | nobody gave one of this thing for this draft | `acknowledgeForCase`: stands |
+// | | `ended` | a case came of the draft (`closed`) | nothing: a next edition has a draft of its own |
+// | | `expunged` | its reason was expunged | `acknowledgeForCase`: stands |
+// | | `moved` | the thing stands otherwise than it did (`AsShown`), though it was changed back since | `acknowledgeForCase`: stands |
+// | | `stands` | else, by the newest act | any of the three above; a later act takes its place |
+// | A prepared case (`whatMoved`) | a cause found | what one of `CHECKED` covers moved | nothing here: `slice/case-preparation` keeps that it is void |
+// | | `untold` | something can't be read, or its bearing only the preparer's session can tell | `judgeCase`, by the mark before it |
+// | | nothing moved | else | either of the two above |
+// | A slot | `empty` | nothing fills it: the part can't be read, so no case is prepared | `registerOutwardActs`, `registerDeterminations`: filled for good |
+// | An outcome that an edition states (`outcome_owed`) | `owed` | its row stands, written in the commit that closed the case | told without a throw: the row goes |
+// | | `told` | no row | nothing |
+import { canonicalJson, type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type PackageStore,
+  parseActor,
+  projectStore,
+  type Row,
+  read,
+  run,
+  type Statement,
+  sql,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
+import type { AsShown } from "@civicsmith/slice-case-evidence";
+import type * as C from "../contract.ts";
+import { PRODUCED_BY } from "./declare.ts";
+import { KEPT } from "./tables.ts";
+import { accept, asJson, must, refuse } from "./values.ts";
+
+/** Who a write is attributed to that no call makes. */
+const ITSELF = must(parseActor("case-checks"), "the package's own name as an actor");
+
+export class State {
+  readonly given: C.CaseChecksStart;
+  /** What `slice/action-dates` and `slice/determinations` give, `null` until each does. */
+  outwardActs: C.OutwardActsForCases | null = null;
+  determinations: C.DeterminationsForCases | null = null;
+  constructor(given: C.CaseChecksStart) {
+    this.given = given;
+  }
+  static of(handle: C.Checking | State): State {
+    if (!(handle instanceof State)) throw new TypeError("case-checks: the handle was not made by startCaseChecks");
+    return handle;
+  }
+
+  instant(): Instant {
+    return instantAt(this.given.clock.now(), "millisecond");
+  }
+  store(project: string): PackageStore {
+    return projectStore(this.given.store, project as Id<string>);
+  }
+  /** Rows a read answers; a statement the store refuses is a defect here. */
+  rows(project: string, statement: Statement): readonly Row[] {
+    return must(read(this.store(project), statement), "a statement");
+  }
+  /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
+  transact<R extends Outcome<unknown, string, object>>(
+    ctx: CallContext | null,
+    project: string,
+    work: (tx: Transaction) => R,
+  ): R {
+    return transact(this.store(project), { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+  }
+  kept(project: string, name: string): string | null {
+    const [row] = this.rows(project, sql`SELECT value FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);
+    return row === undefined ? null : String(row.value);
+  }
+  /** The project's secret, drawn where none is held: at the first use, and in a copy put back. */
+  secret(project: string): string {
+    const held = this.kept(project, "secret");
+    if (held !== null) return held;
+    const bytes = new Uint8Array(32);
+    this.given.randomness.fill(bytes);
+    const made = sha256(bytes);
+    this.transact(null, project, (tx) => accept(keep(tx, project, "secret", made)));
+    return made;
+  }
+  /** How something stood when it was read: a digest under the project's secret over all that is told of it and all that
+   *  it was worked out from, so that whoever holds it can try nothing against it. */
+  shown(project: string, of: string, value: unknown): AsShown {
+    return sha256(`${this.secret(project)}\n${of}\n${canonicalJson(asJson(value))}`) as string as AsShown;
+  }
+}
+
+/** Runs a statement in a transaction. */
+export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+export const keep = (tx: Transaction, project: string, name: string, value: string | number): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (project, name, value) VALUES (${project}, ${name}, ${String(value)}) ON CONFLICT (project, name) DO UPDATE SET value = excluded.value`,
+  );
+
+// ---- the slots ----
+
+/** Fills a slot, or refuses with its code where something fills it. */
+const fill = <K extends "outwardActs" | "determinations", R extends string>(
+  checking: C.Checking,
+  slot: K,
+  given: NonNullable<State[K]>,
+  taken: R,
+): Outcome<true, R> => {
+  const state = State.of(checking);
+  if (state[slot] !== null) return refuse(taken);
+  (state as { [S in K]: State[S] })[slot] = given as State[K];
+  return accept(true);
+};
+export const registerOutwardActs: typeof C.registerOutwardActs = (checking, given) =>
+  fill(checking, "outwardActs", given, "outward_acts_registered");
+export const registerDeterminations: typeof C.registerDeterminations = (checking, given) =>
+  fill(checking, "determinations", given, "determinations_registered");
+
+/** Whether the call is a member's own session: of any other class nothing is told of a source. */
+export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;

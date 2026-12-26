@@ -1,0 +1,72 @@
+// What a case keeps of what it rests on, made as each part is composed: of each thing what will tell that it moved, a
+// feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
+// no name and no source. Only this package reads it.
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type * as C from "../contract.ts";
+import type { Heads } from "./feeds.ts";
+import { asJson, isObject } from "./values.ts";
+
+/** Who may see a thing: whoever has joined a project of each of these lists, so everybody where there is none. */
+export type Opens = readonly (readonly string[])[];
+/** A side that a finding of the case holds, by which a conflict is known to bear on it: a version's claim, the project's
+ *  conclusion, or what a leg names, in the form `slice/contradiction` gives a side. */
+export type SideHeld = { readonly finding: string; readonly side: string; readonly document: string | null };
+
+/** One finding the case states, or one beneath it. `entry` and `role` are `null` for one beneath. `origins` is the mark
+ *  of which of its legs share an origin, `null` where it couldn't be told at once. */
+export type FindingPin = {
+  readonly question: string;
+  readonly version: string;
+  readonly entry: string | null;
+  readonly role: "relied_on" | "supporting" | null;
+  readonly key: string;
+  readonly opens: Opens;
+  readonly origins: string | null;
+};
+export type MaterialPin = {
+  readonly material: string;
+  readonly behind: readonly string[];
+  readonly opens: Opens;
+  /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
+  readonly tells: boolean;
+};
+export type Pins = {
+  readonly form: 1;
+  /** The form of the text and the checks it was judged by: another program's case is void. */
+  readonly format: string;
+  readonly checks: string;
+  readonly by: string;
+  readonly draft: string;
+  readonly case: string | null;
+  readonly heads: Heads;
+  readonly stands: readonly (readonly [string, string])[];
+  readonly findings: readonly FindingPin[];
+  readonly materials: readonly MaterialPin[];
+  readonly sides: readonly SideHeld[];
+  /** The conflicts the case states, each with its finding and by which acknowledgment. */
+  readonly conflicts: readonly { readonly candidate: string; readonly finding: string; readonly act: number | null }[];
+  readonly acknowledged: readonly number[];
+  readonly calculations: readonly { readonly calculation: string; readonly mark: string | null }[];
+  readonly norms: readonly string[];
+  readonly rows: readonly string[];
+  readonly imported: readonly {
+    readonly imported: string;
+    readonly edition: number;
+    readonly finding: string;
+  }[];
+  /** The editions it states, that before it among them. */
+  readonly editions: readonly { readonly case: string; readonly edition: number }[];
+  readonly ties: string | null;
+  readonly stakes: Sha256Hex;
+  /** Each person named, the draft's own basis and cites digested. */
+  readonly people: readonly { readonly key: string; readonly stood: Sha256Hex }[];
+  readonly determinations: readonly string[];
+  readonly carried: readonly string[];
+};
+
+export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
+/** What a case keeps, read back; `null` for a form this program doesn't write. */
+export function pinsOf(kept: C.CasePins): Pins | null {
+  const value: unknown = kept;
+  return isObject(value) && value.form === 1 ? (value as unknown as Pins) : null;
+}

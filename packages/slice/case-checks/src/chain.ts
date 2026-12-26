@@ -1,0 +1,216 @@
+// The findings of the case and all beneath them, as the case states each; and their strength, the sources and credits of
+// this case counted. What a leg is worth is `slice/question-reading`'s to resolve and `slice/basis`' to grade.
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import {
+  type ChainFacts,
+  type FrozenStrength,
+  freezeStrength,
+  GRADING_VERSION,
+  gradeChain,
+  type LegFacts,
+} from "@civicsmith/slice-basis";
+import { debtOf, lensFor } from "@civicsmith/slice-bias";
+import { CASE_FORMAT, type CaseFinding, writeFinding } from "@civicsmith/slice-case-document";
+import {
+  type CaseFalsifier,
+  type CaseLeg,
+  type ChainFinding,
+  type ConcludedUnder,
+  isFindingKey,
+} from "@civicsmith/slice-case-facts";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import { stanceOf } from "@civicsmith/slice-project-stances";
+import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
+import { type FindingResolved, originsMark } from "@civicsmith/slice-question-reading";
+import { legRests } from "./legs.ts";
+import type { Making } from "./making.ts";
+import type { FindingPin } from "./pins.ts";
+
+type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
+/** A question's key in the case: its id, in the words and hyphens a key may hold. It names a folder of the file. */
+export function findingKey(question: string): string {
+  const key = question
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return isFindingKey(key) ? key : `q-${sha256(question).slice(0, 24)}`;
+}
+
+/** Every finding of the case's chains, each once, resolved and with its facts, by its question's id. */
+function gathered(making: Making) {
+  const facts = new Map<string, readonly LegFacts[]>();
+  const findings = new Map<string, FindingResolved>();
+  let whole = true;
+  for (const chain of making.reach.chains.values()) {
+    whole &&= chain.whole;
+    for (const [id, one] of chain.facts) facts.set(id, one);
+    for (const [id, one] of chain.findings) findings.set(id, one);
+  }
+  return { facts, findings, whole };
+}
+/** The strength of every finding of the case, by its question's id, as an edition freezes it. */
+export function strengths(facts: ChainFacts): ReadonlyMap<string, FrozenStrength> {
+  const graded = gradeChain(GRADING_VERSION, facts);
+  return new Map(graded.ok ? [...graded.value].map(([id, one]) => [id, freezeStrength(one)]) : []);
+}
+
+/** How the bias a conclusion was made under stands to the one in force: settled where a member looked again. */
+// canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
+function concludedUnder(making: Making, stance: StanceRead | null): ConcludedUnder {
+  const conclusion = stance?.stance.conclusion;
+  if (conclusion == null) return "undetermined";
+  const debt = debtOf(making.state.given.bias, making.ctx, { kind: "finding" as never, id: conclusion.act });
+  if (debt?.stands === "none" || debt?.stands === "settled") return "in_force";
+  if (debt?.stands === "open") return "another";
+  const { lens } = conclusion.lens;
+  const now = lensFor(making.state.given.bias, making.ctx, making.project);
+  if (lens.inForce === null || now.inForce === null) return "undetermined";
+  const isSame = lens.inForce ? now.inForce && now.fingerprint === lens.fingerprint : !now.inForce;
+  return isSame ? "in_force" : "another";
+}
+/** What would overturn a finding: by the project's own conclusion, else by the question's; `null` where nobody said. */
+function falsifierOf(making: Making, stance: StanceRead | null, question: string): CaseFalsifier | null {
+  const own = questionOf(making.state.given.inquiries, making.ctx, question);
+  const kept = stance?.stance.conclusion?.falsifier ?? (own.ok ? own.value.conclusion?.falsifier : null) ?? null;
+  if (kept === null) return null;
+  if ("none" in kept)
+    return { none: true, acceptedBy: making.creditOf(kept.acceptedBy), acceptedAt: making.moment(kept.acceptedAt) };
+  return kept.stated === null ? null : { stated: kept.stated };
+}
+/** Whether a question stands in a published case of ours. */
+const isPublished = (making: Making, question: string): boolean =>
+  editionsOfFinding(making.state.given.publication, question as Id<"INQ">, null, null, 1).items.length > 0;
+
+/** One finding as the case states it, or `null` where something of it can't be read. */
+async function findingStated(
+  making: Making,
+  one: FindingResolved,
+  facts: readonly LegFacts[],
+  stance: StanceRead | null,
+): Promise<ChainFinding | null> {
+  const inquiry = one.question as unknown as Id<"INQ">;
+  const falsifier = falsifierOf(making, stance, one.question);
+  if (one.version === null || one.claim === null || falsifier === null || !one.seen) return null;
+  const legs: CaseLeg[] = [];
+  for (const [at, leg] of one.legs.entries()) {
+    const fact = facts[at];
+    const rests = leg.seen ? await legRests(making, leg.target, { question: inquiry, leg: at }) : null;
+    if (fact === undefined || rests === null) return null;
+    const { own, hunch, independentOf, applied, role, ground } = fact;
+    legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });
+  }
+  const { dividedFrom } = one;
+  const siblings = dividedFrom?.siblings.filter((id) => isPublished(making, id)) ?? [];
+  return {
+    key: findingKey(one.question),
+    inquiry,
+    question: one.words,
+    version: one.version,
+    claim: one.claim,
+    // No record says in this form that a finding is against an office (the unit's page, "Owed by others").
+    againstOffice: null,
+    falsifier,
+    legs,
+    grounds: one.grounds.map(({ label, assertedBy, at, statement }) => ({
+      label,
+      assertedBy: making.creditOf(assertedBy),
+      at: making.moment(at),
+      statement,
+    })),
+    independence: {
+      state: one.origins.state,
+      shared: one.origins.shared.map(({ first, second, through }) => ({
+        first,
+        second,
+        // A kind that tells of a source is told already as `not_told`; one that the case itself withholds is too.
+        through: through.map((kind) => (kind === "not_told" || kind === "person" ? "not_stated" : kind)),
+      })),
+    },
+    appliedToClaim: (stance?.reading.applied ?? [])
+      .filter(({ leg }) => leg === null)
+      .map(({ statement }) => statement.statement),
+    concludedUnder: concludedUnder(making, stance),
+    dividedFrom:
+      dividedFrom === null
+        ? null
+        : {
+            parent: isPublished(making, dividedFrom.parent)
+              ? (dividedFrom.parent as unknown as Id<"INQ">)
+              : "not_published",
+            siblings: siblings as unknown as readonly Id<"INQ">[],
+            othersNotPublished: siblings.length < dividedFrom.siblings.length || !dividedFrom.seen,
+          },
+  };
+}
+
+/** The findings and the chain, each `null` where it can't be stated, and what each finding rests on. */
+export type ChainMade = {
+  readonly findings: readonly CaseFinding[] | null;
+  readonly chain: readonly ChainFinding[] | null;
+  readonly strengths: ReadonlyMap<string, FrozenStrength>;
+  readonly pins: readonly FindingPin[];
+};
+export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>, string>): Promise<ChainMade> {
+  const { given } = making.state;
+  const { facts, findings, whole } = gathered(making);
+  const worth = strengths(facts);
+  const chosen = new Map(
+    (making.asked.draft.parts.findings.words ?? []).flatMap(({ question, role, key }) =>
+      typeof question === "string" ? [[question as string, { role, entry: key }] as const] : [],
+    ),
+  );
+  const pins: FindingPin[] = [];
+  const stated = new Map<string, ChainFinding>();
+  let isWhole = whole && making.reach.findings.every(({ version, seen }) => version !== null && seen);
+  for (const [id, one] of findings) {
+    if (one.version === null) continue;
+    const own = questionOf(given.inquiries, making.ctx, id);
+    pins.push({
+      question: id,
+      version: one.version,
+      entry: chosen.get(id)?.entry ?? null,
+      role: chosen.get(id)?.role ?? null,
+      key: findingKey(id),
+      opens: own.ok ? (own.value.limitedTo === null ? [] : [own.value.limitedTo]) : [[]],
+      origins: originsMark(given.reading, { question: one.question, version: one.version, stands }),
+    });
+    making.places.set(JSON.stringify(["finding", id]), { to: "finding", finding: findingKey(id) });
+    one.legs.forEach(({ leg }, at) => {
+      making.places.set(JSON.stringify(["leg", id, leg]), { to: "leg", finding: findingKey(id), leg: at });
+    });
+    const read = await stanceOf(given.stances, making.ctx, making.project, id);
+    const finding = await findingStated(making, one, facts.get(id) ?? [], read.ok ? read.value : null);
+    if (finding === null) isWhole = false;
+    else stated.set(id, finding);
+  }
+  // Those the draft names first, in its order; then those beneath.
+  const order = [...chosen.keys(), ...[...stated.keys()].filter((id) => !chosen.has(id))];
+  const chain = isWhole ? order.flatMap((id) => stated.get(id) ?? []) : null;
+  if (chain === null || chain.length < order.length) {
+    making.unread("chain");
+    making.unread("findings");
+    return { findings: null, chain: null, strengths: worth, pins };
+  }
+  const members = [...chosen].flatMap(([id, { role }]): CaseFinding[] => {
+    const finding = stated.get(id);
+    const strength = worth.get(id);
+    if (finding === undefined || strength === undefined) return [];
+    const digest: Sha256Hex = sha256(writeFinding(finding, CASE_FORMAT));
+    return [
+      {
+        key: finding.key,
+        role,
+        edition: findingEdition(given.publication, finding.inquiry, digest),
+        sha256: digest,
+        strength,
+      },
+    ];
+  });
+  return {
+    findings: members.length === chosen.size ? members : making.unread("findings"),
+    chain,
+    strengths: worth,
+    pins,
+  };
+}

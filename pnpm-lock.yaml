@@ -4339,6 +4339,9 @@ importers:
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
@@ -4393,6 +4396,9 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../docket-signing
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import

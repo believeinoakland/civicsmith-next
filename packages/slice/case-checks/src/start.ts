@@ -1,0 +1,24 @@
+// Starting: the slots beneath this package filled, and the handle made.
+import { registerLateDisclosures } from "@civicsmith/slice-docket-signing";
+import { registerDraftComposer } from "@civicsmith/slice-review-copies";
+import type * as C from "../contract.ts";
+import { composerOf } from "./composer.ts";
+import { State } from "./state.ts";
+import { accept, refuse } from "./values.ts";
+
+type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
+
+export const startCaseChecks: typeof C.startCaseChecks = (start) => {
+  const state = new State(start);
+  const held: object = state;
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["slice/review-copies", () => registerDraftComposer(start.copies, composerOf(state))],
+    // `null`, that it can't be told, until what a published case would have to disclose is written (part 3).
+    ["slice/docket-signing", () => registerLateDisclosures(start.docketSigning, async () => null)],
+  ];
+  for (const [name, register] of registrations) {
+    const done = register();
+    if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
+  }
+  return accept(held as C.Checking);
+};

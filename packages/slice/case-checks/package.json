@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
@@ -29,6 +30,7 @@
     "@civicsmith/slice-case-judging": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
+    "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",

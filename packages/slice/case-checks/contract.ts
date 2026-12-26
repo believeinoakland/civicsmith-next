@@ -128,12 +128,13 @@ import type {
 import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
+import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { Looks } from "@civicsmith/slice-looks";
 import type { Network, WeeksToOpen } from "@civicsmith/slice-network";
 import type { LookAgain, OpenedTo, ProjectStances } from "@civicsmith/slice-project-stances";
-import type { EditionRef, OrderRef, PublicDocket } from "@civicsmith/slice-public-docket";
+import type { EditionRef, EntryRef, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { PublicRead } from "@civicsmith/slice-public-read";
 import type { EditionRefusal, Publication, RemovedFrom } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
@@ -157,6 +158,13 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Standards } from "@civicsmith/substrate-standards";
 import type { Ties } from "@civicsmith/substrate-ties";
 import type { Time } from "@civicsmith/substrate-time";
+import { composeCase as composeCaseImpl } from "./src/compose.ts";
+import { CASE_CHECKS_PACKAGE as CASE_CHECKS_PACKAGE_IMPL } from "./src/declare.ts";
+import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
+import {
+  registerDeterminations as registerDeterminationsImpl,
+  registerOutwardActs as registerOutwardActsImpl,
+} from "./src/state.ts";
 
 // ---- starting ----
 
@@ -169,7 +177,7 @@ export type RegistrationRefused = "registration_refused";
  *  tables is a source's, and none holds a case or any part of one. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope>;
+export const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope> = CASE_CHECKS_PACKAGE_IMPL;
 
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -191,6 +199,7 @@ export type CaseChecksStart = {
   readonly evidencing: Evidencing;
   readonly caseDrafts: CaseDrafts;
   readonly copies: ReviewCopies;
+  readonly docketSigning: DocketSigning;
   readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
@@ -249,13 +258,13 @@ export type CaseChecksStart = {
  *  the finding, the leg and the thing; and as `null`, never as nothing, where any part of it can't be told. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
-export declare const startCaseChecks: (
+export const startCaseChecks: (
   start: CaseChecksStart,
 ) => Outcome<
   Checking,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startCaseChecksImpl;
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: the feed goes on past
  *  the last position given, and new secrets are drawn, so nothing shown before can be acknowledged by what it was then.
@@ -363,7 +372,7 @@ export type CaseFault = { readonly told: MissingToldTo } & (
   | ({
       readonly check: "not_publishable";
       readonly why: EditionRefusal;
-      readonly order: OrderRef | null;
+      readonly entry: EntryRef | null;
       readonly name: null;
       readonly hour: null;
     } & FaultPlace)
@@ -994,11 +1003,12 @@ export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
 // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-export declare const composeCase: (
+export const composeCase: (
   checking: Checking,
   ctx: CallContext,
   asked: CaseAsked,
-) => Promise<Outcome<CaseComposed, NotASession | DraftUnknown | DraftPublished | DraftAside | CaseTooLarge>>;
+) => Promise<Outcome<CaseComposed, NotASession | DraftUnknown | DraftPublished | DraftAside | CaseTooLarge>> =
+  composeCaseImpl;
 
 // ---- judging it ----
 
@@ -1269,10 +1279,10 @@ export type OutwardActsRegistered = "outward_acts_registered";
  *  without that package is given one that answers no acts and that nothing moved. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const registerOutwardActs: (
+export const registerOutwardActs: (
   checking: Checking,
   given: OutwardActsForCases,
-) => Outcome<true, OutwardActsRegistered>;
+) => Outcome<true, OutwardActsRegistered> = registerOutwardActsImpl;
 
 /** What shows something of a determination or an outcome, by the record's own ids: a piece of a document, a question,
  *  or a calculation. */
@@ -1352,10 +1362,10 @@ export type DeterminationsRegistered = "determinations_registered";
  *  whole. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const registerDeterminations: (
+export const registerDeterminations: (
   checking: Checking,
   given: DeterminationsForCases,
-) => Outcome<true, DeterminationsRegistered>;
+) => Outcome<true, DeterminationsRegistered> = registerDeterminationsImpl;
 
 // ---- what others are told ----
 

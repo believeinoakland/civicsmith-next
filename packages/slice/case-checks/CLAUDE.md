@@ -1,6 +1,6 @@
 # `slice/case-checks`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
+The contract is `contract.ts`; it is this package's only export. Its code is being written in parts: an item still `declare`d has none yet ("Left to write"). Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
 
 ## Keys this package implements
 
@@ -28,8 +28,6 @@ Every act and read names the project; the handle holds none. Rows in a project's
 
 **Slots this package fills:** `registerDraftComposer` (`slice/review-copies`), `registerLateDisclosures` (`slice/docket-signing`). **Slots it declares:** `registerOutwardActs` (`slice/action-dates`), `registerDeterminations` (`slice/determinations`). Until both are filled no case is prepared.
 
-`CaseChecksStart` still lacks `docketSigning`, the handle of `slice/docket-signing`, which isn't a package yet; whoever writes this package's code puts it back (`w13-names.md`, "Owes").
-
 Eight rules a change must keep.
 
 1. One table of checks, one function for each check, typed over the union so that a check, a cause or a want that lacks in it does not compile. The composer, `judgeCase` and `judgeCaseNow` all go by it.
@@ -43,6 +41,18 @@ Eight rules a change must keep.
 
 Export classes: what owners acknowledged, that something was expunged, and which outcomes are still to be told are exported; the secrets, never.
 
+## How it is built
+
+`src/state.ts` has the table of what goes through states, `src/tables.ts` which one place answers each fact. A case is composed by `src/compose.ts`, one function a part over one `Making` (`src/making.ts`), which gathers what is wanted, what could not be read, where each cite stands, every credit, and what the case rests on: a pin is made where its part is composed (`src/pins.ts`). `src/feeds.ts` has every feed once. A part that can't be read answers `null` and is wanted; none of it is stated.
+
+## Left to write
+
+- `src/record.ts`: the materials, the calculations, the conflicts, the timeline and what was searched; each is unread until then, so no case has a text.
+- `src/legs.ts`: a leg on a standard, an occurrence or a derived connection, and one on a document whose copy covers something.
+- `src/pins.ts`: `sides`, the sides a finding holds.
+- Every item the contract still declares, the composer's `missing`, `stands`, `sees` and `mayShow` (`src/composer.ts`), and the reader of late disclosures (`src/start.ts`), which answer until then that nothing can be told.
+- The tests and their world.
+
 ## Dependencies
 
-`slice/case-evidence`; `slice/case-document`, `case-facts` and `case-judging` (types), `case-drafts`, `review-copies`, `publication`, `public-docket`, `public-read`, `project-stances`, `inquiry`, `question-reading`, `contradiction`, `import`, `registers`, `network`, `bias`, `basis` (types), `looks`, `content`, `renditions`; `intake/capture` (a type), `file-safety`, `sources`, `withholding`; `substrate/analysis`, `entities`, `money`, `norm-binding`, `norms`, `obligations`, `organisations`, `standards`, `ties`, `time`; `found/civil-time` (a type); `kernel/authority`, `grammar`, `ops`, `record` (a type), `store`. No third-party dependency.
+`slice/case-evidence`; `slice/docket-signing`; `slice/case-document`, `case-facts` and `case-judging` (types), `case-drafts`, `review-copies`, `publication`, `public-docket`, `public-read`, `project-stances`, `inquiry`, `question-reading`, `contradiction`, `import`, `registers`, `network`, `bias`, `basis` (types), `looks`, `content`, `renditions`; `intake/capture` (a type), `file-safety`, `sources`, `withholding`; `substrate/analysis`, `entities`, `money`, `norm-binding`, `norms`, `obligations`, `organisations`, `standards`, `ties`, `time`; `found/civil-time` (a type), `passages`; `kernel/authority`, `grammar`, `ops`, `record` (a type), `store`. No third-party dependency.
