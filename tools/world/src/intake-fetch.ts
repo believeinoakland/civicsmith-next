@@ -7,7 +7,7 @@ import {
 } from "@civicsmith/intake-fetch";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { provenanceOf } from "./kernel-provenance.ts";
-import { at, starter, value, type World } from "./world.ts";
+import { at, packageName, starter, value, type World } from "./world.ts";
 
 export type Page = { readonly type: string; readonly body: Uint8Array };
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
@@ -44,7 +44,9 @@ const started = starter("intake-fetch", (w) => {
     }),
   );
   const mandates = new Map<string, MandateReader>();
+  const isSweeping = w.forgetters.includes(packageName("slice-sweeps"));
   for (const kind of ["sweep", "follow", "run"] as const) {
+    if (kind === "sweep" && isSweeping) continue;
     value(registerMandateReader(fetching, kind, (ctx, act) => mandates.get(kind)?.(ctx, act) ?? null));
     value(registerActReader(provenance, kind, () => true));
   }
