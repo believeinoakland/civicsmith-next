@@ -24,9 +24,9 @@ const table = (
     `the table ${name}`,
   );
 
-/** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from, the
- *  document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
- *  grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
+/** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from
+ *  (a sheet's place in it where something is left out of the sheet's name), the document whose sight it follows (`null`
+ *  for a frozen table of uses, which follows its events) and the capture's grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
  *  key and vintage (as JSON); its focus; who declared it and when; and what was left out of its cells (as JSON; `null`
  *  for a frozen table of uses, and for one declared before step 2). What a frozen table of uses is seen by is in
  *  `HELD_LIST`. One key may be declared more than once, from captures of the same bytes, so a table is seen through any

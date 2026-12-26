@@ -5,10 +5,11 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { releaseRestriction } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { keepActOn, legsTouched, type Touched, tiedOrUntied } from "./acts.ts";
 import { SUBJECTS_MAX, textJudged } from "./declare.ts";
 import { type EdgeOwed, edgesOf } from "./document.ts";
 import { doneBy, filesOf, flagOthers, land, line, restingOn, tell, tooLong } from "./effects.ts";
-import { tellOwed } from "./flag.ts";
+import { placeBefore, setOffAfter, tellOwed } from "./flag.ts";
 import {
   basisSound,
   conclusionSound,
@@ -350,6 +351,8 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   const files = filesOf(state, view, standing, plan, { did, ctx, now });
   if (tooLong(files)) return refuse("question_over");
   tellOwed(state, tx, id);
+  // The record's own cascade of a retirement comes with the document.
+  const feedAt = row.flags.length === 0 ? null : placeBefore(state);
   for (const statement of plan.statements) runIn(tx, statement);
   if (asks)
     runIn(
@@ -374,13 +377,9 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
     version_expunged: false,
   };
   const told = toldBy(row, differs);
-  const ownConclusion = conclusion !== null;
-  if (
-    row.flags.some(
-      ({ on, unless }) => (on === "act" || told.includes(on)) && !(unless === "own_conclusion" && ownConclusion),
-    )
-  )
-    flagOthers(state, tx, ctx, id, { retired, at: now });
+  const isOn = ({ on }: (typeof row.flags)[number]) => on === "act" || told.includes(on);
+  const setsOff = row.flags.some((flag) => isOn(flag) && !(flag.unless === "own_conclusion" && conclusion !== null));
+  if (setsOff) flagOthers(state, tx, ctx, id, { retired, at: now });
   joinParts(
     state,
     tx,
@@ -391,8 +390,8 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
   for (const what of told)
     if (what !== "version") tell(tx, id, what, null, now);
     else for (const name of changed) tell(tx, id, what, versionNumber(state, id, name), now);
-  if (did !== "handed_back")
-    line(
+  if (did !== "handed_back") {
+    const place = line(
       state,
       tx,
       id,
@@ -404,5 +403,16 @@ export const writeHeld: typeof C.writeHeld = (writing, open, ctx, before, next, 
         v: said.version == null ? null : versionNumber(state, id, said.version),
       },
     );
+    // What flags or changes beside the legs and the subjects is the question's own, whatever else the act wrote.
+    const ofItself = row.flags.some((flag) => isOn(flag) && flag.on !== "basis" && flag.on !== "subjects");
+    const touched: readonly Touched[] = ofItself
+      ? []
+      : differs.basis
+        ? legsTouched(was, { live, structure, withdrawn, cleared })
+        : differs.subjects
+          ? tiedOrUntied(was.about, about)
+          : [];
+    keepActOn(tx, { place, question: id }, touched, setsOff ? setOffAfter(state, tx, feedAt, id) : []);
+  }
   return accept(shaped(state, ctx, viewOf(state, ctx, id) ?? view));
 };
