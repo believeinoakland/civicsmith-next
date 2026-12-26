@@ -1904,6 +1904,10 @@ export const REFUSALS = {
     "The assistant cited a place and gave none of its words.",
     "Set the proposal aside, or cite the place yourself.",
   ],
+  file_replaced: [
+    "This document has another file now than the one you opened.",
+    "Open it again, then say what is in it.",
+  ],
   staff_reason_missing: [
     "You asked to cover the faces of staff at work and gave no reason.",
     "Say why, or leave them uncovered.",

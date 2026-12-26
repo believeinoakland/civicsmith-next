@@ -234,7 +234,12 @@ import {
   registerListUnmet,
 } from "./slice-register-list.ts";
 import { registers, registersBetween, registersUnmet } from "./slice-registers.ts";
-import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
+import {
+  renditions,
+  renditionsCarriedIs,
+  renditionsPhotoCopyStandsIs,
+  renditionsSoldText,
+} from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
 import { runKinds, runKindsAskedForIs } from "./slice-run-kinds.ts";
@@ -503,6 +508,7 @@ export const VOCABULARIES = {
   renditions,
   "renditions.carried.is": renditionsCarriedIs,
   "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
+  "renditions.sold-text": renditionsSoldText,
   restore,
   "run-kinds": runKinds,
   "run-kinds.asked-for.is": runKindsAskedForIs,

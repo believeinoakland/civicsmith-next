@@ -194,7 +194,6 @@ import {
   registerDeterminations as registerDeterminationsImpl,
   registerOutwardActs as registerOutwardActsImpl,
 } from "./src/state.ts";
-import { heldToPassages as heldToPassagesImpl } from "./src/unfree.ts";
 
 // ---- starting ----
 
@@ -454,6 +453,11 @@ export type Wanted =
    *  (`checkHomeDetails` of `slice/case-evidence`). */
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | { readonly want: "home_details_check"; readonly document: Id<string> }
+  /** Civicsmith can't tell whether a standard that is sold stands in this file, whose words aren't all read, or which has
+   *  others in it: of an archive, a file there. A member opens it and says so (`saySoldText` of `slice/renditions`). It is
+   *  wanted only where the team holds or held such a standard, and again once another is declared. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  | { readonly want: "sold_text_check"; readonly document: Id<string> }
   /** What is to be covered in a document can't be, and why: a member marks the other places where it stands, says that it
    *  is no person's where that is so, or the finding does without the document. */
   // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
@@ -556,8 +560,8 @@ export type Wanted =
  *  that it is wanted. A word for a document, which tells that it came off the record, how a source the case withholds
  *  knows, who knows that source and what shows their document genuine, which tell that somebody unnamed gave it, a
  *  conflict, a part out of the owner's sight, a document nothing confirms and a member's own matter are told to the
- *  owners alone; an observation with no level chosen, or whose member is to be asked again, to the members who have
- *  joined at most. */
+ *  owners alone; an observation with no level chosen, or whose member is to be asked again, and a file to be opened for
+ *  a text that is sold, to the members who have joined at most. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 export type CaseWant = {
@@ -607,7 +611,8 @@ export type MovedCause =
   | "calculation_changed"
   /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
    *  doesn't name was declared whose text a document it brings holds, or may; or what came in or was read since tells
-   *  that one of them does, or no more; or it isn't said any more that one does, the standard's own document being gone. */
+   *  that one of them does, or no more; or it isn't said any more that one does, the standard's own document being gone;
+   *  or a member's word on what stands in a file does no longer hold, or is another. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"
@@ -730,7 +735,7 @@ export const CHECKED: EachOnce<{
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
   readonly edition_misstated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly tie_undisclosed: CheckedLine<[], ["check_fails"], ["pinned"]>;
-  readonly standard_misstated: CheckedLine<[], ["standard_changed"], ["norms", "pinned"]>;
+  readonly standard_misstated: CheckedLine<["sold_text_check"], ["standard_changed"], ["norms", "pinned"]>;
   readonly stake_misstated: CheckedLine<[], ["stake_changed"], ["now"]>;
   readonly extract_misstated: CheckedLine<[], ["register_changed"], ["rows"]>;
   readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;
@@ -916,7 +921,8 @@ export type CaseNotice =
     }
   /** Of this document only the passages relied on go along, since it holds a text not known to be free to publish, whether
    *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. One that only
-   *  may, or an archive for a file in it, is cited as itself, and how it may be had is undetermined. */
+   *  may, or does by a member's word, or an archive for a file in it, is cited as itself, and how it may be had is
+   *  undetermined. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | {
       readonly notice: "passages_only";
@@ -1246,16 +1252,6 @@ export const seenOfCase: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const caseStates: (checking: Checking, pins: CasePins, documents: readonly Id<string>[]) => boolean | null =
   caseStatesImpl;
-
-/** Takes the handle, the call's context and a document, and returns whether it may not be published whole: `true` where
- *  it holds the text of a standard not known to be free to publish, or may, in whatever copy; where a file in it does,
- *  if it is an archive, however deep; and where any of that can't be told, as of one the call may not see. Whoever asks,
- *  it goes by all that stands behind it, and gives no reason. For whoever else publishes a document: a case is held to
- *  the same by `composeCase`. */
-// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-// canon:8ghvb1 — Undetermined is a first-class answer
-export const heldToPassages: (checking: Checking, ctx: CallContext, document: Id<string>) => Promise<boolean> =
-  heldToPassagesImpl;
 
 // ---- once it is published ----
 

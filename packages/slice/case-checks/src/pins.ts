@@ -37,6 +37,8 @@ export type MaterialPin = {
   /** The archive that travels with it unless a file there holds a text not free to publish, with the documents that its
    *  files are held as; `null` for none. */
   readonly archive: { readonly document: string; readonly files: readonly string[] } | null;
+  /** What of it goes along: its own file, a copy, or `null` for nothing in which a text could stand. */
+  readonly goes: "itself" | "copy" | null;
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
   readonly tells: boolean;
 };
@@ -62,8 +64,8 @@ export type Pins = {
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
-  /** The mark of which texts not known to be free its documents and archives hold, or may (`textsMark`), `null` where
-   *  that couldn't be told. */
+  /** The mark of which texts not known to be free its documents and archives hold, or may, and of the members' words on
+   *  what can't be told (`textsMark`), `null` where that couldn't be told. */
   readonly texts: Sha256Hex | null;
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it

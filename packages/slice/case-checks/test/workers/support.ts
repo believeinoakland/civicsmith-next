@@ -19,6 +19,8 @@ import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { draftOn, reviewCopiesOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
+import type { State } from "../../src/state.ts";
+import { gatherTexts, judgeTexts } from "../../src/unfree.ts";
 import { checksOf } from "./world.ts";
 
 /** Ends one storage operation, which the platform allows thirty seconds, as requests in production are apart. */
@@ -235,6 +237,19 @@ export async function normIn(w: World, document: string, given: object, paragrap
     ...given,
   } as never);
   return id;
+}
+
+/** What whoever else publishes is told of the text of each of these: whether a case would hold it back, and whether a
+ *  whole copy of a standard that is sold is in it. */
+export async function textsKnown(w: World, documents: readonly string[], who: Who = "ann") {
+  const state = checksOf(w) as unknown as State;
+  const asked = documents.map((document) => ({ document: document as Id<string>, itself: true }));
+  const gathered = await gatherTexts(
+    state,
+    await w.as(who),
+    asked.map(({ document }) => document),
+  );
+  return judgeTexts(state, gathered, asked).map(({ heldBack, whole }) => [heldBack, whole]);
 }
 
 // ---- a register ----
