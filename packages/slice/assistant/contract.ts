@@ -154,6 +154,7 @@ import type {
 import type {
   AiCredentialId,
   ContextAbsent,
+  ExploringFor,
   ExploringRuns,
   NotJoinedParticipant,
   QuestionsUnready,
@@ -272,6 +273,7 @@ import {
   draftMade as draftMadeImpl,
   expungeFromAssistant as expungeFromAssistantImpl,
 } from "./src/expunging.ts";
+import { finds as findsImpl, setFindAside as setFindAsideImpl } from "./src/finds.ts";
 import { assistantGate as assistantGateImpl } from "./src/gate.ts";
 import {
   assistantRoute as assistantRouteImpl,
@@ -281,6 +283,11 @@ import {
 import { ASSISTANT_ITEMS as ASSISTANT_ITEMSImpl } from "./src/items.ts";
 import { runMandate as runMandateImpl } from "./src/mandate.ts";
 import {
+  testConnection as testConnectionImpl,
+  transcriber as transcriberImpl,
+  translator as translatorImpl,
+} from "./src/once.ts";
+import {
   readRun as readRunImpl,
   runLog as runLogImpl,
   runProgress as runProgressImpl,
@@ -288,6 +295,14 @@ import {
 } from "./src/progress.ts";
 import { quoteRun as quoteRunImpl } from "./src/quote.ts";
 import { runSeen as runSeenImpl } from "./src/seen.ts";
+import {
+  measuredAtJudging as measuredAtJudgingImpl,
+  measuredFalseAlarms as measuredFalseAlarmsImpl,
+  runInstructions as runInstructionsImpl,
+  runMember as runMemberImpl,
+  runsUnderLens as runsUnderLensImpl,
+} from "./src/slots.ts";
+import { standingReading as standingReadingImpl } from "./src/standing.ts";
 import { startAssistant as startAssistantImpl } from "./src/start.ts";
 import { startRun as startRunImpl } from "./src/starting.ts";
 import { answerRunWait as answerRunWaitImpl, stopRun as stopRunImpl } from "./src/waiting.ts";
@@ -324,11 +339,23 @@ export type Door = (
   request: Pick<DoorRequest, "op" | "args" | "credential">,
 ) => Promise<Outcome<JsonValue, ForeignCode, { readonly [part: string]: unknown }>>;
 
+/** An account whose owner switched exploring on, as it stands to a question: for whom its runs are, the member themselves
+ *  for a member's own, else the team, with the member who switched it on; the project whose it is, `null` for none; and
+ *  the member whose own question it is, `null` for no one's. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export type ExploringAccount = {
+  readonly account: AiAccountId;
+  readonly for: ExploringFor;
+  readonly project: ProjectId | null;
+  readonly asker: Actor | null;
+};
+
 /** What this package is given at startup. Beside its holds, the handles it reads by, the clock and the randomness: the
  *  door; the worker; `accountsForWork` of `slice/ai-use`; what issues a run's bearers, opens the runs that explore and
  *  tells whether a session is live; what work serves (`serves`); the ops an AI may use, the kinds of work it takes and
  *  the fields it may draft for; the acts it may offer a member (`offers`), none of them attested or beyond undoing, as
- *  an expunging is; what finds a telephone number or a street (`contacts`); the kinds of lawful demand; and, of a thing
+ *  an expunging is; the accounts that may explore a question (`explorers`); what finds a telephone number or a street
+ *  (`contacts`); the kinds of lawful demand; and, of a thing
  *  that a package's request concerns, a plan among them, the project whose work it is, `null` for none, and every
  *  project that it or what it is about is limited to, or `null` for one the call may not see (`concerns`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -367,6 +394,7 @@ export type AssistantStart = {
   readonly takes: readonly WorkTaken[];
   readonly drafts: readonly DraftField[];
   readonly offers: readonly AnyOp[];
+  readonly explorers: (question: Id<string>) => readonly ExploringAccount[];
   readonly contacts: ContactFinder;
   readonly demandKinds: DemandKindReader;
   readonly concerns: (
@@ -408,7 +436,7 @@ export type AssistantConsumer =
   /** Has a member's standing question read, once its search found something new (`standingReading`). */
   // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
   | "assistant-standing"
-  /** Explores a question, on an account whose owner switched it on: for that member where the account is a member's
+  /** Explores a question once something new bears on it, and at most once a day, on an account whose owner switched it on: for that member where the account is a member's
    *  own, else for the team, each time by a run opened with no session (`AssistantStart.exploring`). */
   // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
   | "assistant-explore"
@@ -1034,21 +1062,24 @@ export const draftMade: (
 /** How a find bears on a question, as the machine judges it: a signal, labeled, with how it was worked out and how
  *  often the AI that judged it was measured to raise a false alarm. It is no grade and no score, orders nothing, hides
  *  nothing, and is never of a person. How it was worked out is an AI's words, checked as what is proposed is
- *  (`checkProposed` of `slice/answer-check`). */
+ *  (`checkProposed` of `slice/answer-check`); it is `null` once it was expunged, and where the call may not see
+ *  something it may quote, or that can't be told, as in a team's copy put back. */
 // canon:1e657q — Signal
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
 export type FindSignal = {
   readonly bears: "supports" | "cuts_against" | "unclear";
-  readonly how: string;
+  readonly how: string | null;
   readonly falseAlarms: Figure;
 };
-/** Something exploring found for a question: what, by its id; the signal; and when. Which account paid is told to its
- *  owners alone, by `slice/ai-accounts`. */
+/** Something exploring found for a question: what, by its id; the signal; when; and, where it is a document, one that
+ *  the call may see and that holds the same data in a later or more final state (`heldLater` of `intake/gathering`),
+ *  else `null`. Which account paid is told to its owners alone, by `slice/ai-accounts`. */
 export type Find = {
   readonly find: FindId;
   readonly question: QuestionId;
   readonly found: Id<string>;
+  readonly heldLater: Id<string> | null;
   readonly signal: FindSignal;
   readonly at: Instant;
   readonly setAside: { readonly by: Actor; readonly at: Instant } | null;
@@ -1057,24 +1088,24 @@ export type Find = {
  *  newest first, whichever way it bears. There is one for a question and a thing found, so exploring the question again
  *  raises none anew. One whose thing the call may not see is in no list, item or count. */
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
-export declare const finds: Op<
+export const finds: Op<
   { readonly question: string; readonly after: string | null; readonly limit: number },
   LooksPage<Find>,
   ArgumentsMalformed | NotASession | SubjectAbsent | PositionMalformed,
   "look"
->;
+> = findsImpl;
 /** No find of that id is held that the call may see. */
 export type FindAbsent = "find_absent";
 /** Takes a find and why, or `null`, and sets it aside: it is kept, and offered to nobody again. A member uses one by
  *  citing what was found, holding a hypothesis or planning a step, each where it is kept. Admitted to a session of a
  *  member who sees the question. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setFindAside: Op<
+export const setFindAside: Op<
   { readonly find: string; readonly why: string | null },
   Find,
   ArgumentsMalformed | NotASession | FindAbsent | WordsMalformed,
   "authored"
->;
+> = setFindAsideImpl;
 
 // ---- how much of what it proposed was used ----
 
@@ -1115,7 +1146,7 @@ export const proposedAndCited: Op<
  *  comes of it is kept with the account. Rung: reversible. */
 // canon:7gsw18 — Connect an AI
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
-export declare const testConnection: Op<
+export const testConnection: Op<
   { readonly account: string },
   { readonly answered: boolean; readonly answeredBy: string | null; readonly trouble: ProviderTrouble | null },
   | ArgumentsMalformed
@@ -1133,7 +1164,7 @@ export declare const testConnection: Op<
       | "money_not_measurable"
     >,
   "authored"
->;
+> = testConnectionImpl;
 
 // ---- with no member present ----
 
@@ -1191,7 +1222,7 @@ export type NewsNotRead =
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:7z23py — Transcripts are internal notes, never in the record
-export declare const standingReading: (assistant: Assistant) => StandingReader;
+export const standingReading: (assistant: Assistant) => StandingReader = standingReadingImpl;
 
 // ---- what it puts before members ----
 
@@ -1338,12 +1369,12 @@ export const runOfRequest: Op<
 export const runSeen: (assistant: Assistant) => ActReader = runSeenImpl;
 /** Takes the handle, and returns whose a run is, for `intake/gathering`: `null` for one of the team's, whose exploring
  *  no one member asked for. */
-export declare const runMember: (assistant: Assistant) => RunReader;
+export const runMember: (assistant: Assistant) => RunReader = runMemberImpl;
 /** Takes the handle, and returns the versions of the instructions a run was told, in turn, as `RunConditions` holds
  *  them, or `null` for no such run, for `slice/plan-replies`, which keeps them with what the run proposed. Internal: it
  *  applies no sight. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
-export declare const runInstructions: (assistant: Assistant) => (run: RunId) => readonly string[] | null;
+export const runInstructions: (assistant: Assistant) => (run: RunId) => readonly string[] | null = runInstructionsImpl;
 /** Takes the handle, and returns what a run directs, for `intake/fetch`, answered while the run is open, one that waits
  *  included, and `null` once it is not. Its member; for a run of the team's, the member whose switching exploring on it
  *  rests on. An address by how it stands to the run (`addressStands` of `slice/run-web`): one it found is covered to be
@@ -1357,27 +1388,27 @@ export const runMandate: (assistant: Assistant) => MandateReader = runMandateImp
 /** Takes the handle, and returns runs as work made under a lens, for `slice/bias`, but for those seen by their member
  *  alone. */
 // canon:mfjdra — An AI run records the lens it was formed under
-export declare const runsUnderLens: (assistant: Assistant) => WorkProductSource;
+export const runsUnderLens: (assistant: Assistant) => WorkProductSource = runsUnderLensImpl;
 /** Takes the handle, and returns how the AI of a run was measured at judging pairs, for `slice/contradiction-acts`,
  *  whose own instructions such a run is told word for word (`MACHINE_INSTRUCTIONS`, given as `WorkTaken.told`); `null`
  *  where the test the list tells of measured no such thing under those instructions. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-export declare const measuredAtJudging: (assistant: Assistant) => MeasuredReader;
+export const measuredAtJudging: (assistant: Assistant) => MeasuredReader = measuredAtJudgingImpl;
 /** Takes the handle, and returns how often the AI of a run was measured to raise a false alarm, for
  *  `slice/understanding`, as the account that was chosen said it (`Chosen.falseAlarms`), which is kept with the run,
  *  since a later test measures anew. */
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-export declare const measuredFalseAlarms: (assistant: Assistant) => FalseAlarmReader;
+export const measuredFalseAlarms: (assistant: Assistant) => FalseAlarmReader = measuredFalseAlarmsImpl;
 /** Takes the handle, and returns the translator for `slice/renditions`. It is asked in a member's call, chooses the
  *  account as the part `draft`, asks one thing of one AI and opens no run. It is refused unless every project the
  *  document is limited to lets an AI have it, as `intake/capture`'s `documentFacts` tells them whatever the caller may
  *  see. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
-export declare const translator: (assistant: Assistant) => Translator;
+export const translator: (assistant: Assistant) => Translator = translatorImpl;
 /** Takes the handle, and returns the transcriber for `intake/acquisition`, likewise with no run, as the part
  *  `transcribe`; what it quotes says which AI, who receives the pictures and what it is estimated to take. At both its
  *  calls every project the document is limited to is asked of keep-away, as for the translator. */
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-export declare const transcriber: (assistant: Assistant) => Transcriber;
+export const transcriber: (assistant: Assistant) => Transcriber = transcriberImpl;

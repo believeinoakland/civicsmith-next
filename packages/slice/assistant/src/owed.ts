@@ -13,6 +13,7 @@ import { remakeFinished, workFinished } from "@civicsmith/slice-bias";
 import { carryLook, endRunLooks } from "@civicsmith/slice-looks";
 import { showMembers } from "@civicsmith/slice-run-web";
 import { recordRunLook, runLeft } from "@civicsmith/slice-steps";
+import type * as C from "../contract.ts";
 import { ASSISTANT_PACKAGE, RUN_KIND } from "./declare.ts";
 import { move } from "./moves.ts";
 import { closesOpenings } from "./openings.ts";
@@ -25,7 +26,7 @@ import { dropWords, typedIn, wordsOf } from "./words.ts";
 
 /** What may be owed, in the order it is told where a run ends. */
 export type Owed =
-  "members" | "look" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step" | "lens";
+  "members" | "look" | "take_up" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step" | "lens";
 
 export function owe(
   tx: Transaction,
@@ -68,6 +69,12 @@ const TELL: { readonly [W in Owed]: Tell } = {
       recordRunLook(state.given.steps, ctx, run.step, run.run, logged.look);
     state.transact(null, (tx) => accept(dropWords(tx, run, Number(answer), "look", used)));
     return true;
+  },
+  // A stretch that the worker couldn't be given is given it again, till it has it or the run moved on.
+  async take_up(state, run) {
+    if (await takesUp(state, run)) await carryOn(state, run.n);
+    const work = runAt(state, run.n)?.work ?? null;
+    return work?.state !== "working" || work.takenUp;
   },
   // One that works again has a later stretch, which ended this one.
   async stretch(state, run) {
@@ -147,7 +154,17 @@ const TELL: { readonly [W in Owed]: Tell } = {
  *  to the worker. What isn't answered now is left for the consumer. `ctx` is the run's own call or the scheduler's, where
  *  there is one. The alarm is set for what now waits. Never called in an open transaction. */
 export async function carryOn(state: State, n: number, ctx: CallContext | null = null): Promise<void> {
-  if (await tellsOwed(state, n, ctx)) await takeUp(state, n);
+  if (await tellsOwed(state, n, ctx)) {
+    const run = runAt(state, n);
+    if (run !== null && (await takesUp(state, run))) return carryOn(state, n, ctx);
+    const now = runAt(state, n);
+    if (now?.work?.state === "working" && !now.work.takenUp)
+      state.transact(null, (tx) => {
+        owe(tx, now, state.instant(), "take_up", null);
+        runIn(tx, sql`UPDATE ${OWED} SET tried = ${state.instant()} WHERE n = ${n} AND what = 'take_up'`);
+        return accept(true);
+      });
+  }
   await arm(state.given.scheduler);
 }
 async function tellsOwed(state: State, n: number, ctx: CallContext | null): Promise<boolean> {
@@ -179,20 +196,16 @@ export const owing = (
       tried: orNothing(row.tried, asText) as Instant | null,
     }));
 
-/** Gives the worker a stretch that began and that it doesn't have yet, with a bearer of the run's own credential. A
- *  worker that can't be reached is asked again by the consumer, as one that is silent is. */
+/** Gives the worker a stretch that began and that it doesn't have yet, with a bearer of the run's own credential, and
+ *  answers whether that ended the run, of which more is then to be told. A worker that can't be reached is asked again. */
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
-async function takeUp(state: State, n: number): Promise<void> {
-  const run = runAt(state, n);
-  const stretch = run?.work?.stretch ?? null;
-  if (run === null || run.run === null || run.work?.state !== "working" || stretch === null || run.work.takenUp) return;
-  const ends = (end: Parameters<typeof move>[3]) => state.transact(null, (tx) => move(state, tx, n, end));
-  const issued = state.given.bearers.issue(run.run);
-  if (!issued.ok) {
-    if (ends({ event: "ended", end: { why: "credential_ended" } }).ok) await carryOn(state, n);
-    return;
-  }
+async function takesUp(state: State, { n, run, work }: Run): Promise<boolean> {
+  const stretch = work?.stretch ?? null;
+  if (run === null || work?.state !== "working" || stretch === null || work.takenUp) return false;
+  const ends = (end: C.RunEnd) => state.transact(null, (tx) => move(state, tx, n, { event: "ended", end })).ok;
+  const issued = state.given.bearers.issue(run);
+  if (!issued.ok) return ends({ why: "credential_ended" });
   const { bearer, ends: hour } = issued.value;
   const mark = (column: "bearer" | "taken") =>
     state.transact(null, (tx) => {
@@ -202,10 +215,9 @@ async function takeUp(state: State, n: number): Promise<void> {
       return accept(true);
     });
   mark("bearer");
-  const taken = await state.given.agent.takeUp({ run: run.run, segment: stretch, bearer });
+  const taken = await state.given.agent.takeUp({ run, segment: stretch, bearer });
   if (taken.ok) mark("taken");
-  else if (taken.code === "worker_absent") {
-    const refused = { why: "refused", code: "assistant_unavailable" as string as ForeignCode } as const;
-    if (ends({ event: "ended", end: refused }).ok) await carryOn(state, n);
-  }
+  else if (taken.code === "worker_absent")
+    return ends({ why: "refused", code: "assistant_unavailable" as string as ForeignCode });
+  return false;
 }

@@ -271,7 +271,8 @@ export const Cases = casesObject({
     w.here.hold = false;
     await w.pass(DAY);
     assert.deepEqual(w.keeps(ASSISTANT_PACKAGE, KEPT_IN), []);
-    assert.deepEqual(await asked(), { is: "ask", words: "Who signed it?", before: [] });
+    // The other run ended meanwhile, since no worker drove it, and its own words went once the hold did.
+    assert.equal(await asked(), null);
   },
 
   // canon:n6g1rj — A find goes once to each joined member of every project drawing on the question, in the queue and never by email

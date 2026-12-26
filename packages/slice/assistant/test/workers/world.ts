@@ -14,6 +14,7 @@ import {
   revokeAiCredential,
 } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { INSTANCE_PACKAGE, teamZone } from "@civicsmith/kernel-instance";
 import {
   admitPackageCaller,
   type CallContext,
@@ -42,6 +43,7 @@ import {
   type UseAsked,
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
+import { registerWorkProducts } from "@civicsmith/slice-bias";
 import { guidesInForce, openGuideProposals, proposeGuide } from "@civicsmith/slice-guides";
 import { rewordQuestion, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
@@ -63,6 +65,8 @@ import {
   ASSISTANT_PACKAGE,
   type AssistantStart,
   assistantGate,
+  type ExploringAccount,
+  runsUnderLens,
   startAssistant,
 } from "../../contract.ts";
 
@@ -73,6 +77,7 @@ const credentialsOf = starter("the credentials of runs", (w) => {
   const runs = new Map<string, One>();
   const minted = new Map<string, Minted>();
   const issued: string[] = [];
+  const explored: (Parameters<AssistantStart["exploring"]["open"]>[0] & { readonly run: string })[] = [];
   const now = {
     /** What a call to it does next, once: it is cut off by a stop before it answers, or it is refused. */
     fails: null as null | "mint" | "open" | { readonly refuses: "context_absent" },
@@ -163,7 +168,23 @@ const credentialsOf = starter("the credentials of runs", (w) => {
     runs.set(run, { member, over, closed: false, isOver: false, bearer: null });
     return run;
   };
-  return { runs, minted, issued, bearers, now, open };
+  /** How runs that explore are opened, with no session. */
+  const exploring: AssistantStart["exploring"] = {
+    open: async (asked) => {
+      const member = "member" in asked.for ? asked.for.member : asked.for.switchedOnBy;
+      const over: RunContext = { kind: "question", item: asked.question as never };
+      const run = open(member, over);
+      explored.push({ ...asked, run });
+      return {
+        ok: true,
+        value: {
+          ...{ id: run, credential: `AIC-${run}` as AiCredentialId, principal: member, context: over },
+          ...{ opened: at(w.clock.now()), closed: null },
+        },
+      };
+    },
+  };
+  return { runs, minted, issued, bearers, now, open, exploring, explored };
 });
 
 /** The accounts, by the contract of `slice/ai-use`: which one serves a step, or why none does, as a test has it. */
@@ -195,6 +216,8 @@ const accountsOf = starter("the accounts", (w) => {
     falseAlarms: null as Chosen["falseAlarms"],
     /** Why a call is given nothing to present, by the code of `credential`. */
     presentsNothing: null as string | null,
+    /** Why an account explores nothing now, by the code of `chooseToExplore`. */
+    explores: null as string | null,
   };
   const counted: CallMade[] = [];
   const troubles: string[] = [];
@@ -202,38 +225,58 @@ const accountsOf = starter("the accounts", (w) => {
   const held = new Set<string>();
   const ended: string[] = [];
   const told: Recipient[] = [];
+  /** In whose call each thing presented was asked for. */
+  const presented: CallContext[] = [];
+  const explored: string[] = [];
+  const serves = (room: UseAsked["room"]) => {
+    holds += 1;
+    const hold = `hold-${holds}` as UseHoldId;
+    held.add(hold);
+    const value: Chosen = {
+      hold,
+      account: "AIACCT-team" as AiAccountId,
+      payer: now.owner,
+      ai: "ai-1" as AiId,
+      aiName: "one",
+      model: "one",
+      adapter: { name: "form", settings: {} as Chosen["adapter"]["settings"] },
+      address: null,
+      door: null,
+      recipient: now.recipient,
+      endUser: null,
+      partLimits: [],
+      falseAlarms: now.falseAlarms,
+      room: { ...room, money: null },
+      lapses: at(w.clock.now() + HOUR),
+      movedFrom: null,
+    };
+    return { ok: true, value } as const;
+  };
+  let holds = 0;
   const accounts: Pick<
     AccountsForWork,
-    "choose" | "others" | "estimate" | "end" | "costOf" | "credential" | "count" | "trouble"
+    | "choose"
+    | "chooseToExplore"
+    | "chooseToTest"
+    | "others"
+    | "estimate"
+    | "end"
+    | "costOf"
+    | "credential"
+    | "count"
+    | "trouble"
   > = {
     choose: async (_ctx, asked) => {
       chosen.push(asked);
       const refusal = now.refuses?.(asked) ?? null;
       if (refusal !== null) return { ok: false, ...refusal };
-      const hold = `hold-${chosen.length}` as UseHoldId;
-      held.add(hold);
-      return {
-        ok: true,
-        value: {
-          hold,
-          account: "AIACCT-team" as AiAccountId,
-          payer: now.owner,
-          ai: "ai-1" as AiId,
-          aiName: "one",
-          model: "one",
-          adapter: { name: "form", settings: {} as Chosen["adapter"]["settings"] },
-          address: null,
-          door: null,
-          recipient: now.recipient,
-          endUser: null,
-          partLimits: [],
-          falseAlarms: now.falseAlarms,
-          room: { ...asked.room, money: null },
-          lapses: at(w.clock.now() + HOUR),
-          movedFrom: null,
-        },
-      };
+      return serves(asked.room);
     },
+    chooseToExplore: async (_ctx, { act, room }) => {
+      explored.push(act);
+      return now.explores === null ? serves(room) : { ok: false, code: now.explores as "not_answered" };
+    },
+    chooseToTest: async () => serves({ tokens: 1000, calls: 2 }),
     others: async () => now.others,
     estimate: async (_ctx, steps) => {
       const refused = steps.map(({ asked }) => now.refuses?.(asked)?.code ?? null);
@@ -248,12 +291,14 @@ const accountsOf = starter("the accounts", (w) => {
       ended.push(hold);
     },
     costOf: () => [],
-    credential: async (_ctx, hold) =>
-      now.presentsNothing !== null
+    credential: async (ctx, hold) => {
+      presented.push(ctx);
+      return now.presentsNothing !== null
         ? { ok: false, code: now.presentsNothing as "no_ai_offered" }
         : held.has(hold)
           ? { ok: true, value: { presents: { by: "built_in" }, connecting: 1, opening: null } }
-          : { ok: false, code: "hold_absent" },
+          : { ok: false, code: "hold_absent" };
+    },
     count: (made) => {
       counted.push(made);
       return { ok: true, value: { stopped: false, otherModel: false } };
@@ -284,15 +329,39 @@ const accountsOf = starter("the accounts", (w) => {
       null,
     ),
   );
-  return { accounts: accounts as AccountsForWork, now, line, estimate, chosen, held, ended, told, counted, troubles };
+  return {
+    accounts: accounts as AccountsForWork,
+    now,
+    line,
+    estimate,
+    chosen,
+    held,
+    ended,
+    told,
+    counted,
+    troubles,
+    presented,
+    explored,
+  };
 });
 
+/** What is told of a call that was answered. */
+const TOLD = {
+  ...{ at: "2026-01-01T00:00:00.000Z", cost: null, answeredBy: "one-1", ended: "answered", charged: "account" },
+  ...{ opening: null, searched: [], trouble: null },
+  metered: {
+    ...{ input: 10, output: 5, cache_read: null, cache_write: null, cache_write_long: null, search: null },
+  },
+} as const;
 /** The assistant's worker, which a test has ask the desk in any order: what it was given, and whether it answers. */
 const workerOf = starter("the assistant's worker", () => {
   const worker = {
     is: "there" as "there" | "worker_absent" | "worker_unreachable",
     took: [] as { run: string; segment: string; bearer: string }[],
     dropped: [] as string[],
+    /** What was asked of an AI outside any run, and what it wrote. */
+    asked: [] as Parameters<Agent["askOnce"]>[0][],
+    says: "ready",
   };
   const answered = () =>
     worker.is === "there"
@@ -300,7 +369,17 @@ const workerOf = starter("the assistant's worker", () => {
       : worker.is === "worker_absent"
         ? ({ ok: false, code: "worker_absent" } as const)
         : ({ ok: false, code: "worker_unreachable", status: null } as const);
-  const agent: Pick<Agent, "version" | "takeUp" | "drop"> = {
+  const agent: Agent = {
+    askOnce: async (ask) => {
+      const answer = answered();
+      if (!answer.ok) return answer;
+      worker.asked.push(ask);
+      return {
+        ok: true,
+        calls: [{ ...TOLD, call: ask.call, connecting: ask.leave.connecting } as never],
+        answer: { text: worker.says, stopped: "finished", model: "one-1" },
+      };
+    },
     version: async () => {
       const answer = answered();
       return answer.ok
@@ -317,7 +396,7 @@ const workerOf = starter("the assistant's worker", () => {
       return answered();
     },
   };
-  return { worker, agent: agent as Agent };
+  return { worker, agent };
 });
 
 const webOf = starter("slice-run-web", (w) => {
@@ -423,6 +502,8 @@ export const assistantOf = starter("slice-assistant", (w) => {
     /** What each op answers at the door, by its name, once the gate has let it through. */
     door: new Map<string, (args: Json) => Json | { readonly ok: false; readonly code: string }>(),
     live: true,
+    /** Which accounts explore a question. */
+    explorers: new Map<string, readonly ExploringAccount[]>(),
   };
   let gate: ReturnType<typeof assistantGate> | null = null;
   const door: AssistantStart["door"] = async ({ op, args, credential }) => {
@@ -437,6 +518,15 @@ export const assistantOf = starter("slice-assistant", (w) => {
       ? (answer as { readonly ok: false; readonly code: never })
       : { ok: true, value: answer as Json };
   };
+  value(
+    provideOp(
+      w.holds(INSTANCE_PACKAGE).ops,
+      teamZone,
+      async () => ({ ok: true, value: { zone: "America/Los_Angeles" } }),
+      null,
+      null,
+    ),
+  );
   const start: AssistantStart = {
     store: own.store,
     ops: own.ops,
@@ -446,7 +536,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     agent,
     accounts: paying.accounts,
     bearers: credentials.bearers,
-    exploring: null as never,
+    exploring: credentials.exploring,
     sessionLive: () => now.live,
     materialForAi: (projects) => {
       const { keptAway } = now;
@@ -462,7 +552,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     activeMember: w.authority.activeMember,
     activeProject: w.authority.activeProject,
     suggestions: (member) => now.suggestions.has(member),
-    serves: null as never,
+    serves: () => null,
     inquiries: inquiriesOf(w),
     stances: stancesOf(w),
     projects: null as never,
@@ -479,6 +569,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     takes: [{ kind: PLAN_WORK as unknown as WorkTaken["kind"], part: "investigate", told: null, only: null }],
     drafts: [{ op: rewordQuestion as unknown as DraftField["op"], field: "question", part: "draft" }],
     offers: [],
+    explorers: (question) => now.explorers.get(question) ?? [],
     contacts: contactFinder(w.jurisdiction().view),
     demandKinds: w.demandKnown,
     concerns: (_ctx, thing) => now.concerns.get(thing) ?? null,
@@ -487,6 +578,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
   };
   const assistant = value(startAssistant(start));
   gate = assistantGate(assistant);
+  value(registerWorkProducts(biasOf(w), "ai_run", runsUnderLens(assistant)));
   return { assistant, start, credentials, worker, paying, now };
 });
 

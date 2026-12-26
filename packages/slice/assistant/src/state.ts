@@ -38,6 +38,8 @@ export class State {
    *  the member's page is then asked for another. */
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
   readonly openings = new Map<string, { readonly n: number; readonly opening: Opening; readonly until: Instant }>();
+  /** What is told as each reading for a standing question ends. */
+  tells: Parameters<ReturnType<typeof C.standingReading>["ended"]>[0] | null = null;
   constructor(given: C.AssistantStart) {
     this.given = given;
   }

@@ -104,6 +104,16 @@ const formed =
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     check(input) ? accept(input as A) : refuse("arguments_malformed");
 export const parseJudged = formed<{ readonly run: string; readonly mark: string } & C.AnswerVerdict>(judged);
+export const parseFinds = parser<{ readonly question: string; readonly after: string | null; readonly limit: number }>({
+  question: text,
+  after: orNull(text),
+  limit: number,
+});
+export const parseSetAside = parser<{ readonly find: string; readonly why: string | null }>({
+  find: text,
+  why: orNull(text),
+});
+export const parseAccount = parser<{ readonly account: string }>({ account: text });
 export const parsePart = parser<{ readonly part: AiPart }>({ part: oneOf(...AI_PARTS) });
 export const parseCited = formed<{ readonly run: string } | { readonly project: string }>(
   either(fields({ run: text }), fields({ project: text })),

@@ -39,6 +39,7 @@ export const ASSISTANT_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
       "intake-withholding",
       "kernel-authority",
       "kernel-credentials",
+      "kernel-instance",
       "kernel-notice",
       "kernel-ops",
       "kernel-provenance",

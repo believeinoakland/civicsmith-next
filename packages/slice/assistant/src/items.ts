@@ -20,6 +20,7 @@ import type * as C from "../contract.ts";
 import { attendRun, directRunLogin, openRunLogin } from "./attending.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { findSeen } from "./expunging.ts";
+import { setFindAside } from "./finds.ts";
 import { runProgress } from "./progress.ts";
 import { overSeen, type Run, runAt, seenAs } from "./runs.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
@@ -198,7 +199,7 @@ const found: List = {
         derivation: null,
       },
       door: null,
-      options: [],
+      options: [{ op: setFindAside, on: { kind: "find", id: find } }],
       raised: { at: asText(row.at) as Instant },
       deadline: null,
       addressed: "all_who_see",

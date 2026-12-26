@@ -145,10 +145,11 @@ export function beginAnswer(
   answer: number,
   news: string | null,
   now: Instant,
+  act: string = state.drawn(),
 ) {
   runIn(
     tx,
-    sql`INSERT INTO ${ANSWER} (n, answer, project, act, news, part, began) VALUES (${run.n}, ${answer}, ${run.project}, ${state.drawn()}, ${news}, ${run.part}, ${now})`,
+    sql`INSERT INTO ${ANSWER} (n, answer, project, act, news, part, began) VALUES (${run.n}, ${answer}, ${run.project}, ${act}, ${news}, ${run.part}, ${now})`,
   );
 }
 const answerOver = (tx: Transaction, run: Run, answer: number, end: C.RunEnd, now: Instant) =>
@@ -172,7 +173,7 @@ function newsOver(state: State, tx: Transaction, run: Run, work: Work, end: C.Ru
             : "reading_ended";
   runIn(
     tx,
-    sql`UPDATE ${NEWS} SET state = ${why === null ? "read" : "not_read"}, why = ${why}, told = 0 WHERE news = ${reading.news} AND state = 'reading'`,
+    sql`UPDATE ${NEWS} SET state = ${why === null ? "read" : "not_read"}, run = ${run.run}, why = ${why}, told = 0 WHERE news = ${reading.news} AND state = 'reading'`,
   );
 }
 
@@ -193,9 +194,11 @@ function readingOver(state: State, tx: Transaction, run: Run, work: Work, end: C
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 function ended(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEnd, now: Instant) {
   const bound = end.why === "bound" ? end : null;
+  const [last] = state.rows(sql`SELECT max(finished) AS last FROM ${RUN}`);
+  const nth = Number(last?.last ?? 0) + 1;
   runIn(
     tx,
-    sql`UPDATE ${RUN} SET ended_at = ${now}, why = ${end.why}, bound = ${bound?.bound ?? null}, at_step = ${bound?.at ?? null}, code = ${end.why === "refused" ? end.code : null} WHERE n = ${run.n}`,
+    sql`UPDATE ${RUN} SET ended_at = ${now}, why = ${end.why}, bound = ${bound?.bound ?? null}, at_step = ${bound?.at ?? null}, code = ${end.why === "refused" ? end.code : null}, finished = ${run.run === null ? null : nth} WHERE n = ${run.n}`,
   );
   answerOver(tx, run, work.answer, end, now);
   if (run.openedBy === "standing") {

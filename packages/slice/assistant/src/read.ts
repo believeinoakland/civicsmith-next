@@ -159,6 +159,13 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
   return { did, hidden: SEEN_BOUNDS.some((bound) => spent[bound] > did[bound]), proposals, unseen };
 }
 
+/** The facts of each id in turn, `null` for one that is no document held. */
+export function factsOf(state: State, ids: readonly Id<string>[]): ReturnType<typeof documentFacts> {
+  const all: ReturnType<typeof documentFacts>[number][] = [];
+  for (let at = 0; at < ids.length; at += 200)
+    all.push(...documentFacts(state.given.capturing, ids.slice(at, at + 200)));
+  return all;
+}
 /** Whether a run's AI may have a document's words as things stand now: it is held; it is limited to no project but with
  *  the run's own among them; and no project it is limited to keeps it from AI. One that can't be told is not had. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -168,15 +175,12 @@ export function aiMayHave(
   documents: readonly Id<string>[],
 ): ReadonlySet<string> {
   const may = new Set<string>();
-  for (let at = 0; at < documents.length; at += 200) {
-    const asked = documents.slice(at, at + 200);
-    documentFacts(state.given.capturing, asked).forEach((facts, index) => {
-      if (facts === null) return;
-      const limited = facts.limitedTo;
-      const within = limited === null || (run.project !== null && limited.includes(run.project));
-      if (within && state.given.materialForAi(limited ?? []).ok) may.add(asText(asked[index]));
-    });
-  }
+  factsOf(state, documents).forEach((facts, at) => {
+    if (facts === null) return;
+    const limited = facts.limitedTo;
+    const within = limited === null || (run.project !== null && limited.includes(run.project));
+    if (within && state.given.materialForAi(limited ?? []).ok) may.add(asText(documents[at]));
+  });
   return may;
 }
 

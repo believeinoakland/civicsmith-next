@@ -30,6 +30,7 @@ import { carryOn } from "./owed.ts";
 import { type Asks, attended } from "./runs.ts";
 import { sends, settles } from "./sending.ts";
 import { firstSpent, leftOf } from "./spent.ts";
+import { newsOf } from "./standing.ts";
 import { runIn, State } from "./state.ts";
 import { ANSWER, RUN, USED, WORK } from "./tables.ts";
 import { toldAs, toolsOf, workOf } from "./tools.ts";
@@ -141,7 +142,7 @@ function searchesBy(state: State, run: AtWork, { adapter }: Chosen): Asks["searc
 
 async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<StepOrder | typeof HALT> {
   const { work } = run;
-  if (work.asks !== null) return orderOf(state, run, work.asks);
+  if (work.asks !== null) return orderOf(state, ctx, run, work.asks);
   const step = must(work.step === null ? refuse("absent") : accept(work.step), "the step a run is at");
   const spent = firstSpent(leftOf(state, run), ["minutes", "calls", "tokens", "sent"]);
   if (spent !== null) {
@@ -180,7 +181,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
   if (!given.ok) state.given.accounts.end(chosen.hold);
   await bringsToStep(state, ctx, run);
   const now = stillAt(state, held, step);
-  return now === null || now.work.asks === null ? HALT : orderOf(state, now, now.work.asks);
+  return now === null || now.work.asks === null ? HALT : orderOf(state, ctx, now, now.work.asks);
 }
 const atOf = ({ work }: AtWork): C.RunStepName => work.stepName ?? "compose";
 /** Keeps which version of the instructions the AI is told, each once and in turn. */
@@ -206,7 +207,7 @@ async function bringsToStep(state: State, ctx: CallContext, run: AtWork): Promis
 /** The order for a step: what its AI is told, what is asked, and what the run found so far, each as it may be read
  *  now. What a member or a document said goes as what was asked or found, never among what the AI is told. */
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
-function orderOf(state: State, run: AtWork, asks: Asks): StepOrder {
+function orderOf(state: State, ctx: CallContext, run: AtWork, asks: Asks): StepOrder {
   const { work } = run;
   const name = atOf(run) as StepOrder["name"];
   const sentBack = name === "mend" ? wordsOf(state, run, work.answer, "sent_back") : null;
@@ -218,13 +219,13 @@ function orderOf(state: State, run: AtWork, asks: Asks): StepOrder {
     ai: asks.ai,
     // With nothing to put right any more, what it wrote is written anew.
     told: taken?.text ?? instructionsFor(run.part, name === "mend" && sentBack === null ? "compose" : name),
-    asked: askedNow(state, run, sentBack?.failed ?? null),
+    asked: askedNow(state, ctx, run, sentBack?.failed ?? null),
     soFar: soFarOf(state, run),
     tools: looksWith(state, run).map(toldAs),
     answer: formOf(state, run),
   };
 }
-function askedNow(state: State, run: AtWork, sentBack: Json | null): JsonValue {
+function askedNow(state: State, ctx: CallContext, run: AtWork, sentBack: Json | null): JsonValue {
   const { answer } = run.work;
   const { asked, given } = askedOf(state, run, answer) ?? { asked: null, given: null };
   const said = asked !== null && "before" in asked ? { ...asked, before: tellable(state, run, asked.before) } : asked;
@@ -232,6 +233,7 @@ function askedNow(state: State, run: AtWork, sentBack: Json | null): JsonValue {
     asked: said,
     request: given,
     over: run.over,
+    news: newsOf(state, ctx, run, answer),
     captures: capturesOf(state, run, answer).map(({ told }) => told),
     signIns: directed(state, run),
     offers: state.given.offers.map((op) => describeOp(op).name),

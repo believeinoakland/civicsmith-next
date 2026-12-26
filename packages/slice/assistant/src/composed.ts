@@ -19,6 +19,7 @@ import {
   type SuggestedWhy,
 } from "@civicsmith/slice-answer-check";
 import { addressStands } from "@civicsmith/slice-run-web";
+import { FINDS_FORM, findsIn, keepFinds } from "./finds.ts";
 import { aiMayHave, readingsOf, restsOf } from "./read.ts";
 import type { Run, Work } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
@@ -83,6 +84,7 @@ export function formOf(state: State, run: AtWork): JsonValue {
     ...understood,
     ...(form.properties as Shape),
     ...(tools.length === 0 ? {} : { proposals: proposalForm(tools) }),
+    ...(run.openedBy === "exploring" ? { finds: FINDS_FORM } : {}),
   });
 }
 
@@ -225,7 +227,7 @@ function composed(
   state: State,
   ctx: CallContext,
   run: AtWork,
-  { proposals: raised, ...answer }: Shape,
+  { proposals: raised, finds: found, ...answer }: Shape,
   keeps: (says: JsonValue, more: (tx: Transaction) => void) => Came["writes"],
 ): Came {
   const { given } = state;
@@ -240,10 +242,17 @@ function composed(
   };
   const checked = checkAnswer(resultOf(run), answer, against);
   const proposing = proposalsIn(state, run, raised, against);
-  if (!checked.ok || proposing === null) return UNREADABLE;
+  const finds = findsIn(state, run, found, against);
+  if (!checked.ok || proposing === null || finds === null) return UNREADABLE;
   const { failed } = checked.value;
-  const all = [...failed, ...proposing.failed] as readonly Json[];
-  const writes = keeps({ ...answer, ...(raised === undefined ? {} : { proposals: raised }) }, (tx) => {
+  const all = [...failed, ...proposing.failed, ...finds.failed] as readonly Json[];
+  const says = {
+    ...answer,
+    ...(raised === undefined ? {} : { proposals: raised }),
+    ...(found === undefined ? {} : { finds: found }),
+  };
+  const writes = keeps(says, (tx) => {
+    keepFinds(state, tx, run, finds.pass);
     putWords(tx, run, work.answer, "result", joined(wordsOf(state, run, work.answer, "result"), checked.value.result));
     // What passed goes out in the step after, unless what is mended takes its place.
     dropUnsent(state, tx, run);

@@ -18,7 +18,7 @@ const SILENT_AFTER = 10 * MINUTE;
 /** The longest a call may be under way: itself, the statement before it, and five minutes more. */
 const UNDER_WAY = (2 * CALL_MINUTES + 5) * MINUTE;
 /** After so long one that nobody told of counts as made. */
-const UNTOLD_AFTER = 60 * MINUTE;
+export const UNTOLD_AFTER = 60 * MINUTE;
 /** A token is seldom less than three bytes of what is sent, so what is held for a call is seldom too little. */
 const BYTES_A_TOKEN = 3;
 export const tokensIn = (sends: number): number => Math.ceil(sends / BYTES_A_TOKEN);

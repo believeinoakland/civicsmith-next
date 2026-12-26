@@ -31,12 +31,13 @@ const TRAVELS = { exportClass: "administrators_only" } as const;
 
 /** A run, what it was formed under and what it was allowed, for good; and its end, once it has one, which `move` alone
  *  writes. `run` is `null` until its credential has opened it. `shown` is the random name of the quote it was started
- *  by. `moved` is when it last moved. `cut_short` says that it was ended as it was being opened. `false_alarms` is what `Chosen.falseAlarms` said. No word that was asked, read or
- *  answered stands here, nor an address. */
+ *  by. `moved` is when it last moved. `cut_short` says that it was ended as it was being opened. `false_alarms` is what `Chosen.falseAlarms` said.
+ *  `finished` numbers the runs in the order they ended. No word that was asked, read or answered stands here, nor an
+ *  address. */
 export const RUN = table(
   "run",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, UNIQUE (member, shown))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, finished INTEGER UNIQUE, UNIQUE (member, shown))`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item, n)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, n)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
@@ -48,7 +49,7 @@ export const RUN = table(
  *  span; `taken_up` says that the worker has it. `step` is the id of the step to do, `done` that of the last one done.
  *  `wait` names what it waits for, and never an address. `hold` is the room held on the account chosen; `heard` when the
  *  worker last asked something; `attended` when its member was last known to be there; `agreed` whom they agreed may
- *  pay; `picked` the account they picked; `reply_in` that the run began at a reply, with the project whose account it is
+ *  pay; `picked` the account they picked, or the one that a run explores on; `reply_in` that the run began at a reply, with the project whose account it is
  *  chosen for. `asks` is what a step was given out with, and `short` the bound that a use of a tool met, each naming the
  *  step or the answer it is of, so that it says nothing of the next. */
 export const WORK = table("work", (t) => [
@@ -143,20 +144,22 @@ export const DRAFT = table(
   ],
   { ...TRAVELS, key: ["draft"] },
 );
-/** A standing question that a run reads for, its last day, and whether it is to end. */
+/** A standing question that a run reads for, its last day, and the instant that day ends in the team's zone. The row goes
+ *  as the question ends. */
 export const STANDING = table("standing", (t) => [
-  sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, n INTEGER NOT NULL, project TEXT, until TEXT NOT NULL, state TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, n INTEGER NOT NULL, project TEXT, until TEXT NOT NULL, ends TEXT NOT NULL)`,
 ]);
-/** The news of a standing question: waiting, reading, read or not read; what it brought, by id; and whether how it came
- *  out was told. */
+/** The news of a standing question: waiting, reading, read or not read; the run that read it, or why none did; what it
+ *  brought, by id and place; and whether nothing is left to be told of it. */
 export const NEWS = table("news", (t) => [
-  sql`CREATE TABLE ${t} (news TEXT PRIMARY KEY, question TEXT NOT NULL, project TEXT, things TEXT NOT NULL, state TEXT NOT NULL, why TEXT, answer INTEGER, at TEXT NOT NULL, told INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (news TEXT PRIMARY KEY, question TEXT NOT NULL, project TEXT, things TEXT NOT NULL, state TEXT NOT NULL, run TEXT, why TEXT, at TEXT NOT NULL, told INTEGER NOT NULL)`,
 ]);
-/** When a question was last explored on an account. */
-export const EXPLORED = table(
-  "explored",
+/** A question as it stands to an account that explores it: since when something new waits to be looked into, `null` for
+ *  nothing, with when that was last tried and the act it is to be charged under; and when it was last explored there. */
+export const EXPLORE = table(
+  "explore",
   (t) => [
-    sql`CREATE TABLE ${t} (account TEXT NOT NULL, question TEXT NOT NULL, n INTEGER, at TEXT NOT NULL, PRIMARY KEY (account, question))`,
+    sql`CREATE TABLE ${t} (account TEXT NOT NULL, question TEXT NOT NULL, since TEXT, tried TEXT, act TEXT NOT NULL, explored TEXT, PRIMARY KEY (account, question))`,
   ],
   { bundleColumn: "question" },
 );
@@ -171,7 +174,7 @@ export const FIND = table(
 /** How a find was judged and why it was set aside, apart, so that they can be expunged and the find stays known. */
 export const FIND_WORDS = table(
   "find_words",
-  (t) => [sql`CREATE TABLE ${t} (find TEXT PRIMARY KEY, question TEXT NOT NULL, how TEXT NOT NULL, why TEXT)`],
+  (t) => [sql`CREATE TABLE ${t} (find TEXT PRIMARY KEY, question TEXT NOT NULL, how TEXT, why TEXT)`],
   { exportClass: "exported", bundleColumn: "question", key: ["find"] },
 );
 /** Each expunging of this package's own: by an act, whose reason stands here alone, or of what came of a document that
@@ -204,7 +207,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DRAFT,
   STANDING,
   NEWS,
-  EXPLORED,
+  EXPLORE,
   FIND,
   FIND_WORDS,
   EXPUNGED,

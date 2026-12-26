@@ -33,13 +33,15 @@ export const hasCapture = (state: State, run: Pick<Run, "n">, request: string): 
   state.rows(sql`SELECT request FROM ${CAPTURE} WHERE request = ${request} AND n = ${run.n}`).length > 0;
 
 const AT_ONCE = 100;
+/** How far the ends that `intake/gathering` tells of were read. */
+export const capturesAfter = (state: State): Parameters<typeof requestsEnded>[1] =>
+  orNothing(state.kept("captures"), readBack<Parameters<typeof requestsEnded>[1]>);
 /** Takes in every end told since it was last asked, and answers the runs they were for. Never called in an open
  *  transaction. */
 export function takeEnds(state: State): readonly number[] {
   const runs = new Set<number>();
   for (;;) {
-    const after = orNothing(state.kept("captures"), readBack<Parameters<typeof requestsEnded>[1]>);
-    const { ended } = requestsEnded(state.given.gathering, after, AT_ONCE);
+    const { ended } = requestsEnded(state.given.gathering, capturesAfter(state), AT_ONCE);
     const last = ended.at(-1);
     if (last === undefined) return [...runs];
     state.transact(null, (tx) => {

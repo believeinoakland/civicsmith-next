@@ -45,6 +45,8 @@ export type Run = {
   readonly opened: Instant;
   readonly moved: Instant;
   readonly end: { readonly at: Instant; readonly end: C.RunEnd } | null;
+  /** That it ended here, and not by its team's copy being put back. */
+  readonly finished: boolean;
   readonly remade: C.RunShown["remade"];
   readonly work: Work | null;
 };
@@ -171,6 +173,7 @@ const runFrom = (row: Row): Run => {
     opened: asText(row.opened) as Instant,
     moved,
     end,
+    finished: row.finished !== null,
     remade: orNothing(row.remade, readBack<NonNullable<C.RunShown["remade"]>>),
     work,
   };

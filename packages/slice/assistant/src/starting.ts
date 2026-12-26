@@ -5,7 +5,7 @@ import { INSTRUCTIONS_VERSION } from "@civicsmith/fleet-agent";
 import { type AiCredentialId, mintAiCredential, openRun, revokeAiCredential } from "@civicsmith/kernel-credentials";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems, type RunId } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { stampLens } from "@civicsmith/slice-bias";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { barOf } from "@civicsmith/slice-project-stances";
@@ -29,14 +29,18 @@ export const refusedFor = <K extends string>({ code, facts }: { readonly code: K
   facts === undefined ? refuse(code) : refuse(code, { facts });
 
 /** What a run is opened with: what was judged of it, who asked, and under what name it is found again. */
-export type Opening = Pick<Judged, "openedBy" | "part" | "over" | "bounds" | "step"> &
-  Pick<Beginning, "agreed" | "replyIn" | "words"> & {
+export type Opening = Pick<Judged, "part" | "over" | "bounds" | "step"> &
+  Pick<Beginning, "openedBy" | "agreed" | "replyIn" | "words"> & {
     readonly shown: string | null;
     readonly request: string | null;
     readonly work: WorkTaken | null;
     readonly remakes: string | null;
-    /** Whether it works at once, or waits until its member has seen what it would take. */
-    readonly then: "opened" | "handed_over";
+    /** Whether it works at once, waits until its member has seen what it would take, or reads as there is news. */
+    readonly then: "opened" | "handed_over" | "allowed";
+    /** How long its credential lasts, where that isn't as long as is usual. */
+    readonly days?: number;
+    /** Written in the transaction that writes its row. */
+    readonly also?: (tx: Transaction, run: Run) => void;
     /** Judged in the transaction that writes its row, beside how many the member has open. */
     readonly unless?: () => ForeignCode | null;
   };
@@ -60,7 +64,8 @@ export async function opens(
   const lens = stampLens(given.bias, ctx, project);
   let run: Run | null = null;
   const written = state.transact(ctx, (tx): Outcome<true, C.StartCode | ForeignCode, OffendingItems> => {
-    const wrong = tooMany(state, ctx.caller);
+    // Those that read for a standing question are not counted among the open ones.
+    const wrong = of.openedBy === "standing" ? null : tooMany(state, ctx.caller);
     if (wrong !== null) return refusedFor(wrong);
     const stopped = of.unless?.() ?? null;
     if (stopped !== null) return refuse(stopped);
@@ -84,14 +89,16 @@ export async function opens(
       agreed: of.agreed,
       replyIn: of.replyIn,
       words: of.words,
+      on: null,
     });
+    of.also?.(tx, run);
     return accept(true);
   });
   if (!written.ok) return written;
   const begun: Run = must(run === null ? refuse("absent") : accept(run), "a run just begun");
   state.opening.add(begun.n);
   try {
-    const opened = await credentialAndRun(state, ctx, begun);
+    const opened = await credentialAndRun(state, ctx, begun, of.days ?? ASSISTANT_LIMITS.days);
     if (!opened.ok) {
       await cutShort(state, ctx, begun.n);
       return refuse(opened.code);
@@ -105,12 +112,17 @@ export async function opens(
 }
 
 /** Mints the credential, opens its run and hands the run its step, each written as soon as it is there. */
-async function credentialAndRun(state: State, ctx: CallContext, run: Run): Promise<Outcome<RunId, C.StartCode>> {
+async function credentialAndRun(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  days: number,
+): Promise<Outcome<RunId, C.StartCode>> {
   const { ops, steps } = state.given;
   const minted = await call(ops, ctx, mintAiCredential, {
     principal: "self",
     scope: run.openedBy,
-    days: ASSISTANT_LIMITS.days,
+    days,
   });
   const { id } = must(minted, "a credential for a member's own run").written;
   state.transact(ctx, (tx) => accept(credentialed(tx, run, id)));

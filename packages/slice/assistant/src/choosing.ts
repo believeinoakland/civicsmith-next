@@ -2,11 +2,18 @@
 // for here, in one form, by the quote, the start, a reply and the desk; and each refusal becomes a wait of the run or
 // its end by one table (rule: what a refusal to choose an account becomes).
 import type { Bounds } from "@civicsmith/fleet-agent";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { AccountOwner } from "@civicsmith/slice-ai-accounts";
-import type { ActEstimate, ChooseCode, ChooseDetail, Chosen, UseAsked } from "@civicsmith/slice-ai-use";
+import type {
+  AccountsForWork,
+  ActEstimate,
+  ChooseCode,
+  ChooseDetail,
+  Chosen,
+  UseAsked,
+} from "@civicsmith/slice-ai-use";
 import type * as C from "../contract.ts";
 import { stepsOf } from "./asking.ts";
 import { answersOf, type Run, type WaitKept, type Work } from "./runs.ts";
@@ -67,6 +74,36 @@ export const samePayer = (a: AccountOwner | null, b: AccountOwner | null): boole
         (a.kind === "project"
           ? a.project === (b as Extract<AccountOwner, { kind: "project" }>).project
           : a.member === (b as Extract<AccountOwner, { kind: "member" }>).member));
+
+/** The accounts that may explore a question now, as the composition root knows them. */
+export const explorerOf = (state: State, question: string, account: string): C.ExploringAccount | null =>
+  state.given.explorers(question as Id<string>).find((one) => one.account === account) ?? null;
+type ExploreCode = Extract<Awaited<ReturnType<AccountsForWork["chooseToExplore"]>>, { readonly ok: false }>["code"];
+/** Chooses the account a question is explored on, which serves for no other; `use_switched_off` where it explores that
+ *  no more. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export async function choosesToExplore(
+  state: State,
+  ctx: CallContext,
+  { question, account, act, room }: { readonly question: string; readonly account: string } & Pick<At, "act" | "room">,
+): Promise<
+  | { readonly ok: true; readonly chosen: Chosen }
+  | { readonly ok: false; readonly code: ExploreCode; readonly detail: ChooseDetail }
+> {
+  const explorer = explorerOf(state, question, account);
+  if (explorer === null) return { ok: false, code: "use_switched_off", detail: {} };
+  const answered = await state.given.accounts.chooseToExplore(ctx, {
+    account: explorer.account,
+    act,
+    question: question as Id<string>,
+    asker: explorer.asker,
+    project: explorer.project,
+    room: { tokens: room.tokens, calls: room.calls },
+  });
+  if (answered.ok) return { ok: true, chosen: answered.value };
+  const { code, until } = answered;
+  return { ok: false, code, detail: until === undefined ? {} : { until } };
+}
 
 /** What was chosen, or why nothing was. */
 export type Choice =
@@ -139,13 +176,13 @@ export async function becomes(
   state: State,
   ctx: CallContext,
   run: Pick<Run, "openedBy">,
-  asked: UseAsked,
+  asked: UseAsked | { readonly present: false },
   { code, detail }: Extract<Choice, { readonly ok: false }>,
 ): Promise<Held> {
   const refused = { end: { why: "refused", code: code as string as ForeignCode } } as const;
   switch (BECOMES[code]) {
     case "others":
-      if (!asked.present) return { wait: { for: "paused" } };
+      if (!asked.present || !("room" in asked)) return { wait: { for: "paused" } };
       return {
         wait: {
           for: "provider_down",
@@ -182,6 +219,18 @@ export async function chooses(
   const { work } = run;
   const act = answersOf(state, run).find(({ answer }) => answer === work.answer)?.act;
   const left = leftOf(state, run);
+  if (run.openedBy === "exploring") {
+    const chosen = await choosesToExplore(state, ctx, {
+      question: said(run.over.kind === "record" ? undefined : run.over.item, "the question a run explores"),
+      account: said(work.picked ?? undefined, "the account a run explores on"),
+      act: said(act, "the act an answer is charged under"),
+      room: { tokens: Math.max(left.tokens, 0), calls: Math.max(left.calls, 0) },
+    });
+    if (chosen.ok) return { chosen: chosen.chosen };
+    const { code, detail } = chosen;
+    if (!Object.hasOwn(BECOMES, code)) return { end: { why: "refused", code: code as string as ForeignCode } };
+    return becomes(state, ctx, run, { present: false }, { ok: false, code: code as ChooseCode, detail });
+  }
   const ask = (instead: Work["picked"]) =>
     useAsked(
       { ...run, replyIn: work.replyIn },

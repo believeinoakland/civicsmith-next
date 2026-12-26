@@ -8,6 +8,13 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`, asking: F9 (`useAsked`, `chooses`), T2 (`BECOMES`), C9 (`changedSince`), the seven days of a waiting run (`ntjhppxat`), and the seam taken from `slice/ai-use` (`ntgwkbxrk`).
 - `slice/assistant`, the desk and the gate: F8 and T3 (`tells`), T4 (`use`), T5 (`sends`, `looksForSent`), T9 (`openingAt`), F12's user (`composed`), C12 (`assistantGate`), the rule of silence (`silentFrom`), C4 and C13 (`runMandate`; `nkvnce66w`, `n6pdrxsvh`), C5 (`showDocument` by `reads`; `nc8yv90eh`), C6 and C7 (`checkAnswer`, `checkProposed`; `ndqvncn7g`, `n62nveayj`), a language with no lists (`nxt23dkpr`), and the words given with a capture (`rs-listed.md`).
 - `slice/assistant`, reading and forgetting: item 597 (`toldTo`; `nrrhvfa0r`), F13 and what is judged of an answer (`judgeAnswer`), F6, F14 and T7 (`letGo`, `forgettingConsumer`), C1 (`documentsGone`, no forgetter), C8 (`expungeFromAssistant`; `n6ymnv4nf`), F10's count of what was cited, and item 925 (`draftMade` answers no digest of words expunged; marks and positions are keyed).
+- `slice/assistant`, with nobody there and what it fills: the five consumers, `standingReading`, exploring with F10 and T10 (`finds`, `setFindAside`), `translator`, `transcriber`, `testConnection`, the slots of others, and the rest of `ntjhppxat` (a wait that ends with its credential). The walk of every table is in its tests.
+
+## Owed by others
+
+- `found/ai-gate` `Message`, with the adapters of `fleet/agent` (notice raised): a picture that is a JPEG. Until then a page whose picture is one isn't transcribed, by `form_refused`.
+- `slice/ai-accounts` `Exploring` (notice raised): a reader of the accounts that explore, with who switched that on. Until then `app/plane` gives `explorers` none, and nothing is explored; it stands behind its bar anyhow (`gws219`).
+- `found/ai-gate`: items that test how pairs are judged and respects named. Until then `measuredAtJudging` answers `null`.
 
 ## Decided
 
@@ -45,6 +52,16 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`: verdicts are counted by the month of the instant they were given at, in UTC. _Tradeoff:_ one given in the last evening of a month counts to the next.
 - `slice/assistant`: an item about a find says that it was found and which way the machine judges it to bear, and asserts nothing about a public body, so it shows no derivation; how it was judged is read with the find.
 - `slice/assistant`: a proposal of which it is not known whether it was held counts as proposed, and as not known to be cited.
+- `slice/assistant`, contract: `AssistantStart` gains `explorers` (with `ExploringAccount`), since no package beneath tells which accounts explore a question, or for whom. A find says how it was judged as `null` where its words are gone or may quote what the call can't see, and names a document that holds the same data in a later or more final state (`heldLater`, item 715).
+- `slice/assistant`: the credential of a run that reads for a standing question lasts a year whatever the last day, so that the day can be moved; the run is closed as the question ends. _Tradeoff:_ where that closing never came, a credential whose run does nothing stands till the year is over.
+- `slice/assistant`: a last day is over by the zone the team stated as its member last allowed the reading, else UTC. `slice/standing` ends the question by itself; this only keeps a reading from beginning after.
+- `slice/assistant`: whether a provider that was down answers again is asked every five minutes, under the run's own bearer, without the run moving, so its member keeps one item and not one for each try. _Tradeoff:_ a run may go on up to five minutes late.
+- `slice/assistant`: whether a member left a waiting run's project is asked hourly, and of one between readings daily, or as they act on it.
+- `slice/assistant`: what a question's exploring looks at is new where its words, its evidence, its subjects or its flag changed. What the team decided of it, or waits for, isn't. Each is explored once a day on an account at most. _Tradeoff:_ what changed before an owner switched exploring on is not explored.
+- `slice/assistant`: a find names only a thing its run read. What it was found from is told to nobody in a copy put back, since what a run read doesn't travel. _Tradeoff:_ there a find says which way it bears, and not how it was judged.
+- `slice/assistant`: how often an AI raises a false alarm is taken from the gate's own items, by which a part is let through (`gws219`), and from real matters only where it has none.
+- `slice/assistant`: an account named for a translation or a transcription serves where it is the one that would, where naming it agrees that its owner pays, or where the first is down; else it is `pick_not_open`.
+- `slice/assistant`: an AI translates by words of this package's own, which `fleet/agent` has none for; they bind nothing that code doesn't hold, and a test of a connection says one word.
 
 ## Must act
 

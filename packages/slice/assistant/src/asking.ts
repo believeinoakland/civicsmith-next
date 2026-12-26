@@ -142,7 +142,7 @@ export function tellable(
 /** Whether the call may ask for a run over that: it sees it, and has joined it where it is a project; and a question is
  *  one that a run over it could read. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
-function overWrong(state: State, ctx: CallContext, over: RunContext): Refused | null {
+export function overWrong(state: State, ctx: CallContext, over: RunContext): Refused | null {
   if (over.kind === "record") return null;
   if (over.kind === "question") {
     const question = questionOf(state.given.inquiries, ctx, over.item);
