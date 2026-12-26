@@ -62,7 +62,15 @@ export const noteFileMet: typeof C.noteFileMet = (list, tx, read, part, met) => 
   noteMet(state, joinTransaction(tx, state.given.store), read.register, fileOf(read, part), read.form, met);
 };
 
-export const openRegisterFile: typeof C.openRegisterFile = async (list, read, part, bytes, headings, from, of = "file") => {
+export const openRegisterFile: typeof C.openRegisterFile = async (
+  list,
+  read,
+  part,
+  bytes,
+  headings,
+  from,
+  of = "file",
+) => {
   const state = State.of(list);
   const file = fileOf(read, part);
   noteListed(state, state.now());

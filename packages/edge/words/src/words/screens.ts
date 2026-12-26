@@ -1527,6 +1527,14 @@ export const SCREEN_WORDS = {
   "screen.registers.begun-on": { en: "reading since" },
   "screen.registers.begun-says": { en: "It goes on by itself. You are told in your queue when it is ready." },
   "screen.registers.belongs-to": { en: "A number in it belongs to" },
+  // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+  "screen.registers.better-held": {
+    en: "Your team holds a better file that covers the same: a later one, or one that its source calls more final.",
+  },
+  "screen.registers.better-why": { en: "Why this file is brought in too" },
+  "screen.registers.better-why-help": {
+    en: "Whoever reads this file reads your reason. You can leave it out, and say it later.",
+  },
   "screen.registers.bounds-untold": {
     en: "Some rows matched all but an amount or a date that can't be read, and are not shown.",
   },

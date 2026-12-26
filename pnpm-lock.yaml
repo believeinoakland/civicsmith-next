@@ -879,6 +879,9 @@ importers:
       '@civicsmith/slice-register-imports':
         specifier: workspace:*
         version: link:../../slice/register-imports
+      '@civicsmith/slice-register-list':
+        specifier: workspace:*
+        version: link:../../slice/register-list
       '@civicsmith/slice-registers':
         specifier: workspace:*
         version: link:../../slice/registers

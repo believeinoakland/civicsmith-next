@@ -15,6 +15,7 @@ import { docketOf, type Entry, entriesAt, HOST, REQUESTS_A_DAY } from "./courtli
 import { ALERT_BUNDLE, ALERT_KEY } from "./declare.ts";
 import { dayRefused } from "./imports.ts";
 import { ALERT_MOVES, type AlertState } from "./moves.ts";
+import { FETCH } from "./source.ts";
 import { inSession, mayAct, runIn, running, type State, sees } from "./state.ts";
 import { ALERT, ALERT_SERVICE, ALERT_TOLD, SERVICE_KEY } from "./tables.ts";
 import { accept, limitOf, orNothing, refuse, refuseWith, textOrNull, written } from "./values.ts";
@@ -169,7 +170,7 @@ export async function connectRun(
   if (tried.came === "refused") return refuse("key_refused");
   if (tried.came !== "entries") {
     const code = tried.came === "nothing" ? tried.code : ("host_held" as string as ForeignCode);
-    return refuseWith("source_unread", [{ name: "reason", code }]);
+    return refuseWith("source_unread", [{ name: "reason", code, owner: FETCH }]);
   }
   const { secrets } = state.given;
   const kept = await keepSecret(secrets, ctx, { purpose: ALERT_KEY, member: null, subject: HOST, secret: key });

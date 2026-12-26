@@ -506,7 +506,7 @@ export async function setWatchedRun(
       sql`UPDATE ${IMPORT} SET watched = 1, why_not = NULL, behind = ${ctx.caller}, since = ${state.instant()}, until = ${written(until)} WHERE import = ${held.import}`,
     );
     const says = { behind: ctx.caller, until };
-    changedIn(state, tx, ctx, held.import, { says, to: "watched", reason: "member_chose" });
+    changedIn(state, tx, ctx, held.import, { says, to: "watched", reason: "set_going" });
     return accept(true);
   });
   if (!done.ok) return done;

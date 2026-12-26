@@ -174,7 +174,7 @@ function addressesRefused(
   };
   const headings = headingsAddress(read);
   return (
-    refusedAt(address, "address", null) ??
+    refusedAt(address, "page_address", null) ??
     (headings === null ? null : refusedAt(headings, "headings_address", null)) ??
     read?.files.reduce<StatedRefused | null>(
       (refused, file) => refused ?? (file.address === null ? null : refusedAt(file.address, "file_address", file.name)),
