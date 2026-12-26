@@ -64,6 +64,7 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  CounselMatterReader,
   CustodyReader,
   JoinedReader,
   NotASession,
@@ -182,28 +183,52 @@ import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/subst
 import type { EventUnknown } from "@civicsmith/substrate-time";
 
 import {
+  actionDeadlines as actionDeadlinesImpl,
+  actionReader as actionReaderImpl,
   actionWhole as actionWholeImpl,
   clockOf as clockOfImpl,
   courseOf as courseOfImpl,
+  datesChangedAfter as datesChangedAfterImpl,
+  datesExpungedUnderHold as datesExpungedUnderHoldImpl,
+  datesResting as datesRestingImpl,
   judgeClockBasis as judgeClockBasisImpl,
+  markableActions as markableActionsImpl,
+  openRequestsFor as openRequestsForImpl,
+  outwardActs as outwardActsImpl,
+  recordSentFor as recordSentForImpl,
+  registerOutwardActSource as registerOutwardActSourceImpl,
   registerReplyFollower as registerReplyFollowerImpl,
+  takeReminder as takeReminderImpl,
 } from "./src/bound.ts";
 import {
   ACTION_DATES_PACKAGE as ACTION_DATES_PACKAGEImpl,
+  ACTION_WORK as ACTION_WORKImpl,
+  acceptForAction as acceptForActionImpl,
   actionHistory as actionHistoryImpl,
   actionsAtAGlance as actionsAtAGlanceImpl,
   actions as actionsImpl,
+  askAboutAction as askAboutActionImpl,
+  beforeStarting as beforeStartingImpl,
   CLOCK_ID as CLOCK_IDImpl,
   clocks as clocksImpl,
   clocksProposed as clocksProposedImpl,
   deadlinesFile as deadlinesFileImpl,
+  expungeFromAction as expungeFromActionImpl,
+  openActionProposals as openActionProposalsImpl,
+  proposeForAction as proposeForActionImpl,
   readAction as readActionImpl,
   recordReceived as recordReceivedImpl,
   recordSent as recordSentImpl,
   remindMe as remindMeImpl,
+  setActionProposalAside as setActionProposalAsideImpl,
   settleClock as settleClockImpl,
   stateClock as stateClockImpl,
 } from "./src/declare.ts";
+import { ACTION_DATES_ITEMS as ACTION_DATES_ITEMSImpl } from "./src/items.ts";
+import {
+  ACTION_DATES_READINGS as ACTION_DATES_READINGSImpl,
+  actionDatesRebuild as actionDatesRebuildImpl,
+} from "./src/readings.ts";
 import { startActionDates as startActionDatesImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -218,7 +243,7 @@ export const ACTION_DATES_PACKAGE: PackageDeclaration<MeaningScope> = ACTION_DAT
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const ACTION_DATES_READINGS: OwnerReadings;
+export const ACTION_DATES_READINGS: OwnerReadings = ACTION_DATES_READINGSImpl;
 
 /** The id kind of one dated entry of an action's clock: prefix `CLOCK`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -256,6 +281,7 @@ export type ActionDatesStart = {
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
+  readonly counselMatter: CounselMatterReader;
   readonly activeMember: ActiveMemberReader;
   readonly profiles: JurisdictionReader;
   readonly jurisdiction: () => Jurisdiction;
@@ -299,7 +325,7 @@ export const startActionDates: (
  *  goes on past the last position given, and a date whose passing its history holds is not told again. Reminders and
  *  proposals not taken up are lost. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const actionDatesRebuild: (dates: ActionDates) => OwnerRebuild;
+export const actionDatesRebuild: (dates: ActionDates) => OwnerRebuild = actionDatesRebuildImpl;
 
 // ---- the dates an action runs under ----
 
@@ -730,7 +756,7 @@ export const courseOf: (
  *  and the open actions with the same office. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
-export declare const beforeStarting: Op<
+export const beforeStarting: Op<
   {
     readonly states: ActionAsked;
     readonly countedFrom: { readonly at: When } | { readonly event: string } | null;
@@ -745,7 +771,7 @@ export declare const beforeStarting: Op<
   },
   ArgumentsMalformed | ActionUnknown | PositionCode | TextMalformed | EventUnknown,
   "look"
->;
+> = beforeStartingImpl;
 
 // ---- what is proposed ----
 
@@ -779,27 +805,27 @@ export type ActionProposal = { readonly action: string } & (
 
 /** The kind of work by which a member has an action looked at. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const ACTION_WORK: WorkKind<
+export const ACTION_WORK: WorkKind<
   { readonly action: string; readonly about: ActionProposal["propose"] },
   ActionProposal
->;
+> = ACTION_WORKImpl;
 
 /** Takes an action and what to look at, and asks for it: the request goes to the member, who may do it or hand it to
  *  the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askAboutAction: Op<
+export const askAboutAction: Op<
   { readonly action: string; readonly about: ActionProposal["propose"] },
   { readonly request: string },
   ActRefused | ForeignCode,
   "authored"
->;
+> = askAboutActionImpl;
 
 /** Takes a proposal and holds it apart, labeled the machine's where the assistant sent it. Nothing about the action
  *  changes by it. Admitted to a member's session and to the assistant. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends
-export declare const proposeForAction: Op<
+export const proposeForAction: Op<
   Proposed<ActionProposal>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -815,16 +841,16 @@ export declare const proposeForAction: Op<
   | TextMalformed
   | TooMany,
   "propose"
->;
+> = proposeForActionImpl;
 
 /** Answers the proposals no member has decided on that name nothing the call may not see. */
 // canon:3c03sk — Proposal
-export declare const openActionProposals: Op<
+export const openActionProposals: Op<
   OpenProposalsAsked,
   readonly OpenProposal<ActionProposal>[],
   ArgumentsMalformed,
   "look"
->;
+> = openActionProposalsImpl;
 
 /** The proposal is not held, was decided on already, or names something the call may not see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
@@ -836,7 +862,7 @@ export type ProposalUnknown = "proposal_unknown";
 // canon:343836 — A write over a stale base is never silently applied
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
-export declare const acceptForAction: Op<
+export const acceptForAction: Op<
   Acceptance<ActionProposal> & { readonly seen: string; readonly reason: Wording | null },
   { readonly action: ActionShown },
   | ActRefused
@@ -853,16 +879,16 @@ export declare const acceptForAction: Op<
   | ClockRefused
   | TooMany,
   "authored"
->;
+> = acceptForActionImpl;
 
 /** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setActionProposalAside: Op<
+export const setActionProposalAside: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown,
   "authored"
->;
+> = setActionProposalAsideImpl;
 
 // ---- removing what may not be held ----
 
@@ -883,7 +909,7 @@ export declare const setActionProposalAside: Op<
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export declare const expungeFromAction: Op<
+export const expungeFromAction: Op<
   {
     readonly what: readonly ({ readonly act: string } | { readonly proposal: string } | { readonly entry: string })[];
     readonly ground: AsData<ExpungeGround>;
@@ -901,7 +927,7 @@ export declare const expungeFromAction: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeFromActionImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
  *  words here while a litigation hold stood over the action, or could not be asked, in order, each once however many
@@ -909,11 +935,11 @@ export declare const expungeFromAction: Op<
  *  position to read after: the one given where nothing followed. An act that took words of `slice/action` too is
  *  told by `actionsExpungedUnderHold` alone. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const datesExpungedUnderHold: (
+export const datesExpungedUnderHold: (
   dates: ActionDates,
   after: string | null,
   limit: number,
-) => { readonly removed: readonly ExpungedInAction[]; readonly next: string | null };
+) => { readonly removed: readonly ExpungedInAction[]; readonly next: string | null } = datesExpungedUnderHoldImpl;
 
 // ---- what members are told ----
 
@@ -950,11 +976,11 @@ export type MemberLeftCode = "dates_of_one_who_left";
 // canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const ACTION_DATES_ITEMS: readonly [
+export const ACTION_DATES_ITEMS: readonly [
   ItemKind<DatePassedCode>,
   ItemKind<ActionReminderCode>,
   ItemKind<MemberLeftCode>,
-];
+] = ACTION_DATES_ITEMSImpl;
 
 // ---- for the packages above ----
 
@@ -964,12 +990,12 @@ export declare const ACTION_DATES_ITEMS: readonly [
  *  filing's with it. It is for `slice/filings`. */
 // canon:edrpre — Who does what in Action: the member, the assistant and the system
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
-export declare const recordSentFor: (
+export const recordSentFor: (
   dates: ActionDates,
   tx: Transaction,
   ctx: CallContext,
   states: SentWithNext,
-) => Outcome<EntryId, ActRefused | SentRefused, OffendingItems>;
+) => Outcome<EntryId, ActRefused | SentRefused, OffendingItems> = recordSentForImpl;
 
 /** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
  *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
@@ -978,11 +1004,11 @@ export declare const recordSentFor: (
  *  that member may not see the action. It is for `slice/plans`, which then drops its own. */
 // canon:xenz0n — One date gives one reminder
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
-export declare const takeReminder: (
+export const takeReminder: (
   dates: ActionDates,
   tx: Transaction,
   asked: { readonly action: ActionId; readonly due: string; readonly member: Actor; readonly on: string },
-) => ClockId | null;
+) => ClockId | null = takeReminderImpl;
 
 /** A position in the feed of what happened to dates. Positions only increase. */
 export type DatesPosition = Branded<number, "DatesPosition">;
@@ -1005,11 +1031,11 @@ export type DateChanged = {
  *  applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-export declare const datesChangedAfter: (
+export const datesChangedAfter: (
   dates: ActionDates,
   after: DatesPosition | null,
   limit: number,
-) => { readonly changes: readonly DateChanged[]; readonly next: DatesPosition | null };
+) => { readonly changes: readonly DateChanged[]; readonly next: DatesPosition | null } = datesChangedAfterImpl;
 
 // ---- slots a higher package fills ----
 
@@ -1044,11 +1070,11 @@ export type OutwardActSource = {
  *  ends, stops and reopenings are public and whose evaluations, declines and suspensions are not. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
-export declare const registerOutwardActSource: (
+export const registerOutwardActSource: (
   dates: ActionDates,
   name: string,
   source: OutwardActSource,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerOutwardActSourceImpl;
 
 // ---- readers the root hands on ----
 
@@ -1070,7 +1096,7 @@ export declare const registerOutwardActSource: (
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const outwardActs: (dates: ActionDates) => {
+export const outwardActs: (dates: ActionDates) => {
   readonly read: (
     ctx: CallContext,
     project: Id<string>,
@@ -1081,7 +1107,7 @@ export declare const outwardActs: (dates: ActionDates) => {
     of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
     after: string | null,
   ) => { readonly moved: boolean; readonly next: string } | null;
-};
+} = outwardActsImpl;
 
 /** A request for comment still open, as the signer of a case is shown it, once: whom the team asked and when; when
  *  the time to answer ends, or `null` where none is stated; and each reply of whoever was asked, the oldest first, with
@@ -1106,33 +1132,33 @@ export type OpenRequest = {
  *  comment sent on any of them that have not ended and that the call may see; or `null` where they can't be read. It
  *  is a line of fact for whoever signs, asks no reason and stops nothing. */
 // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
-export declare const openRequestsFor: (
+export const openRequestsFor: (
   dates: ActionDates,
   ctx: CallContext,
   findings: readonly Id<string>[],
-) => readonly OpenRequest[] | null;
+) => readonly OpenRequest[] | null = openRequestsForImpl;
 
 /** Takes the handle, and returns the reader `slice/steps` asks (`registerActionReader`): whether the call may see an
  *  action, whether what it asked for came, and whether it holds a step's day in its own clock. */
 // canon:xenz0n — One date gives one reminder
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
-export declare const actionReader: (dates: ActionDates) => ActionReader;
+export const actionReader: (dates: ActionDates) => ActionReader = actionReaderImpl;
 
 /** Takes the handle, and returns the source of deadlines `substrate/calendar` asks (`registerLiveDeadlines`, under
  *  `action_clocks`): the pending dated entries of open actions with their bases. One the other side stated rests on
  *  no rule and no calendar, and is left out. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 // canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
-export declare const actionDeadlines: (dates: ActionDates) => LiveDeadlineSource;
+export const actionDeadlines: (dates: ActionDates) => LiveDeadlineSource = actionDeadlinesImpl;
 
 /** Takes the handle, and returns the reader `slice/watches` asks of an action that members mark (`registerMarkable`,
  *  under `action`): its name, and what changed in it, its letters and its dates that the call may see; none of a
  *  reminder. */
 // canon:yjtmcf — Watch mark
-export declare const markableActions: (dates: ActionDates) => MarkableReader;
+export const markableActions: (dates: ActionDates) => MarkableReader = markableActionsImpl;
 
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the dates, of actions seen by somebody outside those projects, whose
  *  basis cites a passage of one of the documents. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const datesResting: (dates: ActionDates) => RestingReader;
+export const datesResting: (dates: ActionDates) => RestingReader = datesRestingImpl;

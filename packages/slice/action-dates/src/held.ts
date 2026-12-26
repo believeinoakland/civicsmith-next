@@ -10,8 +10,9 @@ import { jsonOf, textOf } from "./values.ts";
 
 /** Where something a member wrote is put away: the act that wrote it, and its place among what that act wrote. */
 export type Slot = { readonly act: string; readonly slot: string };
-/** The slots of an act here: what a date is of; why what it precedes must come after it; why it was settled so. */
-export const SLOTS = { says: "says", because: "because", why: "why" } as const;
+/** The slots of an act here: what a date is of; why what it precedes must come after it; why it was settled so;
+ *  why words were expunged. */
+export const SLOTS = { says: "says", because: "because", why: "why", reason: "reason" } as const;
 /** What an act wrote in a slot, or `null` once it is expunged. */
 export function wordsIn(state: State, { act, slot }: Slot): { words: string; drafted: DraftMark | null } | null {
   const [row] = state.rows(sql`SELECT words, drafted FROM ${WORDS} WHERE act = ${act} AND slot = ${slot}`);
@@ -70,6 +71,20 @@ export const clockById = (state: State, clock: string): HeldClock | null =>
 /** The dates of an action, in the order stated. */
 export const clocksOf = (state: State, action: string): readonly HeldClock[] =>
   all(state, state.rows(sql`SELECT * FROM ${CLOCK} WHERE action = ${action} ORDER BY write_order`));
+/** The dates kept as open of which something is asked of all: each is told or shown by its own rules. */
+export const clocksOpen = (state: State): readonly HeldClock[] =>
+  all(
+    state,
+    state.rows(
+      sql`SELECT * FROM ${CLOCK} c WHERE coalesce((SELECT d.as_what FROM ${DEED} d WHERE d.clock = c.clock AND d.did = 'date_settled' ORDER BY d.write_order DESC LIMIT 1), 'open') = 'open' ORDER BY clock`,
+    ),
+  );
+/** The dates of the actions started for a step, in the order stated. */
+export const clocksForStep = (state: State, step: string): readonly HeldClock[] =>
+  all(state, state.rows(sql`SELECT * FROM ${CLOCK} WHERE step = ${step} ORDER BY write_order`));
+/** The dates whose basis cites a document. */
+export const clocksCiting = (state: State, document: string): readonly HeldClock[] =>
+  all(state, state.rows(sql`SELECT * FROM ${CLOCK} WHERE document = ${document} ORDER BY write_order`));
 /** The actions that have a date: of a project, or, for `null`, of any. */
 export const datedActions = (state: State, project: string | null): readonly string[] =>
   (project === null

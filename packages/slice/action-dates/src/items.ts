@@ -1,0 +1,268 @@
+// What members are told: that a date passed, that a reminder they asked for has come, and that somebody who left was to be
+// told of dates. Each item is worked out at each reading, under the caller's own sight.
+import {
+  type Addressed,
+  type AnyOp,
+  declareItemKind,
+  type Item,
+  type ItemAct,
+  type ItemKind,
+  type ItemProducerSpec,
+  type ItemRef,
+} from "@civicsmith/kernel-notice";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import {
+  type ActionHeld,
+  type ActionId,
+  askFromAction,
+  changeAction,
+  recordNoResponse,
+  toldOfAction,
+} from "@civicsmith/slice-action";
+import type * as C from "../contract.ts";
+import { toldOf } from "./consumer.ts";
+import { goesOn, inOrder } from "./dates.ts";
+import { PACKAGE_NAME, recordReceived, remindMe, settleClock } from "./declare.ts";
+import { Eyes } from "./eyes.ts";
+import { clockById, SLOTS } from "./held.ts";
+import { everyAction } from "./page.ts";
+import { reminderOf } from "./reminders.ts";
+import { readingOf } from "./shown.ts";
+import { isSession, placeAfter, positionAt, type State } from "./state.ts";
+import { DEED, REMINDER } from "./tables.ts";
+import { teller } from "./teller.ts";
+import { accept, must, refuse } from "./values.ts";
+
+const base = { owner: PACKAGE_NAME, machineWork: false } as const;
+// The ids are never given to another kind: what members did with items is kept under them.
+const PASSED: ItemKind<C.DatePassedCode> = must(
+  declareItemKind<C.DatePassedCode>({
+    ...{ ...base, name: "action_date_passed", id: "action-date-1", aboutBody: true },
+    says: ["no_reply_by", "ours_not_done", "date_passed"],
+    class: "noticed",
+    setAside: false,
+  }),
+  "the kind of item for a date that passed",
+);
+const REMINDED: ItemKind<C.ActionReminderCode> = must(
+  declareItemKind<C.ActionReminderCode>({
+    ...{ ...base, name: "action_date_reminder", id: "action-date-2", aboutBody: false },
+    says: ["reminder"],
+    class: "to_do",
+    resolves: [remindMe],
+  }),
+  "the kind of item for a reminder",
+);
+const LEFT: ItemKind<C.MemberLeftCode> = must(
+  declareItemKind<C.MemberLeftCode>({
+    ...{ ...base, name: "action_dates_left", id: "action-date-3", aboutBody: false },
+    says: ["dates_of_one_who_left"],
+    class: "status",
+  }),
+  "the kind of item for the dates of one who left",
+);
+export const ACTION_DATES_ITEMS: typeof C.ACTION_DATES_ITEMS = Object.freeze([PASSED, REMINDED, LEFT] as const);
+
+const to = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
+const clockRef = (clock: C.ClockId): ItemRef => ({ kind: "action_date", id: clock });
+const inCase = (project: ActionHeld["project"]) =>
+  project === null ? null : ({ kind: "project", id: project } as const);
+const allOf = (told: readonly Actor[]): Addressed | null => {
+  const [first, ...others] = told.map((member) => ({ to: "member", member }) as const);
+  return first === undefined ? null : [first, ...others];
+};
+
+/** One producer's page: its candidates by an order of their own, each worked out as an item or left out. */
+async function paged<T extends { readonly by: string }>(
+  state: State,
+  list: string,
+  { after, limit }: { readonly after: string | null; readonly limit: number },
+  candidates: readonly T[],
+  itemOf: (one: T) => Promise<Item | null>,
+) {
+  const from = placeAfter(state, list, after);
+  if (!from.ok) return refuse(from.code as string as ForeignCode);
+  const items: Item[] = [];
+  const rest = candidates
+    .filter(({ by }) => from.value === null || by > from.value)
+    .sort((a, b) => (a.by < b.by ? -1 : 1));
+  for (const one of rest) {
+    const item = await itemOf(one);
+    if (item === null) continue;
+    items.push(item);
+    if (items.length === limit) return accept({ items, next: positionAt(state, list, one.by) });
+  }
+  return accept({ items, next: null });
+}
+
+/** What a date that passed is told as, by whose it is. */
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+const PASSED_AS: Readonly<Record<C.OwedBy, C.DatePassedCode>> = {
+  them: "no_reply_by",
+  us: "ours_not_done",
+  undetermined: "date_passed",
+};
+/** One for each date whose passing the consumer told and that still reads so, to every caller to whom no adopted duty
+ *  tells it (`teller`). */
+// canon:xenz0n — One date gives one reminder
+const passedDates = (state: State): ItemProducerSpec => ({
+  name: "action_dates",
+  raises: [PASSED],
+  async read(ctx, after, limit) {
+    const eyes = new Eyes(state, ctx);
+    const told = state
+      .rows(sql`SELECT DISTINCT clock FROM ${DEED} WHERE did = 'date_passed'`)
+      .map((row) => ({ by: String(row.clock) }));
+    return paged(state, "passed", { after, limit }, told, async ({ by }) => {
+      const date = clockById(state, by);
+      const action = date === null || eyes.sight(date.action) !== "sees" ? null : eyes.action(date.action);
+      if (date === null || action === null || !goesOn(eyes, date.action)) return null;
+      const { days, stands } = readingOf(eyes, date);
+      const last = toldOf(state, date.clock);
+      // One moved later has passed again only once that is told too.
+      if (stands !== "overdue" || days === null || last?.day !== days.last) return null;
+      if ((await teller(eyes, date)) !== null) return null;
+      const on: ItemRef = { kind: "action", id: date.action };
+      const what = eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words;
+      const says = { code: PASSED_AS[date.owedBy], values: { what, day: days.last } } as const;
+      const told = toldOfAction(state.given.actions, date.action);
+      const owners = action.project === null ? null : ([{ to: "owners", project: action.project }] as const);
+      return {
+        kind: PASSED,
+        key: `${date.clock} ${days.last}`,
+        subject: { ...on, title: action.name.words },
+        instances: [],
+        case: inCase(action.project),
+        summary: says,
+        detail: says,
+        basis: {
+          rests: [
+            clockRef(date.clock),
+            ...(date.document === null || eyes.hides(date, date.document)
+              ? []
+              : [{ kind: "document", id: date.document }]),
+          ],
+          derivation: { shown: true, how: says },
+        },
+        door: null,
+        options: [
+          ...[to(recordReceived, on), to(settleClock, clockRef(date.clock))],
+          ...[to(recordNoResponse, on), to(askFromAction, on)],
+        ],
+        raised: { at: last.at },
+        deadline: null,
+        addressed: told === "all_who_see" ? told : (allOf(told) ?? owners ?? "all_who_see"),
+      };
+    });
+  },
+});
+
+/** One for each reminder that has come, to its member alone. */
+// canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
+// canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
+const reminders = (state: State): ItemProducerSpec => ({
+  name: "action_date_reminders",
+  raises: [REMINDED],
+  async read(ctx, after, limit) {
+    if (!isSession(ctx)) return accept({ items: [], next: null });
+    const eyes = new Eyes(state, ctx);
+    const mine = state
+      .rows(sql`SELECT clock FROM ${REMINDER} WHERE member = ${ctx.caller} AND on_day <= ${state.today()}`)
+      .map((row) => ({ by: String(row.clock) }));
+    return paged(state, "reminders", { after, limit }, mine, async ({ by }) => {
+      const date = clockById(state, by);
+      const action = date === null ? null : eyes.action(date.action);
+      if (date === null || action === null) return null;
+      const { days, stands } = readingOf(eyes, date);
+      const { stands: asked, on } = reminderOf(state, by, ctx.caller, date.settled !== null || stands === "taken_back");
+      if (asked !== "come" || on === null) return null;
+      const what = eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words;
+      const says = { code: "reminder", values: { what, day: days?.last ?? null } } as const;
+      return {
+        kind: REMINDED,
+        // Asked for again on a later day, it is another.
+        key: `${date.clock} ${on}`,
+        subject: { kind: "action", id: date.action, title: action.name.words },
+        instances: [],
+        case: inCase(action.project),
+        summary: says,
+        detail: says,
+        basis: { rests: [clockRef(date.clock)], derivation: null },
+        door: [to(remindMe, clockRef(date.clock))],
+        options: [to(settleClock, clockRef(date.clock))],
+        raised: { at: null, why: "reminder" },
+        deadline: null,
+        addressed: [{ to: "member", member: ctx.caller }],
+      };
+    });
+  },
+});
+
+type Gone = {
+  readonly by: string;
+  readonly member: Actor;
+  readonly project: ActionHeld["project"];
+  readonly actions: ActionId[];
+};
+/** Whoever was the contact of an action under way, else its starter, and takes part no more: in its project, or, of an
+ *  action of none, in the team; with those actions. */
+function gone(state: State, eyes: Eyes, ctx: CallContext): readonly Gone[] {
+  const found = new Map<string, Gone>();
+  const { activeMember, joined } = state.given;
+  for (const { action } of everyAction(state, ctx, null)) {
+    const held = eyes.sight(action) === "sees" && goesOn(eyes, action) ? eyes.action(action) : null;
+    if (held === null) continue;
+    const { project } = held;
+    const member = held.contact ?? held.by;
+    if (activeMember(member) && (project === null || joined(project, member))) continue;
+    const by = `${project ?? "team"} ${member}`;
+    const one = found.get(by) ?? { by, member, project, actions: [] };
+    one.actions.push(action);
+    found.set(by, one);
+  }
+  return [...found.values()];
+}
+// canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
+const leftBehind = (state: State): ItemProducerSpec => ({
+  name: "action_dates_left",
+  raises: [LEFT],
+  async read(ctx, after, limit) {
+    const eyes = new Eyes(state, ctx);
+    return paged(state, "left", { after, limit }, gone(state, eyes, ctx), async ({ by, member, project, actions }) => {
+      const dates = inOrder(eyes, actions).filter(({ reading }) =>
+        ["pending", "possibly_overdue"].includes(reading.stands),
+      );
+      const [first] = dates;
+      if (first === undefined) return null;
+      const says = { code: "dates_of_one_who_left", values: { member, dates: dates.length } } as const;
+      const named = dates.map(({ date }) => ({
+        ...clockRef(date.clock),
+        title: eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words,
+      }));
+      const on: ItemRef = { kind: "action", id: first.date.action };
+      return {
+        kind: LEFT,
+        key: by,
+        subject: { kind: "member", id: member, title: member },
+        instances: named,
+        case: inCase(project),
+        summary: says,
+        detail: says,
+        basis: { rests: named.map(({ kind, id }) => ({ kind, id })), derivation: null },
+        door: null,
+        // Another contact is told of what comes due from then on.
+        options: [to(changeAction, on)],
+        raised: { at: null, why: "dates_of_one_who_left" },
+        deadline: null,
+        addressed: project === null ? [{ to: "administrators" }] : [{ to: "owners", project }],
+      };
+    });
+  },
+});
+
+export const producers = (state: State): readonly ItemProducerSpec[] => [
+  passedDates(state),
+  reminders(state),
+  leftBehind(state),
+];

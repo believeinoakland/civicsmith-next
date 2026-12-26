@@ -6,25 +6,41 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
+  type ProposeNature,
   type Rung,
   shapes,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
-import { parseDraftMark } from "@civicsmith/kernel-work";
+import {
+  declareWorkKind,
+  openProposalsShape,
+  type ProposalHeld,
+  type Proposed,
+  parseAcceptance,
+  parseDraftMark,
+  parseOpenProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+  proposedShape,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { isWhen } from "./days.ts";
+import { ACTION_ASKED, ACTION_PROPOSED } from "./model-uses.ts";
 import { TABLES } from "./tables.ts";
 import {
+  accept,
   type Check,
   either,
   given,
   holding,
+  isObject,
   listOf,
   must,
   number,
   oneOf,
   orNull,
   parser,
+  refuse,
   text,
   truth,
 } from "./values.ts";
@@ -66,6 +82,7 @@ const clock: Check = holding({
 });
 const next = orNull(clock);
 
+export type CodesOf<O> = O extends Op<infer _A, infer _T, infer K, infer _N> ? K : never;
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 const PAGE = { after: orNull(text), limit: number };
 export const STANDS = [
@@ -73,6 +90,29 @@ export const STANDS = [
   ...["waived", "nothing_owed", "taken_back", "undetermined"],
 ] as readonly C.ClockStands[];
 const ACTION_STATES = ["planned", "active", "awaiting", "resolved", "abandoned"];
+const ABOUT = ["laws", "tier", "seeks", "clock", "layout"] as const satisfies readonly C.ActionProposal["propose"][];
+const TIERS = ["file_freely", "file_with_caution", "not_without_counsel"] as const;
+const BEARINGS = ["new_evidence", "disputed_without_evidence", "not_addressed"] as const;
+/** What is proposed, of its shape alone: what it says is judged as it is held (`proposals.ts`). */
+const isProposal: Check = either(
+  holding({
+    ...{ action: text, propose: oneOf("laws"), why: text },
+    laws: listOf(holding({ level: text, citation: text, norm: orNull(text) })),
+  }),
+  holding({ action: text, propose: oneOf("tier"), tier: oneOf(...TIERS), why: text }),
+  holding({
+    ...{ action: text, propose: oneOf("seeks"), why: text },
+    seeks: listOf(holding({ progression: text, of: text, stage: text })),
+  }),
+  holding({
+    ...{ action: text, propose: oneOf("clock"), entry: orNull(text), says: text },
+    ...{ basis: given, owedBy: oneOf(...OWED_BY), law: orNull(text) },
+  }),
+  holding({
+    ...{ action: text, propose: oneOf("layout"), entry: text },
+    claims: listOf(holding({ claim: text, bearing: oneOf(...BEARINGS), note: orNull(text) })),
+  }),
+);
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. What a letter states
  *  is judged by `slice/action`; here it is only of its shape. */
 export const PARSE = {
@@ -119,17 +159,76 @@ export const PARSE = {
   }),
   actionsAtAGlance: parser<ArgsOf<typeof C.actionsAtAGlance>>({ project: orNull(text) }),
   actionHistory: parser<ArgsOf<typeof C.actionHistory>>({ action: text, ...PAGE }),
+  beforeStarting: parser<ArgsOf<typeof C.beforeStarting>>({
+    states: holding({
+      ...{ project: orNull(text), kind: text, name: wording, asks: orNull(wording) },
+      to: either(
+        holding({ is: oneOf("office"), office: text }),
+        holding({ is: oneOf("press"), role: text, outlet: text, name: orNull(text) }),
+        holding({ is: oneOf("organization", "civic_team"), role: text, of: text }),
+        holding({ is: oneOf("audience"), described: wording }),
+        holding({ is: oneOf("undetermined"), why: wording }),
+      ),
+      rests: listOf(
+        holding({
+          on: either(...["determination", "success", "question", "document"].map((one) => holding({ [one]: text }))),
+          as: oneOf("rests_on", "advances"),
+        }),
+      ),
+      claimsBreach: truth,
+      override: orNull(
+        holding({
+          ground: either(
+            holding({ ground: oneOf("legal_deadline"), cites: wording, day: text }),
+            holding({ ground: oneOf("irreversible_act"), what: wording, when: wording }),
+          ),
+          reason: wording,
+        }),
+      ),
+      replyOwed: orNull(truth),
+      follows: orNull(holding({ action: text, entry: orNull(text) })),
+      forStep: orNull(text),
+    }),
+    countedFrom: orNull(either(holding({ at: isWhen }), holding({ event: text }))),
+  }),
+  askAboutAction: parser<ArgsOf<typeof C.askAboutAction>>({ action: text, about: oneOf(...ABOUT) }),
+  proposeForAction: (input: unknown): Outcome<Proposed<C.ActionProposal>, "arguments_malformed"> => {
+    const sent = parseProposed<C.ActionProposal>(input);
+    return !sent.ok || isProposal(sent.value.proposal) ? sent : refuse("arguments_malformed");
+  },
+  openActionProposals: parseOpenProposalsAsked,
+  acceptForAction: (input: unknown): Outcome<ArgsOf<typeof C.acceptForAction>, "arguments_malformed"> => {
+    if (!isObject(input)) return refuse("arguments_malformed");
+    const { seen, reason, ...taking } = input;
+    const accepting = parseAcceptance<C.ActionProposal>(taking);
+    if (!accepting.ok) return accepting;
+    const { taken } = accepting.value;
+    if (!text(seen) || !orNull(wording)(reason) || ("content" in taken && !isProposal(taken.content)))
+      return refuse("arguments_malformed");
+    return accept({ ...accepting.value, seen, reason } as ArgsOf<typeof C.acceptForAction>);
+  },
+  setActionProposalAside: parseSettingAside,
+  expungeFromAction: parser<ArgsOf<typeof C.expungeFromAction>>({
+    what: listOf(either(holding({ act: text }), holding({ proposal: text }), holding({ entry: text }))),
+    ground: either(
+      holding({ ground: oneOf("unlawful_to_hold", "confidential") }),
+      holding({ ground: oneOf("court_order"), order: text }),
+      holding({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+    ),
+    reason: text,
+  }),
 };
 
 // ---- the ops ----
 
 const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
 type Parses<K> = (input: unknown) => Outcome<never, K & string>;
-/** An act of a member's own session. */
+/** An act of a member's own session; `final` of one that is never undone, with whether it asks for the password. */
 const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, "arguments_malformed">,
   rung: Rung,
+  final: { readonly asksPassword: boolean } | null = null,
 ): Op<A, T, K, AuthoredNature> =>
   must(
     declareOp<A, "one", T, K, AuthoredNature>({
@@ -137,7 +236,8 @@ const act = <A, T extends JsonValue, K extends string>(
       name,
       classes: ["interface"],
       nature: "authored",
-      weight: { rung, neverUndone: false, effectOutside: false },
+      weight: { rung, neverUndone: final !== null, effectOutside: false },
+      asksPassword: final?.asksPassword,
       parse: parse as unknown as Parses<K>,
     }),
     `the op ${name}`,
@@ -217,3 +317,59 @@ export const actionHistory: typeof C.actionHistory = look("action_history", PARS
   purpose: "Lists what was done to one action and to its dates, newest first: what, by whom, when and with what words.",
   args: record("Which action.", { action: said("The action's id."), ...page }),
 });
+
+export const beforeStarting: typeof C.beforeStarting = look("before_starting", PARSE.beforeStarting, {
+  purpose:
+    "Tells what starting an action would do, before anything is written: why it would be refused, each date that a rule of the place would give, how what it rests on stands, what would have to be disclosed, and the open actions with the same office.",
+  args: ACTION_ASKED,
+});
+
+export const askAboutAction: typeof C.askAboutAction = act("ask_about_action", PARSE.askAboutAction, "reversible");
+export const proposeForAction: typeof C.proposeForAction = must(
+  declareOp<ArgsOf<typeof C.proposeForAction>, "one", ProposalHeld, CodesOf<typeof C.proposeForAction>, ProposeNature>({
+    ...base,
+    name: "propose_for_action",
+    classes: ["interface", "assistant"],
+    nature: "propose",
+    parse: PARSE.proposeForAction as unknown as Parses<CodesOf<typeof C.proposeForAction>>,
+    model: {
+      purpose:
+        "Proposes something for one action: the laws that govern it, its risk, what a records request seeks, a date with its basis, or how a reply bears on each claim. It is held apart, and changes nothing until a member takes it up.",
+      args: proposedShape(ACTION_PROPOSED),
+    },
+  }),
+  "the op propose_for_action",
+);
+export const openActionProposals: typeof C.openActionProposals = look(
+  "open_action_proposals",
+  PARSE.openActionProposals,
+  {
+    purpose: "Lists what was proposed for the team's actions and that no member has decided on yet.",
+    args: openProposalsShape,
+  },
+);
+export const acceptForAction: typeof C.acceptForAction = act("accept_for_action", PARSE.acceptForAction, "reasoned");
+export const setActionProposalAside: typeof C.setActionProposalAside = act(
+  "set_action_proposal_aside",
+  PARSE.setActionProposalAside,
+  "terminal",
+  { asksPassword: false },
+);
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+export const expungeFromAction: typeof C.expungeFromAction = act(
+  "expunge_from_action",
+  PARSE.expungeFromAction,
+  "terminal",
+  { asksPassword: true },
+);
+
+/** Accepting one has the member vouch for nothing but what they state themself: the reason is always theirs. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const ACTION_WORK: typeof C.ACTION_WORK = must(
+  declareWorkKind<{ readonly action: string; readonly about: C.ActionProposal["propose"] }, C.ActionProposal>(
+    "action_work",
+    proposeForAction,
+    false,
+  ),
+  "the kind of work",
+);

@@ -29,13 +29,15 @@ const table = (
 /** A date as it was stated, which never changes: its action and that one's project; the entry that carries it; its basis
  *  as JSON in the contract's shape, without the member's words of why a thing must come before another, which are a slot
  *  of `words`; the entry that states it for the other side, the document it cites and the event it goes by, each out of
- *  the basis; whose it is; the law of the action it cites; who proposed it; and which date of a rule it takes up
- *  (`proposed.ts`). Who stated it, and when, is its act's. */
+ *  the basis; whose it is; the law of the action it cites; who proposed it; which date of a rule it takes up (`proposed.ts`);
+ *  and the step its action was started for, which never changes, so that a step finds its dates. Who stated it, and
+ *  when, is its act's. */
 export const CLOCK = table(
   "clock",
   (t) => [
-    sql`CREATE TABLE ${t} (clock TEXT NOT NULL, action TEXT NOT NULL, project TEXT, act TEXT NOT NULL, entry TEXT, basis TEXT NOT NULL, said TEXT, document TEXT, event TEXT, owed_by TEXT NOT NULL, law TEXT, proposed TEXT, takes_up TEXT)`,
+    sql`CREATE TABLE ${t} (clock TEXT NOT NULL, action TEXT NOT NULL, project TEXT, act TEXT NOT NULL, entry TEXT, basis TEXT NOT NULL, said TEXT, document TEXT, event TEXT, owed_by TEXT NOT NULL, law TEXT, proposed TEXT, takes_up TEXT, step TEXT)`,
     sql`CREATE INDEX ${t}_by_action ON ${t} (action)`,
+    sql`CREATE INDEX ${t}_by_step ON ${t} (step)`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
@@ -43,11 +45,12 @@ export const CLOCK = table(
 );
 /** What was done to a date, in the order done: that it was stated; that it was settled (`as_what`: `met`, with its day,
  *  `waived` or `open`), of which the last says how it is kept; that its passing was told, by nobody, with the latest day
- *  it had then; that words of it were expunged. `wrote` is the slot of the words the history shows for it. */
+ *  it had then; that words of it were expunged, or of a proposal, which is on no date. `wrote` is the slot of the
+ *  words the history shows for it. */
 export const DEED = table(
   "deed",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, action TEXT NOT NULL, clock TEXT NOT NULL, did TEXT NOT NULL, as_what TEXT, day TEXT, by_actor TEXT, at TEXT NOT NULL, wrote TEXT)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, action TEXT NOT NULL, clock TEXT, did TEXT NOT NULL, as_what TEXT, day TEXT, by_actor TEXT, at TEXT NOT NULL, wrote TEXT)`,
     sql`CREATE INDEX ${t}_by_action ON ${t} (action)`,
     sql`CREATE INDEX ${t}_by_clock ON ${t} (clock)`,
   ],
@@ -96,14 +99,18 @@ export const REMINDER = kept("reminder", (t) => [
   sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
   sql`CREATE INDEX ${t}_by_day ON ${t} (on_day)`,
 ]);
-/** A proposal held apart: what it proposes, as JSON in the contract's shape; who sent it and for which request; and how
- *  it stands, `held`, `taken` or `aside`, the last two for good. */
-export const PROPOSAL = kept(
-  "proposal",
-  (t) => [
-    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, action TEXT NOT NULL, propose TEXT NOT NULL, content TEXT, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, why TEXT)`,
-    sql`CREATE INDEX ${t}_by_action ON ${t} (action, state)`,
-  ],
+/** A proposal held apart: who sent it, for which request, whether the machine did, and how it stands: `held`, `taken` or
+ *  `aside`, the last two for good. */
+export const PROPOSAL = kept("proposal", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
+]);
+/** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, and its
+ *  proposal is then open to nobody. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const PROPOSED = kept(
+  "proposed",
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, action TEXT NOT NULL, content TEXT NOT NULL, why TEXT)`],
   { key: ["proposal"] },
 );
 /** The feed: the place of each act in what others read. */
@@ -112,12 +119,12 @@ export const FEED = table(
   (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, action TEXT NOT NULL)`],
   { mode: "mutable", derivedFrom: ["deed"] },
 );
-/** The last place given in the feed, which a purge must not hand out again, and one where a source was read last. */
+/** The last place given in the feed, which a purge must not hand out again, and what positions are sealed under. */
 export const KEPT = kept("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   bundleColumn: null,
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[CLOCK, DEED, WORDS, TAKEN, UNDER_HOLD],
-  ...[REMINDER, PROPOSAL, FEED, KEPT],
+  ...[REMINDER, PROPOSAL, PROPOSED, FEED, KEPT],
 ]);

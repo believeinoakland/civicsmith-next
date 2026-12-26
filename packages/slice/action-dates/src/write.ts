@@ -1,5 +1,5 @@
 // Writing: what is added of a date, by an act of a member's. Each joins an open transaction and waits for nothing.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { ACTION_TEXT_MAX, type ActionId, type ActRefused, kindNow, type Wording } from "@civicsmith/slice-action";
@@ -29,7 +29,7 @@ export function did(
   state: State,
   tx: Transaction,
   by: CallContext | null,
-  at: { readonly action: string; readonly clock: string },
+  at: { readonly action: string; readonly clock: string | null },
   deed: {
     readonly did: C.DateChanged["did"];
     readonly as?: "met" | "waived" | "open";
@@ -51,7 +51,7 @@ export function did(
   runIn(tx, sql`INSERT INTO ${FEED} (position, act, action) VALUES (${position}, ${act}, ${at.action})`);
   return act;
 }
-const put = (tx: Transaction, action: string, act: string, slot: string, { words, drafted }: Wording): void =>
+export const put = (tx: Transaction, action: string, act: string, slot: string, { words, drafted }: Wording): void =>
   void runIn(
     tx,
     sql`INSERT INTO ${WORDS} (act, slot, action, words, drafted) VALUES (${act}, ${slot}, ${action}, ${words}, ${drafted === null ? null : JSON.stringify(drafted)})`,
@@ -75,25 +75,23 @@ function isLaw(eyes: Eyes, norm: Parameters<typeof normOf>[2] | null): boolean {
   return held.ok && kindHeld(norms, held.value.kind)?.imposes === true;
 }
 
+type Judged = {
+  readonly basis: C.ClockBasis;
+  readonly project: Id<string> | null;
+  readonly step: string | null;
+};
 type Stating = {
   readonly action: string;
   readonly entry: string | null;
   readonly states: C.ClockAsked;
-  /** Who proposed it, where a proposal held apart is taken up; else a rule's date, or a member's own statement. */
-  readonly from?: "machine" | "member";
 };
-/** Puts a date on an action's clock within an open transaction, as `stateClock` promises: it judges all of it there, the
- *  action's laws as they read in that transaction among it, and writes all or nothing. */
+/** Judges all that a dated entry states of an action the call sees, as it reads now, and writes nothing: for a statement,
+ *  and for one that is only proposed. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
-export function stateIn(
-  state: State,
-  tx: Transaction,
-  ctx: CallContext,
-  { action: id, entry, states, from }: Stating,
-): Outcome<C.ClockId, ActRefused | C.ClockRefused, OffendingItems> {
-  const refused = actRefused(state, ctx, id);
-  if (refused !== null) return refuse(refused);
-  const eyes = new Eyes(state, ctx);
+export function judgeStating(
+  eyes: Eyes,
+  { action: id, entry, states }: Stating,
+): Outcome<Judged, Exclude<C.ClockRefused, "proposal_unknown"> | "action_unknown" | "text_malformed", OffendingItems> {
   const action = eyes.action(id);
   if (action === null) return refuse("action_unknown");
   /** An entry of this action that stands. */
@@ -107,14 +105,33 @@ export function stateIn(
   const judged = judgeBasis(eyes, states.basis);
   if (!judged.ok) return judged;
   const basis = judged.value;
-  const names = namedIn(basis);
-  if (names.said !== null && !stands(names.said)) return refuse("entry_unknown", inField("said"));
+  const { said } = namedIn(basis);
+  if (said !== null && !stands(said)) return refuse("entry_unknown", inField("said"));
   // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
   const law = action.laws.find((one) => one.law === states.law) ?? null;
-  const ofRequest = kindNow(state.given.actions, action.kind)?.own === "records_request";
+  const ofRequest = kindNow(eyes.state.given.actions, action.kind)?.own === "records_request";
   if (law === null && (states.law !== null || ofLawItself(basis) || (byKey(basis) && ofRequest)))
     return refuse("law_missing", inField("law"));
   if (ofLawItself(basis) && !isLaw(eyes, law?.norm ?? null)) return refuse("day_not_of_law", inField("law"));
+  return accept({ basis, project: action.project, step: action.step });
+}
+/** Puts a date on an action's clock within an open transaction, as `stateClock` promises: it judges all of it there, the
+ *  action's laws as they read in that transaction among it, and writes all or nothing. `from` says who proposed it, where
+ *  a proposal held apart is taken up; else it is a rule's date, or a member's own statement. */
+export function stateIn(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  { from, ...asked }: Stating & { readonly from?: "machine" | "member" },
+): Outcome<C.ClockId, ActRefused | C.ClockRefused, OffendingItems> {
+  const { action: id, entry, states } = asked;
+  const refused = actRefused(state, ctx, id);
+  if (refused !== null) return refuse(refused);
+  const eyes = new Eyes(state, ctx);
+  const judged = judgeStating(eyes, asked);
+  if (!judged.ok) return judged;
+  const { basis, project, step } = judged.value;
+  const names = namedIn(basis);
   if (states.proposed !== null && !datesProposed(eyes, id)?.some((one) => one.proposed === states.proposed))
     return refuse("proposal_unknown", inField("proposed"));
 
@@ -125,9 +142,9 @@ export function stateIn(
   if (why !== null) put(tx, id, act, SLOTS.because, { words: why, drafted: null });
   must(
     append(tx, CLOCK, {
-      ...{ clock, action: id, project: action.project, act, entry, basis: JSON.stringify(kept) },
+      ...{ clock, action: id, project, act, entry, basis: JSON.stringify(kept) },
       ...{ said: names.said, document: names.document, event: names.event, owed_by: states.owedBy, law: states.law },
-      ...{ proposed: from ?? (states.proposed === null ? null : "rule"), takes_up: states.proposed },
+      ...{ proposed: from ?? (states.proposed === null ? null : "rule"), takes_up: states.proposed, step },
     }),
     "a date's row",
   );

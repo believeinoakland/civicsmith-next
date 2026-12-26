@@ -2,7 +2,10 @@
 import type * as C from "../contract.ts";
 import { judgeBasis } from "./basis.ts";
 import { Eyes } from "./eyes.ts";
+import { sentIn } from "./letters.ts";
+import { addSource, outwardMoved, readOutward } from "./outward.ts";
 import * as page from "./page.ts";
+import * as readers from "./readers.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -18,3 +21,30 @@ export const registerReplyFollower: typeof C.registerReplyFollower = (dates, fol
   state.follower = follower;
   return accept(true);
 };
+
+export const recordSentFor: typeof C.recordSentFor = (dates, tx, ctx, states) => {
+  const sent = sentIn(State.of(dates), tx, ctx, states);
+  return sent.ok ? accept(sent.value.entry) : sent;
+};
+export const takeReminder: typeof C.takeReminder = (dates, tx, asked) =>
+  readers.takeReminder(State.of(dates), tx, asked);
+export const datesChangedAfter: typeof C.datesChangedAfter = (dates, after, limit) =>
+  readers.datesChangedAfter(State.of(dates), after, limit);
+export const datesExpungedUnderHold: typeof C.datesExpungedUnderHold = (dates, after, limit) =>
+  readers.datesExpungedUnderHold(State.of(dates), after, limit);
+
+export const registerOutwardActSource: typeof C.registerOutwardActSource = (dates, name, source) =>
+  addSource(State.of(dates), name, source) ? accept(true) : refuse("source_taken");
+export const outwardActs: typeof C.outwardActs = (dates) => {
+  const state = State.of(dates);
+  return {
+    read: (ctx, project) => readOutward(state, ctx, project),
+    movedAfter: (project, _of, after) => outwardMoved(state, project, after),
+  };
+};
+export const openRequestsFor: typeof C.openRequestsFor = (dates, ctx, findings) =>
+  readers.openRequestsFor(State.of(dates), ctx, findings);
+export const actionReader: typeof C.actionReader = (dates) => readers.actionReader(State.of(dates));
+export const actionDeadlines: typeof C.actionDeadlines = (dates) => readers.actionDeadlines(State.of(dates));
+export const markableActions: typeof C.markableActions = (dates) => readers.markableActions(State.of(dates));
+export const datesResting: typeof C.datesResting = (dates) => readers.datesResting(State.of(dates));

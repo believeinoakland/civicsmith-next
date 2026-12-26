@@ -15,9 +15,19 @@
 // | How a reminder stands | the table of `reminders.ts` |
 // | Whether a basis is one, and what it names | `basis.ts` |
 // | Which dates a place's rules give | `ruleDates` (`proposed.ts`) |
+// | Whether what somebody proposes could be done, and names nothing kept from the call | `judged` (`proposals.ts`) |
+// | When a date is to be told as passed, and whether it was | `passing` (`consumer.ts`), by the last `date_passed` in `deed` |
+// | What a case's record of actions holds of this family | `ofFamily` (`outward.ts`) |
 //
 // What goes through states here, each as data in one place: a date and a reminder, by the tables of the contract's head;
-// and a proposal, `held`, then `taken` or `aside` for good, by its row in `proposal`.
+// and a proposal, `held`, then `taken` or `aside` for good, by its row in `proposal`:
+//
+// | A proposal is | Moved on by |
+// |---|---|
+// | `held` | `acceptForAction`: `taken`; `setActionProposalAside`: `aside` |
+// | `taken`, `aside` | nothing |
+//
+// One held that names a thing since gone, or kept from the call, reads as unknown to that call, and stays held.
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -33,7 +43,7 @@ import {
 import { type ActionId, type ActRefused, type PositionMalformed, placeOf, sightOf } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { teamToday } from "./days.ts";
+import { dayIn, teamZone } from "./days.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -44,6 +54,10 @@ const ITSELF = must(parseActor("action-dates"), "the package's own name as an ac
 export class State {
   readonly given: C.ActionDatesStart;
   follower: C.ReplyFollower | null = null;
+  /** The sources of outward acts of other packages, by name. */
+  readonly sources = new Map<string, C.OutwardActSource>();
+  /** Whether a case has asked for its acts, after which no source is added. */
+  asked = false;
   constructor(given: C.ActionDatesStart) {
     this.given = given;
   }
@@ -57,7 +71,7 @@ export class State {
   }
   /** The team's own day. */
   today(): string {
-    return teamToday(this.given.jurisdiction(), this.instant());
+    return dayIn(this.instant(), zoneOf(this));
   }
   /** Rows a read answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {
@@ -82,6 +96,9 @@ export class State {
     return made;
   }
 }
+
+/** The zone the team's own day is read in. */
+export const zoneOf = (state: State): string => teamZone(state.given.jurisdiction());
 
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");

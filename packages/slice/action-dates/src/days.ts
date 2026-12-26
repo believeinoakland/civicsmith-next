@@ -22,10 +22,10 @@ export function dayIn(at: Instant | string, zone: string): string {
   if (typeof day !== "string") throw new TypeError(`action-dates: no day can be told in ${zone}`);
   return day;
 }
-/** The team's own day, by which a reminder comes and an act is dated. */
-export function teamToday(jurisdiction: Jurisdiction, now: Instant): string {
+/** The zone of the team's own day, by which a reminder comes and an act is dated. */
+export function teamZone(jurisdiction: Jurisdiction): string {
   const zone = jurisdiction.view.time_zone as { readonly value?: unknown } | null | undefined;
-  return dayIn(now, typeof zone?.value === "string" ? zone.value : "UTC");
+  return typeof zone?.value === "string" ? zone.value : "UTC";
 }
 /** A calendar day given from outside. */
 export const isDay = (value: string): boolean => isCalendarDate(value);

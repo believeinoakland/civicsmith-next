@@ -128,7 +128,7 @@ export function courseOf(
 // ---- how they stand together ----
 
 /** Every action the call may see of a project, or of any. */
-function everyAction(state: State, ctx: CallContext, project: string | null): readonly ActionBrief[] {
+export function everyAction(state: State, ctx: CallContext, project: string | null): readonly ActionBrief[] {
   const by = { project, kind: null, state: null, move: null, to: null, restsOn: null, basisMoved: false };
   const all: ActionBrief[] = [];
   let after: string | null = null;
@@ -208,8 +208,8 @@ function datesDone(
       (row) => before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at),
     )
     .flatMap((row) => {
-      const date = clockById(state, String(row.clock));
-      if (date === null) return [];
+      const on = textOf(row.clock) as C.ClockId | null;
+      const at = { action: action as ActionId, project: eyes.action(action)?.project ?? null };
       const [act, slot] = [String(row.act), textOf(row.wrote)];
       return [
         {
@@ -218,8 +218,8 @@ function datesDone(
           what: null,
           by: row.by_actor as Actor | null,
           at: row.at as C.ActionAct["at"],
-          wrote: slot === null ? null : eyes.written(date, { act, slot }).written,
-          on: date.clock,
+          wrote: slot === null ? null : eyes.written(at, { act, slot }).written,
+          on,
         },
       ];
     });

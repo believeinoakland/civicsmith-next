@@ -8,6 +8,8 @@ import type * as C from "../contract.ts";
 import { type HeldClock, type Slot, wordsIn } from "./held.ts";
 import type { State } from "./state.ts";
 
+/** The action that something is of, and that one's project. */
+type On = Pick<HeldClock, "action" | "project">;
 type Written = C.ClockShown["says"];
 
 export class Eyes {
@@ -56,17 +58,17 @@ export class Eyes {
   }
   /** Whether a call that a published case let in would be told of a source by this, an act's words or a thing. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-  #tells(at: HeldClock, what: string): boolean {
+  #tells(at: On, what: string): boolean {
     const { project } = at;
     if (project === null || this.sight(at.action) !== "opened") return false;
     return this.#once(`tells ${what}`, () => tellsOfSource(this.state.given.stances, project, what, []));
   }
   /** Whether a thing that a date names is kept from the call. */
-  hides(at: HeldClock, id: Id<string> | null): boolean {
+  hides(at: On, id: Id<string> | null): boolean {
     return id !== null && (!this.sees(id) || this.#tells(at, id));
   }
   /** What a member wrote of a date, `null` once it is expunged or where the call may not read it. */
-  written(at: HeldClock, slot: Slot): { readonly written: Written; readonly hidden: boolean } {
+  written(at: On, slot: Slot): { readonly written: Written; readonly hidden: boolean } {
     const hidden = this.#tells(at, slot.act);
     const held = hidden ? null : wordsIn(this.state, slot);
     const act = slot.act as Written["act"];

@@ -10,6 +10,9 @@
       "path": "../../found/civil-time"
     },
     {
+      "path": "../../found/jurisdictions"
+    },
+    {
       "path": "../../found/passages"
     },
     {
@@ -29,6 +32,12 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"
