@@ -4,12 +4,15 @@
 import { overdueOn } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
   type AttestationId,
+  type AttestedBy,
   attestationSeen,
+  datedFactOf,
   dateGiven,
+  type Event,
   type EventOffs,
   eventListed,
   eventOffs,
@@ -21,9 +24,9 @@ import {
 } from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
 import { plain } from "./dates.ts";
-import { basisUndetermined, excused, later, latestOf, stageDue, standsAs } from "./progressions.ts";
+import { basisUndetermined, excused, later, latestOf, normSeen, stageDue, standsAs } from "./progressions.ts";
 import { json, text, textOrNull } from "./shapes.ts";
-import type { CalendarState } from "./state.ts";
+import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, RAISED } from "./tables.ts";
 import { eventIdOf } from "./time.ts";
 
@@ -31,15 +34,23 @@ type When = OverdueDerivation["fromWhen"];
 
 /** An event a stage may be timed from: the day it holds, by which attestation, and who could see that one (`limited`,
  *  not known of one raised before it was held); the day the stage is then due, `null` where that is not settled, and
- *  whether it has passed; and what tells each reader who sees the day whether the event was off, canceled or put off. */
-type Anchor = {
+ *  whether it has passed; and what tells each reader who sees the day whether the event was off, canceled or put off.
+ *  `norm` is the one that the definition's basis names, where on that due day it was not answered in force: to whoever
+ *  sees it the stage was undetermined and not overdue, and to nobody else.
+ *  `documents` are those the day rests on, not held of one raised before they were. Once one of them is expunged and the
+ *  event holds that day no more, the day and the due day are gone, and `gone` stands for the two, the same number
+ *  wherever they were the same among the stage's rows, so that what was raised and what has ended is read as before. */
+export type Anchor = {
   readonly item: Id<string>;
-  readonly when: When;
+  readonly when: When | null;
   readonly governing: AttestationId | null;
   readonly limited: LimitedTo | null;
+  readonly documents?: readonly string[];
   readonly due: OverdueDerivation["due"] | null;
   readonly passed: boolean;
+  readonly norm?: Id<string>;
   readonly offs: EventOffs | null;
+  readonly gone?: number;
 };
 
 /** Whether a reader sees, or could see before its document was purged, what those limits were kept for. */
@@ -75,6 +86,22 @@ const asText = (when: When): string => canonicalJson(plain(when) as unknown as J
 /** Whether two whens are the very same. */
 export const sameWhen = (one: When, other: When): boolean => asText(one) === asText(other);
 
+/** What a stage is counted from and to by an event, as text, by which two rows are told to count the same. */
+const countedBy = ({ when, due, gone }: Anchor): string =>
+  gone === undefined ? canonicalJson([when === null ? null : asText(when), due?.value ?? null]) : `gone ${gone}`;
+
+/** The documents an event's day rests on, as the call reads it: none for a testimony's or a source's. */
+function restsOf(state: CalendarState, ctx: CallContext, { attestations }: Pick<Event, "attestations">) {
+  const by = attestations.find((one) => one.governs)?.by;
+  return by === undefined ? [] : documentsOf(state, ctx, by);
+}
+
+/** The documents that an attestation rests on, as the call reads it. */
+export function documentsOf(state: CalendarState, ctx: CallContext, by: AttestedBy): readonly string[] {
+  const cited = "datedFact" in by ? [datedFactOf(state.time, ctx, by.datedFact)?.passage, by.passage] : [];
+  return [...new Set(cited.flatMap((passage) => passage?.document ?? []))];
+}
+
 /** An event a stage may be timed from, as the scan reads it, or `null` for a document, or an event with no when. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function anchorOf(
@@ -91,16 +118,19 @@ function anchorOf(
   const passed =
     counted !== null &&
     due !== null &&
-    overdueOn({ due: counted, at: instantAt(state.nowMs(), "second"), side: "body" }) === "overdue" &&
-    !basisUndetermined(state, ctx, def.basis, due);
+    overdueOn({ due: counted, at: instantAt(state.nowMs(), "second"), side: "body" }) === "overdue";
+  const cites = "statement" in def.basis && "norm" in def.basis.cites ? def.basis.cites : null;
+  const unsettled = passed && cites !== null && basisUndetermined(state, ctx, def.basis, due);
   const governing = event.attestations.find((one) => one.governs)?.id ?? null;
   return {
     item: event.id,
     when: plain(event.when),
     governing,
     limited: governing === null ? null : limitedTo(state.time, governing),
+    documents: restsOf(state, ctx, event),
     due,
     passed,
+    ...(unsettled ? { norm: cites.norm } : {}),
     offs: eventOffs(state.time, ctx, event.id),
   };
 }
@@ -154,6 +184,29 @@ export function observe(
     : found;
 }
 
+/** What a scan found, as it is held: a row for each event whose due day has passed since the last, in the order placed,
+ *  after one for whatever else changed. So the day a row was found is one event's alone, and tells of no other's once
+ *  that one's document is expunged. */
+// canon:2fvj3r — Expunging
+export function apart(last: Observed | null, found: Observed): readonly Observed[] {
+  const came = found.anchors.filter((one) => cameDue(last, one));
+  /** What was found, with the first so many of those that came due. */
+  const upTo = (count: number): Observed => {
+    const later = came.slice(count);
+    return { ...found, anchors: found.anchors.map((one) => (later.includes(one) ? { ...one, passed: false } : one)) };
+  };
+  const rows = came.map((_, at) => upTo(at + 1));
+  const rest = upTo(0);
+  const same = canonicalJson(last as unknown as JsonValue) === canonicalJson(rest as unknown as JsonValue);
+  return last === null || same ? rows : [rest, ...rows];
+}
+
+/** Whether a row is the one at which an event's due day was found to have passed, given the row before it. */
+const cameDue = (before: Observed | null, one: Anchor): boolean =>
+  one.passed &&
+  (before === null ||
+    before.anchors.some((was) => was.item === one.item && !was.passed && countedBy(was) === countedBy(one)));
+
 /** What is left of a stage once an item no longer stands where it was timed from. */
 export const without = (last: Observed, item: Id<string>, standing: (id: Id<string>) => string | null): Observed => ({
   ...last,
@@ -163,6 +216,65 @@ export const without = (last: Observed, item: Id<string>, standing: (id: Id<stri
 
 /** One row of what was raised: its number, and what was found. */
 export type Found = { readonly position: number; readonly observed: Observed };
+
+/** Of a stage's rows, those that hold a day which goes, each without it, and the events whose day that was; with whether
+ *  the row keeps the day it was found: only where another event left in it can tell the stage by that, and it wasn't
+ *  found as the due day that goes had passed, since that one could be counted back from it. A day that the event still
+ *  holds, since another of its sources gives it, stays as that one's: what was raised by it has not ended. */
+function withoutDays(
+  state: CalendarState,
+  ctx: CallContext,
+  rows: readonly Found[],
+  goes: (anchor: Anchor) => boolean,
+): readonly (Found & { readonly emptied: readonly Id<string>[]; readonly dated: boolean })[] {
+  const numbers = new Map<string, number>();
+  let last = Math.max(0, ...rows.flatMap(({ observed }) => observed.anchors.map(({ gone = 0 }) => gone)));
+  const numbered = (anchor: Anchor): number => {
+    const counted = countedBy(anchor);
+    const number = numbers.get(counted) ?? ++last;
+    numbers.set(counted, number);
+    return number;
+  };
+  return rows.flatMap(({ position, observed }, at) => {
+    if (!observed.anchors.some(goes)) return [];
+    const before = rows[at - 1]?.observed ?? null;
+    const emptied: Id<string>[] = [];
+    let counted = false;
+    const anchors = observed.anchors.map((one) => {
+      if (!goes(one)) return one;
+      const event = eventListed(state.time, ctx, one.item);
+      if (event !== null && event.when !== null && one.when !== null && sameWhen(event.when, one.when))
+        return { ...one, documents: restsOf(state, ctx, event) };
+      emptied.push(one.item);
+      counted ||= cameDue(before, one);
+      return { ...one, when: null, due: null, documents: [], gone: numbered(one) };
+    });
+    const told = anchors.some(({ passed, when }) => passed && when !== null);
+    return [
+      { position, observed: { ...observed, anchors }, emptied, dated: emptied.length === 0 || (told && !counted) },
+    ];
+  });
+}
+
+/** Takes the days that go out of what was raised of the stages named, wherever a row holds one: what it was counted from
+ *  and to, and the day it was found where that tells it. */
+// canon:2fvj3r — Expunging
+export function takeDays(
+  state: CalendarState,
+  tx: Transaction,
+  ctx: CallContext,
+  stages: readonly Row[],
+  goes: (anchor: Anchor) => boolean,
+): void {
+  for (const { progression, entity, stage } of stages) {
+    const rows = foundFor(state, text(progression), text(entity), text(stage));
+    for (const { position, observed, emptied, dated } of withoutDays(state, ctx, rows, goes))
+      runIn(
+        tx,
+        sql`UPDATE ${RAISED} SET observed = ${canonicalJson(observed as unknown as JsonValue)}, counted = coalesce(id, 'gone:' || position), day = CASE WHEN ${dated ? 1 : 0} THEN day ELSE '' END, derivation = CASE WHEN json_extract(derivation, '$.from') IN (SELECT value FROM json_each(${canonicalJson(emptied)})) THEN 'null' ELSE derivation END WHERE position = ${position}`,
+      );
+  }
+}
 
 /** What a row holds; one raised before what was found was held, as what it was counted from alone. */
 function observedOf(row: Row): Observed {
@@ -195,12 +307,14 @@ export type Told = {
   readonly raised: ReadonlySet<number>;
 };
 
-/** What one sight sees: which limited attestations, the id an item stands under to it, whether it reads the day an event
- *  was found to hold, and whether it sees something that stood against a stage. */
+/** What one sight sees: which limited attestations, the id an event found stands under to it, whether it reads the day
+ *  that was found to hold, whether the stage was overdue by it to that sight, and whether it sees something that stood
+ *  against a stage. */
 type Sight = {
   readonly sees: Sees;
-  readonly item: (id: Id<string>) => string | null;
+  readonly event: (anchor: Anchor) => string | null;
   readonly day: (anchor: Anchor) => boolean;
+  readonly passed: (anchor: Anchor) => boolean;
   readonly held: (held: Held) => boolean;
 };
 
@@ -211,41 +325,36 @@ type Sight = {
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function readAs({ sees, item, day, held }: Sight, rows: readonly Found[]): Told {
-  const stands = new Map<string, { readonly position: number; readonly from: Id<string>; readonly anchor: Anchor }>();
+function readAs({ sees, event, day, passed, held }: Sight, rows: readonly Found[]): Told {
+  const stands = new Map<string, { readonly position: number; readonly as: string; readonly anchor: Anchor }>();
   const raised = new Set<number>();
   const on = (one: Anchor) => day(one) && !wasOff(one, sees);
   for (const { position, observed } of rows) {
     const there = observed.anchors.flatMap((anchor) => {
-      const as = item(anchor.item);
+      const as = event(anchor);
       return as === null ? [] : [{ as, anchor }];
     });
     for (const [key, one] of stands) {
-      const now = there.find(({ as }) => as === item(one.from))?.anchor;
-      const same =
-        now !== undefined &&
-        on(now) &&
-        now.passed &&
-        sameWhen(now.when, one.anchor.when) &&
-        now.due?.value === one.anchor.due?.value;
+      const now = there.find(({ as }) => as === one.as)?.anchor;
+      const same = now !== undefined && on(now) && passed(now) && countedBy(now) === countedBy(one.anchor);
       if (!same) stands.delete(key);
     }
     const from = there.find(({ anchor }) => on(anchor));
-    if (!observed.scanned || observed.excused || from === undefined || !from.anchor.passed) continue;
+    if (!observed.scanned || observed.excused || from === undefined || !passed(from.anchor)) continue;
     if (observed.held.some(held)) continue;
-    const key = canonicalJson([from.as, asText(from.anchor.when), from.anchor.due?.value ?? ""]);
+    const key = canonicalJson([from.as, countedBy(from.anchor)]);
     if (stands.has(key)) continue;
-    stands.set(key, { position, from: from.anchor.item, anchor: from.anchor });
+    stands.set(key, { position, ...from });
     raised.add(position);
   }
   const timings = new Map(rows.map(({ position, observed }) => [position, observed.timing]));
   return {
     raised,
     stands: new Map(
-      [...stands.values()].flatMap(({ position, from, anchor }) => {
+      [...stands.values()].flatMap(({ position, anchor }) => {
         const timing = timings.get(position) ?? null;
-        if (timing === null || anchor.due === null) return [];
-        return [[position, { from, fromWhen: anchor.when, timing, due: anchor.due }] as const];
+        if (timing === null || anchor.due === null || anchor.when === null) return [];
+        return [[position, { from: anchor.item, fromWhen: anchor.when, timing, due: anchor.due }] as const];
       }),
     ),
   };
@@ -270,17 +379,28 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
     standing.set(id, as);
     return as;
   };
+  // An event that no document held attests any more stands to nobody; to whoever could see the one that gave its day, what
+  // was raised by it was raised all the same.
+  const event = ({ item: id, governing, limited }: Anchor): string | null =>
+    item(id) ?? (governing !== null && limited !== null && sees(governing, limited) ? id : null);
   // One raised before the attestation was held is read only while its event holds that day.
   const day = (one: Anchor): boolean => {
-    if (one.governing === null) return holds(state, ctx, one.item, one.when);
+    if (one.governing === null) return one.when !== null && holds(state, ctx, one.item, one.when);
     if (one.limited === null) return attestationSeen(state.time, ctx, one.governing);
     return one.limited.length === 0 || sees(one.governing, one.limited);
   };
+  // Of a norm the call may not see nothing is told, that it isn't in force no more than anything else.
+  const passed = ({ passed: due, norm }: Anchor): boolean => {
+    if (!due || norm === undefined) return due;
+    const seen = known.get(norm) ?? normSeen(state, ctx, norm) !== false;
+    known.set(norm, seen);
+    return !seen;
+  };
   const held = (one: Held): boolean =>
     one.open || item(one.item) !== null || one.by.some(({ id, limited }) => sees(id, limited));
-  const own = readAs({ sees, item, day, held }, rows);
+  const own = readAs({ sees, event, day, passed, held }, rows);
   // A position the call was given once stays good though it has since been shown what it could not see then.
-  const open = readAs({ sees: () => false, item, day, held: (one) => one.open }, rows);
+  const open = readAs({ sees: () => false, event, day, passed: (one) => one.passed, held: (one) => one.open }, rows);
   return { stands: own.stands, raised: new Set([...own.raised, ...open.raised]) };
 }
 
