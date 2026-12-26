@@ -30,6 +30,10 @@ export function importAsked(state: ImportState, imported: string): Judged<Import
 }
 export const editionAsked = (state: ImportState, at: C.ImportedAsked): Judged<Edition, C.EditionRefused> =>
   editionInHand(state.given.held, at);
+/** Whether an edition waits to be checked, or is being, the reading of its publisher's keys for a new check included. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const isChecking = (state: ImportState, { id, checking }: Edition): boolean =>
+  checking || (state.arrivals?.awaited(id) ?? false);
 /** An edition by its own id, `null` once it is gone. */
 export function editionOf(state: ImportState, id: string): Edition | null {
   const held = editionInHand(state.given.held, id as C.ImportedEditionId);

@@ -1,36 +1,16 @@
-// Starting import: what it does as it is told of a change registered with import-keeping, what its acts cover with fetch
-// and provenance, its reader of accepted findings with question-reading, its producer of items and its consumers, every
-// op provided, and its two handles made.
-import { registerMandateReader } from "@civicsmith/intake-fetch";
+// Starting import: what it does as it is told of a change registered with import-keeping, its reader of accepted findings
+// with question-reading, every op provided, and its two handles made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import { registerActReader } from "@civicsmith/kernel-provenance";
-import { type ConsumerSpec, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerImportsHeldTold } from "@civicsmith/slice-import-keeping";
 import { registerAcceptedFindings } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { acceptedFindings } from "./acceptances.ts";
 import { acceptRun, keepRun, withdrawRun } from "./accepting.ts";
-import {
-  addFileRun,
-  bringingsRun,
-  checkAgainRun,
-  completeRun,
-  finishRun,
-  importRun,
-  openRun,
-  putPieceRun,
-  stopRun as stopBringingRun,
-  takeUpRun,
-} from "./acting.ts";
-import { bringDue, bringOn } from "./bringing.ts";
 import * as D from "./declare.ts";
-import { expungeEntryRun, expungeRun } from "./expunge.ts";
+import { expungeRun } from "./expunge.ts";
 import { clearRun, flagRun } from "./flags.ts";
-import { producer } from "./items.ts";
-import { actsSeen, mandates } from "./mandates.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import {
   caseRun,
   casesRun,
@@ -43,37 +23,8 @@ import {
 } from "./reads.ts";
 import { handlesOf, ImportState } from "./state.ts";
 import { told } from "./told.ts";
-import {
-  docketsDue,
-  entriesRun,
-  readDockets,
-  readNowRun,
-  stopRun as stopWatchingRun,
-  watchReadRun,
-  watchRun,
-} from "./watching.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
-
-/** After the packages whose work these rest on: capture files what a case brought before it is scanned. */
-const PHASE = must(parsePhase(6), "the phase of import's consumers");
-// canon:m7q03v — What hangs on the alarm
-// canon:mx4jbd — A consumer declares when it wakes, whether it is due, and what to do; the work is its owner's
-function consumersOf(state: ImportState): readonly ConsumerSpec[] {
-  const consumer = (
-    name: C.ImportConsumer,
-    due: (state: ImportState) => ReturnType<ConsumerSpec["wake"]>,
-    run: (state: ImportState, ctx: CallContext) => ReturnType<ConsumerSpec["run"]>,
-  ): ConsumerSpec => ({
-    name,
-    phase: PHASE,
-    holdsItself: false,
-    wake: () => due(state),
-    due: () => due(state),
-    run: (ctx) => run(state, ctx),
-  });
-  return [consumer("import-bring", bringDue, bringOn), consumer("import-dockets", docketsDue, readDockets)];
-}
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export const startImport: typeof C.startImport = (start) => {
@@ -83,13 +34,7 @@ export const startImport: typeof C.startImport = (start) => {
   state.secret();
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/import-keeping", () => registerImportsHeldTold(start.writing, told(state))],
-    ["kernel/provenance", () => registerActReader(start.provenance, "import", actsSeen(state))],
-    ["intake/fetch", () => registerMandateReader(start.fetching, "import", mandates(state))],
     ["slice/question-reading", () => registerAcceptedFindings(start.reading, acceptedFindings(handles.importing))],
-    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
-    ...consumersOf(state).map(
-      (consumer) => ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer)] as const,
-    ),
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -119,16 +64,6 @@ export const startImport: typeof C.startImport = (start) => {
     );
   const { PARSE } = D;
   const provisions = [
-    provide(D.importFromAddress, PARSE.importFromAddress, importRun),
-    provide(D.openBringing, PARSE.openBringing, openRun),
-    provide(D.addFile, PARSE.addFile, addFileRun),
-    provide(D.putPiece, PARSE.putPiece, putPieceRun),
-    provide(D.finishFiles, PARSE.finishFiles, finishRun),
-    provide(D.completeWith, PARSE.completeWith, completeRun),
-    provide(D.bringings, PARSE.bringings, bringingsRun),
-    provide(D.takeUpBringing, PARSE.takeUpBringing, takeUpRun),
-    provide(D.stopBringing, PARSE.stopBringing, stopBringingRun),
-    provide(D.checkAgain, PARSE.checkAgain, checkAgainRun),
     provide(D.importedCases, PARSE.importedCases, casesRun),
     provide(D.importedCase, PARSE.importedCase, caseRun),
     provide(D.importedEditions, PARSE.importedEditions, editionsRun),
@@ -142,13 +77,7 @@ export const startImport: typeof C.startImport = (start) => {
     provide(D.flagImported, PARSE.flagImported, flagRun),
     provide(D.clearFlag, PARSE.clearFlag, clearRun),
     provide(D.importHistory, PARSE.importHistory, historyRun),
-    provide(D.watchDocket, PARSE.watchDocket, watchRun),
-    provide(D.stopWatching, PARSE.stopWatching, stopWatchingRun),
-    provide(D.readDocketNow, PARSE.readDocketNow, readNowRun),
-    provide(D.docketWatch, PARSE.docketWatch, watchReadRun),
-    provide(D.docketSeen, PARSE.docketSeen, entriesRun),
     provide(D.expungeImported, PARSE.expungeImported, expungeRun),
-    provide(D.expungeDocketEntry, PARSE.expungeDocketEntry, expungeEntryRun),
   ];
   for (const provided of provisions) if (!provided.ok) return refuse(provided.code);
   return accept(handles);

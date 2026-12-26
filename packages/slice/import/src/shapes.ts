@@ -16,7 +16,6 @@ export const whole =
   (value) =>
     Number.isSafeInteger(value) && Number(value) >= least;
 export const flag: Check = (value) => typeof value === "boolean";
-export const bytes: Check = (value) => value instanceof Uint8Array;
 export const word =
   (...words: readonly string[]): Check =>
   (value) =>
@@ -42,11 +41,6 @@ export const record =
     Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 
 export const at = record({ imported: text, edition: whole(1) });
-export const into = either(word("beside", "apart"), record({ into: text }));
-export const bringingFor = either(
-  record({ for: word("edition"), into, again: flag }),
-  record({ for: word("missing"), at }),
-);
 export const findings = either(word("all"), list(text, 1));
 export const stated = record({ gaps: list(text, 1), says: text });
 export const place = either(
