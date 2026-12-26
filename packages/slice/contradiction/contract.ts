@@ -426,7 +426,8 @@ export type JudgedNoConflict = {
 /** What pairs or candidates are asked for: those with a side that is, or is of, a question, a document, a norm or a
  *  money fact; those with a side that is one passage; those joined through, or concerning, one entity; or those of
  *  what a project draws on. To a caller that is no member a document concerns no entity by a text kept inside the team
- *  (`keptFrom` of `intake/text`), and no answer says that one was left out for it. */
+ *  (`keptFrom` of `intake/text`), and a candidate over two passages, one in a document that holds such a text, is of no
+ *  question or entity by what joined the two (`CandidateShown`); and no answer says that one was left out for it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AboutAsked =
   | { readonly question: string }
@@ -673,7 +674,9 @@ export type RecommendationShown = {
 export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
 
 /** A candidate as it is shown: its id; what joined the two, `null` where a member put them side by side, or what joined
- *  them is held no longer or is not the caller's to see, which are not told apart; who raised it; the member who said
+ *  them is held no longer or is not the caller's to see, which are not told apart, and always, to a caller that is no
+ *  member, of two passages one of which is in a document that holds a text kept inside the team, whatever joined them,
+ *  as `membersOnly` of its `facts` says; who raised it; the member who said
  *  of a lead that could not be told that the two do conflict, when and why, or `null`; both sides, and whether each is
  *  held still as it was compared; its weight and state; how a member said the two differ, while that decides; its
  *  resolution; the question it was taken up as, with who did so and when, `null` where nobody has or the caller may not
@@ -693,6 +696,7 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 // canon:m8v6tg — A refusal never names a project the caller cannot see
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type CandidateShown = {
   readonly candidate: CandidateId;
   readonly joined: JoinedBy | null;
@@ -873,14 +877,17 @@ export const sidesShown: (
 ) => Promise<readonly (SideShown | null)[]> = sidesShownImpl;
 
 /** Two sides as they stand now, in the order given; whether a candidate, which keeps any two in one order, has them the
- *  other way round; and the conflict over them and the judgment that they are none, each `null` where the call sees
- *  none. */
+ *  other way round; the conflict over them and the judgment that they are none, each `null` where the call sees none;
+ *  and `membersOnly`, told to no caller that isn't a member's or the scheduler's, where the entity they were joined
+ *  through is named by a side's document only in a text kept inside the team, so that to any other they are no pair. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type PairStanding = {
   readonly a: Side;
   readonly b: Side;
   readonly turned: boolean;
   readonly candidate: CandidateId | null;
   readonly noConflict: JudgedNoConflict | null;
+  readonly membersOnly?: true;
 };
 /** Takes the hold, the call's context, what the pairs must be of (`null` for the whole record) and at most `MARKED_MAX`
  *  pairs, each with what it was joined through, or `null`; and returns how each stands, or `null` for one that is no

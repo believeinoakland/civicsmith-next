@@ -45,6 +45,9 @@ export type SideWords = { readonly inPart: boolean } & (
  *  others. */
 export type Concerned = { readonly entities: readonly Id<string>[]; readonly isInPart: boolean };
 
+/** Whom what is told is told to: the call, or any caller there may be. */
+export type ReadBy = "caller" | "anyone";
+
 /** A figure by its digits, for a call that isn't given the text it was read from: after `~` where its source calls it
  *  approximate, as `substrate/money` writes one. */
 // canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
@@ -163,17 +166,19 @@ export class Eyes {
       }
     });
   }
-  #isKept: ReturnType<typeof keptFrom> | null = null;
+  readonly #isKept = new Map<ReadBy, ReturnType<typeof keptFrom>>();
   /** The entities a document names by a resolution that is established and that nobody disputes, but for those named in
-   *  a text kept from the call. Whether something may be left out is said by the document alone, never by what was. */
+   *  a text kept from the call, or, with `anyone`, from any caller. Whether something may be left out is said by the
+   *  document alone, never by what was. */
   // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  concerned(document: string): Concerned {
-    return this.#once("concerned", document, () => {
+  concerned(document: string, readBy: ReadBy = "caller"): Concerned {
+    return this.#once(`concerned ${readBy}`, document, () => {
       const { entities, text } = this.state.given;
-      this.#isKept ??= keptFrom(text, this.ctx);
-      const isKept = this.#isKept(document);
+      const keptOf = this.#isKept.get(readBy) ?? keptFrom(text, this.ctx, readBy === "anyone" ? readBy : undefined);
+      this.#isKept.set(readBy, keptOf);
+      const isKept = keptOf(document);
       const isGiven = (extent: JsonValue): boolean => {
         if (isKept === null) return true;
         const place = readExtent(extent);
@@ -191,10 +196,11 @@ export class Eyes {
       return { entities: [...new Set(found)].sort(), isInPart: isKept !== null };
     });
   }
-  /** Whether the call may be told that a document names an entity that it was once found to name. */
+  /** Whether the call, or, with `anyone`, any caller, may be told that a document names an entity that it was once
+   *  found to name. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  mayTell(document: string, entity: string): boolean {
-    const { entities, isInPart } = this.concerned(document);
+  mayTell(document: string, entity: string, readBy: ReadBy = "caller"): boolean {
+    const { entities, isInPart } = this.concerned(document, readBy);
     return !isInPart || entities.some((one) => one === entity);
   }
   piece(document: string, address: string): Content | null {

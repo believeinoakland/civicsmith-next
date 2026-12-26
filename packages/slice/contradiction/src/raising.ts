@@ -61,6 +61,10 @@ export function pairsStanding(
         turned: inOrder(a, b).turned,
         candidate: conflict?.id ?? null,
         noConflict: none === null ? null : noConflictOf(state, none),
+        // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+        ...(through !== null && "entity" in through && !seesThrough(eyes, through, [a, b], "anyone")
+          ? { membersOnly: true as const }
+          : {}),
       };
     }),
   );

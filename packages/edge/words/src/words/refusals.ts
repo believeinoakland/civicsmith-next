@@ -1884,6 +1884,10 @@ export const REFUSALS = {
     "This is only a possible contradiction, so there is nothing to correct in what your team holds.",
     "Take it up as a question, or dismiss it.",
   ],
+  pair_members_only: [
+    "What two of these share is named only in text that stays inside your team, so no one can be asked to compare them.",
+    "Compare those two yourself.",
+  ],
   pair_unformed: [
     "These two can't be compared now. One of them may have changed, or have no words that can be given.",
     "Go back to the list.",

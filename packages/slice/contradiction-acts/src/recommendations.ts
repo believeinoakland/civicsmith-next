@@ -67,6 +67,20 @@ export function respectsRead<R extends { readonly respect: Respect; readonly acc
   return accept(asked.map((each) => ({ ...each, accepted: each.accepted as WorkProposalId | null })));
 }
 
+/** The keys an AI must have passed for, for its recommendation on a candidate to be held: the one that joined it. Where
+ *  the call is told of none, a member may have put the two side by side, or a key joined them that isn't told: then
+ *  none, and each whose joining of two such sides may be kept from a call that sees both. */
+// canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+// canon:m3nb22 — A count is a disclosure
+function keysOf({ a, b, joined }: CandidateToActOn): readonly (PairingKey | null)[] {
+  if (joined !== null) return [joined.key];
+  const sides = [a.side, b.side];
+  if (sides.every((side) => "claim" in side)) return [null, "same_passage"];
+  if (sides.every((side) => "passage" in side)) return [null, "opposite_roles", "same_entity"];
+  return sides.every((side) => "passage" in side || "rule" in side) ? [null, "opposite_roles"] : [null];
+}
+
 type NotOpen = CandidateUnknown | C.NotStanding | C.SideNotHeld;
 /** The candidate a recommendation may be made on, or why none may. */
 function standingFor(state: ActsState, ctx: CallContext, candidate: string): Judged<CandidateToActOn, NotOpen> {
@@ -112,7 +126,7 @@ export async function recommendRun(
       respects.map(({ respect }) => respect),
     );
     if (!offered.ok) return offered;
-    if (!isTested(state, ctx, "recommendation", one.value.joined?.key ?? null)) return refuse("judge_untested");
+    if (!keysOf(one.value).every((key) => isTested(state, ctx, "recommendation", key))) return refuse("judge_untested");
     const { candidate } = one.value;
     const id = newProposalId(state.given.work);
     const held = holdRecommendation(state.given.acting, tx, ctx, { proposal: id, request, candidate, respects });

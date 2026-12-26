@@ -42,7 +42,7 @@ const USES: Readonly<Record<string, ModelUse>> = {
   },
   candidates: {
     purpose:
-      "Lists candidate contradictions with both sides, and says why where there are none. Asked by an entity, it never counts what a document names in text that only members may read.",
+      "Lists candidate contradictions with both sides, and says why where there are none. Asked by an entity, it never counts what a document names in text that only members may read. Where the document of either of two passages holds such text, what joined the two is never told, and asked by a question or an entity it never counts that.",
     args: record("Which candidates.", {
       about,
       weights: orNull(

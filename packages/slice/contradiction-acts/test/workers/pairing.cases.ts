@@ -312,6 +312,9 @@ export const Cases = casesObject({
       const [pair] = (await ask(w, { entity })).pairs;
       if (pair === undefined) assert.fail("no pair");
       const named = { key: pair.key, a: asked(pair.a), b: asked(pair.b) };
+      // A request may be handed to the assistant, and would name the joining.
+      assert.equal(await w.refused("ann", C.askForJudgments, { pairs: [named] }), "pair_members_only");
+      assert.deepEqual(w.requests, []);
       const read = await ask(w, null, "run");
       assert.deepEqual([read.pairs, read.report("same_entity").none], [[], "nothing_to_join"]);
       assert.deepEqual(await w.done("run", C.pairsToJudge, { pairs: [named] }), [null]);

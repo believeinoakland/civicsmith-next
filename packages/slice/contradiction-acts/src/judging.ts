@@ -101,19 +101,22 @@ export async function toJudgeRun(
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export async function askRun(
   state: ActsState,
   ctx: CallContext,
   { pairs }: { readonly pairs: readonly C.PairAsked[] },
 ): Answer<
   { readonly request: string },
-  ArgumentsMalformed | NotASession | CapabilityMissing | C.PairsOver | C.PairUnformed | ForeignCode
+  ArgumentsMalformed | NotASession | CapabilityMissing | C.PairsOver | C.PairUnformed | C.PairMembersOnly | ForeignCode
 > {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   if (pairs.length === 0 || pairs.length > PAIRS_MAX) return refuse("pairs_over");
   const reads = new Reads(state, ctx);
   for (const pair of pairs) if ((await toJudge(reads, pair)) === null) return refuse("pair_unformed");
+  // The request may be handed to the assistant, and names each pair with its key.
+  for (const pair of pairs) if ((await formedBy(reads, pair, true)) === null) return refuse("pair_members_only");
   const asked = await askForWork(state.given.work, ctx, JUDGMENT_WORK, { pairs }, null);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 }

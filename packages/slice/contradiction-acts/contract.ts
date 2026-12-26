@@ -275,10 +275,11 @@ export type Pair = JoinedBy & {
  *  is said of it (`unread`); how many pairs of amounts that differ it set aside, since something tells the two apart
  *  (`toldApart`), as `CandidateState` of `slice/contradiction` says; and, where none of its pairs is a candidate, why:
  *  `nothing_to_join`: the record holds nothing of the kind to bring together, which says that it is sparse there, and
- *  never that it agrees; `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a
- *  kind; `awaiting_test`: pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged
- *  by nobody, or only on text read in part; `none_in_conflict`: pairs, each judged on all that stands at its two
- *  places, and none said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
+ *  never that it agrees, or, to a caller that is no member, nothing but what `pairsToCompare` keeps from it;
+ *  `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a kind; `awaiting_test`:
+ *  pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged by nobody, or only on
+ *  text read in part; `none_in_conflict`: pairs, each judged on all that stands at its two places, and none said to
+ *  conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -304,14 +305,17 @@ export type KeyReport = {
 };
 
 /** Takes the keys to run (`null` for every one) and what the pairs must be of (`null` for the whole record), and
- *  answers the pairs, by key, with a report of every key. The same record and the same sight give the same pairs. It
- *  judges none of them, and no answer tells that something was not compared because the call may not see it. It may
+ *  answers the pairs, by key, with a report of every key. The same record and the same sight give the same pairs, but
+ *  that a caller that is no member, the assistant with its member's sight too, is given none that one entity joins
+ *  where a side's document names it only in a text kept inside the team, nor any count of one. It judges none of them,
+ *  and no answer tells that something was not compared because the call may not see it or isn't told of it. It may
  *  lag what is held by a moment, and has the same form while it does. */
 // canon:2kffvd — Pairing and judging are separate
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const pairsToCompare: Op<
   { readonly keys: readonly PairingKey[] | null; readonly about: AboutAsked | null },
   { readonly pairs: readonly Pair[]; readonly keys: readonly KeyReport[] },
@@ -355,6 +359,11 @@ export type PairAsked = { readonly key: PairingKey; readonly a: SideAsked; reado
 // canon:y69pab — A candidate is append-only
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export type PairUnformed = "pair_unformed";
+/** A pair is one for members alone, since a side's document names the entity that joins the two only in a text kept
+ *  inside the team: a request that names it may be handed to the assistant, which would learn of that. A member judges
+ *  it by `proposeJudgment`, with no request. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type PairMembersOnly = "pair_members_only";
 /** More pairs than `PAIRS_MAX`, or none. */
 export type PairsOver = "pairs_over";
 
@@ -395,7 +404,9 @@ export type JudgmentProposal = {
 export type LabelMisplaced = "label_misplaced";
 
 /** The AI of the run has not passed for this work, under these instructions, for this key, as `Measured` says what
- *  passing is. Nothing it sends is held, so none of it reaches a member. */
+ *  passing is. Of a candidate that the call is told of no key for (`joined` of `CandidateToActOn`), it must have passed
+ *  where no key joined two sides and for each key whose joining of two such sides may be kept from it; which it was is
+ *  not told. Nothing it sends is held, so none of it reaches a member. */
 // canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export type JudgeUntested = "judge_untested";
@@ -408,12 +419,13 @@ export type JudgeUntested = "judge_untested";
 export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, JudgmentProposal> = JUDGMENT_WORKImpl;
 
 /** Takes pairs, and asks for them to be judged: the request goes to the member, who may do it or hand it to the
- *  assistant by starting a run. Rung: reversible. */
+ *  assistant by starting a run, so that no pair is asked for that is for members alone. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForJudgments: Op<
   { readonly pairs: readonly PairAsked[] },
   { readonly request: string },
-  ArgumentsMalformed | NotASession | CapabilityMissing | PairsOver | PairUnformed | ForeignCode,
+  ArgumentsMalformed | NotASession | CapabilityMissing | PairsOver | PairUnformed | PairMembersOnly | ForeignCode,
   "authored"
 > = askForJudgmentsImpl;
 

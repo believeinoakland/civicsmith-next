@@ -233,8 +233,9 @@ const standingsOf = (reads: Reads, about: AboutAsked | null, found: readonly Pic
   pairsStanding(reads.state.given.acting, reads.ctx, about, found);
 
 /** The pair a key forms for the call now of two sides as they were asked for, in the order they were given; `null`
- *  where it forms none. */
-export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked): Promise<Formed | null> {
+ *  where it forms none, or, `forAnyone`, none but by what a text kept inside the team names. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked, forAnyone = false): Promise<Formed | null> {
   const [as] = must(standingsOf(reads, null, [{ a, b, through: null }]), "the whole record");
   if (as == null) return null;
   const wanted = pairName(as.a, as.b);
@@ -250,6 +251,7 @@ export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked): Promis
     for (const [i, standing] of standings.entries()) {
       const found = batch[i];
       if (standing == null || found === undefined || pairName(standing.a, standing.b) !== wanted) continue;
+      if (forAnyone && standing.membersOnly) continue;
       const judged = await judge(reads, found, standing);
       if (judged === null || !("formed" in judged)) continue;
       const { formed } = judged;

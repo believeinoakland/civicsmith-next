@@ -346,6 +346,18 @@ export const Cases = casesObject({
       w.here.kept.add(open);
       const [all, nothing] = [await told("ann"), await told("run")];
       assert.deepEqual([all.listed, nothing.listed, nothing.none], [1, 0, "none_judged"]);
+      // What joined two others there is kept back too, or its silence of the first would say that the kept text did.
+      const question = await w.open("What did it pay?");
+      const roles = { a: "supports", b: "cuts_against" } as const;
+      const others = { a: await w.passage(await w.read("It paid in May.\n")), b: await w.passage(kept) };
+      const joining = { key: "opposite_roles", through: { question: question as never }, roles } as const;
+      const other = value(
+        await w.together("ann", (tx, ctx) =>
+          C.raiseCandidate(w.acting, tx, ctx, { ...others, joined: joining, judged: null, reason: "It owes." }),
+        ),
+      ).candidate;
+      const joinedBy = async (who: "ann" | "run") => (await w.shown(other, who)).joined?.key;
+      assert.deepEqual([await joinedBy("ann"), await joinedBy("run")], ["opposite_roles", undefined]);
 
       const paid = await w.read("The harbor office paid about $40,000.\n");
       const amount = { amount: await w.paid(paid, "about $40,000", office, office) } as never;
