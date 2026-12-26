@@ -1700,6 +1700,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **833** [A declared table and a member's workbook hold no telephone number and no street address, unless a member says of a column that they are nobody's own](rulings/833.md). 26 December, a session, under Bob's delegation
 - **834** [How a sentence of an AI's is borne out](rulings/834.md). 26 December, a session, under Bob's delegation
 - **835** [What each part of the assistant may use](rulings/835.md). 26 December, a session, under Bob's delegation
+- **836** [How hypotheses and what was noticed are kept](rulings/836.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
