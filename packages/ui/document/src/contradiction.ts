@@ -3,7 +3,6 @@
 // other may not be seen, in `unseen.ts`.
 
 import { type CodeIn, codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { NotAPolicy } from "@civicsmith/substrate-policies";
 import {
   type Ask,
   called,
@@ -29,7 +28,6 @@ import {
   state,
   strong,
   tag,
-  taken,
   tension,
   thing,
   together,
@@ -47,7 +45,6 @@ import {
   isProject,
   joined,
   line,
-  onceEach,
   pageAt,
   projectNamed,
   type Standings,
@@ -56,7 +53,6 @@ import {
   statedBy,
   type Turned,
   turning,
-  valueOf,
   type WithProjects,
   withProjects,
 } from "./parts.ts";
@@ -68,9 +64,6 @@ import { unseenConflict } from "./unseen.ts";
 export type Candidate = Answer<"readCandidate">;
 export type Side = Candidate["a"];
 export type Conflict = Answer<"unseenConflicts">["items"][number];
-
-/** To whom something is limited: the projects whose members alone may see it, or `null`, that everybody may. */
-export type Limit = readonly string[] | null;
 
 export type Reads = {
   readonly candidate: WithProjects<Candidate>;
@@ -86,14 +79,10 @@ export type Reads = {
   readonly found: Answer<"search">;
   /** The marked passages of a document named to show a difference. */
   readonly showing: PiecesRead;
-  /** Of each side that is of a document or a rule, to whom it is limited. */
-  readonly limited: With<Candidate, Limit>;
   /** The persons in no public role that the question the member is writing names. */
   readonly persons: Answer<"personsNamed">;
   /** The version the member concludes on, with its legs. */
   readonly concludedOn: With<Candidate, Answer<"readVersion">>;
-  /** Of each document and rule that version rests on, the first 25, to whom it is limited. */
-  readonly restsLimited: With<Candidate, With<Answer<"readVersion">, Limit>>;
   /** The persons in no public role whom the question it became names, where nobody has asked it yet. */
   readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
 };
@@ -111,6 +100,9 @@ export type Memory = {
   readonly showing: Readonly<Record<string, Turned>>;
   /** The question the member last wrote here, by its field, to be told whom it names. */
   readonly asked: { readonly field: string; readonly words: string } | null;
+  /** What was refused for resting on something limited: taking it up (`TAKING_UP`), or concluding on a version, by its
+   *  name. There the member is asked whether they cite it all the same. */
+  readonly refusedLimited: readonly string[];
 };
 export type TensionView = ScreenView<Reads, Memory>;
 /** Where the member stands in the projects that what was read here names. */
@@ -477,70 +469,6 @@ function history({ memory, remember, readings }: TensionView): View {
 
 const PAGE = 25;
 
-/** What is asked of a side to tell to whom it is limited. Of a question nothing is: one that is limited is refused
- *  whatever the member says, and the refusal says what helps. */
-const limitOf = ({ side, document }: Side): readonly Ask<Limit>[] =>
-  "rule" in side ? [ruleLimit(asText(side.rule.norm))] : document === null ? [] : [documentLimit(document.id)];
-const documentLimit = (document: string): Ask<Limit> =>
-  taken(look(OPS.heldDocument, { document }), ({ limitedTo }) => limitedTo);
-/** Of the rules a policy alone is ever limited, so one that is refused as no policy (`NO_POLICY`) is everybody's. */
-const ruleLimit = (norm: string): Ask<Limit> =>
-  taken(look(OPS.readPolicy, { policy: norm }), ({ norm: { notPublic } }) => notPublic?.releaseBy ?? null);
-const NO_POLICY: NotAPolicy = "not_a_policy";
-
-/** What each leg rests on that may be cited though it is limited, each thing once: those of which it is asked to whom
- *  they are limited, and whether there are others, of which no op tells it. What is published is everybody's to see, and
- *  for a question see `limitOf`. */
-function limitsToTell({ basis }: Answer<"readVersion">): {
-  readonly asked: readonly Ask<Limit>[];
-  readonly untold: boolean;
-} {
-  const targets = onceEach(
-    basis.legs.map(({ target }) => target),
-    (target) =>
-      target.kind === "content"
-        ? asText(target.document)
-        : target.kind === "standard"
-          ? asText(target.norm)
-          : valueOf(target),
-  );
-  const asked = targets.flatMap((target) =>
-    target.kind === "content"
-      ? [documentLimit(asText(target.document))]
-      : target.kind === "standard"
-        ? [ruleLimit(asText(target.norm))]
-        : [],
-  );
-  return {
-    asked: asked.slice(0, PAGE),
-    untold:
-      asked.length > PAGE ||
-      targets.some(({ kind }) => kind === "calculation" || kind === "occurrence" || kind === "derived_connection"),
-  };
-}
-/** Whether what the version concluded on rests on may be limited to projects that the question isn't, so that the act
- *  refuses unless the member says that they cite it all the same: it is, or is withheld from the member, or this screen
- *  can't tell. A question that is limited is so to the project it was asked in. */
-// canon:cvxbqn — Informing once, at the act, is respect
-export function mayRestOnLimited({ readings: { question, restsLimited } }: TensionView): boolean {
-  const asked = question.is === "read" ? question.value.each[0] : undefined;
-  const version = restsLimited.is === "read" ? restsLimited.value.each[0] : undefined;
-  if (asked?.is !== "read" || version?.is !== "read") return false;
-  const { limited, askedIn } = asked.value;
-  const { given, each: told } = version.value;
-  return (
-    given.basis.withheld ||
-    limitsToTell(given).untold ||
-    told.some((one) =>
-      one.is === "read"
-        ? one.value !== null && !(limited && askedIn !== null && one.value.includes(asText(askedIn)))
-        : one.is === "refused"
-          ? one.refusal.code !== NO_POLICY
-          : one.is === "unreached",
-    )
-  );
-}
-
 function asks(
   candidate: string,
   within: string | null,
@@ -582,8 +510,6 @@ function asks(
         : [look(OPS.versionsOf, { question: takenUp.question, after: pageAt(memory.versions), limit: PAGE })],
     ),
     concludedOn: each(read, version),
-    restsLimited: each(read, (one) => version(one).map((ask) => each(ask, (of) => limitsToTell(of).asked))),
-    limited: each(read, ({ a, b }) => [a, b].flatMap(limitOf)),
     ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
     ...(project !== null && {
       unseen: withProjects(
@@ -651,6 +577,7 @@ export const contradiction: Screen<Reads, Memory> = {
     versions: [],
     showing: {},
     asked: null,
+    refusedLimited: [],
   },
   asks: ({ subject, within }, memory) =>
     (subject === null ? {} : asks(subject, within, memory)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },

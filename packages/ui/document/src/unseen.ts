@@ -13,6 +13,7 @@ import {
   layout,
   list,
   moment,
+  type Phrase,
   paragraph,
   row,
   said,
@@ -49,9 +50,15 @@ const removals = (all: NonNullable<Asking["asked"]>["expunged"]): View | null =>
       );
 
 /** Asking for a project that the contradiction be settled. That the others are told so can't be taken back, and that
- *  every project is then named is said before the press. */
+ *  every project is then named is said before the press; and `forGood`, what else it opens, by the act itself. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-export function asking(view: TensionView, candidate: string, project: string, { asked, askedByAnother }: Asking): View {
+export function asking(
+  view: TensionView,
+  candidate: string,
+  project: string,
+  { asked, askedByAnother }: Asking,
+  forGood: readonly Phrase[] = [],
+): View {
   return asked !== null
     ? together(
         paragraph(
@@ -75,6 +82,7 @@ export function asking(view: TensionView, candidate: string, project: string, { 
         view.offers(OPS.askToResolve) ? layout("small", said("screen.contradiction.ask-for-good")) : null,
         act(OPS.askToResolve, {
           key: project,
+          forGood: () => forGood,
           args: ({ typed }) => ({ project, candidate, words: typed(`ask-words-${project}`).trim() || null }),
         }),
       );

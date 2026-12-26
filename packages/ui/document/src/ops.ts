@@ -24,7 +24,6 @@ import type * as operations from "@civicsmith/slice-operations";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
 import type * as entities from "@civicsmith/substrate-entities";
-import type * as policies from "@civicsmith/substrate-policies";
 import type * as ties from "@civicsmith/substrate-ties";
 import { type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
@@ -117,7 +116,6 @@ type Owned = Pick<
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
-  Pick<typeof policies, "readPolicy"> &
   Pick<typeof entities, "labelsOf" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"> &
   Pick<
     typeof ties,
@@ -199,7 +197,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readAgain: opRef("read_again"),
   readCandidate: opRef("read_candidate"),
   readContent: opRef("read_content"),
-  readPolicy: opRef("read_policy"),
   readingsOf: opRef("readings_of"),
   readQuestion: opRef("read_question"),
   readText: opRef("read_text"),

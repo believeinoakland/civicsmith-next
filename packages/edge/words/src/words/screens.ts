@@ -3591,7 +3591,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.version-help": { en: "Only an accepted version can be concluded on." },
   "screen.contradiction.version-needed": { en: "Choose the version you conclude on first." },
   "screen.contradiction.version-limited": {
-    en: "Some of what this version rests on may be limited to certain projects",
+    en: "Some of what this version rests on is limited to certain projects",
   },
   "screen.contradiction.waits-for": { en: "It waits for these projects:" },
   "screen.contradiction.what-shows": { en: "What shows it" },

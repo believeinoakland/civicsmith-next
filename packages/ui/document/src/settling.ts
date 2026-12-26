@@ -5,6 +5,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { SideAsked } from "@civicsmith/slice-contradiction";
 import type { TurnedOut } from "@civicsmith/slice-contradiction-acts";
+import type { TargetLimited } from "@civicsmith/slice-question-reading";
 import {
   type Arguments,
   act,
@@ -21,19 +22,19 @@ import {
   moment,
   type Phrase,
   paragraph,
+  type RefusalCame,
   said,
   section,
   state,
   strong,
   subsection,
-  tag,
   thing,
   together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
 import { passageField, passageIn, quoteOf } from "./citing.ts";
-import { type Candidate, mayRestOnLimited, standingsIn, type TensionView } from "./contradiction.ts";
+import { type Candidate, standingsIn, type TensionView } from "./contradiction.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -72,24 +73,56 @@ const WHICH: readonly Choice[] = [
 const sideOf = (value: string | null): "a" | "b" | null => (value === "a" || value === "b" ? value : null);
 const orNull = (text: string): string | null => text.trim() || null;
 
-/** What an act opens for good to everybody who sees both sides, said before it with the mark of what can't be undone. */
+/** What an act on a conflict does for good, though its op doesn't everywhere: the first opens it to everybody who sees
+ *  both sides, and taking what is recommended may open the recommendation to them. */
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-const opensForGood = (says: Phrase): View =>
-  layout(
-    "box",
-    paragraph(tag("mark.never-undone.name", { as: "attention", means: "mark.never-undone.means" }), space, said(says)),
-  );
+const opensForGood = ({ firstActOpens }: Pick<Candidate, "firstActOpens">): readonly Phrase[] =>
+  firstActOpens ? ["screen.contradictions.first-act"] : [];
+const takingOpensToo = (one: Candidate, { ticked }: Given): readonly Phrase[] => [
+  ...opensForGood(one),
+  ...(one.recommended.some(({ proposal, takingOpens }) => takingOpens && ticked(`accept-${proposal}`).length > 0)
+    ? (["screen.contradictions.taking-opens"] as const)
+    : []),
+];
+
+/** The place of taking up among what was refused for resting on something limited: no version is so named, since none has
+ *  a blank name. */
+const TAKING_UP = "";
+/** The code of the refusal that the member's word clears. What rests on a limited question is refused by another
+ *  (`rests_on_limited`), which nothing they say clears. */
+const CLEARED: TargetLimited = "target_limited";
+const limitedField = (what: string): string => `limited-${what}`;
+/** Saying that something limited is cited all the same, asked only once the act was refused for want of it, since the act
+ *  alone can tell for everything that may be cited. */
+// canon:cvxbqn — Informing once, at the act, is respect
+const citedAllTheSame = ({ memory }: TensionView, what: string, label: Phrase): View | null =>
+  memory.refusedLimited.includes(what)
+    ? field({
+        name: limitedField(what),
+        label,
+        takes: { any: [{ value: "yes", words: said("screen.document.limited-cite-yes") }] },
+        choices: "plain",
+      })
+    : null;
+const citesLimited = (what: string, { ticked }: Given): boolean => ticked(limitedField(what)).includes("yes");
+const askOfLimited =
+  ({ memory, remember }: TensionView, what: string) =>
+  ({ code }: RefusalCame): void => {
+    if (code === CLEARED && !memory.refusedLimited.includes(what))
+      remember({ refusedLimited: [...memory.refusedLimited, what] });
+  };
 
 // ---- in which respects they differ ----
 
 /** What the machine recommends, shown first with its reason. It is never chosen for the member: they take it by ticking
  *  the same respect and saying that they go by it. */
 // canon:zq94g3 — Accept the machine's recommendation in one attributed act
-function recommended({ offers }: TensionView, { recommended: all }: Candidate): View | null {
+function recommended({ offers }: TensionView, one: Candidate): View | null {
+  const { recommended: all } = one;
   if (all.length === 0) return null;
   return together(
-    ...all.map(({ proposal, respects, takingOpens, at }) =>
+    ...all.map(({ proposal, respects, at }) =>
       machineWork(
         together(said("screen.contradiction.recommended-on"), space, moment(at)),
         list(
@@ -97,7 +130,6 @@ function recommended({ offers }: TensionView, { recommended: all }: Candidate): 
             sentences(strong(said(codeWord("contradiction", respect))), written(reason)),
           ),
         ),
-        takingOpens ? opensForGood("screen.contradictions.taking-opens") : null,
         field({
           name: `accept-${proposal}`,
           label: "screen.contradiction.accept",
@@ -114,6 +146,7 @@ function recommended({ offers }: TensionView, { recommended: all }: Candidate): 
               key: proposal,
               tone: "quiet",
               reason: "asked",
+              forGood: () => opensForGood(one),
               args: ({ reason }) => ({ proposal, reason: orNull(reason) }),
             })
           : null,
@@ -233,6 +266,7 @@ function sayDiffer(view: TensionView, one: Candidate): View {
         act(OPS.sayHowTheyDiffer, {
           tone: "primary",
           reason: "own",
+          forGood: (given) => takingOpensToo(one, given),
           args: (given) => {
             const respects = respectsGiven(one, given);
             const words = orNull(given.typed("differ-words"));
@@ -262,7 +296,7 @@ function sayDiffer(view: TensionView, one: Candidate): View {
   );
 }
 
-const sayWrong = ({ candidate }: Candidate): View =>
+const sayWrong = (one: Candidate): View =>
   section(
     "screen.contradiction.wrong",
     form(
@@ -271,22 +305,28 @@ const sayWrong = ({ candidate }: Candidate): View =>
       layout("note", said("screen.contradiction.wrong-says")),
       act(OPS.sayOneIsWrong, {
         reason: "own",
+        forGood: () => opensForGood(one),
         args: ({ chosen, typed }) => {
           const [wrong, reason] = [sideOf(chosen("wrong")), typed("wrong-why").trim()];
           if (wrong === null) return { missing: "screen.contradiction.which-wrong-needed" };
-          return reason === "" ? { missing: "screen.contradiction.why-wrong-needed" } : { candidate, wrong, reason };
+          return reason === ""
+            ? { missing: "screen.contradiction.why-wrong-needed" }
+            : { candidate: one.candidate, wrong, reason };
         },
       }),
     ),
   );
 
 /** Two projects' conclusions between which a member finds nothing that lets both stand. */
-const nothingExplains = ({ candidate }: Candidate): View =>
+const nothingExplains = (one: Candidate): View =>
   section(
     "screen.contradiction.nothing-explains",
     together(
       layout("note", said("screen.contradiction.nothing-explains-says")),
-      act(OPS.sayNoDifference, { args: ({ reason }) => ({ candidate, reason }) }),
+      act(OPS.sayNoDifference, {
+        forGood: () => opensForGood(one),
+        args: ({ reason }) => ({ candidate: one.candidate, reason }),
+      }),
     ),
   );
 
@@ -314,6 +354,7 @@ function dismissing(one: Candidate): View {
       layout("note", said("screen.contradiction.dismiss-says")),
       act(OPS.dismissLead, {
         reason: "own",
+        forGood: () => opensForGood(one),
         args: ({ chosen, typed }) => {
           const as = reasons.find((each) => each === chosen("dismiss-as"));
           return as === undefined
@@ -333,7 +374,7 @@ const asAsked = ({ side }: Candidate["a"]): Arguments<SideAsked> =>
 /** Saying of a lead between two things the team holds that the two do contradict each other, which makes it one the team
  *  has to settle. */
 // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
-const doContradict = (view: TensionView, { a, b }: Candidate): View | null =>
+const doContradict = (view: TensionView, one: Candidate): View | null =>
   view.offers(OPS.flagCandidate)
     ? section(
         "screen.contradiction.do-contradict",
@@ -341,7 +382,8 @@ const doContradict = (view: TensionView, { a, b }: Candidate): View | null =>
           layout("note", said("screen.contradiction.do-contradict-says")),
           act(OPS.flagCandidate, {
             label: "screen.contradiction.do-contradict-act",
-            args: ({ reason }) => ({ a: asAsked(a), b: asAsked(b), reason }),
+            forGood: () => opensForGood(one),
+            args: ({ reason }) => ({ a: asAsked(one.a), b: asAsked(one.b), reason }),
           }),
         ),
       )
@@ -392,11 +434,9 @@ const personsMeant = ({ memory, readings: { persons } }: TensionView, name: stri
 
 /** Taking it up, which is where a member goes who finds that the two do contradict each other, or can't tell. */
 // canon:pqp298 — A tension mark opens a short clarifier
-function takingUp(view: TensionView, { candidate }: Candidate): View {
+function takingUp(view: TensionView, one: Candidate): View {
+  const { candidate } = one;
   const { within } = view.address;
-  const { limited } = view.readings;
-  const someLimited =
-    limited.is === "read" && limited.value.each.some((one) => one.is === "read" && one.value !== null);
   return section(
     "screen.contradiction.take-up",
     form(
@@ -409,17 +449,12 @@ function takingUp(view: TensionView, { candidate }: Candidate): View {
         takes: { one: WHICH },
         choices: "plain",
       }),
-      someLimited
-        ? field({
-            name: "take-up-limited",
-            label: "screen.contradiction.limited",
-            takes: { any: [{ value: "yes", words: said("screen.document.limited-cite-yes") }] },
-            choices: "plain",
-          })
-        : null,
+      citedAllTheSame(view, TAKING_UP, "screen.contradiction.limited"),
       act(OPS.takeUpCandidate, {
+        forGood: () => opensForGood(one),
+        refused: askOfLimited(view, TAKING_UP),
         args: (given) => {
-          const { typed, chosen, ticked } = given;
+          const { typed, chosen } = given;
           const [words, around] = [typed("question").trim(), sideOf(chosen("around"))];
           if (words === "") return { missing: "screen.contradiction.question-needed" };
           return around === null
@@ -432,7 +467,7 @@ function takingUp(view: TensionView, { candidate }: Candidate): View {
                 project: within !== null && isProject(within) ? within : null,
                 about: [],
                 acknowledged: personsMeant(view, "question", given),
-                limited: ticked("take-up-limited").includes("yes"),
+                limited: citesLimited(TAKING_UP, given),
               };
         },
       }),
@@ -761,18 +796,15 @@ function concluding(view: TensionView, one: Candidate): View {
                 choices: "plain",
               }),
               meantField("concluded", personsInIt(view)),
-              mayRestOnLimited(view)
-                ? field({
-                    name: "conclude-limited",
-                    label: "screen.contradiction.version-limited",
-                    takes: { any: [{ value: "yes", words: said("screen.document.limited-cite-yes") }] },
-                    choices: "plain",
-                  })
-                : null,
+              memory.version === null
+                ? null
+                : citedAllTheSame(view, memory.version, "screen.contradiction.version-limited"),
               layout("note", said("screen.contradiction.conclude-says")),
               act(OPS.concludeCandidate, {
                 tone: "primary",
                 reason: "none",
+                forGood: (given) => (memory.kind === "differ" ? takingOpensToo(one, given) : opensForGood(one)),
+                ...(memory.version !== null && { refused: askOfLimited(view, memory.version) }),
                 args: (given) => {
                   const what = turnedOut(view, KINDS.find((kind) => kind === memory.kind) ?? null, one, given);
                   if ("missing" in what) return what;
@@ -788,7 +820,7 @@ function concluding(view: TensionView, one: Candidate): View {
                     falsifier: stated === "" ? { none: true as const } : { stated },
                     drafted: null,
                     acknowledged: meantOf("concluded", personsInIt(view), given),
-                    limited: given.ticked("conclude-limited").includes("yes"),
+                    limited: citesLimited(version, given),
                     turnedOut: what,
                   };
                 },
@@ -824,9 +856,7 @@ function mayReopen({ state: stands, resolved, saidToConflict, weight, a, b }: Ca
 export function acts(view: TensionView, one: Candidate): View {
   const { candidate, weight, state: stands, takenUp, asking: projects } = one;
   const undecided = stands === "open" || stands === "explained";
-  const mayAct = view.offers(OPS.takeUpCandidate) || view.offers(OPS.askToResolve);
   return together(
-    one.firstActOpens && mayAct ? opensForGood("screen.contradictions.first-act") : null,
     undecided && weight !== "lead" ? sayDiffer(view, one) : null,
     undecided && weight === "duty" ? sayWrong(one) : null,
     undecided && weight === "plurality" ? nothingExplains(one) : null,
@@ -839,14 +869,17 @@ export function acts(view: TensionView, one: Candidate): View {
     mayReopen(one)
       ? section(
           "screen.contradiction.reopen",
-          act(OPS.reopenCandidate, { args: ({ reason }) => ({ candidate, reason }) }),
+          act(OPS.reopenCandidate, {
+            forGood: () => opensForGood(one),
+            args: ({ reason }) => ({ candidate, reason }),
+          }),
         )
       : null,
     ...projects.map((each) =>
       subsection(
         "screen.contradiction.for-project",
         paragraph(projectNamed(each.project, standingsIn(view))),
-        asking(view, candidate, each.project, each),
+        asking(view, candidate, each.project, each, opensForGood(one)),
         // What the projects said to each other is read for the one this was opened from.
         each.project === view.address.within ? betweenProjects(view, candidate, each.project, each, !undecided) : null,
       ),
