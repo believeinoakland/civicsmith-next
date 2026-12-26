@@ -37,3 +37,4 @@
 - 913 (882) HELD: 912 goes first; then merge main in (CLAUDE.md of norms conflicts), auto-merge on, merged.sh 913 nh596912c,n631n4n6g,nrah7pgd8,n1jefq0qm,n3qty8m6p,nv4a1nm3n,nyy9xds6b,n0t3wpkep,n9znwb0vy,ngxcg5aav,nh1gf1m87. Q for Bob: qxpa8yp9k. 914 (d) finishing
 - 914 auto-merge on, merged.sh runs. small-r5 started 18:40. 913 read by me, OK.
 - 912 merged. 913: main merged in (checks passed); worker shortens norms contract (100,114 B) to <=98,300; then I check, push, PATCH body (add a line), auto-merge, merged.sh. ntcysax42: feasibility worker -> p19/design/ntcysax42.md, then tell Arch
+- 18:55: 917 (cache), 918 (test on one host), 914, 913 all on auto-merge with merged.sh. Started small-e5 (ntcysax42), small-h5 (nn54fvwh1). small-kept has nec5t75vb too; waits for V (915). small-y2 waits for V and small-h5.
