@@ -5,10 +5,11 @@ import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { expungeHeldWords as expungeIn } from "./expunge.ts";
 import { Eyes } from "./eyes.ts";
+import * as forOffice from "./for-office.ts";
 import { heldAction, lettersOf, placeHeld } from "./held.ts";
 import * as history from "./history.ts";
 import * as judged from "./judged.ts";
-import { forOffice as forOfficeIn, kindForOffice as kindForOfficeIn, kindNow as kindIn } from "./kinds.ts";
+import { kindNow as kindIn } from "./kinds.ts";
 import { correspondenceShown, entryShown } from "./letters.ts";
 import { actionsHeld as listed } from "./lists.ts";
 import { actionShown } from "./shown.ts";
@@ -29,10 +30,10 @@ const eyesOn = (state: State, ctx: CallContext, action: unknown): Eyes | null =>
 };
 
 export const kindNow: typeof C.kindNow = (held, kind) => kindIn(State.of(held), kind);
-export const forOffice: typeof C.forOffice = (held, kind, office, bodies) =>
-  forOfficeIn(State.of(held), kind, office, bodies);
-export const kindForOffice: typeof C.kindForOffice = (held, kind, office) =>
-  kindForOfficeIn(State.of(held), kind, office);
+export const ruleForOffice: typeof C.ruleForOffice = (held, ctx, kind, to, rule) =>
+  forOffice.ruleForOffice(State.of(held), ctx, kind, to, rule);
+export const kindForOffice: typeof C.kindForOffice = (held, ctx, kind, to) =>
+  forOffice.kindForOffice(State.of(held), ctx, kind, to);
 
 export const sightOf: typeof C.sightOf = (held, ctx, id) => {
   const state = State.of(held);
