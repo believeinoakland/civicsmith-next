@@ -1,6 +1,7 @@
-// Import's tables in the meaning scope. What belongs to one edition has its id in the column `edition`, and goes with
-// it. Every text a member or another team wrote stands in a table of texts, by what wrote it, so that it can be removed
-// and what was done stays. A project's rows name it in the column a purge of the project clears by.
+// Import's tables in the meaning scope. The edition itself and its files are `slice/import-keeping`'s. What belongs here
+// to one edition has its id in the column `edition`, and goes with it. Every text a member or another team wrote stands in a table of
+// texts, by what wrote it, so that it can be removed and what was done stays. A project's rows name it in the column a
+// purge of the project clears by.
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -28,189 +29,18 @@ const table = (name: string, create: (table: Creating) => readonly Statement[], 
 const OF_EDITION = { key: ["edition"] } as const;
 const NEVER = { exportClass: "never" } as const;
 
-// ---- the cases and their editions ----
-
-/** Each imported case, in the order first brought in: whose it says it is, and that team's id of it. */
-export const IMPORTED = table(
-  "imported",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, imported TEXT NOT NULL UNIQUE, team TEXT NOT NULL, case_id TEXT NOT NULL, latest INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_case ON ${t} (team, case_id)`,
-    sql`CREATE UNIQUE INDEX ${t}_by_latest ON ${t} (latest)`,
-  ],
-  { key: ["imported"] },
-);
-/** Each edition held. `signer` is the key by which its signature holds, `null` where it doesn't; `came_from` the address
- *  a member gave for it, and `bringing` the act it came by, begun at `known_at`, when it was published already; `rev`
- *  counts what changed on it that an act judging it must have seen; `filing` is where the filing of its documents
- *  stands: `held_back`, `waits` or `done`, in the name of `filed_by`; and `filed_act` is 1 once a member's own act has
- *  its documents filed, whether or not it is shown to be its team's. */
-export const EDITION = table(
-  "edition",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, edition TEXT NOT NULL UNIQUE, imported TEXT NOT NULL, number INTEGER NOT NULL, document TEXT NOT NULL, manifest TEXT NOT NULL, title TEXT NOT NULL, display_name TEXT, address TEXT NOT NULL, bar TEXT, previous TEXT, signer TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, came_from TEXT, bringing TEXT NOT NULL, known_at TEXT NOT NULL, rev INTEGER NOT NULL, filing TEXT NOT NULL, filed_by TEXT NOT NULL, filed_act INTEGER NOT NULL DEFAULT 0, UNIQUE (imported, number))`,
-  ],
-  { key: ["edition", "imported"] },
-);
-/** What is left of an edition expunged. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const GONE_EDITION = table(
-  "gone_edition",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_imported ON ${t} (imported)`,
-  ],
+/** How often what an act judging an edition must have seen of it changed: by this it is told that it moved since. */
+// canon:343836 — A write over a stale base is never silently applied
+export const REV = table(
+  "rev",
+  (t) => [sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, rev INTEGER NOT NULL)`],
   OF_EDITION,
-);
-/** The long texts of an edition, cut to what a row holds: its lens; what its calculations state; and what the checker
- *  answered of each finding and calculation. */
-export const PIECE = table(
-  "piece",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, of_what TEXT NOT NULL, place INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (edition, of_what, place))`,
-  ],
-  OF_EDITION,
-);
-/** The files the case lists, and why one is not here. */
-export const FILE = table(
-  "file",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, part INTEGER NOT NULL, cause TEXT, PRIMARY KEY (edition, n), UNIQUE (edition, path))`,
-  ],
-  OF_EDITION,
-);
-/** The files held, by their path in the case, or by their digest for the original of something the case does not carry.
- *  `sha` and `crc` are of the bytes held, which are not the listed ones where they came altered. `got` is the address
- *  they were served from, `null` for one a member gave; `bringing` the act each came by, and `by_actor` the member it
- *  was done for when it came. */
-// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-// canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-export const HELD = table(
-  "held",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, crc INTEGER NOT NULL, got TEXT, listed INTEGER NOT NULL, bringing TEXT NOT NULL, by_actor TEXT NOT NULL, PRIMARY KEY (edition, path))`,
-    sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
-  ],
-  { key: ["edition", "path"] },
-);
-
-/** The findings of the chain, in the case's order: how many legs each has; the findings its legs rest on, by key; and
- *  its legs on editions this team published. */
-export const FINDING = table(
-  "finding",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, finding TEXT NOT NULL, key TEXT NOT NULL, role TEXT NOT NULL, claim TEXT NOT NULL, published TEXT, legs INTEGER NOT NULL, beneath TEXT NOT NULL, ours TEXT NOT NULL, PRIMARY KEY (edition, n), UNIQUE (edition, finding))`,
-  ],
-  OF_EDITION,
-);
-export const CALCULATION = table(
-  "calculation",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, calculation TEXT NOT NULL, PRIMARY KEY (edition, n))`,
-  ],
-  OF_EDITION,
-);
-/** What the case rests on: the path its file is carried at, `null` where it carries none; the document this team keeps
- *  it as; and `removed`, 1 where a member gave the original of what the case only names and it was expunged since. */
-export const MATERIAL = table(
-  "material",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, sha TEXT NOT NULL, title TEXT, letter TEXT, path TEXT, text_path TEXT, document TEXT, removed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (edition, n))`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-    sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
-  ],
-  OF_EDITION,
-);
-
-/** The digests by which the files of each document filed from a case are known: the document itself, the file it was
- *  filed from, and its text. They outlast the edition, so that what is expunged where it is filed is known here still. */
-export const FILED = table(
-  "filed",
-  (t) => [sql`CREATE TABLE ${t} (document TEXT NOT NULL, sha TEXT NOT NULL, PRIMARY KEY (document, sha))`],
-  { key: ["document"] },
-);
-/** The digests of what was expunged where it was filed, by which no other edition brings it in again. One leaves when a
- *  member gives the file all the same. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const GONE_FILE = table(
-  "gone_file",
-  (t) => [
-    sql`CREATE TABLE ${t} (sha TEXT PRIMARY KEY, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL)`,
-  ],
-  { key: ["sha"] },
-);
-
-// ---- what checking it came to ----
-
-/** The last check of each edition that ended. `run` tells it from the ones before. */
-export const CHECKED = table(
-  "checked",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, run INTEGER NOT NULL, at TEXT NOT NULL, checker TEXT NOT NULL, not_judged TEXT NOT NULL, keys TEXT NOT NULL, shown TEXT NOT NULL)`,
-  ],
-  OF_EDITION,
-);
-export const CHECK_ITEM = table(
-  "check_item",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, list TEXT NOT NULL, n INTEGER NOT NULL, item TEXT NOT NULL, PRIMARY KEY (edition, list, n))`,
-  ],
-  OF_EDITION,
-);
-export const FINDING_CHECKED = table(
-  "finding_checked",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, finding TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY (edition, finding))`,
-  ],
-  OF_EDITION,
-);
-/** The gaps of an edition, each once, and the findings that have each, `since` the first check in a row that said so. */
-// canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export const GAP = table(
-  "gap",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, gap TEXT NOT NULL, said TEXT NOT NULL, PRIMARY KEY (edition, n))`,
-  ],
-  OF_EDITION,
-);
-export const FINDING_GAP = table(
-  "finding_gap",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, finding TEXT NOT NULL, n INTEGER NOT NULL, since TEXT NOT NULL, PRIMARY KEY (edition, finding, n))`,
-  ],
-  OF_EDITION,
-);
-
-/** The publisher's keys as last read for a case, and whose page it was; `team` is `null` where the page did not say. */
-export const KEYS = table(
-  "keys",
-  (t) => [
-    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, address TEXT NOT NULL, given_by TEXT NOT NULL, read_at TEXT NOT NULL, team TEXT, keys TEXT NOT NULL)`,
-  ],
-  { key: ["imported"] },
-);
-/** What the publisher says of itself and its stake in the case's matter, each as it said it, or who expunged that and
- *  when. */
-export const SAYS = table(
-  "says",
-  (t) => [
-    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, identity TEXT NOT NULL, stake TEXT NOT NULL, address TEXT NOT NULL, read_at TEXT NOT NULL)`,
-  ],
-  { key: ["imported"] },
-);
-/** What a publisher said of itself that was expunged: each text by its digest, so that none of them is kept again. */
-export const UNSAID = table(
-  "unsaid",
-  (t) => [
-    sql`CREATE TABLE ${t} (imported TEXT NOT NULL, words TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, PRIMARY KEY (imported, words))`,
-  ],
-  { key: ["imported"] },
 );
 
 // ---- members' acts ----
 
 /** Every text written on an edition or a case, by the act that wrote it and what it is there. `home` is the edition's
- *  id, or the case's for what its publisher said beside its editions. */
+ *  id. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const WORDS = table(
   "words",
@@ -285,13 +115,13 @@ export const APPLIED = table(
   ],
   { key: ["edition"], bundle: "project" },
 );
-/** Why each was applied (`on`), and taken off (`off`). */
+/** Why each was applied (`on`), and taken off (`off`), and why those words were expunged (`expunged`). */
 export const APPLIED_WORDS = table(
   "applied_words",
   (t) => [
     sql`CREATE TABLE ${t} (application TEXT NOT NULL, kind TEXT NOT NULL, edition TEXT NOT NULL, project TEXT, words TEXT NOT NULL, PRIMARY KEY (application, kind))`,
   ],
-  { key: ["application", "edition"], bundle: "project" },
+  { key: ["application", "edition", "kind"], bundle: "project" },
 );
 /** The projects declared a redoing of an edition's work, and the questions paired with its findings. */
 // canon:qgyxh3 — Rerun
@@ -332,7 +162,7 @@ export const WATCHER = table(
 export const ENTRY = table(
   "entry",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, sha TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, seen_at TEXT NOT NULL, at_first INTEGER NOT NULL, taken_back INTEGER, signed_by TEXT NOT NULL, key TEXT NOT NULL, state TEXT NOT NULL, why TEXT, withheld TEXT, gone TEXT, UNIQUE (imported, entry, sha))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, sha TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, seen_at TEXT NOT NULL, at_first INTEGER NOT NULL, taken_back INTEGER, signed_by TEXT NOT NULL, state TEXT NOT NULL, why TEXT, UNIQUE (imported, entry, sha))`,
   ],
   { key: ["imported", "entry"] },
 );
@@ -344,24 +174,19 @@ export const ENTRY_SAYS = table(
   ],
   { key: ["imported", "entry"] },
 );
-/** What a publisher did that reaches editions: a new one, a withdrawal or a deletion, of the editions from `first` to
- *  `number`, by an entry or a text that `signed_by` signed. Its words stand in `WORDS` under the case, by `move:` and
- *  `n`. */
-// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
-export const MOVE = table(
-  "move",
+/** The entries whose words were expunged, by which one read only after that is kept as expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const GONE_ENTRY = table(
+  "gone_entry",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, imported TEXT NOT NULL, happened TEXT NOT NULL, first INTEGER NOT NULL, number INTEGER NOT NULL, through INTEGER NOT NULL, entry INTEGER, signed_by TEXT NOT NULL, key TEXT NOT NULL, seen_at TEXT NOT NULL, taken_back INTEGER, verified_by TEXT NOT NULL, ground TEXT)`,
-    sql`CREATE INDEX ${t}_by_imported ON ${t} (imported, n)`,
+    sql`CREATE TABLE ${t} (imported TEXT NOT NULL, entry INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, PRIMARY KEY (imported, entry))`,
   ],
-  { key: ["imported"] },
+  { key: ["imported", "entry"] },
 );
-/** Where each docket was read to, and what its publisher lists. */
+/** The last reading of each docket, since when it goes unread, and when it is next read. */
 export const DOCKET = table(
   "docket",
-  (t) => [
-    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, last TEXT, last_whole TEXT, unread_since TEXT, due INTEGER, lists TEXT)`,
-  ],
+  (t) => [sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, last TEXT, unread_since TEXT, due INTEGER)`],
   NEVER,
 );
 
@@ -379,27 +204,39 @@ export const CHANGE = table(
 export const UNDER_HOLD = table("under_hold", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, imported TEXT NOT NULL, number INTEGER, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
+/** Likewise the entries of a docket, and the applications, whose words went so. */
+export const ENTRY_UNDER_HOLD = table("entry_under_hold", (t) => [
+  sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+]);
+export const APPLIED_UNDER_HOLD = table(
+  "applied_under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, application TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  { bundle: "project" },
+);
 
 // ---- what is under way, which never leaves ----
 
 /** Each bringing in: the member it is done for (`member`), beside whose act it was; what for; the case and edition once
  *  told; the `step` it stands at; when that is next tried (`due`, `null` while it waits for a member), how often it was,
- *  and when anything last came. `listed` is 0 for the reading of a publisher's keys that a new check asked for. */
+ *  and when anything last came. `listed` is 0 for the reading of a publisher's keys that a new check asked for. `turn` is the check
+ *  it was handed to, by which it is told to be done. */
 export const BRINGING = table(
   "bringing",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, bringing TEXT NOT NULL UNIQUE, by_actor TEXT NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, listed INTEGER NOT NULL, what TEXT NOT NULL, for_into TEXT, again INTEGER NOT NULL, for_edition TEXT, address TEXT, asked_case TEXT, asked_edition INTEGER, publisher TEXT, given_by TEXT, state TEXT NOT NULL, step TEXT NOT NULL, waits TEXT, due INTEGER, tries INTEGER NOT NULL, touched INTEGER NOT NULL, team TEXT, case_id TEXT, number INTEGER, manifest TEXT, page TEXT, keys TEXT, of_bytes INTEGER, edition TEXT, held TEXT, why TEXT, opening TEXT, held_sha TEXT, given_sha TEXT, fits TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, bringing TEXT NOT NULL UNIQUE, by_actor TEXT NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, listed INTEGER NOT NULL, what TEXT NOT NULL, for_into TEXT, again INTEGER NOT NULL, for_edition TEXT, address TEXT, asked_case TEXT, asked_edition INTEGER, publisher TEXT, given_by TEXT, state TEXT NOT NULL, step TEXT NOT NULL, waits TEXT, due INTEGER, tries INTEGER NOT NULL, touched INTEGER NOT NULL, team TEXT, case_id TEXT, number INTEGER, manifest TEXT, page TEXT, keys TEXT, of_bytes INTEGER, edition TEXT, turn INTEGER, held TEXT, why TEXT, opening TEXT, held_sha TEXT, given_sha TEXT, fits TEXT)`,
     sql`CREATE INDEX ${t}_by_state ON ${t} (state, due)`,
   ],
   NEVER,
 );
 /** The files a bringing in has beside those of the case: what a member sent, and the archives fetched (`part` numbers
  *  one, whose `sha` is known before it comes and whose `upload` says how far it has, and `by_actor` is the member it was
- *  fetched for). `state` is `coming`, `whole` or `never`. */
+ *  fetched for). `state` is `coming`, `whole` or `never`; `looked` says that the store was told what the file carries. */
 export const GIVEN = table(
   "given",
   (t) => [
-    sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, file INTEGER NOT NULL, name TEXT, bytes INTEGER NOT NULL, pieces INTEGER NOT NULL, part INTEGER, state TEXT NOT NULL, sha TEXT, got TEXT, by_actor TEXT, upload TEXT, etag TEXT, PRIMARY KEY (bringing, file))`,
+    sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, file INTEGER NOT NULL, name TEXT, bytes INTEGER NOT NULL, pieces INTEGER NOT NULL, part INTEGER, state TEXT NOT NULL, sha TEXT, looked INTEGER NOT NULL, got TEXT, by_actor TEXT, upload TEXT, etag TEXT, PRIMARY KEY (bringing, file))`,
   ],
   NEVER,
 );
@@ -407,7 +244,6 @@ export const GIVEN_PIECE = table(
   "given_piece",
   (t) => [
     sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, file INTEGER NOT NULL, place INTEGER NOT NULL, sha TEXT NOT NULL, PRIMARY KEY (bringing, file, place))`,
-    sql`CREATE INDEX ${t}_by_sha ON ${t} (sha)`,
   ],
   NEVER,
 );
@@ -416,52 +252,7 @@ export const GIVEN_PIECE = table(
 export const COMING = table(
   "coming",
   (t) => [
-    sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, n INTEGER NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, part INTEGER NOT NULL, listed INTEGER NOT NULL, held TEXT, held_bytes INTEGER, crc INTEGER, got TEXT, by_actor TEXT, cause TEXT, PRIMARY KEY (bringing, n), UNIQUE (bringing, path))`,
-    sql`CREATE INDEX ${t}_by_held ON ${t} (held)`,
-  ],
-  NEVER,
-);
-/** The editions to be checked, first or again. `asked` counts the askings, so that a check of what stood before one is
- *  not taken for a check of what stands since. */
-export const CHECKING = table(
-  "checking",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, since INTEGER NOT NULL, asked INTEGER NOT NULL, tries INTEGER NOT NULL, due INTEGER NOT NULL, bringing TEXT)`,
-  ],
-  NEVER,
-);
-export const PROGRESS = table(
-  "progress",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, place INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (edition, place))`,
-  ],
-  NEVER,
-);
-/** Files that may be named by nothing any longer. `going` is when their removal began. */
-export const DROP = table(
-  "drop_file",
-  (t) => [sql`CREATE TABLE ${t} (sha TEXT PRIMARY KEY, going INTEGER, due INTEGER NOT NULL)`],
-  NEVER,
-);
-/** Files being put, which nothing names yet, and until when that is waited for. */
-export const PUTTING = table(
-  "putting",
-  (t) => [sql`CREATE TABLE ${t} (sha TEXT PRIMARY KEY, until INTEGER NOT NULL)`],
-  NEVER,
-);
-/** How often filing one document was tried, and when it is tried next. */
-export const FILING = table(
-  "filing",
-  (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT NOT NULL, n INTEGER NOT NULL, tries INTEGER NOT NULL, due INTEGER NOT NULL, cause TEXT, PRIMARY KEY (edition, n))`,
-  ],
-  NEVER,
-);
-/** Documents expunged elsewhere of which something may be left here. */
-export const GONE = table(
-  "gone",
-  (t) => [
-    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, due INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (bringing TEXT NOT NULL, n INTEGER NOT NULL, path TEXT NOT NULL, sha TEXT NOT NULL, bytes INTEGER NOT NULL, part INTEGER NOT NULL, listed INTEGER NOT NULL, held TEXT, held_bytes INTEGER, got TEXT, by_actor TEXT, cause TEXT, PRIMARY KEY (bringing, n), UNIQUE (bringing, path))`,
   ],
   NEVER,
 );
@@ -480,18 +271,7 @@ export const SECRET = table(
 
 /** The tables whose rows are one edition's and go with it, each by its column `edition`. */
 export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
-  EDITION,
-  PIECE,
-  FILE,
-  HELD,
-  FINDING,
-  CALCULATION,
-  MATERIAL,
-  CHECKED,
-  CHECK_ITEM,
-  FINDING_CHECKED,
-  GAP,
-  FINDING_GAP,
+  REV,
   ACCEPTED,
   STATED,
   KEPT,
@@ -501,14 +281,7 @@ export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
 ]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  IMPORTED,
-  GONE_EDITION,
   ...OF_ONE,
-  FILED,
-  GONE_FILE,
-  KEYS,
-  SAYS,
-  UNSAID,
   WORDS,
   GONE_WORDS,
   DONE,
@@ -518,20 +291,16 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WATCHER,
   ENTRY,
   ENTRY_SAYS,
-  MOVE,
+  GONE_ENTRY,
   DOCKET,
   CHANGE,
   UNDER_HOLD,
+  ENTRY_UNDER_HOLD,
+  APPLIED_UNDER_HOLD,
   BRINGING,
   GIVEN,
   GIVEN_PIECE,
   COMING,
-  CHECKING,
-  PROGRESS,
-  DROP,
-  PUTTING,
-  FILING,
-  GONE,
   REACHED,
   SECRET,
 ]);

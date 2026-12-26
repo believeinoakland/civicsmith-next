@@ -2,143 +2,41 @@
 // on the way; documents and questions of the team's own; and cases brought in from another team's copy or from files.
 import assert from "node:assert/strict";
 import { MINUTE } from "@civicsmith/clock";
-import {
-  beginUpload,
-  type FileStated,
-  finishUpload,
-  putUploadPart,
-  UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-gathering";
-import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
-import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
-import { auditPage } from "@civicsmith/kernel-record";
-import { fire } from "@civicsmith/kernel-scheduler";
+import type { Op } from "@civicsmith/kernel-ops";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { citeLeg, withdrawLeg } from "@civicsmith/slice-citing";
+import { IMPORT_KEEPING_PACKAGE } from "@civicsmith/slice-import-keeping";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import { createEntity } from "@civicsmith/substrate-entities";
-import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { type CallerName, type CasesEnv, id, value } from "@civicsmith/world-imported";
 import * as C from "../../contract.ts";
-import { type CallerName, id, type Options, value, world as wire } from "./world.ts";
+import { type Options, world as wire } from "./world.ts";
 
 export * from "@civicsmith/clock";
-export * from "./case.ts";
-export { type Body, Publisher } from "./publisher.ts";
-export { actor, type CallerName, DUES, id, MINE, TIPS, value } from "./world.ts";
-export type { CasesEnv };
+export * from "@civicsmith/world-imported";
 
 export const encoded = (text: string): Uint8Array => new TextEncoder().encode(text);
 export type World = Awaited<ReturnType<typeof world>>;
-type Refusal = { readonly ok: false; readonly code: string; readonly items?: readonly string[] };
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const w = await wire(state, env, options);
-  const { clock, ops, above, as } = w;
+  const { as, done, settle, pass, tableOf } = w;
 
-  /** Calls an op as another package would, by a caller: an authored op's answer is what it wrote. */
-  async function ask<A, T extends JsonValue, K extends string, N extends Nature>(
-    who: CallerName | CallContext,
-    op: Op<A, T, K, N>,
-    args: A,
-  ): Promise<{ readonly ok: true; readonly value: T } | Refusal> {
-    const ctx = typeof who === "string" ? await as(who) : who;
-    const answer = (await call(above, ctx, op, args)) as Outcome<Answer<T, N>, string>;
-    if (!answer.ok) return answer;
-    const written = answer.value as { readonly written?: T };
-    return { ok: true, value: (op.description.nature === "authored" ? written.written : answer.value) as T };
-  }
-  async function done<A, T extends JsonValue, K extends string, N extends Nature>(
-    who: CallerName | CallContext,
-    op: Op<A, T, K, N>,
-    args: A,
-  ): Promise<T> {
-    const answer = await ask(who, op, args);
-    return answer.ok ? answer.value : assert.fail(`${op.description.name} refused with ${JSON.stringify(answer)}`);
-  }
-  /** The code an op refuses with, or "accepted". */
-  async function refused<A, T extends JsonValue, K extends string, N extends Nature>(
-    who: CallerName | CallContext,
-    op: Op<A, T, K, N>,
-    args: A,
-  ): Promise<string> {
-    const answer = await ask(who, op, args);
-    return answer.ok ? "accepted" : answer.code;
-  }
-  /** Presents an op's arguments at the door as they come from outside, answering the code it refuses them with. */
-  async function atDoor(who: CallerName, op: string, args: unknown): Promise<string> {
-    const answer = await serve(ops, { op, args, credential: who, dryRun: undefined, target: undefined });
-    return answer.ok ? "accepted" : answer.code;
-  }
-
-  /** Runs one firing, in which no consumer throws. */
-  async function fired(): Promise<void> {
-    const report = await fire(w.scheduler);
-    assert.deepEqual(report.threw, [], "a consumer threw");
-  }
-  /** Runs one firing, whatever stops in it. */
-  const fireAnyhow = () => fire(w.scheduler);
-  /** The name a package's table has in the case's object; an owner of "" is whichever package keeps a table so named. */
-  function tableOf(owner: string, name: string): string {
-    const tables = state.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
-      .toArray()
-      .map((row) => String(row.name));
-    return tables.find((one) => one.includes(owner) && one.endsWith(`__${name}`)) ?? assert.fail(`${owner} ${name}`);
-  }
-  /** Has a package hold nothing in one of its tables, though that table may only be added to. */
-  function empty(owner: string, name: string): void {
-    const table = tableOf(owner, name);
-    const guards = state.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table)
-      .toArray();
-    for (const guard of guards) state.storage.sql.exec(`DROP TRIGGER "${String(guard.name)}"`);
-    state.storage.sql.exec(`DELETE FROM "${table}"`);
-  }
-  /** Has import forget all that no export carries, as in a copy put back, and the check of one edition. */
+  /** Has the two packages forget all that no export carries, as in a copy put back, and the check of one edition. */
   function forgets({ imported, edition }: C.ImportedRef): void {
-    const held = (name: string) => tableOf("slice_import", name);
-    for (const { name, exportClass } of C.IMPORT_PACKAGE.tables)
-      if (exportClass === "never") state.storage.sql.exec(`DELETE FROM "${held(name)}"`);
-    const id = `(SELECT edition FROM "${held("edition")}" WHERE imported = ? AND number = ?)`;
+    for (const [owner, { tables }] of [
+      ["slice_import", C.IMPORT_PACKAGE],
+      ["slice_import_keeping", IMPORT_KEEPING_PACKAGE],
+    ] as const)
+      for (const { name, exportClass } of tables)
+        if (exportClass === "never") state.storage.sql.exec(`DELETE FROM "${tableOf(owner, name)}"`);
+    const held = (name: string) => tableOf("slice_import_keeping", name);
+    const named = `(SELECT edition FROM "${held("edition")}" WHERE imported = ? AND number = ?)`;
     for (const name of ["checked", "finding_checked"])
-      state.storage.sql.exec(`DELETE FROM "${held(name)}" WHERE edition = ${id}`, imported, edition);
-  }
-  /** Runs what is due, firing after firing, until nothing is due any more or the clock would have to move. */
-  async function settle(firings = 200): Promise<void> {
-    for (let i = 0; i < firings; i += 1) {
-      const alarm = w.alarm();
-      // What another package did arms nothing here, so one firing asks every consumer afresh.
-      if (i > 0 && (alarm === null || alarm > clock.now())) return;
-      await fired();
-    }
-    assert.fail("what is due never ends");
-  }
-  /** Lets time pass, running what falls due on the way. */
-  async function pass(milliseconds: number): Promise<void> {
-    const until = clock.now() + milliseconds;
-    for (let i = 0; i < 1000; i += 1) {
-      const alarm = w.alarm();
-      if (alarm === null || alarm > until) break;
-      if (alarm > clock.now()) clock.advance(alarm - clock.now());
-      await fired();
-    }
-    if (clock.now() < until) clock.advance(until - clock.now());
-  }
-
-  /** A file a member brought in, scanned. */
-  async function upload(bytes: Uint8Array, given: Partial<FileStated> = {}, who: CallerName = "ann") {
-    const { upload: begun } = await done(who, beginUpload, stated(bytes, given));
-    for (let index = 0; index * UPLOAD_PART_BYTES < bytes.length; index += 1)
-      await done(who, putUploadPart, {
-        upload: begun,
-        index,
-        bytes: bytes.slice(index * UPLOAD_PART_BYTES, (index + 1) * UPLOAD_PART_BYTES),
-      });
-    const { document } = await done(who, finishUpload, { upload: begun });
-    await settle();
-    return document;
+      state.storage.sql.exec(`DELETE FROM "${held(name)}" WHERE edition = ${named}`, imported, edition);
   }
 
   // ---- bringing in ----
@@ -210,19 +108,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const history = async (at: C.ImportedRef, who: CallerName = "ann") =>
     (await done(who, C.importHistory, { imported: at.imported, after: null, limit: 200 })).items;
   const changes = () => C.importChangesAfter(w.importing, null, 500).items;
-  /** The digests of the imported files the store holds. */
-  async function filesHeld(): Promise<readonly string[]> {
-    const { objects } = await env.FILES.list({ prefix: w.importedPrefix });
-    return objects.map(({ key }) => key.slice(w.importedPrefix.length));
-  }
-  /** Has the record's audit go over every question, and asserts that it finds nothing wrong with one. */
-  async function audit(): Promise<void> {
-    const page = await auditPage(w.recordKernel, await as("scheduler"), async () => true, [], 0, 100);
-    assert.deepEqual(
-      page.findings.filter((one) => String(one.bundle).startsWith("INQ-")),
-      [],
-    );
-  }
   /** What import puts before a member now. */
   async function items(who: CallerName = "ann"): Promise<readonly ReadItem[]> {
     const { producers } = value(await readItems(itemReader(w.catalog), await as(who), 200, new Promise(() => {})));
@@ -295,20 +180,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     await done("ann", adoptBiasSet, { set, revision: 1, project, reason: "It is how we work." } as never);
   }
 
-  return {
-    ...w,
-    ask,
-    done,
-    refused,
-    atDoor,
-    fired,
-    fireAnyhow,
-    tableOf,
-    empty,
+  return Object.assign(w, {
     forgets,
-    settle,
-    pass,
-    upload,
     bring,
     bringing,
     send,
@@ -318,8 +191,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     materials,
     history,
     changes,
-    filesHeld,
-    audit,
     items,
     said,
     accepts,
@@ -327,7 +198,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     rest,
     unrest,
     declares,
-  };
+  });
 }
 
 // ---- arguments ----
@@ -343,19 +214,6 @@ export const citing = (question: string, rests: C.ImportedFindingRef): ArgsOf<ty
   limited: false,
 });
 
-export const stated = (bytes: Uint8Array, given: Partial<FileStated> = {}): FileStated => ({
-  sha256: sha256(bytes),
-  bytes: bytes.length,
-  name: "minutes.txt",
-  mediaType: null,
-  arrival: { came: "given", from: "a clerk at the counter", where: null },
-  evidence: "document",
-  letter: "B",
-  weighing: { classification: "fact", criticality: "supporting" },
-  purpose: { question: null, project: null },
-  limitedTo: null,
-  ...given,
-});
 export const accepting = (at: C.ImportedRef, seen: string): ArgsOf<typeof C.acceptImported> => ({
   at,
   seen,

@@ -4,8 +4,8 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CaseCheck, FindingCheck, Missing } from "@civicsmith/tool-case-checker";
 import type { Caveat, Gap, GapKey, NotCome, PublisherShown } from "../contract.ts";
-import { GAPS_SHOWN, PATHS_SHOWN } from "./limits.ts";
-import type { ImportState } from "./state.ts";
+import { PATHS_SHOWN } from "./limits.ts";
+import type { HeldState } from "./state.ts";
 import { FINDING_GAP, GAP } from "./tables.ts";
 import { json, written } from "./values.ts";
 
@@ -97,27 +97,9 @@ function reachable(finding: string, beneath: ReadonlyMap<string, Beneath>): Read
 // ---- as they are held ----
 
 export const gapRead = (row: Row): Gap => ({ gap: String(row.gap) as GapKey, is: json(row.said) });
-export const gapsHeld = (state: ImportState, edition: string, finding: string): readonly Gap[] =>
+export const gapsHeld = (state: HeldState, edition: string, finding: string): readonly Gap[] =>
   state
     .rows(
       sql`SELECT g.* FROM ${FINDING_GAP} f JOIN ${GAP} g ON g.edition = f.edition AND g.n = f.n WHERE f.edition = ${edition} AND f.finding = ${finding} ORDER BY g.n`,
     )
     .map(gapRead);
-export function gapsShown(
-  state: ImportState,
-  edition: string,
-  finding: string,
-): { all: number; first: readonly Gap[] } {
-  const all = Number(
-    state.row(sql`SELECT count(*) AS n FROM ${FINDING_GAP} WHERE edition = ${edition} AND finding = ${finding}`)?.n ??
-      0,
-  );
-  const first = state
-    .rows(
-      sql`SELECT g.* FROM ${FINDING_GAP} f JOIN ${GAP} g ON g.edition = f.edition AND g.n = f.n WHERE f.edition = ${edition} AND f.finding = ${finding} ORDER BY g.n LIMIT ${GAPS_SHOWN}`,
-    )
-    .map(gapRead);
-  return { all, first };
-}
-export const isCaveat = (is: Gap["is"]): is is Caveat =>
-  ["publisher_not_shown", "key_revoked", "edition_not_checked", "rests_on_ours"].includes(is.code);

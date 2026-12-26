@@ -96,6 +96,8 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 
 **The pieces of the docket** alone have a whole world of their own to begin over: `startBeneathDocket` of `tools/world-docket` starts everything beneath `slice/docket` by the starters above, and none of the pieces; `published` of `@civicsmith/world-docket/cases` is a case ready made.
 
+**The four packages of an imported case** likewise begin over `startBeneathImport` of `tools/world-imported`, which starts none of them; `Publisher` there is another team's copy as this one meets it, and `caseOf` with `pack` its case.
+
 **A world that isn't made of these starters** takes its clock from `@civicsmith/clock` too, by the same three lines, and never keeps a copy: `keepTime(START)`, and `timeless(env.FILES)` for its bucket.
 
 **A new starter:** once a slice is merged, its `test/workers/world.ts` becomes `tools/world/src/<tier>-<name>.ts` for those above it. It imports what the package may depend on, and never what is above it.

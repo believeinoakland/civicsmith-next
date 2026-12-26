@@ -1,7 +1,6 @@
 // The opaque positions of the lists here. A position holds the order of the last thing answered, sealed under this
 // copy's own secret, so that it tells nothing of what was passed over, and is good still once that thing is gone.
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import type { Row } from "@civicsmith/kernel-store";
 import type { ImportPage, PositionMalformed } from "../contract.ts";
 import { PAGE_CHARS } from "./limits.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
@@ -36,12 +35,12 @@ export function orderAfter(
 /** A page of what the rows of a list give, `null` for one the call may not see, which is passed over unsaid. It ends
  *  early, with at least one item, where more would be too large to answer. Each row names its order as `n`. */
 // canon:m3nb22 — A count is a disclosure
-export async function pageOf<T>(
+export async function pageOf<T, R extends { readonly n?: unknown }>(
   state: ImportState,
   list: JsonValue,
-  rows: Iterable<Row>,
+  rows: Iterable<R>,
   most: number,
-  one: (row: Row) => T | null | Promise<T | null>,
+  one: (row: R) => T | null | Promise<T | null>,
 ): Promise<ImportPage<T>> {
   const items: T[] = [];
   let last = 0;
@@ -58,8 +57,20 @@ export async function pageOf<T>(
   return { items, next: null };
 }
 
+/** The things of a list that never changes, each by its place in it from 1, past the last one answered. */
+export function* placed<T>(all: Iterable<T>, last: number): Generator<{ readonly n: number; readonly is: T }> {
+  let n = 0;
+  for (const is of all) {
+    n += 1;
+    if (n > last) yield { n, is };
+  }
+}
+
 /** Rows read a batch at a time, each batch after the last row of the one before, by their column `n`. */
-export function* batches(from: number, read: (after: number) => readonly Row[]): Generator<Row> {
+export function* batches<R extends { readonly n?: unknown }>(
+  from: number,
+  read: (after: number) => readonly R[],
+): Generator<R> {
   for (let after = from; ; ) {
     const rows = read(after);
     yield* rows;

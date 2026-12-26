@@ -6,6 +6,17 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
 import {
+  editionSigner,
+  type ImportId,
+  type KeysRead,
+  keepKeys,
+  keepSaid,
+  keyStands,
+  type MoveShown,
+  recordMove,
+  takeBackMove,
+} from "@civicsmith/slice-import-keeping";
+import {
   type DocketEntry,
   type EntryBody,
   type PublishedEntry,
@@ -14,25 +25,11 @@ import {
 import type { PulledPage } from "@civicsmith/slice-public-read";
 import type { DocketRead, DocketUnread, EntryFault, EntrySeen } from "../contract.ts";
 import { type Asking, askPage, type Nothing, nextTry, type PageCame } from "./asking.ts";
-import { editionsOf, type Imported } from "./editions.ts";
-import { whatChanged } from "./findings.ts";
-import { keepLists, keepSaid } from "./keeping.ts";
-import {
-  betterKeys,
-  hasUnknownKey,
-  isEntrySigned,
-  type KeysRead,
-  keepKeys,
-  keyStanding,
-  keysOf,
-  keysOn,
-  rekey,
-  signerOf,
-} from "./keys.ts";
+import { type Imported, importedOf } from "./held.ts";
+import { isEntrySigned, keysOn } from "./keys.ts";
 import { DOCKET_CADENCE_MS, RETRY_MS } from "./limits.ts";
-import { isAnnounced, keepMove, type Moving, takeBackMove, unverifiedPast } from "./moves.ts";
 import { type ImportState, runIn } from "./state.ts";
-import { DOCKET, ENTRY, ENTRY_SAYS } from "./tables.ts";
+import { DOCKET, ENTRY, ENTRY_SAYS, GONE_ENTRY } from "./tables.ts";
 import { cut, goneAs } from "./texts.ts";
 import { json, jsonOrNull, numberOrNull, written } from "./values.ts";
 
@@ -43,20 +40,24 @@ type PulledDocket = Extract<PulledPage, { readonly at: "docket" }>;
 /** Every page of a docket, in order, or why it can't be read to its end, with the pages before that. */
 type Pages = {
   readonly pages: readonly PulledDocket[];
+  /** When the last of them was read. */
+  readonly readAt: Instant | null;
   readonly unread: { readonly why: DocketUnread; readonly until: Instant | null } | null;
 };
 async function pagesOf(asking: Asking, copy: string, of: Id<"CASE">): Promise<Pages> {
   const pages: PulledDocket[] = [];
   const positions = new Set<string>();
+  let readAt: Instant | null = null;
   for (let after: string | null = null; ; ) {
     const came: PageCame<PulledDocket> = await askPage(asking, copy, { at: "docket", case: of, after });
-    if ("nothing" in came) return { pages, unread: { why: came.nothing.why, until: untilOf(came.nothing) } };
-    if ("unread" in came) return { pages, unread: { why: came.unread, until: null } };
+    if ("nothing" in came) return { pages, readAt, unread: { why: came.nothing.why, until: untilOf(came.nothing) } };
+    if ("unread" in came) return { pages, readAt, unread: { why: came.unread, until: null } };
     pages.push(came.page);
+    readAt = came.at;
     after = came.page.next;
-    if (after === null) return { pages, unread: null };
+    if (after === null) return { pages, readAt, unread: null };
     // A docket that leads back to a page read before is no docket, and would be read for ever.
-    if (positions.has(after)) return { pages, unread: { why: "public_page_malformed", until: null } };
+    if (positions.has(after)) return { pages, readAt, unread: { why: "public_page_malformed", until: null } };
     positions.add(after);
   }
 }
@@ -65,12 +66,12 @@ const untilOf = ({ waits }: Nothing): Instant | null => waits?.until ?? null;
 // ---- judging an entry ----
 
 type Judged = PublishedEntry & {
-  readonly text: string | null;
   readonly fault: EntryFault | null;
   readonly said: DocketEntry | null;
 };
 /** The kinds of entry this release tells of. One that `slice/public-docket` adds compiles before it is told of here, and
- *  is refused until then as an entry of a format not read here, as it is by a release that can't read it at all. */
+ *  is refused until then as an entry of a format not read here, as it is by a release that can't read it at all. So are
+ *  a court's order and the deletion of a whole edition, which leave that package with wave 10's unit. */
 export const ENTRY_KINDS = [
   "response",
   "statement",
@@ -80,12 +81,12 @@ export const ENTRY_KINDS = [
   "disclosure",
   "outcome",
   "withdrawal",
-  "deletion",
+  "document_deletion",
   "copy_deletion",
+  "response_withdrawn",
   "standing_granted",
   "standing_withdrawn",
   "take_back",
-  "court_order",
 ] as const satisfies readonly EntryBody["kind"][];
 const isToldOf = (kind: string): boolean => ENTRY_KINDS.some((one) => one === kind);
 
@@ -93,9 +94,10 @@ const isToldOf = (kind: string): boolean => ENTRY_KINDS.some((one) => one === ki
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 async function judged(one: PublishedEntry, before: PublishedEntry | null, of: Imported): Promise<Judged> {
   const { says } = one;
-  if ("withheld" in says) return { ...one, text: null, fault: null, said: null };
+  const faulty = (fault: EntryFault): Judged => ({ ...one, fault, said: null });
+  // One that an order withholds goes from `slice/public-docket` with wave 10's unit; until then it is one not read here.
+  if ("withheld" in says) return faulty("entry_malformed");
   const { text } = says;
-  const faulty = (fault: EntryFault): Judged => ({ ...one, text, fault, said: null });
   if (sha256(text) !== one.sha256) return faulty("entry_other");
   const read = readDocketEntry(text);
   if (!read.ok) return faulty("entry_malformed");
@@ -107,16 +109,15 @@ async function judged(one: PublishedEntry, before: PublishedEntry | null, of: Im
   if (!(await isEntrySigned(signed, says.signature, one.key))) return faulty("signature_fails");
   const isChained = one.entry === 1 ? entry.previous === null : entry.previous === before?.sha256;
   if (!isChained || (one.entry > 1 && before?.entry !== one.entry - 1)) return faulty("chain_breaks");
-  return { ...one, text, fault: null, said: entry };
+  return { ...one, fault: null, said: entry };
 }
 
 /** The kinds of entry that are never taken back. */
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 const FINAL: readonly string[] = [
   "withdrawal",
-  "deletion",
+  "document_deletion",
   "copy_deletion",
-  "court_order",
   "standing_granted",
   "standing_withdrawn",
   "take_back",
@@ -126,67 +127,64 @@ const FINAL: readonly string[] = [
 
 const rowOf = (state: ImportState, imported: string, entry: number, sha: string): Row | null =>
   state.row(sql`SELECT * FROM ${ENTRY} WHERE imported = ${imported} AND entry = ${entry} AND sha = ${sha}`);
-/** The entry of a number that stands: the first read with a text that was verified, or withheld. */
+/** The entry of a number that stands: the first read with a text that was verified. */
 const standingOf = (state: ImportState, imported: string, entry: number): Row | null =>
   state.row(
     sql`SELECT * FROM ${ENTRY} WHERE imported = ${imported} AND entry = ${entry} AND state <> 'refused' ORDER BY n LIMIT 1`,
   );
 
 /** Keeps one entry as it is judged now, answering whether it is new here. One verified stands as it was read. One that
- *  was withheld or refused is judged again at each reading, since an order ends, and since a page that left an entry out
- *  makes a sound one after it look as though it did not follow. */
+ *  was refused is judged again at each reading, since a page that left an entry out makes a sound one after it look as
+ *  though it did not follow. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 function keepEntry(
   state: ImportState,
   tx: Transaction,
   ctx: CallContext,
-  of: Imported,
+  { imported }: Imported,
   one: Judged,
   isFirst: boolean,
 ): boolean {
-  const imported = of.id;
+  const { writing } = state.given;
   const held = rowOf(state, imported, one.entry, one.sha256);
   if (held !== null && held.state === "verified") return false;
   const other = standingOf(state, imported, one.entry);
   const isOther = other !== null && other.sha !== one.sha256;
   const fault = isOther ? "entry_replaced" : (one.fault ?? takesBackNothing(state, imported, one.said));
-  const stands = one.text === null && !isOther ? "withheld" : fault !== null ? "refused" : "verified";
-  const key = keyStanding(state, imported, of.team, one.key);
-  const withheld = "withheld" in one.says ? written(one.says.withheld) : null;
-  // What a later entry took back while an order withheld it moves nothing, once it is read; but a kind that is never
-  // taken back stands, whatever it was listed as.
-  const takenBack = FINAL.includes(one.kind) ? null : numberOrNull(held?.taken_back);
+  const stands = fault === null ? "verified" : "refused";
   if (held === null)
     runIn(
       tx,
-      sql`INSERT INTO ${ENTRY} (imported, entry, sha, day, kind, seen_at, at_first, signed_by, key, state, why, withheld) VALUES (${imported}, ${one.entry}, ${one.sha256}, ${one.date}, ${one.kind}, ${state.instant()}, ${isFirst ? 1 : 0}, ${one.key}, ${key}, ${stands}, ${fault}, ${withheld})`,
+      sql`INSERT INTO ${ENTRY} (imported, entry, sha, day, kind, seen_at, at_first, signed_by, state, why) VALUES (${imported}, ${one.entry}, ${one.sha256}, ${one.date}, ${one.kind}, ${state.instant()}, ${isFirst ? 1 : 0}, ${one.key}, ${stands}, ${fault})`,
     );
   else
     runIn(
       tx,
-      sql`UPDATE ${ENTRY} SET day = ${one.date}, kind = ${one.kind}, signed_by = ${one.key}, state = ${stands}, why = ${fault}, withheld = ${withheld}, key = ${key}, taken_back = ${takenBack} WHERE n = ${held.n ?? null}`,
+      sql`UPDATE ${ENTRY} SET day = ${one.date}, kind = ${one.kind}, signed_by = ${one.key}, state = ${stands}, why = ${fault} WHERE n = ${held.n ?? null}`,
     );
-  // An entry an order withheld is news once it can be read; one refused was told of as it came.
-  const isNew = held === null || (held.state === "withheld" && one.text !== null);
+  // One refused was told of as it came.
+  const isNew = held === null;
   if (stands !== "verified" || one.said === null) return isNew;
-  for (const [place, words] of cut(written(one.said)).entries())
-    runIn(
-      tx,
-      sql`INSERT INTO ${ENTRY_SAYS} (imported, entry, place, words) VALUES (${imported}, ${one.entry}, ${place}, ${words})`,
-    );
+  const gone = state.row(sql`SELECT * FROM ${GONE_ENTRY} WHERE imported = ${imported} AND entry = ${one.entry}`);
+  if (gone === null)
+    for (const [place, words] of cut(written(one.said)).entries())
+      runIn(
+        tx,
+        sql`INSERT INTO ${ENTRY_SAYS} (imported, entry, place, words) VALUES (${imported}, ${one.entry}, ${place}, ${words})`,
+      );
   const { body } = one.said;
   if (body.kind === "take_back") {
     runIn(
       tx,
       sql`UPDATE ${ENTRY} SET taken_back = ${one.entry} WHERE imported = ${imported} AND entry = ${body.entry} AND state <> 'refused'`,
     );
-    takeBackMove(state, tx, imported, body.entry, one.entry);
+    takeBackMove(writing, tx, imported, body.entry, one.entry);
     return isNew;
   }
-  const move = takenBack === null ? moveOf(one.said) : null;
+  const move = moveOf(one.said);
   if (move !== null)
-    keepMove(state, tx, ctx, imported, { ...move, entry: one.entry, signedBy: one.key, key } as Moving);
+    recordMove(writing, tx, ctx, imported, { ...move, entry: one.entry, signedBy: one.key } as MoveShown);
   return isNew;
 }
 /** That an entry takes back one that is not there, was taken back, or is never taken back. */
@@ -197,10 +195,11 @@ function takesBackNothing(state: ImportState, imported: string, said: DocketEntr
     ? "takes_back_nothing"
     : null;
 }
-type Unplaced<M> = M extends Moving ? Omit<M, "entry" | "signedBy" | "key"> : never;
+type Unsigned<M> = M extends MoveShown ? Omit<M, "entry" | "signedBy"> : never;
 /** What an entry does to editions, `null` for the kinds that do nothing. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
-function moveOf(said: DocketEntry): Unplaced<Moving> | null {
+function moveOf(said: DocketEntry): Unsigned<MoveShown> | null {
   const { body, edition } = said;
   switch (body.kind) {
     case "new_edition":
@@ -212,13 +211,10 @@ function moveOf(said: DocketEntry): Unplaced<Moving> | null {
       };
     case "withdrawal":
       return { happened: "withdrawn", editions: edition, reason: body.reason };
-    case "deletion":
-      return {
-        happened: "deleted",
-        edition: typeof edition === "number" ? edition : edition.through,
-        ground: body.ground.is,
-        reason: body.reason,
-      };
+    case "document_deletion": {
+      const { material, ground, reason } = body;
+      return { happened: "document_deleted", editions: edition, material, ground: ground.is, reason };
+    }
     default:
       return null;
   }
@@ -235,8 +231,8 @@ async function keysFor(
 ): Promise<KeysRead | null> {
   const { state } = asking;
   const isKnown = ({ key }: PublishedEntry): boolean =>
-    !["not_listed", "not_told"].includes(keyStanding(state, of.id, of.team, key));
-  if (entries.every(isKnown) && !hasUnknownKey(state, of.id)) return null;
+    !["not_listed", "not_told"].includes(keyStands(state.given.held, of.imported, key));
+  if (entries.every(isKnown) && !of.keyUnlisted) return null;
   const came = await askPage(asking, publisher.address, { at: "team" });
   return "page" in came ? keysOn(came.page, publisher.address, publisher.givenBy, came.at) : null;
 }
@@ -259,7 +255,7 @@ async function newerShown(
   const listed = pages.at(-1)?.editions.map(({ edition }) => edition) ?? [];
   const newest = Math.max(0, ...listed);
   const sound = entries.filter(({ entry, sha256: sha }) => {
-    const stands = standingOf(state, of.id, entry);
+    const stands = standingOf(state, of.imported, entry);
     return stands === null || stands.sha === sha;
   });
   const takenBack = new Set(
@@ -268,8 +264,8 @@ async function newerShown(
   const announced = sound.some(
     ({ entry, said }) => said?.body.kind === "new_edition" && said.body.newer === newest && !takenBack.has(entry),
   );
-  const held = newestHeld(state, of.id);
-  if (newest <= held || announced || isAnnounced(state, of.id, newest)) return null;
+  const held = of.editions[0]?.edition ?? 0;
+  if (newest <= held || announced || of.announced.includes(newest)) return null;
   const came = await askPage(asking, publisher.address, { at: "case", case: of.case, edition: newest });
   if (!("page" in came) || came.page.edition.document.shown !== "whole") return null;
   const { edition, signatures } = came.page;
@@ -277,78 +273,75 @@ async function newerShown(
   const read = readCaseDocument(text);
   if (!read.ok || read.value.team.slug !== of.team || read.value.case !== of.case || read.value.edition !== newest)
     return null;
+  const changed = read.value.statements.what_changed;
   const signature = Array.isArray(signatures)
     ? signatures.find((one) => "over" in one && one.over === "case")?.signature
     : null;
   const document = sha256(text) as Sha256Hex;
-  const signer = await signerOf({ case: of.case, edition: newest, document }, signature ?? null, [edition.key]);
-  return signer === null ? null : { edition: newest, whatChanged: whatChanged(read.value), signer };
+  const signer = await editionSigner({ case: of.case, edition: newest, document }, signature ?? null, [edition.key]);
+  return signer === null ? null : { edition: newest, whatChanged: changed.map((one) => one.text), signer };
 }
 
 /** Reads a docket to its end and keeps what is new in it, answering what came of the reading. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 export async function readDocket(asking: Asking, of: Imported, publisher: Publisher): Promise<DocketRead> {
   const { state, ctx } = asking;
-  const { pages, unread } = await pagesOf(asking, publisher.address, of.case);
+  const { pages, readAt, unread } = await pagesOf(asking, publisher.address, of.case);
   const listed = pages.flatMap(({ entries }) => entries);
   const keys = await keysFor(asking, of, publisher, listed);
   const entries: Judged[] = [];
   for (const [i, one] of listed.entries()) entries.push(await judged(one, listed[i - 1] ?? null, of));
   const newer = unread === null ? await newerShown(asking, of, publisher, pages, entries) : null;
+  const { writing } = state.given;
   return state.write(ctx, (tx): DocketRead => {
+    const { imported } = of;
     const at = state.instant();
-    const docket = state.row(sql`SELECT * FROM ${DOCKET} WHERE imported = ${of.id}`);
-    const held = keysOf(state, of.id);
-    const better = betterKeys(held, keys);
-    if (keys !== null && better !== null) keepKeys(tx, of.id, better);
+    const docket = state.row(sql`SELECT * FROM ${DOCKET} WHERE imported = ${imported}`);
+    if (keys !== null) keepKeys(writing, tx, imported, keys);
     const isFirst =
-      !state.has(sql`SELECT 1 AS read FROM ${ENTRY} WHERE imported = ${of.id} LIMIT 1`) && docket?.last_whole == null;
+      !state.has(sql`SELECT 1 AS read FROM ${ENTRY} WHERE imported = ${imported} LIMIT 1`) &&
+      (importedOf(state, imported)?.docketReadAt ?? null) === null;
     let fresh = 0;
     for (const one of entries) if (keepEntry(state, tx, ctx, of, one, isFirst)) fresh += 1;
     if (newer !== null)
-      keepMove(state, tx, ctx, of.id, {
+      recordMove(writing, tx, ctx, imported, {
         happened: "new_edition",
         entry: null,
         signedBy: newer.signer,
-        key: keyStanding(state, of.id, of.team, newer.signer),
         edition: newer.edition,
         whatChanged: newer.whatChanged,
         verifiedBy: "signed_text",
       });
+    const gone = unread === null && lacksOne(state, imported, listed);
+    const why: DocketUnread | null = unread?.why ?? (gone ? "entries_gone" : null);
     const last = pages.at(-1);
     if (last !== undefined) {
-      keepLists(
-        tx,
-        of.id,
-        Object.fromEntries(last.editions.map(({ edition, document }) => [String(edition), document])),
-      );
-      keepSaid(state, tx, of.id, {
-        identity: last.identity,
-        stake: last.matterStake,
-        address: publisher.address,
-        at,
-        lists: null,
+      const { identity, matterStake, editions, laterMissing } = last;
+      const { address } = publisher;
+      keepSaid(writing, tx, imported, {
+        identity,
+        matterStake,
+        address,
+        readAt: readAt ?? at,
+        editions,
+        docketWhole: why === null,
+        ...(laterMissing === undefined ? {} : { laterMissing }),
       });
     }
-    rekey(state, tx, of.id, of.team);
-    const gone = unread === null && lacksOne(state, of.id, listed);
-    const why: DocketUnread | null = unread?.why ?? (gone ? "entries_gone" : null);
     const tries = why === null ? 0 : unreadDays(state, docket);
     const next = why === null ? null : nextTry(state, unread?.until ?? null, tries, RETRY_MS * 12);
     const read: DocketRead =
       why === null
-        ? { at, outcome: "read", newEntries: fresh, unverified: unverifiedPast(state, of.id, newestHeld(state, of.id)) }
+        ? { at, outcome: "read", newEntries: fresh, unverified: importedOf(state, imported)?.unverified ?? null }
         : { at, outcome: "unread", why, next };
     const due = Math.min(state.now() + DOCKET_CADENCE_MS, next === null ? Number.POSITIVE_INFINITY : Date.parse(next));
     runIn(
       tx,
-      sql`INSERT INTO ${DOCKET} (imported, last, last_whole, unread_since, due) VALUES (${of.id}, ${written(read)}, ${why === null ? at : null}, ${why === null ? null : at}, ${due}) ON CONFLICT (imported) DO UPDATE SET last = excluded.last, last_whole = coalesce(excluded.last_whole, last_whole), unread_since = CASE WHEN excluded.last_whole IS NULL THEN coalesce(unread_since, excluded.unread_since) END, due = excluded.due`,
+      sql`INSERT INTO ${DOCKET} (imported, last, unread_since, due) VALUES (${imported}, ${written(read)}, ${why === null ? null : at}, ${due}) ON CONFLICT (imported) DO UPDATE SET last = excluded.last, unread_since = CASE WHEN excluded.unread_since IS NOT NULL THEN coalesce(unread_since, excluded.unread_since) END, due = excluded.due`,
     );
     return read;
   });
 }
-const newestHeld = (state: ImportState, imported: string): number =>
-  Math.max(0, ...editionsOf(state, imported).map(({ number }) => number));
 /** Whether a docket read to its end lacks an entry that was read of it before. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 function lacksOne(state: ImportState, imported: string, listed: readonly PublishedEntry[]): boolean {
@@ -378,12 +371,13 @@ export function entryRead(state: ImportState, row: Row): EntrySeen {
     seenAt: String(row.seen_at) as Instant,
     takenBack: numberOrNull(row.taken_back),
     signedBy: String(row.signed_by) as EntrySeen["signedBy"],
-    key: String(row.key) as EntrySeen["key"],
+    key: keyStands(state.given.held, String(row.imported) as ImportId, String(row.signed_by) as EntrySeen["signedBy"]),
   };
-  const gone = jsonOrNull<Row>(row.gone);
-  if (gone !== null) return { ...base, is: "expunged", ...goneAs(gone) };
   if (row.state === "refused") return { ...base, is: "refused", why: String(row.why) as EntryFault };
-  if (row.state === "withheld") return { ...base, is: "withheld", by: json(row.withheld) };
+  const gone = state.row(
+    sql`SELECT * FROM ${GONE_ENTRY} WHERE imported = ${row.imported ?? null} AND entry = ${base.entry}`,
+  );
+  if (gone !== null) return { ...base, is: "expunged", ...goneAs(gone) };
   const says = state
     .rows(
       sql`SELECT words FROM ${ENTRY_SAYS} WHERE imported = ${row.imported ?? null} AND entry = ${base.entry} ORDER BY place`,

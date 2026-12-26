@@ -8,8 +8,6 @@ import { must } from "./outcome.ts";
 const opaque = <P extends string>(prefix: P): IdKind<P> =>
   must(declareIdKind(prefix, "opaque", null, false), `the id kind ${prefix}`) as IdKind<P>;
 
-export const IMPORT_ID = opaque("IMPT");
-export const IMPORTED_EDITION_ID = opaque("IMPE");
 export const BRINGING_ID = opaque("BRING");
 export const DOCKET_WATCH_ID = opaque("DWATCH");
 export const RERUN_ID = opaque("RERUN");

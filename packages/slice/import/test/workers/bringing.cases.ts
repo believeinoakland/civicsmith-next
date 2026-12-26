@@ -1,11 +1,11 @@
 // Bringing a case in from its publisher's own page: what comes, what does not and why, and where it goes.
 import assert from "node:assert/strict";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { publishOurs } from "./ours.ts";
 import {
+  bytesOf,
   type CasesEnv,
   caseOf,
   DAY,
@@ -17,18 +17,23 @@ import {
   LEASE,
   LEASED,
   LOCKED,
+  legOnLetter,
+  letter,
   MINUTE,
+  MINUTES,
   newKey,
   type Packed,
   Publisher,
   pack,
   pathOf,
+  publishOurs,
   survey,
+  tampered,
   type World,
   world,
 } from "./support.ts";
 
-const order = { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 1 } as const;
+const order = { case: "CASE-2026-4k7m2p9qa3xtn6bw" } as const;
 type Failed = Extract<C.Bringing, { state: "failed" }>;
 const why = (given: C.Bringing): string => (given.state === "failed" ? given.why : given.state);
 const failed = (given: C.Bringing): Failed =>
@@ -138,10 +143,10 @@ export const Cases = casesObject({
     w.editionIn(await w.bringing(begun.bringing));
   },
 
-  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-  "a file an order withholds there, one that never comes and one that is gone are each said, with why": async (
+  "a file its publisher deleted, one that never comes and one that is gone are each said, with why": async (
     state,
     env: CasesEnv,
   ) => {
@@ -150,7 +155,16 @@ export const Cases = casesObject({
     const packed = await pack(caseOf(), theirs.key);
     theirs.publish(packed, {
       archives: "being_written",
-      withheld: [{ part: { part: "material", material: LEASE }, at: null, effect: "seal", by: order }] as never,
+      stamps: [
+        {
+          at: "2026-12-10T10:00:00.000Z" as Instant,
+          is: "document_deleted",
+          material: LEASE,
+          ground: "unlawful_to_hold",
+          entry: 1,
+          reason: "It names a child.",
+        },
+      ],
     });
     const minutes = packed.document.materials[0]?.sha256 ?? assert.fail();
     w.pages.set(theirs.fileAt(minutes), { status: 404 });
@@ -159,10 +173,10 @@ export const Cases = casesObject({
       (await w.materials(at)).map(({ held }) => held),
       [
         { state: "not_come", cause: { why: "source_refused" } },
-        { state: "not_come", cause: { why: "withheld_there", by: order } },
+        { state: "not_come", cause: { why: "deleted_there", by: { case: "CASE-2026-4k7m2p9qa3xtn6bw", entry: 1 } } },
       ],
     );
-    // Nothing withheld was asked for.
+    // Nothing deleted was asked for.
     assert.ok(!w.asked.includes(theirs.fileAt(LEASE)));
     const edition = await w.shown(at);
     assert.deepEqual([edition.marks.recreated, edition.marks.recreated_in_part], [0, 3]);
@@ -192,14 +206,6 @@ export const Cases = casesObject({
     const unread = failed(await w.bring(theirs.casePage()));
     assert.deepEqual([unread.why, unread.opening?.code], ["case_format_unknown", "case_format_unknown"]);
     assert.ok(!w.asked.slice(asked).some((address) => address.includes("/files/")));
-    const edition = { ...sound };
-    theirs.editions[0] = edition;
-    edition.withheldBy = order as never;
-    theirs.refresh();
-    assert.equal(why(await w.bring(theirs.casePage())), "withheld_there");
-    edition.deletedBy = order as never;
-    theirs.refresh();
-    assert.equal(why(await w.bring(theirs.casePage())), "not_published_there");
     const silent = await w.bring("https://gone.example.org/public/cases/CASE-2026-4k7m2p9qa3xtn6bw");
     assert.ok(silent.state === "coming" && silent.waits?.why === "source_failed" && silent.waits.until !== null);
     await wearOut(w);
@@ -387,9 +393,14 @@ export const Cases = casesObject({
     theirs.publish(await pack(caseOf(), theirs.key));
     await w.done("cy", C.takeUpBringing, { bringing });
     await w.settle();
-    w.editionIn(await w.bringing(bringing));
+    const at = w.editionIn(await w.bringing(bringing));
     await w.pass(31 * DAY + MINUTE);
-    assert.deepEqual((await w.done("ann", C.bringings, { after: null, limit: 10 })).items, []);
+    const listed = async () => (await w.done("ann", C.bringings, { after: null, limit: 10 })).items;
+    assert.deepEqual(await listed(), []);
+    // A later check of its edition is none of what it asked for.
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.deepEqual([await listed(), await w.said("cy")], [[], []]);
   },
 
   // canon:343836 — A write over a stale base is never silently applied
@@ -437,6 +448,46 @@ export const Cases = casesObject({
     const minutes = packed.document.materials[0]?.sha256 ?? assert.fail();
     const [sent] = receiptsOf(w.provenance, await w.as("ann"), minutes);
     assert.deepEqual([sent?.fetch, (await w.shown(at)).broughtBy], [null, "ann"]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an archive that has one file's bytes in another's place takes neither, and both come": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const packed = await pack(caseOf(), theirs.key);
+    // The one taken out first is sound, and the other has its bytes.
+    const [sound = LEASE, other = LEASE] = [LEASE, MINUTES].sort();
+    const at = pathOf({ is: "original", material: other });
+    const { parts } = await tampered(packed, { [at]: new TextDecoder().decode(bytesOf(sound)) });
+    theirs.publish({ ...packed, parts });
+    const edition = w.editionIn(await w.bring(theirs.casePage()));
+    assert.deepEqual([(await w.shown(edition)).marks.recreated, w.asked.includes(theirs.fileAt(other))], [3, true]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an edition held that lacks a file is completed from its address, though its case only names something": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const document = caseOf({
+      chain: [finding(), dredging({ legs: [...dredging().legs, legOnLetter()] }), gate()],
+      materials: [...caseOf().materials, letter()],
+    });
+    const packed = await pack(document, theirs.key);
+    const lease = pathOf({ is: "original", material: LEASE });
+    const at = w.editionIn(await w.send((await tampered(packed, { [lease]: null })).parts));
+    theirs.publish(packed);
+    const added = await w.bring(theirs.casePage());
+    assert.ok(added.state === "done" && added.held === "added");
+    assert.deepEqual(
+      (await w.materials(at)).map(({ held }) => held.state),
+      ["filed", "filed", "not_carried"],
+    );
   },
 
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"

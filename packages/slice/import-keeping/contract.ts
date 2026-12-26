@@ -61,7 +61,7 @@ import type { CaseDocument, FindingRole, PreviousEdition } from "@civicsmith/sli
 import type { CaseCalculation } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { DeletionGround, EntryRef } from "@civicsmith/slice-public-docket";
-import type { MatterStake, EditionListed as PageEdition, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
+import type { LaterMissing, MatterStake, PulledPage, TeamIdentity, TeamKey } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type {
   CalculationCheck,
@@ -73,6 +73,56 @@ import type {
   Unconfirmed,
 } from "@civicsmith/tool-case-checker";
 
+import {
+  IMPORT_KEEPING_PACKAGE as IMPORT_KEEPING_PACKAGEImpl,
+  importedCalculations as importedCalculationsImpl,
+  importedCheck as importedCheckImpl,
+  importedGaps as importedGapsImpl,
+  importedMaterials as importedMaterialsImpl,
+} from "./src/declare.ts";
+import {
+  addToEdition as addToEditionImpl,
+  casesInHand as casesInHandImpl,
+  checkAnew as checkAnewImpl,
+  checkOutcome as checkOutcomeImpl,
+  documentInHand as documentInHandImpl,
+  editionInHand as editionInHandImpl,
+  editionPage as editionPageImpl,
+  editionsWith as editionsWithImpl,
+  fileDocuments as fileDocumentsImpl,
+  filedFrom as filedFromImpl,
+  findingsInHand as findingsInHandImpl,
+  forgetMove as forgetMoveImpl,
+  forgetSaid as forgetSaidImpl,
+  gapsInHand as gapsInHandImpl,
+  importsResting as importsRestingImpl,
+  keepCaseFiles as keepCaseFilesImpl,
+  keepEdition as keepEditionImpl,
+  keepKeys as keepKeysImpl,
+  keepSaid as keepSaidImpl,
+  keyStands as keyStandsImpl,
+  letGoCaseFiles as letGoCaseFilesImpl,
+  moveNumbered as moveNumberedImpl,
+  movesInHand as movesInHandImpl,
+  placeOfEdition as placeOfEditionImpl,
+  putCaseFile as putCaseFileImpl,
+  readCaseFile as readCaseFileImpl,
+  recordMove as recordMoveImpl,
+  removeDocument as removeDocumentImpl,
+  removeEdition as removeEditionImpl,
+  takeBackMove as takeBackMoveImpl,
+  wantedFiles as wantedFilesImpl,
+} from "./src/handles.ts";
+import { IMPORT_ID as IMPORT_IDImpl, IMPORTED_EDITION_ID as IMPORTED_EDITION_IDImpl } from "./src/ids.ts";
+import { signerOf as editionSignerImpl } from "./src/keys.ts";
+import { IMPORT_LIMITS as IMPORT_LIMITSImpl, IMPORT_PAGE_MAX as IMPORT_PAGE_MAXImpl } from "./src/limits.ts";
+import { IMPORT_KEEPING_READINGS as IMPORT_KEEPING_READINGSImpl } from "./src/readings.ts";
+import {
+  armImportsHeld as armImportsHeldImpl,
+  registerImportsHeldTold as registerImportsHeldToldImpl,
+  startImportKeeping as startImportKeepingImpl,
+} from "./src/start.ts";
+
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
@@ -83,10 +133,10 @@ import type {
  *  others. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const IMPORT_KEEPING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const IMPORT_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = IMPORT_KEEPING_PACKAGEImpl;
 /** What these rows name, for an export: each file of an imported case, by its digest. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const IMPORT_KEEPING_READINGS: OwnerReadings;
+export const IMPORT_KEEPING_READINGS: OwnerReadings = IMPORT_KEEPING_READINGSImpl;
 
 /** The id kind of an imported case: prefix `IMPT`, opaque and with no slug. It names the read-only project the case is
  *  brought into, which holds every edition of it brought in, side by side. It is no project of `kernel/authority`'s: it
@@ -94,7 +144,7 @@ export declare const IMPORT_KEEPING_READINGS: OwnerReadings;
  *  is. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const IMPORT_ID: IdKind<"IMPT">;
+export const IMPORT_ID: IdKind<"IMPT"> = IMPORT_IDImpl;
 /** An imported case's id. */
 export type ImportId = Id<"IMPT">;
 /** The id kind of one edition of an imported case: prefix `IMPE`, opaque. A leg on a finding names it (`LegTarget`,
@@ -104,7 +154,7 @@ export type ImportId = Id<"IMPT">;
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:aj9ta0 — Every edge's target resolves
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const IMPORTED_EDITION_ID: IdKind<"IMPE">;
+export const IMPORTED_EDITION_ID: IdKind<"IMPE"> = IMPORTED_EDITION_IDImpl;
 /** An imported edition's id. */
 export type ImportedEditionId = Id<"IMPE">;
 
@@ -170,21 +220,21 @@ export type HeldCaseConsumer =
  *  is not of imported files is a defect and throws. Called once by the composition root, at startup. */
 // canon:aj9ta0 — Every edge's target resolves
 // canon:cqpe2q — A cascade flags every direct dependent
-export declare const startImportKeeping: (
+export const startImportKeeping: (
   start: ImportKeepingStart,
 ) => Outcome<
   { readonly held: ImportsHeld; readonly writing: ImportsHeldWriter },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startImportKeepingImpl;
 
 /** What happened to a case here that `slice/import` must do something of its own about, in the commit it happens in.
  *  `edition` is the one it happened to: an edition was kept (`brought_in`), or given files, by a member's own document
  *  (`document_added`) or otherwise; a check of it ended, with how its findings came out, and which came out otherwise
  *  than by the one before, or lack something else: none after its first check, and `null`, for all, where whose it is
  *  shown to be changed; its publisher did what `move` says, or took back a new edition it had announced, told once for
- *  the case, with every edition held that it reaches; what was read of its publisher's pages, or a check of an edition
- *  beside them, changed how those `reached` stand with it (`PublisherStanding`), or how the key of a move that reached
+ *  the case, with every edition held that it reaches; what was read of its publisher's pages, or a check or the removing
+ *  of an edition beside them, changed how those `reached` stand with it (`PublisherStanding`), or how the key of a move that reached
  *  them stands, though the publisher did nothing that is told here: once for the call that changed it, and not where
  *  only the time of a reading is another; or a document it has was expunged, `here` (`removeDocument`) or where it is
  *  filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
@@ -221,17 +271,17 @@ export type ImportsHeldToldRegistered = "imports_held_told_registered";
 /** Takes the writing handle and what `slice/import` does as it is told of a change, and registers it; there is one.
  *  Until it is, nothing is written here: any such change is then a defect and throws, since what this team accepted
  *  would go on standing on what moved. Where it throws, the change is undone with it. */
-export declare const registerImportsHeldTold: (
+export const registerImportsHeldTold: (
   writing: ImportsHeldWriter,
   told: ImportsHeldTold,
-) => Outcome<true, ImportsHeldToldRegistered>;
+) => Outcome<true, ImportsHeldToldRegistered> = registerImportsHeldToldImpl;
 
 /** Takes the writing handle, and has the alarm set for what the consumers here now owe, answering the instant it is set
  *  for. Called, in no transaction, once one has committed in which any function that takes that handle was, by the
  *  package whose transaction it was, so that a check or a filing asked for starts at once, and what is let go goes.
  *  Work never armed for is still found at the next firing or start. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
-export declare const armImportsHeld: (writing: ImportsHeldWriter) => Promise<Instant | null>;
+export const armImportsHeld: (writing: ImportsHeldWriter) => Promise<Instant | null> = armImportsHeldImpl;
 
 // ---- shared by whoever reads or acts ----
 
@@ -266,7 +316,7 @@ export type PositionMalformed = "position_malformed";
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. A page holds fewer, and at least one, where more would make it too large to answer: another team
  *  decides how long what it wrote is. */
-export declare const IMPORT_PAGE_MAX: 200;
+export const IMPORT_PAGE_MAX: 200 = IMPORT_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` at the end. */
 export type ImportPage<T> = { readonly items: readonly T[]; readonly next: string | null };
 
@@ -278,13 +328,13 @@ export type ImportPage<T> = { readonly items: readonly T[]; readonly next: strin
  *  upload is (`CAPTURE_LIMITS`), and what a case holds to `CASE_LIMITS`. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
-export declare const IMPORT_LIMITS: {
+export const IMPORT_LIMITS: {
   readonly pieceBytes: 8_388_608;
   readonly files: 1_000;
   readonly heldBytes: 33_554_432;
   readonly textChars: 2_000;
   readonly waitDays: 7;
-};
+} = IMPORT_LIMITSImpl;
 
 /** One edition of an imported case, by the case and its number there. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
@@ -395,18 +445,18 @@ export type CaseInHand = {
 /** Takes the reading handle and an imported case, the publisher's own id of one, or `all`, and returns the cases held
  *  of it, the one with the latest edition brought in first, one at a time as they are taken. It may be asked within an
  *  open transaction. */
-export declare const casesInHand: (
+export const casesInHand: (
   held: ImportsHeld,
   of: { readonly imported: string } | { readonly case: Id<"CASE"> } | "all",
-) => Iterable<CaseInHand>;
+) => Iterable<CaseInHand> = casesInHandImpl;
 /** Takes the reading handle and an edition, by its own id or as a member named it, and returns it, or refuses. It may
  *  be asked within an open transaction. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
-export declare const editionInHand: (
+export const editionInHand: (
   held: ImportsHeld,
   of: ImportedEditionId | ImportedAsked,
-) => Outcome<EditionInHand, EditionRefused>;
+) => Outcome<EditionInHand, EditionRefused> = editionInHandImpl;
 /** A finding of an edition, or one those rest on, for those packages: as `ImportedFinding` of `slice/import` says of
  *  each, which adds what this team did with it; and how many legs it has. */
 export type FindingInHand = {
@@ -422,16 +472,17 @@ export type FindingInHand = {
 };
 /** Takes the reading handle and an edition held, and returns its findings and those they rest on, in the case's order,
  *  one at a time as they are taken. It may be asked within an open transaction. */
-export declare const findingsInHand: (held: ImportsHeld, edition: ImportedEditionId) => Iterable<FindingInHand>;
+export const findingsInHand: (held: ImportsHeld, edition: ImportedEditionId) => Iterable<FindingInHand> =
+  findingsInHandImpl;
 /** Takes the reading handle, an edition held and one of its findings, and returns what it lacks or leaves unshown, of
  *  its own, of the case's and of what lies beneath it, each with since when: the first check in a row that said so. It
  *  may be asked within an open transaction. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export declare const gapsInHand: (
+export const gapsInHand: (
   held: ImportsHeld,
   edition: ImportedEditionId,
   finding: ImportedFindingId,
-) => readonly (Gap & { readonly since: Instant })[];
+) => readonly (Gap & { readonly since: Instant })[] = gapsInHandImpl;
 /** How the last check of an edition was run: by which checker, when, against keys read when, at what address and
  *  whether a member gave that or the case itself, with those of which it could not be told whether they were revoked,
  *  or why none were; and how long each list of the case as a whole is, which `importedCheck` reads. */
@@ -452,7 +503,7 @@ export type CheckInHand = Pick<CaseCheck, "checker" | "notJudged"> & {
  *  says of itself; how the last check was run, `null` until one has ended; and the source's bar and lens. It may be
  *  asked within an open transaction. */
 // canon:5ph26k — A case has no strength of its own
-export declare const editionPage: (
+export const editionPage: (
   held: ImportsHeld,
   edition: ImportedEditionId,
 ) => {
@@ -460,7 +511,7 @@ export declare const editionPage: (
   readonly check: CheckInHand | null;
   readonly sourceBar: CaseDocument["bar"];
   readonly sourceLens: CaseDocument["lens"];
-};
+} = editionPageImpl;
 
 // ---- the files of a case ----
 
@@ -488,13 +539,13 @@ export type FilePut = { readonly put: "held"; readonly bytes: number } | { reado
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export declare const putCaseFile: (
+export const putCaseFile: (
   writing: ImportsHeldWriter,
   act: Id<string>,
   sha256: Sha256Hex,
   bytes: AsyncIterable<Uint8Array>,
   resuming: { readonly from: FileUpload | null; readonly keep: (upload: FileUpload) => void } | null,
-) => Promise<Outcome<FilePut, FilesUnavailable>>;
+) => Promise<Outcome<FilePut, FilesUnavailable>> = putCaseFileImpl;
 /** Takes the writing handle, an open transaction, an act and files put for it, each by its digest; the path it is
  *  wanted at, `null` for one that is no file of the case itself, as an archive or a file sent, or a piece of one; and
  *  which of the case's files such a one carries, itself among them where it is one, `null` while nobody has looked into
@@ -503,7 +554,7 @@ export declare const putCaseFile: (
  *  copy or a text of it. So what an archive carries is said with it where a manifest tells that already, and else by
  *  keeping it again as soon as it is opened, before anything is taken out of it; and nothing is taken out of one that
  *  is not kept. One that was not put for the act is a defect and throws. */
-export declare const keepCaseFiles: (
+export const keepCaseFiles: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   act: Id<string>,
@@ -513,24 +564,24 @@ export declare const keepCaseFiles: (
       | { readonly path: null; readonly carries: readonly Pick<FileWanted, "path" | "sha256">[] | null }
     )
   >,
-) => readonly Sha256Hex[];
+) => readonly Sha256Hex[] = keepCaseFilesImpl;
 /** Takes the writing handle, an open transaction, an act and digests, or `all`, and ends that act's marks on them. */
-export declare const letGoCaseFiles: (
+export const letGoCaseFiles: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   act: Id<string>,
   digests: Iterable<Sha256Hex> | "all",
-) => void;
+) => void = letGoCaseFilesImpl;
 /** No such file is held: it was let go, or a document it holds was expunged. */
 export type CaseFileGone = "case_file_gone";
 /** Takes the writing handle, a file's digest, an offset and a length, and returns those bytes, fewer at the file's
  *  end. */
-export declare const readCaseFile: (
+export const readCaseFile: (
   writing: ImportsHeldWriter,
   sha256: Sha256Hex,
   offset: number,
   length: number,
-) => Promise<Outcome<Uint8Array, CaseFileGone | FilesUnavailable>>;
+) => Promise<Outcome<Uint8Array, CaseFileGone | FilesUnavailable>> = readCaseFileImpl;
 
 // ---- keeping an edition ----
 
@@ -600,20 +651,20 @@ export type UnplacedDetail = {
  *  before its text was read, it refuses only what is certain by then, so that nothing more is fetched for nothing. It
  *  may be asked within an open transaction. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
-export declare const placeOfEdition: (
+export const placeOfEdition: (
   held: ImportsHeld,
   coming: EditionComing,
   into: BringInto,
   again: boolean,
-) => Outcome<EditionInHand | null, EditionUnplaced, UnplacedDetail>;
+) => Outcome<EditionInHand | null, EditionUnplaced, UnplacedDetail> = placeOfEditionImpl;
 /** Takes what was signed, a signature or `null`, and the keys it may be by, and returns the key it holds by, `null`
  *  where it holds by none. Pure. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
-export declare const editionSigner: (
+export const editionSigner: (
   of: Pick<EditionComing, "case" | "edition" | "document">,
   signature: string | null,
   keys: readonly string[],
-) => Promise<SshPublicKey | null>;
+) => Promise<SshPublicKey | null> = editionSignerImpl;
 
 /** A file an edition wants: its path in the case, or its digest for the original of something the case does not carry
  *  (`listed` false); its digest and size, 0 where that is not known; the part of the case it is in; and whether a
@@ -628,10 +679,11 @@ export type FileWanted = {
   readonly part: number;
   readonly expunged: boolean;
 };
-/** Takes the reading handle and a manifest, or an edition held, and returns the files it wants, one at a time and in
- *  its order: all the manifest lists; or, of one held, those it lacks or holds altered, and the originals. It may be
+/** Takes the reading handle and a manifest, or some files of one, or an edition held, and returns the files it wants, one
+ *  at a time and in its order: all that are listed; or, of one held, those it lacks or holds altered, and the originals. It may be
  *  asked within an open transaction. */
-export declare const wantedFiles: (held: ImportsHeld, of: Manifest | ImportedEditionId) => Iterable<FileWanted>;
+export const wantedFiles: (held: ImportsHeld, of: Pick<Manifest, "files"> | ImportedEditionId) => Iterable<FileWanted> =
+  wantedFilesImpl;
 /** A file of a case as an act has it for an edition: the path it is wanted at; the digest it was put under for that
  *  act, or why it did not come; the address it was served from, `null` for one a member gave; and the member it was
  *  brought in for. A file kept altered is kept as what it is, so that the check says that it differs. */
@@ -692,7 +744,7 @@ export type EditionToKeep = {
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:343836 — A write over a stale base is never silently applied
-export declare const keepEdition: (
+export const keepEdition: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   ctx: CallContext,
@@ -704,7 +756,7 @@ export declare const keepEdition: (
   ),
   EditionUnplaced,
   UnplacedDetail
->;
+> = keepEditionImpl;
 /** Takes the writing handle, the caller's open transaction, an edition held, the act its files came by, the member that
  *  is done for, those files, whether a member gave them for this very edition, which alone brings back what was
  *  expunged, and the team's own document they are the bytes of, `null` for none, of which nothing more is then filed;
@@ -715,7 +767,7 @@ export declare const keepEdition: (
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-export declare const addToEdition: (
+export const addToEdition: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   added: {
@@ -726,7 +778,7 @@ export declare const addToEdition: (
     readonly given: boolean;
     readonly document: InformationId | null;
   },
-) => Outcome<CheckTurn | null, EditionExpunged>;
+) => Outcome<CheckTurn | null, EditionExpunged> = addToEditionImpl;
 
 // ---- checking an edition ----
 
@@ -756,17 +808,15 @@ export type CheckOutcome = {
 };
 /** Takes the reading handle and an edition, and returns how checking it stands, or refuses one expunged. It may be
  *  asked within an open transaction. */
-export declare const checkOutcome: (
-  held: ImportsHeld,
-  edition: ImportedEditionId,
-) => Outcome<CheckOutcome, EditionExpunged>;
+export const checkOutcome: (held: ImportsHeld, edition: ImportedEditionId) => Outcome<CheckOutcome, EditionExpunged> =
+  checkOutcomeImpl;
 /** Takes the writing handle, an open transaction and an edition held, and has it checked anew from what is held, with
  *  the publisher's keys as they were last kept, answering which asking that is; or refuses one expunged. */
-export declare const checkAnew: (
+export const checkAnew: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   edition: ImportedEditionId,
-) => Outcome<CheckTurn, EditionExpunged>;
+) => Outcome<CheckTurn, EditionExpunged> = checkAnewImpl;
 
 // ---- what a publisher's pages said ----
 
@@ -780,18 +830,14 @@ export type KeysRead = {
   readonly keys: readonly TeamKey[];
 };
 /** Takes the writing handle, an open transaction, an imported case and the keys a page listed, and keeps them in place
- *  of those read before, but for one: a page the case alone names takes no place of one a member gave, unless it is at
- *  that very address: then what it lists now is kept, still as the member's. Beside a page that is not the named
+ *  of those read earlier, never of any read later, but for one: a page the case alone names takes no place of one a
+ *  member gave, unless it is at that very address: then what it lists now is kept, still as the member's. Beside a page that is not the named
  *  team's, the last that was is kept, by which `keyStands` goes. Where a move here is signed by a key that then stands
  *  otherwise, it tells of it (`ImportsHeldTold`). */
 // canon:bdshj6 — A package from another team proves integrity, not authorship
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
-export declare const keepKeys: (
-  writing: ImportsHeldWriter,
-  tx: Transaction,
-  imported: ImportId,
-  read: KeysRead,
-) => void;
+export const keepKeys: (writing: ImportsHeldWriter, tx: Transaction, imported: ImportId, read: KeysRead) => void =
+  keepKeysImpl;
 /** How the key an entry or an edition was signed by stands: the first of these that holds, in this order, so that one
  *  listed and revoked is `revoked`; worked out each time it is asked from the editions held and the keys as last read,
  *  and written on nothing. A key that is not listed is said wherever the entry is shown and never hides it, since
@@ -814,7 +860,7 @@ export type EntryKey =
   | "not_told";
 /** Takes the reading handle, an imported case and a key that signed something of its publisher's, and returns how the
  *  key stands now. It may be asked within an open transaction. */
-export declare const keyStands: (held: ImportsHeld, imported: ImportId, key: SshPublicKey) => EntryKey;
+export const keyStands: (held: ImportsHeld, imported: ImportId, key: SshPublicKey) => EntryKey = keyStandsImpl;
 
 /** What the publisher says of itself and of its stake in the case's matter, as its public page gave it, and when it was
  *  read. It is that team's word, signed by nothing, and is current only as of then. Either stands as expunged while the
@@ -830,28 +876,26 @@ export type PublisherSays = {
 };
 /** What a page of the publisher's said beside anything signed: of the team, and of its stake in the matter,
  *  `stake_untold` where the page does not give it, which takes no place of one that did; its address and when it was
- *  read; the editions it lists, `null` where it lists none, as the team's own page; and whether it was the last page of
- *  a docket read whole. */
+ *  read; the editions it lists, `null` where it lists none, as the team's own page; whether it was the last page of
+ *  a docket read whole; and whether the publisher's copy may lack something later of the case, left out where the page
+ *  does not say, as the team's own page and one of an older release, which takes no place of one that did. */
 export type PageSaid = {
   readonly identity: TeamIdentity;
   readonly matterStake: MatterStake;
   readonly address: string;
   readonly readAt: Instant;
-  readonly editions: readonly PageEdition[] | null;
+  readonly editions: Extract<PulledPage, { readonly at: "docket" }>["editions"] | null;
   readonly docketWhole: boolean;
+  readonly laterMissing?: LaterMissing | null;
 };
 /** Takes the writing handle, an open transaction, an imported case and what a page said, and keeps it in place of what
- *  was said before. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
+ *  was said earlier, never of what a page read later said. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
  *  and each withdrawal and document's deletion it is stamped with, by its entry, with the reason the
  *  stamp gives, but one that was expunged (`forgetMove`). Where an edition held then stands otherwise with its
  *  publisher, it tells of it (`ImportsHeldTold`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export declare const keepSaid: (
-  writing: ImportsHeldWriter,
-  tx: Transaction,
-  imported: ImportId,
-  said: PageSaid,
-) => void;
+export const keepSaid: (writing: ImportsHeldWriter, tx: Transaction, imported: ImportId, said: PageSaid) => void =
+  keepSaidImpl;
 
 /** What a publisher did that is kept here of its editions. Only a new edition and a withdrawal reach the work that
  *  rests on one. A new edition: its number, what
@@ -934,7 +978,9 @@ export type TakenFromEdition = {
  *  signed text has shown here (`unverified`), or `null`, which moves nothing and is never left unsaid; the withdrawal
  *  that covers this one, by its verified entry, or as those pages only list it (`listed`), `null` where they don't or
  *  its entry was verified; what it took from it while it
- *  stands, `null` for nothing, none of which takes anything from the copy held here; and when the docket was last read
+ *  stands, `null` for nothing, none of which takes anything from the copy held here; whether the publisher's own copy,
+ *  having been put back, may lack something later of the case, as those pages last said, so that nothing seen there
+ *  says no more than that, `null` where none said so; and when the docket was last read
  *  whole, `null` where it never was, when nothing seen says only that nobody looked. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
@@ -946,6 +992,7 @@ export type PublisherStanding = {
   readonly withdrawn: (PublisherMove & { readonly happened: "withdrawn" }) | null;
   readonly listed: OnlyListed | null;
   readonly taken: TakenFromEdition | null;
+  readonly laterMissing: LaterMissing | null;
   readonly readAt: Instant | null;
 };
 /** Which move of a publisher's it is, among all recorded: a later one is greater. */
@@ -953,13 +1000,14 @@ export type MoveNumber = Branded<number, "MoveNumber">;
 /** Takes the reading handle and an edition held, and returns every move that ever reached it, oldest first, and whether
  *  each stands: a new edition taken back does only where its signed text shows it. It may be asked within an open
  *  transaction. */
-export declare const movesInHand: (
+export const movesInHand: (
   held: ImportsHeld,
   edition: ImportedEditionId,
-) => readonly { readonly number: MoveNumber; readonly move: PublisherMove; readonly stands: boolean }[];
+) => readonly { readonly number: MoveNumber; readonly move: PublisherMove; readonly stands: boolean }[] =
+  movesInHandImpl;
 /** Takes the reading handle and a move's number, and returns the move as it is told now, whether or not an edition it
  *  reached is still held. It may be asked within an open transaction. */
-export declare const moveNumbered: (held: ImportsHeld, number: MoveNumber) => PublisherMove;
+export const moveNumbered: (held: ImportsHeld, number: MoveNumber) => PublisherMove = moveNumberedImpl;
 /** What a publisher did, as a verified entry of its docket or the signed text of a newer edition showed it, before it
  *  is recorded: as `PublisherMove` tells it, with the key that signed it. */
 export type MoveShown = { readonly entry: number | null; readonly signedBy: SshPublicKey } & (
@@ -990,24 +1038,24 @@ export type MoveShown = { readonly entry: number | null; readonly signedBy: SshP
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
 // canon:aef3q8 — What sets off a cascade
-export declare const recordMove: (
+export const recordMove: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   ctx: CallContext,
   imported: ImportId,
   move: MoveShown,
-) => void;
+) => void = recordMoveImpl;
 /** Takes the writing handle, an open transaction, an imported case, an entry and the later one that took it back, and
  *  marks the new edition it announced as taken back, telling of it again; one that its signed text shows stands. An
  *  entry that announced none changes nothing. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export declare const takeBackMove: (
+export const takeBackMove: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   imported: ImportId,
   entry: number,
   by: number,
-) => void;
+) => void = takeBackMoveImpl;
 /** Takes the writing handle, an open transaction in which an entry's words are expunged, the case and the entry, the
  *  ground, the member and the hold's answer, and removes what the moves drawn from it say and the reason the
  *  publisher's pages listed for it, whether or not it was ever read, leaving a tombstone, so that neither is kept
@@ -1016,7 +1064,7 @@ export declare const takeBackMove: (
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const forgetMove: (
+export const forgetMove: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   imported: ImportId,
@@ -1024,7 +1072,7 @@ export declare const forgetMove: (
   ground: ExpungeGround,
   by: Actor,
   answer: HoldAnswer,
-) => "nothing_said" | GroundIncomplete | HoldInPlace | HoldUnknown | null;
+) => "nothing_said" | GroundIncomplete | HoldInPlace | HoldUnknown | null = forgetMoveImpl;
 
 // ---- what a member reads of an edition here ----
 
@@ -1061,12 +1109,12 @@ export type CheckItem =
 /** Takes an edition, one of the check's lists, a position (or `null`) and a limit, and answers that list in the
  *  checker's order. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
-export declare const importedCheck: Op<
+export const importedCheck: Op<
   { readonly at: ImportedAsked; readonly list: CheckList; readonly after: string | null; readonly limit: number },
   ImportPage<CheckItem>,
   ArgumentsMalformed | EditionRefused | NotYetChecked | PositionMalformed,
   "look"
->;
+> = importedCheckImpl;
 
 /** What the check does not show of a finding that a member who accepts it must state, though it recreated. */
 // canon:ba6par — The partner team
@@ -1116,7 +1164,7 @@ export type Gap = {
 /** Takes an edition, one of its findings or `null` for any, a position (or `null`) and a limit, and answers the gaps an
  *  acceptance must state. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export declare const importedGaps: Op<
+export const importedGaps: Op<
   {
     readonly at: ImportedAsked;
     readonly finding: FindingAsked | null;
@@ -1126,7 +1174,7 @@ export declare const importedGaps: Op<
   ImportPage<Gap>,
   ArgumentsMalformed | EditionRefused | NotYetChecked | ImportedFindingUnknown | PositionMalformed,
   "look"
->;
+> = importedGapsImpl;
 
 /** A calculation of the case: what the source states of it, said to be the source's, and what came of making it again
  *  here, `null` until it is checked. No money fact, calculation or other record of this team's is made from it. */
@@ -1135,19 +1183,20 @@ export declare const importedGaps: Op<
 export type ImportedCalculation = { readonly states: AsData<CaseCalculation>; readonly check: CalculationCheck | null };
 /** Takes an edition, a position (or `null`) and a limit, and answers its calculations in the case's order. */
 // canon:bkm3w8 — Civicsmith recreates each finding and calculation from the case file
-export declare const importedCalculations: Op<
+export const importedCalculations: Op<
   { readonly at: ImportedAsked; readonly after: string | null; readonly limit: number },
   ImportPage<ImportedCalculation>,
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
->;
+> = importedCalculationsImpl;
 
 /** A document or observation the case rests on: its fingerprint; its title; and where this team holds it: `filed`, the
  *  document capture keeps it as; `waits` to be filed; `held_back`, since nothing filed it yet and the edition is not
  *  shown to be the named team's (`fileMaterials` of `slice/import`); `not_carried` by the case, which names it alone;
  *  `not_come`, with why; `differs`, since what came is not it; or `removed` from here by an expunging, with its ground,
  *  when, and by whom. That last is `null` for one expunged where it was filed, of which `intake/withholding` tells who
- *  did, and all of it is `null` for the moment until that is heard here. The fingerprint and what the signed text says
+ *  did, and all of it is `null` for the moment until that is heard here. `stillFiled` is the document that capture
+ *  filed of it and the team holds still. The fingerprint and what the signed text says
  *  of it stay. It is opened, once file safety has released it, as any document is, and never through this package. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
@@ -1165,6 +1214,7 @@ export type ImportedMaterial = {
           readonly at: Instant;
           readonly ground: ExpungeGround["ground"];
         } | null;
+        readonly stillFiled: InformationId | null;
       }
     | { readonly state: "waits" | "held_back" | "not_carried" | "differs" };
 };
@@ -1174,38 +1224,38 @@ export type ImportedMaterial = {
  *  none. Those of any other edition are filed by a member's act alone (`fileMaterials` of `slice/import`), and so is
  *  what is left of one that a later check no longer shows to be that team's. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-export declare const importedMaterials: Op<
+export const importedMaterials: Op<
   { readonly at: ImportedAsked; readonly after: string | null; readonly limit: number },
   ImportPage<ImportedMaterial>,
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
->;
+> = importedMaterialsImpl;
 /** The edition's documents are filed, or being filed, already. */
 export type FiledAlready = "filed_already";
 /** Takes the writing handle, an open transaction, an edition held and a member, and has its documents filed in that
  *  member's name whether or not it is `shown` to be its team's; or answers that they are filed, or being filed,
  *  already. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
-export declare const fileDocuments: (
+export const fileDocuments: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   edition: ImportedEditionId,
   by: Actor,
-) => Outcome<true, FiledAlready>;
+) => Outcome<true, FiledAlready> = fileDocumentsImpl;
 /** Takes the reading handle, an edition held, and `null` or the fingerprint it states of one document, and returns the
  *  documents that capture filed from it, or those filed of that one from whichever edition, each once, whether or not
  *  the team holds one still. It may be asked within an open transaction, and is before the edition is removed
  *  (`removeEdition`), which leaves nothing that tells. It applies no sight. */
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const filedFrom: (
+export const filedFrom: (
   held: ImportsHeld,
   edition: ImportedEditionId,
   material: Sha256Hex | null,
-) => readonly InformationId[];
+) => readonly InformationId[] = filedFromImpl;
 /** Takes the reading handle and a document's id, and returns the editions held that it is filed of, or that a member
  *  completed with it, the latest brought in first. It applies no sight: its caller asks first whether the call may see
  *  the document. It may be asked within an open transaction. */
-export declare const editionsWith: (held: ImportsHeld, document: InformationId) => readonly EditionInHand[];
+export const editionsWith: (held: ImportsHeld, document: InformationId) => readonly EditionInHand[] = editionsWithImpl;
 
 /** What is held of an edition can't be read: its signed text is gone from the file store. */
 export type TextLost = "text_lost";
@@ -1213,7 +1263,7 @@ export type TextLost = "text_lost";
  *  `slice/import-lens`, and for `slice/import`, by which everybody else has them (`importedDocument`). */
 // canon:hps4gm — No case file is "import-only": it always carries the complete edition
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
-export declare const documentInHand: (
+export const documentInHand: (
   held: ImportsHeld,
   ctx: CallContext,
   at: ImportedRef,
@@ -1222,13 +1272,13 @@ export declare const documentInHand: (
     { readonly document: CaseDocument; readonly manifest: Manifest },
     EditionRefused | TextLost | FilesUnavailable
   >
->;
+> = documentInHandImpl;
 
 /** Takes the reading handle, and returns the reader `intake/withholding` asks what rests on documents about to be
  *  limited to some projects (`registerRestingReader`): the imported editions that have one of them among what their
  *  case rests on, which every member sees. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const importsResting: (held: ImportsHeld) => RestingReader;
+export const importsResting: (held: ImportsHeld) => RestingReader = importsRestingImpl;
 
 // ---- removing what may not be held ----
 
@@ -1240,21 +1290,21 @@ export declare const importsResting: (held: ImportsHeld) => RestingReader;
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const removeEdition: (
+export const removeEdition: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   edition: ImportedEditionId,
   ground: ExpungeGround,
   by: Actor,
   answer: HoldAnswer,
-) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
+) => GroundIncomplete | HoldInPlace | HoldUnknown | null = removeEditionImpl;
 /** Takes the writing handle, an open transaction, an edition held, the fingerprint it states of a document or
  *  observation, the ground, the member and the hold's answer, and removes that document alone, filed or not; or answers
  *  that nothing of it is held, or the refusal, and the caller undoes all. It goes in each form a case carries it in,
  *  sound or altered: its original, the copy carried in its place, its extracted text, and each container it came in,
  *  whatever else came in that and wherever the case lists it. It goes from every edition of every case that holds it,
  *  and from whatever is being brought in, and their bytes from the store a moment after; one that waited to be filed is
- *  filed no more. No edition takes it in again but where a member gives the file itself (`addToEdition`).
+ *  filed no more, and one filed, or that capture had whole just then, stays capture's (`stillFiled`). No edition takes it in again but where a member gives the file itself (`addToEdition`).
  *
  *  Each such edition stays, under its number: its signed text, its signature and its manifest, which goes on listing
  *  the file, are untouched, and its other files stay. It lacks the file from then on (`removed_here`), says on what
@@ -1267,7 +1317,7 @@ export declare const removeEdition: (
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const removeDocument: (
+export const removeDocument: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   edition: ImportedEditionId,
@@ -1275,18 +1325,18 @@ export declare const removeDocument: (
   ground: ExpungeGround,
   by: Actor,
   answer: HoldAnswer,
-) => "nothing_held" | GroundIncomplete | HoldInPlace | HoldUnknown | null;
+) => "nothing_held" | GroundIncomplete | HoldInPlace | HoldUnknown | null = removeDocumentImpl;
 /** Takes the writing handle, an open transaction, an imported case, the ground, the member and the hold's answer, and
  *  removes what the publisher's page says of itself, so that none of these words is kept again; or answers that nothing
  *  of it is held, or the refusal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const forgetSaid: (
+export const forgetSaid: (
   writing: ImportsHeldWriter,
   tx: Transaction,
   imported: ImportId,
   ground: ExpungeGround,
   by: Actor,
   answer: HoldAnswer,
-) => "nothing_said" | GroundIncomplete | HoldInPlace | HoldUnknown | null;
+) => "nothing_said" | GroundIncomplete | HoldInPlace | HoldUnknown | null = forgetSaidImpl;

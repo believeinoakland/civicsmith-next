@@ -2,29 +2,37 @@
 // goes as it ends, but for what an edition took.
 import type { Id, Instant, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Withholding } from "@civicsmith/slice-public-docket";
+import {
+  checkOutcome,
+  type DeletedThere,
+  type ImportedEditionId,
+  type KeysRead,
+  type PageSaid,
+  type UnplacedDetail,
+} from "@civicsmith/slice-import-keeping";
 import type { OpenRefused } from "@civicsmith/tool-case-checker";
-import type { BringInto, Bringing, BringingId, BringingWaits, FileGiven, ImportId } from "../contract.ts";
-import { editionOf, refOf } from "./editions.ts";
-import { mayDrop } from "./files.ts";
-import type { PageSaid } from "./keeping.ts";
-import type { KeysRead } from "./keys.ts";
-import type { Misplaced } from "./placing.ts";
+import type * as C from "../contract.ts";
+import type { BringInto, Bringing, BringingFailure, BringingId, BringingWaits, FileGiven } from "../contract.ts";
+import { letGo } from "./files.ts";
+import { type Edition, editionOf, refOf } from "./held.ts";
 import { type ImportState, runIn } from "./state.ts";
 import { BRINGING, COMING, GIVEN, GIVEN_PIECE } from "./tables.ts";
 import { bit, jsonOrNull, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** Where a bringing in stands on its way. From an address: `page`, `keys`, `manifest`, `archives`, `unpack`, `files`,
- *  `keep`. From files: `hash`, `open`, `keys`, `unpack`, `keep`. To check again with the keys a page lists now: `keys`,
+ *  `keep`. From files: `hash`, `open`, `unpack`, `keys`, `keep`. To check again with the keys a page lists now: `keys`,
  *  `recheck`. */
 export type Step =
   "page" | "keys" | "manifest" | "archives" | "unpack" | "files" | "keep" | "hash" | "open" | "recheck";
 export type What = "edition" | "missing" | "check";
 /** What the case's page said that later steps need. */
 export type PageFacts = {
-  readonly said: PageSaid;
+  /** `to_read_again` once words of the publisher's that it may have held were expunged, until its page is asked again;
+   *  `null` where that gave nothing. */
+  readonly said: PageSaid | "to_read_again" | null;
   readonly document: Sha256Hex;
-  readonly withheld: readonly Pick<Withholding, "part" | "by">[];
+  /** The files its publisher deleted since, each by its path and with the entry that did. */
+  readonly deleted: readonly { readonly path: string; readonly by: Extract<C.NotCome, { why: DeletedThere }>["by"] }[];
   readonly archives: readonly { readonly sha256: Sha256Hex; readonly bytes: number }[];
 };
 export type Held = {
@@ -96,6 +104,12 @@ export const fileRead = (row: Row): FileGiven => ({
   bytes: Number(row.bytes),
   piecesHeld: Number(row.pieces),
 });
+/** Whether an edition waits to be checked, or is being, the reading of its publisher's keys for a new check included. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const isChecking = (state: ImportState, { id, checking }: Edition): boolean =>
+  checking ||
+  state.has(sql`SELECT 1 AS due FROM ${BRINGING} WHERE for_edition = ${id} AND listed = 0 AND state = 'coming'`);
+
 /** The files a member sends, which an archive fetched is none of. */
 const filesSent = (state: ImportState, id: string): readonly FileGiven[] =>
   state.rows(sql`SELECT * FROM ${GIVEN} WHERE bringing = ${id} AND part IS NULL ORDER BY file`).map(fileRead);
@@ -115,10 +129,27 @@ function comeOf(state: ImportState, { id, row }: Held): Bringing["come"] {
   return { bytes: of === null ? bytes : Math.min(bytes, of), of };
 }
 
+/** Ends the bringings in of an edition that a check of it, just ended, answers. A later check is none of theirs. */
+export function settleChecked(state: ImportState, tx: Transaction, edition: ImportedEditionId): void {
+  const outcome = checkOutcome(state.given.held, edition);
+  const ended = outcome.ok ? outcome.value.ended : null;
+  if (ended === null) return;
+  runIn(
+    tx,
+    sql`UPDATE ${BRINGING} SET state = 'done', touched = ${Date.parse(ended.at)} WHERE edition = ${edition} AND state = 'checking' AND turn <= ${ended.turn}`,
+  );
+}
+
+/** Where a bringing in stands now: one whose edition was expunged since came to nothing, which took what it brought. */
+export const standsAt = (state: ImportState, { state: at, row }: Held): Bringing["state"] =>
+  (at === "checking" || at === "done") && editionOf(state, String(row.edition ?? "")) === null ? "failed" : at;
+/** When a bringing in ended; one under way ends later than any time. */
+export const endedAt = (state: ImportState, held: Held): number =>
+  ["taking_files", "coming", "checking"].includes(standsAt(state, held)) ? Number.POSITIVE_INFINITY : held.touched;
+
 /** A bringing in as it is told. */
 export function bringingShown(state: ImportState, held: Held, waitMs: number): Bringing {
   const { id, by, at, what, address, row } = held;
-  const edition = editionOf(state, String(row.edition ?? held.forEdition ?? ""));
   const team = textOrNull<TeamSlug>(row.team);
   const base = {
     bringing: id,
@@ -145,10 +176,10 @@ export function bringingShown(state: ImportState, held: Held, waitMs: number): B
         opening: jsonOrNull<OpenRefused>(row.opening),
         held: textOrNull<Sha256Hex>(row.held_sha),
         given: textOrNull<Sha256Hex>(row.given_sha),
-        fits: jsonOrNull<readonly ImportId[]>(row.fits) ?? [],
+        fits: jsonOrNull<readonly C.ImportId[]>(row.fits) ?? [],
       };
-    default:
-      // An edition that was expunged since took what this one brought with it.
+    default: {
+      const edition = editionOf(state, String(row.edition ?? ""));
       if (edition === null)
         return { ...base, state: "failed", why: "edition_expunged", opening: null, held: null, given: null, fits: [] };
       return held.state === "checking"
@@ -159,20 +190,13 @@ export function bringingShown(state: ImportState, held: Held, waitMs: number): B
             edition: refOf(edition),
             held: String(row.held) as "new" | "already" | "added",
           };
+    }
   }
 }
 
 /** Drops all that a bringing in had brought or read and no edition took. */
 export function dropBrought(state: ImportState, tx: Transaction, id: string): void {
-  const digests = runIn(
-    tx,
-    sql`SELECT held AS sha FROM ${COMING} WHERE bringing = ${id} AND held IS NOT NULL UNION SELECT sha FROM ${GIVEN_PIECE} WHERE bringing = ${id} UNION SELECT sha FROM ${GIVEN} WHERE bringing = ${id} AND sha IS NOT NULL UNION SELECT manifest FROM ${BRINGING} WHERE bringing = ${id} AND manifest IS NOT NULL`,
-  );
-  mayDrop(
-    state,
-    tx,
-    digests.map((row) => String(row.sha)),
-  );
+  letGo(state, tx, id as BringingId, "all");
   for (const table of [COMING, GIVEN_PIECE, GIVEN]) runIn(tx, sql`DELETE FROM ${table} WHERE bringing = ${id}`);
   // What the publisher said of itself is kept beside the case alone, where it can be removed.
   runIn(tx, sql`UPDATE ${BRINGING} SET page = NULL, keys = NULL WHERE bringing = ${id}`);
@@ -182,7 +206,7 @@ export function fail(
   state: ImportState,
   tx: Transaction,
   id: string,
-  { why, held = null, given = null, fits = [] }: Pick<Misplaced, "why"> & Partial<Misplaced>,
+  { why, held = null, given = null, fits = [] }: { readonly why: BringingFailure } & Partial<UnplacedDetail>,
   opening: OpenRefused | null = null,
 ): void {
   dropBrought(state, tx, id);

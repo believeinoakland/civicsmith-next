@@ -8,7 +8,7 @@ import { caseFilePath, type Manifest } from "@civicsmith/slice-case-judging";
 import { isPublished, type Publication } from "@civicsmith/slice-publication";
 import type { FindingMark, ImportedFindingId, MarkCounts } from "../contract.ts";
 import type { Beneath, OursLeg } from "./gaps.ts";
-import { type ImportState, runIn } from "./state.ts";
+import { type HeldState, runIn } from "./state.ts";
 import { CALCULATION, CHECKED, FINDING, FINDING_CHECKED, MATERIAL } from "./tables.ts";
 import { keepPieces } from "./texts.ts";
 import { json, jsonOrNull, written } from "./values.ts";
@@ -21,6 +21,8 @@ export type FindingHeld = Beneath & {
   readonly claim: string;
   readonly published: FrozenStrength | null;
   readonly legs: number;
+  /** What it and those beneath it rest on, by the places of the case's documents and observations. */
+  readonly rests: readonly number[];
 };
 export const findingRead = (row: Row): FindingHeld => ({
   n: Number(row.n),
@@ -32,23 +34,24 @@ export const findingRead = (row: Row): FindingHeld => ({
   legs: Number(row.legs),
   beneath: json(row.beneath),
   ours: json(row.ours),
+  rests: json(row.rests),
 });
 /** A finding of an edition by the name a leg gives it, never by its key in the document. */
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
-export function findingHeld(state: ImportState, edition: string, finding: string): FindingHeld | null {
+export function findingHeld(state: HeldState, edition: string, finding: string): FindingHeld | null {
   const row = state.row(sql`SELECT * FROM ${FINDING} WHERE edition = ${edition} AND finding = ${finding}`);
   return row === null ? null : findingRead(row);
 }
-export const findingsHeld = (state: ImportState, edition: string): readonly FindingHeld[] =>
+export const findingsHeld = (state: HeldState, edition: string): readonly FindingHeld[] =>
   state.rows(sql`SELECT * FROM ${FINDING} WHERE edition = ${edition} ORDER BY n`).map(findingRead);
 
-export function markOf(state: ImportState, edition: string, finding: string): FindingMark {
+export function markOf(state: HeldState, edition: string, finding: string): FindingMark {
   const row = state.row(sql`SELECT result FROM ${FINDING_CHECKED} WHERE edition = ${edition} AND finding = ${finding}`);
   return row === null ? "not_yet_checked" : (String(row.result) as FindingMark);
 }
 /** How an edition's findings came out, all `null` until it is checked. */
 // canon:5ph26k — A case has no strength of its own
-export function marksOf(state: ImportState, edition: string): MarkCounts {
+export function marksOf(state: HeldState, edition: string): MarkCounts {
   const findings = Number(state.row(sql`SELECT count(*) AS n FROM ${FINDING} WHERE edition = ${edition}`)?.n ?? 0);
   if (!state.has(sql`SELECT 1 AS checked FROM ${CHECKED} WHERE edition = ${edition}`))
     return { findings, recreated: null, recreated_in_part: null, did_not_recreate: null };
@@ -79,7 +82,7 @@ const oursIn = (publication: Publication, ours: string | null, chain: CaseDocume
 
 /** Writes beside an edition what its signed text says that is read without it. */
 export function keepFacts(
-  state: ImportState,
+  state: HeldState,
   tx: Transaction,
   edition: string,
   document: CaseDocument,
@@ -87,6 +90,7 @@ export function keepFacts(
 ): void {
   const { publication, team } = state.given;
   const own = new Map(document.findings.map((finding) => [finding.key, finding]));
+  const restsOn = restingIn(document);
   for (const [n, chain] of document.chain.entries()) {
     const finding = own.get(chain.key);
     const beneath = chain.legs.flatMap(({ target }) => {
@@ -98,7 +102,7 @@ export function keepFacts(
     const published = finding === undefined ? null : written(finding.strength);
     runIn(
       tx,
-      sql`INSERT INTO ${FINDING} (edition, n, finding, key, role, claim, published, legs, beneath, ours) VALUES (${edition}, ${n + 1}, ${chain.inquiry}, ${chain.key}, ${finding?.role ?? "beneath"}, ${chain.claim}, ${published}, ${chain.legs.length}, ${written(beneath)}, ${written(ours)})`,
+      sql`INSERT INTO ${FINDING} (edition, n, finding, key, role, claim, published, legs, beneath, ours, rests) VALUES (${edition}, ${n + 1}, ${chain.inquiry}, ${chain.key}, ${finding?.role ?? "beneath"}, ${chain.claim}, ${published}, ${chain.legs.length}, ${written(beneath)}, ${written(ours)}, ${written(restsOn(chain))})`,
     );
   }
   for (const [n, calculation] of document.calculations.entries()) {
@@ -118,6 +122,36 @@ export function keepFacts(
     );
   }
   keepPieces(tx, edition, "lens", written(document.lens));
+}
+/** Which documents and observations a finding rests on, itself or by what is beneath it, each by its place in the case,
+ *  from one. Whatever its legs and their calculations name by an id or a fingerprint of the case's own is taken, however
+ *  a leg of its kind says it. */
+function restingIn(document: CaseDocument): (chain: CaseDocument["chain"][number]) => readonly number[] {
+  const places = new Map<string, number>();
+  for (const [n, { sha256, document: id }] of document.materials.entries())
+    for (const name of [sha256, id]) places.set(name, n + 1);
+  const within = new Map<string, unknown>([
+    ...document.chain.map(({ inquiry, legs }) => [inquiry, legs] as const),
+    ...document.calculations.map((one) => [one.calculation, one] as const),
+  ]);
+  const named = new Map([...within].map(([id, of]) => [id, textsIn(of)]));
+  return ({ inquiry }) => {
+    const all = new Set<string>([inquiry]);
+    const found = new Set<number>();
+    for (const id of all)
+      for (const text of named.get(id) ?? []) {
+        const place = places.get(text);
+        if (place !== undefined) found.add(place);
+        if (within.has(text)) all.add(text);
+      }
+    return [...found].sort((a, b) => a - b);
+  };
+}
+/** Every text in a value, each once. */
+function textsIn(value: unknown, into = new Set<string>()): ReadonlySet<string> {
+  if (typeof value === "string") into.add(value);
+  else if (typeof value === "object" && value !== null) for (const one of Object.values(value)) textsIn(one, into);
+  return into;
 }
 /** Where the file of a document or observation is carried: its original, or the copy that stands in its place; `null`
  *  where the case names it alone. */

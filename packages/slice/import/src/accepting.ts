@@ -4,19 +4,17 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CreditLevel } from "@civicsmith/slice-basis";
+import { type FindingInHand, IMPORT_PAGE_MAX } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
 import { isAccepted, lastAccepted, standingAccepted, unstatedOf } from "./acceptances.ts";
-import { checkedOf, type Edition, editionAsked, editionOf, findingRef, isChecking, refOf } from "./editions.ts";
-import { type FindingHeld, findingHeld, findingsHeld, markOf } from "./findings.ts";
-import { doneOn, Eyes, flagsNow } from "./flags.ts";
-import { gapRead, gapsHeld } from "./gaps.ts";
+import { isChecking } from "./bringings.ts";
+import { Eyes, flagsNow } from "./flags.ts";
+import { type Edition, editionAsked, editionOf, findingsHeld, gapsHeld, lastMove, raisedSince, refOf } from "./held.ts";
 import { drawn } from "./ids.ts";
-import { IMPORT_PAGE_MAX } from "./limits.ts";
-import { lastMove, raisedSince, tellingOf } from "./moves.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
 import { actRefused, type ImportState, runIn } from "./state.ts";
-import { ACCEPTED, GAP, KEPT, STATED } from "./tables.ts";
-import { keepDone, moved, tell } from "./telling.ts";
+import { ACCEPTED, KEPT, STATED } from "./tables.ts";
+import { keepDone, moved, ofEdition, revOf, tell } from "./telling.ts";
 import { keepWords } from "./texts.ts";
 import { json, wordsOf, written } from "./values.ts";
 
@@ -25,7 +23,7 @@ import { json, wordsOf, written } from "./values.ts";
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 export function seenAs(state: ImportState, ctx: CallContext, edition: Edition, isCiting: boolean): C.EditionSeen {
   const flags = flagsNow(state, ctx, edition.id, isCiting).map(({ flag, cleared }) => [flag, cleared !== null]);
-  const shown = [state.secret(), ctx.caller, edition.id, edition.rev, checkedOf(state, edition.id)?.run ?? 0, flags];
+  const shown = [state.secret(), ctx.caller, edition.id, revOf(state, edition.id), edition.checks, flags];
   return String(sha256(written(shown))) as C.EditionSeen;
 }
 /** The edition an act names, with whether its member sees work of the team's that cites it, asked before the act's
@@ -36,22 +34,27 @@ export async function citedAt(state: ImportState, ctx: CallContext, at: C.Import
 }
 
 type Stated = { readonly names: readonly string[]; readonly says: string };
-/** What a member states of gaps, each in words that can be kept, `null` where one is not. */
-function statedOf(gaps: readonly C.GapStated[]): readonly Stated[] | null {
-  const all = gaps.map(({ gaps: names, says }) => ({ names, says: wordsOf(says) }));
-  return all.every((one): one is Stated => one.says !== null) ? all : null;
+/** What a member states of gaps, each in words that can be kept. */
+function statedOf(gaps: readonly C.GapStated[]): Judged<readonly Stated[], C.TextMalformed> {
+  const all: Stated[] = [];
+  for (const { gaps: names, says } of gaps) {
+    const words = wordsOf("says", says);
+    if (!words.ok) return words;
+    all.push({ names, says: words.value });
+  }
+  return accept(all);
 }
-/** Keeps what an act states of an edition's gaps, and answers the names of those it states. */
+/** Keeps what an act states of the gaps of the findings it is on. */
 function keepStated(
   state: ImportState,
   tx: Transaction,
   edition: string,
   act: string,
   stated: readonly Stated[],
-): ReadonlySet<string> {
-  const known = new Map(
-    state.rows(sql`SELECT * FROM ${GAP} WHERE edition = ${edition}`).map((row) => [String(row.gap), gapRead(row)]),
-  );
+  findings: readonly string[],
+): void {
+  const known = new Map<string, C.Gap["is"]>();
+  for (const finding of findings) for (const { gap, is } of gapsHeld(state, edition, finding)) known.set(gap, is);
   const names = new Set<string>();
   for (const [place, { names: asked, says }] of stated.entries()) {
     const mine = [...new Set(asked)].filter((gap) => known.has(gap) && !names.has(gap));
@@ -61,11 +64,10 @@ function keepStated(
       names.add(gap);
       runIn(
         tx,
-        sql`INSERT INTO ${STATED} (edition, act, gap, place, said) VALUES (${edition}, ${act}, ${gap}, ${place}, ${written(known.get(gap)?.is)})`,
+        sql`INSERT INTO ${STATED} (edition, act, gap, place, said) VALUES (${edition}, ${act}, ${gap}, ${place}, ${written(known.get(gap))})`,
       );
     }
   }
-  return names;
 }
 
 type Refused = "not_a_session" | "capability_missing" | C.EditionRefused;
@@ -77,11 +79,12 @@ function actedOn(state: ImportState, ctx: CallContext, at: C.ImportedAsked): Jud
 /** The findings an act names, or every one of the edition's. */
 function findingsAsked(
   state: ImportState,
-  edition: string,
+  edition: Edition,
   asked: "all" | readonly string[],
-): Judged<readonly FindingHeld[], C.ImportedFindingUnknown> {
-  if (asked === "all") return accept(findingsHeld(state, edition));
-  const found = [...new Set(asked)].map((finding) => ({ finding, held: findingHeld(state, edition, finding) }));
+): Judged<readonly FindingInHand[], C.ImportedFindingUnknown> {
+  if (asked === "all") return accept([...findingsHeld(state, edition)]);
+  const known = new Map<string, FindingInHand>([...findingsHeld(state, edition)].map((one) => [one.ref.finding, one]));
+  const found = [...new Set(asked)].map((finding) => ({ finding, held: known.get(finding) ?? null }));
   const unknown = found.filter(({ held }) => held === null).map(({ finding }) => finding);
   return unknown.length > 0
     ? refuseOf("imported_finding_unknown", unknown)
@@ -104,11 +107,11 @@ const LEFT: readonly C.LeftOut[] = [
 function leftOut(
   state: ImportState,
   edition: string,
-  { finding, role }: FindingHeld,
+  { ref: { finding }, role, mark }: FindingInHand,
   names: ReadonlySet<string>,
 ): Exclude<C.LeftOut, "not_asked"> | null {
   if (role === "beneath") return "only_beneath";
-  if (markOf(state, edition, finding) === "did_not_recreate") return "did_not_recreate";
+  if (mark === "did_not_recreate") return "did_not_recreate";
   if (isAccepted(lastAccepted(state, edition, finding))) return "accepted_already";
   return gapsHeld(state, edition, finding).every(({ gap }) => names.has(gap)) ? null : "gaps_unstated";
 }
@@ -145,45 +148,51 @@ export async function acceptRun(
     const on = actedOn(state, ctx, args.at);
     if (!on.ok) return on;
     const edition = on.value;
-    const [checked, reason, stated] = [wordsOf(args.checked), wordsOf(args.reason), statedOf(args.gaps)];
-    if (checked === null || reason === null || stated === null) return refuse("text_malformed");
-    if (isChecking(state, edition.id)) return refuse("not_yet_checked");
+    const [checked, reason, stated] = [
+      wordsOf("checked", args.checked),
+      wordsOf("reason", args.reason),
+      statedOf(args.gaps),
+    ];
+    if (!checked.ok) return checked;
+    if (!reason.ok) return reason;
+    if (!stated.ok) return stated;
+    if (isChecking(state, edition)) return refuse("not_yet_checked");
     if (seenAs(state, ctx, edition, isCiting) !== args.seen) return refuse("edition_moved");
-    const asked = findingsAsked(state, edition.id, args.findings);
+    const asked = findingsAsked(state, edition, args.findings);
     if (!asked.ok) return asked;
-    const names = new Set(stated.flatMap((one) => one.names));
+    const names = new Set(stated.value.flatMap((one) => one.names));
     const judged = asked.value.map((finding) => ({ finding, why: leftOut(state, edition.id, finding, names) }));
     if (args.findings !== "all")
       for (const code of ["did_not_recreate", "only_beneath", "gaps_unstated"] as const) {
-        const items = judged.filter(({ why }) => why === code).map(({ finding }) => finding.finding);
+        const items = judged.filter(({ why }) => why === code).map(({ finding }) => finding.ref.finding);
         if (items.length > 0) return refuseOf(code, items);
       }
-    const taken = judged.filter(({ why }) => why === null).map(({ finding }) => finding);
+    const taken = judged.filter(({ why }) => why === null).map(({ finding }) => finding.ref);
     if (taken.length === 0) return refuse("nothing_accepted");
 
     const { id } = edition;
     const act = drawn(state.given.randomness);
     const at = state.instant();
-    keepWords(tx, id, act, "reason", reason);
-    keepWords(tx, id, act, "checked", checked);
-    keepStated(state, tx, id, act, stated);
-    const settled = lastMove(state, edition.imported);
-    for (const { finding } of taken) {
+    keepWords(tx, id, act, "reason", reason.value);
+    keepWords(tx, id, act, "checked", checked.value);
+    const findings = taken.map(({ finding }) => finding);
+    keepStated(state, tx, id, act, stated.value, findings);
+    const settled = lastMove(state, edition);
+    for (const finding of findings) {
       const gaps = gapsHeld(state, id, finding).map(({ gap }) => gap);
       runIn(
         tx,
         sql`INSERT INTO ${ACCEPTED} (edition, act, finding, by_actor, at, credit, gaps, kept, settled, stands_since) VALUES (${id}, ${act}, ${finding}, ${ctx.caller}, ${at}, ${args.credit}, ${written(gaps)}, '[]', ${settled}, ${at})`,
       );
     }
-    const findings = taken.map(({ finding }) => finding);
-    keepDone(tx, doneOn(edition), { did: "accepted", by: ctx.caller, at, said: findings, act });
-    tell(state, tx, tellingOf(edition), "accepted", findings);
+    keepDone(tx, ofEdition(edition), { did: "accepted", by: ctx.caller, at, said: findings, act });
+    tell(state, tx, ofEdition(edition), "accepted", findings);
     moved(tx, id);
 
-    const why = new Map(judged.map((one) => [one.finding.finding, one.why]));
-    const left = findingsHeld(state, id).flatMap(({ finding }) => {
-      const code = why.has(finding) ? why.get(finding) : ("not_asked" as const);
-      return code == null ? [] : [{ finding: findingRef(edition, finding), why: code }];
+    const why = new Map(judged.map((one) => [one.finding.ref.finding, one.why]));
+    const left = [...findingsHeld(state, edition)].flatMap(({ ref }) => {
+      const code = why.has(ref.finding) ? why.get(ref.finding) : ("not_asked" as const);
+      return code == null ? [] : [{ finding: ref, why: code }];
     });
     const now = editionOf(state, id) ?? edition;
     return accept({
@@ -194,7 +203,7 @@ export async function acceptRun(
           number
         >),
       },
-      accepted: findings.slice(0, IMPORT_PAGE_MAX).map((finding) => findingRef(edition, finding)),
+      accepted: taken.slice(0, IMPORT_PAGE_MAX),
       left: LEFT.flatMap((code) => left.filter((one) => one.why === code).slice(0, IMPORT_PAGE_MAX)),
       seen: seenAs(state, ctx, now, isCiting),
     });
@@ -217,28 +226,28 @@ export async function withdrawRun(
     const on = actedOn(state, ctx, args.at);
     if (!on.ok) return on;
     const edition = on.value;
-    const reason = wordsOf(args.reason);
-    if (reason === null) return refuse("text_malformed");
-    const asked = findingsAsked(state, edition.id, args.findings);
+    const reason = wordsOf("reason", args.reason);
+    if (!reason.ok) return reason;
+    const asked = findingsAsked(state, edition, args.findings);
     if (!asked.ok) return asked;
-    const rows = asked.value.map(({ finding }) => ({ finding, row: lastAccepted(state, edition.id, finding) }));
+    const rows = asked.value.map(({ ref }) => ({ ref, row: lastAccepted(state, edition.id, ref.finding) }));
     const standing = rows.filter(({ row }) => isAccepted(row));
-    const others = rows.filter(({ row }) => !isAccepted(row)).map(({ finding }) => finding);
+    const others = rows.filter(({ row }) => !isAccepted(row)).map(({ ref }) => ref.finding);
     if (standing.length === 0 || (args.findings !== "all" && others.length > 0))
       return refuseOf("not_accepted", others);
     const act = drawn(state.given.randomness);
     const at = state.instant();
-    keepWords(tx, edition.id, act, "reason", reason);
+    keepWords(tx, edition.id, act, "reason", reason.value);
     for (const { row } of standing)
       runIn(
         tx,
         sql`UPDATE ${ACCEPTED} SET withdrawn = ${act}, withdrawn_by = ${ctx.caller}, withdrawn_at = ${at} WHERE n = ${row?.n ?? null}`,
       );
-    const findings = standing.map(({ finding }) => finding);
-    keepDone(tx, doneOn(edition), { did: "acceptance_withdrawn", by: ctx.caller, at, said: findings, act });
-    tell(state, tx, tellingOf(edition), "acceptance_withdrawn", findings);
+    const findings = standing.map(({ ref }) => ref.finding);
+    keepDone(tx, ofEdition(edition), { did: "acceptance_withdrawn", by: ctx.caller, at, said: findings, act });
+    tell(state, tx, ofEdition(edition), "acceptance_withdrawn", findings);
     moved(tx, edition.id);
-    return accept({ withdrawn: findings.map((finding) => findingRef(edition, finding)) });
+    return accept({ withdrawn: standing.map(({ ref }) => ref) });
   });
 }
 
@@ -263,10 +272,11 @@ export async function keepRun(
     const on = actedOn(state, ctx, args.at);
     if (!on.ok) return on;
     const edition = on.value;
-    const [reason, stated] = [wordsOf(args.reason), statedOf(args.gaps)];
-    if (reason === null || stated === null) return refuse("text_malformed");
+    const [reason, stated] = [wordsOf("reason", args.reason), statedOf(args.gaps)];
+    if (!reason.ok) return reason;
+    if (!stated.ok) return stated;
     if (seenAs(state, ctx, edition, isCiting) !== args.seen) return refuse("edition_moved");
-    const names = new Set(stated.flatMap((one) => one.names));
+    const names = new Set(stated.value.flatMap((one) => one.names));
     // One suspended can't be kept: it leaves by being withdrawn, or once its finding recreates again.
     const raised = standingAccepted(state, edition.id)
       .filter((row) => row.suspended === null)
@@ -286,13 +296,20 @@ export async function keepRun(
       );
     const act = drawn(state.given.randomness);
     const at = state.instant();
-    keepWords(tx, edition.id, act, "reason", reason);
-    keepStated(state, tx, edition.id, act, stated);
+    keepWords(tx, edition.id, act, "reason", reason.value);
+    keepStated(
+      state,
+      tx,
+      edition.id,
+      act,
+      stated.value,
+      raised.map(({ finding }) => finding),
+    );
     runIn(
       tx,
       sql`INSERT INTO ${KEPT} (act, edition, by_actor, at) VALUES (${act}, ${edition.id}, ${ctx.caller}, ${at})`,
     );
-    const settled = lastMove(state, edition.imported);
+    const settled = lastMove(state, edition);
     for (const { row, unstated } of raised) {
       const gaps = [...json<readonly string[]>(row.gaps), ...unstated];
       const kept = [...json<readonly string[]>(row.kept), act];
@@ -301,11 +318,11 @@ export async function keepRun(
         sql`UPDATE ${ACCEPTED} SET gaps = ${written(gaps)}, kept = ${written(kept)}, settled = ${settled} WHERE n = ${row.n ?? null}`,
       );
     }
-    keepDone(tx, doneOn(edition), { did: "acceptance_kept", by: ctx.caller, at, act });
+    keepDone(tx, ofEdition(edition), { did: "acceptance_kept", by: ctx.caller, at, act });
     tell(
       state,
       tx,
-      tellingOf(edition),
+      ofEdition(edition),
       "acceptance_kept",
       raised.map(({ finding }) => finding),
     );

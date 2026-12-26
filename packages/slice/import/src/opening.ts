@@ -1,20 +1,28 @@
-// Opening a case from what is here of it: the archives and files a bringing in has, or the files of an edition held,
-// laid out as archives of their own so that the checker reads only what it asks for.
+// Opening a case from what a bringing in has of it: the archives and files a member sent, or the archives fetched, read by
+// ranges so that the checker reads only what it asks for; and what each of them carries.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
-import { MANIFEST_PATH, type Manifest, readManifest } from "@civicsmith/slice-case-judging";
-import { CASE_PART_BYTES } from "@civicsmith/slice-publication";
+import { caseFilePath, type Manifest, readManifest } from "@civicsmith/slice-case-judging";
+import type { FileWanted } from "@civicsmith/slice-import-keeping";
 import { type OpenCaseFile, type OpenRefused, openCaseFile } from "@civicsmith/tool-case-checker";
-import type { Edition } from "./editions.ts";
-import { piecedFile, storedFile, type Trouble, wholeFile } from "./files.ts";
+import { joined, type ReadRange } from "./bytes.ts";
+import { piecedFile, storedFile, type Trouble } from "./files.ts";
 import { textOf } from "./platform.ts";
 import type { ImportState } from "./state.ts";
-import { FILE, GIVEN, HELD } from "./tables.ts";
-import { numberOrNull, textOrNull } from "./values.ts";
-import { archiveOf, crc32, type ReadRange, type Zipped } from "./zip.ts";
+import { GIVEN } from "./tables.ts";
+import { bit, numberOrNull, textOrNull } from "./values.ts";
 
-export type Source = Parameters<typeof openCaseFile>[0][number];
+export const DOCUMENT_PATH = caseFilePath({ is: "case_document" });
+/** The most bytes a manifest may have, which its reader holds to the format's own bound. */
+export const MANIFEST_MOST = 16 * 1024 * 1024;
+/** A manifest put for a bringing in, `null` where it is held no longer. */
+export async function manifestOf(state: ImportState, sha: Sha256Hex): Promise<Manifest | null> {
+  const text = textOf(await storedFile(state, sha)(0, MANIFEST_MOST));
+  const read = text === null ? null : readManifest(text);
+  return read?.ok === true ? read.value : null;
+}
+
+type Source = Parameters<typeof openCaseFile>[0][number];
 const source = (read: ReadRange, size: number): Source => ({ size, read });
 
 /** A file a bringing in has whole, with how it is read. */
@@ -26,6 +34,8 @@ export type GivenFile = {
   /** Of an archive fetched, which part of the case it is, and the member it was fetched for. */
   readonly part: number | null;
   readonly by: string | null;
+  /** Whether the store was told what it carries. */
+  readonly isLooked: boolean;
   readonly read: ReadRange;
 };
 export const givenFiles = (state: ImportState, bringing: string, trouble: Trouble): readonly GivenFile[] =>
@@ -43,10 +53,16 @@ export const givenFiles = (state: ImportState, bringing: string, trouble: Troubl
         got: textOrNull(row.got),
         part: numberOrNull(row.part),
         by: textOrNull(row.by_actor),
-        read: row.part === null ? piecedFile(state, bringing, file, trouble) : storedFile(state, sha, trouble),
+        isLooked: bit(row.looked),
+        read:
+          row.part === null
+            ? piecedFile(state, bringing, file, trouble)
+            : storedFile(state, sha, trouble, () => void trouble.gone.add(file)),
       };
     });
 
+/** The signed text of the case as the store holds it already. */
+export type GivenHeld = Pick<GivenFile, "sha" | "read" | "bytes">;
 export type Opened =
   { readonly ok: true; readonly value: OpenCaseFile; readonly archives: readonly GivenFile[] } | OpenRefused;
 /** Opens the case the archives among some files are of. Each is known to be one by holding a case's manifest, whatever it
@@ -55,17 +71,14 @@ export type Opened =
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 export async function openGiven(
   files: readonly GivenFile[],
-  held: { readonly sha: Sha256Hex; readonly read: ReadRange; readonly bytes: number } | null,
+  held: GivenHeld | null,
   trouble: Trouble,
 ): Promise<Opened> {
   const opened = await openOf(files, held);
   trouble.check();
   return opened;
 }
-async function openOf(
-  files: readonly GivenFile[],
-  held: { readonly sha: Sha256Hex; readonly read: ReadRange; readonly bytes: number } | null,
-): Promise<Opened> {
+async function openOf(files: readonly GivenFile[], held: GivenHeld | null): Promise<Opened> {
   const archives: GivenFile[] = [];
   let only: Awaited<ReturnType<typeof openCaseFile>> | null = null;
   for (const one of files) {
@@ -85,68 +98,51 @@ async function openOf(
   return again.ok ? { ...again, archives } : again;
 }
 
-// ---- an edition held ----
-
-/** How many files one archive laid out here holds, which its reader's own bounds allow. */
-const FILES_MOST = 5000;
-/** The files of an edition as archives: each holds the manifest, and as many files as one may. */
-export async function partsOf(
-  state: ImportState,
-  edition: Edition,
-  trouble: Trouble,
-): Promise<readonly Source[] | null> {
-  const manifest = await wholeOf(state, edition.manifest);
-  if (manifest === null) return null;
-  const first: Zipped = {
-    path: MANIFEST_PATH,
-    bytes: manifest.length,
-    crc: crc32(0, manifest),
-    read: async (offset, length) => manifest.subarray(offset, offset + length),
-  };
-  const all: Zipped[][] = [[first]];
-  let bytes = 0;
-  for (const row of state.rows(sql`SELECT * FROM ${HELD} WHERE edition = ${edition.id} AND listed = 1 ORDER BY path`)) {
-    const file: Zipped = {
-      path: String(row.path),
-      bytes: Number(row.bytes),
-      crc: Number(row.crc),
-      read: storedFile(state, String(row.sha) as Sha256Hex, trouble),
-    };
-    const last = all.at(-1) as Zipped[];
-    if (last.length > 1 && (bytes + file.bytes > CASE_PART_BYTES || last.length >= FILES_MOST)) {
-      all.push([first, file]);
-      bytes = file.bytes;
+type Carried = readonly Pick<FileWanted, "path" | "sha256">[];
+/** Which of the case's files each file a member sent carries: a document, itself, by the path the manifest gives it, or
+ *  by its digest where the case only names it; an archive, each file that it has at its path, however it was cut. */
+// canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+export async function carriedBy(
+  files: readonly GivenFile[],
+  opened: { readonly value: OpenCaseFile; readonly archives: readonly GivenFile[] } | null,
+): Promise<ReadonlyMap<number, Carried>> {
+  const listed = opened?.value.manifest.files ?? [];
+  const carried = new Map<number, Carried>();
+  let text: Uint8Array | null = null;
+  for (const file of files) {
+    if (opened?.archives.includes(file) !== true) {
+      const is = listed.filter(({ sha256 }) => sha256 === file.sha);
+      carried.set(file.file, is.length > 0 ? is : [{ path: file.sha, sha256: file.sha }]);
     } else {
-      last.push(file);
-      bytes += file.bytes;
+      text ??= await textIn(opened.value);
+      carried.set(file.file, await listedIn(file, listed, text));
     }
   }
-  return all.map((files) => archiveOf(files));
+  return carried;
 }
-/** The originals given beside an edition of what it names and does not carry. */
-export const originalsOf = (state: ImportState, edition: string, trouble: Trouble): readonly Source[] =>
-  state
-    .rows(sql`SELECT sha, bytes FROM ${HELD} WHERE edition = ${edition} AND listed = 0 ORDER BY path`)
-    .map((row) => source(storedFile(state, String(row.sha) as Sha256Hex, trouble), Number(row.bytes)));
-
-/** A whole stored file of a size that is bounded where it is read, `null` where it is gone. */
-async function wholeOf(state: ImportState, sha: Sha256Hex, most = 16 * 1024 * 1024): Promise<Uint8Array | null> {
-  const bytes = await storedFile(state, sha)(0, most);
-  return bytes.length === 0 ? null : bytes;
+/** The signed text of a case opened, without which no part of it can be opened alone. */
+async function textIn(opened: OpenCaseFile): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  for await (const chunk of opened.file(DOCUMENT_PATH).chunks) parts.push(chunk);
+  return joined(...parts);
 }
-export async function manifestOf(state: ImportState, sha: Sha256Hex): Promise<Manifest | null> {
-  const bytes = await wholeOf(state, sha);
-  const text = bytes === null ? null : textOf(bytes);
-  const read = text === null ? null : readManifest(text);
-  return read?.ok === true ? read.value : null;
-}
-/** The case document of an edition held, `null` where its text is gone from the store. */
-export async function documentOf(state: ImportState, edition: Edition): Promise<CaseDocument | null> {
-  const row = state.row(
-    sql`SELECT h.sha, h.bytes FROM ${HELD} h JOIN ${FILE} f ON f.edition = h.edition AND f.path = h.path WHERE h.edition = ${edition.id} AND h.sha = ${edition.document} LIMIT 1`,
-  );
-  const bytes = row === null ? null : await wholeFile(state, String(row.sha) as Sha256Hex, Number(row.bytes));
-  const text = bytes === null ? null : textOf(bytes);
-  const read = text === null ? null : readCaseDocument(text);
-  return read?.ok === true ? read.value : null;
+/** The files a case lists that one of its archives has at their paths, sound or not. Its directory alone is read, for of
+ *  a file that is there and gives no bytes the checker says that it can't be read, and of none that it is missing. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+async function listedIn(file: GivenFile, listed: Manifest["files"], signed: Uint8Array): Promise<Manifest["files"]> {
+  let isOpen = false;
+  const read: ReadRange = async (offset, length) => (isOpen ? new Uint8Array(0) : file.read(offset, length));
+  const text = source(async (offset, length) => signed.subarray(offset, offset + length), signed.length);
+  const alone = await openCaseFile([source(read, file.bytes)], [text]);
+  // Of one that can't be opened alone it can't be told, so it may hold any.
+  if (!alone.ok) return listed;
+  isOpen = true;
+  const holds: Manifest["files"][number][] = [];
+  for (const one of listed) {
+    const { chunks, done } = alone.value.file(one.path);
+    for await (const _chunk of chunks);
+    const found = await done;
+    if (found.ok || found.code !== "file_missing") holds.push(one);
+  }
+  return holds;
 }

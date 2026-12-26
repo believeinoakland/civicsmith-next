@@ -11,6 +11,15 @@
       "path": "../.."
     },
     {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/world-imported"
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
@@ -143,37 +152,10 @@
       "path": "../../../../tool/case-checker"
     },
     {
-      "path": "../../../../../tools/workers-test/test/workers"
-    },
-    {
-      "path": "../../../../../tools/world-acquisition"
-    },
-    {
-      "path": "../../../../../tools/world-capture"
-    },
-    {
-      "path": "../../../../../tools/world-norms"
-    },
-    {
       "path": "../../../citing"
     },
     {
-      "path": "../../../../../tools/world-analysis"
-    },
-    {
-      "path": "../../../../../tools/world-published"
-    },
-    {
-      "path": "../../../../../tools/world-sources"
-    },
-    {
-      "path": "../../../../../tools/world-questions"
-    },
-    {
-      "path": "../../../../../tools/clock"
-    },
-    {
-      "path": "../../../../../tools/world-standing-acts"
+      "path": "../../../import-keeping"
     }
   ]
 }
