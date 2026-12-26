@@ -165,9 +165,9 @@ export type RegistrationRefused = "registration_refused";
  *  **What it costs a team.** Asked for its wake, it reads its own rows, what was published since it last looked and, until
  *  it finds one change since the last week it closed, one row of the feed of each project and team-wide scope; of all
  *  of them where a later week has ended since, in which a change may stand elsewhere. Once a week it reads the week's
- *  changes, the versions members wrote in it, and the focus of each team-wide record they changed. Each edition
- *  published asks the published record once for each record its project's seals name. One timestamp is asked for in a
- *  week with work. A copy in which nothing changes pays for the reads of the wake alone, and is never woken. */
+ *  changes, the versions members wrote in it, and the focus of each team-wide record they changed; and, where one was,
+ *  what its scope's feed tells since, once a run. Each edition published asks the published record once for each record
+ *  its project's seals name. One timestamp is asked for in a week with work. A copy in which nothing changes pays for the reads of the wake alone, and is never woken. */
 // canon:aqe6nw — What a consumer costs a team
 // canon:gcrkad — A consumer whose wake does not advance and is already past is held
 // canon:9xhdps — Every outbound fetch to another party's server is paced per host
@@ -288,9 +288,9 @@ export const sealsBehind: Op<
  *
  *  **As of when.** Every line is taken from the changes of that week and the versions they wrote, never from the record as
  *  it stands, so a week sealed late has no line of a later one. A focus can only be asked as it is now: a team-wide
- *  record of which a version was made live since the week ended, or that was deleted since, before its focus was said, is
- *  left out, with the lines of what it cited. So is work on a team-wide record that belongs to no project. A seal may say
- *  less than was done and never more. */
+ *  record of which a version was made live since the week ended, or that was limited to projects or deleted since,
+ *  before its focus was said, is left out, with the lines of what it cited. So is work on a team-wide record that
+ *  belongs to no project. A seal may say less than was done and never more. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking

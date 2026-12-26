@@ -11,6 +11,7 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 ## Met
 
 - `intake/capture`, `slice/register-list`, `substrate/contracts`: "none registers a focus reader for its bundles", of `w14-litigation-holds.md` on `claude/w14-litigation-holds`.
+- `slice/network`: the flaw notice `nzga4vztz` on `WorkCounted`. A document limited after a week ended and before its focus was asked gave that week of the project a line it should not have, which this unit made reachable. Such a record is left out now with the lines of what it cited, as one written again since is.
 
 ## Left on a package of this unit
 
@@ -20,7 +21,6 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 
 - `slice/litigation-holds`, for whoever joins `claude/w14-litigation-holds` with `main`: in `test/workers/world.ts`, at the head of `started`, the stand-in goes: its comment, `capturingOf(w)` and `value(registerFocusReader(...))`. Left in, the second reader is refused (`focus_reader_registered`) and every case fails. Two imports go with it: `CAPTURE_PACKAGE, INFORMATION` of `@civicsmith/intake-capture`, and `registerFocusReader` of `@civicsmith/kernel-record`; and `capturingOf` of `@civicsmith/world/intake-capture`, which nothing else there uses. If a case then finds capture not started, the bare `capturingOf(w)` and its import stay. In `w14-litigation-holds.md` the first row of "Owed by others" goes.
 - `slice/watches`: the comment of `expungeSecondLookNotes` says that any hold covers an item of no project, where a document is told apart by its id (`5qbxm3`): a flaw notice stands on it (`n5fpf425m`). Words alone.
-- `slice/network`: `WorkCounted`, a flaw notice (`nzga4vztz`). A document limited after a week ended and before its focus was asked gives that week of the project a line it should not have, since `writtenSince` sees new versions alone. It can be reached only once this unit is in, so it is mended before this lands or together with it.
 
 ## Decided
 
@@ -33,3 +33,4 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 - `intake/capture` `forgetCaptured` -> none: `intake/withholding` calls it as before. Its comment names one thing more that stays, whose the document was for a litigation hold.
 - `slice/register-list` `startRegisterList` -> none: the same.
 - `substrate/contracts` `startContracts` -> none: the same.
+- `slice/network` `WorkCounted` -> none: its type is the same, and a seal may say less, as the item always allowed. `startNetwork` -> none: its comment names one thing more that the consumer reads.

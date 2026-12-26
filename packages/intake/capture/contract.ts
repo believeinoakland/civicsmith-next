@@ -1337,9 +1337,10 @@ export const passDocuments: (
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
  *  `kernel/provenance` hold of it, history included, leaving tombstones, the names of its arrivals (`arrivalNamed`)
  *  and whose it was for a litigation hold (`startCapture`), lets its files go, and flags what cites it; answering what
- *  provenance did, by which it is told what was cut from it and who holds the bytes still. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it,
- *  last, once every other package has let go: until then all of the document is answered here as it was. That the
- *  ground stands and no hold forbids it is that act's to have judged. */
+ *  provenance did, by which it is told what was cut from it and who holds the bytes still. It is a part of
+ *  `expungeDocument` of `intake/withholding`, which alone calls it, last, once every other package has let go: until
+ *  then all of the document is answered here as it was. That the ground stands and no hold forbids it is that act's to
+ *  have judged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetCaptured: (
   hold: CaptureHold,

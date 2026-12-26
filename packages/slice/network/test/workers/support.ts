@@ -50,7 +50,9 @@ import {
   readBundle,
   registerFocusReader,
   registerProjectReader,
+  registerRestrictionJudge,
   registerTeamReader,
+  restrictBundles,
   type StateName,
   type VersionKey,
 } from "@civicsmith/kernel-record";
@@ -305,6 +307,7 @@ export async function bound(
       : { ok: true as const, value: [said].flat() };
   };
   value(registerFocusReader(paperHold, "paper" as ObjectTypeName, focus));
+  value(registerRestrictionJudge(paperHold, "paper" as ObjectTypeName, () => true));
   value(registerFocusReader(questionHold, "question" as ObjectTypeName, focus));
   const mechanical = value(declareMechanicalOperation(noteHold, "tidy", ["title"]));
 
@@ -539,6 +542,21 @@ export function retire(w: World, one: Written): void {
       reason: "It is done.",
     }),
   );
+}
+
+/** Limits a record held openly to the lease project, which is its focus from then on. */
+export function limit(w: World, one: Written): void {
+  const { store, hold } = handleOf(w, one.kind, one.project);
+  const reason = "It was given to me in confidence.";
+  inTx(store, (tx) =>
+    restrictBundles(hold, tx, w.ctx.ana, {
+      bundles: [one.id],
+      restrictedTo: [LEASE],
+      projects: [LEASE, DREDGING, HIDDEN],
+      reason,
+    }),
+  );
+  w.now.focus.set(one.id, LEASE);
 }
 
 export function remove(w: World, one: Written): void {
