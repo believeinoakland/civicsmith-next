@@ -11,7 +11,7 @@ D = the document asked of. O = the one an entry was declared from.
 | archive's file (`unpacked`) | own text, inside the archive | no | declared from the archive: whole | declared from the file: archive whole |
 | two parts of one page, two files of one archive | no | - | not followed | not followed |
 | a file of a redacted copy of an archive/page, against the files of the original | may be the covered form of any of them, but not of one that stands in both unchanged | no | whole | whole |
-| `arrivalsUntold` (came again, no arrival says so) | as the way would be, which isn't told | no | whole; followed on as an archive while held, as an original once gone | needs a new item of intake/capture |
+| `arrivalsUntold` (came again, no arrival says so) | as the way would be, which isn't told | no | whole; followed on as an archive while held, as an original once gone | whole, by `cameAgainFrom` of intake/capture; from a register's part it is followed as a kept part |
 | another page/archive that has a file of D too | nothing says so | - | not followed | - |
 | fetched, given, in person, pulled, imported, cited | came from no document | - | - | - |
 
@@ -26,4 +26,4 @@ Expunging G in the middle: `Arrived.from` of what was made of G, and `madeFrom(G
 with its arrivals -> GONE_FROM (gone, source, came), ids, travels to administrators. Who had its bytes -> GONE_SAME, never
 travels (as KEPT_COPY_OF); so what hung on that alone is marked KEPT_COPY, whole in a copy put back. No digest.
 
-Gap: `madeFrom` goes by first arrivals; a copy whose bytes were held already is no child of its original there.
+A copy whose bytes were held already: `cameAgainFrom` names it, beside `madeFrom`, which goes by first arrivals.

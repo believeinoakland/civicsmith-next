@@ -1,95 +1,113 @@
-# Docket and sold standards (`nteejx6fw`): what was found
+# Sold standards on the docket and within other files (`nteejx6fw`, `nnp66pceb`): what was found
 
-Read on 26 December 2026: main at ebe363b2, claude/sm-23-e at 3eee6dff (not merged, no pull request open). Everything is by reading; no test or program was run. "E:" is a file as claude/sm-23-e has it.
+Read on 26 December 2026: main at 4eccae37e, claude/sm-23-e at 4fb2aee06 (not merged, no pull request open). Everything is by reading; no test or program was run. "E:" is a file as claude/sm-23-e has it.
 
-## Who judges now
+## The rule for a response: Bob's, item 937, `86xy7f`
 
-- **Whose text a document has in it:** `normsByDocument` of substrate/norms (E: packages/substrate/norms/src/kept.ts:113; contract.ts:1412 `TextIn`, :1425, :1443 `registerTextsRead`). It answers by `document`, `text`, `likeness` (half or more of either's text), `address` or `undetermined`. The last two and `likeness` say "may". `likeness` and what an expunging left are told to the scheduler's call alone, so the asker needs `whole`.
-- **What of that holds a document back:** private to E: packages/slice/case-checks/src/unfree.ts. `isHeldTo` :84 (a standard, still answering, not known to be free); `heldToIn` :85 (its own, and of what it was cut or copied from only where a standard was declared from that itself); `standardsIn` :77.
-- **Archives:** `archiveOf` :121 and `filesIn` :136 list an archive by `archiveEntries` of intake/gathering, however deep. One file that can't be told gives `null`, and the archive stays behind (`archiveWith` :198). The document cut from it goes on without it.
-- **Can't be told:** held to its passages, access undetermined, cited as itself; nobody is told that a file matches one expunged (E: docs/engineering/slices/port/owed/fl23-e3.md, "Decided").
-- **The slot `registerTextsRead`** is filled by slice/case-checks' start (E: src/start.ts). Until it is filled no text is known by its words, and no mark is kept.
+| What is in what an outsider sent | What happens |
+|---|---|
+| a whole sold standard, as the file or in it | listed as received, without its text, with the reason; the sender is asked to send it again without it |
+| a quotation | goes as it was sent |
+| it can't be told | a member looks and decides |
 
-**A gap on that branch, by reading, not run:** `archiveOf` starts from `travels.container`, the archive a document was *cut from*. A document that is *itself* an archive has none, so its files aren't asked of. `normsByDocument` ties the archive only to a standard's document that was cut from it (`within`, E: src/marks.ts `tieOf`). So a fetched archive that a case relies on, with another copy of a sold text in it, looks to go whole. No case in E: test/workers/documents.cases.ts has it. It goes to Port #23 to mend on that branch. This unit checks it on main, and mends it if it still stands.
+Senders are told so before they send. Folded already. Notices: `nsf5fd8xc` (slice/docket), `ng7ntepf8` (slice/docket-signing), `nvdsjyjxf` (slice/docket-inbox). That a statement of the subject's goes by it too is a session's reading.
 
-## Can slice/docket ask the same holder?
+What the team adds itself goes by the judgment of a case, and stays behind where that can't be told.
 
-- `normsByDocument`: yes. A slice package may stand on substrate/norms, and docket starts after norms in app/plane (compose.ts:1444, :1956). It needs `norms` and `whole` added to `DocketStart` (contract.ts:218).
-- slice/case-checks: no. It stands on slice/docket-signing (its package.json:41), which stands on slice/docket.
-- substrate/norms can't hold the rest: listing an archive takes intake/gathering, which is above it.
-- **So the rest moves down to slice/renditions.** Both depend on it, it depends on intake/gathering and intake/capture already, and it already lists an archive however deep (`insideOf`, src/carrying.ts:66). Its contract is 52,486 bytes; intake/text, the other candidate, is at 95,285. It starts before norms (compose.ts:1322), so the norms come at the call or by a slot. Its contract's head says "Nothing here judges whether a document may be published" (:32): still true if the item only tells what a document has in it.
+## Who judges
 
-## slice/docket today
+- E: packages/slice/case-checks/src/unfree.ts. `isHeldTo` :92, `heldToIn` :93, the files of an archive however deep `filesIn` :167, the mark that voids a prepared case `markOf` :124, and `heldToPassages` :266 for whoever else publishes (contract.ts:1249-1257, 768 bytes; no user yet).
+- The archive that is itself the document is now asked of with its files (`insideOf` :154). The gap told of before is mended there.
+- slice/docket stands beneath slice/case-checks, so it asks by a slot, as fl23-e3.md on that branch says too. **This takes the place of moving the judgment into slice/renditions,** which an earlier form of this page had: it moves less, and the docket's tests need no standards.
+- `heldToPassages` waits, and gives yes or no. The docket judges again in the turn that places (`mayPublish`, packages/slice/docket/src/publishing.ts:264) and has to know a whole copy from a part. So the slot has two steps, one that waits and one that doesn't, and answers both.
 
-- Shown: `readFiling` and `filings` (src/reads.ts:52, :96, :126); owed: `filingsOwed` (src/placing.ts:102, :118). All by `barsOf` (src/bars.ts:154) and `documentBars` (:103).
-- Prepared, signed and placed: `weigh` (src/publishing.ts:82) waits, `mayPublish` (:264) judges in the turn. slice/docket-signing asks these (src/prepare.ts:165, :210) and judges nothing itself.
-- `COPY_BARS.whole` bars nothing. `goesAsCarried` is false for a response, so nothing is asked of its file.
-- A receipt is weighed with no document (`going`, publishing.ts): what must be waited for of an archive has to be asked for a receipt too, or its fitting can't be judged.
-- Which receipt fits is decided twice: slice/docket-signing src/prepare.ts:315 and slice/docket src/fitting.ts:88, both by the two fields a member states.
-- `RECEIPT_BARS` (publishing.ts:123) must not take the bar for a whole copy.
-- `filesOwed` is slice/publication's (src/carry.ts:47), not slice/docket-signing's as the notice reads. For an entry it gives the one file, and asks nothing.
-- Only the document itself goes on a docket, never the archive it was cut from (`goes`, publishing.ts).
-- The published format needs no change: a receipt's `reason` is free text (slice/public-docket contract.ts:583). Its comment names the two reasons there are.
+## How a file is known to have files in it
+
+**Intake tells enough; no addition is needed there.**
+
+| File | What tells it |
+|---|---|
+| PDF | `besideOf` (packages/intake/text/contract.ts:813; src/beside.ts:110) with `link`: an embedded file is of the partition `intra` (packages/found/formats-pdf/src/links.ts:156), one that can't be resolved `undetermined` |
+| office file | the same (packages/found/formats/src/office/links.ts:46), and with `active` the kinds `embedded-file` and `object` (packages/found/formats/contract.ts:1095) |
+| either, where nobody could look | `lookedFor: false` (packages/intake/text/src/missing.ts:319) |
+| e-mail | it has no reader (packages/found/formats/src/registry.ts:376), so nothing of it is read, its own words neither: `textsHeld` (packages/intake/text/contract.ts:326) says `refused`, and why: `no-reader`, format `email` (packages/found/reading/contract.ts:743) |
+
+- So the notice's "judged by its own text" is too kind to an e-mail: it is judged by nothing. Every e-mail counts as one that can't be told.
+- `lookedFor` is never true for a web page's links. A page and a plain text carry no files, and are left out.
+- intake/file-safety tells attachments of an e-mail exactly (`embedded_file`, src/mail.ts:126-130, :221; kept in its notes). It isn't used: its one read of it, `verdictNotes`, is an op for a session, and the consumer that goes on with a signed placing has none; and an e-mail without attachments is unread all the same.
+- Only a file that goes out as itself is in question. A covered copy keeps no attachment (packages/found/redaction/contract.ts:230), and a cleaned copy of a file with one is refused (`embedded-file`, packages/found/images/contract.ts:686).
+
+**Whether to ask at all:** `keptTexts` of substrate/norms (E: contract.ts:1397) is `null` where no text of a reading-room or paywalled standard is held or was. A standard whose access nobody recorded isn't in it; `normsOfKinds` (E: contract.ts:1511) in the scheduler's call lists those.
+
+**Left as it is, for the coordinator to judge:** another file that has no words read, such as a scan no engine has read, goes whole in a case today, though it could be a sold standard itself. That isn't of files within files. The task doesn't take it up for what the team sends out.
+
+## The member's word
+
+- **Kept in slice/renditions,** which both packages stand on already. Members' marks on photos are its like: "none meaning that the member looked and there is nothing to obscure" (`markPhoto`, packages/slice/renditions/contract.ts:459; table `mark`, src/tables.ts:42). It is of the document and not of a draft, unlike the look for home addresses, which is slice/case-evidence's for each draft (`checkHomeDetails`).
+- **It says one of three:** no text of a sold standard, a part quoted, a whole one. Three, since what the team sends out needs the first, and a response may go with the second. So one kind of record serves both; the field on the filing that this page had before isn't built.
+- **Void** once the document's captured file is another than the one looked at, or once a standard whose text isn't known to be free was declared since (`at` of the norm, E: substrate/norms contract.ts:711). slice/case-checks judges that; slice/renditions knows of no norms.
+- **It goes** with its document (`forgetRenditions`, contract.ts:863).
+
+*Tradeoff:* each new standard asks for a new look at every such file, once it is to be published.
+
+**What nobody outside learns:** the want, the bar and the word are members' alone. A case that wants a look isn't signed. After a word that such a text is in it, the case says what it says of any document whose text isn't known to be free: cited as itself, access undetermined.
+
+## Whole copy, quotation or part
+
+`TextIn` (E: packages/substrate/norms/contract.ts:1414) can't tell them apart:
+
+- `likeness` (E: src/kept.ts:237; `isLike`, src/likeness.ts:178) is true where about half of the standard is in the file, *or* half of the file is in the standard. A short letter that mostly quotes, and a whole copy, get the same answer.
+- `text` (kept.ts:236; `tieOf`, src/marks.ts:207) is the same letters, or a tie by origin, a redacted copy among them, which says nothing of how much is left.
+- `document` says that the standard was declared from this file, which may itself be a letter with one paragraph of it.
+- `address` and `undetermined` say nothing of what is in it.
+
+**The smallest addition** is one field in substrate/norms, `whole: boolean | null`, from the share that `isLike` works out and throws away. That a norm names a document whole is known since 4fb2aee06 (`isAll`, kept.ts:115).
+
+*Tradeoff:* a response that quotes exactly the passage a standard was declared by waits for a look. It isn't refused.
+
+## slice/docket, slice/docket-signing, slice/docket-inbox today
+
+- Shown: src/reads.ts:52, :96, :126. Owed: src/placing.ts:102, :118. Both by `barsOf` (src/bars.ts:154) and `documentBars` (:103).
+- Prepared, signed, placed: `weigh` (src/publishing.ts:82) waits, `mayPublish` (:264) judges in the turn. slice/docket-signing asks these (src/prepare.ts:165, :210).
+- `COPY_BARS.whole` bars nothing, and `goesAsCarried` is false for a response, so nothing is asked of its file.
+- A receipt is weighed with no document (`going`), so what must be waited for has to be asked for it too. `RECEIPT_BARS` (:123) must not take the new bars.
+- Which receipt fits is decided twice: slice/docket-signing src/prepare.ts:315 and slice/docket src/fitting.ts:88.
+- Only the document itself goes on a docket, never the archive it was cut from (`goes`).
+- The published format needs no change: a receipt's `reason` is free text (slice/public-docket contract.ts:583).
 - What senders are told: slice/docket-inbox contract.ts:318-348, src/outside.ts:36; words in edge/words src/words/codes/slice-docket-inbox.ts:59-62, slice-docket.ts, refusals.ts:3508.
-- tools/world-docket starts norms with laws, judgments and policies, no standards (src/beneath.ts:837-852).
 
-## A response: the rule, asked of Bob as `qwaed3bzs` (on `yq4kcs`)
+## Size of the unit
 
-Raised by Arch #16, open on 26 December 2026. Option (a) is recommended and built meanwhile; his answer governs, and nothing is folded before it.
+One worker would hold seven contracts, some 550 KB, with their sources and tests: too much for a limit of 500,000 tokens and of five packages. So it has two `parts`, one after the other on one branch:
 
-| What is in the file | What happens |
-|---|---|
-| a whole copy of a sold standard, as the document or in it | listed as received, without its text, with the reason; the sender is asked to send it again without it |
-| a quotation, however exact | goes as it was sent |
-| it can't be told | nothing is refused by itself: a member looks and decides |
+1. slice/renditions, substrate/norms, slice/case-checks (edge/words with them): some 250 KB of contracts.
+2. slice/docket, slice/docket-signing, slice/docket-inbox (with one comment of slice/public-docket, the filling of the slot, app/plane, edge/words): some 220 KB.
 
-Senders are told so before they send. It takes the place of the wider reading that stood here before, by which any tie to such a text was receipted. The rule is of what outsiders send; that a statement of the subject's goes by it too is a session's reading. What the team adds itself (an outcome, a disclosure, an owner's own document) goes by the judgment of a case.
-
-**What exists for "a member looks":** nothing for this. A response states `homeDetails` (contract.ts, `HomeDetails`) by the member's own reading; a like field beside it is the smallest place for the answer.
-
-## Whole copy, quotation or part: what `normsByDocument` tells
-
-**It can't tell them apart** (all E: packages/substrate/norms). `TextIn` (contract.ts:1412) gives `by`, `kept` and `stands`:
-
-- **`likeness`** (src/kept.ts:188) is `isLike` (src/likeness.ts, last function), which is true in two ways: half of the standard's named text is in the file, *or* half of the file is in the standard. A two-paragraph letter that mostly quotes, and a whole copy with a cover, get the same answer.
-- **`text`** (kept.ts:187; `tieOf`, src/marks.ts:192) is the same letters as a whole, or a tie by where the files came from: the same bytes, an archive, a file of one, a redacted copy, its original. The last ones say nothing of how much of the text is left in the file.
-- **`document`** (kept.ts:193) says that the standard was declared from this file, which may be a letter that quotes one paragraph.
-- **`address`** and **`undetermined`** say nothing of what is in it.
-- **What it is compared with** is what the norm names: "the passages of its own words as captured" (contract.ts:573), 50 at most. Nothing records whether they are the whole standard. Only where the norm names a document whole is there a member's word that the document is its text.
-- **A file with no text read,** and tied to nothing, is left out of the answer like one that holds none. That it wasn't read has to be asked of the text (`printedDetails` of slice/renditions tells `unread`).
-
-**The smallest addition:** in substrate/norms, one field of `TextIn`, `whole: boolean | null`. `normsByDocument` has all it needs in hand at kept.ts:188: the runs of the named text and those of them in the file (`common`), of which `isLike` works out the share and throws it away.
-
-| `whole` | When |
-|---|---|
-| `true` | the norm names a document whole, and nearly all of that text is in this file |
-| `false` | less than half of what the norm names is in it |
-| `null` | anything between; nearly all, but of a norm named by passages; a tie by address alone; always where the norm's document is gone |
-
-Two things to mind. `common` leaves out runs that a free text has too, so the share is of what is left. And a run is 16 letters, so each page number or head breaks some: "nearly all" is to be set by trial.
-
-*Tradeoff:* a letter that quotes exactly the passage a standard was declared by waits for a member's look; it isn't refused. A sender of a very long part isn't stopped, as the question says.
-
-**Room:** substrate/norms' contract is 98,777 bytes on claude/sm-23-e. Pull request 941 adds 1,146 to the same file (98,237 on main, 99,383 there), so some 99,920 with both, and git says the two conflict in it. The field and its words need about 300, to be saved in the comments of `TextIn` and `normsByDocument`. The one other place, slice/renditions (52,486), would have to compare the texts itself: a second judgment, so not recommended.
+That each stays under 500,000 tokens is an estimate from these sizes. `check` stays `blind`: one checker reads both parts. If that proves too much, `halves` by the same line is the way.
 
 ## Contracts, in bytes
 
-slice/docket 89,186; slice/docket-signing 89,129; slice/docket-inbox 40,294; slice/public-docket 70,002; slice/renditions 52,486; slice/case-checks 98,016 and substrate/norms 98,777 (both E:). The last two have almost no room; for substrate/norms see above.
+slice/docket 89,186; slice/docket-signing 89,129; slice/docket-inbox 40,294; slice/public-docket 70,002; slice/renditions 52,486; slice/case-checks 98,866 (E:); substrate/norms 98,992 (E:).
+
+**substrate/norms passes 100,000 without this unit:** pull request 941 adds 1,146 bytes to main's 98,237, and claude/sm-23-e is at 98,992, so the two together come to about 100,140 (added up, not merged). Whoever merges second has to shorten it: p2-norms-shorter.md has 1,036 bytes, and 1,340 in reserve. This unit adds about 300, and claude/sm-b4-p2 about 900.
 
 ## Files shared
 
 | Who | What they share with this unit |
 |---|---|
-| claude/sm-23-e (must be on main first) | slice/case-checks, substrate/norms, edge/words `items.ts`, pnpm-lock.yaml |
+| claude/sm-23-e (must be on main first) | slice/case-checks, substrate/norms, edge/words |
 | 935 | app/plane/src/compose.ts |
-| 940 | compose.ts, tools/world-docket/src/beneath.ts, slice/reevaluation/test/workers/beneath.ts, pnpm-lock.yaml |
 | 941 | compose.ts, substrate/norms contract and sources, pnpm-lock.yaml |
+| 946 (claude/sm-b3-find) | edge/words/src/words/refusals.ts |
+| 948 (claude/sm-23-b2) | edge/words; slice/case-judging, if the want needs a word there |
 | claude/sm-b3-k | compose.ts, substrate/norms/src/expunged.ts |
-| claude/sm-b4-heads (this session's, nothing changed yet) | slice/renditions and edge/words, by its task |
-| claude/sm-b3-find | nothing, by its account; the branch isn't on GitHub, so its files weren't compared |
+| claude/sm-b4-heads | slice/renditions and edge/words, by its task |
+| claude/sm-b4-p2 | substrate/norms, by its task |
 
-935, 940 and 941 are the only pull requests open.
+935, 941, 946 and 948 are the only pull requests open; 940 has merged.
 
-## Notices beside it
+## Notices
 
-`nqtfgkrv0` (slice/docket) and `nja4j5qwd` (slice/docket-signing), both on `vkn739`, stand open and aren't this unit's. `n45k6r0ge` (slice/renditions) is closed by claude/sm-23-e's pull request, by its page.
+- Closed by this unit if met whole: `nteejx6fw`, `nsf5fd8xc`, `ng7ntepf8`, `nvdsjyjxf`.
+- **`nnp66pceb` holds four reports,** and this unit meets only the last. The others: the form of a finding against an office; a text that no leg names (claude/sm-23-e); the words of a look at a kept text. It closes with this unit only if main meets those by then.
+- Beside it, and not this unit's: `nqtfgkrv0`, `nja4j5qwd` (`vkn739`), `njtd3tgv7`, `n9v8469zv`, `n45k6r0ge`, `nxh1d8dm8`.
