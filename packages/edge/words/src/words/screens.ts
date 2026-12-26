@@ -43,7 +43,7 @@ export const SCREEN_WORDS = {
   },
   "screen.contradictions.unread": { en: "Pairs of which one side was read only in part, or not at all: {count}" },
   "screen.contradictions.first-act": {
-    en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides.",
+    en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides. Asking how these may differ does not.",
     protected: true,
   },
   "screen.sources.genuine-printed": {
@@ -2550,6 +2550,7 @@ export const SCREEN_WORDS = {
   "screen.watched.your-words": { en: "Your own words" },
   // `ui/document`
   "screen.document.a-document": { en: "a document" },
+  "screen.document.another-document": { en: "another document" },
   "screen.document.a-hunch": { en: "a hunch" },
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },

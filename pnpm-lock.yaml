@@ -10584,6 +10584,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-policies':
+        specifier: workspace:*
+        version: link:../../substrate/policies
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties

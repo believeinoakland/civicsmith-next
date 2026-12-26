@@ -33,7 +33,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { passageField, passageIn, quoteOf } from "./citing.ts";
-import { type Candidate, restsOn, standingsIn, type TensionView } from "./contradiction.ts";
+import { type Candidate, mayRestOnLimited, standingsIn, type TensionView } from "./contradiction.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -395,7 +395,8 @@ const personsMeant = ({ memory, readings: { persons } }: TensionView, name: stri
 function takingUp(view: TensionView, { candidate }: Candidate): View {
   const { within } = view.address;
   const { limited } = view.readings;
-  const someLimited = limited.is === "read" && limited.value.each.some((one) => one.is === "read" && one.value);
+  const someLimited =
+    limited.is === "read" && limited.value.each.some((one) => one.is === "read" && one.value !== null);
   return section(
     "screen.contradiction.take-up",
     form(
@@ -692,23 +693,6 @@ function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: 
   }
 }
 
-/** Whether what the version concluded on rests on may be limited to projects that the question isn't, so that the act
- *  refuses unless the member says that they cite it all the same: it is limited, or withheld from the member, or this
- *  screen can't tell. A question that is limited itself is never refused so. */
-// canon:cvxbqn — Informing once, at the act, is respect
-function mayRestOnLimited({ readings: { question, restsLimited } }: TensionView): boolean {
-  const asked = question.is === "read" ? question.value.each[0] : undefined;
-  const version = restsLimited.is === "read" ? restsLimited.value.each[0] : undefined;
-  if (asked?.is !== "read" || asked.value.limited || version?.is !== "read") return false;
-  const { given, each: told } = version.value;
-  // A finding of a published case is everybody's to see.
-  const asksOf = restsOn(given).filter((target) => !("case" in target));
-  return (
-    given.basis.withheld ||
-    told.length < asksOf.length ||
-    told.some((one) => (one.is === "read" ? one.value : one.is !== "waiting"))
-  );
-}
 /** The persons whom the question it became names, where concluding it is what asks it. */
 const personsInIt = ({ readings: { personsInIt: read } }: TensionView): Named => {
   const asked = read?.is === "read" ? read.value.each[0] : undefined;

@@ -12,6 +12,12 @@ The third part of [`w9-contradiction-contracts.md`](w9-contradiction-contracts.m
 ## Met on the way
 
 - `each` of `ui/shell` throws where it is given an ask made by `each`, and its contract doesn't say so: told to `ui/shell` as a flaw.
+- Taking up a conflict asked nothing of a side that is a limited policy, which the act refuses until the member says that they cite it all the same, and offered that tick for a claim on a limited question, which it refuses whatever they say. Both are mended.
+
+## Owed by others, each told as a flaw
+
+- `ui/shell`, `ActOptions`: a way for a screen to say that an act is for good on this one object. Until then what a first act opens (`jzwjqt`) is said in a box above the acts, with the mark "Can't be undone", and not on each button and in its dialog.
+- `ui/shell`, `ActOptions`: a way for a screen to learn of a refusal. Until then concluding offers the tick for what may be limited with every version that rests on a calculation, an occurrence or a derived connection, since no op tells whether one is limited.
 
 ## Must act
 

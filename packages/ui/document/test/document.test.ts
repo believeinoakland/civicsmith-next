@@ -27,6 +27,7 @@ import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
 import * as entities from "@civicsmith/substrate-entities";
+import * as policies from "@civicsmith/substrate-policies";
 import * as ties from "@civicsmith/substrate-ties";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { contradiction as tension } from "../src/contradiction.ts";
@@ -152,6 +153,7 @@ test("each op is asked for by its own name", () => {
     ...find,
     ...operations,
     ...entities,
+    ...policies,
     ...ties,
     ...interpretation,
     ...text,
@@ -830,8 +832,12 @@ test("what a first act, or taking a recommendation, opens for good is said befor
 // canon:q7x94s — A question naming a person who holds no public role warns the member, who decides
 test("whoever concludes is asked of the persons named and of what is limited only where the act refuses without it", () => {
   const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
-  const asks = (question: object, limited: boolean, withheld = false) => {
-    const target = { kind: "content", document: "INFO-1", address: "A1" };
+  const DOCUMENT = { kind: "content", document: "INFO-1", address: "A1" };
+  const asks = (
+    question: object,
+    limited: readonly object[],
+    { withheld = false, target = DOCUMENT as object } = {},
+  ) => {
     const version = { basis: { legs: [{ leg: "L1", note: null, target }], grounds: [], withheld } };
     const asked = {
       question: "INQ-1",
@@ -839,6 +845,7 @@ test("whoever concludes is asked of the persons named and of what is limited onl
       words: "Which?",
       state: "open",
       limited: false,
+      askedIn: null,
       about: [],
       ...question,
     };
@@ -849,7 +856,7 @@ test("whoever concludes is asked of the persons named and of what is limited onl
         question: yes({ given: candidate, each: [yes(asked)] }),
         versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
         concludedOn: yes({ given: candidate, each: [yes(version)] }),
-        restsLimited: yes({ given: candidate, each: [yes({ given: version, each: [yes(limited)] })] }),
+        restsLimited: yes({ given: candidate, each: [yes({ given: version, each: limited })] }),
         personsInIt: yes({
           given: candidate,
           each: [
@@ -868,11 +875,20 @@ test("whoever concludes is asked of the persons named and of what is limited onl
   // An ask that the shell can't make throws as the screen opens.
   const asked = tension.asks as unknown as (address: object, memory: object) => object;
   assert.ok(asked({ subject: "CTD-1", within: null }, { ...tension.memory, version: "One" }));
-  assert.deepEqual(asks({}, false), [false, false]);
-  assert.deepEqual(asks({}, true), [true, false]);
-  assert.deepEqual(asks({}, false, true), [true, false]);
-  assert.deepEqual(asks({ limited: true }, true), [false, false]);
-  assert.deepEqual(asks({ state: "surfaced" }, false), [false, true]);
+  assert.deepEqual(asks({}, [yes(null)]), [false, false]);
+  assert.deepEqual(asks({}, [yes(["PROJ-1"])]), [true, false]);
+  assert.deepEqual(asks({}, [yes(null)], { withheld: true }), [true, false]);
+  assert.deepEqual(asks({ limited: true, askedIn: "PROJ-1" }, [yes(["PROJ-1"])]), [false, false]);
+  assert.deepEqual(asks({ limited: true, askedIn: "PROJ-1" }, [yes(["PROJ-2"])]), [true, false]);
+  assert.deepEqual(asks({ state: "surfaced" }, [yes(null)]), [false, true]);
+  // A law or a judgment is everybody's to see; and what is said of a limited question among the legs clears nothing.
+  const [rule, other] = [
+    { kind: "standard", norm: "STD-1", portion: null },
+    { kind: "inquiry", inquiry: "INQ-2" },
+  ];
+  const noPolicy = { is: "refused", refusal: { code: "not_a_policy" }, op: null };
+  assert.deepEqual(asks({}, [noPolicy], { target: rule }), [false, false]);
+  assert.deepEqual(asks({}, [], { target: other }), [false, false]);
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution

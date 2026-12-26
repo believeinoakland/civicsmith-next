@@ -17,6 +17,7 @@ export const REMEDIES = {
     draft_published: "Read the published case. A comment belongs to the draft of its next edition.",
   },
   conclude_candidate: {
+    hunch_uncleared: "Write another version from this one, in which that stays a hunch, and conclude on that.",
     person_unacknowledged: "Say that you mean to name them, or reword the question first.",
     target_limited: "Say that you cite it all the same, or conclude on a version without it.",
   },

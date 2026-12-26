@@ -95,6 +95,9 @@
       "path": "../../substrate/entities"
     },
     {
+      "path": "../../substrate/policies"
+    },
+    {
       "path": "../../substrate/ties"
     },
     {
