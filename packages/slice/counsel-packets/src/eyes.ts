@@ -1,0 +1,318 @@
+// What a packet pins, and what one call may know of it. Every read, list, act and refusal asks `Eyes`, made once for a
+// call, and judges nothing again: it asks the owner of each thing, and keeps each answer for as long as the call lasts.
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import { type ActionHeld, type ActionId, actionOf, sightOf } from "@civicsmith/slice-action";
+import type { FrozenStrength } from "@civicsmith/slice-basis";
+import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import {
+  type DeterminationHeld,
+  type DeterminationId,
+  determinationOf,
+  type FindingAsked,
+  type FindingPin,
+  findingStands,
+} from "@civicsmith/slice-determinations";
+import { type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { type HoldFromAsked, pressureSeen } from "@civicsmith/slice-litigation-holds";
+import { gate, openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
+import { strengthOf } from "@civicsmith/slice-question-reading";
+import { type NormId, normHeld, normOf } from "@civicsmith/substrate-norms";
+import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import type { PacketRow, State, VersionRow } from "./state.ts";
+import { PIN } from "./tables.ts";
+import { keyOf, must } from "./values.ts";
+
+/** A thing a version pins, as it is named to its owner. */
+export type Named =
+  | { readonly is: "action"; readonly action: ActionId; readonly project: Id<string> | null }
+  | { readonly is: "determination"; readonly determination: DeterminationId; readonly project: Id<string> }
+  | { readonly is: "question"; readonly question: QuestionId }
+  | { readonly is: "finding"; readonly pin: FindingPin; readonly asked: FindingAsked }
+  | { readonly is: "pressure"; readonly from: HoldFromAsked; readonly project: Id<string> | null }
+  | { readonly is: "event"; readonly event: Id<string> }
+  | { readonly is: "norm"; readonly norm: NormId }
+  | { readonly is: "piece"; readonly piece: PieceNamed };
+/** Why a version pins it. The first four are what it is about, and whoever may not see one of them knows nothing of the
+ *  packet; the rest it draws on, and whoever may not see one of those has its head alone. */
+export type Why = "action" | "matter" | "challenged" | "pressure" | "event" | "norm" | "relied" | "exhibit";
+const BARS: readonly Why[] = ["action", "matter", "challenged", "pressure"];
+/** Who could see a thing as it was pinned: everybody, whoever sees one of some projects, or nobody can say. */
+export type Was = "open" | "untold" | readonly Id<string>[];
+export type Pin = {
+  readonly why: Why;
+  /** The statement a finding is challenged under, by its place, or the norm a piece is relied on for. */
+  readonly under: string | null;
+  readonly thing: Id<string>;
+  readonly named: Named;
+  readonly was: Was;
+  readonly stood: string;
+};
+export type Stands = "seen" | "gone" | "withheld";
+
+export const pinOf = (row: Row): Pin =>
+  ({
+    why: String(row.why),
+    under: row.under === null ? null : String(row.under),
+    thing: String(row.thing),
+    named: JSON.parse(String(row.named)),
+    was: JSON.parse(String(row.was)),
+    stood: String(row.stood),
+  }) as Pin;
+
+/** The id by which the record is asked of a thing. */
+export function thingOf(named: Named): Id<string> {
+  switch (named.is) {
+    case "action":
+      return named.action;
+    case "determination":
+      return named.determination;
+    case "question":
+      return named.question;
+    case "finding":
+      return named.asked.finding as Id<string>;
+    case "pressure":
+      return Object.values(named.from)[0] as Id<string>;
+    case "event":
+      return named.event;
+    case "norm":
+      return named.norm;
+    case "piece":
+      return named.piece.document;
+  }
+}
+/** The projects whose thinking a thing is, by its owner or by the record's word; `null` where neither limits it. */
+export function projectsOf(state: State, named: Named): readonly Id<string>[] | null {
+  if (named.is === "determination") return [named.project];
+  if (named.is === "action" || named.is === "pressure") return named.project === null ? null : [named.project];
+  return wholeRestriction(state.given.record, thingOf(named));
+}
+/** Whose a thing is now, to be kept with its pin. */
+export function wasOf(state: State, named: Named): Was {
+  const projects = projectsOf(state, named);
+  if (projects !== null) return projects;
+  if (named.is === "action" || named.is === "pressure" || named.is === "finding") return "open";
+  return openToAll(state.given.stances, thingOf(named)) ? "open" : "untold";
+}
+
+export class Eyes {
+  readonly state: State;
+  readonly ctx: CallContext;
+  readonly #kept = new Map<string, unknown>();
+  constructor(state: State, ctx: CallContext) {
+    this.state = state;
+    this.ctx = ctx;
+  }
+  #once<T>(key: string, make: () => T): T {
+    if (!this.#kept.has(key)) this.#kept.set(key, make());
+    return this.#kept.get(key) as T;
+  }
+
+  /** Whether the call sees a project by its own sight. A published case opens no packet, nor anything by one. */
+  // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+  project(project: Id<string>): boolean {
+    return this.#once(`project ${project}`, () => {
+      const seen = gate(this.state.given.stances, this.ctx, project);
+      return seen.ok && seen.value.reads !== "opened";
+    });
+  }
+  /** Whether a project is still held, whoever sees it. */
+  #stillThere(project: Id<string>): boolean {
+    const { stances, whole } = this.state.given;
+    return this.#once(`there ${project}`, () => gate(stances, whole(), project).ok);
+  }
+  action(action: ActionId): ActionHeld | null {
+    return this.#once(`action ${action}`, () => {
+      const { actions } = this.state.given;
+      if (sightOf(actions, this.ctx, action) !== "sees") return null;
+      const held = actionOf(actions, this.ctx, action);
+      return held.ok ? held.value : null;
+    });
+  }
+  determination(determination: unknown): DeterminationHeld | null {
+    return this.#once(`determination ${keyOf(determination)}`, () => {
+      const held = determinationOf(this.state.given.determinations, this.ctx, determination);
+      return held.ok ? held.value : null;
+    });
+  }
+  question(question: unknown): Question | null {
+    return this.#once(`question ${keyOf(question)}`, () => {
+      const held = questionOf(this.state.given.inquiries, this.ctx, question);
+      return held.ok ? held.value : null;
+    });
+  }
+
+  /** What the owner of a thing says of it to the call; `null` where it is not theirs to say, as of one held no longer. */
+  #owner(named: Named): Stands | null {
+    const { given } = this.state;
+    switch (named.is) {
+      case "action":
+        return this.action(named.action) === null ? null : "seen";
+      case "determination":
+        return this.determination(named.determination) === null ? null : "seen";
+      case "question":
+        return this.question(named.question) === null ? null : "seen";
+      // One published or another team's is open to every member, and one held is of the packet's own project.
+      case "finding":
+        return "seen";
+      case "pressure": {
+        if (pressureSeen(given.holds, this.ctx, named.from).ok) return "seen";
+        // The reply is there and nobody calls it pressure any more.
+        return "entry" in named.from && sightOf(given.actions, this.ctx, named.from.entry) === "sees" ? "gone" : null;
+      }
+      case "event": {
+        const event = eventOf(given.time, this.ctx, named.event);
+        return event.ok || event.code === "when_stale" ? "seen" : null;
+      }
+      case "norm":
+        return normOf(given.norms, this.ctx, named.norm).ok ? "seen" : null;
+      case "piece":
+        return null;
+    }
+  }
+  /** How a thing pinned stands to the call (rule: what a version holds). `made` says whether the caller made a version
+   *  of the packet. */
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  sees(pin: Pick<Pin, "named" | "was">, made: boolean): Stands {
+    return this.#once(`sees ${made} ${keyOf(pin.named)}`, () => {
+      const owner = this.#owner(pin.named);
+      if (owner !== null) return owner;
+      const [stands] = thingsSeen(this.state.given.stances, this.ctx, [thingOf(pin.named)]);
+      if (stands === "gone") return "gone";
+      if (stands === "seen")
+        return pin.named.is === "piece" ? "seen" : pin.named.is === "pressure" ? "gone" : "withheld";
+      if (stands === "withheld") return "withheld";
+      if (pin.was === "open") return "gone";
+      if (pin.was === "untold") return made ? "gone" : "withheld";
+      if (pin.was.some((project) => this.project(project))) return "gone";
+      return made && !pin.was.some((project) => this.#stillThere(project)) ? "gone" : "withheld";
+    });
+  }
+
+  /** A packet with all its versions, or `null` for one the call may not know of (rule: who sees a packet). */
+  packet(asked: string): { readonly packet: PacketRow; readonly versions: readonly VersionRow[] } | null {
+    return this.#once(`packet ${asked}`, () => {
+      const packet = this.state.packet(asked);
+      if (packet === null || (packet.project !== null && !this.project(packet.project))) return null;
+      const versions = this.state.versions(packet.packet);
+      const made = this.made(versions);
+      const bars = this.state
+        .rows(
+          sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '' AS stood FROM ${PIN} WHERE packet = ${packet.packet} AND why IN (${BARS[0] ?? ""}, ${BARS[1] ?? ""}, ${BARS[2] ?? ""}, ${BARS[3] ?? ""})`,
+        )
+        .map(pinOf);
+      return bars.some((pin) => this.sees(pin, made) === "withheld") ? null : { packet, versions };
+    });
+  }
+  made(versions: readonly VersionRow[]): boolean {
+    return versions.some(({ by }) => by === this.ctx.caller);
+  }
+  /** Whether the call sees all that a version pins. A determination that a published case opened to the call, and which
+   *  keeps something from it, is not seen whole. */
+  whole(pins: readonly Pin[], made: boolean): boolean {
+    return pins.every((pin) => {
+      if (this.sees(pin, made) === "withheld") return false;
+      if (pin.named.is !== "determination" || this.project(pin.named.project)) return true;
+      return this.determination(pin.named.determination)?.withheld !== true;
+    });
+  }
+
+  /** Whether something pinned that the call may see stands otherwise than it did. */
+  async moved(pins: readonly Pin[], made: boolean): Promise<boolean> {
+    for (const pin of pins) {
+      const stands = this.sees(pin, made);
+      if (stands === "gone") return true;
+      if (stands === "seen" && (await this.stood(pin.named)) !== pin.stood) return true;
+    }
+    return false;
+  }
+  stood(named: Named): Promise<string> {
+    return this.#once(`stood ${keyOf(named)}`, async () => sha256(keyOf(await this.#standing(named))));
+  }
+  /** How a thing stands, by readers that ask no caller; a strength is one for whoever asks it. Nothing in it is a
+   *  member's words, but at most the act that wrote them. */
+  async #standing(named: Named): Promise<unknown> {
+    const { given } = this.state;
+    const whole = given.whole();
+    switch (named.is) {
+      case "action": {
+        const held = actionOf(given.actions, whole, named.action);
+        if (!held.ok) return null;
+        const { tier, to, claimsBreach, laws, rests, stake } = held.value;
+        return {
+          tier: tier.governs,
+          to: "office" in to ? to.office : "outlet" in to ? to.outlet : "of" in to ? to.of : to.is,
+          claimsBreach,
+          laws: laws.map(({ law, level, norm }) => [law, level, norm]),
+          rests: rests.map(({ on, as }) => [on, as]),
+          stake: stake?.act ?? null,
+        };
+      }
+      case "determination": {
+        const held = determinationOf(given.determinations, whole, named.determination);
+        if (!held.ok) return null;
+        const { standing, norms, curedBy } = held.value;
+        return { standing, norms: norms.map(({ norm, outcome }) => [norm, outcome]), cures: curedBy.length };
+      }
+      case "question": {
+        const held = questionOf(given.inquiries, whole, named.question);
+        if (!held.ok) return null;
+        const { state, conclusion } = held.value;
+        return { state, stands: conclusion?.digest ?? null, strength: await this.strength(named.question) };
+      }
+      case "finding":
+        return findingStands(given.determinations, named.pin);
+      case "pressure": {
+        const held = pressureSeen(given.holds, whole, named.from);
+        return held.ok ? held.value.kind : null;
+      }
+      case "event":
+        return eventDateHeld(given.time, named.event);
+      case "norm":
+        return normHeld(given.norms, named.norm, this.state.instant().slice(0, 10));
+      case "piece": {
+        const [content] = contentNamed(given.contents, whole, [named.piece]);
+        return content == null ? null : [content.stale, content.current, content.withdrawn];
+      }
+    }
+  }
+  /** What a question is worth now, one letter on each axis: at the version its own conclusion stands on, else as its
+   *  evidence stands. */
+  // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
+  strength(question: QuestionId): Promise<FrozenStrength> {
+    return this.#once(`strength ${question}`, async () => {
+      const version = this.question(question)?.conclusion?.version ?? null;
+      const asked = { question, version, asPublished: false };
+      const { axes } = must(await call(this.state.given.ops, this.ctx, strengthOf, asked), "a question's strength");
+      const letterOf = ({ state, letter, sourceWithheld }: (typeof axes)["capture"]) =>
+        state === "graded" && letter !== null ? { state, letter, sourceWithheld } : { state, letter: null };
+      return {
+        capture: letterOf(axes.capture),
+        connection: letterOf(axes.connection),
+        testimony: letterOf(axes.testimony),
+      } as FrozenStrength;
+    });
+  }
+
+  /** What the page of a packet and its file are marked as. That a project is a counsel matter is told only to whoever
+   *  sees it. */
+  // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
+  // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+  marks(packet: PacketRow, pins: readonly Pin[], made: boolean): C.PacketMarks {
+    const { counselMatter } = this.state.given;
+    const within = (project: Id<string>) => this.project(project) && counselMatter(project);
+    const isPrivileged =
+      (packet.project !== null && within(packet.project)) ||
+      pins.some(
+        (pin) =>
+          this.sees(pin, made) !== "withheld" &&
+          (projectsOf(this.state, pin.named) ?? (typeof pin.was === "string" ? [] : pin.was)).some(within),
+      );
+    return isPrivileged
+      ? ["for_counsels_review", "no_legal_advice", "not_for_filing", "privileged"]
+      : ["for_counsels_review", "no_legal_advice", "not_for_filing"];
+  }
+}
