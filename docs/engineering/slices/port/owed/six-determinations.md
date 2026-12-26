@@ -69,6 +69,8 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 
 - `substrate/time`: `setStatus` sets off no cascade, though an event that is put off or canceled gives no date, and gives it again once it is set back (`n10tfk990`). Until it does, a breach whose act was put off and set back in between reads live again with no look by a member (`e2accy`), and nobody is told of the fall before the daily round. Nothing changes here once it does.
 
+- `substrate/norms`: of a standard whose text is kept inside the team (sold, or read in a reading room), `portionOf`, and `inForce` where a path is given, answer the scheduler's call `portion_unknown`, though the portion is held (`nsq30m5nw` and `n69amy59s`). `determine` judges a norm with the scheduler's sight too, so one against such a portion is refused as `portion_unknown`; one against the whole standard is taken. Nothing changes here once both answer the scheduler. The world of the tests has no kind whose text is kept (`tools/world/src/substrate-policies.ts`): whoever mends it gives it one, and a case here of a determination on such a standard, whole and by a portion.
+
 ## Contract changed
 
 - `NormShown`: `inForce` and `binds` are `null` where the event is withheld, which read as undetermined for a reason that wasn't so (the rule "what is withheld"; `8ghvb1`).

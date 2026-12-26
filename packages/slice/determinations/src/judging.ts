@@ -162,10 +162,12 @@ function normApplies(
   return code === null ? accept(true) : refuse(code, about(one.norm));
 }
 
-/** The passages a norm's text is held as, whoever asks; or `null` where the team holds it without its text, and what it
- *  requires is cited from where a member read it. */
-export function normText(state: State, norm: string): readonly Passage[] | null {
-  const read = normOf(state.given.norms, state.given.whole(), norm as NormId);
+/** The passages of a norm's text that the call may see; or `null` where the team holds it without its text, and what it
+ *  requires is cited from where a member read it. It is asked in the caller's own call, since a text kept inside the team
+ *  is answered to a member alone, and a passage the caller can't see is refused before it is judged against this. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function normText({ state, ctx }: Pick<Eyes, "state" | "ctx">, norm: string): readonly Passage[] | null {
+  const read = normOf(state.given.norms, ctx, norm as NormId);
   if (!read.ok || read.value.held.state !== "text") return null;
   return read.value.held.text.map(({ document, extent }) => ({ document, extent: extent as unknown as Extent }));
 }
@@ -277,7 +279,7 @@ function judgeNorm(
   const applies = normApplies(eyes.state, act, day, named.value, outcome);
   if (!applies.ok) return applies;
   const { norm, portion } = named.value;
-  const held = normText(eyes.state, norm);
+  const held = normText(eyes, norm);
   const rows = allOf(asked.rows, (one) => judgeRow(eyes, pieces, held, one));
   if (!rows.ok) return rows;
   const isShown = outcome === "unclear" || rows.value.some(({ row }) => row.did !== null);
