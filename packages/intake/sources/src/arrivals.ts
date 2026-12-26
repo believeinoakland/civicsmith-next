@@ -59,11 +59,9 @@ export function daysGiven(
   document: Id<string>,
 ): { readonly days: readonly string[]; readonly whole: boolean } {
   const { arrivals, whole } = originOf(SourcesState.of(sources), document, { untold: true });
-  const days = arrivals
-    .filter(isGiven)
-    .flatMap((one) => [one.at, reachedOf(one)])
-    .flatMap((at) => (at === null ? [] : [dayOf(at)]));
-  return { days: [...new Set(days)].sort(), whole };
+  const instants = arrivals.filter(isGiven).flatMap((one) => [one.at, reachedOf(one)]);
+  const days = instants.flatMap((at) => (at === null ? [] : [dayOf(at)]));
+  return { days: [...new Set(days)].sort(), whole: whole && !instants.includes(null) };
 }
 
 /** The instant from which an arrival was given, in milliseconds. An item's file was given when the item came; what a
