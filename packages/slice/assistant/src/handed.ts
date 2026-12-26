@@ -76,6 +76,9 @@ export const assistantRoute: typeof C.assistantRoute = (assistant) => {
         if (has !== null) return accept(has);
         const work = takenAs(state, request.kind);
         if (work === null) return refuse(foreign("request_absent"));
+        // Asked each time, before anything of the request is kept or told.
+        // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+        if (!(await state.given.mayHandOver(ctx, request))) return refuse(foreign("request_absent"));
         const over = overFor(state, ctx, request.subject);
         const kept = state.given.materialForAi(over.kind === "project" ? [over.item] : []);
         if (!kept.ok) return refuse(foreign(kept.code));

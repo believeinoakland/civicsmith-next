@@ -164,7 +164,14 @@ export const Cases = casesObject({
       const { w, desk, begin, held, ordered, did, spent, ends, proposals } = driver(state, env);
       await w.ready();
       const open: { sent: string; as: { proposal: string } }[] = [];
-      w.now.door.set("open_guide_proposals", () => open as unknown as JsonValue);
+      // Its owner lists the oldest first, and another run left a whole page of them.
+      const before = Array.from({ length: 200 }, (_, n) => ({ id: `WP-OLD-${n}`, sent: "", as: null }));
+      w.now.door.set("open_guide_proposals", (asked) => {
+        const { after, limit } = asked as { readonly after: string | null; readonly limit: number };
+        const all = [...before, ...open.map((one) => ({ id: one.as.proposal, ...one }))];
+        const from = all.findIndex(({ id: one }) => one === after) + 1;
+        return all.slice(from, from + limit) as unknown as JsonValue;
+      });
       const now = { stops: "" as "" | "before" | "after", made: null as JsonValue | undefined };
       w.now.door.set("propose_guide", (sent) => {
         if (now.stops === "before") throw new Error("a stop");

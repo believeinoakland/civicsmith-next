@@ -195,7 +195,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { DraftId, Route, WorkRequestId } from "@civicsmith/kernel-work";
+import type { DraftId, Route, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
 import type {
   AccountCode,
   AccountLine,
@@ -357,7 +357,8 @@ export type ExploringAccount = {
  *  an expunging is; the accounts that may explore a question (`explorers`); what finds a telephone number or a street
  *  (`contacts`); the kinds of lawful demand; and, of a thing
  *  that a package's request concerns, a plan among them, the project whose work it is, `null` for none, and every
- *  project that it or what it is about is limited to, or `null` for one the call may not see (`concerns`). */
+ *  project that it or what it is about is limited to, or `null` for one the call may not see (`concerns`); and whether
+ *  the package that asks for some work lets it be handed to the assistant now, in that member's call (`mayHandOver`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type AssistantStart = {
   readonly store: PackageStore;
@@ -401,6 +402,7 @@ export type AssistantStart = {
     ctx: CallContext,
     thing: Id<string>,
   ) => { readonly project: ProjectId | null; readonly limitedTo: readonly Id<string>[] } | null;
+  readonly mayHandOver: (ctx: CallContext, request: WorkRequest) => Promise<boolean>;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };

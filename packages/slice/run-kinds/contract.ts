@@ -130,13 +130,13 @@ type ReadsOf = (
   args: JsonValue,
   answer: JsonValue,
 ) => WordsOf & Pick<ReadInRun, "own"> & { readonly look: LookGiven | null };
-/** What was proposed, and how it is found again, as `proposes` says it. */
+/** What was proposed, by the answer and by what was sent, and how it is found again, as `proposes` says it. */
 type ProposesOf = {
-  readonly made: (answer: JsonValue) => ProposedAs;
+  readonly made: (answer: JsonValue, sent: JsonValue) => ProposedAs;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {
     readonly op: OpOf<"look">;
-    readonly args: (sent: JsonValue) => JsonValue;
+    readonly args: (sent: JsonValue, run: RunId) => JsonValue;
     readonly same: (answer: JsonValue, sent: JsonValue, run: RunId) => { readonly as: ProposedAs } | null;
   } | null;
 };

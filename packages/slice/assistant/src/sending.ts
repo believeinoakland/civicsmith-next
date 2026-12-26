@@ -15,7 +15,7 @@ import { leftOf, spend } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { PROPOSAL, WORK } from "./tables.ts";
 import { nameOfOp, type Proposing, proposes, toolNamed, toolsOf } from "./tools.ts";
-import { accept, asText, refuse, written } from "./values.ts";
+import { accept, asText, isObject, refuse, written } from "./values.ts";
 import { allWordsOf, type Words, wordsOf } from "./words.ts";
 
 type Row = { readonly state: string; readonly id: string; readonly answer: number };
@@ -59,9 +59,25 @@ async function looksFor(state: State, run: Run, bearer: unknown, sent: Words["se
   const tool = toolNamed(state.given.tools, sent.tool);
   if (tool === null || !proposes(tool) || tool.proposes.open === null || run.run === null) return "unasked";
   const { op, args, same } = tool.proposes.open;
-  const answered = await state.given.door({ op: nameOfOp(op), args: args(sent.takes), credential: bearer });
-  if (!answered.ok) return "unasked";
-  return same(answered.value, sent.takes, run.run) ?? "none";
+  let asked: JsonValue | null = args(sent.takes, run.run);
+  // Some owners list the oldest first, so one just sent may stand on the last of many pages.
+  while (asked !== null) {
+    const answered = await state.given.door({ op: nameOfOp(op), args: asked, credential: bearer });
+    if (!answered.ok) return "unasked";
+    const found = same(answered.value, sent.takes, run.run);
+    if (found !== null) return found;
+    asked = nextOf(asked, answered.value);
+  }
+  return "none";
+}
+/** What asks for the page after one, or `null` where nothing follows: by the position a page answers, or, where a whole
+ *  page is a list alone, by the last id on it. */
+function nextOf(asked: JsonValue, page: JsonValue): JsonValue | null {
+  if (!isObject(asked)) return null;
+  const isFull = Array.isArray(page) && page.length > 0 && page.length === asked.limit;
+  const last = isFull ? page.at(-1) : null;
+  const after = isObject(page) ? page.next : isObject(last) ? last.id : null;
+  return typeof after === "string" && after !== asked.after ? ({ ...asked, after } as JsonValue) : null;
 }
 
 /** Settles each proposal that a run which is over left as being sent: held, where it is found; given up where it isn't;
@@ -142,7 +158,7 @@ async function goesOut(
   takes: JsonValue,
 ): Promise<void> {
   const answered = await state.given.door({ op: nameOfOp(tool.op), args: takes, credential: held.bearer });
-  const as = answered.ok ? tool.proposes.made(answered.value) : null;
+  const as = answered.ok ? tool.proposes.made(answered.value, takes) : null;
   // What went out is written whatever became of the run meanwhile.
   state.transact(ctx, (tx) => {
     comesTo(tx, run, row, answered.ok ? as : answered.code);

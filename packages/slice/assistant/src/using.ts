@@ -213,6 +213,17 @@ function asFound(state: State, run: AtWork, words: unknown): string | null {
     : null;
 }
 
+/** A page of a document's words, in characters. */
+const PAGE = 3_000;
+/** How many pages were read: no more than there are places, so that a short page is one; and by their length where a place
+ *  is a paragraph or a cell, of which a page has many. */
+// canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
+function pagesOf(own: ReadInRun["own"]): number {
+  if (own === null) return 0;
+  const written = own.parts.reduce((sum, { words }) => sum + words.length, 0);
+  return Math.min(own.parts.length, Math.max(1, Math.ceil(written / PAGE)));
+}
+
 /** Keeps what came of a use, where the run is still at it; what a stretch that is over brought is dropped. */
 async function kept(
   state: State,
@@ -228,7 +239,7 @@ async function kept(
   const wrote = state.transact(ctx, (tx) => {
     const goesOn = stillAt(state, held, run.work.step) !== null;
     if (given) spend(tx, run, answer, countsTo(tool.use), -1);
-    const pages = own?.parts.length ?? 0;
+    const pages = pagesOf(own);
     spend(tx, run, answer, "pages", pages);
     const code = answered.ok ? null : answered.code;
     runIn(

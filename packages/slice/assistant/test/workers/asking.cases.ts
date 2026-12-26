@@ -544,6 +544,10 @@ export const Cases = casesObject({
         assert.equal(is.kind === "record" ? null : is.item, item);
       }
       assert.equal(await take(request({ kind: "another_kind" as WorkRequest["kind"] })), "request_absent");
+      const back = request();
+      w.now.keptBack.add(back.id);
+      assert.equal(await take(back), "request_absent");
+      assert.equal((await w.done("ann", runOfRequest, { request: back.id })).run, null);
       w.now.keptAway = "team_kept_away";
       assert.equal(await take(request()), "team_kept_away");
     },
