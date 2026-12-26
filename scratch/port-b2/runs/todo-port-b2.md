@@ -46,3 +46,6 @@
 - X STANDS at ca9b404f6, told Arch #16. 921 merged. small-kept started 19:05. Proposed: small unit for find/contradiction/contradiction-acts (referencesIn asks keptFrom) after small-kept. small-y2 after small-h5 (merge/base on its branch).
 - Arch #16 agreed: small unit find/contradiction/contradiction-acts after small-kept; if no room in a contract: write Arch BEFORE drawing a cut
 - 19:04 nesz30c95 is PORT #23's: dropped, not started. n81025sf8 (small-j5) right after small-r5, on sm-b2-r5
+- small-r5 WAITS for 913; then START: python3 land.py small-r5 flb2-r5 land (left.md there). Refresh: Bob has the prompt for #3 (19:12); I finish 913,r5,e5,h5,kept only.
+- r5 = PR 925; h5 = PR 924
+- 926 (e5) read by me, auto-merge on, merged.sh 926 ntcysax42. Then only small-kept is left.
