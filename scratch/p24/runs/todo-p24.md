@@ -19,3 +19,7 @@
 - 22:03 STARTED six-pieces-10-assistant (five writers, halves; base six-plan-replies).
 - 22:08 plan-replies f84bc35e4 read by the coordinator
 - 22:12 six-plans 877dbcb08; read by its LANDER: SAY="$(cat say-24-plans-land.txt)" python3 land.py six-pieces-7-plans six-plans land, after filings.
+- 22:17 b1 READY at d89e71373, waits for 946 (sm-b3-find; Arch asked who goes first): then SAY="$(cat say-24-b1-land.txt)" python3 land.py small-p23-b1 fl23-b1 land; closes n26b73pzg,nqahw480a,necj4seb3,nsn49pykv,ne831swm0,nx8c354we,nbtqrtpws,n175gtpax,ny1866w0w. b3 STARTED on b1 branch.
+- 22:18 Arch: b1 goes before 946: LANDING. Tell Arch when on main (ghfdbc, xmn9ry).
+- 22:25 957 = b1; d3a9263d6 (last commit) being READ, auto-merge OFF; then merged.sh 957 with its nine ids.
+- 22:33 957: 82a757f6d. After b3: office_finding_unsupported (slice/case-judging) matches an office by LABEL: ask b3 result whether that is a fault.

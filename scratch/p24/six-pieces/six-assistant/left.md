@@ -1,0 +1,26 @@
+# six-assistant: left after part 1 (the spine), 26 December 2026
+Branch claude/six-assistant, on origin/claude/six-plan-replies at 38eda65e2; main not merged in since. Tools here: `c.sh` (canon), `i.sh <package> <item>...` (items without heads), canon.txt (all cited entries), standards.txt.
+
+**Built** (packages/slice/assistant; read CLAUDE.md "How it is built" first: which function answers which fact, and the table of each thing with states)
+- contract.ts is the paper (85 KB). Bound: ASSISTANT_PACKAGE, ASSISTANT_READINGS, FIND_ID, ASSISTANT_LIMITS, ATTENDED_MINUTES, startAssistant. The rest is declared.
+- src/tables.ts all tables, for every part. Nothing is merged, so a column is added in its step 1. src/state.ts handle, transact, `digest` (keyed), sealed positions. src/runs.ts Run/Work, runFor, ownRun, seenAs, attended, barred, answersOf, markOf, answerOf. src/moves.ts MOVES and `move`. src/begin.ts begin, credentialed, openedAs, openRunsOf. src/owed.ts owe, carryOn, owing, takeUp. src/spent.ts spend, spentBy, leftOf, firstSpent. src/read.ts rest, restsOf, seeing, counted, aiMayHave, answersOver. src/words.ts. src/start.ts: add your ops (`provides`) and consumers to `PARTS`; ops by `act`/`look` of declare.ts.
+- test/workers/world.ts over tools/world-actions; stand-ins for credentials, worker, accounts (`end` alone). items, door, exploring, suggestions, serves, projects are `null as never`: whoever needs one puts it in. slice/plan-replies isn't started: part 2, for replyRuns. The world registers a gate that admits all. test/states.test.ts: 4 cases, pass.
+
+**Every part must know**
+- An event: in one `state.transact`: `move(...)`, then your own writes; then, outside, `await carryOn(state, n)`; then `arm`. `over` = end of the work (a reading of a standing run ends, the run stays); `ended` = the run itself (stop, expunging, credential, barred).
+- Before `over` for a reading that brought something, write ANSWER.gave (and ai, instructions): `newsOver` tells `read` by it.
+- Nothing async, and none of run-web's showMembers, showDocument, sentByRun, tryAddress, ownSearches, in an open transaction.
+- An act that finds a run open whose member left its project: `barred(state, ctx, run)` -> move `ended`, refuse run_closed.
+- Pull requests 946, 950, 952: words of a document kept inside the team never go into an answer, a log or a proposal. Item 925: no plain digest of content; use `state.digest`.
+
+**Part 2** (asking): begin -> credentialed (mint) -> openedAs (openRun) -> handToRun for a step -> move opened|handed_over; on a refusal revoke, move cut_short. Same `shown` again finds RUN by (member, shown), an `opening` one is gone on with or cut short. At a member's start revoke credentials of theirs left on a RUN with no `run` (then set credential NULL). Count openRunsOf in the transaction that begins. showMembers after commit. T2 as data. WORK.agreed, picked, moves_at/moves_to, reply_in are yours to write. Waits: a login's address goes in words `address`. handToRun wants a meaning-scope tx: pass null. OWED.md: `reply` at each step; Chosen.falseAlarms to RUN.false_alarms; adapter whole.
+**Part 3** (desk, gate): WORK.heard, hold, chosen_again, attended yours to write; CALLED, USED, PROPOSAL, LOGIN. `move renewed` in the transaction after step_done where bearer_ends is under half an hour away. Put the look for proposals sent before a stop into TELL.proposals (now marks `sending` as not_known) and the closing of openings into TELL.sign_ins, both in owed.ts. The gate admits closeRun and that look for an ended run not closed: ended, and OWED has `close`. `heldBack` of a run that proposes is counted here. own words in `own`, level in `looked` (six-answer-check.md); capture is given the words by which the address was found (rs-listed.md). MACHINE_INSTRUCTIONS via WorkTaken.told.
+**Part 4** (reading, forgetting): `counted` gives did, hidden and made; bound null where hidden. wordsOf(asked) may be gone: RunOwn.asked null. Expunging: tables WORDS, FIND_WORDS have keys; UNDER_HOLD is the feed; DRAFT.words to NULL when the run or a document it read is expunged. Pass by, and hold per WebForgotten.left, to run-web, looped. A test there of five readers of one run.
+**Part 5** (nobody there): NEWS.told = 0 is what `ended` tells; STANDING, EXPLORED. Consumers read `owing(state, limit)`, WORK by state. standingReader needs a real slice/projects in the world. rulings-figures.md: `finds` says where the team holds the more final result. Then the walk of the tables and the joining (app/plane, edge/words, slice/restore's test list of what is kept).
+
+**Contract changes** (users: none): head table, two rows on `opening`; RunConditions.question keyed; draftMade `words` may be null.
+
+**Notices, and who meets each:** 1: nny38n1pz, nzmj9vjs0 (done). 2: ntgwkbxrk (with 3), ntjhppxat (seven days: ASSISTANT_LIMITS.days as the credential's term). 3: nkvnce66w, n6pdrxsvh, nc8yv90eh, ndqvncn7g (offers judged at start: done; checkAnswer by the desk), n62nveayj, nxt23dkpr. 4: n6ymnv4nf, nrrhvfa0r. The lander closes all.
+
+**Decisions with tradeoffs:** docs/engineering/slices/port/owed/six-assistant.md. **For Bob:** none. **Flaws beneath:** none found. The page names the changes under "Decided"; keep it up.
+**Landing:** after claude/six-plan-replies is on main; else "WAITS TO LAND".

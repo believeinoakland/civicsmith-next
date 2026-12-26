@@ -1,0 +1,2 @@
+(Port #24.) left.md has the steps. d89e71373 has been read by nobody but its writer: read it first, and say so in what you return. fl23-b2.md, "Must act", asks slice/project-stances and slice/citing to ask again about a "yes" with no rule named where a leg may bind the office: see that this branch does so.
+Pull request 946 holds this unit back NO MORE: the discussion session (Arch #16), which orders the merges, says that this one goes first, now, and 946 takes main in afterwards. Land.
