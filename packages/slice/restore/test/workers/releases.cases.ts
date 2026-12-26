@@ -150,7 +150,7 @@ export const Cases = casesObject({
           if (isRestoreLog(entry)) return [before];
           return isExportLog(entry) ? rows.map(({ kind: _, asking: __, ...row }) => row) : rows;
         },
-        manifest: ({ leftOut: _, kind: __, lacks: ___, ...manifest }) => ({
+        manifest: ({ leftOut: _, kind: __, lacks: ___, apart: ____, ...manifest }) => ({
           ...manifest,
           tables: (manifest.tables as { [field: string]: JsonValue }[]).map((one) =>
             isExportLog(one) || isRestoreLog(one) ? { ...one, step: 1 } : one,
@@ -160,7 +160,8 @@ export const Cases = casesObject({
       const found = await looked(w, readCopy, { manifest: textOf(earlier) });
       assert.deepEqual([named(found.misfits), named(found.empty)], [[], [["later", "unstated"]]]);
       assert.deepEqual([found.leftOut, found.kind], [null, "reduced"]);
-      assert.equal((await new Giver(earlier, w).all()).verdict, "verified");
+      const verdict = await new Giver(earlier, w).all();
+      assert.deepEqual([verdict.verdict, verdict.unchecked.at(-1)], ["verified", "moment_unstated"]);
       assert.deepEqual(rowsOf(w, LOG_2), [
         { id: "a", words: "four", size: 4 },
         { id: "b", words: "eleven", size: 6 },
