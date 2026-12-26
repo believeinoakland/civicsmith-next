@@ -1,6 +1,12 @@
 # `fl22-c`: whose a document, a register and a contract is, for a litigation hold
 
-Three flaw notices: `nqry8tjqm` (`startCapture`), `nh3fz228s` (`startRegisterList`) and `nmk948zbq` (`startContracts`). Each start registers a focus reader now, so `focusOf` of `kernel/record` answers of each bundle: a document, and a contract, every project it was ever limited to, opened since or not, and none where it never was; a register none, since it is the whole team's.
+Three flaw notices: `nqry8tjqm` (`startCapture`), `nh3fz228s` (`startRegisterList`) and `nmk948zbq` (`startContracts`). Each start registers a focus reader now, so `focusOf` of `kernel/record` answers of each bundle:
+
+- a document, every project it was ever limited to, opened since or not; and, where it was cut, copied or served from another document, every project that this other one answered as it was filed. So a file cut from an archive after that was opened, and a redacted copy approved for the team, answer the projects of what they came from. It answers none where there is neither;
+- a contract, every project it was ever limited to, and none where it never was;
+- a register, none, since it is the whole team's.
+
+`intake/capture` keeps the second of a document's in a table of its own, `material`, which stays once a document is removed and travels in a copy as the record's restrictions do.
 
 ## Met
 
@@ -11,13 +17,16 @@ Three flaw notices: `nqry8tjqm` (`startCapture`), `nh3fz228s` (`startRegisterLis
 - `slice/litigation-holds`, for whoever joins `claude/w14-litigation-holds` with `main`: in `test/workers/world.ts`, at the head of `started`, the stand-in goes: its comment, `capturingOf(w)` and `value(registerFocusReader(...))`. Left in, the second reader is refused (`focus_reader_registered`) and every case fails. Two imports go with it: `CAPTURE_PACKAGE, INFORMATION` of `@civicsmith/intake-capture`, and `registerFocusReader` of `@civicsmith/kernel-record`; and `capturingOf` of `@civicsmith/world/intake-capture`, which nothing else there uses. If a case then finds capture not started, the bare `capturingOf(w)` and its import stay. In `w14-litigation-holds.md` the first row of "Owed by others" goes.
 - `slice/watches`: the comment of `expungeSecondLookNotes` says that any hold covers an item of no project, where a document is told apart by its id (`5qbxm3`): a flaw notice stands on it (`n5fpf425m`). Words alone.
 
+- `slice/network`: `WorkCounted`, a flaw notice (`nzga4vztz`). A document limited after a week ended and before its focus was asked gives that week of the project a line it should not have, since `writtenSince` sees new versions alone. It can be reached only once this unit is in, so it is mended before this lands or together with it.
+
 ## Decided
 
-- `intake/capture`: an open redacted copy of a limited document, and a file cut from an archive after it was opened, were never limited and answer none. Nothing in the first is confidential, as the member who approved it for the team says, and the second was the team's when it was cut; the original or the archive still answers its projects. What is cut or made with its source's sight has the same limits in the record.
+- `intake/capture`: what a document has of the one it came from is fixed as it is filed. That one limited for the first time later, or the same bytes coming once more from a limited one, adds nothing: a sighting of bytes held is an observation and no new capture (`047g5p`), and what the archive holds is still kept with the archive. A focus that grew without a version of the document would put work of an earlier week into a project's seal (`t3ek38`).
 - `slice/litigation-holds` alone says what waits for a thing of no project: by its table any hold keeps a register and a contract, and a document only a hold that reaches what names it.
 
 ## Must act
 
-- `intake/capture` `startCapture` -> none: the composition root and the worlds start it as before.
+- `intake/capture` `startCapture` -> none: the composition root and the worlds start it as before. Its comment says what the focus reader answers.
+- `intake/capture` `forgetCaptured` -> none: `intake/withholding` calls it as before. Its comment names one thing more that stays, whose the document was for a litigation hold.
 - `slice/register-list` `startRegisterList` -> none: the same.
 - `substrate/contracts` `startContracts` -> none: the same.

@@ -271,9 +271,16 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what capture is given; registers with the record its mechanical operations, its checks, its focus reader, and who
  *  may open a limited document to the team and who may limit an open one, which is the member who holds it
  *  (`holdingOf`); provides every op below; and returns the handle, or refuses. It has no consumer: whatever is left to
- *  do of a document is done by the packages beneath it and above. Called once by the composition root, at startup, with the record's hold bound
- *  with `INFORMATION`, after `startCapturedFiles` of `intake/captured-files` and `startAttestations`, and before the
- *  starts of `intake/gathering`, `intake/review` and `intake/withholding`, in that order. */
+ *  do of a document is done by the packages beneath it and above.
+ *
+ *  Of a document, the focus reader answers every project it was ever limited to, opened since or not; and, of one cut,
+ *  copied or served from another document, those that this other one answered as it was filed, whomever it is limited to
+ *  itself. It answers none where there is neither. It answers the same once either of the two is removed; and what
+ *  becomes of the other later, or the same bytes coming once more, adds none.
+ *
+ *  Called once by the composition root, at startup, with the record's hold bound with `INFORMATION`, after
+ *  `startCapturedFiles` of `intake/captured-files` and `startAttestations`, and before the starts of
+ *  `intake/gathering`, `intake/review` and `intake/withholding`, in that order. */
 export const startCapture: (
   start: CaptureStart,
 ) => Outcome<
@@ -1328,9 +1335,9 @@ export const passDocuments: (
 ) => void = passDocumentsImpl;
 /** Takes the hold, the open transaction, the context of the member's own call, a document, the ground and the words of
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
- *  `kernel/provenance` hold of it, history included, leaving tombstones and the names of its arrivals (`arrivalNamed`),
- *  lets its files go, and flags what cites it; answering what provenance did, by which it is told what was cut from it
- *  and who holds the bytes still. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it,
+ *  `kernel/provenance` hold of it, history included, leaving tombstones, the names of its arrivals (`arrivalNamed`)
+ *  and whose it was for a litigation hold (`startCapture`), lets its files go, and flags what cites it; answering what
+ *  provenance did, by which it is told what was cut from it and who holds the bytes still. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it,
  *  last, once every other package has let go: until then all of the document is answered here as it was. That the
  *  ground stands and no hold forbids it is that act's to have judged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

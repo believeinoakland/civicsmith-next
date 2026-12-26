@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { namingOf } from "@civicsmith/intake-captured-files";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { receiptsOf, removedElsewhere } from "@civicsmith/kernel-provenance";
-import { bundleHistory, CITES, flagOn } from "@civicsmith/kernel-record";
+import { bundleHistory, CITES, flagOn, focusOf } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import {
   bindPackage,
@@ -285,6 +285,40 @@ export const Cases = casesObject({
     for (const one of [...own, ...receipts.map(text)]) assert.equal(/jane/i.test(one), false, one);
     assert.equal(text(receiptsOf(w.provenance, ann, open.capture)).includes(LONG), true);
     assert.equal(text(value(transportOf(w.capturing, ann, open.document))).includes(LONG), true);
+  },
+
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  "what was cut or made from a document that was limited once stays its projects', opened or removed": async (
+    state,
+    env,
+  ) => {
+    const w = await started(state, env);
+    const ann = await w.as("ann");
+    const focus = ({ document }: Captured) => value(focusOf(w.start.record, document));
+    const box = await w.captured("ann", "an archive", given({ limitedTo: [TIPS] }));
+    const copy = await w.captured("ann", "its open copy", redacted(w, "ann", box));
+    const before = await w.captured(SCHEDULER, "one", unpacked(box));
+    value(
+      w.act(ann, (tx) => {
+        openDocuments(w.hold, tx, ann, [box.document], "They agreed.");
+        return { ok: true, value: true };
+      }),
+    );
+    const after = await w.captured(SCHEDULER, "two", unpacked(box, "two.txt"));
+    const deep = await w.captured(SCHEDULER, "three", unpacked(after, "three.txt"));
+    const all = [box, copy, before, after, deep];
+    assert.deepEqual(
+      all.map(focus),
+      all.map(() => [TIPS]),
+    );
+    for (const { document } of [box, after, deep]) await forget(w, "ann", document);
+    assert.deepEqual(
+      all.map(focus),
+      all.map(() => [TIPS]),
+    );
+    await w.purge(box.document);
+    assert.deepEqual([copy, before].map(focus), [[TIPS], [TIPS]]);
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

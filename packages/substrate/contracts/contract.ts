@@ -111,9 +111,10 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes contracts' store handle, its holds on ops, the record (with the contract bundle type declared) and the
  *  dimension registry, entities' handle, the jurisdiction reader and the clock (whose year a new record's bundle id
- *  carries); registers the contract bundle's checks and its focus reader with the record, and `subcontract_of` and what
- *  contracts answers to a search with `kernel/dimension`; provides every op below; and returns the handle, or refuses.
- *  Called once, at startup. */
+ *  carries); registers with the record the contract bundle's checks and its focus reader, which answers every project
+ *  the bundle was ever restricted to, released since or not, and none for one that never was; and `subcontract_of` and
+ *  what contracts answers to a search with `kernel/dimension`; provides every op below; and returns the handle,
+ *  or refuses. Called once, at startup. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const startContracts: (
   store: PackageStore,
