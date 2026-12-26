@@ -184,6 +184,9 @@ importers:
       '@civicsmith/slice-case-drafts':
         specifier: workspace:*
         version: link:../../slice/case-drafts
+      '@civicsmith/slice-case-evidence':
+        specifier: workspace:*
+        version: link:../../slice/case-evidence
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing

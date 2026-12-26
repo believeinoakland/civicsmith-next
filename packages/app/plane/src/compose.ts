@@ -221,6 +221,7 @@ import {
   draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
+import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
 import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
@@ -1777,6 +1778,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: everyProject,
     }),
   );
+  const evidencing = kept(
+    startCaseEvidence({
+      ...holds(CASE_EVIDENCE_PACKAGE),
+      ...common,
+      ...{ capturing, gathering, withholding, attesting, safety, text, sources, provenance },
+      ...{ contents, renditions, registers, analysis, norms, obligations, ties },
+      items: itemsOf(CASE_EVIDENCE_PACKAGE, CASE_EVIDENCE_ITEMS),
+      caseDrafts: drafts,
+      copies: reviewCopies,
+      publication,
+      stances,
+      reading,
+      everyProject,
+    }),
+  );
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2010,6 +2026,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     finding,
     reevaluating,
     stances,
+    evidencing,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

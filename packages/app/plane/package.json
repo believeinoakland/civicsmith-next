@@ -63,6 +63,7 @@
     "@civicsmith/slice-ai-use": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
+    "@civicsmith/slice-case-evidence": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",

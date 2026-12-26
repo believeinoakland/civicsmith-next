@@ -16,10 +16,9 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { tiesOf } from "@civicsmith/world/substrate-ties";
-import { stancesOf } from "@civicsmith/world-stances";
 import { caseDraftsOf, DRAFTS_FORGETTERS, renditionsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
+import { stancesOf } from "@civicsmith/world-stances";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "../../contract.ts";
-
 
 export const evidenceOf = starter("slice-case-evidence", (w) => {
   const own = w.holds(CASE_EVIDENCE_PACKAGE);

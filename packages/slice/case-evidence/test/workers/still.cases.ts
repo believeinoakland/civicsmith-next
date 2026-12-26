@@ -67,7 +67,7 @@ export const Cases = casesObject({
       stated: {
         evidence: "document",
         letter: "C",
-        weighing: { classification: "claim", criticality: "supporting" },
+        weighing: { classification: "fact", criticality: "supporting" },
         purpose: { question: null, project: null },
         limitedTo: null,
       },
@@ -85,6 +85,7 @@ export const Cases = casesObject({
       evidence: { words: "They told me.", cites: null },
     } as never);
     const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+    await lookThrough(w, draft, document);
     const { pins, materials } = await pinned(w, draft);
     const [one] = materials;
     assert.ok(one !== undefined && "own" in one && one.source.sources[0]?.shown.length === 1);

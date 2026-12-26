@@ -39,9 +39,15 @@ export const account = async (
     } as never)
   ).observation;
 
-/** A question that rests on what is named, a document or an account, on which the project draws and concludes. */
-export async function finding(w: World, rests: readonly string[], words = "Was the lease put to a vote?") {
-  const question = await opened(w, words);
+/** A question that rests on what is named, a document or an account, on which the project draws and concludes; asked in
+ *  a project of its own, it is seen there alone, and so may rest on what is limited to it. */
+export async function finding(
+  w: World,
+  rests: readonly string[],
+  words = "Was the lease put to a vote?",
+  project: Id<string> | null = null,
+) {
+  const question = await opened(w, words, { project });
   for (const document of rests) await cited(w, question, { document, place: null });
   await accepted(w, question, "The lease was approved without a vote");
   await concludedFor(w, TIPS, question);

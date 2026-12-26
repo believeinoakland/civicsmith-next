@@ -7,7 +7,7 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
-import { account, finding, lapsed, on, pinned } from "./support.ts";
+import { account, finding, lapsed, lookThrough, on, pinned } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 const UNLAWFUL = { ground: { ground: "unlawful_to_hold" }, reason: "It names somebody who never agreed." } as const;
@@ -96,6 +96,7 @@ export const Cases = casesObject({
     const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
     const say = { ...on(draft), material: document, knows: { words: "They sat two desks away." } } as const;
     await w.done("ann", C.sayHowTheyKnow, say);
+    await lookThrough(w, draft, document);
     const { pins } = await pinned(w, draft);
     const places = [{ at: "how_they_know", draft, material: document }] as const;
     await w.done("ann", C.expungeFromEvidence, { project: TIPS, places, ...UNLAWFUL });

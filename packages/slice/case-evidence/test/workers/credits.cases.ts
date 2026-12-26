@@ -1,10 +1,9 @@
 // How members are asked and choose how they are named, over the editions of one case, and what each is told of it.
 import assert from "node:assert/strict";
 import { sayKnowsSource } from "@civicsmith/intake-sources";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
@@ -151,9 +150,9 @@ export const Cases = casesObject({
     const w = world(state, env);
     w.here.projects.get(TIPS)?.owners.add("bo");
     const seen = await account(w, "cy", SEEN);
-    const { document } = await bring(w, "A letter about the lease.\n", {}, "ann");
-    await limit(w, document, [DUES]);
-    const draft = await draftOn(w, [{ question: await finding(w, [seen, document]) }]);
+    const { document } = await bring(w, "A letter about the lease.\n", { limitedTo: [MINE] });
+    const theirs = await finding(w, [document], "Who wrote about the lease?", MINE);
+    const draft = await draftOn(w, [{ question: await finding(w, [seen]) }, { question: theirs }]);
     const said = { credit: { level: "team" }, reason: "I stand by it." } as const;
     const refused = (who: Who, its: Extract<C.MyContribution, { draft: string }>["for"], more = {}) =>
       w.refused(who, C.chooseCredit, { on: { ...on(draft), for: its }, ...said, ...more });
@@ -176,6 +175,5 @@ export const Cases = casesObject({
     assert.equal(rest.credits.items.length, (await all("ann")).credits.items.length - 1);
     const wrong = { ...on(draft), after: "elsewhere", limit: 1 };
     assert.equal(await w.refused("ann", C.credits, wrong), "position_malformed");
-    void (document as Id<string>);
   },
 });
