@@ -9,11 +9,14 @@ import { conclusionRead, type LegJudged } from "@civicsmith/slice-question-readi
 import type * as C from "../contract.ts";
 import { acceptingRefused, judgeCarried, owedFrom, placeCarried } from "./accounts.ts";
 import type { ArgsOf } from "./declare.ts";
+import { answerJudged, unasked } from "./offices.ts";
 import { course, type State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
 
-export type Concluding = Omit<ArgsOf<typeof C.concludeQuestion>, "question" | "seen">;
+/** What is given to conclude. A package that concludes its own question may leave out what was answered of an office. */
+export type Concluding = Omit<ArgsOf<typeof C.concludeQuestion>, "question" | "seen" | "againstOffice"> &
+  Partial<Pick<ArgsOf<typeof C.concludeQuestion>, "againstOffice">>;
 
 /** What `writeHeld` refuses of a conclusion that its member is told by the same code. */
 export const CONCLUDING_PASSES = {
@@ -46,11 +49,12 @@ function falsifierJudged(ctx: CallContext, given: unknown, at: Instant) {
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:bs97ph — A conclusion requires a claim and at least one leg
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 function planned(
   state: State,
   ctx: CallContext,
   before: HeldQuestion,
-  { version: name, falsifier }: Concluding,
+  { version: name, falsifier, againstOffice }: Concluding,
   owner: PackageName | null,
 ) {
   if (before.concludedBy !== owner) return refuse("concluded_elsewhere");
@@ -69,8 +73,11 @@ function planned(
   if (unmarked !== null) return unmarked;
   const accounted = falsifierJudged(ctx, falsifier, state.instant());
   if (!accounted.ok) return accounted;
+  const answered = againstOffice === undefined ? null : answerJudged(state, ctx, version.legs, againstOffice);
+  if (answered?.ok === false) return answered;
+  const office = answered === null ? unasked(state, ctx, version.legs) : answered.value.answer;
   const legs = version.state === "accepted" ? [] : version.legs;
-  return accept({ version, claim, falsifier: accounted.value, legs });
+  return accept({ version, claim, falsifier: accounted.value, office, legs });
 }
 
 /** Judges a conclusion before the transaction, and with it the legs that are cited anew by it. */
@@ -99,7 +106,7 @@ export function concludingWrites(
 ) {
   const plan = planned(state, ctx, before, asked, owner);
   if (!plan.ok) return plan;
-  const { version, claim, falsifier, legs } = plan.value;
+  const { version, claim, falsifier, office, legs } = plan.value;
   const placed = placeCarried(state, tx, ctx, before, legs, judged, asked.limited ?? false);
   if (!placed.ok) return placed;
   const conclusion: ConclusionMade = {
@@ -109,6 +116,7 @@ export function concludingWrites(
     falsifier,
     // A mark with no text under it would say that a machine drafted nothing.
     drafted: "stated" in falsifier ? asked.drafted : null,
+    againstOffice: office,
     applied: [],
     lens: stampLens(state.given.bias, ctx, null),
     by: ctx.caller,

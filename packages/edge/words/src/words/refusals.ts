@@ -1263,6 +1263,14 @@ export const REFUSALS = {
     "Something that cuts against the answer can't be one of the reasons for it.",
     "Leave it outside the sets of reasons; it is still shown.",
   ],
+  office_answer_malformed: [
+    "The answer about the office isn't complete, or a text in it is too long or on more than one line.",
+    "Name the office, at least one thing that shows what it did, and the action you recommend, each text on one line.",
+  ],
+  office_answer_missing: [
+    "It isn't said whether this is a finding against an office.",
+    "Say yes or no. If yes, name the office and what it did.",
+  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",

@@ -50,7 +50,14 @@ export const Cases = casesObject({
       await w.version(question, "plain", "Both papers were found.");
       const concluding = async (version = "plain") => {
         const { seen } = await w.done("ann", readQuestion, { question });
-        return { question, seen, version, falsifier: { none: true }, drafted: null } as const;
+        return {
+          question,
+          seen,
+          version,
+          falsifier: { none: true },
+          drafted: null,
+          againstOffice: { against: false },
+        } as const;
       };
       assert.equal(await w.refused("ann", concludeQuestion, await concluding()), "concluded_elsewhere");
 

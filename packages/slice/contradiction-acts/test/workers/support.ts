@@ -265,7 +265,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   /** Has the team conclude a question of its own on the version it accepted first. */
   async function settled(question: string, who: CallerName = "ann"): Promise<void> {
     const { seen } = await done(who, readQuestion, { question });
-    const stated = { version: "first", falsifier: { none: true }, drafted: null } as const;
+    const stated = {
+      version: "first",
+      falsifier: { none: true },
+      drafted: null,
+      againstOffice: { against: false },
+    } as const;
     await done(who, concludeQuestion, { question, seen, ...stated });
     await settle();
   }

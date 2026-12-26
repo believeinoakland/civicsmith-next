@@ -437,7 +437,8 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
   });
   const concluded = held.conclusion;
   const on = concluded === null ? null : versions[held.versions.findIndex(({ v }) => v === concluded.v)];
-  const { v: _, ...conclusion } = concluded ?? { v: 0 };
+  // One kept before it was asked says nothing of an office, which is never a no.
+  const { v: _, ...conclusion } = { againstOffice: "not_asked", ...(concluded ?? { v: 0 }) };
   const asked = askedIn(state, question);
   const [row] = state.rows(sql`SELECT concluded_by FROM ${QUESTION} WHERE question = ${question}`);
   const whole: Omit<C.HeldQuestion, "seen"> = {

@@ -7,14 +7,17 @@ import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet } from "@civicsmi
 import { recordObservation } from "@civicsmith/slice-content";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { actsHeld } from "@civicsmith/slice-question-keeping";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  againstOffice,
   applyStatement,
   concludeQuestion,
   divideQuestion,
   keepCited,
   moveVersion,
   narrowLeg,
+  registerOfficeFinder,
   statementsBearing,
   withdrawLeg,
   writeVersion,
@@ -234,6 +237,80 @@ export const Cases = casesObject({
     );
     assert.equal((await w.done("bo", applyStatement, onClaim)).leg, null);
     assert.equal((await w.read(question)).conclusion?.applied.length, 1);
+  },
+
+  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+  // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  "a member is asked of an office where a leg says what one did or that can't be told, and else not": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.document(LETTER);
+    const [office, firm] = [await w.entity("office", "The Port Board"), await w.entity("body", "Harbor Freight")];
+    const question = await asked(w, "Was the port billed once?");
+    const leg = await cited(w, question, { document, place: paragraph(1) });
+    await w.done("ann", writeVersion, await writing(w, question, "One", [leg]));
+    const shown = (version = "One", who: "ann" | "bo" = "ann") => w.done(who, againstOffice, { question, version });
+    assert.deepEqual(await shown(), {
+      ...{ asked: null, offices: [], whole: false },
+      legs: [{ leg, offices: [], rule: [], act: [], bears: [] }],
+    });
+    const refused = async (answer: unknown, more = {}) =>
+      w.refused("ann", concludeQuestion, {
+        ...(await concluding(w, question, "One", more)),
+        againstOffice: answer as never,
+      });
+    assert.equal(await refused(null), "office_answer_missing", "what can't be told is asked all the same");
+
+    let did: boolean | null = false;
+    const act = [{ passage: { document, extent: paragraph(1) }, words: "Harbor Freight sent one invoice." }] as never;
+    const found = { offices: [office], rule: [], act, bears: [], whole: true } as never;
+    const finder = { didThere: () => did, found: async () => found };
+    assert.ok(registerOfficeFinder(w.citing, finder).ok);
+    assert.equal(registerOfficeFinder(w.citing, finder).ok, false);
+    assert.deepEqual(await shown(), { asked: false, offices: [], legs: [], whole: true });
+    did = true;
+    assert.deepEqual(await shown(), {
+      ...{ asked: true, offices: [office], whole: true },
+      legs: [{ leg, offices: [office], rule: [], act, bears: [] }],
+    });
+    const yes = {
+      ...{ against: true, office, duty: [], did: [leg], cause: null },
+      ...{ effect: { says: "It paid twice.", legs: [leg] }, action: "Ask for the money back." },
+    };
+    assert.equal(await refused(null), "office_answer_missing");
+    assert.equal(await refused({ ...yes, office: firm }), "not_an_office");
+    assert.equal(await refused({ ...yes, duty: ["none"] }), "leg_unknown, leg none");
+    assert.match(await refused({ ...yes, action: "a".repeat(2001) }), /^office_answer_malformed/);
+    const given = { ...(await concluding(w, question, "One")), againstOffice: yes as never };
+    assert.deepEqual((await w.done("ann", concludeQuestion, given)).conclusion.againstOffice, yes);
+
+    // A leg that a member may not see is told of as something that can't be told, and an answer that names it is kept
+    // from them whole.
+    const other = await asked(w, "Who asked why?");
+    const secret = await w.document("Told in confidence.", { limitedTo: [MINE] });
+    did = false;
+    const hidden = await cited(w, other, { document: secret, place: null }, { limited: true });
+    const two = await writing(w, other, "Two", [hidden]);
+    await w.done("ann", writeVersion, { ...two, limited: true });
+    const both = async (who: "ann" | "bo") => {
+      const { asked: isAsked, legs, whole } = await w.done(who, againstOffice, { question: other, version: "Two" });
+      return [isAsked, legs.length, whole];
+    };
+    assert.deepEqual(
+      [await both("ann"), await both("bo")],
+      [
+        [false, 0, true],
+        [null, 0, false],
+      ],
+    );
+    const named = { ...yes, did: [hidden], effect: null } as never;
+    const limited = { ...(await concluding(w, other, "Two", { limited: true })), againstOffice: named };
+    await w.done("ann", concludeQuestion, limited);
+    const kept = async (who: "ann" | "bo") => (await w.done(who, readQuestion, { question: other })).conclusion;
+    assert.deepEqual([(await kept("ann"))?.againstOffice, (await kept("bo"))?.againstOffice], [named, "withheld"]);
   },
 
   // canon:crekvg — Clearing a hunch means the case still holds without it
