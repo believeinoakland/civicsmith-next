@@ -1378,6 +1378,23 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["PublishedList"],
   },
+  "slice/project-stances": {
+    starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
+    names: ["ProjectStancesConsumer"],
+    // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
+    between_packages: [
+      "FlagEventSeen",
+      "FlagLookSeen",
+      "LifeReader",
+      "OpenedTo",
+      "ProjectChanged",
+      "ProjectGate",
+      "ThingSeen",
+      "CauseWithheld",
+      "NotFlaggedHere",
+      "ThingUnknown",
+    ],
+  },
   "slice/question-keeping": {
     starting: ["RegistrationRefused"],
     between_packages: ["HeldAct", "HeldFlagEvent", "HeldQuestion", "QuestionChanged", "TargetLimit"],

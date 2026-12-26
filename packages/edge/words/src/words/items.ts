@@ -381,6 +381,16 @@ export const ITEMS = {
         "What this published finding rests on changed more than {days} days ago, and nobody has said that they looked again.",
     },
   },
+  stance_moved: {
+    name: "A conclusion of the project's to look at again",
+    says: {
+      finding_moved: "Something under the project's conclusion has changed: {question}",
+      version_moved: "The version the project concluded on is accepted no longer, or was removed: {question}",
+      question_moved: "The team set aside or divided a question the project concluded on: {question}",
+      flagged: "Something has changed about a question the project concluded on: {question}",
+      worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
+    },
+  },
   wait_due: {
     name: "Something you wait for",
     says: {
