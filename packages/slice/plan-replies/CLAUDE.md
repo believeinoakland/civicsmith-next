@@ -46,8 +46,8 @@ Export classes: none of its tables is exported; a proposal that was adopted leav
 | `src/items.ts`     | The Status after a reply                                                                                          |
 | `src/resting.ts`   | What rests on documents about to be limited                                                                       |
 
-- A proposal's words stand in a row of their own (`words`), which goes in the commit that makes an option of it: from then on they are read by `adoptedProposal`.
-- The row of a run at a reply is written with the request's id (`newRequestId`) before the request is made, so whoever is cut short always names one.
+- A proposal's words stand in a row of their own (`words`), which goes in the commit that makes an option of it: from then on they are read by `adoptedProposal`. What it names stands with the proposal itself (`names`), by ids and with none of its words, and says who sees it, its words gone or not.
+- The rows of the runs at a reply, one for each plan it reaches, are written together, each with its request's id (`newRequestId`), before anything is waited for, so whoever is cut short always names one and no plan goes untold.
 - The tests start everything beneath for real but what `test/workers/world.ts` names at its head; `ReplyRuns` is four functions there.
 
 ## Dependencies

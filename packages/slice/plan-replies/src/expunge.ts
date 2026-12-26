@@ -7,7 +7,7 @@ import type * as C from "../contract.ts";
 import { shown } from "./sight.ts";
 import { type Held, planSeen, proposalOf, runIn, State } from "./state.ts";
 import { REMOVAL, WORDS } from "./tables.ts";
-import { accept, limitOf, lineOf, refuse, refuseField, refuseOf, refuseText } from "./values.ts";
+import { accept, limitOf, refuse, refuseField, refuseOf, refuseText, wordsOf } from "./values.ts";
 
 type Asked = { readonly proposals: readonly string[]; readonly ground: ExpungeGround; readonly reason: string };
 type Removing = { readonly plan: PlanId; readonly project: string | null; readonly held: readonly Held[] };
@@ -43,7 +43,7 @@ export async function expungeRun(state: State, ctx: CallContext, { proposals, gr
     if (ground.demand.trim() === "") return refuseField("ground_incomplete", "demand");
     if (!demandKinds().includes(ground.demandKind)) return refuseField("demand_kind_unlisted", "demand_kind");
   }
-  const why = lineOf(reason, PLAN_MAX.note);
+  const why = wordsOf(reason, PLAN_MAX.note);
   if (why === null || beginsWithAddress(why)) return refuseText("reason", reason, PLAN_MAX.note);
   if (ground.ground === "confidential")
     for (const { plan } of first.value) {

@@ -24,11 +24,12 @@ const table = (
     `the table ${name}`,
   );
 
-/** A proposal, in the order sent, and what became of it (`HELD` of `state.ts`). A plan's project never changes. */
+/** A proposal, in the order sent, what it names by ids alone, and what became of it (`HELD` of `state.ts`). A plan's
+ *  project never changes. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, project TEXT, request TEXT, run TEXT, instructions TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, stands TEXT NOT NULL, option TEXT, decided_by TEXT, decided_at TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, project TEXT, request TEXT, run TEXT, instructions TEXT, machine INTEGER NOT NULL, names TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, stands TEXT NOT NULL, option TEXT, decided_by TEXT, decided_at TEXT)`,
     sql`CREATE INDEX ${t}_by_plan ON ${t} (plan, n)`,
   ],
   { key: ["proposal"] },

@@ -1,13 +1,5 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
-import {
-  type Accepted,
-  frontMatterCarries,
-  type Id,
-  type IdKind,
-  type Outcome,
-  parseId,
-  type Refused,
-} from "@civicsmith/kernel-grammar";
+import { type Accepted, type Id, type IdKind, type Outcome, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
 import type { OptionProposal } from "@civicsmith/slice-plans";
 
@@ -107,11 +99,11 @@ const isProposal = fields({
 /** An option as it is proposed, or written in the place of one, by its form alone: `slice/plans` judges what it states. */
 export const readsAsProposal = (value: unknown): value is OptionProposal => isProposal(value);
 
-/** A text as it was written, the space around it dropped; `null` for one that is blank, too long or can't be kept. */
-export function lineOf(value: string, most: number): string | null {
-  const line = value.trim();
-  const shows = /[^\s\p{Cc}\p{Cf}]/u.test(line);
-  return shows && [...line].length <= most && frontMatterCarries(line) ? line : null;
+/** A text as it was written, its line breaks too, the space around it dropped; `null` for one that is blank or too
+ *  long. It is kept in a row, never in a document's head, and half of a surrogate pair was refused as it came in. */
+export function wordsOf(value: string, most: number): string | null {
+  const words = value.trim();
+  return /[^\s\p{Cc}\p{Cf}]/u.test(words) && [...words].length <= most ? words : null;
 }
 /** What a refused text tells of itself: its length and the bound where it is too long, and else which one it is. */
 export const refuseText = (field: string, value: string, most: number) => {

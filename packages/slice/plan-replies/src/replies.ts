@@ -2,15 +2,13 @@
 // the call of the member who records it.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
 import { askForWork, newRequestId, type WorkRequestId } from "@civicsmith/kernel-work";
 import { type ActionId, actionOf, entryOf, linkedTo, placeOf, type ResponseRecorded } from "@civicsmith/slice-action";
 import { type PlanId, plansReached } from "@civicsmith/slice-plans";
 import type * as C from "../contract.ts";
 import { PLAN_WORK } from "./declare.ts";
-import { cameOf, cameTo, mayAsk, planSeen, runIn, State } from "./state.ts";
-import { REPLY } from "./tables.ts";
-import { accept, refuse, refuseOf } from "./values.ts";
+import { asking, cameOf, cameTo, mayAsk, passedOver, planSeen, State } from "./state.ts";
+import { accept, refuseOf } from "./values.ts";
 
 type Place = { readonly action: ActionId; readonly project: Id<string> | null; readonly linked: readonly Id<string>[] };
 /** The open plans a reply there reaches and for which the caller could ask for options, in the order they are taken. The
@@ -44,19 +42,26 @@ export async function beforeRun(state: State, ctx: CallContext, asked: { readonl
   }
   if (ready.length === 0) return none(why);
   const takes = await runs.takes(ctx, project, ready);
-  return takes.ok ? answer({ plans: ready, takes: takes.value as C.EstimateShown }) : none(takes.code);
+  // The runs would start all the same: `start` alone judges the account, so what can't be told is only what they take.
+  return answer(
+    takes.ok ? { plans: ready, takes: takes.value as C.EstimateShown } : { plans: ready, untold: takes.code },
+  );
 }
 
-/** Each plan is taken in turn, and stands by itself: what fails on one keeps no other from its run. */
+/** Each plan is taken in turn, and stands by itself: what fails on one keeps no other from its run. The rows of all of
+ *  them stand before the first is waited for, so that a stop leaves none untold. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const replyFollower: typeof C.replyFollower = (handle) => async (ctx, reply) => {
   const state = State.of(handle);
   const { runs } = state;
   if (runs === null || !(await runs.on(ctx, reply.project))) return;
+  const reached = plansFor(state, ctx, reply).map((plan) => ({ plan, id: newRequestId(state.given.work) }));
+  if (reached.length === 0) return;
+  asking(state, ctx, reply.entry, reached);
   const failed: unknown[] = [];
-  for (const plan of plansFor(state, ctx, reply)) {
+  for (const { plan, id } of reached) {
     try {
-      await followOne(state, runs, ctx, reply, plan);
+      await followOne(state, runs, ctx, reply, plan, id);
     } catch (error) {
       failed.push(error);
     }
@@ -70,28 +75,19 @@ async function followOne(
   ctx: CallContext,
   { action, entry, project }: ResponseRecorded,
   plan: PlanId,
+  id: WorkRequestId,
 ): Promise<void> {
-  const { work } = state.given;
+  const notAsked = (code: string) =>
+    cameTo(state, ctx, entry, plan, { came: "not_asked", request: null, run: null, code });
   const stands = await runs.stands(ctx, plan);
-  const id = stands === "ready" ? newRequestId(work) : null;
-  const kept = state.transact(ctx, (tx) => {
-    // What was judged before the waiting is judged again, since the plan may have closed meanwhile.
-    const at = planSeen(state, ctx, plan);
-    if (at === null || !mayAsk(at, "reply")) return refuse("passed_over");
-    runIn(
-      tx,
-      sql`INSERT INTO ${REPLY} (entry, plan, by_actor, at, came, request, run, code) VALUES (${entry}, ${plan}, ${ctx.caller}, ${state.instant()}, ${id === null ? "not_asked" : "asking"}, ${id}, ${null}, ${id === null ? stands : null})`,
-    );
-    return accept(true);
-  });
-  if (!kept.ok || id === null) return;
+  // What was judged before the waiting is judged again, since the plan may have closed meanwhile.
+  const at = planSeen(state, ctx, plan);
+  if (at === null || !mayAsk(at, "reply")) return passedOver(state, ctx, entry, plan);
+  if (stands !== "ready") return notAsked(stands);
   const ask = { plan, reply: { action, entry } };
-  const asked = await askForWork(work, ctx, PLAN_WORK, ask, plan, id);
-  if (!asked.ok) {
-    // No route has kept the request, so there is none.
-    cameTo(state, ctx, entry, plan, { came: "not_asked", request: null, run: null, code: asked.code });
-    return;
-  }
+  const asked = await askForWork(state.given.work, ctx, PLAN_WORK, ask, plan, id);
+  // No route has kept a request that was refused, so there is none.
+  if (!asked.ok) return notAsked(asked.code);
   const started = await runs.start(ctx, project, { id, ask });
   cameTo(
     state,

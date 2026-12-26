@@ -22,27 +22,20 @@ import {
 } from "@civicsmith/slice-plans";
 import type * as C from "../contract.ts";
 import { type CodesOf, PLAN_WORK } from "./declare.ts";
-import { asAsked, shown, supportHunches, supportMissing } from "./sight.ts";
-import { decide, type Held, planSeen, proposalOf, proposalsOf, runIn, type State } from "./state.ts";
+import { asAsked, namesOf, shown, supportHunches, supportLater, supportMissing } from "./sight.ts";
+import { decide, type Held, mayAsk, planSeen, proposalOf, proposalsOf, runIn, type State } from "./state.ts";
 import { PROPOSAL, WORDS } from "./tables.ts";
-import { accept, lineOf, must, refuse, refuseField, refuseOf, refuseText } from "./values.ts";
+import { accept, must, refuse, refuseField, refuseOf, refuseText, wordsOf } from "./values.ts";
 
 /** The most that one proposal may be reasoned from. */
 const FROM_MAX = 50;
 
-/** A plan that a member may act on now, or why not. What the call may not see is told of first. */
-function planToActOn(state: State, ctx: CallContext, plan: string) {
+export async function askRun(state: State, ctx: CallContext, { plan }: { readonly plan: string }) {
   const at = planSeen(state, ctx, plan);
   if (at === null) return refuseOf("plan_unknown", [plan]);
-  if (!at.acts.may) return refuse(at.acts.why);
-  return at.state === "closed" ? refuseOf("plan_closed", [plan]) : accept(at);
-}
-
-export async function askRun(state: State, ctx: CallContext, { plan }: { readonly plan: string }) {
-  const at = planToActOn(state, ctx, plan);
-  if (!at.ok) return at;
-  const ask = { plan: at.value.plan, reply: null };
-  const asked = await askForWork(state.given.work, ctx, PLAN_WORK, ask, at.value.plan);
+  if (!mayAsk(at, "hand")) return at.acts.may ? refuseOf("plan_closed", [plan]) : refuse(at.acts.why);
+  const ask = { plan: at.plan, reply: null };
+  const asked = await askForWork(state.given.work, ctx, PLAN_WORK, ask, at.plan);
   return asked.ok ? asked : refuse(asked.code as string as ForeignCode);
 }
 
@@ -59,7 +52,7 @@ function judged(state: State, ctx: CallContext, { plan, ...proposal }: OptionPro
       { name: "size", value: from.length },
       { name: "bound", value: FROM_MAX },
     ]);
-  const why = lineOf(proposal.why, PLAN_MAX.note);
+  const why = wordsOf(proposal.why, PLAN_MAX.note);
   if (why === null) return refuseText("why", proposal.why, PLAN_MAX.note);
   const option = judgeOption(state.given.plans, ctx, at.plan, asAsked({ plan, ...proposal }));
   if (!option.ok) return option;
@@ -80,6 +73,8 @@ export async function proposeRun(
 ): Promise<Outcome<{ readonly proposal: WorkProposalId }, CodesOf<typeof C.proposeOption>, OffendingItems>> {
   const first = judged(state, ctx, proposal);
   if (!first.ok) return first;
+  const later = await supportLater(state, ctx, first.value.at, proposal.from);
+  if (later.length > 0) return refuseOf("support_unknown", later);
   const hunches = await supportHunches(state, ctx, first.value.at, proposal.from);
   if (hunches.length > 0) return refuseOf("support_is_hunch", hunches);
   const run = ctx.run?.id ?? null;
@@ -91,7 +86,7 @@ export async function proposeRun(
     const { at, states } = now.value;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (proposal, plan, project, request, run, instructions, machine, by_actor, at, stands) VALUES (${id}, ${at.plan}, ${at.project}, ${request}, ${run}, ${instructions === null ? null : JSON.stringify(instructions)}, ${ctx.class === "assistant" ? 1 : 0}, ${ctx.caller}, ${state.instant()}, ${"held"})`,
+      sql`INSERT INTO ${PROPOSAL} (proposal, plan, project, request, run, instructions, machine, names, by_actor, at, stands) VALUES (${id}, ${at.plan}, ${at.project}, ${request}, ${run}, ${instructions === null ? null : JSON.stringify(instructions)}, ${ctx.class === "assistant" ? 1 : 0}, ${JSON.stringify(namesOf(states))}, ${ctx.caller}, ${state.instant()}, ${"held"})`,
     );
     runIn(tx, sql`INSERT INTO ${WORDS} (proposal, plan, states) VALUES (${id}, ${at.plan}, ${JSON.stringify(states)})`);
     return accept({ proposal: id });

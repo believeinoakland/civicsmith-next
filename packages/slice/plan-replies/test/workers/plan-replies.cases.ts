@@ -9,6 +9,7 @@ import {
   closePlan,
   decideOptions,
   expungeFromPlan,
+  judgeCheckpoint,
   layOutScenario,
   type OptionProposal,
   openPlan,
@@ -17,7 +18,7 @@ import {
 } from "@civicsmith/slice-plans";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { aboveOf } from "@civicsmith/world-actions";
@@ -236,13 +237,38 @@ export const Cases = casesObject({
       await w.refused("bo", adoptOption, { proposal: hidden, taken: { uptake: "as_proposed" } }),
       "proposal_unknown",
     );
+    // Once its words are gone it is withheld from him all the same, and from who saw it nothing more is.
+    const { document } = await bring(w, "The office will publish it on 1 March 2027.");
+    const dates = [
+      {
+        says: "They publish it",
+        basis: { basis: "commitment", date: day("2027-03-01"), cites: { document, extent: paragraph(0) } },
+      },
+      { says: "Before they meet", basis: { basis: "dependency", precedes: one.event, lead: 3, why: "They decide." } },
+    ];
+    const dated = await propose(w, "ann", proposal(on, [one.question], { dates: dates as never }));
+    await w.done("ann", expungeOptionProposal, {
+      ...{ proposals: [hidden, dated], ground: { ground: "unlawful_to_hold" }, reason: "It names\na person." },
+    });
+    const gone = await w.done("bo", optionProposals, { plan: on.plan, run: null });
+    assert.deepEqual(
+      [gone.proposals.map(({ proposal: held, states }) => [held, states === null]), gone.withheld],
+      [
+        [
+          [seen, false],
+          [dated, true],
+        ],
+        true,
+      ],
+    );
+    assert.equal(await w.refused("bo", setOptionProposalAside, { proposal: hidden, reason: null }), "proposal_unknown");
     // Who sees no plan is told of none.
     for (const plan of [on.plan, "PLAN-2026-aaaaaaaaaaaaaaaa"])
       assert.equal(await w.refused("dee", optionProposals, { plan, run: null }), "plan_unknown");
     // One whom a published case let in is told of none that would tell of a source, and proposes nothing.
     aboveOf(w).opened.set(TIPS, "team");
-    assert.equal((await w.done("dee", optionProposals, { plan: on.plan, run: null })).proposals.length, 1);
-    aboveOf(w).tells.add(seen);
+    assert.equal((await w.done("dee", optionProposals, { plan: on.plan, run: null })).proposals.length, 2);
+    for (const each of [seen, dated]) aboveOf(w).tells.add(each);
     const forDee = await w.done("dee", optionProposals, { plan: on.plan, run: null });
     assert.deepEqual([forDee.proposals, forDee.runs, forDee.withheld], [[], [], true]);
     assert.equal(
@@ -299,6 +325,30 @@ export const Cases = casesObject({
     await cited(w, above, { document, place: null });
     await cited(w, above, { document: one.document, place: null }, { hunch: true, note: "It looks so." });
     assert.equal(await w.refused(AI, proposeOption, asked([above])), "accepted");
+    // What a member may not see of a question neither saves it for them nor is told.
+    const { document: kept } = await bring(w, "The clerk's letter.");
+    await limit(w, kept, [MINE]);
+    await cited(w, hunch, { document: kept, place: null }, { limited: true });
+    assert.equal(await w.refused("bo", proposeOption, asked([hunch])), "support_is_hunch");
+    assert.equal(await w.refused("ann", proposeOption, asked([hunch])), "accepted");
+    // Of the plans, one of the same project opened earlier.
+    w.clock.advance(1000);
+    const later = await planOn(w, above, "Another");
+    const own = await planOn(w, hunch, "Of nobody", null);
+    w.clock.advance(1000);
+    const ownLater = await planOn(w, matter, "Of nobody either", null);
+    const lines = proposal(later, [on.plan], {}, "It was asked once.\n\nNobody answered.");
+    const read = await propose(w, "ann", lines);
+    const [first] = (await w.done("ann", optionProposals, { plan: later.plan, run: null })).proposals;
+    assert.deepEqual([first?.proposal, first?.states?.why], [read, lines.why]);
+    for (const [at, from] of [
+      [on, later],
+      [ownLater, own],
+    ] as const)
+      assert.equal(
+        await w.refused("ann", proposeOption, { request: null, proposal: proposal(at, [from.plan]) }),
+        "support_unknown",
+      );
     for (const from of [[], ["INQ-2026-aaaaaaaaaaaaaaaa"], [on.plan], [one.question, one.document]])
       assert.equal(await w.refused(AI, proposeOption, asked(from)), "support_unknown");
   },
@@ -335,6 +385,10 @@ export const Cases = casesObject({
     // The one the action came from is first, then the newest; a paused one is passed over.
     const said = await w.done("ann", beforeReply, { action });
     assert.deepEqual(said.plans, [first.plan, thrown.plan, refusing.plan]);
+    // Where what they would take can't be told, the runs start all the same, so they are named all the same.
+    desk.untold = "provider_down";
+    assert.deepEqual(await w.done("ann", beforeReply, { action }), { plans: said.plans, untold: "provider_down" });
+    desk.untold = null;
     const entry = await reply(w, action);
     const came = (await w.done("ann", startedByReply, { entry })).plans;
     const requestOf = (plan: string) =>
@@ -352,12 +406,13 @@ export const Cases = casesObject({
     // The receipt is the recorder's alone.
     assert.deepEqual(await w.done("bo", startedByReply, { entry }), { plans: [] });
     assert.equal(await w.refused("cy", startedByReply, { entry }), "entry_unknown");
-    // A second reply finds the first plan's run going.
+    // A second reply finds the first plan's run going; and one of which nothing was answered is told as cut short.
+    desk.stands.set(refusing.plan, new Error("nothing was answered"));
     const again = await reply(w, action);
-    assert.deepEqual((await w.done("ann", startedByReply, { entry: again })).plans[0], {
-      plan: first.plan,
-      notAsked: "run_going",
-    });
+    const second = (await w.done("ann", startedByReply, { entry: again })).plans;
+    assert.deepEqual(second[0], { plan: first.plan, notAsked: "run_going" });
+    const lost = second.find(({ plan }) => plan === refusing.plan) ?? assert.fail("it is told of");
+    assert.ok("cutShort" in lost && !w.requests.some(({ id: asked }) => asked === lost.request));
   },
 
   "until something starts such runs a reply starts none, and nothing is asked": async (state, env) => {
@@ -524,6 +579,14 @@ export const Cases = casesObject({
       await w.refused("ann", planTimeline, { plan: on.plan, ahead: true, after: first.next, limit: 3 }),
       "position_malformed",
     );
+    const each = [];
+    for (let after: string | null = null; ; ) {
+      const page = await line(false, 1, after);
+      each.push(...page.items);
+      after = page.next;
+      if (after === null) break;
+    }
+    assert.deepEqual(each, all.items);
     w.clock.advance(DAY);
     const rest = await line(false, 100, first.next);
     assert.deepEqual([...first.items, ...rest.items], all.items);
@@ -545,6 +608,52 @@ export const Cases = casesObject({
     // Once it is closed none of its own days is still to come, and what its actions wait for is.
     await close(w, on.plan);
     assert.deepEqual(said((await line(true)).items), [["2027-02-01", true, { clock, action }]]);
+  },
+
+  // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+  "a branch that a judgment ruled out is no longer to come, until it is judged otherwise": async (state, env) => {
+    const { w } = world(state, env);
+    const on = await planOn(w, await opened(w, "Was the lease published?"));
+    const phase = { options: [], checkpoint: null, answersHostile: false };
+    const checkpoint = { afterDays: 1, condition: wrote("The lease is published.") };
+    const { scenario } = (
+      await w.done("ann", layOutScenario, {
+        ...{ plan: on.plan, seen: await seenOf(w, on.plan), scenario: null, name: wrote("Wait, then choose") },
+        phases: [
+          { ...phase, key: "wait", name: wrote("Wait"), starts: { on: "start" }, checkpoint },
+          { ...phase, key: "thank", name: wrote("Thank"), starts: { on: "judged", phase: "wait", met: true } },
+          {
+            ...phase,
+            key: "press",
+            name: wrote("Press"),
+            starts: { on: "judged", phase: "wait", met: false },
+            checkpoint,
+          },
+          { ...phase, key: "court", name: wrote("Court"), starts: { on: "after", phase: "press" } },
+        ],
+      })
+    ).scenario;
+    const coming = async () =>
+      (await w.done("ann", planTimeline, { plan: on.plan, ahead: true, after: null, limit: 100 })).items
+        .map(({ is }) => ("phase" in is ? `${is.phase} ${is.at}` : assert.fail("another day")))
+        .sort();
+    const judge = async (met: boolean, note: string | null) =>
+      w.done("ann", judgeCheckpoint, {
+        ...{ plan: on.plan, seen: await seenOf(w, on.plan), scenario, phase: "wait", met },
+        note: note === null ? null : wrote(note),
+      });
+    assert.deepEqual(await coming(), [
+      "court start",
+      "press checkpoint",
+      "press start",
+      "thank start",
+      "wait checkpoint",
+    ]);
+    w.clock.advance(2 * DAY);
+    await judge(true, null);
+    assert.deepEqual(await coming(), []);
+    await judge(false, "It was the wrong lease.");
+    assert.deepEqual(await coming(), ["court start", "press checkpoint"]);
   },
 
   // canon:mfsxfm — Action plan

@@ -7562,6 +7562,15 @@ export const SCREEN_WORDS = {
   "screen.plan.run-cut-short": {
     en: "This was interrupted, so it isn't known whether the assistant began to look for options. Look among its runs, or ask again.",
   },
+  // On each suggestion of the machine's, and on the option adopted from one (`OptionProposed` of `slice/plan-replies`,
+  // `OptionShown` of `slice/plans`), and nowhere after; the second where the run's instructions could not be read.
+  // canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
+  "screen.plan.suggested": {
+    en: "Suggested by the assistant (machine work) in run {run}, under version {version}. It is not the team's decision; it becomes an option only when a member adopts it.",
+  },
+  "screen.plan.suggested-version-unread": {
+    en: "Suggested by the assistant (machine work) in run {run}. The version of its instructions could not be read. It is not the team's decision; it becomes an option only when a member adopts it.",
+  },
   // Above what the profile sets beside a plan's legal options (`legalBeside` of `slice/plan-replies`).
   "screen.plan.legal-beside": {
     en: "What your place's profile lists. These are facts, and recommend nobody.",

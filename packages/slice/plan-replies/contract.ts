@@ -25,14 +25,14 @@
 // | held | `adoptOption`, the plan not closed | adopted, for good: from that commit `slice/plans` holds its text, beside the option |
 // | held, though the plan closed | `setOptionProposalAside` | set aside, for good |
 //
-// Rule: what a reply came to, for one plan. A row is written, with the id of the request, before the request is made,
-// so that a stop is seen.
+// Rule: what a reply came to, for one plan. The rows of all the plans it reaches are written, each with the id of its
+// request, before anything is asked, so that a stop is seen.
 //
 // | The row | It reads |
 // |---|---|
 // | no request was made, with why | `notAsked` |
 // | `start` answered | `run`; or `refused`, with the request |
-// | the request was being made, or a run started, and nothing was answered | `cutShort`, with the request |
+// | nothing was answered of it: it hadn't come to its turn, the request was being made, or a run started | `cutShort`, with the request |
 //
 // None is tried again. A run that began though the answer was lost is found by `runOfRequest` of `slice/assistant`.
 //
@@ -209,11 +209,12 @@ type ActRefused =
 
 // ---- options proposed ----
 
-/** The proposal rests on nothing named, or on something that is not held or the call may not see. */
+/** The proposal rests on nothing named, on something that is not held or the call may not see, or on a plan that is no
+ *  earlier one of the same project. */
 export type SupportUnknown = "support_unknown";
 /** The proposal rests on a declared lens, by its id; or on a question that is no matter of the plan and has nothing
- *  but hunches under it, as its chain tells (`chainOf` of `slice/question-reading`). Neither supports an option. A
- *  suspected matter is no hunch. */
+ *  but hunches under it that the call may see, as its chain tells (`chainOf` of `slice/question-reading`); what it may
+ *  not see changes nothing of the answer. Neither supports an option. A suspected matter is no hunch. */
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
 // canon:0yfne9 — A premise not yet established is not bias: an option resting on a suspected matter is listed, shown as suspected
 export type SupportIsHunch = "support_is_hunch";
@@ -247,14 +248,16 @@ export type ReplyRunsOff = "reply_runs_off";
 export type RunGoing = "run_going";
 /** What an estimate says, as an op answers it. */
 export type EstimateShown = AsJson<ActEstimate>;
-/** What recording a reply would start: the plans, with what the runs would take; or why none would. */
+/** What recording a reply would start: the plans, with what the runs would take, or why that can't be told; or why none
+ *  would. */
 export type BeforeReply =
   | { readonly plans: readonly PlanId[]; readonly takes: EstimateShown }
+  | { readonly plans: readonly PlanId[]; readonly untold: ForeignCode }
   | { readonly plans: readonly []; readonly none: ReplyRunsOff | RunGoing | ForeignCode | null };
 /** Takes an action the caller could record a reply to, and answers what doing so would start: the plans for which a
  *  run for options would be started, in turn, of those it would reach (`plansReached` of `slice/plans`) that are
  *  open and on which they could ask themselves, and what those runs are estimated to take on the account that would
- *  pay; or, with no plan, why none would, for the first of them where the reasons differ, `null` where no plan is
+ *  pay, or, where `takes` refuses, why that is `untold`, since the runs are started all the same; or, with no plan, why none would, for the first of them where the reasons differ, `null` where no plan is
  *  concerned or nothing starts such runs yet. The screen on which a reply is recorded shows it first. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
@@ -431,7 +434,8 @@ export const planTimeline: Op<
 // ---- removing what may not be held ----
 
 /** Takes 1 to 200 proposals held or set aside, the ground and why, and removes for good what each states, why, and why it was
- *  set aside, leaving a tombstone. That one was proposed, by whom and when, stays. One that was adopted has no words
+ *  set aside, leaving a tombstone. That one was proposed, by whom and when, stays, and so do the ids of what it named, so
+ *  that whom it was withheld from is told no more of it. One that was adopted has no words
  *  here: they go by `expungeFromPlan` of `slice/plans`, with the option. A litigation hold is asked of the
  *  proposal's plan, and counts as it does there. Every hold is asked before anything goes, and what is gone already
  *  is passed over, so the act is repeated after an interruption. A reason that begins with a web address can't be cut

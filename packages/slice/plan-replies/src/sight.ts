@@ -12,6 +12,7 @@ import {
   type OptionProposal,
   optionSeen,
   type PlanAt,
+  type PlanId,
   planWhole,
 } from "@civicsmith/slice-plans";
 import { tellsOfSource } from "@civicsmith/slice-project-stances";
@@ -30,22 +31,82 @@ export const asAsked = ({ states }: OptionProposal): OptionAsked => ({
   dates: states.dates.map(({ says, basis }) => ({ date: null, says: { words: says, drafted: null }, basis })),
 });
 
+/** In the place of a day, which names nothing. */
+const NO_DAY = "1970-01-01T00:00:00Z";
+type Basis = OptionProposal["states"]["dates"][number]["basis"];
+/** A date's basis with only what it names, `null` where it names nothing: neither its day nor why. */
+function basisNames(basis: Basis): Basis | null {
+  if (basis.basis === "window") return null;
+  if (basis.basis === "other_side") return { ...basis, date: NO_DAY };
+  if (basis.basis === "dependency") return { ...basis, lead: 0, why: "" };
+  if ("cites" in basis) {
+    const { document } = basis.cites;
+    return {
+      basis: "commitment",
+      date: NO_DAY,
+      cites: { document, extent: { kind: "document", ref: "document" } },
+    } as Basis;
+  }
+  const { rule, anchor, office } = basis;
+  return { basis: "rule", rule, anchor: "at" in anchor ? { at: NO_DAY } : anchor, office };
+}
+function toNames(to: OptionProposal["states"]["to"]): OptionProposal["states"]["to"] {
+  if (to === null || to.is === "audience" || to.is === "undetermined") return null;
+  if (to.is === "office") return to;
+  return to.is === "press" ? { ...to, role: "", name: null } : { ...to, role: "" };
+}
+/** What a proposal names, by ids alone, in a proposal's own form so that its sight is judged as that of any: none of
+ *  its words, and no day. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const namesOf = ({ plan, states, from }: OptionProposal): OptionProposal => ({
+  plan,
+  states: {
+    ...{ summary: "", detail: null, category: "other", serves: states.serves, to: toNames(states.to) },
+    dates: states.dates.flatMap(({ basis }) => {
+      const names = basisNames(basis);
+      return names === null ? [] : [{ says: "", basis: names }];
+    }),
+    ...{ tier: null, lobbies: states.lobbies, takesUp: null },
+  },
+  why: "",
+  from,
+});
+
 /** Whether a thing that a proposal was reasoned from is held and seen: a question, a determination, a norm, a
- *  consequence, or another plan of the same project. */
+ *  consequence, or another plan of the same project. A plan of no project is none's. */
 function supportSeen(state: State, ctx: CallContext, at: PlanAt, id: string): boolean {
   const { inquiries, determinations, norms } = state.given;
   if (isOf(INQUIRY_ID, id)) return questionOf(inquiries, ctx, id).ok;
   if (determinationOf(determinations, ctx, id).ok || consequenceOf(determinations, ctx, id).ok) return true;
   const other = planSeen(state, ctx, id);
-  if (other !== null) return other.plan !== at.plan && other.project === at.project;
+  if (other !== null) return other.plan !== at.plan && other.project !== null && other.project === at.project;
   return normOf(norms, ctx, id as NormId).ok;
 }
 /** Those of what a proposal was reasoned from that aren't held, or that the call may not see. */
 export const supportMissing = (state: State, ctx: CallContext, at: PlanAt, from: readonly string[]) =>
   from.filter((id) => !isOf(BIAS_SET_ID, id) && !supportSeen(state, ctx, at, id));
 
-/** Whether a question has nothing but hunches under it, through whatever finding it rests on. Where the call may not see
- *  all that is under it, that isn't told. */
+/** Those plans that a proposal was reasoned from which were opened no earlier than its own. When one was opened never
+ *  changes, so this is asked once, as the proposal is sent. */
+// canon:mfsxfm — Action plan
+export async function supportLater(state: State, ctx: CallContext, at: PlanAt, from: readonly string[]) {
+  const others = from.filter((id) => planSeen(state, ctx, id) !== null);
+  if (others.length === 0) return [];
+  const openedAt = async (plan: string): Promise<string | null> => {
+    const whole = await planWhole(state.given.plans, ctx, plan as PlanId);
+    return whole.ok ? whole.value.at : null;
+  };
+  const own = await openedAt(at.plan);
+  const later: string[] = [];
+  for (const id of others) {
+    const opened = await openedAt(id);
+    if (own === null || opened === null || opened >= own) later.push(id);
+  }
+  return later;
+}
+
+/** Whether a question has nothing but hunches under it, through whatever finding it rests on, of what the call may see:
+ *  what it may not see changes nothing of the answer. */
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
 // canon:m3nb22 — A count is a disclosure
 async function hunchesAlone(state: State, ctx: CallContext, question: string): Promise<boolean> {
@@ -54,12 +115,11 @@ async function hunchesAlone(state: State, ctx: CallContext, question: string): P
   if (!chain.ok) return false;
   const { facts, findings } = chain.value;
   const alone = (key: string, above: readonly string[]): boolean => {
-    const legs = facts.get(key) ?? [];
     const shown = findings.get(key)?.legs ?? [];
+    const legs = (facts.get(key) ?? []).filter((_, place) => shown[place]?.seen === true);
     return (
       legs.length > 0 &&
       !above.includes(key) &&
-      shown.every(({ seen }) => seen) &&
       legs.every(
         ({ hunch, inherits }) => hunch || (inherits?.from === "finding" && alone(inherits.finding, [...above, key])),
       )
@@ -95,12 +155,13 @@ const namesSeen = (state: State, ctx: CallContext, at: PlanAt, proposed: OptionP
   optionSeen(state.given.plans, ctx, at.plan, asAsked(proposed)) &&
   supportMissing(state, ctx, at, proposed.from).length === 0;
 
-/** A proposal as the call may read it, `null` where something of it is kept from the call. `at` is its plan, which the
- *  call sees. */
+/** A proposal as the call may read it, `null` where something of it is kept from the call, its words gone or not. `at` is
+ *  its plan, which the call sees. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function shown(state: State, ctx: CallContext, at: PlanAt, held: Held): C.OptionProposed | null {
   if (at.reads === "opened" && at.project !== null && tellsOfSource(state.given.stances, at.project, held.proposal, []))
     return null;
+  if (!namesSeen(state, ctx, at, held.names)) return null;
   const answer = (states: OptionProposal | null): C.OptionProposed => ({
     proposal: held.proposal as WorkProposalId,
     states,
@@ -115,9 +176,8 @@ export function shown(state: State, ctx: CallContext, at: PlanAt, held: Held): C
   if (held.option !== null) {
     const now = adoptedProposal(state.given.plans, ctx, held.option as OptionId);
     if (now === null) return null;
-    if (now.gone !== null) return now.gone === "expunged" ? answer(null) : null;
-    return namesSeen(state, ctx, at, now.proposed) ? answer(now.proposed) : null;
+    if (now.gone === "withheld") return null;
+    return answer(now.gone === null ? now.proposed : null);
   }
-  if (held.states === null) return answer(null);
-  return namesSeen(state, ctx, at, held.states) ? answer(held.states) : null;
+  return answer(held.states);
 }

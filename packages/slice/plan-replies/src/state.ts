@@ -6,9 +6,10 @@
 // | Fact | Answered by |
 // |---|---|
 // | whether the call sees a plan, and may act on it | `planSeen`, which asks `planAt` of `slice/plans` |
-// | whether a member may ask for options, by hand or by a reply | `mayAsk` |
+// | whether a member may ask for options, by hand or by a reply | `mayAsk`; `askRun` only tells why not |
 // | how a proposal stands | the column `stands` of `PROPOSAL`, moved by `decide` alone, along `HELD` |
 // | what a proposal states | `WORDS` while no option was made of it; from then on `adoptedProposal` of `slice/plans` |
+// | what a proposal names, by which it is seen | the column `names` of `PROPOSAL`, written as it is sent |
 // | whether the call sees a proposal whole | `shown` of `sight.ts` |
 // | whether it is the machine's, from which run, under which instructions | `PROPOSAL`, written as it is sent |
 // | what a reply came to for a plan | the column `came` of `REPLY`, moved by `cameTo` alone, along `CAME_TO` |
@@ -56,7 +57,7 @@ export class State {
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
   }
-  /** The secret that positions are sealed under, drawn where none is held: at the first start, and in a copy put back. */
+  /** The secret that positions are sealed under, drawn the first time one is made or read, and so anew in a copy put back. */
   secret(): string {
     const [held] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${"secret"}`);
     if (held !== undefined) return String(held.value);
@@ -106,6 +107,8 @@ export type Held = {
   readonly stands: Stands;
   /** What it states, `null` once that was expunged, or once an option was made of it. */
   readonly states: OptionProposal | null;
+  /** What it names, with none of its words: it stays once those are gone, so that who could not see it still can't. */
+  readonly names: OptionProposal;
   readonly option: string | null;
   readonly run: string | null;
   readonly instructions: readonly string[] | null;
@@ -121,6 +124,7 @@ const heldFrom = (row: Row): Held => {
     plan: String(row.plan),
     stands: String(row.stands) as Stands,
     states: states === null ? null : (JSON.parse(states) as OptionProposal),
+    names: JSON.parse(String(row.names)) as OptionProposal,
     option: textOrNull(row.option),
     run: textOrNull(row.run),
     instructions: instructions === null ? null : (JSON.parse(instructions) as readonly string[]),
@@ -171,8 +175,9 @@ export function decide(
 
 // ---- what a reply came to ----
 
-/** What a reply came to for one plan. The row is written, with the request's id, before the request is made; a stop
- *  before anything was answered leaves it at `asking`, which reads as cut short. */
+/** What a reply came to for one plan. The rows of all the plans it reaches are written at once, each with its request's
+ *  id, before anything is waited for; a stop, or a fault, before anything was answered of one leaves it at `asking`,
+ *  which reads as cut short. A plan that closed or was paused before its turn has its row taken away. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const CAME_TO = {
   asking: { not_asked: "not_asked", run: "run", refused: "refused" },
@@ -219,6 +224,30 @@ export function cameTo(state: State, ctx: CallContext, entry: string, plan: stri
   });
 }
 
+/** Writes a row for each plan that a reply reaches, in the order they are taken, in one commit. */
+export function asking(
+  state: State,
+  ctx: CallContext,
+  entry: string,
+  reached: readonly { readonly plan: string; readonly id: string }[],
+): void {
+  state.transact(ctx, (tx) => {
+    for (const { plan, id } of reached)
+      runIn(
+        tx,
+        sql`INSERT INTO ${REPLY} (entry, plan, by_actor, at, came, request, run, code) VALUES (${entry}, ${plan}, ${ctx.caller}, ${state.instant()}, ${"asking"}, ${id}, ${null}, ${null})`,
+      );
+    return accept(true);
+  });
+}
+/** Takes away the row of a plan passed over after all, for which nothing was asked. */
+export function passedOver(state: State, ctx: CallContext, entry: string, plan: string): void {
+  state.transact(ctx, (tx) => {
+    runIn(tx, sql`DELETE FROM ${REPLY} WHERE entry = ${entry} AND plan = ${plan} AND came = ${"asking"}`);
+    return accept(true);
+  });
+}
+
 // ---- positions of a page ----
 
 /** An opaque position: where the last thing answered stands, sealed for the list it was given of. It holds nothing that
@@ -228,11 +257,12 @@ export function positionAt(state: State, list: string, place: string): string {
   return `${mark}.${encodeURIComponent(place)}`;
 }
 export function placeAfter(state: State, list: string, position: string): string | null {
-  const [, sealed] = position.split(".", 2);
-  if (sealed === undefined) return null;
+  // The place has dots of its own, so only the first one parts it from its seal.
+  const dot = position.indexOf(".");
+  if (dot === -1) return null;
   let place: string;
   try {
-    place = decodeURIComponent(sealed);
+    place = decodeURIComponent(position.slice(dot + 1));
   } catch {
     return null;
   }

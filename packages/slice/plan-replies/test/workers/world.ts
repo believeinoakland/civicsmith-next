@@ -252,14 +252,24 @@ export const plansOf = starter("slice-plans", (w) => {
  *  what comes of starting one; it reads what was asked, in order. */
 export type Desk = {
   on: boolean;
-  readonly stands: Map<string, string>;
+  /** Why what the runs would take can't be told, or `null` where it can. */
+  untold: string | null;
+  /** Why none may be opened for a plan, or that asking throws. */
+  readonly stands: Map<string, string | Error>;
   start: (plan: string) => { readonly run: string } | { readonly refused: string };
   readonly asked: string[];
   readonly projects: (string | null)[];
 };
 const deskOf = starter(
   "the desk",
-  (): Desk => ({ on: true, stands: new Map(), start: (plan) => ({ run: `RUN-${plan}` }), asked: [], projects: [] }),
+  (): Desk => ({
+    on: true,
+    untold: null,
+    stands: new Map(),
+    start: (plan) => ({ run: `RUN-${plan}` }),
+    asked: [],
+    projects: [],
+  }),
 );
 const runsOf = (desk: Desk): ReplyRuns => ({
   on: async (_ctx: CallContext, project: Id<string> | null) => {
@@ -269,10 +279,13 @@ const runsOf = (desk: Desk): ReplyRuns => ({
   },
   stands: async (_ctx, plan) => {
     desk.asked.push(`stands ${plan}`);
-    return (desk.stands.get(plan) ?? "ready") as "ready" | ForeignCode;
+    const stands = desk.stands.get(plan) ?? "ready";
+    if (stands instanceof Error) throw stands;
+    return stands as "ready" | ForeignCode;
   },
   takes: async (_ctx, _project, plans) => {
     desk.asked.push(`takes ${plans.join(" ")}`);
+    if (desk.untold !== null) return { ok: false, code: desk.untold as ForeignCode };
     return { ok: true, value: { estimate: null, notEstimated: [0], notServed: [] } as never };
   },
   start: async (_ctx, _project, { ask }) => {

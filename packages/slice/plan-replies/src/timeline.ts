@@ -155,6 +155,17 @@ async function escalationMoments(state: State, ctx: CallContext, escalation: Esc
   };
 }
 
+type Phases = PlanShown["scenarios"][number]["phases"];
+/** Whether a phase that hasn't started can't any more, as things stand: it waits on one judgment of a checkpoint that was
+ *  judged the other way, or comes after a phase that can't start. */
+function ruledOut(laid: Phases, { started, starts }: Phases[number]): boolean {
+  if (started === true || starts === null || (starts.on !== "judged" && starts.on !== "after")) return false;
+  const before = laid.find(({ key }) => key === starts.phase);
+  if (before === undefined) return false;
+  const judged = before.checkpoint?.judged ?? null;
+  return (starts.on === "judged" && judged !== null && judged.met !== starts.met) || ruledOut(laid, before);
+}
+
 /** The plan's own days: each phase that started or may still start, each checkpoint judged or still to be judged, and
  *  the next review. All that is still to come ends as the plan closes, and a scenario set aside has none. */
 function ownMoments(state: State, plan: PlanShown): readonly Placed[] {
@@ -162,7 +173,9 @@ function ownMoments(state: State, plan: PlanShown): readonly Placed[] {
   const phases = plan.scenarios
     .filter(({ aside }) => aside === null)
     .flatMap(({ scenario, phases: laid }) =>
-      laid.flatMap(({ key: phase, started, on, checkpoint }): readonly Placed[] => {
+      laid.flatMap((one): readonly Placed[] => {
+        if (ruledOut(laid, one)) return [];
+        const { key: phase, started, on, checkpoint } = one;
         const judged = checkpoint?.judged ?? null;
         return [
           ...(started === true || open
