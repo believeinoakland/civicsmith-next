@@ -133,12 +133,20 @@ import type {
 import type { CaseUnknown, EditionUnknown, EntryDay, EntryFrom, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import {
+  claimsSetAside as claimsSetAsideImpl,
   DOCKET_INBOX_PACKAGE as DOCKET_INBOX_PACKAGEImpl,
+  docketDoor as docketDoorImpl,
+  fileSubmission as fileSubmissionImpl,
   SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
   SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
+  sendToDocket as sendToDocketImpl,
+  setClaimAside as setClaimAsideImpl,
+  standingOf as standingOfImpl,
+  subjectsOf as subjectsOfImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { DOCKET_INBOX_READINGS as DOCKET_INBOX_READINGSImpl } from "./src/readings.ts";
+import { startDocketInbox as startDocketInboxImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -222,7 +230,7 @@ export const startDocketInbox: (
   DocketInbox,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startDocketInbox");
+> = startDocketInboxImpl;
 
 // ---- who has standing, and what they are told ----
 
@@ -248,7 +256,7 @@ export const subjectsOf: Op<
   { readonly subjects: readonly string[]; readonly told: readonly ResponseTold[] },
   ArgumentsMalformed | CaseUnknown | EditionUnknown,
   "look"
-> = later("subjectsOf");
+> = subjectsOfImpl;
 
 /** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
  *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
@@ -271,7 +279,7 @@ export const standingOf: Op<
   DocketPageOf<StandingGiven>,
   ArgumentsMalformed | CaseUnknown | PositionMalformed,
   "look"
-> = later("standingOf");
+> = standingOfImpl;
 
 // ---- what somebody outside sends ----
 
@@ -348,7 +356,7 @@ export const docketDoor: Op<
   },
   ArgumentsMalformed | CaseUnknown,
   "look"
-> = later("docketDoor");
+> = docketDoorImpl;
 
 /** Takes a published case and the edition responded to, who the sender says they are, the name their response is to be
  *  listed under, what they hand over, a file or words, which are kept as a plain text file, and a contact or `null`;
@@ -379,7 +387,7 @@ export const sendToDocket: Op<
   | BoundReached
   | FilesUnavailable,
   "authored"
-> = later("sendToDocket");
+> = sendToDocketImpl;
 
 /** No item of the docket's kinds has that id. */
 export type SubmissionUnknown = "submission_unknown";
@@ -429,7 +437,7 @@ export const fileSubmission: Op<
   | NotFiled
   | Exclude<FileItemCode, ItemUnknown | ItemStanding | FileNotWaiting>,
   "authored"
-> = later("fileSubmission");
+> = fileSubmissionImpl;
 
 /** The item claims no standing: any member discards it in the inbox. */
 export type NoClaimMade = "no_claim_made";
@@ -465,7 +473,7 @@ export const setClaimAside: Op<
   | FileThere
   | TextMalformed,
   "authored"
-> = later("setClaimAside");
+> = setClaimAsideImpl;
 
 /** Takes a case, a position (or `null`) and a limit, and answers the claims on it that owners set aside, newest first:
  *  the item, for what, why, `null` once that was expunged, by whom and when. It answers them in a team's copy put back
@@ -483,7 +491,7 @@ export const claimsSetAside: Op<
   }>,
   ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
   "look"
-> = later("claimsSetAside");
+> = claimsSetAsideImpl;
 
 // ---- what the assistant may suggest ----
 

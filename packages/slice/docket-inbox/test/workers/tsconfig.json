@@ -1,0 +1,41 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../.."
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
+    },
+    {
+      "path": "../../../../../tools/world-docket"
+    },
+    {
+      "path": "../../../../../tools/world-published"
+    },
+    {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/public-docket"
+    }
+  ]
+}

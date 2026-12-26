@@ -5248,6 +5248,9 @@ importers:
       '@civicsmith/world-docket':
         specifier: workspace:*
         version: link:../../../tools/world-docket
+      '@civicsmith/world-published':
+        specifier: workspace:*
+        version: link:../../../tools/world-published
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1

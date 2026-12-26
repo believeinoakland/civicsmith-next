@@ -1,0 +1,160 @@
+// What a member does with something sent: files it, or, as an owner, sets its claim aside.
+import assert from "node:assert/strict";
+import { discardItems, inboxItem, returnItem } from "@civicsmith/intake-inbox";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { Op } from "@civicsmith/kernel-ops";
+import { fileToDocket, filings, readFiling, takeBackFiling } from "@civicsmith/slice-docket";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import type { CallerName } from "@civicsmith/world-docket";
+import { OFFICE, published } from "@civicsmith/world-docket/cases";
+import { claimsSetAside, fileSubmission, setClaimAside } from "../../contract.ts";
+import { type World, world } from "./world.ts";
+
+type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+type Filing = ArgsOf<typeof fileSubmission>;
+const AS_SENT: Filing["stated"] = {
+  evidence: "document",
+  letter: "B",
+  weighing: { classification: "fact", criticality: "supporting" },
+};
+const SUBJECT = { who: "subject", name: OFFICE } as const;
+const NEIGHBOR = { who: "other", name: "A neighbor" } as const;
+
+/** What a member states of a response to a case's first edition: the subject's, to be public, unless told otherwise. */
+const response = (
+  w: World,
+  of: Id<"CASE">,
+  from: typeof SUBJECT | typeof NEIGHBOR = SUBJECT,
+  on: "public" | "record_only" = "public",
+): Filing["states"] => ({
+  case: of,
+  edition: 1,
+  reason: "They answered the case.",
+  kind: "response",
+  from,
+  received: w.today(),
+  origin: null,
+  contests: true,
+  namesPrivatePerson: false,
+  where: { on },
+  inPlaceOf: null,
+  homeDetails: "none",
+});
+/** Files an item as stated, answering the filing or the code it is refused with. */
+const filed = async (w: World, who: CallerName, item: string, states: Filing["states"]): Promise<string> => {
+  const answer = await w.ask(who, fileSubmission, { item, stated: AS_SENT, states });
+  return answer.ok ? answer.value.filing : answer.code;
+};
+const statusOf = async (w: World, item: string) => (await w.done("dee", inboxItem, { item })).status;
+const howMany = async (w: World, of: string) =>
+  (await w.done("dee", filings, { case: of, stands: null, after: null, limit: 50 })).items.length;
+
+export const Cases = casesObject({
+  // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+  // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+  "any member who holds contribute files what the subject sent, once, whoever else files it at the same time or after":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const item = await w.sent(of, "We put it to a vote.");
+      const states = response(w, of);
+      w.here.idle.add("cy");
+      assert.equal(await filed(w, "cy", item, states), "capability_missing");
+      assert.equal(await filed(w, "unsigned", item, states), "not_a_session");
+      const both = await Promise.all([filed(w, "dee", item, states), filed(w, "ann", item, states)]);
+      assert.match(both[0], /^DFIL-/);
+      assert.equal(both[1], both[0]);
+      assert.equal(await filed(w, "bo", item, { ...states, reason: "It came again." }), both[0]);
+      assert.equal(await howMany(w, of), 1);
+      const { status, handled, document } = await w.done("dee", inboxItem, { item });
+      assert.deepEqual([status, handled?.act], ["handled", "recorded"]);
+      assert.notEqual(document, null);
+
+      const { seen } = await w.done("bo", readFiling, { filing: both[0] });
+      await w.done("bo", takeBackFiling, { filing: both[0], seen, reason: "It was filed on the wrong day." });
+      assert.equal(await filed(w, "bo", item, states), "submission_standing");
+      const again = { states, rests: { document: String(document), came: null } };
+      assert.notEqual((await w.done("bo", fileToDocket, again)).filing, both[0]);
+    },
+  // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+  // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+  "what claims standing is filed as anything but the subject's by an owner alone, and all of it on the case it was sent about":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const claim = await w.sent(of, "We put it to a vote.");
+      const asOther = response(w, of, NEIGHBOR, "record_only");
+      assert.equal(await filed(w, "ann", claim, asOther), "owner_decides", "ann administers and owns another project");
+      assert.equal(await filed(w, "bo", claim, { ...asOther, edition: 2 }), "submission_other");
+      assert.equal(await filed(w, "bo", claim, { ...asOther, reason: " " }), "text_malformed");
+      assert.equal((await w.done("dee", inboxItem, { item: claim })).document, null, "it can still be discarded");
+      assert.match(await filed(w, "bo", claim, asOther), /^DFIL-/);
+      const none = await w.sent(of, "I was there.", "other", "A neighbor", "guest-2");
+      assert.match(await filed(w, "dee", none, asOther), /^DFIL-/);
+      const knock = "INBX-2026-0123456789abcdef";
+      assert.equal(await filed(w, "bo", knock, asOther), "submission_unknown");
+    },
+  // canon:rmtktn — The consequences of a change are written before the record of the change
+  "the same sent twice is found filed: one that claims no standing is over by that, and a claim waits for an owner":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const send = (as: "subject" | "other", by: CallerName) => w.sent(of, `We voted, says ${as}.`, as, OFFICE, by);
+      const asOther = response(w, of, NEIGHBOR, "record_only");
+      for (const by of ["guest-1", "guest-2"] as const) {
+        const item = await send("other", by);
+        if (by === "guest-1") assert.match(await filed(w, "dee", item, asOther), /^DFIL-/);
+        else assert.equal(await filed(w, "dee", item, asOther), "filed_already");
+        assert.equal(await statusOf(w, item), "handled");
+        if (by === "guest-2") assert.equal(await filed(w, "dee", item, asOther), "submission_standing");
+      }
+      assert.match(await filed(w, "dee", await send("subject", "guest-1"), response(w, of)), /^DFIL-/);
+      const again = await send("subject", "guest-2");
+      assert.equal(await filed(w, "dee", again, response(w, of)), "filed_already");
+      const waits = await w.done("dee", inboxItem, { item: again });
+      assert.equal(waits.status, "new");
+      assert.notEqual(waits.document, null);
+      const aside = { item: again, because: "sent_before", reason: "It is the letter they sent before." } as const;
+      await w.done("bo", setClaimAside, aside);
+      assert.equal(await statusOf(w, again), "handled");
+    },
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
+  "a claim ends by being filed, or by an owner who sets it aside with a reason that members read, and never by a discard":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const [first, second] = [await w.sent(of, "Buy our pumps."), await w.sent(of, "Buy our cranes.")];
+      const none = await w.sent(of, "Buy our boats.", "other", "A seller", "guest-2");
+      const aside = (who: CallerName, item: string, over: object = {}) =>
+        w.refused(who, setClaimAside, { item, because: "no_response", reason: "It is a sales letter.", ...over });
+      const discard = { items: [first, none], reason: "It is a sales letter." };
+      const codes = (await w.done("dee", discardItems, discard)).map((one) => (one.outcome.ok ? "" : one.outcome.code));
+      assert.deepEqual(codes, ["item_standing", ""]);
+      assert.equal(await aside("ann", first), "not_an_owner");
+      assert.equal(await aside("unsigned", first), "not_a_session");
+      assert.equal(await aside("bo", first, { because: "file_stayed" }), "file_there");
+      assert.equal(await aside("bo", first, { reason: "" }), "text_malformed");
+      assert.equal(await aside("bo", "INBX-2026-0123456789abcdef"), "submission_unknown");
+      assert.equal(await aside("bo", none), "no_claim_made");
+      assert.equal(await aside("bo", first), "accepted");
+      assert.equal(await aside("bo", second, { because: "not_from_them" }), "accepted");
+      assert.equal(await aside("bo", first), "submission_standing");
+      assert.equal(await filed(w, "bo", first, response(w, of)), "submission_standing");
+
+      const read = (after: string | null) => w.done("dee", claimsSetAside, { case: of, after, limit: 1 });
+      const newest = await read(null);
+      assert.deepEqual(
+        newest.items.map(({ at: _, ...one }) => one),
+        [{ item: second, because: "not_from_them", reason: "It is a sales letter.", by: "bo" }],
+      );
+      const older = await read(newest.next);
+      assert.deepEqual([older.items.map((one) => one.item), older.next], [[first], null]);
+      assert.equal(await w.refused("dee", claimsSetAside, { case: of, after: "x", limit: 1 }), "position_malformed");
+
+      const states = response(w, of, NEIGHBOR, "record_only");
+      assert.equal(await filed(w, "dee", none, states), "submission_standing", "it is discarded");
+      await w.done("dee", returnItem, { item: none, reason: "It answers the case after all." });
+      assert.match(await filed(w, "dee", none, states), /^DFIL-/);
+    },
+});

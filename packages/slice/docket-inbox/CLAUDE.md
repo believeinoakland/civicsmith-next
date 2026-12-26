@@ -27,7 +27,13 @@ Rules a change must keep:
 
 ## How it is built
 
-No code is written yet: `src/later.ts` stands for every item but those that `src/declare.ts` and `src/readings.ts` bind, and throws when one is called. `src/tables.ts` declares no table. Each item written is bound in the place of its `later`, and the file goes with the last.
+- `src/state.ts` begins with what goes through states and with which one place answers each fact: read it before adding a row or a column. `src/sent.ts` has the states of what was sent as data, and is the only way to an item.
+- `src/filing.ts`: filing what was sent has three commits, the document, the filing, the item marked. A stop between any two is mended by the same call, which asks `filingOfItem` before anything and again after any refusal. An item stays waiting in the inbox until it is marked, so what this package or the docket has of it is asked first.
+- A claim's row is written before the inbox marks its item; from the last wait to that commit nothing is waited for, so what is judged is what is written on.
+- `src/outside.ts`: the door, what is sent, and standing, read from the public docket at each call and kept nowhere.
+- `src/stated.ts` reads the form of what a member states; the docket judges the content.
+- `src/tables.ts`: members' words stand apart from what was done, so that an expunging takes the first and leaves the second. An open suggestion never travels; once decided it moves to tables that do.
+- `src/later.ts` stands for the items not written yet, and throws when one is called. The file goes with the last.
 
 ## Dependencies
 
