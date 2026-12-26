@@ -229,7 +229,7 @@ export const Cases = casesObject({
     const two = await cited(w, question, { document, place: paragraph(1) });
 
     // Bob takes all he sees; that something was left behind is told to everybody.
-    const sees = await writing(w, question, "Seen", [one], { derivedFrom: "All", grounds: [set("a", [one])] });
+    const sees = await writing(w, question, "Seen", [one], { derivedFrom: "All", grounds: [set("a", [one])] }, "bo");
     const { version } = await w.done("bo", writeVersion, sees);
     assert.equal(version.legLeftBehind, true);
     const compared = { question, first: "All", second: null };

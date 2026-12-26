@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { amends, isAlike, keyCells, knownBy } from "./cells.ts";
-import { filesOf, worldOf } from "./files.ts";
+import { type FileRow, filesOf, worldOf } from "./files.ts";
 import { asksNothing, type CellOf, meets } from "./filter.ts";
 import { type Did, historyOf, type Say, TOLD, type Until, until, type World } from "./history.ts";
 import { bump, numberOrNull, parsed, rowsIn, runIn, type State, tell, textOrNull } from "./state.ts";
@@ -289,8 +289,8 @@ export function restate(m: Moving, row: RowRow, move: Move): readonly C.RowMoved
   if (shown === null) return [];
   const standing = row.frozen ? "not_read" : history.standing;
   const told: C.RowMoved["did"][] = [];
+  if (!isNew && row.shown !== null && !alike(row.shown, shown)) told.push("changed");
   if (!isNew && !row.frozen && row.standing !== "not_read" && standing !== "not_read") {
-    if (row.shown !== null && !alike(row.shown, shown)) told.push("changed");
     const moved = TOLD[row.standing][standing];
     if (moved !== null && !(moved === "came_back" && told.length > 0)) told.push(moved);
   }
@@ -386,8 +386,18 @@ export function worldFor(state: State, register: string, part: string): (row: Ro
   if (standing === null || standing.job.job !== "files") return ({ data }) => current(data);
   const { job, upto } = standing;
   const stood = new Map<number, World>(job.stood.map(([data, files]) => [data, new Map(files)]));
-  return (row) =>
-    row.known <= upto || job.done.includes(row.row) ? current(row.data) : (stood.get(row.data) ?? current(row.data));
+  return (row) => (isMoved(row, upto, job) ? current(row.data) : (stood.get(row.data) ?? current(row.data)));
+}
+const isMoved = ({ known, row }: RowRow, upto: string, { done }: Extract<Job, { job: "files" }>): boolean =>
+  known <= upto || done.includes(row);
+/** The data whose row has what was kept from a file: what the file covers now, but what it covered before until the
+ *  row's turn has come. */
+export function homeOf(state: State, { n, register, part, data }: FileRow): (row: RowRow) => number {
+  const standing = jobOf(state, register, part, "files");
+  if (standing === null || standing.job.job !== "files" || standing.job.moved?.file !== n) return () => data;
+  const { job, upto } = standing;
+  const { from } = standing.job.moved;
+  return (row) => (isMoved(row, upto, job) ? data : from);
 }
 
 export const AT_A_TIME = 500;
@@ -467,14 +477,20 @@ function recover(
   { file, from, to }: { readonly file: number; readonly from: number; readonly to: number },
   move: (row: RowRow, to?: number) => Move,
 ): readonly RowRow[] {
-  const { tx, ready, register, at } = m;
+  const { state, tx, ready, register, at } = m;
   const alike = alikeIn(ready.texts);
   const textOf = (row: RowRow): number | null =>
     (ready.says.get(row.n) ?? []).find((say) => say.file === file && say.did === "reads")?.text ?? null;
-  const hasOthers = (row: RowRow): boolean =>
-    (ready.says.get(row.n) ?? []).some(
-      (say) => say.file !== file && say.did === "reads" && say.text !== null && move(row).after.has(say.file),
+  /** The other files that have a row, or had it while they covered these data. */
+  const othersOf = (row: RowRow): readonly number[] =>
+    (ready.says.get(row.n) ?? []).flatMap((say) =>
+      say.file !== file && say.did === "reads" && say.text !== null ? [say.file] : [],
     );
+  const hasOthers = (row: RowRow): boolean => othersOf(row).some((one) => move(row).after.has(one));
+  const likest = (rows: readonly RowRow[], text: number): RowRow | undefined =>
+    rows.find((one) => textOf(one) === text) ??
+    rows.find((one) => one.shown !== null && alike(one.shown, text)) ??
+    (going.length === 1 && rows.length === 1 ? rows[0] : undefined);
   const other = group.filter((row) => row.data === to);
   const taken = new Set<number>();
   const settled = new Set<number>();
@@ -489,11 +505,14 @@ function recover(
   for (const row of going) {
     settled.add(row.n);
     const text = textOf(row) as number;
-    const free = other.filter((one) => !taken.has(one.n) && !one.frozen);
+    // One held there now has the key, before one whose id names another; one that is looked for no more only
+    // where the file had it already.
+    const free = other.filter((one) => !taken.has(one.n) && (!one.frozen || textOf(one) !== null));
     const target =
-      free.find((one) => textOf(one) === text) ??
-      free.find((one) => one.shown !== null && alike(one.shown, text)) ??
-      (going.length === 1 && free.length === 1 ? free[0] : undefined);
+      likest(
+        free.filter(({ into }) => into === null),
+        text,
+      ) ?? likest(free, text);
     const isElsewhere = hasOthers(row);
     const finding = { file, did: "reads", text, isOpen: true } as const;
     let goes: number | null = null;
@@ -507,18 +526,61 @@ function recover(
       const made = newRow(m, to, row.known, at);
       writeSay(m, made.n, finding);
       restate(m, made, { ...move(row, to), finding: null, isNew: true });
+    } else if (othersOf(row).length > 0) {
+      // A file that left before it had the row here too: the row waits here, for that one may be corrected back.
+      const made = newRow(m, to, row.known, at, row.frozen);
+      writeSay(m, made.n, finding);
+      restate(m, made, { ...move(row, to), finding: null, isNew: true });
+      if (row.frozen) runIn(tx, sql`UPDATE ${ROW} SET since = ${row.since} WHERE n = ${made.n}`);
+      goes = made.n;
     }
-    if (isElsewhere) {
-      restate(m, row, move(row));
-      continue;
-    }
-    if (goes === null) {
+    if (isElsewhere) restate(m, row, move(row));
+    else if (goes === null) {
       runIn(tx, sql`UPDATE ${ROW} SET data = ${to} WHERE n = ${row.n}`);
       restate({ ...m, source: false }, row, { ...move(row, to), isNew: true });
     } else runIn(tx, sql`UPDATE ${ROW} SET into_row = ${goes} WHERE n = ${row.n}`);
+    // Of one that stays too: a place in the file is another row's from here on.
     tell(tx, register, row.row, "period_corrected", at);
   }
+  // A row of the other data that the file had, and whose id names another since, is held there again, by what the file
+  // said of it then. Where its key came in there since, the row of that key has the file's word; but where the key is on
+  // more than one row of either, only one that reads the same has it (`RowId`).
+  const isOnlyOne = other.filter((one) => textOf(one) !== null).length === 1;
+  const cameIn = (text: number): RowRow | undefined => {
+    const held = other.filter((one) => !one.frozen && namedBy(state, one).length === 0);
+    const reads = (one: RowRow): boolean =>
+      (ready.says.get(one.n) ?? []).some((say) => say.text !== null && alike(say.text, text));
+    const free = held.filter((one) => textOf(one) === null);
+    return free.find(reads) ?? (isOnlyOne && held.length === 1 ? free[0] : undefined);
+  };
+  for (const row of other) {
+    const text = textOf(row);
+    const named = namedBy(state, row);
+    const last = named.at(-1);
+    // What went above has the file's word in these data already.
+    if (text === null || last === undefined || named.some(({ n }) => going.some((went) => went.n === n))) continue;
+    const inTo = named.find(({ data }) => data === to);
+    const one = inTo ?? cameIn(text) ?? row;
+    if (one !== row && textOf(one) !== null) continue;
+    settled.add(one.n);
+    runIn(tx, sql`UPDATE ${ROW} SET into_row = NULL WHERE n = ${one.n}`);
+    if (one !== row && inTo === undefined) runIn(tx, sql`UPDATE ${ROW} SET into_row = ${one.n} WHERE n = ${row.n}`);
+    restate(m, one, { ...move(one), finding: one === row ? null : { file, did: "reads", text, isOpen: true } });
+    if (one.n !== last.n) tell(tx, register, last.row, "period_corrected", at);
+  }
   return group.filter((row) => !settled.has(row.n));
+}
+/** The rows that a row's id names, one after another, as they are written now: none where it names its own. */
+function namedBy(state: State, row: RowRow): readonly RowRow[] {
+  const named: RowRow[] = [];
+  for (let n: number | null = row.n; n !== null; ) {
+    const next: Row | null = state.one(
+      sql`SELECT * FROM ${ROW} WHERE n = (SELECT into_row FROM ${ROW} WHERE n = ${n})`,
+    );
+    if (next !== null) named.push(rowOf(next));
+    n = next === null ? null : Number(next.n);
+  }
+  return named;
 }
 /** The row that one names now, and that any it names does (`RowId`). */
 // canon:nnapet — The store is accretive

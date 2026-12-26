@@ -80,7 +80,7 @@ const sentence = (text: string) => wordsOf(text, DRAFT_LIMITS.sentence);
 
 /** A text that names a person, or whom a case is addressed to, on one line, with no telephone number and no street
  *  address in it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function nameOf(state: DraftsState, value: string): Judged<string, C.TextMalformed> {
   const name = line(value);
   if (!name.ok) return name;
@@ -393,7 +393,7 @@ function commentsOf(
 
 /** The numbers and addresses that are an office's, each on one line and once. That one of them is written in the draft
  *  is not asked, since the words it stands in may be written after it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function officesOf(at: At, asked: readonly string[]): Judged<readonly string[], C.TextMalformed | C.TooMany> {
   const over = longer(at, asked, DRAFT_LIMITS.entries);
   if (over !== null) return over;

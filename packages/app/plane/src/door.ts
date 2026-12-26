@@ -101,7 +101,6 @@ const STATUS: Readonly<Partial<Record<PlaneCode | PublicRefusal, number>>> = {
   being_put_back: 503,
   not_started: 503,
   file_deleted: 410,
-  file_withheld: 451,
   files_unavailable: 503,
   program_unavailable: 503,
 };
@@ -518,7 +517,7 @@ async function file(instance: Instance, request: Request, url: URL): Promise<Res
 const lacking = ({ laterMissing }: Pick<PublicFile, "laterMissing">): Readonly<Record<string, string>> =>
   laterMissing.length === 0 ? {} : { [LATER_MISSING]: laterMissing.join(", ") };
 
-/** A published file, read by ranges, each of which asks again whether an order withholds it by then. */
+/** A published file, read by ranges, each of which asks again whether it was deleted by then. */
 export async function publicFile(file: PublicFile, headers: Readonly<Record<string, string>>): Promise<Response> {
   const read = (offset: number, length: number) => file.read({ offset, length });
   const first =
@@ -551,7 +550,7 @@ async function published(
   const holds = /^(?:W\/)?"([0-9a-f]{64})"$/u.exec(request.headers.get("if-none-match") ?? "")?.[1] ?? null;
   const said = await openPublic(publicRead, target, holds);
   if (!said.ok) return told(said as Told, STATUS[said.code] ?? 404);
-  // Asked for again at every use: a court order takes hold at the next request.
+  // Asked for again at every use: what is deleted or withdrawn is told of at the next request.
   const headers = {
     "cache-control": "no-cache",
     etag: `"${said.value.tag}"`,

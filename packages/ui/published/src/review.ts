@@ -49,10 +49,10 @@ import {
 } from "./about.ts";
 import { account, type Cited, chainedOf } from "./cites.ts";
 import { evidenceOf } from "./evidence.ts";
-import { type Facts, told } from "./facts.ts";
+import type { Facts } from "./facts.ts";
 import { beneathOf, layersOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
-import { asked, joined, line, named, plain } from "./parts.ts";
+import { asked, joined, line, named } from "./parts.ts";
 
 type Reads = { readonly copy?: CopyForReader };
 type Part = CopyForReader["copy"]["removed"][number];
@@ -64,13 +64,16 @@ const linkOf = ({ secret }: Address) => (secret === null ? null : readReviewSecr
 
 /** The draft's words and evidence as the facts of a case, each part that isn't there `null`. */
 // What a draft states has the form of a published case, but for what a publication would still refuse, which each
-// drawing takes as absent. What an order withholds stands covered in the words already, and the copy says so.
+// drawing takes as absent. What isn't shown to its reader stands covered in the words already, and the copy says so.
 const factsOf = ({ words, evidence }: CopyForReader["copy"]): Some & Cited => {
   const { statements, ...own } = words;
   const none = { findings: null, chain: null, materials: null };
   return {
     ...none,
-    ...(evidence === null ? {} : (evidence.facts as unknown as Partial<Facts>)),
+    // A part that couldn't be put together is told of as missing, and never read as one that states nothing.
+    ...(Object.fromEntries(
+      Object.entries(evidence?.facts ?? {}).filter(([name]) => !evidence?.undrawn.includes(name as "bar")),
+    ) as unknown as Partial<Facts>),
     ...(own as unknown as Partial<Facts>),
     statements: Object.fromEntries(
       Object.entries(statements).map(([kind, stated]) => [kind, stated ?? []]),
@@ -160,8 +163,7 @@ function leftOut(
 const partCalled = (part: Part): View => said(codeWord("case-drafts", part));
 
 /** What of the draft's words is covered from this reader, each part once for each reason: `COVER_MARK` stands there. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const coveredOf = (covered: CopyForReader["copy"]["covered"]): ViewPart =>
   covered.length === 0
     ? null
@@ -188,9 +190,7 @@ function missingFrom({
 }: CopyForReader["copy"]): View {
   const undrawn = evidence?.undrawn ?? [];
   const moved = drawn.drawn ? drawn.moved : [];
-  const numbers = (told(evidence?.facts.findings ?? []) ?? []).flatMap((one, at) =>
-    moved.includes((told(one) as { readonly key: string } | null)?.key ?? "") ? [at + 1] : [],
-  );
+  const numbers = (evidence?.facts.findings ?? []).flatMap(({ key }, at) => (moved.includes(key) ? [at + 1] : []));
   const all = drawn.drawn && [moved, unshown, absent, removed, covered, undrawn].every((one) => one.length === 0);
   return section(
     "screen.review-outside.missing",
@@ -247,27 +247,19 @@ function missingFrom({
 }
 
 /** The findings of the draft, each with what it rests on. */
-const findingsOf = (facts: Some & Cited): ViewPart => {
-  const findings = told(facts.findings ?? []) ?? [];
-  if (findings.length === 0) return null;
-  return together(
-    ...findings.map((one, at) => {
-      const finding = told(one) as { readonly key: string; readonly role: "relied_on" } | null;
-      const held = chainedOf(facts, finding?.key ?? null);
-      return finding === null
-        ? together()
-        : article({
-            key: `finding-${at}`,
-            over: { key: "screen.published.finding", values: { n: at + 1 } },
-            finds: held === null ? null : plain(held.claim),
-            body: together(
-              paragraph(strong(said(codeWord("case-document", finding.role)))),
-              held === null ? null : layersOf(facts, held as never, finding.key, false),
-            ),
-          });
-    }),
-  );
-};
+const findingsOf = (facts: Some & Cited): ViewPart =>
+  (facts.findings ?? []).map(({ key, role }, at) => {
+    const held = chainedOf(facts, key);
+    return article({
+      key: `finding-${at}`,
+      over: { key: "screen.published.finding", values: { n: at + 1 } },
+      finds: held === null ? null : called(held.claim),
+      body: together(
+        paragraph(strong(said(codeWord("case-document", role)))),
+        held === null ? null : layersOf(facts, held, key, false),
+      ),
+    });
+  });
 
 /** The draft itself. */
 const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>

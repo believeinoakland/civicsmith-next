@@ -2,8 +2,7 @@
 // since a title or a sentence may hold any id its writer typed.
 
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CaseDetermination, CaseDocument, CaseOutcome, PreviousEdition } from "@civicsmith/slice-case-document";
-import type { EntryRef } from "@civicsmith/slice-case-facts";
+import type { CaseDetermination, CaseDocument, CaseOutcome } from "@civicsmith/slice-case-document";
 import type { RecordNamed } from "../contract.ts";
 
 type Target = CaseDocument["chain"][number]["legs"][number]["target"];
@@ -58,20 +57,6 @@ const ofOutcome = (outcome: CaseOutcome): readonly Named[] =>
       ? [[outcome.consequence, "consequence"]]
       : [];
 
-function ofPrevious(previous: PreviousEdition): readonly Named[] {
-  // An edition is deleted by an entry of its own case's docket.
-  if ("deletedBy" in previous) return [];
-  const said = previous.findings.flatMap(({ claim, role, strength }): readonly unknown[] => [claim, role, strength]);
-  return [
-    ...previous.findings.map(({ inquiry }): Named => [inquiry, "question"]),
-    ...[previous.title, ...said].flatMap((one): readonly Named[] =>
-      typeof one === "object" && one !== null && "withheldBy" in one
-        ? [[(one.withheldBy as EntryRef).case, "case"]]
-        : [],
-    ),
-  ];
-}
-
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
@@ -94,7 +79,7 @@ export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
     ]),
     ...determinations.flatMap(ofDetermination),
     ...outcomes.flatMap(ofOutcome),
-    ...(previous === null ? [] : ofPrevious(previous)),
+    ...(previous?.findings ?? []).map(({ inquiry }): Named => [inquiry, "question"]),
   ];
   const named = new Map<string, RecordNamed>();
   for (const [id, as] of all) if (!named.has(id)) named.set(id, { id, as });

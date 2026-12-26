@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { needs } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type About, deleteEdition, newCase, publish, seal } from "./editions.ts";
+import { type About, newCase, publish } from "./editions.ts";
 import {
   type CallerName,
   DUES,
@@ -196,32 +196,6 @@ export const Cases = casesObject({
       scope.words?.map(({ text, cites }) => [text, cites]),
       [["It covers one lease.", [onFinding(it.question)]]],
     );
-  },
-
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "what a court order withholds of the edition is not begun, nor anything of one withheld whole or deleted": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const it = await about(w);
-    const { case: sealed } = await publish(w, it);
-    await seal(w, sealed, [{ part: "field", edition: 1, at: "title" }]);
-    const part = await w.done("bo", C.startDraft, { project: TIPS, case: sealed, title: null });
-    const { parts } = await w.shown(part.draft);
-    assert.deepEqual([parts.title.words, parts.area.words, parts.scope.words], [null, "Port and harbor", null]);
-    assert.equal(parts.findings.words?.length, 1);
-    await seal(w, sealed, [{ part: "edition" }]);
-    const none = await w.done("bo", C.startDraft, { project: TIPS, case: sealed, title: null });
-    assert.deepEqual(none.stamps, []);
-    const { case: gone } = await publish(w, it, newCase(w), { title: "Another" });
-    await deleteEdition(w, gone);
-    const deleted = await w.done("bo", C.startDraft, { project: TIPS, case: gone, title: "Again" });
-    assert.deepEqual(
-      deleted.stamps.map((one) => one.part),
-      ["title"],
-    );
-    assert.deepEqual((await w.shown(deleted.draft)).stands, { as: "next_edition", case: gone, edition: 2 });
   },
 
   // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
