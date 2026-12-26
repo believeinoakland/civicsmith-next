@@ -12,7 +12,6 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type {
   BindingUnusable,
-  CourtOrder,
   DigestMismatch,
   FileAbsent,
   FileHeld,
@@ -31,7 +30,6 @@ import type {
   UploadLost,
   UploadMalformed,
 } from "../contract.ts";
-import { groundComplete } from "./expunge.ts";
 import { packageFolder, parsePackageName, parseStoreName } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 
@@ -352,12 +350,11 @@ export async function deleteUnnamedFile(
 }
 
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export async function deletePublishedFile(
   files: FileStore,
   digest: Sha256Hex,
-  ground: UnlawfulToHold | CourtOrder,
+  ground: UnlawfulToHold,
 ): Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> {
   if (FilesState.of(files).kind !== "published") throw new TypeError("only a published file is deleted for a ground");
-  return groundComplete(ground) ? removed(files, digest) : refuse("ground_incomplete");
+  return ground.ground === "unlawful_to_hold" ? removed(files, digest) : refuse("ground_incomplete");
 }

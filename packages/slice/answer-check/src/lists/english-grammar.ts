@@ -102,6 +102,10 @@ export const ENGLISH_GRAMMAR: Grammar = {
       "pending due slated scheduled condition conditions conditional conditionally tentative tentatively subject contingent instead unlike contrary except excluding apart rather",
     ),
   ]),
+  tellsWhich:
+    /(?<=(?<!\p{L})(?:the|an?|its|their|his|her) (?:[\p{L}-]+ ){1,2}?)(?:that |which )?(?:he|she|they|it|we|you|i) (?:had )?asked for(?=\s*(?:[.!]|$)| (?:in|on) (?:\d|january|february|march|april|may|june|july|august|september|october|november|december))/giu,
+  ledLast:
+    /^\W*(?:the )?[\p{L}-]+ (?:was|were|is|are|has been|have been) (?:\p{L}+ly )?(?:paid|bargained|voted|applied|cared) (for)(?=\W*$| (?:by|in|on) )/iu,
   joints: set(
     "and but or that which who whom whose whether because if while when where although though so than as nor yet unless",
   ),

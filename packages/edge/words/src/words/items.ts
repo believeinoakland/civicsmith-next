@@ -414,7 +414,7 @@ export const ITEMS = {
       acceptance_unread:
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
-        "A determination rests on a published finding that was withdrawn or deleted. It reads undetermined until a member looks again.",
+        "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
       norm_moved:
         "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
       cause_withheld:

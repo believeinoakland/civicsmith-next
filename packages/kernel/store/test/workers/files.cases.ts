@@ -24,6 +24,7 @@ import {
   putFile,
   putFilePart,
   readFile,
+  type UnlawfulToHold,
 } from "../../contract.ts";
 import { refusedWith, STORE_NAME, value } from "./support.ts";
 
@@ -161,25 +162,24 @@ export const Cases = casesObject({
   },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  "a published file is removed on the grounds a document there is destroyed for, a court order named, and no other store's is":
-    async (_state, env) => {
-      const published = value(openFiles(env.FILES, STORE_NAME, "published"));
-      const files = captured(env.FILES);
-      const { bytes, digest } = text("a document in an edition, which a court orders destroyed");
-      for (const store of [files, published]) value(await putFile(store, digest, bytes));
-      refusedWith(
-        await deletePublishedFile(published, digest, { ground: "court_order", order: " " }),
-        "ground_incomplete",
-      );
-      assert.equal(await hasFile(published, digest), true);
-      const order = { ground: "court_order", order: "Order 7" } as const;
-      assert.equal(value(await deletePublishedFile(published, digest, order)), true);
-      assert.equal(value(await deletePublishedFile(published, digest, { ground: "unlawful_to_hold" })), false);
-      assert.equal(await hasFile(published, digest), false);
-      await assert.rejects(deletePublishedFile(files, digest, order), TypeError);
-      assert.equal(await hasFile(files, digest), true);
-    },
+  "a published file is removed as unlawful to hold, never on a court's order, and no other store's is": async (
+    _state,
+    env,
+  ) => {
+    const published = value(openFiles(env.FILES, STORE_NAME, "published"));
+    const files = captured(env.FILES);
+    const { bytes, digest } = text("a document in an edition, which is unlawful to hold");
+    for (const store of [files, published]) value(await putFile(store, digest, bytes));
+    const order = { ground: "court_order", order: "Order 7" } as unknown as UnlawfulToHold;
+    refusedWith(await deletePublishedFile(published, digest, order), "ground_incomplete");
+    assert.equal(await hasFile(published, digest), true);
+    const unlawful = { ground: "unlawful_to_hold" } as const;
+    assert.equal(value(await deletePublishedFile(published, digest, unlawful)), true);
+    assert.equal(value(await deletePublishedFile(published, digest, unlawful)), false);
+    assert.equal(await hasFile(published, digest), false);
+    await assert.rejects(deletePublishedFile(files, digest, unlawful), TypeError);
+    assert.equal(await hasFile(files, digest), true);
+  },
 
   // canon:2fvj3r — Expunging
   "a published file nothing ever named is removed with no ground; any other files are a defect": async (

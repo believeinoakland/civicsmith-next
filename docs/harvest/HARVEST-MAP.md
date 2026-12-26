@@ -1730,6 +1730,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **863** [The open web in a run of the assistant's](rulings/863.md). 26 December, a session, under Bob's delegation
 - **864** [A case's evidence is read twice, and nothing it can't tell is taken for nothing](rulings/864.md). 26 December, a session, under Bob's delegation
 - **865** [A workbook's results are the cells that nothing in the file takes further, and no member is asked to name them](rulings/865.md). 26 December, a session, under Bob's delegation
+- **866** [How a determination stands is worked out at each read, and every look pins what it was shown](rulings/866.md). 26 December, a session, under Bob's delegation
+- **867** [A flow's current definition is answered at once, within a transaction too, and with no sight applied](rulings/867.md). 26 December, a session, under Bob's delegation
+- **868** [Digits that may be a telephone number are found unless the text calls them a parcel's](rulings/868.md). 26 December, a session, under Bob's delegation
+- **869** [A document answers for a litigation hold by every project it was ever limited to, and by those of the document it came from](rulings/869.md). 26 December, a session, under Bob's delegation
+- **870** [Once a document is expunged, time tells of each date that moved, and then removes what it read there](rulings/870.md). 26 December, a session, under Bob's delegation
+- **871** [Only a document that is unlawful to hold is destroyed in what is published, and the kernel itself refuses any other ground](rulings/871.md). 26 December, a session, under Bob's delegation
+- **872** [What is told of a part of a sentence, of a denied cause and of one that breaks off](rulings/872.md). 26 December, a session, under Bob's delegation
+- **873** [The shared cache's patience is real time, and what it wasn't given is offered once more at the end](rulings/873.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

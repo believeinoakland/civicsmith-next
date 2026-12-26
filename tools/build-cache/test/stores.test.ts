@@ -108,6 +108,65 @@ test("a cache that fails now and then, or answers slowly, is left alone too, and
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("waits for the shared cache that overlap count once, and what it was not given is offered to it once more at the end, within a bounded time", async (t) => {
+  let now = 0;
+  let slow = true;
+  let waiting: (() => void)[] = [];
+  let asked = 0;
+  let gather = () => {};
+  const held = new Map<string, Uint8Array<ArrayBuffer>>();
+  const answered = () =>
+    new Promise<void>((done) => {
+      waiting.push(done);
+      gather();
+    });
+  const shared: Store = {
+    name: "slow",
+    read: async () => {
+      asked += 1;
+      await answered();
+      return null;
+    },
+    keep: async (hash, body, within) => {
+      if (slow) await answered();
+      else if (hash.endsWith("f"))
+        await new Promise((_, fail) => within?.addEventListener("abort", () => fail(new Error("ended"))));
+      held.set(hash, body);
+    },
+  };
+  const relay = await startRelay(storeIn(new Map()), shared, FREE, () => now);
+  const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
+  const at = `${relay.env.TURBO_API}/v8/artifacts/00000000000000`;
+  /** Eight lookups at once, all answered after 12 seconds. */
+  const lookups = async () => {
+    const all = new Promise<void>((done) => (gather = () => waiting.length === 8 && done()));
+    const answers = Array.from({ length: 8 }, (_, n) => fetch(`${at}a${n}`, { headers }));
+    await all;
+    now += 12_000;
+    for (const done of waiting) done();
+    waiting = [];
+    await Promise.all(answers);
+  };
+  for (let n = 1; n <= 6; n++) {
+    assert.equal(relay.trouble(), null, "ten seconds overdue each time, however many waited");
+    await lookups();
+    assert.equal(asked, 8 * n);
+  }
+  assert.match(relay.trouble() ?? "", /too slowly/);
+  for (const name of ["b0", "b1", "bf"]) await fetch(at + name, { method: "PUT", headers, body: "x" });
+  assert.equal(held.size, 0, "it is left alone");
+
+  slow = false;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const stopped = relay.stop();
+  while (held.size < 2) await new Promise((done) => setImmediate(done));
+  t.mock.timers.tick(30_000);
+  await stopped;
+  assert.deepEqual([...held.keys()], ["00000000000000b0", "00000000000000b1"]);
+  assert.equal(relay.counts.kept, 2);
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("the relay serves only the run it was started for, finds and keeps nothing for a test that must run each time, and keeps nothing once the code changed", async () => {
   const BARRED = "fedcba9876543210";
   const pass = new Uint8Array([7]);

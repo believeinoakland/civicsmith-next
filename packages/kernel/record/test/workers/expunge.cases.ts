@@ -276,8 +276,7 @@ export const Cases = casesObject({
   },
 
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  "a bundle of another package's type is refused, and one in the published scope stands but on an edition's two grounds":
+  "a bundle of another package's type is refused, and one in the published scope stands, on a court's order too, but as unlawful to hold":
     async (s) => {
       const w = await world(s);
       const editions: PackageDeclaration<"published"> = {
@@ -323,7 +322,9 @@ export const Cases = casesObject({
           ),
         );
       const demand: ExpungeGround = { ground: "lawful_demand", demandKind: "subpoena", demand: "No. 12" };
-      for (const on of [{ ground: "confidential" } as const, demand]) refusedWith(await removed(on), "editions_stand");
+      const order: ExpungeGround = { ground: "court_order", order: "Order 14" };
+      for (const on of [{ ground: "confidential" } as const, demand, order])
+        refusedWith(await removed(on), "editions_stand");
       refusedWith(await removed(ground), "version_live", "deleted first, as any bundle is");
       value(
         inTx(store, (tx) =>
@@ -334,10 +335,12 @@ export const Cases = casesObject({
           }),
         ),
       );
-      refusedWith(await removed({ ground: "court_order", order: " " }), "ground_incomplete");
-      value(await removed({ ground: "court_order", order: "Order 14" }));
+      value(await removed(ground));
       const history = value(bundleHistory(hold, w.ctx.ann, edition.bundle, 0, 10));
-      assert.deepEqual([history.revisions, history.expunged.map((one) => one.ground.ground)], [[], ["court_order"]]);
+      assert.deepEqual(
+        [history.revisions, history.expunged.map((one) => one.ground.ground)],
+        [[], ["unlawful_to_hold"]],
+      );
     },
 
   // canon:ytjr6q — The divergence classifier has one implementation
