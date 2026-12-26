@@ -245,7 +245,12 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import { CASE_CHECKS_PACKAGE, registerOutwardActs, startCaseChecks } from "@civicsmith/slice-case-checks";
+import {
+  CASE_CHECKS_PACKAGE,
+  registerDeterminations,
+  registerOutwardActs,
+  startCaseChecks,
+} from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
