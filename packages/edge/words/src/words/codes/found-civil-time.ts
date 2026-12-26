@@ -76,9 +76,11 @@ export const civilTime = vocabulary<Met>()({
   rule_amended_open:
     "The rule changed while the time was running, and it is not settled which text governs. Both readings are kept.",
   receipt_rule_open:
-    "Some offices may count what comes to them on {from} as received later, on {to}. It isn't known at which level of government this office is, so it isn't known whether it does. Both readings are kept.",
-  receipt_closures_open:
-    "What comes in on a closed day counts as received on the next business day. It isn't said whose closed days those are: by one list it was received on {from}, by another on {to}. Both readings are kept.",
+    "Some offices may count what comes to them on {from} as received later, on {to}. It isn't known whether this one does. Both readings are kept.",
+  receipt_rule_own:
+    "The office counts what comes to it on {from} as received later, on {to}. That is its own rule, and the law doesn't say so. Both readings are kept.",
+  business_days_open:
+    "The law counts business days and doesn't say whose, so holidays that may count as business days leave it open: from {from} to {to}.",
   start_may_be_later:
     "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",
@@ -152,6 +154,7 @@ export const civilTime = vocabulary<Met>()({
   rule_amended: "because the rule's later text does not say from when it holds",
   receipt_withheld: "because the places your team works in disagree on when this office counts something as received",
   practice_unstated: "because it isn't known what this office usually does",
+  practice_withheld: "because the places your team works in disagree on what this office usually does",
   rule_receipt: "because it isn't known from when this office counts something as received",
   rule_computation: "because the days are counted there in a way Civicsmith can't work out",
   unmeasured: "because nobody has measured how long this usually takes",

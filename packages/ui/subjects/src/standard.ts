@@ -290,11 +290,16 @@ const naming = (names: Names, id: string, known: (name: string) => View, untold:
 };
 const provision = (path: string | null): ViewPart =>
   path === null ? null : said({ key: "screen.standard.provision", values: { path } });
-const normIn = (cited: Reading<Bundled> | undefined, id: string): View => {
+/** A rule named by this one as it was read; `null` where it wasn't. */
+const citedIn = (cited: Reading<Bundled> | undefined, id: string): Pick<Norm, "citation" | "corrects"> | null => {
   const one = cited?.is === "read" ? cited.value.more[id] : cited;
   return one?.is === "read" && typeof one.value === "object" && one.value !== null && "citation" in one.value
-    ? link(standardAt(id), called(String(one.value.citation)))
-    : link(standardAt(id), said("screen.standard.another"));
+    ? (one.value as Norm)
+    : null;
+};
+const normIn = (cited: Reading<Bundled> | undefined, id: string): View => {
+  const one = citedIn(cited, id);
+  return link(standardAt(id), one === null ? said("screen.standard.another") : called(one.citation));
 };
 type Bundled = { readonly more: Readonly<Record<string, Reading<unknown>>> };
 
@@ -798,6 +803,21 @@ function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, 
 
 // ---- how it stands to others ----
 
+/** What a later entry is to the one it replaces, as its member said, and what each is told as on the other's page. */
+// canon:qczjb6 — What members read of a norm
+const toldAs = (later: Pick<Norm, "corrects"> | null): "correction" | "later" | "unsaid" =>
+  later === null || later.corrects === null ? "unsaid" : later.corrects ? "correction" : "later";
+const REPLACES = {
+  correction: "screen.standard.corrects",
+  later: "screen.standard.follows",
+  unsaid: "screen.standard.replaces",
+} as const;
+const REPLACED = {
+  correction: "screen.standard.corrected-by",
+  later: "screen.standard.followed-by",
+  unsaid: "screen.standard.replaced-by",
+} as const;
+
 /** How it stands to other rules, each named by its citation, and the versions of it. */
 function relationsOn(view: StandardView, { given: { norm } }: Told): View {
   const { readings, memory, remember } = view;
@@ -852,12 +872,14 @@ function relationsOn(view: StandardView, { given: { norm } }: Told): View {
   return section(
     "screen.standard.relations",
     together(
-      norm.supersedes === null
-        ? null
-        : together(said("screen.standard.replaces"), gapless, normIn(cited, norm.supersedes)),
+      norm.supersedes === null ? null : together(said(REPLACES[toldAs(norm)]), gapless, normIn(cited, norm.supersedes)),
       norm.supersededBy === null
         ? null
-        : together(said("screen.standard.replaced-by"), gapless, normIn(cited, norm.supersededBy)),
+        : together(
+            said(REPLACED[toldAs(citedIn(cited, norm.supersededBy))]),
+            gapless,
+            normIn(cited, norm.supersededBy),
+          ),
       all?.is === "read" && all.value.length > 1
         ? layout(
             "sheet",

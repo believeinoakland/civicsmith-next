@@ -11,6 +11,7 @@
       "tools/workers-test/**",
       "tools/world/**",
       "tools/world-acquisition/**",
+      "tools/world-actions/**",
       "tools/world-analysis/**",
       "tools/world-capture/**",
       "tools/world-contradiction/**",

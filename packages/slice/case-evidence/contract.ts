@@ -59,6 +59,7 @@ import type {
   NotASession,
   PositionReader,
 } from "@civicsmith/kernel-authority";
+import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
@@ -90,7 +91,7 @@ import type {
   RangeMalformed,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { CreditLevel } from "@civicsmith/slice-basis";
+import type { CreditLevel, LegTarget } from "@civicsmith/slice-basis";
 import type { FindingRole } from "@civicsmith/slice-case-document";
 import type {
   CaseDraftId,
@@ -134,9 +135,11 @@ import type {
   ReviewCopies,
 } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
+import type { BindingResolver, Money } from "@civicsmith/substrate-money";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Ties } from "@civicsmith/substrate-ties";
+import type { Time } from "@civicsmith/substrate-time";
 import {
   askForCredits as askForCreditsImpl,
   CASE_EVIDENCE_PACKAGE as CASE_EVIDENCE_PACKAGEImpl,
@@ -163,6 +166,7 @@ import {
 } from "./src/readings.ts";
 import {
   bytesOf as bytesOfImpl,
+  connectionBehind as connectionBehindImpl,
   creditOf as creditOfImpl,
   creditsPublished as creditsPublishedImpl,
   evidenceExpungedUnderHold as evidenceExpungedUnderHoldImpl,
@@ -199,7 +203,9 @@ export type Evidencing = Branded<object, "Evidencing">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler
  *  and items, bound with `CASE_EVIDENCE_ITEMS`; the handles of the packages that hold what a case rests on; the drafts,
- *  read by `draftHeld` for a member outside the project and by the consumer; authority's readers; the reader of a
+ *  read by `draftHeld` for a member outside the project and by the consumer; the reader of every dimension, by which a
+ *  derived connection is derived again, and how a table's rows were bound, by which a money fact's document is found
+ *  (`bindingResolver` of `substrate/datasets`); authority's readers; the reader of a
  *  member's cover; the team's jurisdiction, by whose calendar a street or a number is found; the kinds of lawful
  *  demand; the clock and the randomness; and the scheduler's own context, by which all that a case reaches is read,
  *  whatever the call may see. The day an unnamed source's material came in is by UTC, never in the team's zone. */
@@ -230,6 +236,10 @@ export type CaseEvidenceStart = {
   readonly norms: Norms;
   readonly obligations: Obligations;
   readonly ties: Ties;
+  readonly time: Time;
+  readonly money: Money;
+  readonly dimensions: DimensionsReader;
+  readonly bindingOf: BindingResolver;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly activeMember: ActiveMemberReader;
@@ -381,11 +391,51 @@ export type CaseReach = {
  *  alone and with no case composed. What may be credited, what is to be looked through, what is composed and
  *  `not_in_the_case` all go by it. It is judged in the sight of the call, and of what the call may not see it says only
  *  that; of one removed since, nothing. It waits for the project's stances and each chain, and for no outside service.
- *  A finding that the project concludes no longer is in it, without a version. */
+ *  A finding that the project concludes no longer is in it, without a version. A leg on a connection, or an occurrence,
+ *  that the record gives no more brings no document in, and isn't unread: whoever states the leg says so. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
 export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsked) => Promise<CaseReach> = reachOfImpl;
+
+/** What stands behind a connection the record derives, by what it is: that two documents name one thing (`named_alike`),
+ *  with the thing and the version of the rule that pairs them; or that an event met a duty or used a power, with both,
+ *  the member who says so now, and which of the two stands, in whole or in part, in no document (`undocumented`): on
+ *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
+ *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
+ *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. */
+// canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+export type ConnectionBehind = {
+  readonly target: Extract<LegTarget, { readonly kind: "derived_connection" }>;
+  readonly documents: readonly Id<string>[];
+  readonly withheld: boolean;
+} & (
+  | { readonly is: "named_alike"; readonly through: Id<string>; readonly rule: number }
+  | {
+      readonly is: "duty_met" | "power_used";
+      readonly obligation: Id<string>;
+      readonly event: Id<string>;
+      readonly by: Actor;
+      readonly undocumented: readonly ("duty" | "event")[];
+    }
+);
+/** The record derives no such connection, for anybody, as of the day it is cited as of, or none now, as once whoever
+ *  matched the two took it back. */
+export type ConnectionUnderived = "connection_underived";
+/** The record derives it, and the call may not see it, or not what it joins. */
+export type ConnectionUnseen = "connection_unseen";
+/** Whether it is derived, or what holds it, can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ConnectionUnread = "connection_unread";
+/** Takes the handle, the call's context and a derived connection as a leg names it, and answers at once what stands
+ *  behind it now, or refuses. `reachOf` goes by it, and so does whoever states the leg, asks whether a reader may be told
+ *  of it, or asks later whether it still stands; over the whole record's context it answers what no call may be told. */
+// canon:sxt8qr — What a leg may rest on, and nothing else
+export const connectionBehind: (
+  evidencing: Evidencing,
+  ctx: CallContext,
+  target: ConnectionBehind["target"],
+) => Outcome<ConnectionBehind, ConnectionUnderived | ConnectionUnseen | ConnectionUnread> = connectionBehindImpl;
 
 // ---- a document as a case may tell it ----
 

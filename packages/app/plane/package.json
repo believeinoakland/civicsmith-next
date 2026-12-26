@@ -58,6 +58,7 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-action-keeping": "workspace:*",
     "@civicsmith/slice-ai-accounts": "workspace:*",
     "@civicsmith/slice-ai-catalog": "workspace:*",
     "@civicsmith/slice-ai-use": "workspace:*",

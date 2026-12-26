@@ -26,6 +26,7 @@ import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
+import type * as ActionKeeping from "@civicsmith/slice-action-keeping";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
@@ -150,6 +151,7 @@ type OfOps =
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof SuccessRecords>
+  | RefusedBy<typeof ActionKeeping>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof DocketInbox>
   | RefusedBy<typeof DocketSigning>
@@ -2829,6 +2831,10 @@ export const REFUSALS = {
   restriction_refused: [
     "This can't be limited to certain projects as asked.",
     "Rules of this kind are always the team's; if a passage you cite is limited, limit this to the same projects.",
+  ],
+  correction_refused: [
+    "It isn't said whether this corrects the entry it replaces or follows it, or it is said where nobody asks.",
+    "Say it where the text of the entry it replaces is kept with your members, and nowhere else.",
   ],
   supersession_refused: [
     "That can't be recorded as replacing the other.",

@@ -387,6 +387,14 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
  *  it is undetermined; and `not_publishable` has no `why`.
  *
+ *  A person is named by any name the record holds of them, in every place where the team's own words stand, what it says
+ *  of a document among them, compared as the record compares names: without case, spacing and punctuation, but with its
+ *  accents, so "Jose" isn't found where the record holds "José" alone. It counts where it is written as the record writes
+ *  it: each word that begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In
+ *  a script that has capitals, words with none among them never count, though the record writes the name so. One of two
+ *  to twelve words that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which
+ *  may be any word, in none. A name that may mean several people is borne out where the case has a basis for one.
+ *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -512,10 +520,13 @@ export type Wanted =
    *  in the draft. Another owner who may see it can prepare the case. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   | { readonly want: "in_your_sight"; readonly entry: EntryKey }
-  /** Nobody has said what would overturn a finding of the case, nor accepted that nothing was named. */
+  /** The record doesn't hold what would overturn a finding of the case, nor that anyone accepted that nothing was named:
+   *  nobody said either, or what was said was removed for good. */
   | { readonly want: "falsifier_stated"; readonly finding: QuestionId }
-  /** What a leg quotes can't be shown beside what is covered in its document: it cites a whole paragraph, or another
-   *  passage. */
+  /** A leg can't stand in the case as it cites its thing: what it quotes can't be shown beside what is covered in its
+   *  document, and it cites a whole paragraph, or another passage; or it rests on a connection or an occurrence that the
+   *  record derives no more, or a connection that it doesn't derive as of the day the leg names, and cites it as it stands
+   *  now, or does without. */
   | { readonly want: "cited_again"; readonly finding: QuestionId; readonly leg: number }
   /** A calculation can't be stated until a member acts: nobody has had its workbook recomputed, or its file couldn't be
    *  read then; the workbook can't travel whole; no cell of it gives a result; or it comes to something else now, and
@@ -618,8 +629,8 @@ export type MovedCause =
  *    `acknowledged` (what owners acknowledged here).
  *  - `pinned`: by the act, the copy or the mark its owner gives of how a thing stands, compared with the one the case
  *    was composed from, so that one undone is seen too: a photo's marks and a document's copy, a calculation with its
- *    checks, whether what it was given still reads the same, a tie disclosed to the project, and which legs share an
- *    origin.
+ *    checks, whether what it was given still reads the same, a tie disclosed to the project, which legs share an
+ *    origin, and a connection or an occurrence that a leg rests on.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
  *    (`foreseeEdition` of `slice/publication`), whether the words of a comment it carries or a reader's name were
@@ -681,7 +692,7 @@ type EachOnce<T extends CheckTable> = {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const CHECKED: EachOnce<{
   readonly counsel_matter: CheckedLine<[], ["counsel_matter"], ["now"]>;
-  readonly finding_moved: CheckedLine<[], ["finding_moved", "bar_changed"], ["stances", "questions"]>;
+  readonly finding_moved: CheckedLine<[], ["finding_moved", "bar_changed"], ["stances", "questions", "pinned"]>;
   readonly contradiction_undisclosed: CheckedLine<
     ["conflict_acknowledged"],
     ["conflict_moved"],
@@ -875,6 +886,11 @@ export type CaseNotice =
   /** A row of a register holds what may be a person's name. */
   // canon:0pq0q9 — The check covers every place a case names someone
   | { readonly notice: "names_in_a_row"; readonly document: Id<string>; readonly names: readonly string[] }
+  /** Two to twelve words that may be the name of a person the record knows, and don't count as naming them (`CaseFault`),
+   *  as "may grant" of May Grant, or any in small letters alone; where first. The case names them nowhere else, and gives
+   *  no basis for them; whether it means them is the owner's to judge. */
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  | ({ readonly notice: "name_in_small_letters"; readonly name: string } & FaultPlace)
   /** Something was left out of the case because it would tell the hour (`leaveOutOfCase` of `slice/case-evidence`). */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   | { readonly notice: "left_out"; readonly document: Id<string>; readonly what: LeavesOut }
@@ -910,7 +926,8 @@ export type CaseNotice =
       readonly acknowledged: Acknowledged;
     }
   /** Conflicts were looked for in what the case's own findings rest on, one level deep (`conflictsToDisclose` of
-   *  `slice/contradiction`), and not in what these findings beneath them rest on. */
+   *  `slice/contradiction`), and not in what these findings beneath them rest on. One that the owner may not see isn't
+   *  among them. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   | { readonly notice: "conflicts_not_looked_for"; readonly findings: readonly QuestionId[] }
   /** One side of a conflict that bore on a finding was found wrong, and it is the finding's own. */
