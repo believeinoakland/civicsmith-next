@@ -7,6 +7,7 @@ import {
   besideOf,
   besideText,
   linesOf,
+  passageText,
   readText,
   textsHeld,
   type UnitShown,
@@ -139,29 +140,53 @@ export const Cases = casesObject({
   },
 
   // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
-  "the assistant is given a few pages at once, and no answer more text than it may carry": async (state, env) => {
-    const r = await readOf(
-      state,
-      env,
-      Array.from({ length: 12 }, (_, page) => (page === 0 ? { words: runs(0, 60) } : `page ${page}`)),
-    );
-    const { w, document, begin, whole, end } = r;
-    const all = { document, from: null, limit: 200 };
-    assert.equal((await w.done("ann", readText, all)).items.length, 71);
-    const few = await w.done("assistant", readText, all);
-    assert.deepEqual([few.items.length, few.items.at(-1)?.text], [64, "page 4"]);
-    const more = await w.done("assistant", readText, { ...all, from: { after: String(few.next) } });
-    assert.deepEqual([more.items[0]?.text, more.items.length], ["page 5", 5]);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "the assistant is given a few pages at once, none of a text kept inside the team, and no answer more text than it may carry":
+    async (state, env) => {
+      const r = await readOf(
+        state,
+        env,
+        Array.from({ length: 12 }, (_, page) => (page === 0 ? { words: runs(0, 60) } : `page ${page}`)),
+      );
+      const { w, document, begin, whole, end } = r;
+      const all = { document, from: null, limit: 200 };
+      assert.equal((await w.done("ann", readText, all)).items.length, 71);
+      const few = await w.done("assistant", readText, all);
+      assert.deepEqual([few.items.length, few.items.at(-1)?.text], [64, "page 4"]);
+      const more = await w.done("assistant", readText, { ...all, from: { after: String(few.next) } });
+      assert.deepEqual([more.items[0]?.text, more.items.length], ["page 5", 5]);
 
-    const id = value(begin("whole"));
-    const ladder = reading(12);
-    const long = "é".repeat(300_000);
-    whole(id, ladder.piece(Object.fromEntries(Array.from({ length: 12 }, (_, page) => [page, { words: [long] }]))));
-    value(end(id, ladder.finished()));
-    // Two bytes a character: the second page would take the answer past a mebibyte.
-    assert.equal((await w.done("ann", readText, all)).items.length, 1);
-    assert.equal((await w.done("assistant", readText, all)).items.length, 1);
-  },
+      // Page 1 holds a text kept inside the team.
+      w.here.kept.set(document, (place) => place.kind !== "pdf-page" || place.page === 1);
+      const { items, membersOnly } = await w.done("assistant", readText, { ...all, limit: 62 });
+      assert.deepEqual([membersOnly, texts(items).slice(-2)], [true, ["page 2", "page 3"]]);
+      const later = await w.done("assistant", readText, { ...all, from: { after: String(few.next) } });
+      assert.deepEqual([later.membersOnly, later.items.length], [undefined, 5]);
+      const held = await w.done("ann", readText, all);
+      assert.deepEqual([held.membersOnly, held.items.length], [undefined, 71]);
+      const second = { kind: "pdf-page", ref: "p. 2", page: 1 } as const;
+      const there = async (who: "away" | "assistant") => {
+        const read = passageText(w.text, await w.as(who), document as Id<string>, second);
+        return read.ok ? read.value.parts.map(({ text }) => text) : read.code;
+      };
+      assert.deepEqual([await there("away"), await there("assistant")], [["page 1"], "not_a_session"]);
+      assert.equal(
+        codeOf(await w.ask("assistant", linesOf, { document, of: { page: 1 }, after: null, limit: 5 })),
+        "not_a_session",
+      );
+      w.here.kept.set(document, () => true);
+      assert.equal(codeOf(await w.ask("assistant", readText, all)), "not_a_session");
+      w.here.kept.clear();
+
+      const id = value(begin("whole"));
+      const ladder = reading(12);
+      const long = "é".repeat(300_000);
+      whole(id, ladder.piece(Object.fromEntries(Array.from({ length: 12 }, (_, page) => [page, { words: [long] }]))));
+      value(end(id, ladder.finished()));
+      // Two bytes a character: the second page would take the answer past a mebibyte.
+      assert.equal((await w.done("ann", readText, all)).items.length, 1);
+      assert.equal((await w.done("assistant", readText, all)).items.length, 1);
+    },
 
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   "the units a search names are given while they stand, and while a first reading lands": async (state, env) => {

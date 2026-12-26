@@ -67,6 +67,12 @@ export const registerReadingListener: typeof C.registerReadingListener = (text, 
   return accept(true);
 };
 
+export const registerKeptTexts: typeof C.registerKeptTexts = (text, kept) => {
+  const state = State.of(text);
+  if (state.kept !== null) throw new TypeError("text: what tells of texts kept inside the team is registered already");
+  state.kept = kept;
+};
+
 export const registerRegisterFiles: typeof C.registerRegisterFiles = (text, holds) => {
   const state = State.of(text);
   if (state.registers !== null) return refuse("register_files_registered");

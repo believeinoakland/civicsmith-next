@@ -4,6 +4,7 @@
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
 import { type PassagePart, type PassageText, passageParts } from "@civicsmith/intake-text";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
@@ -203,7 +204,7 @@ function made(state: ContentState, read: Omit<Read, "isQuoted">, madeBy: MadeBy)
 }
 
 type Asked = { readonly document: string; readonly place: JsonValue; readonly quote: string | null };
-type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent;
+type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent | NotASession;
 type Marking = { readonly viewer: Viewer; readonly read: Read };
 
 /** Whether words given for a place stand in the piece that is there already, which keeps the words it was made with
@@ -237,6 +238,9 @@ async function toMark(
   if (holder === null) return refuse("document_unknown");
   const read = await readPlace(viewer, holder, place, quote);
   if (!read.ok) return read;
+  // Whether some words stand there would tell what does.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (viewer.isKept(holder.document, read.value.making.place)) return refuse("not_a_session");
   if (quote === null) return accept({ viewer, read: read.value });
   const { making, gathered, isQuoted, readInPart } = read.value;
   const there = pieceAt(state, making.document, addressOf(making));

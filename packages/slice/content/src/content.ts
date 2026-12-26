@@ -44,11 +44,14 @@ export function isReadInPart(viewer: Viewer, piece: Piece): boolean {
  *  read from the document's current reading while that gives them as they were. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function wordsOf(viewer: Viewer, piece: Piece, holder: Holder, most: number = KEPT_WORDS_MAX): ContentWords {
   const { digest, rests, characters } = piece;
   if (holder.is === "document" && holder.heldFrom !== null) return { words: null, why: "held" };
   if (rests === "bytes") return { words: null, why: "cited_as_itself" };
   if (digest === null) return { words: null, why: isReadInPart(viewer, piece) ? "not_read" : "no_text" };
+  if (holder.is === "document" && viewer.isKept(piece.document, piece.place))
+    return { words: null, why: "held", membersOnly: true };
   const kept = keptWith(viewer.state, piece);
   if (kept !== null) return { ...cutTo(kept.words, kept.stretches, most), digest, whole: characters <= most };
   const read = readOn(viewer, piece, most);

@@ -107,6 +107,15 @@ import {
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import {
+  keptTexts,
+  NORM_BUNDLE,
+  NORMS_PACKAGE,
+  type Norms,
+  openNorms,
+  registerLayer,
+  startNorms,
+} from "@civicsmith/substrate-norms";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
@@ -174,6 +183,7 @@ const ABOVE: PackageDeclaration<"corpus"> = {
     ENTITIES_PACKAGE.name,
     TIES_PACKAGE.name,
     TIME_PACKAGE.name,
+    NORMS_PACKAGE.name,
     LOOKS_PACKAGE.name,
   ],
 };
@@ -272,6 +282,8 @@ export type Options = {
   readonly unread?: true;
   /** The packages that keep the ids of observations, which none is where this is left out. */
   readonly forgetters?: ContentStart["forgetters"];
+  /** Whether norms are there, by standards alone: one whose detail is `paywalled` has its text kept inside the team. */
+  readonly standards?: true;
 };
 export type World = Awaited<ReturnType<typeof world>>;
 
@@ -431,7 +443,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
-  value(
+  const time = value(
     startTime({
       store: bound(TIME_PACKAGE),
       ops: holdOf(TIME_PACKAGE),
@@ -444,6 +456,38 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     }),
   );
+
+  let norms: Norms | null = null;
+  if (options.standards === true) {
+    norms = value(
+      startNorms({
+        store: bound(NORMS_PACKAGE),
+        ops: holdOf(NORMS_PACKAGE),
+        dimension: dimensionOf(NORMS_PACKAGE),
+        record: value(bindRecordPackage(record, scopes.meaning, NORMS_PACKAGE, [NORM_BUNDLE])),
+        provenance,
+        entities,
+        time,
+        jurisdiction: jurisdiction as never,
+        clock,
+      }),
+    );
+    const kind = { kind: "standard", unbound: "benchmark", imposes: false, restrictable: false } as const;
+    const detail = {
+      norm: (_: CallContext, judged: { readonly detail: JsonValue }) => ({ ok: true, value: judged.detail }),
+    };
+    const textKeptInTeam = (access: JsonValue) => access === "paywalled";
+    value(
+      registerLayer(norms, {
+        layer: pkg("substrate-standards"),
+        kinds: [{ ...kind, textKeptInTeam }],
+        roles: [],
+        own: [],
+        detail: detail as never,
+      }),
+    );
+    value(openNorms(norms));
+  }
 
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
   /** What each address answers now, as the team's browser is given it. */
@@ -614,6 +658,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (norms === null ? () => null : keptTexts(norms)),
     clock,
     randomness,
   });

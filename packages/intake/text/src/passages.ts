@@ -7,7 +7,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { ANSWER_BYTES, textFor } from "./asking.ts";
+import { ANSWER_BYTES, keptFor, textFor } from "./asking.ts";
 import { cut } from "./cells.ts";
 import { outsideOf } from "./cited.ts";
 import {
@@ -253,6 +253,7 @@ export const passageText: typeof C.passageText = (text, ctx, document, place) =>
   if (!there.ok) return there;
   const { body, read } = there.value;
   const state = State.of(text);
+  if (keptFor(state, ctx)(document)?.(place) === true) return refuse("not_a_session");
   const picture = spotOfPicture(place);
   const words = picture === null ? null : wordsRead(state, body).get(picture);
   // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read

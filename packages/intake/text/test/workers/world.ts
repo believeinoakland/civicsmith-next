@@ -91,8 +91,10 @@ import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { CAPTURE_FAMILY, startCaptureFamily } from "@civicsmith/world-capture";
 import {
+  type KeptTexts,
   type ReadingChanged,
   type ReadingId,
+  registerKeptTexts,
   registerReadingListener,
   registerTextIndex,
   startText,
@@ -408,8 +410,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const here = {
     /** Has the listener throw, as one that can't mark what rests on a reading. */
     listenerThrows: false,
+    /** The documents that hold a text kept inside the team, each with the test of where. */
+    kept: new Map<string, ReturnType<ReturnType<KeptTexts>>>(),
   };
   if (!options.bare) {
+    registerKeptTexts(text, () => (document) => here.kept.get(document) ?? null);
     value(
       registerTextIndex(text, {
         take: (_, document, reading, units) => {

@@ -6,6 +6,7 @@ import { openToTeam } from "@civicsmith/intake-withholding";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ContentShown,
@@ -233,19 +234,55 @@ export const Cases = casesObject({
     assert.equal((await w.done("cy", contentOfDocument, { document: limited, after: null, limit: 5 })).items.length, 1);
   },
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  "a passage longer than is kept is read on from the current reading, and cut for one answer": async (state, env) => {
-    const w = await world(state, env);
-    const long = Array.from({ length: 30 }, (_, n) => `${n} ${"word ".repeat(1_000)}`).join("\n\n");
-    const document = await w.read(long);
-    const whole = await mark(w, document, null);
-    const read = await w.done("ann", readContent, { document, address: whole.address });
-    if (read.text.words === null) throw new Error("no words");
-    assert.equal(read.text.words.length, KEPT_WORDS_MAX);
-    assert.equal(read.text.whole, false);
-    const short = await w.done("run", readContent, { document, address: whole.address });
-    assert.equal(short.text.words?.length, 30_000);
-    assert.deepEqual("digest" in short.text && short.text.digest, read.text.digest);
-  },
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a passage longer than is kept is read on, cut for one answer, and given to no assistant where it is a text kept inside the team":
+    async (state, env) => {
+      const w = await world(state, env, { standards: true });
+      const long = Array.from({ length: 30 }, (_, n) => `${n} ${"word ".repeat(1_000)}`).join("\n\n");
+      const document = await w.read(long);
+      const whole = await mark(w, document, null);
+      const read = await w.done("ann", readContent, { document, address: whole.address });
+      if (read.text.words === null) throw new Error("no words");
+      assert.equal(read.text.words.length, KEPT_WORDS_MAX);
+      assert.equal(read.text.whole, false);
+      const short = await w.done("run", readContent, { document, address: whole.address });
+      assert.equal(short.text.words?.length, 30_000);
+      assert.deepEqual("digest" in short.text && short.text.digest, read.text.digest);
+
+      // Its second paragraph is declared the text of a standard that is paid for.
+      const declared = async (access: string, supersedes: string | null) =>
+        w.done("ann", declareNorm, {
+          citation: "Harbour Code 9",
+          kind: "standard",
+          issuer: { name: "The harbour institute" },
+          held: { state: "text", text: [{ document, extent: PARA(1) }] },
+          copy: { declared: "official", saysOfItself: [], currentThrough: null },
+          period: { start: { stated: false }, end: { stated: false } },
+          basis: null,
+          supersedes,
+          reason: "Conduct is held to it.",
+          inquiry: null,
+          restrictedTo: null,
+          detail: access,
+        } as never);
+      const [first, second] = [await mark(w, document, PARA(0)), await mark(w, document, PARA(1))];
+      const given = async (who: "ann" | "run" | "away", { address }: ContentShown) =>
+        contentNamed(w.contents, await w.as(who), [{ document: id(document), address }])[0]?.text;
+      const wrong = await declared("paywalled", null);
+      const withheld = { words: null, why: "held", membersOnly: true } as const;
+      for (const piece of [second, whole]) {
+        assert.deepEqual((await w.done("run", readContent, { document, address: piece.address })).text, withheld);
+        assert.deepEqual(await given("run", piece), withheld);
+        assert.ok((await given("away", piece))?.words);
+      }
+      assert.deepEqual((await w.done("ann", readContent, { document, address: whole.address })).text, read.text);
+      assert.match((await given("run", first))?.words ?? "", /^0 word/);
+      const guess = { document, place: PARA(1), quote: "1 word" };
+      assert.equal(await w.refused("run", proposeCitable, guess), "not_a_session");
+      // The declaration was wrong, and is corrected.
+      await declared("free", (wrong as { readonly id: string }).id);
+      assert.match((await given("run", second))?.words ?? "", /^1 word/);
+    },
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
   // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
   "the words an engine read in a picture are cited at the picture's place, and move no other piece": async (

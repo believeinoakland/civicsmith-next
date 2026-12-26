@@ -49,6 +49,7 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
