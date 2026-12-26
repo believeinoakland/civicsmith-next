@@ -1,6 +1,6 @@
 # `six-run-kinds`: `slice/run-kinds`, what the assistant may be asked, and what each kind of run may use
 
-The third of the five pull requests of [`six-assistant-contracts.md`](six-assistant-contracts.md), "In what order". The package is new, with its code; its paper has left `splits/contracts/`. It rests on `slice/answer-check` (`ReadInRun`), and lands after it.
+The third of the five pull requests of [`six-assistant-contracts.md`](six-assistant-contracts.md), "In what order". The package is new, with its code; its paper has left `splits/contracts/`. It rests on `slice/answer-check` (`ReadInRun`), and lands after it (pull request 831, merged).
 
 ## Met
 
@@ -11,7 +11,7 @@ The third of the five pull requests of [`six-assistant-contracts.md`](six-assist
 
 - `slice/assistant`, with its own paper: `PART_USES`, `ASKED_PARTS`, `AskedFor`, `ToolUse` and their fellows leave its contract, which on `main` still declares them. Nobody uses either.
 - `app/plane`, with `slice/assistant`: `suggestHeldCapture` of `intake/review` may be given as a tool, with `open` as `null`: since 698 it answers the suggestion held where one run gives it again (`n95s96ker`, mended), which `six-assistant-contracts.md` still says it doesn't.
-- `app/plane`, with `slice/assistant`, the tools: `proposeForAction` of `slice/action` has the use `propose_for_action`; `proposeForFilings` of `slice/filings`, and `proposeTheory` once `slice/counsel-packets` is cut from it, `propose_for_filing`; `proposeComparison` of `slice/determinations`, `propose_comparison`; `proposeForRegisters` of `slice/registers`, `propose_standing`. `proposeJudgment` and `recommendRespects` of `slice/contradiction-acts` have `propose_judgment`, which no part has.
+- `app/plane`, with `slice/assistant`, the tools: `proposeForAction` of `slice/action-dates` has the use `propose_for_action`; `proposeForFilings` of `slice/filings`, and `proposeTheory` once `slice/counsel-packets` is cut from it, `propose_for_filing`; `proposeComparison` of `slice/determinations`, `propose_comparison`; `proposeForRegisters` of `slice/registers`, `propose_standing`. `proposeJudgment` and `recommendRespects` of `slice/contradiction-acts` have `propose_judgment`, which no part has.
 - `app/plane`, with `slice/assistant`, the kinds of work: `JUDGMENT_WORK` and `RECOMMENDATION_WORK` of `slice/contradiction-acts` are given with `only` set, to no more than what shows the two sides (`qtt0qv`).
 
 ## Decided
