@@ -20,7 +20,8 @@
 
 ## How it was checked
 
-- `pnpm check` passed for `slice/success-records`, and for `app/plane` with `slice/restore`, on the branch before `main` was merged in. A first run of all three at once failed one case each by a storage timeout, with memory at 90%; run one after the other, they passed. [LANDER: account.md has what ran after `claude/w13-case-checks` and `main` (400f99df0) were merged in.]
+- After the last mends, before `main` was merged in for the last time: `pnpm check` passed for `slice/success-records`, `slice/determinations`, `slice/case-checks` and `edge/words`.
+- `main` was then merged in three times (at 903, 907 and 888). After the second, `pnpm check` passed for each package that both sides had changed: `slice/determinations`, `slice/case-preparation`, `slice/case-checks`, `substrate/norms`, `edge/words` and `app/plane`; after the third, for `substrate/norms` and `edge/words`. The rest type-checks whole (202 tasks), and `ci` runs its tests. Where the two sides met: what a call is told that a norm said (883) stands as on `main`, and the mark is read as the whole record, so nothing kept from the assistant changes it.
 - For the mark (`claude/dt-1`): `pnpm check` passed on `slice/determinations` and on `slice/success-records`, each by itself, with `main` merged in as it was before 847. A blind reader found nine points: six were mended, two in part, and the last by `officesReadFor`. Those mends (e62b4b4f7) have now been read, by the blind check of `claude/sm-22-b`. Norms that incorporate others were tried in a world changed for the moment, and no standing test shows them.
 - For what is told from beneath (`claude/sm-22-b`): `pnpm check` passed on `slice/determinations`, `slice/import`, `slice/import-keeping`, `substrate/norm-binding`, `substrate/norms` and `substrate/organisations`. `main` was merged in at e2d193adb, without a conflict; `edge/words`, which both sides changed, then failed one test of 42, since `OverrideHeld` stood in no list. It is listed (7dba5165a), and that test passes. Two blind checks were made. The three findings of the second are mended (2c6a943b5), with a case for each that failed before. **No separate session has read those mends**, most of them in the new `packages/slice/determinations/src/forces.ts`. Temporal relations and incorporations were tried in a world changed for one run, and no standing test shows them.
 - A blind reader of `slice/success-records` found faults, which were mended, the last of them by the mark (`nscep1k0p`). **No separate session has read the mends** (af911e019), `analysis` in `SuccessRecordsStart` among them.
@@ -29,7 +30,7 @@
 
 ## Contract changes, and who must act
 
-Nobody else must act: `app/plane` alone starts the package, and is brought into step here. `canon merged --dry-run` on `claude/sm-22-b` (7dba5165a) would raise no notice.
+Nobody else must act: `app/plane` alone starts the package, and is brought into step here. `canon merged --dry-run`, after `main` was merged in, says that the merge would raise no contract notice. The tests' world of `slice/case-preparation` gives `restsOn` too, here.
 
 - `SuccessRecordsStart` gains `importing`, `editionAddress` and `analysis`.
 - `OutcomeCarried` gains `withheld`.
@@ -64,11 +65,26 @@ None. The three that stood here are mended beneath and taken into the mark: `n6b
 
 ## Notices
 
-Met beneath, whole: `n0cd7hk4d` (`slice/import`), `nehfdky7q` (`substrate/norm-binding`), `nhekq2s1j` (`substrate/norms`). `n3bnaecag` (`substrate/organisations`) is met in its office part, and stays open for its other part.
+**Met, to close with this pull request,** each read against the code as it now is:
 
-Met here: `nhycx3q0h` (`slice/success-records`), whole, by its way (a).
+- `n0cd7hk4d` (`slice/import`), `nehfdky7q` (`substrate/norm-binding`), `nhekq2s1j` (`substrate/norms`), and `n3bnaecag` (`substrate/organisations`), both of whose reports `officesReadFor` meets.
+- `nscep1k0p`, `nvw7c5mk3`, `nxkdzv5js` (`slice/determinations`); `nhycx3q0h` (`slice/success-records`), by its way (a).
 
-Met here, on `slice/determinations`: `nscep1k0p`, whole; `nvw7c5mk3`, `nxkdzv5js`, and the upper halves of `na7x9y2ym`, `njqy49t7d`, `nep6pe2ba`, whose lower halves `claude/six-determinations` met. [LANDER: read each once; name the rest that `canon notices --below` gives, by id, with why this doesn't touch them.]
+**Open on a package changed here, and not touched by this branch:**
+
+- `app/plane`: `nskt0cra0`, `n05sr445d`, `neghax7v9`, `nyadcsz8p`: what the packages beneath keep or drop of an expunged document; the last three wait for `slice/litigation-holds`.
+- `edge/words` `nh596912c`; `substrate/norm-binding` `n631n4n6g`, `nrah7pgd8`; `substrate/norms` `n1jefq0qm`, `n3qty8m6p`, `nv4a1nm3n`, `nyy9xds6b`; `slice/determinations` `nb2wezbkq`: a correction told from a later edition (item 882), a unit of its own.
+- `slice/case-checks`: `nkt1v63kk` and `nnp66pceb`, who acts on `caseStates` and a finding against an office; no line of either changes here.
+- `slice/determinations`: `nn1h913mj` (what a member is told of moves they can't see), and `substrate/norms` `nxh1d8dm8`: Port B's units, after this one. `n21zcw8gs` (a member's note on a kept standard in a bundle's document) asks for `keptTexts`, which came with 888 today, and for documents written anew: Port B's unit V; `src/bundles.ts` is as on `main`. `njyba7fef` (item 891) asks for a mark beside a norm, new. `nmv8bna9w` is about how an escalation ended. `npddn0jnw` is mended on `claude/six-escalation`, and `nn54fvwh1` was found by that unit and asks for one more field of the feed.
+- `substrate/norm-binding` `nm0cjpkhb`, `substrate/organisations` `nr991nqsq`: what is kept of an expunged document. `substrate/organisations` `n9451g4j7`, `n6zrg9fhd`: a proposed match's values, and a roster's code. None is read or written here.
+
+**Open on packages only used here,** whose code this branch doesn't change:
+
+- Telephone numbers (`vkn739`, item 881): `ndxj3sn5p` (`substrate/organisations`), `np0cg8nfd`, `n990hegzh`, `nvvxm9m1n`, `n04n9c37c`, `nqtfgkrv0`, `nja4j5qwd`, `nrbc6ntyd`, `n63npa5s1`, `nb021mxsq`, `nwa6p886w`, `n9kde17j9`, `neh36vsrc`, `nk7v8fv17`, `n5bvm445r`, `n4v1a2xx0`, `ny0rka9bc`.
+- What the assistant is given of a text kept inside the team: `n4v6swqf7`, `nmsnp2n9k`, `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx`, `nb58f9g8b`, `nbnvd8dr9`, `n07h8sw8j`, `nh2xfqeqs`, `nx447cpvx`, `ny5j1sk55`.
+- What is kept of an expunged document: `nnkv475yw`, `nyf25jxyw`, `n0yvv2abf`, `n3j4w5ps3`, `nbpt7z43f`, `n8zddmx2v`, `npgyc4c6c`, `nh6ngtmtb`.
+- Each its own package's: `n9znwb0vy` (`substrate/standards`, item 882 again), `nea9st6mn` (`substrate/time`, what judging a move costs), `n6ks9bw8x` (`slice/case-evidence`), `n5fpf425m` (`slice/watches`, a comment).
+- `slice/filings`, which has no code on `main`: `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `n4n4mt5xs`, `nb42zqkk4`, `nhhkz177h`, `n04wdshqh`, `nt6ptzn01`, `n0eydwcsg`, `ntgfk1rjj`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

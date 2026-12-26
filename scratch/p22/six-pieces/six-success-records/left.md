@@ -1,5 +1,7 @@
 # six-success-records: left (26 December 2026, 17:15 UTC)
 
+**Landed for merge as pull request 912 (18:25 UTC), main merged in at 888; nothing below is still to do for this branch, but the notes for claude/w14-litigation-holds.**
+
 Nothing is left to write. Merged in: claude/sm-22-b (7dba5165a), claude/w13-case-checks (37101bb12), origin/main (400f99df0). Not pushed.
 
 1. **Lands after claude/w13-case-checks**, which it holds; `git merge origin/main` then.
