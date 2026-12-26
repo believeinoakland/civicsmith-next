@@ -5,11 +5,13 @@ import { codeWord } from "@civicsmith/edge-words";
 import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as members from "@civicsmith/kernel-members";
 import * as aspirationsOf from "@civicsmith/slice-aspirations";
 import * as bias from "@civicsmith/slice-bias";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
 import * as docketSigning from "@civicsmith/slice-docket-signing";
 import * as find from "@civicsmith/slice-find";
+import * as importLens from "@civicsmith/slice-import-lens";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as journal from "@civicsmith/slice-project-journal";
 import * as stancesOf from "@civicsmith/slice-project-stances";
@@ -17,6 +19,7 @@ import * as projectsOf from "@civicsmith/slice-projects";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
 import * as stepsOf from "@civicsmith/slice-steps";
+import * as understanding from "@civicsmith/slice-understanding";
 import * as entities from "@civicsmith/substrate-entities";
 import * as ties from "@civicsmith/substrate-ties";
 import { misnamed } from "@civicsmith/ui-shell";
@@ -30,6 +33,8 @@ test("each op is asked for by its own name", () => {
   const ops = {
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
     ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
+    ...{ memberFacts: members.memberFacts, membersByHandle: members.membersByHandle, notes: understanding.notes },
+    ...{ pairFinding: importLens.pairFinding, readRerun: importLens.readRerun, reruns: importLens.reruns },
     // Two packages have a `declareStake`: the project's is `kernel/authority`'s.
     ...{ listCases: publicRead.listCases, readTeamPage: publicRead.readTeamPage },
   };

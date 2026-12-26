@@ -46,7 +46,7 @@ export function needStands(need: NeedProgress): View {
 }
 
 /** One thing that is missing: `named` says whom or what a flow is about, `question` a question by its words. */
-// canon:erj0js — A gap is a specific thing the condition needs that the record does not yet hold
+// canon:erj0js — Gap
 export function gapSaid(gap: Gap, named: (id: string) => View, question: (id: string) => View): View {
   switch (gap.lacks) {
     case "stage":

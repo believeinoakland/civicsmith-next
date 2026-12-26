@@ -7,9 +7,11 @@ import type { Written } from "@civicsmith/slice-project-stances";
 import {
   called,
   expunged,
+  field,
   gap,
   identifier,
   layout,
+  moment,
   type Phrase,
   press,
   type Reading,
@@ -34,7 +36,8 @@ export const AT = {
 export const FIND = "/app/find";
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
-export const asked = <T>(reading: Reading<T> | undefined): Reading<T> => reading ?? { is: "waiting" };
+export const asked = <T>(reading: Reading<T> | undefined): Reading<Exclude<T, undefined>> =>
+  (reading ?? { is: "waiting" }) as Reading<Exclude<T, undefined>>;
 
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */
@@ -46,6 +49,9 @@ export const joined = (all: readonly (View | null)[], by = ", "): View => {
 export const line = (...all: readonly (View | null)[]): View => joined(all, " · ");
 /** Sentences one after another. */
 export const sentences = (...all: readonly (View | null)[]): View => joined(all, " ");
+/** By whom something was done, where that is told, and when. */
+export const byAndWhen = ({ by, at }: { readonly by: string | null; readonly at: string }): View =>
+  line(by === null ? null : said({ key: "screen.project.by", values: { member: by } }), moment(at));
 /** What a member typed, `null` where that is nothing. */
 export const orNull = (typed: string): string | null => typed.trim() || null;
 
@@ -128,6 +134,22 @@ export const wordsOf = ({ words, gone }: Written): View =>
       : gone === "source"
         ? together(gap("withheld"), space, said(codeWord("project-stances", gone)))
         : said(codeWord("project-stances", gone));
+
+/** The most characters of a comment or a reason beside an act of a project's life (`Remark` of `kernel/authority`). */
+export const REMARK_MAX = 1_000;
+/** What a member wrote beside such an act: `words` names it while it is held. */
+// canon:2fvj3r — Expunging
+export const remarkOf = (says: string | null, words: string | null): View | null =>
+  says !== null ? written(says) : words === "expunged" ? expunged : null;
+
+/** Choosing one of some members, by handle. */
+export const membersToChoose = (name: string, all: readonly { readonly member: string }[]): View =>
+  field({
+    name,
+    label: "screen.project.member",
+    takes: { one: all.map(({ member }) => ({ value: member, words: called(member) })) },
+    choices: "menu",
+  });
 
 // ---- what a court can reach ----
 

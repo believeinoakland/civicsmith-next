@@ -8,7 +8,6 @@ import {
   act,
   called,
   each,
-  expunged,
   field,
   fold,
   form,
@@ -16,7 +15,6 @@ import {
   layout,
   link,
   look,
-  moment,
   people,
   press,
   type Reading,
@@ -36,15 +34,14 @@ import {
   undetermined,
   type View,
   withIcon,
-  written,
 } from "@civicsmith/ui-shell";
+import { askingToJoin, lastOf, requested, requestRow, withdrawing } from "./joining.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
   courtBefore,
   joined,
   line,
-  orNull,
   pageAt,
   projectNamed,
   sentences,
@@ -236,7 +233,6 @@ function mine(view: ProjectsView): View {
 
 /** The open requests to join the member's own projects, each answered here by an owner; an administrator who owns none of
  *  them is offered no answer. */
-// canon:ekw4sp — An owner grants or declines a request; administrators answer none
 function asking({ readings: { asking: read } }: ProjectsView): View | null {
   if (read.is !== "read") return null;
   const { given, each } = read.value;
@@ -255,51 +251,15 @@ function asking({ readings: { asking: read } }: ProjectsView): View | null {
         ? null
         : layout(
             "sheet",
-            ...requests.map(({ standing: { project, name }, request: { member, comment, words, at } }) => {
-              const key = `${project}-${member}`;
-              const answer = (to: "grant" | "decline"): View =>
-                act(OPS.answerRequest, {
-                  on: project,
-                  key: `${key}-${to}`,
-                  label: codeWord("authority", to),
-                  ...(to === "decline" && { tone: "quiet" as const }),
-                  args: ({ typed }) => ({ project, member, answer: to, comment: orNull(typed(`answer-${key}`)) }),
-                });
-              return row({
-                key,
-                mark: withIcon("group"),
-                words: sentences(
-                  strong(called(member)),
-                  said("screen.projects.asks-to-join"),
-                  projectNamed(project, name),
-                ),
-                beneath: moment(at),
-                says: together(
-                  comment !== null ? written(comment) : words === "expunged" ? expunged : null,
-                  fold(
-                    `answer-${key}`,
-                    "screen.projects.answer-words",
-                    field({
-                      name: `answer-${key}`,
-                      label: "screen.projects.answer-words-label",
-                      help: "screen.projects.answer-words-help",
-                      takes: "line",
-                      most: WORDS_MAX,
-                      ownWords: true,
-                    }),
-                  ),
-                ),
-                end: layout("acts", answer("grant"), answer("decline")),
-              });
-            }),
+            ...requests.map(({ standing: { project, name }, request }) =>
+              requestRow(project, request, { isOwner: true, to: projectNamed(project, name) }),
+            ),
           ),
       isUnread ? layout("small", undetermined(said("screen.projects.asking-unread"))) : null,
     ),
     { means: "screen.projects.asking-means" },
   );
 }
-/** The most characters of a comment beside an act (`Remark` of `kernel/authority`). */
-const WORDS_MAX = 1_000;
 
 // ---- invited, and listed ----
 
@@ -328,26 +288,7 @@ function invited({ readings: { mine: read } }: ProjectsView): View | null {
   );
 }
 
-/** What became of a member's last request to join, where they made one: when they asked, and what its owners said. */
-function requested(request: Requests[number] | undefined, stands: Requests[number]["state"]): View | null {
-  const answered = request?.answerComment ?? null;
-  const what =
-    stands === "open"
-      ? said("screen.projects.you-asked")
-      : stands === "declined"
-        ? said("screen.projects.was-declined")
-        : null;
-  return what === null
-    ? null
-    : sentences(
-        what,
-        request === undefined ? null : moment(request.at),
-        answered !== null ? written(answered) : request?.answerWords === "expunged" ? expunged : null,
-      );
-}
-
 /** The listed projects the member is not in, each with asking to join it, or taking back a request that waits. */
-// canon:cecz6q — A member may ask to join a discoverable project
 function listed(view: ProjectsView): View | null {
   const { memory, readings, remember, me } = view;
   const { listed: read } = readings;
@@ -362,10 +303,7 @@ function listed(view: ProjectsView): View | null {
             const wanted = askedOf(given);
             const told = each[wanted.findIndex((one) => one.project === project)] as Reading<Requests> | undefined;
             const who = each[wanted.length + at] as Reading<Who> | undefined;
-            const own =
-              told?.is === "read"
-                ? told.value.filter(({ member, state: one }) => member === me?.member && one === stands).at(-1)
-                : undefined;
+            const own = told?.is === "read" ? lastOf(told.value, me?.member, stands ?? undefined) : undefined;
             const isOpen = stands === "open";
             return row({
               key: project,
@@ -375,35 +313,7 @@ function listed(view: ProjectsView): View | null {
                 (stands === null ? null : requested(own, stands)) ?? said("screen.projects.listed-is"),
                 who?.is === "read" ? ownersOf(who.value) : null,
               ),
-              ...(isOpen
-                ? {
-                    end: act(OPS.withdrawRequest, {
-                      on: project,
-                      label: "screen.projects.withdraw",
-                      tone: "quiet",
-                      args: () => ({ project }),
-                    }),
-                  }
-                : {
-                    says: fold(
-                      `join-${project}`,
-                      "screen.projects.ask",
-                      form(
-                        field({
-                          name: `join-${project}`,
-                          label: "screen.projects.ask-words",
-                          help: "screen.projects.ask-words-help",
-                          takes: "line",
-                          most: WORDS_MAX,
-                          ownWords: true,
-                        }),
-                        act(OPS.requestToJoin, {
-                          on: project,
-                          args: ({ typed }) => ({ project, comment: orNull(typed(`join-${project}`)) }),
-                        }),
-                      ),
-                    ),
-                  }),
+              ...(isOpen ? { end: withdrawing(project) } : { says: askingToJoin(project) }),
             });
           }),
         ),

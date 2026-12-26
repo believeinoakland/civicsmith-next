@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { BarDeclared } from "@civicsmith/slice-project-stances";
+import type { Gap } from "@civicsmith/slice-projects";
 import {
   act,
   called,
@@ -10,8 +11,8 @@ import {
   gap,
   layout,
   link,
-  moment,
   type Phrase,
+  type Reading,
   row,
   said,
   screenAddress,
@@ -26,7 +27,8 @@ import {
 import { choosing } from "./looking.ts";
 import { gapSaid, needStands, progressSaid } from "./objective-said.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, documentAmong, joined, line, sentences, space, turning, wordsOf } from "./parts.ts";
+import { AT, byAndWhen, documentAmong, joined, sentences, space, turning, wordsOf } from "./parts.ts";
+import { waited } from "./project-dates.ts";
 import {
   caseTitle,
   foundIn,
@@ -41,9 +43,6 @@ import {
 import { stageBars, stageTold } from "./stage.ts";
 
 type Work = Answer<"readProject">;
-
-export const byAndWhen = ({ by, at }: { readonly by: string; readonly at: string }): View =>
-  line(said({ key: "screen.project.by", values: { member: by } }), moment(at));
 
 // ---- the stage, and the bar beside it ----
 
@@ -121,30 +120,37 @@ export const standing = (view: ProjectView): View =>
 
 // ---- the objective, in short ----
 
+/** Things that are missing, a line each; `labels` name whom or what a flow is about. */
+export function gapRows(view: ProjectView, gaps: readonly Gap[], labels: Answer<"labelsOf">): View {
+  const named = (id: string): View => {
+    const label = labels.find((one) => one.id === id)?.label ?? null;
+    const name = label === null ? said("screen.project.somebody") : called(label);
+    return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
+  };
+  return layout(
+    "sheet",
+    ...gaps.map((one) =>
+      row({
+        key: one.gap,
+        mark: withIcon("status"),
+        words: gapSaid(one, named, (id) => questionKnown(view, id)),
+      }),
+    ),
+  );
+}
+
 const missing = (view: ProjectView): View =>
-  state(view.readings.gaps, ({ given: { gaps }, each: [names] }) => {
-    if (gaps.items.length === 0) return gaps.withheld ? layout("small", gap("withheld")) : layout("stack");
-    const labels = names?.is === "read" ? names.value : [];
-    const named = (id: string): View => {
-      const label = labels.find((one) => one.id === id)?.label ?? null;
-      const name = label === null ? said("screen.project.somebody") : called(label);
-      return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
-    };
-    return together(
-      strong(said("screen.project.missing")),
-      layout(
-        "sheet",
-        ...gaps.items.map((one) =>
-          row({
-            key: one.gap,
-            mark: withIcon("status"),
-            words: gapSaid(one, named, (id) => questionKnown(view, id)),
-          }),
+  state(view.readings.gaps, ({ given: { gaps }, each: [names] }) =>
+    gaps.items.length === 0
+      ? gaps.withheld
+        ? layout("small", gap("withheld"))
+        : layout("stack")
+      : together(
+          strong(said("screen.project.missing")),
+          gapRows(view, gaps.items, names?.is === "read" ? names.value : []),
+          gaps.next === null && !gaps.withheld ? null : layout("small", said("screen.project.missing-more")),
         ),
-      ),
-      gaps.next === null && !gaps.withheld ? null : layout("small", said("screen.project.missing-more")),
-    );
-  });
+  );
 
 const objectiveIn = (view: ProjectView, { objective, condition, progress }: Work): View =>
   together(
@@ -186,6 +192,28 @@ const OTHERS: Readonly<Record<string, { readonly kind: string; readonly words: P
   OBS: { kind: "observation", words: "screen.find.kind-observation" },
 };
 
+/** Something the record holds, by its name: a document and a subject by what was asked of them (`each`), a question by its
+ *  words, a step by its work, and anything else by what it is. */
+export function recordNamed(
+  view: ProjectView,
+  each: readonly Reading<Answer<"heldDocument"> | Answer<"labelsOf">>[],
+  id: string,
+): View {
+  if (id.startsWith("INFO-"))
+    return documentAmong(
+      each.flatMap((one) => (one.is === "read" && "document" in one.value ? [{ is: "read", value: one.value }] : [])),
+      id,
+    );
+  if (id.startsWith("INQ-")) return questionKnown(view, id);
+  if (id.startsWith("STEP-")) return waited(view, { step: id });
+  const labels = each.flatMap((one) => (one.is === "read" && !("document" in one.value) ? one.value : []));
+  const label = labels.find((one) => one.id === id)?.label ?? null;
+  if (label !== null)
+    return thing({ kind: "entity", id, name: called(label), card: [called(label), said("screen.find.kind-subject")] });
+  const { kind, words } = OTHERS[id.split("-")[0] ?? ""] ?? { kind: "other", words: "screen.find.kind-other" as const };
+  return thing({ kind, id, name: said(words), card: [said(words)] });
+}
+
 type Selected = Answer<"selection">["items"][number]["selected"];
 /** Where in the list a thing stands, and how an act names it again. */
 const keyOf = (one: Selected): string =>
@@ -196,31 +224,7 @@ function selectedRows(
   { given, each }: Extract<ProjectView["readings"]["selection"], { is: "read" }>["value"],
 ) {
   const project = projectOf(view.address);
-  const documents = each.flatMap((one) =>
-    one.is === "read" && !Array.isArray(one.value)
-      ? [{ is: "read" as const, value: one.value as Answer<"heldDocument"> }]
-      : [],
-  );
-  const labels = each.flatMap((one) =>
-    one.is === "read" && Array.isArray(one.value) ? (one.value as Answer<"labelsOf">) : [],
-  );
-  const named = (id: string): View => {
-    if (id.startsWith("INFO-")) return documentAmong(documents, id);
-    if (id.startsWith("INQ-")) return questionKnown(view, id);
-    const label = labels.find((one) => one.id === id)?.label ?? null;
-    if (label !== null)
-      return thing({
-        kind: "entity",
-        id,
-        name: called(label),
-        card: [called(label), said("screen.find.kind-subject")],
-      });
-    const { kind, words } = OTHERS[id.split("-")[0] ?? ""] ?? {
-      kind: "other",
-      words: "screen.find.kind-other" as const,
-    };
-    return thing({ kind, id, name: said(words), card: [said(words)] });
-  };
+  const named = (id: string): View => recordNamed(view, each, id);
   return given.items.map(({ selected, by, at, gone }) => {
     const id = String("piece" in selected ? selected.piece.document : selected.record);
     const key = keyOf(selected);

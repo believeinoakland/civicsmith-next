@@ -34,11 +34,11 @@ import { from, isIn, openIt, type ProjectView, projectOf, questionKnown } from "
 
 // ---- milestones ----
 
-type Waited = Milestone["waitsFor"][number] | Milestone["takenOff"][number]["item"];
+type Waited = { readonly question: string } | { readonly step: string };
 const idOf = (one: Waited): string => String("question" in one ? one.question : one.step);
 
-/** What a milestone waits for, by its words. */
-function waited(view: ProjectView, one: Waited): View {
+/** What a milestone waits for, by its words: a question or a step. */
+export function waited(view: ProjectView, one: Waited): View {
   if ("question" in one) return questionKnown(view, one.question);
   const { steps } = view.readings;
   const step = steps.is === "read" ? steps.value.items.find((each) => each.step === one.step) : undefined;

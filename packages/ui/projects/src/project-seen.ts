@@ -1,5 +1,8 @@
 // What Project reads and remembers, who its reader is in it, and what the things its parts name are called.
 
+import type { OwnershipStanding } from "@civicsmith/kernel-authority";
+import type { ExpungeGround } from "@civicsmith/kernel-store";
+import type { ClosedAs } from "@civicsmith/slice-projects";
 import {
   type Address,
   type Ask,
@@ -15,8 +18,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Looking, lookedFor } from "./looking.ts";
+import { type Naming, wordsNaming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { pageAt, type Turned } from "./parts.ts";
+import { asked, pageAt, type Turned } from "./parts.ts";
 
 type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 
@@ -44,10 +48,34 @@ export type Reads = {
   /** The documents that the project's work names and no watch stands for. */
   readonly unwatched: Beside<Answer<"readProject">, Answer<"heldDocument">>;
   readonly court: Answer<"courtNotice">;
-  /** Whom the words of a question being asked may name, and what is being looked for: asked only then. */
+  /** Who takes part, and what is known of each of its owners, by which one who is no longer active is told. */
+  readonly who: Beside<Answer<"participants">, Answer<"memberFacts">>;
+  readonly requests: Answer<"joinRequests">;
+  readonly history: Answer<"projectHistory">;
+  readonly life: Answer<"projectLife">;
+  readonly origin: Answer<"projectOrigin">;
+  /** The other projects its own page names, such as the one that took its place; and who or what was still missing when
+   *  it was closed. */
+  readonly related: Beside<Answer<"readProject">, Answer<"projectStanding">>;
+  readonly leftNames: Beside<Answer<"readProject">, Answer<"labelsOf">>;
+  readonly reports: Beside<Answer<"reports">, Named>;
+  readonly accounts: Answer<"accounts">;
+  readonly reruns: Answer<"reruns">;
+  /** Asked only while they are wanted: whom the words being written may name; what is being looked for; the members a
+   *  handle being typed may be of; what the project is left with if somebody leaves; every text kept in it; the draft of
+   *  a report; the reader's own notes; their projects; what an invited member may see; and a rerun beside its original. */
   readonly persons?: Answer<"personsNamed">;
   readonly found?: Answer<"search">;
+  readonly handles?: Answer<"membersByHandle">;
+  readonly ifGone?: Answer<"ifTheyLeave">;
+  readonly kept?: Answer<"wordsKept">;
+  readonly draft?: Beside<Answer<"draftReport">, Named>;
+  readonly notes?: Answer<"notes">;
+  readonly own?: Answer<"ownProjects">;
+  readonly skeleton?: Beside<Answer<"projectSkeleton">, Answer<"heldDocument">>;
+  readonly compared?: Answer<"readRerun">;
 };
+type Named = Answer<"heldDocument"> | Answer<"labelsOf">;
 export type Memory = {
   /** Where each list was turned to. */
   readonly evidenceOn: Turned;
@@ -57,10 +85,33 @@ export type Memory = {
   readonly flagsOnPage: Turned;
   readonly milestonesOn: Turned;
   /** The words of a question being asked, and what is being looked for among what the team holds. */
-  readonly naming: string | null;
+  readonly naming: Naming;
   readonly looking: Looking;
   /** The milestone being changed. */
   readonly changing: string | null;
+  /** How the handle of a member being invited, or being given the project, begins. */
+  readonly handle: string | null;
+  /** The member whose leaving is being weighed, the reader's own among them. */
+  readonly leaving: string | null;
+  /** What the owners' last act here on who owns it came to. */
+  readonly owners: { readonly member: string; readonly standing: OwnershipStanding } | null;
+  /** The words beside an act that are being removed, and on what ground those of one form go. */
+  readonly removing: string | null;
+  readonly ground: { readonly of: string; readonly is: ExpungeGround["ground"] } | null;
+  /** Where the list of every text was turned to, once it is asked for. */
+  readonly keptOn: Turned | null;
+  readonly closingAs: ClosedAs | null;
+  /** What didn't come along from the project this one was begun from. */
+  readonly brought: Pick<Answer<"startFrom">, "withheld" | "noRoom" | "stayed"> | null;
+  /** What a report is being drafted of, a question or the whole project, and the report it corrects. */
+  readonly drafting: { readonly question: string | null; readonly corrects: string | null } | null;
+  readonly reportsOn: Turned;
+  readonly accountsOn: Turned;
+  /** The note being shared, blank while none is chosen. */
+  readonly sharing: string | null;
+  readonly peeking: boolean;
+  /** The rerun set beside its original, and where its findings were turned to. */
+  readonly comparing: { readonly rerun: string; readonly on: Turned } | null;
 };
 export const NOTHING: Memory = {
   evidenceOn: [],
@@ -72,6 +123,20 @@ export const NOTHING: Memory = {
   naming: null,
   looking: null,
   changing: null,
+  handle: null,
+  leaving: null,
+  owners: null,
+  removing: null,
+  ground: null,
+  keptOn: null,
+  closingAs: null,
+  brought: null,
+  drafting: null,
+  reportsOn: [],
+  accountsOn: [],
+  sharing: null,
+  peeking: false,
+  comparing: null,
 };
 export type ProjectView = ScreenView<Reads, Memory>;
 
@@ -87,12 +152,18 @@ const EVERY_STATE = ["open", "concluded", "deferred", "dismissed", "left"] as co
 const heldEach = (ids: readonly string[]): readonly Ask<Answer<"heldDocument">>[] =>
   [...new Set(ids.filter(isDocument))].map((document) => look(OPS.heldDocument, { document }));
 
+/** What names each of some ids: a document by what is held of it, anything else by its label. */
+const namesOf = (ids: readonly string[]): readonly Ask<Named>[] => {
+  const others = [...new Set(ids.filter((id) => !isDocument(id)))];
+  return [...(others.length === 0 ? [] : [look(OPS.labelsOf, { ids: others })]), ...heldEach(ids)];
+};
+
 /** The project of the page; its address without one opens no project. */
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
-  const found = lookedFor(memory.looking);
+  const [found, named] = [lookedFor(memory.looking), wordsNaming(memory.naming)];
   const page = (turned: Turned) => ({ project, after: pageAt(turned), limit: PAGE });
   const askedIn = (states: readonly ("surfaced" | "open")[], turned: Turned, limit: number) =>
     look(OPS.questions, {
@@ -123,20 +194,8 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     ),
     drafts: look(OPS.drafts, { project, after: null, limit: MOST }),
     published: look(OPS.listCases, { project, after: null, limit: PAGE }),
-    selection: each(
-      look(OPS.selection, page(memory.selectedOn)),
-      ({ items }): readonly Ask<Answer<"heldDocument"> | Answer<"labelsOf">>[] => {
-        const ids = [
-          ...new Set(
-            items.map(({ selected }) => String("piece" in selected ? selected.piece.document : selected.record)),
-          ),
-        ];
-        const others = ids.filter((id) => !isDocument(id));
-        return [
-          ...(others.length === 0 ? [] : [look(OPS.labelsOf, { ids: others })]),
-          ...ids.filter(isDocument).map((document) => look(OPS.heldDocument, { document })),
-        ];
-      },
+    selection: each(look(OPS.selection, page(memory.selectedOn)), ({ items }) =>
+      namesOf(items.map(({ selected }) => String("piece" in selected ? selected.piece.document : selected.record))),
     ),
     marks: look(OPS.projectMarks, { project }),
     team: look(OPS.readTeamPage, {}),
@@ -149,20 +208,65 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       heldEach((watched?.sources ?? []).flatMap((one) => ("why" in one ? [String(one.document)] : []))),
     ),
     court: look(OPS.courtNotice, {}),
-    ...(memory.naming !== null && { persons: look(OPS.personsNamed, { text: memory.naming, subjects: [] }) }),
+    who: each(refreshed(look(OPS.participants, { project })), (all) =>
+      all.filter(({ owner }) => owner).map(({ member }) => look(OPS.memberFacts, { member })),
+    ),
+    requests: refreshed(look(OPS.joinRequests, { project })),
+    history: look(OPS.projectHistory, { project }),
+    life: look(OPS.projectLife, { project, after: null, limit: MOST }),
+    origin: look(OPS.projectOrigin, { project }),
+    related: each(look(OPS.readProject, { project }), ({ begunFrom, stage: { life } }) =>
+      [begunFrom, life.is === "closed" ? life.supersededBy : null].flatMap((one) =>
+        one === null ? [] : [look(OPS.projectStanding, { project: one })],
+      ),
+    ),
+    leftNames: each(look(OPS.readProject, { project }), ({ stage: { life } }) => {
+      const gaps = life.is === "closed" ? (life.left?.gaps ?? []) : [];
+      const ids = gaps.slice(0, GAPS).flatMap((gap) => ("of" in gap ? [String(gap.of)] : []));
+      return ids.length === 0 ? [] : [look(OPS.labelsOf, { ids: [...new Set(ids)] })];
+    }),
+    reports: each(
+      look(OPS.reports, { project, question: null, after: pageAt(memory.reportsOn), limit: PAGE }),
+      ({ items }) => namesOf(items.flatMap(({ rests }) => rests.map(({ record }) => String(record)))),
+    ),
+    accounts: look(OPS.accounts, { project, kinds: null, after: pageAt(memory.accountsOn), limit: PAGE }),
+    reruns: look(OPS.reruns, { project, of: null, after: null, limit: PAGE }),
+    ...(named !== null && { persons: look(OPS.personsNamed, { text: named, subjects: [] }) }),
     ...(found !== null && { found }),
+    ...(memory.handle !== null && {
+      handles: look(OPS.membersByHandle, { beginning: memory.handle || null, after: null, limit: PAGE }),
+    }),
+    ...(memory.leaving !== null && { ifGone: look(OPS.ifTheyLeave, { project, member: memory.leaving }) }),
+    ...(memory.keptOn !== null && { kept: look(OPS.wordsKept, page(memory.keptOn)) }),
+    ...(memory.drafting !== null && {
+      draft: each(
+        look(OPS.draftReport, { project, question: memory.drafting.question, after: null, limit: MOST }),
+        ({ lines }) => namesOf(lines.items.map(({ about }) => String(about)).slice(0, MOST)),
+      ),
+    }),
+    ...(memory.sharing !== null && { notes: look(OPS.notes, { after: null, limit: MOST }) }),
+    ...(memory.closingAs === "superseded" && { own: look(OPS.ownProjects, {}) }),
+    ...(memory.peeking && {
+      skeleton: each(look(OPS.projectSkeleton, { project, after: null, limit: PAGE }), ({ items }) =>
+        heldEach(items.flatMap((one) => ("document" in one ? [String(one.document)] : []))),
+      ),
+    }),
+    ...(memory.comparing !== null && {
+      compared: look(OPS.readRerun, {
+        rerun: memory.comparing.rerun,
+        after: pageAt(memory.comparing.on),
+        limit: PAGE,
+      }),
+    }),
   };
 }
 
-/** What is asked only while the member writes a question, or looks for something. */
-export const personsIn = ({ readings }: ProjectView) =>
-  (readings.persons ?? { is: "waiting" }) as Reading<Answer<"personsNamed">>;
-export const foundIn = ({ readings }: ProjectView) =>
-  (readings.found ?? { is: "waiting" }) as Reading<Answer<"search">>;
+export const personsIn = ({ readings }: ProjectView): Reading<Answer<"personsNamed">> => asked(readings.persons);
+export const foundIn = ({ readings }: ProjectView): Reading<Answer<"search">> => asked(readings.found);
 
 // ---- who the reader is in it ----
 
-const positionOf = ({ readings: { standing } }: ProjectView) =>
+export const positionOf = ({ readings: { standing } }: ProjectView) =>
   standing.is === "read" ? standing.value.position : null;
 /** Whether the reader works in the project, by which what has no act of its own to ask is offered. Whether an act on the
  *  project is offered is judged by the program, and nothing here says it again. */

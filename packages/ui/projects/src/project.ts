@@ -14,10 +14,15 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { AT, wordsOf } from "./parts.ts";
+import { told } from "./project-accounts.ts";
 import { cases, metSince } from "./project-cases.ts";
 import { flags, milestones, watching } from "./project-dates.ts";
 import { barSetting, kindsOfWork, outlook, stake, ways } from "./project-ground.ts";
+import { begunFrom, bringing, ending, history, starting } from "./project-life.ts";
+import { counsel, members, outside, whoCanFind } from "./project-people.ts";
 import { questions } from "./project-questions.ts";
+import { removingTexts } from "./project-removing.ts";
+import { reruns } from "./project-rerun.ts";
 import { asks, isOwner, type Memory, NOTHING, type ProjectView, type Reads } from "./project-seen.ts";
 import { documents, objective, standing } from "./project-work.ts";
 
@@ -47,7 +52,11 @@ const isClosedTo = (read: Reading<unknown>): read is Extract<Reading<unknown>, {
   read.is === "refused" && NOT_THEIRS.includes(read.refusal.code);
 
 const settings = (view: ProjectView): View =>
-  fold("settings", "screen.project.settings", together(isOwner(view) ? barSetting(view) : null, kindsOfWork(view)));
+  fold(
+    "settings",
+    "screen.project.settings",
+    together(isOwner(view) ? barSetting(view) : null, whoCanFind(view), kindsOfWork(view), counsel(view)),
+  );
 
 // canon:e7r034 — Project
 export const project: Screen<Reads, Memory> = {
@@ -68,9 +77,12 @@ export const project: Screen<Reads, Memory> = {
         work.refusal.code === "project_absent" && view.readings.standing.is === "refused"
           ? layout("note", said("screen.bias.no-project"))
           : refusal({ refusal: work.refusal, op: work.op }),
+        outside(view),
       );
     return together(
       top(view),
+      begunFrom(view),
+      bringing(view),
       standing(view),
       flags(view),
       documents(view),
@@ -78,12 +90,19 @@ export const project: Screen<Reads, Memory> = {
       questions(view),
       cases(view),
       metSince(view),
+      reruns(view),
       milestones(view),
       stake(view),
       outlook(view),
       ways(view),
       watching(view),
+      told(view),
+      members(view),
+      starting(view),
       settings(view),
+      history(view),
+      removingTexts(view),
+      ending(view),
     );
   },
 };

@@ -4,12 +4,10 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
-  called,
   changed,
   field,
   fold,
   form,
-  type Given,
   layout,
   machineWork,
   moment,
@@ -25,6 +23,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { choosing } from "./looking.ts";
+import { meant, nowNaming, personsNamed } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { courtBefore, line, orNull, sentences, turning, wordsOf } from "./parts.ts";
 import { foundIn, from, isIn, openIt, type ProjectView, personsIn, projectOf, questionNamed } from "./project-seen.ts";
@@ -121,31 +120,8 @@ function askedAndNot(view: ProjectView): View | null {
 
 // ---- asking one ----
 
-/** Saying of each person in no public role whom the words name that they are meant. */
-// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-const persons = (view: ProjectView): View | null =>
-  view.memory.naming === null
-    ? null
-    : state(personsIn(view), ({ persons: all }) =>
-        all.length === 0
-          ? null
-          : field({
-              name: "ask-persons",
-              label: "screen.notes.names-persons",
-              help: "screen.notes.names-persons-help",
-              takes: { any: all.map(({ person, label }) => ({ value: person, words: called(label) })) },
-              choices: "plain",
-            }),
-      );
-const meant = (view: ProjectView, { ticked }: Given): readonly string[] => {
-  const read = personsIn(view);
-  return read.is !== "read"
-    ? []
-    : read.value.persons.map(({ person }) => String(person)).filter((one) => ticked("ask-persons").includes(one));
-};
-
 function asking(view: ProjectView): View {
-  const { readings, remember } = view;
+  const { memory, readings, remember } = view;
   const before = courtBefore(readings.court, OPS.openQuestion.name);
   return fold(
     "ask",
@@ -157,9 +133,9 @@ function asking(view: ProjectView): View {
         help: ["screen.project.ask-help", "screen.project.ask-who-sees"],
         takes: "line",
         ownWords: true,
-        paused: (words) => remember({ naming: orNull(words) }),
+        paused: (words) => remember({ naming: nowNaming(memory.naming, "ask", "ask", words) }),
       }),
-      persons(view),
+      personsNamed(memory.naming, "ask", personsIn(view)),
       before.note,
       layout(
         "acts",
@@ -176,7 +152,7 @@ function asking(view: ProjectView): View {
                   project: projectOf(view.address),
                   about: [],
                   requirement: null,
-                  acknowledged: meant(view, given),
+                  acknowledged: meant("ask", personsIn(view), given),
                   drafted: null,
                 };
           },

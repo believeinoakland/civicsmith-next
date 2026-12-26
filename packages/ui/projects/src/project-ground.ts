@@ -11,7 +11,6 @@ import {
   form,
   layout,
   link,
-  moment,
   type Phrase,
   paragraph,
   row,
@@ -28,11 +27,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { line, orNull } from "./parts.ts";
+import { byAndWhen, line, orNull } from "./parts.ts";
+import { removingWords } from "./project-removing.ts";
 import { from, isIn, isOwner, type ProjectView, projectOf } from "./project-seen.ts";
-
-const byWhom = ({ by, at }: { readonly by: string; readonly at: string }): View =>
-  line(said({ key: "screen.project.by", values: { member: by } }), moment(at));
 
 // ---- what is at stake ----
 
@@ -57,7 +54,8 @@ export const stake = (view: ProjectView): View => {
           own === null
             ? layout("note", said("screen.project.stake-none"))
             : layout("stack", layout("small", said("screen.project.stake-own")), paragraph(written(own))),
-          last === undefined ? null : layout("small", byWhom(last)),
+          last === undefined ? null : layout("small", byAndWhen(last)),
+          last === undefined ? null : removingWords(view, last.words),
           all.length < 2
             ? null
             : fold(
@@ -77,7 +75,8 @@ export const stake = (view: ProjectView): View => {
                             : one.stake === null
                               ? said("screen.project.stake-was-none")
                               : written(one.stake),
-                        beneath: byWhom(one),
+                        beneath: byAndWhen(one),
+                        says: removingWords(view, one.words),
                       }),
                     ),
                 ),
@@ -131,7 +130,7 @@ const lens = (view: ProjectView): View =>
                     words: strong(called(set.title)),
                     beneath: line(
                       said(set.level === "team" ? "screen.project.lens-teams" : "screen.project.lens-own"),
-                      byWhom(set),
+                      byAndWhen(set),
                     ),
                   }),
                 ),
@@ -183,7 +182,7 @@ export const aspirationsHeld = (view: ProjectView): View => {
                 row({
                   key: aspiration,
                   words: kept(statement),
-                  beneath: line(said(WHOSE[scope.of]), byWhom(one)),
+                  beneath: line(said(WHOSE[scope.of]), byAndWhen(one)),
                   end: scope.of === "team" && isIn(view) ? departing(project, aspiration, true) : null,
                 }),
               ),
@@ -191,7 +190,7 @@ export const aspirationsHeld = (view: ProjectView): View => {
                 row({
                   key: aspiration,
                   words: kept(statement),
-                  beneath: line(tag("screen.project.departed", { as: "attention" }), byWhom(one)),
+                  beneath: line(tag("screen.project.departed", { as: "attention" }), byAndWhen(one)),
                   says: kept(why),
                   end: isIn(view) ? departing(project, aspiration, false) : null,
                 }),

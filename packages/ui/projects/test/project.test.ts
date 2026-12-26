@@ -25,8 +25,13 @@ const work = (more: object = {}) =>
     condition: null,
     progress: { state: "cannot_be_computed", why: "no_objective", needs: [], at: AT },
     stage,
+    questions: { open: 0, concluded: 0, deferred: 0, dismissed: 0, left: 0 },
+    last: { objective: null, condition: null, bar: null },
+    work: { open: false, awaited: false, fetches: false, quietSince: null, withheld: false },
     changedSinceClosed: false,
     watched: null,
+    begunFrom: null,
+    withheld: false,
     ...more,
   });
 const shown = (readings: Readonly<Record<string, Reading<never>>>, position = "joined") =>
