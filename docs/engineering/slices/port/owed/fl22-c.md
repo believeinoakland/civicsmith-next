@@ -33,4 +33,5 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 - `intake/capture` `forgetCaptured` -> none: `intake/withholding` calls it as before. Its comment names one thing more that stays, whose the document was for a litigation hold.
 - `slice/register-list` `startRegisterList` -> none: the same.
 - `substrate/contracts` `startContracts` -> none: the same.
-- `slice/network` `WorkCounted` -> none: its type is the same, and a seal may say less, as the item always allowed. `startNetwork` -> none: its comment names one thing more that the consumer reads.
+- `slice/network` `WorkCounted` -> none: its type is the same, and a seal may say less, as the item always allowed.
+- `slice/network` `startNetwork` -> none: its comment names one thing more that the consumer reads.
