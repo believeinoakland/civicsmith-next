@@ -1148,6 +1148,12 @@ test("Validate codes for the action sections", () => {
       },
       "deadlines[0].applies_to",
     ],
+    office_unknown: [
+      (p: any) => {
+        p.action_kinds[0].venue.office = { role: "Clerk", body: "Elsewhere" };
+      },
+      "action_kinds[0].venue.office",
+    ],
     duplicate_kind: [
       (p: any) => {
         p.action_kinds.push(clone(p.action_kinds[0]));
