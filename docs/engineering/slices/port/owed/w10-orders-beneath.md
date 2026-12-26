@@ -28,8 +28,8 @@ What must stay was walked at the end, and stands:
 - `src/items.ts`: 69, 83, 259, 348, 356, 357, 381; `src/moves.ts`: 8, 41 to 46, 50, 86, 89, 146 to 152, 218, 230, 246.
 - `src/tables.ts`: 335, the column `withheld` of the docket's entries; 354, the column `ground` of the moves, which a deletion alone fills.
 - `CLAUDE.md`: 50 ("refused or withheld").
-- `test/workers`: `bringing.cases.ts` 141 to 200; `case.ts` 177 (`leftVisible`); `docket.cases.ts` 192 to 212, 235, 310 to 331, 495 to 518; `publisher.ts` 11, 27 to 30, 86 to 104, 119 to 167.
-- Its words in `edge/words`: `src/words/items.ts` 634 (`entry_deletion`), 637 (`entry_court_order`), 639 (`entry_withheld`), 648 and 649 (`deleted_by_publisher`); `src/words/codes/slice-import.ts` 88 and 194 (`withheld_there`), and there the words of a move `deleted` (94) and of a `withheld` entry (120), if nothing else uses them.
+- `test/workers`: `bringing.cases.ts` 141 to 200; `case.ts` 177 (`leftVisible`); `docket.cases.ts` 192 to 210, 235 (the test between them, of `copy_deletion`, stays), 310 to 331, 495 to 518; `publisher.ts` 11, 27 to 30, 86 to 104, 119 to 167.
+- Its words in `edge/words`: `src/words/items.ts` 632 (`entry_deletion`), 637 (`entry_court_order`), 639 (`entry_withheld`), 648 and 649 (`deleted_by_publisher`); `src/words/codes/slice-import.ts` 88 and 194 (`withheld_there`), and there the words of a move `deleted` (94) and of a `withheld` entry (120), if nothing else uses them.
 - `slice/import` reads `PreviousEdition` in `src/editions.ts:39` and `src/placing.ts:23`: it has one form now, so what it did of `deletedBy` or `withheldBy` there goes.
 
 `tools/world-published` has no `sealing` any more. Its users: `test/workers/editions.ts` of `slice/case-drafts` (`:16`, `:55` to `:63`), of `slice/review-copies` (`:16`, `:55` to `:63`) and of `slice/network` (`:14`, `:45`); `test/workers/reads.cases.ts:140` to `157` of `slice/question-keeping`. `slice/import`'s tests place their own.
