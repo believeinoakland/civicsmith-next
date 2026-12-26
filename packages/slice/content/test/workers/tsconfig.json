@@ -53,6 +53,12 @@
       "path": "../../../../substrate/entities"
     },
     {
+      "path": "../../../../substrate/norms"
+    },
+    {
+      "path": "../../../../substrate/standards"
+    },
+    {
       "path": "../../../../substrate/time"
     },
     {
@@ -69,6 +75,9 @@
     },
     {
       "path": "../../../../../tools/world-capture"
+    },
+    {
+      "path": "../../../../../tools/world-norms"
     }
   ]
 }

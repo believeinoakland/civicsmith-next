@@ -299,7 +299,7 @@ export class Eyes {
         if (piece === null || !this.inUse(document)) return given(null, "held");
         const { text, readInPart } = piece;
         // Of a piece longer than one answer holds, more stands there than is given.
-        if (text.words === null) return given(null, text.why, readInPart);
+        if (text.words === null) return given(null, text.why, readInPart || "membersOnly" in text);
         return given(text.words, undefined, readInPart || !text.whole);
       }
       if ("amount" in side) {
@@ -338,6 +338,10 @@ export class Eyes {
       case "document_unknown":
       case "document_not_in_use":
         return absent("held");
+      // It is in a text kept inside the team: more stands there than this call is given.
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      case "not_a_session":
+        return absent("held", true);
       case "place_outside":
         return absent("no_text");
       case "place_not_text":

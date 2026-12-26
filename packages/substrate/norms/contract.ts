@@ -10,7 +10,7 @@
 import type { Figure } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { StandardSourceKind } from "@civicsmith/found-jurisdictions";
-import type { InstrumentKey, InstrumentKeyUndetermined, PortionPath } from "@civicsmith/found-passages";
+import type { Extent, InstrumentKey, InstrumentKeyUndetermined, PortionPath } from "@civicsmith/found-passages";
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -67,6 +67,7 @@ import {
 import { normsChangedAfter as normsChangedAfterImpl } from "./src/feed.ts";
 import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import * as inforce from "./src/inforce.ts";
+import { keptTexts as keptTextsImpl } from "./src/kept.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
 import { NORMS_READINGS as NORMS_READINGSImpl } from "./src/readings.ts";
 import * as reads from "./src/reads.ts";
@@ -1369,6 +1370,25 @@ export const normDocuments: (
   ctx: CallContext,
   norm: NormId,
 ) => Outcome<readonly DocumentId[], NormUnknown> = reads.normDocuments;
+
+/** Takes the handle, and returns what tells of a document where a text kept inside the team lies in it: `null` where none
+ *  was declared from it, and else a test of any place in it, `true` for one that lies in such a text or touches it, or
+ *  that nothing tells apart from it, as a part beside the body whose place there isn't said. The document whole is no
+ *  place apart: that it isn't `null` says it of that. A passage of such a text whose place could not be told as it was cited keeps the whole
+ *  document. It reads every such text at once, as they stand at the asking, and is kept no longer than the call it is
+ *  asked in. Where there is no such text at all it returns `null` in the place of what tells. It knows a document by its id
+ *  alone: another of the same bytes holds the same text, and `keptFrom` of `intake/text` sets the two together.
+ *
+ *  A norm superseded keeps its text so, since an older edition is no freer for being replaced; but of a passage that a
+ *  norm after it in its line holds too, the last of these says whether it is kept, since that is how a wrong mark is
+ *  corrected. One that no later norm holds stays kept: a new edition or a newer capture supersedes in the same form as a
+ *  correction of the place, and the older text is no freer for either. Internal: it takes no context and applies no
+ *  sight. Whoever gives a document's words, its pages or its files asks it, by `keptFrom` where that is in reach, and
+ *  gives nothing of such a text to a caller that is no member, signed in or away. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null =
+  keptTextsImpl;
 
 /** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each
  *  once, in the text's order (none where its text isn't held; one no longer held is left out), and the norm that
