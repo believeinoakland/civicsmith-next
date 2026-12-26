@@ -1,4 +1,5 @@
-// Starting entities: its kinds and read registered with `kernel/dimension`, its ops provided, and its handle made.
+// Starting entities: its kinds and read registered with `kernel/dimension`, its ops provided, and its handle made; and
+// its entries registered as a row kind with `kernel/record`.
 import { type DimensionHold, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -9,6 +10,7 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
+import { type KindNotDeclared, type RecordHold, type RowKindTaken, registerRowKind } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { DocumentSight, Entities, JurisdictionReader, KindsUnregistered } from "../contract.ts";
 import {
@@ -18,6 +20,7 @@ import {
   createEntity,
   declaredReach,
   declareRelation,
+  ENTITY_ID,
   entitiesByAlias,
   entityByIdentifier,
   entityDirectory,
@@ -187,3 +190,14 @@ export function startEntities(
   const held: object = state;
   return accept(held as Entities);
 }
+
+// The registry answers every entry to every call, and so does the record: an entry that only hidden documents name must
+// not read as unknown, which would tell of them. What tells that somebody looked into one asks `entitySeen` instead.
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const registerEntityRows = (
+  entities: Entities,
+  record: RecordHold,
+): Outcome<true, KindNotDeclared | RowKindTaken> => {
+  const state = EntitiesState.of(entities);
+  return registerRowKind(record, ENTITY_ID, (id) => heldEntity(state, id) !== null);
+};

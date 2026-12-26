@@ -67,6 +67,7 @@ const ROW_KINDS: Readonly<Record<string, string>> = {
   CASE: "published_case",
   CTD: "contradiction",
   DUT: "obligation",
+  ENT: "entity",
   EVT: "event",
   IDC: "identity_claim",
   IMPE: "imported_edition",
@@ -173,6 +174,8 @@ export const instanceNamer =
     if (kind === "published_case") return { kind, title: titleOfCase(publication, id as Id<"CASE">) };
     if (kind === "imported_edition") return { kind, title: await titleOfImported(ops, ctx, id) };
     if (kind === "follow") return { kind, title: await titleOfFollowed(reads, ctx, id) };
+    const entity = entityOf(reads.entities, ctx, id);
+    if (entity.ok) return { kind, title: entity.value.label };
     const act = actSeen(acts, ctx, id);
     if (act !== null) return { kind, title: act.called };
     const norm = normOf(norms, ctx, id as never);
