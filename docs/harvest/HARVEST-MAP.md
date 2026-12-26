@@ -1690,6 +1690,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **823** [How `slice/following` keeps what members follow](rulings/823.md). 26 December, a session, under Bob's delegation
 - **824** [How `slice/watches` keeps watches, plans, marks and flags](rulings/824.md). 26 December, a session, under Bob's delegation
 - **825** [How following's family lands, and what a followed portal lists](rulings/825.md). 26 December, a session, under Bob's delegation
+- **826** [A conflict, its two sides and how it stands are kept apart from the acts on it](rulings/826.md). 26 December, a session, under Bob's delegation
+- **827** [An imported case is kept by one package, and what went from it stays gone while more comes](rulings/827.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
