@@ -836,13 +836,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   cover_unexplained: ({ doc }) =>
     doc.materials.flatMap((one): readonly Place[] => {
       if (one.is === "observation") return [];
-      const { travels, leftVisible, sha256: material } = one;
+      const { travels, sha256: material } = one;
       const isTwice = (all: readonly string[]): boolean => new Set(all).size < all.length;
-      const isUntold =
-        travels.as === "covered_copy" &&
-        (travels.covered.length === 0 || isTwice(travels.covered) || isTwice(travels.leftOut));
-      const isCarried = travels.as === "whole" || travels.as === "cleaned_copy" || travels.as === "covered_copy";
-      return isUntold || (leftVisible.length > 0 && !isCarried) || leftVisible.some(({ reason }) => blank(reason))
+      return travels.as === "covered_copy" &&
+        (travels.covered.length === 0 || isTwice(travels.covered) || isTwice(travels.leftOut))
         ? [{ material }]
         : [];
     }),

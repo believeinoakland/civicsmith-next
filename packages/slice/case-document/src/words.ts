@@ -2,7 +2,6 @@
 // once a case is published in a format no word of that format changes: another wording is another format, with a table
 // of its own beside this one.
 
-import type { OrderRef } from "@civicsmith/slice-case-facts";
 import type { CaseFormat, FixedWordKey } from "../contract.ts";
 
 const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
@@ -60,10 +59,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "travels.covered_copy":
     "Carried as a copy in which something is covered. The original, and anything it came in, are not in the case file.",
   "copy.covered.home_address":
-    "Covered: the house number and street of a person's home. A case does not publish where a person lives, unless it says that it does and why.",
+    "Covered: the house number and street of a person's home. A case does not publish where a person lives.",
   "copy.covered.phone_number":
     "Covered: a person's telephone number. This team's cases do not publish a person's telephone number.",
-  "copy.left_visible.home_address": "A person's home address is left visible in this document, because: {reason}",
   "copy.own_text":
     "The text carried with it is the copy's, with a mark where something is covered. A part of it that might still tell what is covered is left out.",
   "copy.no_text":
@@ -432,7 +430,6 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "timestamp.left_out":
     "The team holds an earlier timestamp of this material. It is left out, because it would tell the hour the material came in.",
   "timestamp.none_shown": "This case has no timestamp of this material that it can show.",
-  "order.withheld": "Withheld by a court order, named by entry {entry} of the docket of case {case}",
   "source.lowered": "one grade lower, because nothing independent shows the document to be genuine",
   "falsifier.none_stated":
     "No falsifier stated: nothing was said of what would overturn this finding. {credit} accepted that at {at}.",
@@ -521,10 +518,6 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.exclusions": "What this case leaves out, by name",
   "label.excluded": "{what}: {why}",
   "label.some_time_on": "some time on {day}",
-  "label.edition_deleted":
-    "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. {ground} Entry {entry} of the docket of case {case}, dated {on}, says so. The SHA-256 of its signed text: {document}",
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  "deleted.court_order": "A court order named the whole of it and required that it be deleted.",
   // canon:bas156 — Published case
   "label.day": "{day} (UTC)",
   "day.by_utc":
@@ -864,7 +857,3 @@ export const sayIn = (format: CaseFormat, spend: (length: number) => void = () =
     return said;
   };
 };
-
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const orderedWords = ({ case: of, entry }: OrderRef, format: CaseFormat): string =>
-  sayIn(format)("order.withheld", { case: of, entry });

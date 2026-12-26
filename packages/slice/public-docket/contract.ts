@@ -151,8 +151,8 @@ export type PublicDocket = Branded<object, "PublicDocket">;
 export const startPublicDocket: (start: PublicDocketStart) => PublicDocket = startPublicDocketImpl;
 
 /** Takes the handle, and returns what the docket does over its own tables once a team's copy is put back: it is written
- *  that one was, from which instant the numbers of every case are to be compared (`NumbersStand`). The composition root registers it with the
- *  package that puts a copy back. */
+ *  that one was, from which instant the numbers of every case are to be compared (`NumbersStand`). The composition root
+ *  registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const publicDocketRebuild: (docket: PublicDocket) => OwnerRebuild = publicDocketRebuildImpl;
 
@@ -202,9 +202,9 @@ export type DocumentStated = { readonly document: Id<string>; readonly material:
 export type StoredFileAsked = { readonly bytes: number; readonly removals: number };
 
 /** A deletion as its entry places it, for `slice/publication` to carry out: the entry, the ground, the key it is
- *  signed by, and what goes: a document, in each of some editions, by each fingerprint that edition states of it, and by
- *  the digest of each file that holds it there beside, an archive that came with another document or is a document there
- *  itself above all; or the copy an entry carries. */
+ *  signed by, and what goes: a document, in each of some editions, by each fingerprint that edition states of it, and
+ *  by the digest of each file that holds it there beside, an archive that came with another document or is a document
+ *  there itself above all; or the copy an entry carries. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type DeletionPlaced = { readonly by: EntryRef; readonly ground: DeletionGround; readonly key: SshPublicKey } & (
   | {
@@ -235,8 +235,8 @@ export type EntryMove = { readonly case: Id<"CASE">; readonly at: Instant } & (
  *  - *Waiting.* Each answers at once, but `askFile`, which asks the file store. It is waited for as an entry is made
  *    ready, in no transaction.
  *  - *Nothing but `written` writes.* The others change nothing, and none calls the docket back but by its reads.
- *  - *Before the slot is filled* whatever needs an answer throws, since an answer that nothing stands against a document
- *    would let in one that was deleted as unlawful to hold.
+ *  - *Before the slot is filled* whatever needs an answer throws, since an answer that nothing stands against a
+ *    document would let in one that was deleted as unlawful to hold.
  *  - *A throw,* in the slot or beside it, undoes the whole commit: no entry or stamp is written, and no move, and
  *    nothing is owed. As an entry is cleared, foreseen or made ready, nothing was written.
  *
@@ -358,8 +358,9 @@ export type RefusalDetail = {
  *    whose text they chain to, so that a stranger sees what this copy lacks. An entry may concern a lost edition, by
  *    its number, and one on every edition is signed `through` the last found, so that it reaches all that was
  *    published. There is no such edition here to stamp, to move or to delete from, and an entry that would delete a
- *    document from it alone or quote what changed in it is refused `edition_unknown`. An edition is numbered only where the last found is the last held: another would
- *    have to state one that nobody here can read, and the team begins a new case.
+ *    document from it alone or quote what changed in it is refused `edition_unknown`. An edition is numbered only where
+ *    the last found is the last held: another would have to state one that nobody here can read, and the team begins a
+ *    new case.
  *
  *  What a lost entry did is not known here. So a copy put back shows again what a deletion took by an entry it lacks,
  *  until an owner has settled the case's numbers (`settleNumbers`) and the deletion is placed again by an entry, which
@@ -502,8 +503,8 @@ export type CapturedAsSent = EntryCapture & {
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export type EntryDay = string;
 
-/** Why something published is deleted. There is one ground and no other: that the material is unlawful to possess, which
- *  is the owner's judgment. It is a ground for a document or a copy, and never for an edition. */
+/** Why something published is deleted. There is one ground and no other: that the material is unlawful to possess,
+ *  which is the owner's judgment. It is a ground for a document or a copy, and never for an edition. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type DeletionGround = { readonly is: "unlawful_to_hold" };
@@ -754,12 +755,13 @@ export type AlreadyDeleted = "already_deleted";
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 export type AlreadyWithdrawn = "already_withdrawn";
 
-/** The case's docket has no such entry, or not one of the kind named: a grant, an entry to take back, or one that carries
- *  a copy. */
+/** The case's docket has no such entry, or not one of the kind named: a grant, an entry to take back, or one that
+ *  carries a copy. */
 export type EntryUnknown = "entry_unknown";
 
-/** The entry cannot be taken back: a withdrawal, a deletion of any kind, a grant of standing or its end, another taking back, or one already taken back. A grant is ended by `standing_withdrawn`, which leaves what
- *  was submitted under it standing. */
+/** The entry cannot be taken back: a withdrawal, a deletion of any kind, a grant of standing or its end, another taking
+ *  back, or one already taken back. A grant is ended by `standing_withdrawn`, which leaves what was submitted under it
+ *  standing. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 export type EntryFinal = "entry_final";
@@ -806,9 +808,9 @@ export const clearEntry: (
 ) => Outcome<ClearedEntry, EntryRefusal, RefusalDetail> = clearEntryImpl;
 
 /** Where a document that a deletion names stands under a fingerprint that the entry doesn't give: that fingerprint, and
- *  the editions the entry concerns that state it so, from which the deletion takes it too. The digest of an archive that
- *  goes with it, though it came with another document, is given likewise. Once the entry is placed, anyone can see by the
- *  stamps that the fingerprints are of one document. */
+ *  the editions the entry concerns that state it so, from which the deletion takes it too. The digest of an archive
+ *  that goes with it, though it came with another document, is given likewise. Once the entry is placed, anyone can see
+ *  by the stamps that the fingerprints are of one document. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type OtherForm = { readonly material: Sha256Hex; readonly editions: readonly EditionRef[] };
 
@@ -824,7 +826,8 @@ export type EntryForeseen = {
 /** Takes the handle, an entry nobody has signed yet, the member who would sign it and what its text doesn't say, and
  *  returns what it would do, or
  *  refuses with what `verifyDocketEntry` would refuse its form with, or `clearEntry` the entry, storing nothing. By it an
- *  owner is told of both before they sign. It is internal: a refusal may tell that two fingerprints are of one document. */
+ *  owner is told of both before they sign. It is internal: a refusal may tell that two fingerprints are of one
+ *  document. */
 export const foreseeEntry: (
   docket: PublicDocket,
   entry: DocketEntry,
@@ -843,8 +846,8 @@ export const foreseeEntry: (
  *  of an entry's copy stamps nothing. What went is destroyed after, by `slice/publication`, whose `armCaseFiles` the
  *  caller then calls. A file that another edition or entry carries stays there, and stays readable: `whereIs` of
  *  `slice/publication` says beforehand where else each is, and there it is deleted by an entry of its own. No signed
- *  edition changes otherwise. An entry already placed with this text is answered as it stands. It waits for nothing, and
- *  all that `clearEntry` judged is judged again, the project's owners included. The moves are written in the same
+ *  edition changes otherwise. An entry already placed with this text is answered as it stands. It waits for nothing,
+ *  and all that `clearEntry` judged is judged again, the project's owners included. The moves are written in the same
  *  commit, by the slot (`EditionsAsked`). */
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
@@ -884,9 +887,9 @@ export type EntryRef = CaseEntryRef;
 export const unlawfulOver: (docket: PublicDocket, document: Id<string>) => EntryRef | null = unlawfulOverImpl;
 
 /** What an entry of the case's docket stamped on an edition, linked to it. A withdrawal's gives its reason. That of a
- *  document deleted from the edition says which, by the fingerprint the edition states of it, or by the digest of a file
- *  that held it and went as another thing's, an archive that came with another document above all; on what ground; and
- *  why. Neither changes what the edition concludes, even where what went supported it. A stamp stands beside the
+ *  document deleted from the edition says which, by the fingerprint the edition states of it, or by the digest of a
+ *  file that held it and went as another thing's, an archive that came with another document above all; on what ground;
+ *  and why. Neither changes what the edition concludes, even where what went supported it. A stamp stands beside the
  *  edition, and none is ever removed. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
@@ -997,8 +1000,8 @@ export const keepBytes: (docket: PublicDocket, tx: Transaction, documents: ActBr
 /** Takes the handle and the transaction in which a case's id is drawn, and keeps that its numbers are sure. */
 export const startNumbers: (docket: PublicDocket, tx: Transaction, of: Id<"CASE">) => void = startNumbersImpl;
 
-/** Takes the handle and an edition, and returns each document deleted from it, by the fingerprint it states or the digest
- *  of the archive that held it, with the entry that did. Every read of an edition asks this first. */
+/** Takes the handle and an edition, and returns each document deleted from it, by the fingerprint it states or the
+ *  digest of the archive that held it, with the entry that did. Every read of an edition asks this first. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export const deletionsOf: (
   docket: PublicDocket,
