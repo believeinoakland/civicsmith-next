@@ -194,6 +194,43 @@ export const Cases = casesObject({
     refusedWith(await act(w, declareNorm, declaration(whole(doc), { supersedes: policy.id })), "supersession_refused");
   },
 
+  // canon:mfmh17 — Declaring a norm, and entering one cited or not found
+  "a member says whether a norm corrects one whose text is kept inside the team, and says it of no other": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const standard = (over: object) => ({ kind: "standard", detail: { access: "reading_room" }, ...over });
+    const [kept, free, cited, policy] = [
+      await norm(w, standard({}), doc),
+      await norm(w, standard({ detail: { access: "free" } }), doc),
+      await norm(w, standard({ held: { state: "cited", citedBy: page(doc, 0) } }), doc),
+      await norm(w, { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] }, doc),
+    ];
+    const cases: [Record<string, unknown>, string][] = [
+      [standard({ supersedes: kept.id }), "correction_refused"],
+      [standard({ supersedes: kept.id, corrects: null }), "correction_refused"],
+      [standard({ supersedes: kept.id, corrects: "yes" }), "arguments_malformed"],
+      [standard({ supersedes: free.id, corrects: true }), "correction_refused"],
+      [standard({ supersedes: cited.id, corrects: false }), "correction_refused"],
+      [standard({ supersedes: null, corrects: true }), "correction_refused"],
+      // One the member may not see is refused as one nobody holds.
+      [{ kind: "policy", supersedes: policy.id, corrects: true }, "supersession_refused"],
+      [{ kind: "policy", supersedes: "STD-2026-9999", corrects: true }, "supersession_refused"],
+    ];
+    for (const [over, code] of cases)
+      refusedWith(
+        await act(w, declareNorm, declaration(whole(doc), over), w.ctx.bo),
+        code,
+        JSON.stringify(over).slice(0, 80),
+      );
+    const later = await norm(w, standard({ supersedes: kept.id, corrects: false }), doc);
+    const right = await norm(w, standard({ supersedes: later.id, corrects: true }), doc);
+    assert.deepEqual([kept.corrects, later.corrects, right.corrects], [null, false, true]);
+    const file = value(readFile(w.start.record, w.ctx.ann, right.id as Id<string>, "norm.json"));
+    assert.equal(JSON.parse(file.text).corrects, true);
+  },
+
   // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
   // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
   "the norm is a bundle of its own type in the record, and a revision of it is refused at the gate": async (s) => {

@@ -81,14 +81,11 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     const standard = await standardStated(making, target, at);
     return standard === null ? null : { target, standard };
   },
-  occurrence: async (making, target) => {
-    const occurrence = await occurrenceStated(making, target);
+  occurrence: async (making, target, at) => {
+    const occurrence = await occurrenceStated(making, target, at);
     return occurrence === null ? null : { target, occurrence };
   },
-  derived_connection: async (making, target) => {
-    const connection = await connectionStated(making, target);
-    return connection === null ? null : { target, connection };
-  },
+  derived_connection: connectionStated,
 };
 export const legRests = (making: Making, target: LegTarget, at: At): Rests | Promise<Rests> =>
   LEG[target.kind](making, target as never, at);

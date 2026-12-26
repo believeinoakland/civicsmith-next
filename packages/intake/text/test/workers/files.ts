@@ -60,7 +60,7 @@ function crcOf(bytes: Uint8Array): number {
 const little = (value: number, size: number): number[] =>
   Array.from({ length: size }, (_, n) => Math.floor(value / 256 ** n) % 256);
 /** A ZIP of parts that are stored as they are. */
-function zipOf(parts: Readonly<Record<string, string>>): Uint8Array {
+export function zipOf(parts: Readonly<Record<string, string>>): Uint8Array {
   const out: number[] = [];
   const directory: number[] = [];
   for (const [part, text] of Object.entries(parts)) {

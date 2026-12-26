@@ -15,6 +15,7 @@ import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@
 import { registerRowPlaces } from "@civicsmith/slice-content";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { bindingResolver } from "@civicsmith/substrate-datasets";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value, type World } from "@civicsmith/world";
@@ -24,6 +25,7 @@ import { capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmit
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
+import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -31,7 +33,7 @@ import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
-import { analysisOf } from "@civicsmith/world/substrate-analysis";
+import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -81,6 +83,10 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
       norms: normsOf(w),
       obligations: obligationsOf(w),
       ties: tiesOf(w),
+      time: timeOf(w),
+      money: moneyOf(w),
+      dimensions: everyDimension(w),
+      bindingOf: bindingResolver(datasetsOf(w)),
       contribute: authority.contribute,
       position: authority.position,
       activeMember: authority.activeMember,
