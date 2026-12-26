@@ -324,10 +324,15 @@ export const Cases = casesObject({
     async (s) => {
       const { basis } = HARBOR.time_zone;
       const w = await world(s);
-      const receipt = { rule: "next_business_day", citation: "Test Code § 5", status: "researched", basis };
+      const says = { closures: "town", set_by: "law", citation: "Test Code § 5", status: "researched", basis };
+      const receipt = { rule: "next_business_day", ...says };
       const venue = { name: "The clerk's counter", how: "email", bodies: ["city"], receipt, basis };
       w.setJurisdiction(
-        jurisdiction({ ...HARBOR, action_kinds: HARBOR.action_kinds.map((kind) => ({ ...kind, venue })) }),
+        jurisdiction({
+          ...HARBOR,
+          action_kinds: HARBOR.action_kinds.map((kind) => ({ ...kind, venue })),
+          holidays: HARBOR.holidays.flatMap((year) => [year, { ...year, list: "town", citation: "Test Code § 6" }]),
+        }),
       );
       const day = (of: string) => ({ value: of, precision: "day", zone: "America/Los_Angeles" }) as const;
       const counted = (office: string) => {
