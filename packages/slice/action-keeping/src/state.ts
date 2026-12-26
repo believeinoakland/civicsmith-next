@@ -57,7 +57,8 @@ export class State {
   rows(statement: Statement): readonly Row[] {
     return must(read(this.given.store, statement), "a statement");
   }
-  /** Runs the work as one transaction of this package's own, which no act makes: every act's is its caller's. */
+  /** Runs the work as one transaction of this package's own, a rebuild's, which no act makes: every act's is its
+   *  caller's, and no read writes. */
   transact<R extends Outcome<unknown, string, object>>(work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ITSELF }, work) as R;
   }
@@ -65,15 +66,13 @@ export class State {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
     return row === undefined ? null : String(row.value);
   }
-  /** The secret positions are sealed under, drawn where none is held: at the first page, and in a copy put back. */
-  secret(): string {
-    const held = this.kept("secret");
-    if (held !== null) return held;
+  /** Draws the secret that positions are sealed under, where none is held: as the first action is worked out, in a copy
+   *  put back too, so that a page, which may be read in anybody's open transaction, never writes. */
+  sealed(tx: Transaction): void {
+    if (this.kept("secret") !== null) return;
     const bytes = new Uint8Array(32);
     this.given.randomness.fill(bytes);
-    const made = sha256(bytes);
-    this.transact((tx) => accept(keep(tx, "secret", made)));
-    return made;
+    keep(tx, "secret", sha256(bytes));
   }
 }
 /** The hold by which held actions are written. */
@@ -120,7 +119,8 @@ export function takesPart(state: State, ctx: CallContext, project: Id<string> | 
 const crossed = (secret: string, mark: string, n: number): number =>
   Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
 export function positionAt(state: State, list: string, n: number): string {
-  const secret = state.secret();
+  const secret = state.kept("secret");
+  if (secret === null) throw new TypeError("action-keeping: a position of a list that holds nothing");
   const mark = sha256(`${secret}\n${list}\n${n}`).slice(0, 16);
   return `${mark}${crossed(secret, mark, n).toString(16).padStart(12, "0")}`;
 }
@@ -131,8 +131,10 @@ export function orderAt(
   position: string | null,
 ): Outcome<number | null, C.PositionMalformed> {
   if (position === null) return accept(null);
-  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
-  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  const secret = state.kept("secret");
+  // Where none is held there is no action, and no page gave a position.
+  if (secret === null || !/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
+  const n = crossed(secret, position.slice(0, 16), Number.parseInt(position.slice(16), 16));
   return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
 }
 /** A page of a list that is held whole already, in its order: from after the thing the position names, up to the limit. */

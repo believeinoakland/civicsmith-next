@@ -1,5 +1,6 @@
 // The one way to write an action: what each write comes to, what it refuses, and what is told of it.
 import assert from "node:assert/strict";
+import { correctOffice } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -89,10 +90,10 @@ export const Cases = casesObject({
       write: "entry",
       entry: { ...LETTER, is: "sent", at: day("2026-05-02"), held: { document } },
     } as never;
-    assert.deepEqual(await refused(w, action, twice), ["entry_held", [sent], []]);
+    assert.deepEqual(await refused(w, action, twice), ["entry_held", [sent, document], ["awaiting"]]);
     const reply = { ...LETTER, is: "received", at: day("2026-05-20"), saidBy: "addressee", came: "to_us" } as const;
     const across = { write: "entry", entry: { ...reply, answers: theirs } } as const;
-    assert.deepEqual(await refused(w, action, across), ["entry_unknown", [theirs], []]);
+    assert.deepEqual(await refused(w, action, across), ["entry_unknown", [theirs], ["awaiting"]]);
 
     value(await wrote(w, action, silent));
     const first = value(entryOf(heldOf(w), await w.as("ann"), sent));
@@ -114,7 +115,7 @@ export const Cases = casesObject({
       { write: "entry", entry: { ...reply, answers: sent } },
       { write: "pressure", entry: sent, pressure: null },
     ] as const)
-      assert.deepEqual(await refused(w, action, write), ["entry_unknown", [sent], []]);
+      assert.deepEqual(await refused(w, action, write), ["entry_unknown", [sent], ["planned"]]);
   },
   // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
   // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
@@ -168,6 +169,15 @@ export const Cases = casesObject({
       [elsewhere],
     );
 
+    // Corrected since, it is read as the office it really is.
+    const really = await entity(w, "office", "Deputy Clerk");
+    await w.done("ann", correctOffice, { office: other, to: really });
+    const byDeputy = await w.done("ann", responsesOf, { office: really, after: null, limit: 5 });
+    assert.deepEqual(
+      byDeputy.items.map((one) => one.entry),
+      [elsewhere],
+    );
+
     value(await wrote(w, action, { write: "take_back", entry: reply, why: words("It was another matter's.") }));
     const [, taken] = await list();
     assert.deepEqual(
@@ -189,7 +199,7 @@ export const Cases = casesObject({
       );
       const ends = { write: "promise_ended", promise: made.act, why: words("June has come.") } as const;
       value(await wrote(w, action, ends));
-      assert.deepEqual(await refused(w, action, ends), ["promise_unknown", [made.act], []]);
+      assert.deepEqual(await refused(w, action, ends), ["promise_unknown", [made.act], ["planned"]]);
       value(await said(w, action, "tier", { tier: "file_with_caution" }, "The kind is new to us."));
       value(await moved(w, action, "resolved"));
       const ctx = await w.as("ann");

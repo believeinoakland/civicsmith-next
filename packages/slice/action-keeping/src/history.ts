@@ -11,10 +11,14 @@ import type { State } from "./state.ts";
 import { ACTION, DEED, ENTRY, FEED, MARKED, SAID, UNDER_HOLD } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 
-/** Whether one act comes before another: by when, then by its id, which has its place on the action. The packages whose
- *  own acts are told beside these order by the same two, so a page may go on from an act of theirs. */
-const precedes = (one: { readonly at: string; readonly act: string }, other: typeof one): boolean =>
-  one.at === other.at ? one.act < other.act : one.at < other.at;
+type Placed = { readonly at: string; readonly act: string; readonly n: number | null };
+/** Whether one act comes before another: by when; of one instant, by the order done (`n`), which no id tells; and before
+ *  or after an act of another package, whose own are told beside these, by the ids, which begin with the package's name,
+ *  so that all of one package's stand together. */
+function precedes(one: Placed, other: Placed): boolean {
+  if (one.at !== other.at) return one.at < other.at;
+  return one.n === null || other.n === null ? one.act < other.act : one.n < other.n;
+}
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export function deedsOf(
@@ -27,15 +31,19 @@ export function deedsOf(
   const held = typeof action === "string" ? heldAction(state, action) : null;
   const eyes = held === null ? null : Eyes.on(state, ctx, held);
   if (held === null || eyes === null) return refuse("action_unknown");
-  const deeds = held.deeds
-    .filter((one) => before === null || precedes(one, before))
+  const all = held.deeds.map((one, n) => ({ ...one, n }));
+  const from = before === null ? null : (all.find((one) => one.act === before.act) ?? { ...before, n: null });
+  const deeds = all
+    .filter((one) => from === null || precedes(one, from))
     .sort((a, b) => (precedes(a, b) ? 1 : -1))
     .slice(0, limitOf(limit, PAGE_MAX));
   return accept(
-    deeds.map(({ act, did, what, by, at, wrote, entry, pressure }) => ({
-      ...{ act, did, what, by, at, entry, pressure },
-      wrote: wrote === null ? null : eyes.read(wrote),
-    })),
+    deeds.map(({ act, did, what, by, at, wrote, entry, pressure }) =>
+      eyes.apart(() => ({
+        ...{ act, did, what, by, at, entry, pressure },
+        wrote: wrote === null ? null : eyes.read(wrote),
+      })),
+    ),
   );
 }
 

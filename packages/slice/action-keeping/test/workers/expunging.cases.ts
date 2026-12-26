@@ -11,7 +11,7 @@ import {
   deedsOf,
   entryOf,
 } from "../../contract.ts";
-import { expunged, heldOf, moved, opened, recorded, said, shown, words, world, wrote } from "./world.ts";
+import { day, expunged, heldOf, moved, opened, recorded, said, shown, words, world, wrote } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -37,7 +37,10 @@ export const Cases = casesObject({
     value(await moved(w, action, "resolved"));
     const { name, seen } = await shown(w, action);
     const all = [name.act, String(asks?.act)];
-    const everywhere = () => [...w.keeps(ACTION_KEEPING_PACKAGE, "zanzibar"), ...w.keeps(RECORD_PACKAGE as never, "zanzibar")];
+    const everywhere = () => [
+      ...w.keeps(ACTION_KEEPING_PACKAGE, "zanzibar"),
+      ...w.keeps(RECORD_PACKAGE as never, "zanzibar"),
+    ];
     assert.ok(everywhere().length > 1);
     value(await expunged(w, { action, acts: all, entries: [entry] }));
 
@@ -83,6 +86,62 @@ export const Cases = casesObject({
     // Stopped midway, the act is asked again: nothing is left, and it is no refusal.
     value(await expunged(w, { action, acts: all, entries: [entry] }));
     assert.equal(value(deedsOf(heldOf(w), ctx, action, null, 1))[0]?.act, last?.act);
+  },
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+  "of the versions, those that held the words go, and no other": async (state, env) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master"));
+    const [ctx, record] = [await w.as("ann"), w.holds(ACTION_KEEPING_PACKAGE).record()];
+    const version = () => value(readBundle(record, ctx, action)).version;
+    value(await said(w, action, "asks", { asks: words("Every lease of the Doe family.") }));
+    const act = String((await shown(w, action)).asks?.act);
+    const held = [version()];
+    value(await moved(w, action, "active"));
+    held.push(version());
+    value(await said(w, action, "asks", { asks: words("Every lease.") }));
+    const before = value(bundleHistory(record, ctx, action, 0, 50)).revisions.map((one) => one.version);
+    value(await expunged(w, { action, acts: [act] }));
+    const after = value(bundleHistory(record, ctx, action, 0, 50));
+    assert.deepEqual(new Set(after.expunged.map((one) => one.version)), new Set(held));
+    assert.deepEqual(
+      after.revisions.map((one) => one.version).filter((one) => before.includes(one)),
+      before.filter((one) => !held.includes(one)),
+    );
+  },
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "an entry says that some of its words are gone, whichever act wrote them, and shows the rest": async (state, env) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master"));
+    const receipt = {
+      ...{ at: day("2026-05-03"), how: "served" as const, means: "by a bailiff", on: "Pat Doe" },
+      held: { account: words("He told me.") },
+    } as const;
+    const acts: string[] = [];
+    const entries = [
+      await recorded(w, action, "sent", "2026-05-01", { by: "by hand" }),
+      await recorded(w, action, "sent", "2026-05-02", { by: "by post" }),
+    ];
+    for (const entry of entries) acts.push(value(await wrote(w, action, { write: "receipt", entry, receipt })).act);
+    const ctx = await w.as("ann");
+    const read = () =>
+      entries.map((entry) => {
+        const it = value(entryOf(heldOf(w), ctx, entry));
+        return [it.expunged, it.by, it.receipt?.means, it.receipt?.on];
+      });
+    const whole = [
+      [false, "by hand", "by a bailiff", "Pat Doe"],
+      [false, "by post", "by a bailiff", "Pat Doe"],
+    ];
+    assert.deepEqual(read(), whole);
+    const recording = value(deedsOf(heldOf(w), ctx, action, null, 9)).find(
+      (one) => one.entry === entries[0] && one.did === "recorded",
+    );
+    value(await expunged(w, { action, acts: [String(recording?.act), String(acts[1])] }));
+    assert.deepEqual(read(), [
+      [true, null, "by a bailiff", "Pat Doe"],
+      [true, "by post", null, null],
+    ]);
   },
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

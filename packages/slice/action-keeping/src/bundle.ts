@@ -2,7 +2,7 @@
 // and the three texts a search may find. Everything in it follows from the rows, so it is written from them alone; a
 // version is made only where something in it changed. The texts are the one copy of words that `words` holds, since a
 // search reads the bundle and nothing else (`TeamText`), so whoever removes such words writes the bundle anew and has
-// the versions before it removed (`expungeHistory`).
+// the versions that hold them removed (`expungeHistory`), which `copied` tells.
 import {
   canonicalJson,
   type FrontMatterFields,
@@ -19,8 +19,9 @@ import {
   promote,
   readBundle,
   type StateName,
+  type VersionKey,
 } from "@civicsmith/kernel-record";
-import type { Transaction } from "@civicsmith/kernel-store";
+import { append, type Transaction } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
 import type * as C from "../contract.ts";
 import { SECTIONS, TYPE_NAME, VERSION } from "./declare.ts";
@@ -28,6 +29,7 @@ import { answeredBy, ended } from "./fold.ts";
 import { type HeldAction, lettersOf } from "./held.ts";
 import type { Slot } from "./parts.ts";
 import type { State } from "./state.ts";
+import { COPIED } from "./tables.ts";
 import { isObject, must } from "./values.ts";
 
 // ---- the texts ----
@@ -95,12 +97,14 @@ const claimOf = (held: HeldAction) => ({
   overridden: (held.part("claims_breach")?.value.override ?? null) !== null,
   addressed: held.part("to")?.value.is ?? "undetermined",
 });
-const bodyOf = (held: HeldAction, state: C.ActionState): string => {
-  const slots: Readonly<Record<Section, Slot | null>> = {
-    name: held.part("name")?.value ?? null,
-    asks: held.part("asks")?.value ?? null,
-    outcome: outcomeOf(held, state),
-  };
+type Copied = Readonly<Record<Section, Slot | null>>;
+/** The slots whose words it holds a copy of. */
+const copiedOf = (held: HeldAction, state: C.ActionState): Copied => ({
+  name: held.part("name")?.value ?? null,
+  asks: held.part("asks")?.value ?? null,
+  outcome: outcomeOf(held, state),
+});
+const bodyOf = (held: HeldAction, slots: Copied): string => {
   const sections = (Object.keys(SECTIONS) as Section[]).map((section) => {
     const slot = slots[section];
     const words = slot === null ? null : held.words(slot.act, slot.slot);
@@ -151,7 +155,14 @@ export const writeBundle = {
     const view = () => must(readBundle(record, state.given.whole(), held.action), "an action's bundle");
     const now = view();
     const edges = edgesOf(state, held);
-    const body = bodyOf(held, stands);
+    const slots = copiedOf(held, stands);
+    const body = bodyOf(held, slots);
+    /** Keeps which words a version that landed holds a copy of, by which an expunging finds it (`expunge.ts`). */
+    const landedAs = (version: VersionKey) => {
+      for (const slot of Object.values(slots))
+        if (slot !== null && held.words(slot.act, slot.slot) !== null)
+          must(append(tx, COPIED, { version, act: slot.act, slot: slot.slot, action: held.action }), "a copy of words");
+    };
     const claim = claimOf(held);
     if (canonicalJson(contentOf(now)) !== canonicalJson({ edges, claim, body: body.trim() } as unknown as JsonValue)) {
       const fields = { ...now.fields, ...claim, references: edges } as unknown as FrontMatterFields;
@@ -170,9 +181,10 @@ export const writeBundle = {
         "a version of an action's bundle",
       );
       if (landed.landed !== "promoted") throw new TypeError("action-keeping: an action's bundle has another version");
+      landedAs(landed.version);
     }
-    if (now.state !== stands)
-      must(
+    if (now.state !== stands) {
+      const landed = must(
         changeState(record, tx, ctx, {
           bundle: held.action,
           base: view().version,
@@ -182,6 +194,8 @@ export const writeBundle = {
         }),
         "an action's move",
       );
+      landedAs(landed.version);
+    }
   },
 };
 const contentOf = ({ edges, fields, body }: BundleView): JsonValue =>

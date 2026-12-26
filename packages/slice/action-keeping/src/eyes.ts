@@ -40,9 +40,17 @@ export class Eyes {
     if (hidden) this.withheld = true;
     return hidden ? null : value;
   }
+  /** A part that says of itself whether anything of it was withheld (`withheld`). */
+  apart<T extends object>(read: () => T): T & { readonly withheld: boolean } {
+    const before = this.withheld;
+    this.withheld = false;
+    const part = { ...read(), withheld: this.withheld };
+    this.withheld ||= before;
+    return part;
+  }
   /** Asked once for each thing: whether an act's words, or a thing, may be shown to a call a published case let in. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-  #tells(what: string): boolean {
+  tells(what: string): boolean {
     const { project } = this.held;
     if (this.sight === "sees" || project === null) return false;
     return this.#once(`tells ${what}`, () => tellsOfSource(this.state.given.stances, project, what, []));
@@ -61,42 +69,48 @@ export class Eyes {
   thing<T extends Id<string>>(id: T): T | null {
     const hidden = this.#once(`hidden ${id}`, () => {
       const [stands] = thingsSeen(this.state.given.stances, this.ctx, [id]);
-      return (stands !== "seen" && stands !== "gone") || this.#tells(id);
+      return (stands !== "seen" && stands !== "gone") || this.tells(id);
     });
     return this.#unless(hidden, id);
   }
   determination(id: DeterminationId): DeterminationId | null {
     const hidden = this.#once(
       `hidden ${id}`,
-      () => !determinationOf(this.state.given.determinations, this.ctx, id).ok || this.#tells(id),
+      () => !determinationOf(this.state.given.determinations, this.ctx, id).ok || this.tells(id),
     );
     return this.#unless(hidden, id);
   }
   success(id: SuccessId): SuccessId | null {
     const hidden = this.#once(
       `hidden ${id}`,
-      () => !successOf(this.state.given.successes, this.ctx, id).ok || this.#tells(id),
+      () => !successOf(this.state.given.successes, this.ctx, id).ok || this.tells(id),
     );
     return this.#unless(hidden, id);
   }
-  /** Another action, which is its own project's to show. */
-  action(id: C.ActionId): C.ActionId | null {
+  /** Whether another action, or an entry of one, may be told of, which is its own project's to show. */
+  mayTell(id: C.ActionId | C.EntryId): boolean {
     const at = placeHeld(this.state, id);
-    return this.#unless(at === null || sightInto(this.state, this.ctx, at.project) === null, id);
+    return at !== null && sightInto(this.state, this.ctx, at.project) !== null && !this.tells(id);
+  }
+  action(id: C.ActionId): C.ActionId | null {
+    return this.#unless(!this.mayTell(id), id);
+  }
+  entry(id: C.EntryId): C.EntryId | null {
+    return this.#unless(!this.mayTell(id), id);
   }
   step(id: Exclude<C.ActionHeld["step"], null>): typeof id | null {
-    return this.#unless(!stepOf(this.state.given.steps, this.ctx, id).ok, id);
+    return this.#unless(!stepOf(this.state.given.steps, this.ctx, id).ok || this.tells(id), id);
   }
   /** An entity that a member named beside the addressee. The registry is everybody's, so an addressee itself, an office
    *  or an outlet, is always shown; but that somebody looked into another is told only to who could know of it. */
   entity(id: EntityId): EntityId | null {
-    return this.#unless(!entitySeen(this.state.given.entities, this.ctx, id) || this.#tells(id), id);
+    return this.#unless(!entitySeen(this.state.given.entities, this.ctx, id) || this.tells(id), id);
   }
   /** Another project, a hidden one answering as none. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   project(id: Id<string>): Id<string> | null {
     const at = gate(this.state.given.stances, this.ctx, id);
-    return this.#unless(!at.ok && at.code === "project_absent", id);
+    return this.#unless((!at.ok && at.code === "project_absent") || this.tells(id), id);
   }
 
   // ---- what was written ----
@@ -116,7 +130,7 @@ export class Eyes {
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   #words(act: string, slot: string): string | null {
     const words = this.held.words(act, slot);
-    return words === null ? null : this.#unless(this.#tells(act), words);
+    return words === null ? null : this.#unless(this.tells(act), words);
   }
   #written({ act, slot, drafted }: Slot): C.Written {
     return { act, words: this.#words(act, slot), drafted };
@@ -125,7 +139,10 @@ export class Eyes {
   // ---- the addressee ----
 
   addressee(to: ActionParts["to"]): C.Addressee {
-    if (to.is === "office") return { ...to, heldBy: holderToday(this.state, this.ctx, to.office) };
+    if (to.is === "office") {
+      const holder = holderToday(this.state, this.ctx, to.office);
+      return { ...to, heldBy: holder === null ? null : this.#unless(this.tells(holder), holder) };
+    }
     return this.read(to) as C.Addressee;
   }
 }

@@ -13,7 +13,8 @@ import { NAMED, STANDING } from "./tables.ts";
 export const restedOn = (held: HeldAction): readonly C.BasisKept["on"][] =>
   (held.part("rests")?.value ?? []).flatMap(({ on, as }) => (as === "rests_on" ? [on] : []));
 
-/** Whether a determination carries a claim of a breach now; `null` for one that is held no longer. */
+/** Whether a determination carries a claim of a breach now; `null` for one that is held no longer. It names every norm
+ *  broken, whoever asks: what a call is shown of them is for `shown.ts` to judge. */
 export const breachOf = (state: State, determination: DeterminationId): BreachStands | null =>
   breachStands(state.given.determinations, determination);
 

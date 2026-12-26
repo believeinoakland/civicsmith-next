@@ -14,7 +14,7 @@ import { type HeldAction, type HeldEntry, heldAction, lettersOf } from "./held.t
 import { stageInLaw } from "./kinds.ts";
 import type { EntrySays } from "./parts.ts";
 import { pageOf, type State, takesPart } from "./state.ts";
-import { ACTION, ADDRESSED, NAMED } from "./tables.ts";
+import { ACTION, NAMED } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
 
 /** An action's entries in the order they happened, those taken back too. */
@@ -45,7 +45,9 @@ const arisenFrom = (eyes: Eyes, held: HeldEntry): C.EntryShown["arisen"] =>
 
 /** An entry as the call may see it. `standing` are the action's entries that count. */
 // canon:8sn115 — A response's outcome is recorded in the fixed vocabulary, with the office's own wording quoted beside it
-export function entryShown(eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): C.EntryShown {
+export const entryShown = (eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): C.EntryShown =>
+  eyes.apart(() => entryRead(eyes, held, standing));
+function entryRead(eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): Omit<C.EntryShown, "withheld"> {
   const { says } = held;
   const wrote = <T>(kept: T) => eyes.read(kept);
   const receipt = held.receipt?.value ?? null;
@@ -129,7 +131,7 @@ export async function correspondenceRun(
 ): Answer<C.ActionPage<C.EntryShown>, C.ActionUnknown | C.PositionMalformed> {
   const held = heldAction(state, action);
   const eyes = held === null ? null : Eyes.on(state, ctx, held);
-  if (held === null || eyes === null) return refuse("action_unknown");
+  if (held === null || eyes === null) return refuse("action_unknown", { items: [action as Id<string>] });
   const page = pageOf(state, `correspondence ${action}`, entriesInOrder(held), after, limitOf(limit, PAGE_MAX));
   if (!page.ok) return page;
   const standing = lettersOf(held);
@@ -137,15 +139,19 @@ export async function correspondenceRun(
   return accept({ items: items.map((one) => entryShown(eyes, one, standing)), next });
 }
 
-/** The entities that are read as the one given: itself, and each office addressed that a correction leads to it. */
-export function readAs(state: State, entity: EntityId): { readonly is: EntityId; readonly given: readonly EntityId[] } {
+/** The entities that are read as one of those given: each itself, the office it is read as, and every office an action
+ *  is addressed to, or a reply is said to be by, that a correction leads to the same. Nobody tells of a correction, so
+ *  each such office is read as it stands now; the index is walked from one to the next, never through the actions. */
+export function readAs(state: State, entities: readonly EntityId[]): readonly EntityId[] {
   const { organisations } = state.given;
-  const is = officeReadAs(organisations, entity);
-  const addressed = state
-    .rows(sql`SELECT DISTINCT entity FROM ${ADDRESSED}`)
-    .map((row) => row.entity as EntityId)
-    .filter((one) => officeReadAs(organisations, one) === is);
-  return { is, given: [...new Set([is, entity, ...addressed])] };
+  const are = new Set(entities.map((one) => officeReadAs(organisations, one)));
+  const named = state
+    .rows(
+      sql`WITH RECURSIVE each_named(how, thing) AS (SELECT 'to', (SELECT min(thing) FROM ${NAMED} WHERE how = 'to') UNION ALL SELECT 'said_by', (SELECT min(thing) FROM ${NAMED} WHERE how = 'said_by') UNION ALL SELECT o.how, (SELECT min(n.thing) FROM ${NAMED} n WHERE n.how = o.how AND n.thing > o.thing) FROM each_named o WHERE o.thing IS NOT NULL) SELECT DISTINCT thing FROM each_named WHERE thing IS NOT NULL`,
+    )
+    .map((row) => row.thing as EntityId)
+    .filter((one) => are.has(officeReadAs(organisations, one)));
+  return [...new Set([...are, ...entities, ...named])];
 }
 
 /** Every reply of an office's, and how its replies and the team's sendings to it stand, over the actions addressed to it
@@ -161,8 +167,9 @@ export async function responsesOfRun(
   "entity_unknown" | C.PositionMalformed | "arguments_malformed"
 > {
   const entity = entityOf(state.given.entities, ctx, office);
-  if (!entity.ok) return refuse(entity.code);
-  const { is, given } = readAs(state, entity.value.id);
+  if (!entity.ok) return refuse(entity.code, { items: [office as Id<string>] });
+  const is = officeReadAs(state.given.organisations, entity.value.id);
+  const given = readAs(state, [entity.value.id]);
   const names = (how: "to" | "said_by") =>
     new Set(
       given.flatMap((one) =>
@@ -197,7 +204,8 @@ export async function responsesOfRun(
       const named = other === null ? null : held.words(other.act, other.quoted);
       const own =
         (its && letter.own) || (named !== null && officeReadAs(state.given.organisations, named as EntityId) === is);
-      if (!own || (named !== null && eyes.read(other) === null)) continue;
+      // Whoever is not shown who else it is by is not told here either.
+      if (!own || (named !== null && (eyes.read(other) === null || eyes.entity(named as EntityId) === null))) continue;
       counts.replies += 1;
       found.push({ n: entry.n, letter, shown: () => responseShown(eyes, entry, standing) });
     }
@@ -210,7 +218,7 @@ export async function responsesOfRun(
 function responseShown(eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): C.ResponseShown {
   const answers = answeredBy(held.letter, standing);
   const asked = eyes.held.entries.find((one) => one.entry === answers && one.takenBack === null);
-  return {
+  return eyes.apart(() => ({
     entry: held.entry,
     action: eyes.held.action,
     asked: (asked?.says.at as AsJson<When> | undefined) ?? null,
@@ -218,7 +226,7 @@ function responseShown(eyes: Eyes, held: HeldEntry, standing: readonly Letter[])
     decided: decidedShown(eyes, held.says),
     fee: feeShown(eyes, held.says),
     arisen: arisenFrom(eyes, held),
-  };
+  }));
 }
 /** The project of an action, for the reader the record asks. */
 export const projectOf = (state: State, action: string): { readonly project: Id<string> | null } | null => {

@@ -3,7 +3,7 @@
 import { type DateTime, localDay, type When } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import { obligationOf } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
@@ -14,26 +14,31 @@ import { type HeldAction, type HeldEntry, heldAction, lettersOf, spanOf } from "
 import { actionsNaming, mayGoOut } from "./judged.ts";
 import { kindNow } from "./kinds.ts";
 import { readAs } from "./letters.ts";
-import { State } from "./state.ts";
+import { State, sightInto } from "./state.ts";
 import { ENTRY, NAMED, STANDING } from "./tables.ts";
 import { accept, isObject } from "./values.ts";
 
-/** The actions that name one of these things in one of these ways. */
-const naming = (state: State, things: readonly string[], how: readonly Naming[]): readonly string[] =>
-  state
-    .rows(
-      sql`SELECT DISTINCT s.action, s.n FROM ${NAMED} m JOIN ${STANDING} s ON s.action = m.action WHERE m.thing IN (SELECT value FROM json_each(${JSON.stringify(things)})) AND m.how IN (SELECT value FROM json_each(${JSON.stringify(how)})) ORDER BY s.n`,
-    )
-    .map((row) => String(row.action));
-/** An action with the eyes of a call on it, for each of those that the call may see. */
-const seenBy = (state: State, ctx: CallContext, actions: readonly string[]): readonly Eyes[] =>
-  actions.flatMap((action) => {
-    const held = heldAction(state, action);
+/** The actions that name one of these things in one of these ways, each with its project. */
+const naming = (state: State, things: readonly string[], how: readonly Naming[]): readonly Row[] =>
+  state.rows(
+    sql`SELECT DISTINCT s.action, s.project, s.n FROM ${NAMED} m JOIN ${STANDING} s ON s.action = m.action WHERE m.thing IN (SELECT value FROM json_each(${JSON.stringify(things)})) AND m.how IN (SELECT value FROM json_each(${JSON.stringify(how)})) ORDER BY s.n`,
+  );
+/** An action with the eyes of a call on it, for each of those that the call may see: of any other nothing is read. */
+const seenBy = (state: State, ctx: CallContext, actions: readonly Row[]): readonly Eyes[] =>
+  actions.flatMap(({ action, project }) => {
+    const sight = sightInto(state, ctx, project as Id<string> | null);
+    const held = sight === null ? null : heldAction(state, String(action));
     return (held === null ? null : Eyes.on(state, ctx, held)) ?? [];
   });
 /** The entries that count, in the order they happened. */
 const standing = (held: HeldAction): readonly HeldEntry[] =>
   [...lettersOf(held)].sort(asHappened).flatMap(({ entry }) => held.entries.find((one) => one.entry === entry) ?? []);
+/** What an action asked: the first thing sent that stands, and each that says it is a request. A reminder asks nothing new. */
+// canon:yref5t — A body's duty to respond is triggered by the team's own request
+const asksOf = (held: HeldAction): readonly HeldEntry[] =>
+  standing(held)
+    .filter(({ says }) => says.is === "sent")
+    .filter(({ says }, at) => at === 0 || says.stage === "request");
 /** The moment something may first have happened, as far as its date tells; else when it was recorded. */
 function happenedAt(one: HeldEntry): Instant {
   const from = one.letter.earliest ?? one.letter.latest;
@@ -58,12 +63,13 @@ function fallsWithin(at: AsJson<When>, from: string | null, to: string | null): 
 
 export const noneExistsReader: typeof C.noneExistsReader = (handle) => (ctx, asked) => {
   const state = State.of(handle);
-  const found = seenBy(state, ctx, naming(state, [asked.of], ["seeks"])).flatMap(({ held }) => {
+  const found = seenBy(state, ctx, naming(state, [asked.of], ["seeks"])).flatMap((eyes) => {
+    const { held } = eyes;
     const seeks = held.part("seeks")?.value ?? [];
     const isAsked = seeks.some(
       (one) => one.progression === asked.progression && one.of === asked.of && one.stage === asked.stage,
     );
-    if (!isAsked || kindNow(state, held.kind)?.own !== "records_request") return [];
+    if (!isAsked || eyes.tells(asked.of) || kindNow(state, held.kind)?.own !== "records_request") return [];
     const answer = standing(held).find((one) => one.letter.own && one.says.decided?.noneExists === true);
     return answer === undefined ? [] : [{ request: held.action as Id<string>, at: happenedAt(answer) }];
   });
@@ -76,11 +82,9 @@ export const requestsPursued: typeof C.requestsPursued =
   (handle) =>
   async (ctx, { projects, before, limit }) => {
     const state = State.of(handle);
-    const actions = state
-      .rows(
-        sql`SELECT action FROM ${STANDING} WHERE project IN (SELECT value FROM json_each(${JSON.stringify(projects)})) AND sent = 1`,
-      )
-      .map((row) => String(row.action));
+    const actions = state.rows(
+      sql`SELECT action, project FROM ${STANDING} WHERE project IN (SELECT value FROM json_each(${JSON.stringify(projects)})) AND sent = 1`,
+    );
     const made = seenBy(state, ctx, actions).flatMap(({ held }) => {
       if (kindNow(state, held.kind)?.evidenceSeeking !== true) return [];
       const first = standing(held).find((one) => one.says.is === "sent");
@@ -122,7 +126,7 @@ export const actionTimeline: typeof C.actionTimeline = (handle) => {
   const state = State.of(handle);
   return (ctx, { over, from, to }) => {
     // An office is asked for by any id that is read as it.
-    const asked = new Set(over.flatMap((one) => [one, ...readAs(state, one as EntityId).given]));
+    const asked = new Set<string>(readAs(state, over as readonly string[] as readonly EntityId[]));
     const eyesOn = seenBy(state, ctx, naming(state, [...asked], ["to", "rests_on", "seeks"]));
     return accept(
       eyesOn.flatMap((eyes) => {
@@ -154,13 +158,16 @@ function concernedBy(eyes: Eyes): readonly Id<string>[] {
   return [...new Set([...(addressee === null ? [] : [addressee as Id<string>]), ...rests, ...seeks])];
 }
 
-/** The kind of action whose sending starts a duty that is due by a rule of the profile's. */
+/** The kinds of action whose sending starts a duty that is due by a rule of the profile's, which may state it for each of
+ *  several: a records request where none is stated. */
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
-function kindOfRule(state: State, rule: string | null): string {
+function kindsOfRule(state: State, rule: string | null): ReadonlySet<string> {
   const { view } = state.given.profiles();
   const rules = Array.isArray(view.deadlines) ? view.deadlines.filter(isObject) : [];
-  const kind = rule === null ? undefined : rules.find((one) => one.rule === rule)?.applies_to;
-  return typeof kind === "string" ? kind : "records_request";
+  const kinds = rules.flatMap((one) =>
+    rule !== null && one.rule === rule && typeof one.applies_to === "string" ? [one.applies_to] : [],
+  );
+  return new Set(kinds.length === 0 ? ["records_request"] : kinds);
 }
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
@@ -171,13 +178,14 @@ export const requestsSent: typeof C.requestsSent = (handle) => {
     const duty = obligationOf(state.given.obligations, ctx, obligation, today);
     if (!duty.ok) return accept([]);
     const { obligor, due } = duty.value.fields;
-    const kind = kindOfRule(state, due.basis === "rule" && "rule" in due ? due.rule : null);
-    const { given } = readAs(state, obligor);
-    const actions = seenBy(state, ctx, naming(state, given, ["to"])).filter(({ held }) => held.kind === kind);
+    const kinds = kindsOfRule(state, due.basis === "rule" && "rule" in due ? due.rule : null);
+    const actions = seenBy(state, ctx, naming(state, readAs(state, [obligor]), ["to"])).filter(({ held }) =>
+      kinds.has(held.kind),
+    );
     return accept(
       actions.flatMap(({ held }) =>
-        standing(held).flatMap((one) => {
-          if (one.says.is !== "sent" || (ref !== null && ref !== one.entry)) return [];
+        asksOf(held).flatMap((one) => {
+          if (ref !== null && ref !== one.entry) return [];
           const at = one.receipt?.value.at ?? null;
           // With no receipt recorded its day is not known, and it is told so whatever days are asked for.
           if (ref === null && at !== null && !fallsWithin(at, from, to)) return [];

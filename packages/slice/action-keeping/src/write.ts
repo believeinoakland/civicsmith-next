@@ -21,13 +21,13 @@ import { accept, isObject, must, refuse } from "./values.ts";
 
 // ---- one act ----
 
-/** An act's id: its package, its place among the acts on the action, so that acts of one instant are told in the order
- *  done, and what makes it the only one. Whoever sees one sees the action, and all its acts with it. */
-function newAct(state: State, before: number): C.ActionActId {
+/** An act's id: its package, and what is drawn for it. It tells no count: the order done is told by the history. */
+// canon:dcw5xt — An id carries no count and is never issued again
+function newAct(state: State): C.ActionActId {
   const bytes = new Uint8Array(16);
   state.given.randomness.fill(bytes);
   const drawn = [...bytes].map((one) => one.toString(16).padStart(2, "0")).join("");
-  return `action-keeping.${String(before + 1).padStart(8, "0")}.${drawn}` as C.ActionActId;
+  return `action-keeping.${drawn}` as C.ActionActId;
 }
 type Did = Partial<Readonly<Record<"what" | "entry" | "pressure" | "owed" | "resolution", string | null>>> & {
   readonly wrote?: Slot | null;
@@ -40,13 +40,12 @@ export class Act {
   readonly ctx: CallContext;
   readonly action: C.ActionId;
   readonly act: C.ActionActId;
-  /** `before` is how many acts there were on the action. */
-  constructor(state: State, tx: Transaction, ctx: CallContext, action: C.ActionId, before: number) {
+  constructor(state: State, tx: Transaction, ctx: CallContext, action: C.ActionId) {
     this.state = state;
     this.tx = tx;
     this.ctx = ctx;
     this.action = action;
-    this.act = newAct(state, before);
+    this.act = newAct(state);
   }
   add(table: Parameters<typeof append>[1], row: Row): void {
     must(append(this.tx, table, { ...row, act: this.act, action: this.action }), "a row of an act");
@@ -170,7 +169,7 @@ function saysNothingNew(held: HeldAction, says: Partial<C.ActionSays>): boolean 
 export function openAction(state: State, open: Transaction, ctx: CallContext, opening: C.ActionOpening): C.ActionHeld {
   const tx = joinTransaction(open, state.given.store);
   const { project, kind, follows, step, from, says } = opening;
-  const act = new Act(state, tx, ctx, writeBundle.make(state, tx, ctx, project), 0);
+  const act = new Act(state, tx, ctx, writeBundle.make(state, tx, ctx, project));
   act.add(ACTION, {
     ...{ project, kind, step },
     ...{ follows_action: follows?.action ?? null, follows_entry: follows?.entry ?? null },
@@ -194,7 +193,10 @@ type Found = {
   readonly act: () => Act;
 };
 const ids = (...of: readonly string[]) => of as readonly Id<string>[];
-const stateFact = ({ stands }: Found): RefusalFact => ({ name: "state", code: stands.state });
+export const stateFact = ({ stands }: { readonly stands: Pick<Standing, "state"> }): RefusalFact => ({
+  name: "state",
+  code: stands.state,
+});
 /** Whether the action reads as it did when the member looked. */
 // canon:343836 — A write over a stale base is never silently applied
 const moved = (found: Found, seen: C.ActionSeen): Refusal | null =>
@@ -203,14 +205,14 @@ const moved = (found: Found, seen: C.ActionSeen): Refusal | null =>
     : refuse("action_moved", { items: ids(found.held.action), facts: [stateFact(found)] });
 /** An entry of the action that stands, of the kinds named. */
 function entryIn(
-  { held }: Found,
+  found: Found,
   entry: string,
   is: readonly C.EntryIs[],
 ): Outcome<HeldEntry, C.EntryUnknown, OffendingItems> {
-  const one = held.entries.find((each) => each.entry === entry);
+  const one = found.held.entries.find((each) => each.entry === entry);
   return one !== undefined && one.takenBack === null && is.includes(one.says.is)
     ? accept(one)
-    : refuse("entry_unknown", { items: ids(entry) });
+    : refuse("entry_unknown", { items: ids(entry), facts: [stateFact(found)] });
 }
 
 function says(found: Found, write: Write<"says">): Outcome<Written, Refusal["code"], OffendingItems> {
@@ -223,7 +225,7 @@ function says(found: Found, write: Write<"says">): Outcome<Written, Refusal["cod
   if (write.says.to !== undefined && sent !== undefined && to?.is !== "undetermined")
     return refuse("addressee_fixed", { items: ids(held.action, sent.entry), facts: [stateFact(found)] });
   if (write.why !== null && saysNothingNew(held, write.says))
-    return refuse("nothing_changed", { items: ids(held.action) });
+    return refuse("nothing_changed", { items: ids(held.action), facts: [stateFact(found)] });
   const act = found.act();
   stateParts(act, write.says, held);
   const { replyOwed } = write.says;
@@ -256,7 +258,8 @@ function entry(found: Found, { entry: given }: Write<"entry">): Outcome<Written,
       ? one.held.document === document
       : false,
   );
-  if (same !== undefined) return refuse("entry_held", { items: ids(same.entry) });
+  if (same !== undefined && document !== null)
+    return refuse("entry_held", { items: ids(same.entry, document), facts: [stateFact(found)] });
   if (given.answers !== null) {
     const answered = entryIn(found, given.answers, ["sent"]);
     if (!answered.ok) return answered;
@@ -357,7 +360,7 @@ function promise(
     return accept({ act, entry: null });
   }
   const made = found.held.promises.find((one) => one.made.act === write.promise && one.ended === null);
-  if (made === undefined) return refuse("promise_unknown", { items: ids(write.promise) });
+  if (made === undefined) return refuse("promise_unknown", { items: ids(write.promise), facts: [stateFact(found)] });
   const act = found.act();
   const why = act.keeping().kept<C.Written>("why", write.why);
   act.say("promise_ended", { promise: write.promise, why });
@@ -393,7 +396,7 @@ export function writeAction(
   const [held, stands] = [heldAction(state, action), standingOf(state, action)];
   if (held === null || stands === null || Eyes.on(state, ctx, held)?.sight !== "sees")
     throw new TypeError("action-keeping: a write on an action that its member doesn't see");
-  const act = () => new Act(state, tx, ctx, action, held.deeds.length);
+  const act = () => new Act(state, tx, ctx, action);
   const done = written({ state, held, stands, act }, write);
   if (!done.ok) return done as Refusal;
   const after = shownTo(state, ctx, done.value.act.follows());

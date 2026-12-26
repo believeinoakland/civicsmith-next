@@ -7,7 +7,7 @@ import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import { determinationOf } from "@civicsmith/slice-determinations";
 import { gate, thingsSeen } from "@civicsmith/slice-project-stances";
 import { successOf } from "@civicsmith/slice-success-records";
-import { type EntityId, entitySeen } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { PAGE_MAX } from "./declare.ts";
 import { addressedTo } from "./derive.ts";
@@ -75,13 +75,15 @@ export function actionsHeld(
   const { to, restsOn, project, kind } = by;
   const isHidden =
     (project !== null && sightInto(state, ctx, project as Id<string>) === null) ||
-    (to !== null && !entitySeen(state.given.entities, ctx, to as EntityId)) ||
+    // The registry is everybody's, and whoever sees an action sees whom it speaks to: an office is as none only where
+    // nothing has the id.
+    (to !== null && !entityOf(state.given.entities, ctx, to).ok) ||
     (restsOn !== null && !basisSeen(state, ctx, restsOn));
   if (isHidden) {
     const from = orderAt(state, list, after);
     return from.ok ? accept({ items: [], next: null }) : from;
   }
-  const addressed = to === null ? null : readAs(state, to as EntityId).given;
+  const addressed = to === null ? null : readAs(state, [to as EntityId]);
   const states = (by.move === null ? STATES : statesOf(by.move)).filter((one) => by.state === null || one === by.state);
   /** The narrowest index that serves: what else it is listed by is judged of each action it finds. */
   const find = (before: number, many: number): Statement => {
@@ -98,13 +100,23 @@ export function actionsHeld(
       return sql`SELECT action, n, project, kind, state FROM ${STANDING} WHERE kind = ${kind} AND n < ${before} ORDER BY n DESC LIMIT ${many}`;
     return sql`SELECT action, n, project, kind, state FROM ${STANDING} WHERE state IN (SELECT value FROM json_each(${JSON.stringify(states)})) AND n < ${before} ORDER BY n DESC LIMIT ${many}`;
   };
+  // Whether the call may see it is told by its project, before anything else of it is read.
+  const seen = new Map<unknown, boolean>();
+  const isSeen = (of: unknown): boolean => {
+    const known = seen.get(of) ?? sightInto(state, ctx, of as Id<string> | null) !== null;
+    seen.set(of, known);
+    return known;
+  };
   const isAsked = (row: Row) =>
+    isSeen(row.project ?? null) &&
     (project === null || row.project === project) &&
     (kind === null || row.kind === kind) &&
     (states as readonly unknown[]).includes(row.state);
   return pageOfActions(state, list, after, limit, find, isAsked, (held) => {
     if (addressed !== null && !(addressed as readonly unknown[]).includes(addressedTo(held))) return null;
     const eyes = Eyes.on(state, ctx, held);
+    // One listed by what is withheld of it would tell that it rests on that.
+    if (restsOn !== null && eyes?.tells(restsOn)) return null;
     const brief = eyes === null ? null : briefShown(eyes);
     return brief === null || (by.basisMoved && !brief.basisMoved) ? null : brief;
   });
@@ -134,7 +146,7 @@ export async function projectActionsRun(
 ): Promise<Outcome<C.ActionPage<C.ActionOutline>, Refused, OffendingItems>> {
   const let_in = gate(state.given.stances, ctx, args.project);
   // Whoever is invited and has not joined is whom this is for.
-  if (!let_in.ok && let_in.code !== "not_joined") return refuse(let_in.code);
+  if (!let_in.ok && let_in.code !== "not_joined") return refuse(let_in.code, { items: [args.project as Id<string>] });
   const find = (before: number, many: number) =>
     sql`SELECT action, n FROM ${STANDING} WHERE project = ${args.project} AND sent = 1 AND n < ${before} ORDER BY n DESC LIMIT ${many}`;
   return pageOfActions(

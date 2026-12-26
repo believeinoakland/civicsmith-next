@@ -40,8 +40,8 @@ export const ended = (state: ActionState): boolean => state === "resolved" || st
 
 // ---- which entries count, and what answers what ----
 
-/** An entry as the rules read it: its place in the order recorded; the first and last moment it may have happened,
- *  `null` where that end is open; for a reply, whether it is the addressee's own; and the sending it names. */
+/** An entry as the rules read it: its place in the order recorded; the first moment it may have happened and the first
+ *  one after it, each `null` where that end is open; for a reply, whether it is the addressee's own; and the sending it names. */
 export type Letter = {
   readonly entry: EntryId;
   readonly n: number;
@@ -63,7 +63,7 @@ export function answeredBy(letter: Letter, standing: readonly Letter[]): EntryId
   if (letter.is === "sent") return null;
   if (letter.names !== null) return letter.names;
   const came = letter.latest ?? Number.POSITIVE_INFINITY;
-  const before = standing.filter((one) => one.is === "sent" && (one.earliest ?? Number.NEGATIVE_INFINITY) <= came);
+  const before = standing.filter((one) => one.is === "sent" && (one.earliest ?? Number.NEGATIVE_INFINITY) < came);
   return before.sort(asHappened).at(-1)?.entry ?? null;
 }
 /** How one sending stands among the entries that do: answered by the addressee's own reply, a later one counting before
@@ -120,8 +120,8 @@ function states(done: readonly Done[]): readonly ActionState[] {
   return done.map(({ did, owed: said, to, letter }) => {
     if (said !== null) owed = said === "yes";
     if (did === "changed" && said !== null) {
-      if (!owed) happens("not_owed");
-      else if (last()?.answered === false) happens("owed");
+      if (said === "no") happens("not_owed");
+      else if (owed && last()?.answered === false) happens("owed");
     } else if (did === "moved" && to !== null) {
       state = to;
     } else if (did === "recorded" && letter !== null) {
