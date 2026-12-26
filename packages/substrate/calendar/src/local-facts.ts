@@ -17,7 +17,7 @@ import type { LocalFact, LocalFactAct, LocalFactPath } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseActOnLocalFact, parseLocalFact } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { asJson, isObject, json, memberText, text } from "./shapes.ts";
+import { asJson, isObject, json, memberReason, text } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { FACT_ACT } from "./tables.ts";
 
@@ -394,7 +394,8 @@ export async function actOnLocalFactRun(
   const value = asJson(args.value.value);
   if (value === undefined) return refuse("arguments_malformed");
   if (act === "correct" && !valueOk(parts, value)) return refuse("fact_value_refused");
-  const how = memberText(args.value.how, 500);
+  // How the member checked is the reason of the act.
+  const how = memberReason(args.value.how, 500);
   if (how === null) return refuse("text_malformed");
   const kept = act === "correct" ? value : act === "confirm" ? before.governing : null;
   const done = inTransaction(state, ctx, (tx) => {

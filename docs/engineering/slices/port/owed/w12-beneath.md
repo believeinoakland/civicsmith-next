@@ -6,7 +6,7 @@
 
 - `slice/operations`, `watchInvestigation`, of [`w12-projects-contracts.md`](w12-projects-contracts.md), "One job beneath": what C8 (`nbp0kcj25`) needs of it. A member who sees less no longer stops the watch of a source that is still named.
 - `slice/operations`: a source limited to projects this is none of has no watch to keep, for a member who can't see it as for one who can. What stands doesn't depend on who called, and no watch left standing tells of a document limited away from the project.
-- `slice/operations`: the contract says the one thing that a kept watch can still show. Where the project's one watch of the address is judged against another document there, which the member does see, they see it go on, and can tell that something withheld from them is still named at that address. Stopping it would bring back `nbp0kcj25`; that it goes on is decided while Bob is away, and put to him as `q82mhe2b5` on `8gg67j`.
+- `slice/operations`: the contract says the one thing that a kept watch can still show. Where the project's one watch of the address is judged against another document there, which the member does see, they see it go on, and can tell that something withheld from them is still named at that address. Stopping it would bring back `nbp0kcj25`; that it goes on was decided while Bob was away, and he has agreed (`q82mhe2b5`, item 799 (a)).
 
 ## Owed by others
 

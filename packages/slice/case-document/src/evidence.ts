@@ -27,6 +27,7 @@ import {
   countsWords,
   creditWords,
   deletedWords,
+  figureCounts,
   figureIn,
   figureWords,
   strengthWords,
@@ -54,12 +55,13 @@ const figureTexts = (say: Say, figure: Figure | Undetermined): readonly string[]
 const givenTexts = (say: Say, { inputs }: CaseCalculation): readonly string[] =>
   inputs.flatMap(({ figure }) => (figure === null ? [] : figureTexts(say, figure)));
 
-/** How many rows were set aside, how many each step left out of the periods asked for and why, and how many money facts
+/** How many figures counted and how many were left out, how many rows were set aside, how many each step left out of the periods asked for and why, and how many money facts
  *  were left out, where any were, and that transfers between funds were counted. With none there is no amount to hold, and a bare zero would bear out any other. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 // canon:rwz6hm — A coarser figure is never turned into finer ones
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
-const asideTexts = (say: Say, { results, moneyFacts }: CaseCalculation & { readonly workbook: null }) => [
+const asideTexts = (say: Say, { results, moneyFacts, figures = [] }: CaseCalculation & { readonly workbook: null }) => [
+  ...figures.flatMap((one) => Object.values(figureCounts(say, one)).flat()),
   ...(results.undeterminedRows === 0 ? [] : [say("label.undetermined_rows", { count: results.undeterminedRows })]),
   ...results.steps.flatMap(({ leftOut = [] }) =>
     leftOut.map(({ why, rows }) => say("label.step_left_out", { count: rows, why: say(`left_out_of_period.${why}`) })),

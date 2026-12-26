@@ -2,12 +2,12 @@
 // how a condition on a document stands of one.
 import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
-import { kindsTold } from "@civicsmith/intake-interpretation";
-import { type HeldDocument, heldDocuments, newerDocuments } from "@civicsmith/intake-review";
+import { kindsTold, laterAmong, type StatesOfData, statesOfDocuments } from "@civicsmith/intake-interpretation";
+import { type HeldDocument, heldDocuments, newerDocuments, reasonsBroughtIn } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { referencesIn } from "@civicsmith/substrate-entities";
-import type { DocumentTold, Lane } from "../contract.ts";
+import type { DataTold, DocumentTold, Lane } from "../contract.ts";
 import type { Call } from "./call.ts";
 import { type Fragment, fragment } from "./gate.ts";
 import { type Narrowed, type NarrowedFrom, narrowedBy, restingOn } from "./narrowing.ts";
@@ -22,6 +22,9 @@ import { DOCUMENTS_AT_ONCE, inGroups, written } from "./values.ts";
 /** How an owner's part stands of the documents asked about: the parts undetermined of each, none of one that meets it;
  *  one asked about and not in `truths` does not. */
 type Owned = { readonly asked: Set<string>; readonly truths: Map<string, readonly string[]> };
+
+/** What is told of a document's data, and which others were found to hold the same. */
+type DataKnown = { readonly told: DataTold; readonly states: StatesOfData["states"] };
 
 /** What is known of the things asked, each kept once read; `null` of one the call does not see. */
 class Known<T> {
@@ -56,6 +59,7 @@ export class DocumentFacts {
   /** What capture answers of each. */
   readonly held: Known<HeldDocument>;
   readonly texts: Known<ReturnType<typeof textStatesOf>[number] & object>;
+  readonly data: Known<DataKnown>;
   readonly #kinds: Known<NonNullable<ReturnType<typeof kindsTold>[number]>>;
   readonly #usable: Known<true>;
   readonly #newer: Known<"held" | "none" | "untold">;
@@ -72,6 +76,7 @@ export class DocumentFacts {
     this.rows = new Known((ids) => this.#readRows(ids));
     this.held = new Known((ids) => heldDocuments(given.reviewing, ctx, ids));
     this.texts = new Known((ids) => textStatesOf(given.acquiring, ctx, ids));
+    this.data = new Known((ids) => this.#readData(ids));
     this.#kinds = new Known((ids) => kindsTold(given.interpreting, ctx, ids));
     this.#usable = new Known((ids) =>
       ids.map((id) => {
@@ -106,6 +111,25 @@ export class DocumentFacts {
         .map((row) => [String(row.document), documentFrom(row)]),
     );
     return ids.map((id) => fresh.documents.get(id) ?? found.get(id) ?? null);
+  }
+
+  /** What each document's data is, `null` for one that the call does not see. The data of all the
+   *  documents is asked for together, since many of them may hold the same, and once: why each was brought in is told
+   *  from that. */
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  #readData(ids: readonly Id<string>[]): readonly (DataKnown | null)[] {
+    const { ctx, state } = this.#call;
+    const { interpreting, reviewing } = state.given;
+    const data = statesOfDocuments(interpreting, ctx, ids).map((one) => (one.ok ? one.value : null));
+    const later = data.map((one) => (one === null ? null : laterAmong(one.states)));
+    const reasons = reasonsBroughtIn(reviewing, ctx, ids, later);
+    return ids.map((_, n) => {
+      const brought = reasons[n];
+      if (brought === null || brought === undefined) return null;
+      const { standing = null, states = [] } = data[n] ?? {};
+      return { told: { standing, brought }, states: states.flatMap((one) => one.states) };
+    });
   }
 
   /** Those of the documents, and of the observations that stand in a document's place, that the call sees. */
@@ -151,8 +175,9 @@ export class DocumentFacts {
   // canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
   told(document: Id<string>): DocumentTold | null {
-    const [held, text] = [this.held.of(document), this.texts.of(document)];
-    return held === null || text === null ? null : { ...held, text: text.state, releases: text.releases };
+    const [held, text, data] = [this.held.of(document), this.texts.of(document), this.data.of(document)];
+    if (held === null || text === null || data === null) return null;
+    return { ...held, text: text.state, releases: text.releases, data: data.told };
   }
 
   // ---- a condition on a document ----

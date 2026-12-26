@@ -28,7 +28,7 @@ import { statusSeen } from "./calculations.ts";
 import { lastDay } from "./compute.ts";
 import { CALCULATION_KINDS } from "./declare.ts";
 import { heldAs, heldOf } from "./held.ts";
-import { calculationRow, countedSeen, gradeSeen, inputsHeld } from "./inputs.ts";
+import { calculationRow, countedSeen, factsUnder, gradeSeen, inputsHeld } from "./inputs.ts";
 import { accept } from "./outcome.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -184,13 +184,11 @@ function searched(state: AnalysisState, ctx: CallContext, id: string): SearchedC
   const row = calculationRow(state, ctx, id);
   if (row === null) return null;
   const facts = once(() =>
-    inputsHeld(state, id).flatMap(({ ref }) =>
-      "moneyFacts" in ref
-        ? ref.moneyFacts.flatMap((fact) => {
-            const read = factOf(state.money, ctx, fact);
-            return read.ok ? [read.value] : [];
-          })
-        : [],
+    inputsHeld(state, id).flatMap((input) =>
+      factsUnder(state, id, input).flatMap((fact) => {
+        const read = factOf(state.money, ctx, fact);
+        return read.ok ? [read.value] : [];
+      }),
     ),
   );
   const grade = once(() => gradeSeen(state, ctx, row));

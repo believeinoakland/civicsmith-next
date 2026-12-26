@@ -37,7 +37,6 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, hypothesisFence } from "./acts.ts";
 import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
-import { dateTimeOf } from "./compute.ts";
 import {
   CALCULATION_ID,
   CHECK_OUTCOMES,
@@ -55,7 +54,18 @@ import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, CODES_OF, over, passedOn, textRefused } from "./refusals.ts";
-import { idText, isObject, json, keysAre, memberText, passage, shaKey, text } from "./shapes.ts";
+import {
+  dateTimeOf,
+  idText,
+  isObject,
+  json,
+  keysAre,
+  memberReason,
+  memberText,
+  passage,
+  shaKey,
+  text,
+} from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { CALC_INPUT, CALCULATION, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
 
@@ -840,7 +850,7 @@ export async function unbindRun(
   const args = parseUnbindInput(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
@@ -1203,7 +1213,8 @@ export function judgeLintNote(
   const args = parseNoteLint(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const words = memberText(args.value.note);
+  // The note is the reason of the act.
+  const words = memberReason(args.value.note);
   if (words === null) return textRefused("note", args.value.note);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
@@ -1282,7 +1293,8 @@ export async function secondCheckRun(
   const args = parseSecondCheck(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const said = args.value.note === null ? null : memberText(args.value.note);
+  // The note is the reason of the act.
+  const said = args.value.note === null ? null : memberReason(args.value.note);
   if (args.value.note !== null && said === null) return textRefused("note", args.value.note);
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");

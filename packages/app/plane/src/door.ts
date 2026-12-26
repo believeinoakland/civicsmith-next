@@ -1,7 +1,8 @@
 // How a request over HTTP becomes a call of ops or a file, and how the answer is told. The door knows no op but the
 // ones that open and end a session, whose secret it keeps from the page.
-import { openOriginal, safeCopyBytes, safeViewBytes, waitingViewBytes } from "@civicsmith/intake-file-safety";
+import { openOriginal, safeCopyBytes } from "@civicsmith/intake-file-safety";
 import { joinSourceSignIn } from "@civicsmith/intake-member-sign-ins";
+import { safeViewBytes, waitingViewBytes } from "@civicsmith/intake-safe-views";
 import { type CredentialUnknown, type ResolveCode, signIn, signOut } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
@@ -441,9 +442,9 @@ const FILES: Files = {
     const { bytes, size, name, digest } = opened.value;
     return { ok: true, value: { bytes, size, mediaType: "application/octet-stream", saveAs: name ?? digest } };
   },
-  safe_view: ({ safety }, ctx, { document, file }) => shown(safeViewBytes(safety, ctx, { document, file })),
+  safe_view: ({ views }, ctx, { document, file }) => shown(safeViewBytes(views, ctx, { document, file })),
   safe_copy: ({ safety }, ctx, { document, file }) => shown(safeCopyBytes(safety, ctx, { document, file })),
-  waiting_view: ({ safety }, ctx, { item }) => shown(waitingViewBytes(safety, ctx, item as Id<string>)),
+  waiting_view: ({ views }, ctx, { item }) => shown(waitingViewBytes(views, ctx, item as Id<string>)),
   picture: async ({ renditions }, ctx, { document, place }) => {
     const made = await pictureOf(renditions, ctx, document as Id<string>, place);
     if (!made.ok) return made;

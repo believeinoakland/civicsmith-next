@@ -4,10 +4,10 @@ The papers are [`substrate-money.ts`](../../splits/contracts/substrate-money.ts)
 
 | Paper | Formatted | Bound | At most | The drawing expected |
 |---|---|---|---|---|
-| `substrate-money.ts` | 85,102 | 87,885 | 88,840 | 79 KB |
-| `substrate-money-sums.ts` | 41,922 | 42,950 | 43,223 | 33 KB |
+| `substrate-money.ts` | 85,392 | 88,175 | 89,130 | 79 KB |
+| `substrate-money-sums.ts` | 42,145 | 43,271 | 43,446 | 33 KB |
 
-"Bound" is worked out by script: each constant bound from the file of `src/` it comes from today, a new one from a file for ops or for functions. "At most" has every constant that is no op in a file of its own. Neither passes 90,000. `money` has some 1,150 to spare at the worst, so what `slice/registers` wants of it (some 1 KB) still just fits; after that it is cut again, as the drawing names it, its types beneath.
+"Bound" is worked out by script: each constant bound from the file of `src/` it comes from today, a new one from a file for ops or for functions. "At most" has every constant that is no op in a file of its own. Neither passes 90,000. `money` has some 870 to spare at the worst, so what `slice/registers` wants of it (some 1 KB) is measured before it is added; past the line it is cut again, as the drawing names it, its types beneath.
 
 **Every item is there, by script.** `main` has the 167 items of the drawing, none more and none fewer. Each stands in exactly one paper: 128 in `money`, 39 in `money-sums`. 134 read as they did, comment and canon lines word for word, but for how a constant is declared. 33 are changed, below, and 33 are new, 20 and 13. No citation is lost between the two. Both were type-checked together, in a scratch copy, with the contract of every other package on `main`, and with every paper of `splits/contracts/` in place of its package's; and once more by a small use of both, in which what `statesOf` answers goes through `statesCounted`. The papers of `slice/action`, `action-keeping`, `sweeps` and `tool/team-copy` have errors there of their own, which don't touch money.
 
@@ -64,7 +64,7 @@ On paper, for the units that write the code to make true. The eighteen notices o
 - `ui/subjects`: `contractChecks`, `reconcile`, `AmountCheck` and `Reconciled` from `substrate/money-sums`, at `claude/fg-money-name`. Then, so that it compiles at the landing: `standing` in `recordFact`, `chosen` in `contractChecks`, `related` of `Reconciled`. The screens themselves are `claude/fg-money-shown`.
 - `ui/find`: `standing` in `recordFact` (`src/recording.ts`), at the landing.
 - `edge/words`: the codes and lists of sums, checks and detectors under a heading of their own; the new words, under "Owes".
-- `app/plane`: `startMoneySums` after `startMoney`, given the same reader of the team's fiscal year; `MONEY_SUMS_PACKAGE` and `MONEY_SUMS_READINGS` in `src/own.ts`; `contractMoneyReader`, `registerPositionReader` and `parametersResting` from there, with the package among `WithholdingStart.resting`.
+- `app/plane`: `startMoneySums` after `startMoney`, given the same reader of the team's fiscal year, and `whole`, which its `common` holds already; `MONEY_SUMS_PACKAGE` and `MONEY_SUMS_READINGS` in `src/own.ts`; `contractMoneyReader`, `registerPositionReader` and `parametersResting` from there, with the package among `WithholdingStart.resting`.
 - `slice/understanding` (paper `slice-understanding.ts`): `readNoticed` calls `detectorNoticedBy` of `substrate/money-sums`, so its start takes `MoneySums` beside `Money`.
 - `substrate/contracts`, with `claude/fg-money-worlds`: `ContractMoneyReader`'s two reads take the choice, and `contractValue` and `debtService` with them. Contracts stands beneath, so it declares the choice itself in the shape of `SumChosen`, from `found/calc`'s types; the compiler holds the two together where `contractMoneyReader` is typed. `MoneySide` then tells what is left out, and a refused one what it waits for. Until then a side that waits is refused by name, with its facts.
 - `substrate/datasets`, with `claude/fg-money-worlds`; the landing needs nothing of it, since the new fields may be left out. Its binding resolver gives the table's `standing` as the call may see it (its own rule already answers a caller the last one they may see), whichever document says it: `not_stated` where a member said that the source says nothing; left out where nobody said anything, or the source says it row by row (`by_row`), since "the source says nothing" would be untrue. A cell of the role `standing` goes in `BoundRow`, an empty one as an empty text, one held undetermined in the words read there, so that it is `row_says_other` and never the table's standing; `SourceDate` as `dated`, with `passage`.
@@ -87,7 +87,7 @@ On paper, for the units that write the code to make true. The eighteen notices o
 - `alike` is written once and used by `sayWhetherSame`, by which acts still hold, and by `unsaid`. Whether two periods are one is asked of `comparePeriods`.
 - `place`: the documents are asked in one call of `statedOrder`, with `dated` where a table's binding gives it. It is no full order, and may run in a ring: `laterThan` gives each pair as it is told; `place` parts the states wherever all of one part are later than all of the other, and no further.
 - `unseen` is told for a fact that a hidden act names too; `StatesHeld` shows nothing of such an act.
-- `moneyMoved`: the feed's last position, the last act in a set and the last of what was said, and `yearsRead` where `yearsBear`. A date of a document moves nothing here, since no detector chooses the latest.
+- `moneyMoved`: the feed's last position, the last act in a set and the last of what was said, and each period held undetermined as it is read now. A body's year is found by its names, and `substrate/entities` answers those to a call alone, so `moneyMoved` takes a function that gives the scheduler's own context. A date of a document moves nothing here, since no detector chooses the latest.
 - The detail that new refusals name: `axis`, and `items` of `not_one_figure`; `field` `standing`, `standing_words` and `standing_passage`.
 - `src/model-uses.ts`: the assistant is told to give a proposed fact's standing with the source's words, and never `final` where the source doesn't say it.
 

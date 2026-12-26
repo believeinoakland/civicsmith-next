@@ -44,6 +44,18 @@ export const LINE = table(
   ),
 );
 
+/** Each line that a source's row given under a caller's mark was written as (`wrote` 1), or was found held by, with the
+ *  mark, which no read tells. It goes when the line is expunged. */
+export const LINE_GIVEN = table(
+  "line_given",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (line TEXT NOT NULL, mark TEXT NOT NULL, wrote INTEGER NOT NULL, PRIMARY KEY (line, mark))`,
+  ]),
+);
+
 /** Each line's withdrawal: who, when and why, and, for one that its source's later row corrected, no reason but the line
  *  that took its place. The line itself stays. */
 export const LINE_WITHDRAWAL = table(
@@ -186,6 +198,20 @@ export const TIE_DISCLOSURE = table(
   ]),
 );
 
+/** For each project a tie was ever disclosed to, the mark of the ties disclosed to it: an id drawn at random at each
+ *  disclosure, and at each withdrawal or expunging of a tie disclosed, so that it is never one it was before. It can't
+ *  be worked out from the rest, since of a disclosure expunged nothing held says to which project it was. It tells of no
+ *  tie and no member, and never leaves, as the disclosures don't. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const TIES_MARK = table(
+  "ties_mark",
+  "never",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, mark TEXT NOT NULL)`]),
+);
+
 /** What the machine noticed matching a declared tie against a project, held apart: one row per tie, project and way
  *  the project names the entity (`through`, as JSON), with when it was first noticed and the pass that last raised it.
  *  What it was made against is counted at each read, as the reader may see it, so no number is held. */
@@ -264,6 +290,7 @@ export const PROPOSAL = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
+  LINE_GIVEN,
   LINE_WITHDRAWAL,
   LINE_REMOVED,
   LINE_REMOVED_DOCUMENT,
@@ -274,6 +301,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   OFFICE_ACT,
   TIE_ATTESTATION,
   TIE_DISCLOSURE,
+  TIES_MARK,
   TIE_NOTICED,
   TIE_ITEM,
   LINES_MARK,

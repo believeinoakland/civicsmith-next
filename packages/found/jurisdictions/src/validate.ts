@@ -104,6 +104,7 @@ import {
 } from "./lists.ts";
 import { addressFormFaults, areasFaults, pointsFaults, sourceFaults, townFacts, townNames } from "./localities.ts";
 import { tableNamed } from "./places/table.ts";
+import { registerLists } from "./registers.ts";
 
 /** Judges a profile, reporting every fault found; never throws. */
 export function validate(profile: unknown): Validation {
@@ -1902,6 +1903,34 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       }
       basis(at, n);
     });
+  }
+
+  if (own(p, "public_registers")) {
+    const section = p.public_registers;
+    if (!isObj(section)) err("public_registers", "value_invalid");
+    else {
+      fields(
+        "public_registers",
+        section,
+        registerLists.map(({ name }) => name),
+      );
+      for (const { name, key, others, faults } of registerLists) {
+        if (!own(section, name)) continue;
+        const seen = new Set<Raw>();
+        list(`public_registers.${name}`, section[name]).forEach((e: Raw, i: Raw) => {
+          const at = `public_registers.${name}[${i}]`;
+          if (!entry(at, e)) return;
+          fields(at, e, [key, ...others, "basis"]);
+          for (const field of faults(e)) err(`${at}.${field}`, "value_invalid");
+          if (seen.has(e[key])) err(`${at}.${key}`, "value_invalid");
+          seen.add(e[key]);
+          // What a law limits was read there, or shows that it was not read again.
+          const isBased = basis(at, e);
+          if (name === "limits" && isBased && !(test && e.basis === "TEST") && !readOrUnread(e.basis))
+            err(`${at}.basis`, "basis_invalid");
+        });
+      }
+    }
   }
 }
 

@@ -75,6 +75,16 @@ export const Cases = casesObject({
       await act(w, proposeToAnalysis, { request: requestId(3), proposal: { figure: "42" } }),
       "arguments_malformed",
     );
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+    const sourceDate = { date: YEAR, reason: "https://db.example.com/?q=jane doe" };
+    const said = { standing: null, resolution: null, sourceDate };
+    const structure = { capture: t.capture, extent: { whole: "file" }, header: ["office", "closed"], said };
+    const dated = await act(w, proposeToAnalysis, { request: null, proposal: { structure } }, w.ctx.assistant);
+    assert.deepEqual(
+      dated.ok ? null : [dated.code, (dated as { facts?: readonly { code?: string }[] }).facts?.[0]?.code],
+      ["text_malformed", "reason"],
+    );
     // canon:z4kz1j — Product packages are written in strict TypeScript
     const recipe = {
       question: "How many?",
@@ -335,6 +345,8 @@ export const Cases = casesObject({
       refusedWith(await aside(own, null, w.ctx.bo), "proposal_unknown", "another member's");
       refusedWith(await aside(first, null, w.ctx.sessionless), "not_a_member");
       refusedWith(await aside(first, " "), "arguments_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await aside(first, "https://db.example.com/?q=jane doe"), "text_malformed");
       const at = new Date(w.clock.now()).toISOString();
       assert.deepEqual(value(await aside(first, "The column is text.")).written, {
         proposal: first,

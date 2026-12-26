@@ -1650,10 +1650,39 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **783** [How a removed link's fingerprint is kept and tested](rulings/783.md). 25 December, a session, under Bob's delegation
 - **784** [How a stranger's note leaves locked, and what a document says without it](rulings/784.md). 25 December, a session, under Bob's delegation
 - **785** [What the contracts of money and of its sums say of a figure in several states](rulings/785.md). 25 December, a session, under Bob's delegation
-- **786** [What becomes of an investigation's source that the member may not see](rulings/786.md). 25 December, a session, under Bob's delegation; one reading asked of Bob
+- **786** [What becomes of an investigation's source that the member may not see](rulings/786.md). 25 December, a session, under Bob's delegation; one reading settled by 799
 - **787** [A body's fiscal year that is withheld is never read as every body's](rulings/787.md). 25 December, a session, under Bob's delegation
 - **788** [How an account's words, and those that show a document genuine, leave locked and come back](rulings/788.md). 25 December, a session, under Bob's delegation
 - **789** [How `substrate/money-sums` begins](rulings/789.md). 25 December, a session, under Bob's delegation
+- **790** [A member's reason that begins with a web address is refused wherever nothing can cut it later](rulings/790.md). 25 December, a session, under Bob's delegation; a reading, for Bob to overturn
+- **791** [What a complete copy says of the words that may name who gave something](rulings/791.md). 25 December, a session, under Bob's delegation
+- **792** [Why a document is here though the team holds a better one: how that is worked out, and who is told](rulings/792.md). 25 December, a session, under Bob's delegation
+- **793** [How a reason beside a norm that begins with a web address is refused](rulings/793.md). 25 December, a session, under Bob's delegation
+- **794** [How the program takes a complete copy](rulings/794.md). 25 December, a session, under Bob's delegation
+- **795** [What a member is told of a watch judged against a document they may not see](rulings/795.md). 25 December, a session, under Bob's delegation; one decision settled with 799
+- **796** [The federal limit on campaign finance data, and the words of registers' file names, stand in the profiles](rulings/796.md). 25 December, a session, under Bob's delegation; its tradeoff (1) replaced by 804
+- **797** [The safe view has its package, `intake/safe-views`](rulings/797.md). 25 December, a session, under Bob's delegation
+- **798** [How a complete copy is signed for and opened on the screens](rulings/798.md). 25 December, a session, under Bob's delegation
+- **799** [Three more things stand as recommended: a watch that goes on over a withheld source, no new citing of a withdrawn edition, and no removing of a whole import](rulings/799.md). 25 December, Bob
+- **800** [The documents behind a calculation, and a cut list of connections](rulings/800.md). 25 December, a session, under Bob's delegation
+- **801** [What counts as a member's reason, in the eight packages of the substrate that were mended first](rulings/801.md). 25 December, sessions, under Bob's delegation
+- **802** [How money facts are held and counted, now that `substrate/money` is two](rulings/802.md). 25 December, a session, under Bob's delegation
+- **803** [`substrate/obligations` cut in two, and a member's reason there](rulings/803.md). 25 December, a session, under Bob's delegation
+- **804** [The federal limit on campaign finance data is told to every team, whatever its profiles state](rulings/804.md). 25 December, a session, under Bob's delegation
+- **805** [The outside security tools have their package, `intake/file-tools`](rulings/805.md). 25 December, a session, under Bob's delegation
+- **806** [An import given again under its caller's mark is told what it wrote](rulings/806.md). 25 December, a session, under Bob's delegation
+- **807** [What counts as a member's reason in the last four packages of the substrate](rulings/807.md). 25 December, a session, under Bob's delegation
+- **808** [What is found is listed where a better document is held, by the words of its link](rulings/808.md). 25 December, a session, under Bob's delegation
+- **809** [A lesser document stands behind the later one on its page, and says why it is here](rulings/809.md). 25 December, a session, under Bob's delegation
+- **810** [What a member sees and chooses of a figure's standing and states](rulings/810.md). 25 December, a session, under Bob's delegation; how a fiscal year is asked for is a flaw to mend
+- **811** [How a choice reaches a contract's money, and a table's standing its facts](rulings/811.md). 25 December, a session, under Bob's delegation
+- **812** [How the question family does what its contracts say](rulings/812.md). 25 December, a session, under Bob's delegation
+- **813** [The later states of a list of documents are read together, each document once](rulings/813.md). 25 December, a session, under Bob's delegation
+- **814** [Which documents stand behind a calculation, and how a norm stands where no call asks](rulings/814.md). 25 December, a session, under Bob's delegation
+- **815** [What the marks of what a held case rests on tell](rulings/815.md). 25 December, a session, under Bob's delegation
+- **816** [Which figures a calculation counts, and how it says so](rulings/816.md). 25 December, a session, under Bob's delegation
+- **817** [How a member chooses a calculation's figures, and what a published case tells of them](rulings/817.md). 25 December, a session, under Bob's delegation
+- **818** [What a figure of harm or of success rests on](rulings/818.md). 25 December, a session, under Bob's delegation; on paper
 
 ### Leaning, not yet firm
 

@@ -1,6 +1,8 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
 import type * as fileSafety from "@civicsmith/intake-file-safety";
+import type * as fileTools from "@civicsmith/intake-file-tools";
+import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
@@ -84,15 +86,10 @@ type Owned = Pick<
     | "toldOfCourt"
     | "wantedPlace"
   > &
+  Pick<typeof fileSafety, "fetchSignatures" | "scannerState"> &
   Pick<
-    typeof fileSafety,
-    | "addSecurityTool"
-    | "fetchSignatures"
-    | "removeSecurityTool"
-    | "scannerState"
-    | "securityTools"
-    | "testSecurityTool"
-    | "toolCatalog"
+    typeof fileTools,
+    "addSecurityTool" | "removeSecurityTool" | "securityTools" | "testSecurityTool" | "toolCatalog"
   > &
   Pick<
     typeof biases,
@@ -119,7 +116,8 @@ type Owned = Pick<
   Pick<typeof content, "recordObservation"> &
   Pick<typeof inquiry, "openQuestion" | "personsNamed"> &
   Pick<typeof questionReading, "questions"> &
-  Pick<typeof sliceExport, "exportLog"> &
+  Pick<typeof sourceParts, "lockMyPart" | "openMyPart" | "partsAsked" | "sourcePartStanding"> &
+  Pick<typeof sliceExport, "askForCompleteCopy" | "completeCopyAsked" | "exportLog" | "withdrawCompleteCopy"> &
   Pick<
     typeof publicRead,
     | "checkDomain"
@@ -153,6 +151,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   acceptStatements: opRef("accept_statements"),
   addSecurityTool: opRef("add_security_tool"),
   adoptBiasSet: opRef("adopt_bias_set"),
+  askForCompleteCopy: opRef("ask_for_complete_copy"),
   askForPolicyReading: opRef("ask_for_policy_reading"),
   biasDebts: opRef("bias_debts"),
   biasOpeningText: opRef("bias_opening_text"),
@@ -163,6 +162,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   checkDomain: opRef("check_domain"),
   chooseProfiles: opRef("choose_profiles"),
   claimDomain: opRef("claim_domain"),
+  completeCopyAsked: opRef("complete_copy_asked"),
   confirmExpertise: opRef("confirm_expertise"),
   confirmOffices: opRef("confirm_offices"),
   correctOffice: opRef("correct_office"),
@@ -192,6 +192,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   issueResetLink: opRef("issue_reset_link"),
   keyRoster: opRef("key_roster"),
   labelsOf: opRef("labels_of"),
+  lockMyPart: opRef("lock_my_part"),
   memberFacts: opRef("member_facts"),
   memberPauses: opRef("member_pauses"),
   membership: opRef("membership"),
@@ -200,9 +201,11 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   noteBecame: opRef("note_became"),
   notes: opRef("notes"),
   officesAsHeld: opRef("offices_as_held"),
+  openMyPart: opRef("open_my_part"),
   openQuestion: opRef("open_question"),
   openStatementProposals: opRef("open_statement_proposals"),
   ownFacts: opRef("own_facts"),
+  partsAsked: opRef("parts_asked"),
   personsNamed: opRef("persons_named"),
   placesToTurnTo: opRef("places_to_turn_to"),
   profiles: opRef("team_profiles"),
@@ -245,6 +248,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   signIns: opRef("sign_ins"),
   signOut: opRef("sign_out"),
   signOutEverywhere: opRef("sign_out_everywhere"),
+  sourcePartStanding: opRef("source_part_standing"),
   stepDown: opRef("step_down"),
   subjectsNamed: opRef("subjects_named"),
   teamDefaultBar: opRef("team_default_bar"),
@@ -261,6 +265,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   voteAdministratorRemoval: opRef("vote_administrator_removal"),
   wantedPlace: opRef("wanted_place"),
   withdrawBiasAdoption: opRef("withdraw_bias_adoption"),
+  withdrawCompleteCopy: opRef("withdraw_complete_copy"),
   withdrawConfirmation: opRef("withdraw_confirmation"),
   withdrawInvitation: opRef("withdraw_invitation"),
   withdrawLine: opRef("withdraw_line"),

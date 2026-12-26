@@ -1,12 +1,13 @@
 // The reads of obligations: one as read on a date, an entity's by its place in them, what short names are made of, and
-// one for the packages above.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+// two for the packages above: one obligation, and what it is seen by.
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
-import type { Modality, Obligation, ObligationName } from "../contract.ts";
-import { MODALITIES, oneOf, PLACES, parseNames, parseObligationsOf, parseRead } from "./declare.ts";
-import { fieldsOf, obligationRead, seenHeld, withdrawalOf } from "./held.ts";
+import { MODALITIES } from "@civicsmith/substrate-obligation-forms";
+import type { Modality, Obligation, ObligationFields, ObligationName } from "../contract.ts";
+import { oneOf, PLACES, parseNames, parseObligationsOf, parseRead } from "./declare.ts";
+import { fieldsOf, obligationRead, seenBy, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, isCalendarDateText, LIST_MAX, pageLimit, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -112,4 +113,31 @@ export function obligationOfRead(
   const held = seenHeld(state, ctx, id);
   if (held === null) return refuse("obligation_unknown");
   return accept(obligationRead(state, ctx, held, at));
+}
+
+const onWordAlone = (source: ObligationFields["source"]): boolean =>
+  source.kind === "dependency" || (source.kind === "practice" && source.cites.length === 0);
+
+/** What an obligation is seen by, over all its versions, and whether that is all it rests on. A dependency, and
+ *  practice that cites no passage, are a member's word, which nothing the record holds stands behind. */
+export function obligationRestsRead(
+  state: ObligationsState,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<
+  { readonly on: readonly Id<string>[]; readonly all: boolean },
+  "arguments_malformed" | "obligation_unknown"
+> {
+  if (idText(id) === null) return refuse("arguments_malformed");
+  const held = seenHeld(state, ctx, id);
+  if (held === null) return refuse("obligation_unknown");
+  const on = held.versions.flatMap(({ fields }) => {
+    const seen = seenBy(state, () => ctx, fields);
+    return [...seen.held, ...seen.facts];
+  });
+  return accept({
+    // Whoever sees the obligation finds its clause, so none here is `null`.
+    on: [...new Set(on.filter((one) => one !== null))].sort(),
+    all: held.versions.every(({ fields }) => !onWordAlone(fields.source)),
+  });
 }

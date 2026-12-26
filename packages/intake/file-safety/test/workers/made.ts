@@ -1,7 +1,5 @@
-// Files as the cases make them: PDFs with what acts in them, Word files, workbooks and a picture.
-import { writeSpreadsheet } from "@civicsmith/found-formats";
+// Files as the cases make them: PDFs with what acts in them, Word files and a picture.
 import { zip } from "./archives.ts";
-import { value } from "./support.ts";
 
 /** A PDF of one page, its catalog holding what is given, its trailer too. */
 export function pdf(catalog = "", { objects = [] as readonly string[], trailer = "" } = {}): Uint8Array {
@@ -57,17 +55,6 @@ export function docx(
     },
     ...parts,
   );
-}
-
-/** A workbook of the sheets given. */
-export function workbook(
-  sheets: readonly { readonly name: string; readonly rows: readonly (readonly string[])[] }[],
-): Uint8Array {
-  const made = writeSpreadsheet(
-    sheets.map(({ name, rows }) => ({ name, rows: rows.map((row) => row.map((text) => ({ text }))) })),
-    null,
-  );
-  return value(made.ok ? { ok: true as const, value: made.bytes } : made);
 }
 
 const crcOf = (bytes: Uint8Array): number => {

@@ -6,6 +6,7 @@ import type * as gathering from "@civicsmith/intake-gathering";
 import type * as inbox from "@civicsmith/intake-inbox";
 import type * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as review from "@civicsmith/intake-review";
+import type * as safeViews from "@civicsmith/intake-safe-views";
 import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as sources from "@civicsmith/intake-sources";
 import type * as authority from "@civicsmith/kernel-authority";
@@ -46,6 +47,7 @@ type Owned = Pick<
     | "restoreDocuments"
     | "reviewForRelease"
     | "setAsideDocuments"
+    | "whyBroughtIn"
   > &
   Pick<typeof attestations, "archiveSaving"> &
   Pick<typeof memberSignIns, "forgetSavedPassword" | "giveUpTeamAccount" | "sourceLogins" | "withdrawSourceLogin"> &
@@ -53,17 +55,14 @@ type Owned = Pick<
     typeof fileSafety,
     | "askDeeperCheck"
     | "askSafeCopy"
-    | "askSafeView"
-    | "askWaitingView"
-    | "waitingView"
     | "fileSafetyOf"
     | "releaseHold"
     | "safeCopyOf"
-    | "safeView"
     | "standingHolds"
     | "takeBackRelease"
     | "verdictNotes"
   > &
+  Pick<typeof safeViews, "askSafeView" | "askWaitingView" | "safeView" | "waitingView"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof content, "recordObservation"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &
@@ -81,7 +80,10 @@ type Owned = Pick<
     | "setWatchEnd"
     | "watches"
   > &
-  Pick<typeof sweeps, "draftSweep" | "dueSlate" | "ratifySweep" | "readSweep" | "sweepRuns" | "sweeps"> &
+  Pick<
+    typeof sweeps,
+    "draftSweep" | "dueSlate" | "ratifySweep" | "readSweep" | "sweepPassedOver" | "sweepRuns" | "sweeps"
+  > &
   Pick<typeof standingActs, "fetchingPauses" | "pauseFetching" | "resumeFetching" | "stopAct" | "takeOverAct"> &
   Pick<
     typeof sources,
@@ -213,6 +215,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   standingHolds: opRef("standing_holds"),
   stopAct: opRef("stop_act"),
   stopFollow: opRef("stop_follow"),
+  sweepPassedOver: opRef("sweep_passed_over"),
   sweepRuns: opRef("sweep_runs"),
   sweeps: opRef("sweeps"),
   takeBackRelease: opRef("take_back_release"),
@@ -223,6 +226,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   waitingView: opRef("waiting_view"),
   watchDocument: opRef("watch_document"),
   watches: opRef("watches"),
+  whyBroughtIn: opRef("why_brought_in"),
   withdrawCaptureRequest: opRef("withdraw_capture_request"),
   withdrawSourceLogin: opRef("withdraw_source_login"),
 };

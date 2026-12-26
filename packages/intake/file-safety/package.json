@@ -14,7 +14,6 @@
     "@civicsmith/found-formats": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-formats-pdf": "workspace:*",
-    "@civicsmith/found-images": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-captured-files": "workspace:*",

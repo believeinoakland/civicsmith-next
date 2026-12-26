@@ -360,7 +360,7 @@ export const TEAM_COPY = {
     "It isn't known which parts this copy should have, so it can't be told whether one is missing.",
   "refused.unreachable": "Your team's Civicsmith can't be reached. Run this again to go on.",
   "refused.class_refused": "Your team's Civicsmith does not accept this from here. It takes whoever installed it.",
-  "refused.reason_malformed": "The reason is empty or too long.",
+  "refused.reason_malformed": "The reason is empty or too long, or, for a copy, begins with a web address.",
   "refused.readings_unready": "A part of the record can't be read for copying yet.",
   "refused.sources_unready":
     "What is held of your team's sources, and words that may name who gave something, can't all be locked for a complete copy yet. A reduced copy can still be taken.",

@@ -34,7 +34,7 @@ shapesSuite(ops, contract.ANALYSIS_PACKAGE, contract, {
 
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 test("the assistant is told of no figure among the inputs of a recipe it proposes, since one is refused", () => {
-  const none = { columnRoles: [], figureLocales: [], lintKinds: [], standings: [], periodUnits: [] };
+  const none = { columnRoles: [], figureLocales: [], lintKinds: [], standings: [], combinings: [], periodUnits: [] };
   const uses = modelUses({ calculationKinds: ["count"], ...none });
   const [proposing, trying] = [uses.propose_to_analysis, uses.trial_evaluation].map((one) => JSON.stringify(one?.args));
   assert.match(trying ?? "", /"cites"/);

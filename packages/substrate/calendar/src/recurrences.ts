@@ -20,7 +20,7 @@ import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence, RECURRENCE_ID } from "./declare.ts";
 import { zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { heldBound, isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
+import { heldBound, isObject, json, keysAre, memberReason, passage, text, uncheckedOf } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { RECURRENCE } from "./tables.ts";
 
@@ -147,7 +147,7 @@ export async function withdrawRecurrenceRun(
     sql`SELECT id FROM ${RECURRENCE} WHERE id = ${args.value.recurrence} AND withdrawn_at IS NULL`,
   );
   if (row === undefined) return refuse("recurrence_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   return inTransaction(state, ctx, (tx) => {
     runIn(

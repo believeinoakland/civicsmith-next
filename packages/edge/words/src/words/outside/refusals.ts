@@ -339,6 +339,9 @@ export const REFUSED_WORDS = {
   "refusal.fact.package": "Part of Civicsmith",
   "refusal.fact.version": "Version",
   "refusal.fact.wait": "Wait",
+  "refusal.fact.kind": "Kind",
+  "refusal.fact.axis": "Grade on",
+  "refusal.fact.earned": "Grade the record gives there",
   "refusal.fact.leg": "Thing the answer rests on",
   "refusal.fact.ground": "Set of reasons",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
@@ -352,4 +355,12 @@ export const REFUSED_WORDS = {
   "refusal.fact.cell": "Cell",
   "refusal.fact.range": "Cells",
   "refusal.fact.part": "Part",
+  // One of several figures that a member is to choose among.
+  "refusal.fact.money_fact": "Money figure",
+  "refusal.fact.figure": "Figure",
+  "refusal.fact.period": "Period",
+  "refusal.fact.standing": "What its source says of it",
+  "refusal.fact.source": "Where it was read",
+  "refusal.fact.chosen": "Chosen",
+  "refusal.fact.more": "More such figures, not named here",
 } as const;

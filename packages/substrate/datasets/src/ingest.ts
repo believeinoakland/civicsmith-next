@@ -11,6 +11,7 @@ import {
   type AdoptedBinding,
   type BindingResolver,
   type BoundRow,
+  type FactStanding,
   type RowWritten,
   STAGE_FAMILIES,
   writeFactsFromTable,
@@ -44,7 +45,8 @@ import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.t
 import { heldFrom, heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
-import { isObject, json, memberText, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
+import { dataOf, givenDate } from "./said.ts";
+import { isObject, json, memberReason, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
 import { DatasetsState, isMember, runIn } from "./state.ts";
 import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING, TABLE_ROW } from "./tables.ts";
 
@@ -196,7 +198,7 @@ export async function adoptBindingRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (state.hypothesis === null) return refuse("hypotheses_unreadable");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, PROSE_MAX);
   const table = tableRow(state, ctx, args.value.table);
   if (table === null) return refuse("table_unknown");
@@ -258,7 +260,7 @@ export async function writeMoneyRun(
   const held = rowNumbersOf(state, text(binding.data_table));
   if (asked === null) {
     if (parsed.value.reason === null) return refuse("reason_missing");
-    reason = memberText(parsed.value.reason);
+    reason = memberReason(parsed.value.reason);
     if (reason === null) return textRefused("reason", parsed.value.reason, PROSE_MAX);
   } else {
     const rows = new Set(held);
@@ -335,7 +337,10 @@ function given({ type, locale }: Column, role: string, cell: string | null): str
 /** One row read into what money's act takes, under the binding's roles: each field as the table holds it, or the one
  *  value the binding gives every row; a party's and a fund's identifier space from the column's way of resolving, a
  *  crosswalk read through to its other end and that end's space. An empty cell gives no field, nor does an undetermined
- *  one, so that money refuses a row that lacks what it needs. */
+ *  one, so that money refuses a row that lacks what it needs. How settled the row's own column calls its figure goes
+ *  with each binding, in the words read there and empty where the cell is, so that the table's standing never takes the
+ *  row's place. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 function boundRow(state: DatasetsState, roles: Roles, cols: readonly Column[], row: TableRow, walks: Walks): BoundRow {
   const fields: Record<string, string> = {};
@@ -355,6 +360,8 @@ function boundRow(state: DatasetsState, roles: Roles, cols: readonly Column[], r
     fields[field] = through.value;
     if (through.space !== null) fields[`${field}Space`] = through.space;
   }
+  const settled = cols.findIndex((one) => one.role === "standing");
+  if (settled >= 0) fields.standing = row.cells[settled] ?? "";
   return { row: String(row.row), fields };
 }
 
@@ -450,10 +457,25 @@ function passageOf(declaration: Row): AdoptedBinding["passage"] | null {
   return { document: text(declaration.document), extent } as unknown as AdoptedBinding["passage"];
 }
 
+/** How settled a declaration's source calls its data as a whole, as money's facts take it: `undefined` where nobody has
+ *  said, or the source says it row by row, since that it says nothing would then be untrue. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:8ghvb1 — Undetermined is a first-class answer
+function standingOf(state: DatasetsState, ctx: CallContext, declaration: Row): FactStanding | undefined {
+  const { standing } = dataOf(state, ctx, Number(declaration.seq), json<readonly Column[]>(declaration.columns));
+  if (standing.standing === "undetermined")
+    return standing.said !== null && standing.why === "not_stated"
+      ? { standing: "undetermined", why: "not_stated" }
+      : undefined;
+  const { words, passage, unchecked } = standing;
+  return { standing: standing.standing, words, passage: { ...passage, ...unchecked } };
+}
+
 /** The resolver money's `registerBindingResolver` is filled with: the binding of that key adopted for that table, when
  *  the call may see a declaration it was adopted over and each crosswalk its columns are read through, or `null`; with
  *  the passage of the declaration a new fact would be written from, or of the one it was adopted over where none is
- *  released for use. Money shows a fact written by it only where this answers it. */
+ *  released for use, and what is said of that declaration's data: how settled its source calls it, and the date a member
+ *  gave that source. Money shows a fact written by it only where this answers it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export function bindingResolver(datasets: Datasets): BindingResolver {
@@ -465,10 +487,14 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
     const seq = usable.ok ? usable.value : Number(row.declaration);
     const declaration = declarationsOf(state, text(row.data_table)).find((one) => Number(one.seq) === seq);
     const passage = declaration === undefined ? null : passageOf(declaration);
+    const standing = declaration === undefined ? undefined : standingOf(state, ctx, declaration);
+    const dated = givenDate(state, seq);
     return accept({
       binding: text(row.key) as BindingKey,
       table: text(row.data_table) as TableKey,
       ...(passage ? { passage } : {}),
+      ...(standing ? { standing } : {}),
+      ...(passage && dated !== null ? { dated } : {}),
       adoptedBy: text(row.author) as AdoptedBinding["adoptedBy"],
       at: text(row.made_at) as Instant,
     });

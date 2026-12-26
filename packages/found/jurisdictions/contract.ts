@@ -10,6 +10,8 @@ import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { federalCampaignFinance } from "./src/profiles/every-place.ts";
+import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
 import { needsLawyerReview as needsLawyerReviewImpl } from "./src/templates.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
@@ -264,7 +266,9 @@ export type ConflictCode =
   /** How addresses are written. */
   | "address_form"
   /** A town's areas or address points. */
-  | "localities";
+  | "localities"
+  /** What a word that public registers' files are named with says. */
+  | "public_registers";
 
 /** One profile's value in a conflict, with its basis (and, for some facts, its status or count). */
 export interface ConflictValue {
@@ -718,3 +722,61 @@ export type ContactFinder = {
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
+
+// ---- public registers ----
+
+/** A limit that a law sets on what the rows of a public register are used for: its key, by which a profile states it;
+ *  the law, cited; the words that tell it to a reader; and what a register under it is known by, whatever it is called:
+ *  the hosts it is published at, in small letters, each standing for itself and for every host under it, as `fec.gov`
+ *  does for `www.fec.gov`; or the headings that its columns have together. One of the two lists may be empty, which
+ *  tells of no register. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export type RegisterUseLimit = {
+  readonly limit: string;
+  readonly law: string;
+  readonly words: string;
+  readonly hosts: readonly string[];
+  readonly headings: readonly string[];
+};
+
+/** One word, in small letters, that the names and addresses of public registers' files are written with, and what it
+ *  says there: how settled the source says the file's figures are (`partial`, `preliminary`, `final`, `amended`);
+ *  `quarter`, beside a number from 1 to 4 ("q"); `year`, beside a calendar year or asking for one ("year=2024"); or
+ *  `plain`, nothing of a period, a date or a standing. Whoever writes a profile answers for its words, which nothing here
+ *  can judge: one given as `plain` says that it turns neither a standing nor a year round, as "not", "since", "over"
+ *  and "fiscal" do, since a reader tells what a text says only where it knows every word of it. */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type RegisterFileWord = {
+  readonly word: string;
+  readonly is: "partial" | "preliminary" | "final" | "amended" | "quarter" | "year" | "plain";
+};
+
+/**
+ * What a view says of public registers: the limits on their use, and the words their files are named with, each in the
+ * view's order. One limit is told of every view, before the others, whatever its profiles say and where they say nothing
+ * or a malformed thing: the federal law's on the use of campaign finance reports, `federal_campaign_finance`. A profile
+ * that states it by that key adds to it, as below, and never takes its place. Any other limit, and every word, is told
+ * only where a profile states it.
+ *
+ * A profile says it in `public_registers`, as `limits`, each `{limit, law, words, hosts, headings, basis}`, and
+ * `words`, each `{word, is, basis}`; each entry of the view carries its bases. The federal limit that the
+ * package itself holds is in no view, and `federalLimitBasis` is its basis. A limit names a host or a heading, or is
+ * refused; so is a limit or a word that one profile gives twice. A limit that several profiles state is told as each of
+ * them states it: its `law` and its `words` hold every one that differs, one after another in the view's order, and its
+ * `hosts` are those of all; where they name different sets of headings, it stands once for each set, alike in all else.
+ * What a word says holds one value: profiles that differ on it leave it out of the view, and `combine` reports it.
+ * Never throws.
+ */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export const publicRegisters: (view: View) => {
+  readonly limits: readonly RegisterUseLimit[];
+  readonly words: readonly RegisterFileWord[];
+} = publicRegistersImpl;
+
+/** The basis of the federal limit that `publicRegisters` tells of every view: the dated readings of the law, and of the
+ *  program that gives the Commission's files their headings, each a day and an address, with `; ` between. */
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+export const federalLimitBasis: string = federalCampaignFinance.basis;

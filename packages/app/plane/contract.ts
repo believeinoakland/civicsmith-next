@@ -219,8 +219,8 @@ export type Asked =
   | { readonly target: Target };
 
 /** The kinds of file a member is given, each with what is asked of it and the package that answers: `original`, a file as
- *  it came, always to save and never to show (`openOriginal`, with the warnings confirmed); `safe_view` and `safe_copy`
- *  (`intake/file-safety`); `waiting_view`, of a file in the inbox; `picture`, of a place in a document, and `copy`, the
+ *  it came, always to save and never to show (`openOriginal`, with the warnings confirmed); `safe_view`
+ *  (`intake/safe-views`) and `safe_copy` (`intake/file-safety`); `waiting_view`, of a file in the inbox; `picture`, of a place in a document, and `copy`, the
  *  copy that would travel with a case (`slice/content`). */
 export type FileAskedOf = {
   readonly original: {

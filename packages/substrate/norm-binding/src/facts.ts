@@ -50,7 +50,7 @@ import {
   isObject,
   json,
   keysAre,
-  memberText,
+  memberReason,
   passage,
   REASON_MAX,
   text,
@@ -91,9 +91,6 @@ function withdrawalOf(state: BindingState, fact: string): Withdrawal | null {
     reason: text(row.reason),
   };
 }
-
-/** The member's reason, or `null` where it is blank or too long. */
-const reasonOf = (value: unknown) => memberText(value, REASON_MAX);
 
 // ---- adoptions, impositions and benchmarks ----
 
@@ -167,7 +164,7 @@ function adoptionJudged(
   const fromDate = keysAre(from, ["date"]);
   if (!fromDate && !(keysAre(from, ["event"]) && typeof from.event === "string")) return refuse("arguments_malformed");
   if (fromDate && !calendarDate(from.date)) return refuse("date_malformed");
-  const reason = reasonOf(a.reason);
+  const reason = memberReason(a.reason);
   if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
   const row = state.norm(ctx, a.norm);
   if (row === null) return refuse("norm_unknown");
@@ -293,7 +290,7 @@ function impositionJudged(
     return refuse("arguments_malformed");
   const path = by.path === null ? null : parsePortionPath(by.path);
   if (path !== null && !path.ok) return refuse("arguments_malformed");
-  const reason = reasonOf(a.reason);
+  const reason = memberReason(a.reason);
   if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
   const row = state.norm(ctx, a.norm);
   const law = state.norm(ctx, by.norm);
@@ -363,7 +360,7 @@ export async function declareBenchmarkRun(
   const args = parseDeclareBenchmark(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = reasonOf(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const row = state.norm(ctx, args.value.norm);
   if (row === null) return refuse("norm_unknown");
@@ -468,7 +465,7 @@ export async function withdrawBindingRun(
   const args = parseWithdrawBinding(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = reasonOf(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
   const { fact } = args.value;
   const seen = factSeen(state, ctx, fact);

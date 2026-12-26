@@ -2,6 +2,7 @@
 // generic obligation a profile's deadline gives.
 import assert from "node:assert/strict";
 import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norm-binding";
+import { readFields } from "@civicsmith/substrate-obligation-forms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,
@@ -59,6 +60,37 @@ export const Cases = casesObject({
     assert.equal(read.withdrawn, null);
     assert.equal(read.versions.length, 1);
     assert.deepEqual(read.fields, fields(clerk, n));
+  },
+
+  // canon:0kgfp0 — An obligation holds its modality, obligor, obligee, performance, source, trigger, exceptions, enforcer, observers, matter and reported statuses
+  "a declaration reads a form as `readFields` does, and holds or refuses it alike": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const cites = page(captured(w));
+    const form = (over: Record<string, unknown>) => fields(clerk, n, over);
+    const taken = form({
+      performance: { act: "  answer the report ", moneyFacts: [], reaches: [clerk] },
+      due: { basis: "commitment", date: day("2026-03-02"), cites },
+      exceptions: [{ words: " an exempt record ", cites }],
+      observers: [clerk],
+      matter: { document: cites.document },
+      delegation: { norm: n.id, path: null },
+    });
+    const id = await declared(w, taken);
+    assert.deepEqual((await looked(w, readObligation, { obligation: id, at: "2026-03-01" })).fields, {
+      ...value(readFields(taken)),
+    });
+    for (const over of [
+      { observers: null },
+      { performance: { act: "x".repeat(2001), moneyFacts: [], reaches: [] } },
+      { trigger: { kind: "whenever" } },
+      { trigger: { kind: "date", date: day("2026-02-30") } },
+    ]) {
+      const read = readFields(form(over));
+      assert.equal(read.ok, false);
+      assert.deepEqual(await act(w, declareObligation, { fields: form(over), clause: CLAUSE }), read);
+    }
   },
 
   // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
@@ -596,6 +628,12 @@ export const Cases = casesObject({
     const n = await norm(w);
     const id = await declared(w, fields(clerk, n));
     refusedWith(await act(w, withdrawObligation, { obligation: id, reason: "" }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, withdrawObligation, { obligation: id, reason: "https://paid.example/search?q=clerk shows it" }),
+      "text_malformed",
+      "a reason that begins with a web address, which nothing could cut later",
+    );
     refusedWith(await act(w, withdrawObligation, { obligation: "DUT-x", reason: "r" }), "obligation_unknown");
     refusedWith(await act(w, withdrawObligation, { obligation: id }), "arguments_malformed");
     const done = await wrote(w, withdrawObligation, { obligation: id, reason: "the ordinance was repealed" });

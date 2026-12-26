@@ -15,11 +15,10 @@ import {
   type StandsOutside,
 } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { clauseAt } from "@civicsmith/substrate-contracts";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { normsBeside, passagesCited } from "./fields.ts";
+import { seenBy } from "./held.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -45,7 +44,8 @@ class Outside {
     this.#fact = factsOutside(state.money, whole, asked);
   }
 
-  /** What an obligation is seen by: every norm, clause, passage, money fact and document each of its versions names. */
+  /** How each thing stands that an obligation is seen by, in any of its versions. A clause that even a sight of the whole
+   *  record doesn't find is seen by nobody. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seenBy(obligation: string): readonly (StandsOutside | null)[] {
     return this.#state
@@ -54,25 +54,11 @@ class Outside {
   }
 
   #named(fields: ObligationFields): readonly (StandsOutside | null)[] {
-    const { source, matter } = fields;
-    const bundles: (string | null)[] = [
-      source.kind === "norm" || source.kind === "court" ? source.norm : null,
-      ...normsBeside(fields),
-      matter !== null && "document" in matter ? matter.document : null,
-      ...passagesCited(fields).map((one) => one.document),
-    ];
+    const { held, facts } = seenBy(this.#state, this.#whole, fields);
     return [
-      ...bundles.filter((id) => id !== null).map((id) => this.#document(id as Id<string>)),
-      ...(source.kind === "clause" ? [this.#clause(source.clause)] : []),
-      ...fields.performance.moneyFacts.map((fact) => this.#fact(fact)),
+      ...held.map((id) => (id === null ? "hidden" : this.#document(id))),
+      ...facts.map((fact) => this.#fact(fact)),
     ];
-  }
-
-  /** A clause, by the document its passage lies in; one that even a sight of the whole record doesn't find is seen by
-   *  nobody. */
-  #clause(ref: Parameters<typeof clauseAt>[2]): StandsOutside {
-    const held = clauseAt(this.#state.contracts, this.#whole(), ref);
-    return held.ok ? this.#document(held.value.clause.passage.document as Id<string>) : "hidden";
   }
 
   /** The events and payments a member matched an obligation's occurrences to, or linked to a power, in any act: every

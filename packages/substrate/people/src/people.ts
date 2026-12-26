@@ -33,7 +33,7 @@ import {
 } from "./declare.ts";
 import { type Fingerprint, type Pair, readyPair, type Sealed, testerOf, unseal } from "./fingerprint.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
-import { idText, json, memberText, NAME_MAX, passage, text } from "./shapes.ts";
+import { idText, json, memberReason, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { personOf } from "./sight.ts";
 import { type PeopleState, runIn } from "./state.ts";
 import {
@@ -170,7 +170,7 @@ export async function withdrawPersonFactRun(
   const held = factRow(state, args.value.fact);
   const fact = held === null ? null : factView(state, ctx, held.row);
   if (held === null || fact === null || fact.withdrawn !== null) return refuse("fact_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", aboutField("reason"));
   return inTransaction(state, ctx, (tx) => {
     runIn(
@@ -265,7 +265,8 @@ export async function linkSourceToPersonRun(
   if (source === null || !reader(ctx, source as Id<string>)) return refuse("source_unknown");
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
-  const evidence = memberText(args.value.evidence);
+  // The evidence says how the member came to know, and is the reason of the act.
+  const evidence = memberReason(args.value.evidence);
   if (evidence === null) return refuse("text_malformed", aboutField("evidence"));
   const sight: Actor[] = [];
   for (const name of args.value.sight) {

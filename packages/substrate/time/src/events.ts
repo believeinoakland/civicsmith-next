@@ -26,7 +26,7 @@ import type {
   StatusBeforeOff,
   Where,
 } from "../contract.ts";
-import { type DaySpan, daysCovered, order, plain, readDate } from "./dates.ts";
+import { type DaySpan, daysCovered, inOrder, isSameDay, order, plain, readDate } from "./dates.ts";
 import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
 import { must, refuse } from "./outcome.ts";
 import {
@@ -43,7 +43,7 @@ import {
   textOrNull,
   uncheckedOf,
 } from "./shapes.ts";
-import { rowsIn, runIn, type TimeState } from "./state.ts";
+import { type Asker, NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
 import {
   ALIAS,
   ATTESTATION,
@@ -102,7 +102,7 @@ export function participantSeen(state: TimeState, ctx: CallContext, value: strin
 /** The attestations of an event the call may see, in the order held, each with its dated fact's document. */
 export function attestationsSeen(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   tx: Transaction | null = null,
 ): readonly Readonly<Record<string, unknown>>[] {
@@ -571,15 +571,31 @@ export function putOffInZone(kept: string, row: string, was: string, zone: strin
  *  held none. A limited document's date is told neither by the answer nor by a change in it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function dayPutOffFrom(state: TimeState, ctx: CallContext, kept: string | null): DateTime | null {
+function dayPutOffFrom(state: TimeState, ctx: Asker, kept: string | null): DateTime | null {
+  const given = daysThen(state, ctx, kept).held[0];
+  return given === undefined ? null : dayGiven(state, given);
+}
+
+const dayGiven = (state: TimeState, { by, row }: DayGiven): DateTime | null => row ?? datedBy(state, by);
+
+/** What gave the event a day as a status that kept this put it off, as far as the call may see it, in the order in which
+ *  they governed; and whether an earlier status had put it off already, so that these are what gave its day by then. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function daysThen(
+  state: TimeState,
+  ctx: Asker,
+  kept: string | null,
+): { readonly held: readonly DayGiven[]; readonly wasOff: boolean } {
   const { days, after, said } = putOffOf(kept);
   const lastSeen = (before: readonly number[]): StatusBefore | undefined =>
     before.flatMap((seq) => said[seq] ?? []).find(({ by }) => attestationIdSeen(state, ctx, by));
   let held = days;
-  for (let last = lastSeen(after); last !== undefined && last.days !== null; last = lastSeen(last.after))
+  let wasOff = false;
+  for (let last = lastSeen(after); last !== undefined && last.days !== null; last = lastSeen(last.after)) {
     held = last.days;
-  const given = held.find(({ by }) => attestationIdSeen(state, ctx, by));
-  return given === undefined ? null : (given.row ?? datedBy(state, given.by));
+    wasOff = true;
+  }
+  return { held: held.filter(({ by }) => attestationIdSeen(state, ctx, by)), wasOff };
 }
 
 /** What a status that put the event off keeps, as `EventOffs` holds it: each day that whoever asks sees given, judged, and
@@ -642,7 +658,7 @@ function datedBy(state: TimeState, attestation: AttestationId): DateTime | null 
 
 /** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the
  *  fact's document and the passage's. */
-export function attestationSeen(state: TimeState, ctx: CallContext, row: Readonly<Record<string, unknown>>): boolean {
+export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
   if (row.form !== "dated_fact") return true;
   if (row.fact_document === null || !state.sees(ctx, text(row.fact_document))) return false;
   return row.passage === null || state.sees(ctx, json<CitedPassage>(row.passage).document);
@@ -656,7 +672,7 @@ export function attestationSeen(state: TimeState, ctx: CallContext, row: Readonl
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function placeOf(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   lenient: boolean,
 ):
@@ -679,12 +695,7 @@ export function placeOf(
 
 /** Whether the call may see the attestation of that id, whichever event it is held on now and whatever day it states. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function attestationIdSeen(
-  state: TimeState,
-  ctx: CallContext,
-  id: string,
-  tx: Transaction | null = null,
-): boolean {
+export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: Transaction | null = null): boolean {
   return rowsIn(
     state,
     tx,
@@ -719,7 +730,7 @@ type Stated = {
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function statedSeen(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   part: "kind" | "status" | "place",
   tx: Transaction | null = null,
@@ -925,7 +936,7 @@ export function participantOf(row: Readonly<Record<string, unknown>>): Participa
 /** An event's status as the call may see it, what states it, and whether it is put off from the when it holds. */
 export function statusSeen(
   state: TimeState,
-  ctx: CallContext,
+  ctx: Asker,
   id: EventId,
   when: DateTime | null,
 ): Pick<Event, "status" | "statusBy" | "putOff"> {
@@ -937,6 +948,56 @@ export function statusSeen(
     statusBy: stated.by,
     putOff: isPutOff(status, () => dayPutOffFrom(state, ctx, stated.from), when),
   };
+}
+
+/** Each day an event was put off from, as the call may see it, by every status it may see that puts the event off: a day
+ *  once, the earliest first, without the day of `given`, the date the event gives now. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function daysPutOffFrom(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  given: DateTime | null,
+): readonly DateTime[] {
+  const zone = state.zone();
+  const from = statedSeen(state, ctx, id, "status").flatMap((stated) => {
+    const status = json<EventStatus>(stated.value);
+    if (status !== "postponed" && status !== "rescheduled") return [];
+    const day = dayPutOffFrom(state, ctx, stated.from);
+    const before = status === "rescheduled" ? dayBefore(state, ctx, stated, zone) : null;
+    return [day, before].flatMap((one) => (one === null ? [] : [plain(one)]));
+  });
+  const days: DateTime[] = [];
+  for (const day of inOrder(from))
+    if (
+      !(given !== null && isSameDay(day, given, zone)) &&
+      !days.some((one) => isSameDay(one, day, zone) || isWrittenAlike(one, day))
+    )
+      days.push(day);
+  return days;
+}
+
+/** Two bands written alike may be two days, so they are told once, and yet settle nothing of the day an event gives now. */
+const isWrittenAlike = (a: DateTime, b: DateTime): boolean =>
+  a.value === b.value && a.precision === b.precision && a.zone === b.zone;
+
+/** The other day an event may have been moved from by a `rescheduled` that says neither the new day nor, by what it rests
+ *  on, that the event held it already: the day given by what was attested before the attestation that gave its day then.
+ *  A member who has a new day govern first leaves it so. */
+function dayBefore(state: TimeState, ctx: Asker, stated: Stated, zone: string | null): DateTime | null {
+  const { held, wasOff } = daysThen(state, ctx, stated.from);
+  const [first, ...rest] = held;
+  if (wasOff || first === undefined || rest.length === 0 || datedBy(state, stated.by) !== null) return null;
+  const day = dayGiven(state, first);
+  const seqOf = (by: AttestationId): number =>
+    Number(state.rows(sql`SELECT seq FROM ${ATTESTATION} WHERE id = ${by}`)[0]?.seq);
+  const seq = seqOf(first.by);
+  for (const one of rest) {
+    const other = seqOf(one.by) < seq ? dayGiven(state, one) : null;
+    if (other !== null && day !== null && !isSameDay(other, day, zone)) return other;
+  }
+  return null;
 }
 
 /** Whether an event gives no date, by each status the call may see, the latest first, down to the first that every member
@@ -1082,6 +1143,14 @@ export function eventView(
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven = ({ putOff, status, when }: Pick<Event, "putOff" | "status" | "when">): Event["when"] =>
   putOff || status === "canceled" ? null : when;
+
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export function eventDateHeldRun(state: TimeState, id: unknown): Event["when"] {
+  const event = standing(state, id);
+  const place = event === null ? null : placeOf(state, NO_SIGHT, event, true);
+  if (event === null || place === null || typeof place === "string") return null;
+  return dateGiven({ ...statusSeen(state, NO_SIGHT, event, place.when), when: place.when });
+}
 
 /** Whether an event so placed gives no date, as the call may see it: it holds none, was put off or is canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen

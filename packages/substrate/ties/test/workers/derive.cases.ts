@@ -82,15 +82,32 @@ export const Cases = casesObject({
     },
 
   // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
+  // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
   "the pair bound fixes how many documents are paired, and a cut set says so on every read": async (state) => {
     const w = await world(state);
     const person = await pat(w);
-    for (let i = 0; i < 3; i += 1) await naming(w, ["Pat Lee"]);
+    const documents: string[] = [];
+    for (let i = 0; i < 3; i += 1) documents.push(await naming(w, ["Pat Lee"]));
+    const reads = async () => {
+      const pages = [];
+      for (const of of documents)
+        for (const ctx of [w.ctx.ann, w.ctx.scheduler]) {
+          const { items, truncated } = value(await act(w, connectionsOf, { of, after: null, limit: 10 }, ctx));
+          pages.push([items.length, truncated]);
+        }
+      return pages.toSorted();
+    };
     const cut = value(await act(w, deriveThrough, { entity: person, bound: 1 })).written;
     assert.deepEqual([cut.documents, cut.pairs, cut.bound, cut.truncated], [2, 1, 1, true]);
     assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).truncated, true);
+    const [left, paired] = [
+      [0, true],
+      [1, true],
+    ];
+    assert.deepEqual(await reads(), [left, left, paired, paired, paired, paired], "one is left out of every pair");
     const whole = value(await act(w, deriveThrough, { entity: person, bound: PAIRS_MAX })).written;
     assert.deepEqual([whole.documents, whole.pairs, whole.truncated], [3, 3, false]);
+    assert.deepEqual(await reads(), Array(6).fill([2, false]));
     for (const bound of [0, PAIRS_MAX + 1, 1.5])
       refusedWith(await act(w, deriveThrough, { entity: person, bound }), "bound_malformed");
     refusedWith(await act(w, deriveThrough, { entity: "ENT-2026-9999", bound: null }), "entity_unknown");

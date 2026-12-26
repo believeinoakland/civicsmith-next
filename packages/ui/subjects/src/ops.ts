@@ -134,13 +134,16 @@ type Owned = Pick<
     | "attestFigure"
     | "authorityChain"
     | "createSet"
+    | "factLabelsOf"
     | "fundTypeOf"
     | "moneyOf"
     | "readFact"
     | "readSet"
     | "recordFact"
+    | "sayWhetherSame"
     | "setAsideMoneyProposal"
     | "setsOf"
+    | "stateStanding"
   > &
   Pick<typeof moneySums, "contractChecks" | "reconcile"> &
   Pick<
@@ -170,11 +173,13 @@ type Owned = Pick<
     | "recomputeWorkbook"
     | "recordMethodNote"
     | "recordSecondCheck"
+    | "suggestResolution"
+    | "trialEvaluation"
     | "unbindWorkbookInput"
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
   Pick<typeof authority, "ownProjects"> &
-  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses"> & {
+  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses" | "teamFiscalYear"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
     readonly withdrawMoneyFact: typeof money.withdrawFact;
     readonly withdrawNormFact: typeof norms.withdrawFact;
@@ -186,8 +191,8 @@ type Owned = Pick<
   Pick<typeof traverse, "explore"> &
   Pick<typeof review, "heldAt" | "heldDocument"> &
   Pick<typeof find, "search"> &
-  Pick<typeof following, "followSubject" | "follows" | "giveReading"> &
-  Pick<typeof readings, "followLooks"> &
+  Pick<typeof following, "followSubject" | "follows"> &
+  Pick<typeof readings, "followLooks" | "giveReading"> &
   Pick<typeof registers, "identifierSubject" | "registers">;
 
 /** An op under each name its owner's contract has it by. */
@@ -233,6 +238,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   explore: opRef("explore"),
   expunge: opRef("expunge_organisations_item"),
   expungeOfPerson: opRef("expunge_people_item"),
+  factLabelsOf: opRef("money_fact_labels"),
   factsDue: opRef("facts_due"),
   followLooks: opRef("follow_looks"),
   follows: opRef("follows"),
@@ -312,6 +318,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   responseStatuses: opRef("response_statuses"),
   reviseObligation: opRef("revise_obligation"),
   samePersonCandidates: opRef("same_person_candidates"),
+  sayWhetherSame: opRef("say_whether_money_is_same"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
@@ -319,12 +326,16 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
+  stateStanding: opRef("state_money_standing"),
   stillStanding: opRef("still_standing"),
   structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
+  suggestResolution: opRef("suggest_resolution"),
   tablesHeld: opRef("tables_held"),
+  teamFiscalYear: opRef("team_fiscal_year"),
   testify: opRef("testify_resolution"),
   timeline: opRef("timeline"),
+  trialEvaluation: opRef("trial_evaluation"),
   unbindWorkbookInput: opRef("unbind_workbook_input"),
   versionsOf: opRef("norm_versions_of"),
   withdrawAlias: opRef("withdraw_alias"),

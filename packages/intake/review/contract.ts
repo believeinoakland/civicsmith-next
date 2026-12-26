@@ -131,7 +131,7 @@ import { registerContested as registerContestedImpl } from "./src/releasing.ts";
 import { heldDocuments as heldDocumentsImpl, stillWaiting as stillWaitingImpl } from "./src/seen.ts";
 import { startReview as startReviewImpl } from "./src/start.ts";
 import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggesting.ts";
-import { newerDocuments as newerDocumentsImpl } from "./src/versions.ts";
+import { newerDocuments as newerDocumentsImpl, versionsServed as versionsServedImpl } from "./src/versions.ts";
 
 // ---- binding ----
 
@@ -382,6 +382,32 @@ export const heldAt: Op<
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const newerDocuments: (reviewing: Reviewing) => (document: Id<string>) => readonly Id<string>[] | null =
   newerDocumentsImpl;
+
+/** One time that an address came to serve another document than before: the document, the earlier one it repeats (as in
+ *  `heldAt`), and when that turn came into the record: the latest of when it and the one before it in the list were served
+ *  and entered. A copy taken earlier may come late, and gives its own turn and the one after it that day, so `at` may
+ *  fall further down the list; whoever tells what is new since an instant takes each entry by its own `at`. */
+export type VersionServed = {
+  readonly document: InformationId;
+  readonly repeats: InformationId | null;
+  readonly at: Instant;
+};
+
+/** Takes the handle, the call's context and a document, and answers what its own address (`HeldDocument.address`) served
+ *  since it first served that document, in order, that document first: one entry each time it served another than just
+ *  before. `null` where the address's history can't be read, as `newerDocuments` says; none for a document of no address,
+ *  or one the call may not see. An archive's copy counts once, by when the document entered, and only where such a copy
+ *  at this address is known to have brought it in, since nothing tells when one of a document held already came. What a member only says was
+ *  published there, an archive's copy of an unknown day and an address cut back give none; but that document
+ *  begins the list however it came. Documents the call may not see are left out first. */
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+// canon:m3nb22 — A count is a disclosure
+export const versionsServed: (
+  reviewing: Reviewing,
+  ctx: CallContext,
+  document: Id<string>,
+) => readonly VersionServed[] | null = versionsServedImpl;
 
 // ---- a page's parts, and the page as it looked ----
 
@@ -1142,12 +1168,15 @@ export const whyBroughtIn: Op<
 
 /** Takes the handle, the call's context and at most 200 documents, more being a defect that throws, and returns what
  *  `whyBroughtIn` answers of each. The context is that of the member it is told to, or who stands behind a request, away
- *  or not; one that sees every project speaks for no member, so it is a defect and throws. */
+ *  or not; one that sees every project speaks for no member, so it is a defect and throws. A caller that has read the
+ *  later states already, in this turn and for this context, gives them as `held`, one for each document and as
+ *  `LaterHeldReader` answers; the registered reader isn't asked then, so the documents aren't read again. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 export const reasonsBroughtIn: (
   reviewing: Reviewing,
   ctx: CallContext,
   documents: readonly Id<string>[],
+  held?: readonly (LaterHeldTold | null)[],
 ) => readonly (BroughtIn | null)[] = reasonsBroughtInImpl;
 
 /** Takes the handle, the open transaction that files a document, which it joins, that document, the reason that was given
@@ -1174,11 +1203,12 @@ export const keepReasonBroughtIn: (
  *  none, and whether there are more than are told here. */
 export type LaterHeldTold = { readonly later: readonly LaterHeld[]; readonly more: boolean };
 
-/** Takes the call's context and a document it may see, and answers which others hold its data in a later or more final
- *  state; or `null` where nothing can be read of its data
- *  now, as of a document held out of use or one of whose data nobody stated what it measures and for which period. */
+/** Takes the call's context and at most 200 documents it may see, and answers of each, in the order given, which others
+ *  hold its data in a later or more final state; or `null` where nothing can be read of its data now, as of a document
+ *  held out of use or one of whose data nobody stated what it measures and for which period. They are given together, so
+ *  that what many of them share is read once. */
 // canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
-export type LaterHeldReader = (ctx: CallContext, document: Id<string>) => LaterHeldTold | null;
+export type LaterHeldReader = (ctx: CallContext, documents: readonly Id<string>[]) => readonly (LaterHeldTold | null)[];
 
 /** A reader of later states is already registered. */
 export type LaterHeldRegistered = "later_held_registered";

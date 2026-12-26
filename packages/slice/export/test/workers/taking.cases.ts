@@ -453,7 +453,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, beginExport, inherited), "arguments_malformed", "a name every object inherits");
     const proto = JSON.parse('{ "reason": "Leaving.", "__proto__": 1 }');
     refusedWith(await act(w, beginExport, proto), "arguments_malformed");
-    for (const blank of [" \n", "\u200b\u2060\u00ad"])
+    for (const blank of [" \n", "\u200b\u2060\u00ad", "news.example/search?q=mayor"])
       refusedWith(await act(w, beginExport, { reason: blank }), "reason_malformed");
     refusedWith(await act(w, beginExport, { reason: "x".repeat(1001) }), "reason_malformed");
     value(await act(w, beginExport, { reason: "x".repeat(1000) }));

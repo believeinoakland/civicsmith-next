@@ -12,7 +12,6 @@ import {
   objectForUse,
   openOriginal,
   readForUse,
-  safeView,
   soundSince,
   useChangesAfter,
   useReader,
@@ -141,7 +140,6 @@ export const Cases = casesObject({
       (document) => readForUse(w.safety, cy, document, null, whole),
       (document) => objectForUse(w.safety, cy, document, null),
       (document) => openOriginal(w.safety, cy, { document, file: null }, ["own_device", "macros_off"]),
-      (document) => w.ask(cy, safeView, { document, file: null, from: null }),
     ];
     const { raw } = w.start;
     for (const [i, ask] of asks.entries()) {
@@ -162,7 +160,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const core = await w.tool("metadefender-core", { host: "scan.city.example" });
+    const core = w.tools.set("metadefender-core");
     const document = await w.scanned("ann", LARGE);
     const stored = storage(w, LARGE);
     assert.equal(value(await judge(w, document, w.clock.now())), "under_way");

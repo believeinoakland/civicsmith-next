@@ -17,7 +17,7 @@ import { CASE_KIND } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID } from "./declare.ts";
 import { tell } from "./effects.ts";
-import { runIn, State, viewOf } from "./state.ts";
+import { joined, runIn, State, viewOf } from "./state.ts";
 import { CHANGE, EDITION_MOVED } from "./tables.ts";
 import { must } from "./values.ts";
 
@@ -147,8 +147,9 @@ export const heldFlag: typeof C.heldFlag = (held, question) => {
 };
 
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export const settleHeldFlag: typeof C.settleHeldFlag = (held, tx, ctx, question, reevaluation) => {
+export const settleHeldFlag: typeof C.settleHeldFlag = (held, open, ctx, question, reevaluation) => {
   const state = State.of(held);
+  const tx = joined(state, open);
   const view = viewOf(state, ctx, question);
   if (view === null) throw new Error("question-keeping: the flag of a question not held is settled");
   tellOwed(state, tx, question);

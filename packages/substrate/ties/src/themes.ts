@@ -49,7 +49,18 @@ import {
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { fold, heldBound, isObject, keyOf, memberText, NAME_MAX, PROSE_MAX, passage, uncheckedOf } from "./shapes.ts";
+import {
+  fold,
+  heldBound,
+  isObject,
+  keyOf,
+  memberReason,
+  memberText,
+  NAME_MAX,
+  PROSE_MAX,
+  passage,
+  uncheckedOf,
+} from "./shapes.ts";
 import { isMember, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { PLACEMENT, THEME } from "./tables.ts";
 import { textTold } from "./told.ts";
@@ -176,7 +187,8 @@ export async function placeRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, target.document)) return refuse("passage_unknown");
-  const note = args.note === null ? null : memberText(args.note, PROSE_MAX);
+  // The note is the reason of the act.
+  const note = args.note === null ? null : memberReason(args.note);
   if (args.note !== null && note === null) return refuse("text_malformed", textTold("theme_note", args.note));
   const judged = await mayCite(state, ctx, [target]);
   if (!judged.ok) return judged;
@@ -203,9 +215,14 @@ export async function proposeRun(
   state: TiesState,
   ctx: CallContext,
   args: Proposed<ThemeProposal>,
-): Answer<Placement, ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside> {
+): Answer<
+  Placement,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | TextMalformed | ProposalAside
+> {
   const proposal = proposalOf(args.proposal);
   if (proposal === null) return refuse("arguments_malformed");
+  // The note is the member's reason once the proposal is taken up, whoever wrote it.
+  if (memberReason(proposal.note) === null) return refuse("text_malformed", textTold("theme_note", proposal.note));
   if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, proposal.target.document)) return refuse("passage_unknown");
   const judged = await mayCite(state, ctx, [proposal.target]);
@@ -244,7 +261,14 @@ export async function acceptRun(
   args: Acceptance<ThemeProposal>,
 ): Answer<
   Placement,
-  ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode
+  | ArgumentsMalformed
+  | CitationRefused
+  | NotAMember
+  | ThemeUnknown
+  | PassageUnknown
+  | TextMalformed
+  | ProposalUnknown
+  | ForeignCode
 > {
   const taken = args.taken as { readonly uptake?: unknown; readonly content?: unknown };
   const edited = taken.uptake === "edited" || taken.uptake === "own_words";
@@ -256,7 +280,7 @@ export async function acceptRun(
   if (!judged.ok) return refuse(judged.code as ForeignCode);
   const uptake = judged.value;
   // The hunch as it stands and what the member places, or why it cannot be taken up.
-  const read = (): Outcome<Taken, ProposalUnknown | ThemeUnknown | PassageUnknown> => {
+  const read = (): Outcome<Taken, ProposalUnknown | ThemeUnknown | PassageUnknown | TextMalformed, OffendingItems> => {
     const [hunch] = state.rows(
       sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${args.proposal} AND standing = 'hunch' AND ended IS NULL`,
     );
@@ -266,6 +290,8 @@ export async function acceptRun(
       target: JSON.parse(text(hunch.target)) as CitedPassage,
       note: text(hunch.proposal_note),
     };
+    // The note becomes the member's reason, as proposed too: a hunch may be held from before such a one was refused.
+    if (memberReason(placed.note) === null) return refuse("text_malformed", textTold("theme_note", placed.note));
     if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
     return state.sees(ctx, placed.target.document) ? accept({ hunch, placed }) : refuse("passage_unknown");
   };
@@ -298,8 +324,9 @@ export async function setAsideRun(
   state: TiesState,
   ctx: CallContext,
   { proposal, reason }: SettingAside,
-): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | ProposalUnknown> {
+): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown> {
   if (!isMember(ctx)) return refuse("not_a_member");
+  if (reason !== null && memberReason(reason) === null) return refuse("text_malformed", textTold("reason", reason));
   const [hunch] = state.rows(
     sql`SELECT seq, document FROM ${PLACEMENT} WHERE proposal = ${proposal} AND standing = 'hunch' AND ended IS NULL`,
   );
@@ -331,7 +358,7 @@ export async function withdrawPlacementRun(
   if (target === null) return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
   if (themeRow(state, args.theme) === null) return refuse("theme_unknown");
-  const reason = memberText(args.reason, PROSE_MAX);
+  const reason = memberReason(args.reason);
   return transact(
     state.store,
     state.attribution(ctx),

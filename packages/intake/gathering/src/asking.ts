@@ -1,19 +1,19 @@
 // Asking for captures: an address there and then or for later, by a member, an assistant's run or an act that another
 // package keeps; and what its asker does of a request that stands.
 import { armCapture, judgeFiling, type Purpose } from "@civicsmith/intake-capture";
-import { letFilesGo } from "@civicsmith/intake-captured-files";
 import { judgeOrder, keepBrowser, type OrderCode, type PublicAddress, type SignIn } from "@civicsmith/intake-fetch";
-import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Outcome, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addressOf } from "./address.ts";
 import { type Call, orderOf } from "./attempt.ts";
 import { type AnswerOf, type ArgsOf, CAPTURE_REQUEST_ID } from "./declare.ts";
 import { PLAIN } from "./filing.ts";
+import { laterFor, type Reason, reasonBy } from "./later.ts";
 import { lookEnded } from "./looked.ts";
 import { nothing } from "./nothing.ts";
-import { giveUpParts, wholeness } from "./pages.ts";
+import { wholeness } from "./pages.ts";
 import {
   type Asked,
   afresh,
@@ -27,13 +27,12 @@ import {
   type Request,
   requestOf,
   requestsOf,
-  work,
   write,
 } from "./requests.ts";
 import { actRefused, rowsIn, State, sessionRefused } from "./state.ts";
 import { REQUEST } from "./tables.ts";
 import { pausedFor, tell, theirs } from "./told.ts";
-import { accept, only, refuse } from "./values.ts";
+import { accept, only, reasonOf, refuse } from "./values.ts";
 import { end, noteCutOff, take, type Worked, workAt } from "./working.ts";
 
 const DAY = 24 * 60 * 60_000;
@@ -41,7 +40,16 @@ const DAY = 24 * 60 * 60_000;
  *  asked for signed in, for as long as a call may well run. */
 const WAITS = { short: 10_000, long: 10 * 60_000 } as const;
 
-const NO_ACT = { member: null, run: null, act: null, look: null, formats: null, archives: null, place: null } as const;
+const NO_ACT = {
+  member: null,
+  run: null,
+  act: null,
+  look: null,
+  formats: null,
+  archives: null,
+  place: null,
+  reason: null,
+} as const;
 const NO_PURPOSE = PLAIN.purpose;
 
 /** Judges an address and what its capture is for as the filing of it will be, in the member's own call. */
@@ -65,8 +73,9 @@ function filingRefused(state: State, ctx: CallContext, address: PublicAddress, p
 /** What a member asks for as their own act. */
 const byMember = (
   ctx: CallContext,
-  args: Omit<ArgsOf<typeof C.askForCapture>, "address">,
+  args: Omit<ArgsOf<typeof C.askForCapture>, "address" | "reason">,
   address: PublicAddress,
+  reason: Reason | null,
 ): Asked => ({
   ...NO_ACT,
   address,
@@ -77,6 +86,7 @@ const byMember = (
   purpose: args.purpose,
   archiveSave: args.archiveSave,
   expires: null,
+  reason,
 });
 
 // ---- there and then ----
@@ -141,13 +151,16 @@ export async function captureRun(
   if (!address.ok) return address;
   const unfit = filingRefused(state, ctx, address.value, args.purpose);
   if (unfit !== null) return refuse(unfit);
+  const why = reasonOf(args.reason);
+  if (!why.ok) return why;
+  const reason = reasonBy(state, why.value, ctx.caller);
   const { signIn } = args;
   const order = { address: address.value, directedBy: { directed: "none" }, signIn } as const;
   const judged = judgeOrder(state.given.fetching, ctx, order);
   if (!judged.ok) return judged;
   const done = await here(state, ctx, { signIn, isNamed: true }, (tx) => {
     const place = signIn?.place ?? null;
-    return accept({ r: newRequest(state, tx, { ...byMember(ctx, args, address.value), place }), before: null });
+    return accept({ r: newRequest(state, tx, { ...byMember(ctx, args, address.value, reason), place }), before: null });
   });
   if (!done.ok) throw new TypeError("gathering: a new request was refused");
   return outcomeOf(done.value.worked, done.value.r);
@@ -196,12 +209,19 @@ export const captureUnder: typeof C.captureUnder = async (handle, ctx, order) =>
 
 // ---- for later ----
 
-/** Writes a request that waits its turn, where its order would be carried out now. */
-const ask = (state: State, ctx: CallContext, asked: Asked): Outcome<Request, OrderCode> =>
+/** Writes a request that waits its turn, where its order would be carried out now and `last` refuses nothing. */
+const ask = <K extends string = never>(
+  state: State,
+  ctx: CallContext,
+  asked: Asked,
+  last: () => Outcome<true, K> = () => accept(true),
+): Outcome<Request, OrderCode | K> =>
   state.transact(ctx, (tx) => {
     const r = newRequest(state, tx, asked);
     const judged = judgeOrder(state.given.fetching, ctx, orderOf(r, { signIn: null, isNamed: false }));
-    return judged.ok ? accept(r) : judged;
+    if (!judged.ok) return judged;
+    const refused = last();
+    return refused.ok ? accept(r) : refused;
   });
 
 // canon:q719ej — Standing intent
@@ -216,8 +236,10 @@ export async function askRun(
   if (!address.ok) return address;
   const unfit = filingRefused(state, ctx, address.value, args.purpose);
   if (unfit !== null) return refuse(unfit);
+  const why = reasonOf(args.reason);
+  if (!why.ok) return why;
   keepBrowser(state.given.fetching, ctx);
-  const made = ask(state, ctx, byMember(ctx, args, address.value));
+  const made = ask(state, ctx, byMember(ctx, args, address.value, reasonBy(state, why.value, ctx.caller)));
   if (!made.ok) return made;
   await armCapture(state.given.capturing);
   return accept(tell(state, ctx, made.value));
@@ -228,16 +250,21 @@ export async function askRun(
 export async function requestRun(
   state: State,
   ctx: CallContext,
-  { address: given, page, signIn }: ArgsOf<typeof C.requestCapture>,
+  { address: given, words, page, signIn }: ArgsOf<typeof C.requestCapture>,
 ): Promise<AnswerOf<typeof C.requestCapture>> {
   const run = ctx.run?.id ?? null;
   if (run === null) return refuse("run_missing");
   const address = addressOf(given);
   if (!address.ok) return address;
   // One whose address was cut back was of another page than the shorter address names.
-  const [held] = requestsOf(
-    state.rows(sql`SELECT * FROM ${REQUEST} WHERE run = ${run} AND address_cut = 0 ORDER BY n DESC`),
-  ).filter((r) => isSame(r.address, address.value));
+  const heldNow = () =>
+    requestsOf(state.rows(sql`SELECT * FROM ${REQUEST} WHERE run = ${run} AND address_cut = 0 ORDER BY n DESC`)).find(
+      (r) => isSame(r.address, address.value),
+    );
+  // canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+  const later = heldNow() === undefined && words !== null ? await laterFor(state, ctx, words) : null;
+  // The run may have asked for it in another call meanwhile.
+  const held = heldNow();
   const asked: Asked = {
     ...NO_ACT,
     address: address.value,
@@ -251,9 +278,16 @@ export async function requestRun(
     expires: state.from(DAY),
   };
   if (held !== undefined && (signIn === null || !takesLogin(held))) return accept(tell(state, ctx, held));
+  const unlisted = () => (later === null ? accept(true as const) : refuse("listed"));
+  /** What is answered where no request was made: that it is listed, once its order was judged and could be carried out. */
+  const listed = (refused: Refused<OrderCode | "listed">) => {
+    if (refused.code !== "listed") return refused as Refused<OrderCode>;
+    if (later === null) throw new TypeError("gathering: nothing is held that the request is listed for");
+    return accept({ outcome: "listed" as const, held: later });
+  };
   if (signIn === null) {
-    const made = ask(state, ctx, asked);
-    if (!made.ok) return made;
+    const made = ask(state, ctx, asked, unlisted);
+    if (!made.ok) return listed(made);
     await armCapture(state.given.capturing);
     return accept(tell(state, ctx, made.value));
   }
@@ -264,6 +298,8 @@ export async function requestRun(
     const r = now ?? newRequest(state, tx, asked);
     const judged = judgeOrder(state.given.fetching, ctx, orderOf(r, { signIn, isNamed: false }));
     if (!judged.ok) return judged;
+    const refused = unlisted();
+    if (!refused.ok) return refused;
     // The system's own call at it is at it no more.
     if (r.state === "working") noteCutOff(state, r);
     // What was coming publicly is asked for anew, and let go once the source was asked.
@@ -274,7 +310,7 @@ export async function requestRun(
     if (r.document === null) r.ended = null;
     return accept({ r, before });
   });
-  if (!done.ok) return done as Outcome<never, OrderCode>;
+  if (!done.ok) return listed(done as Refused<OrderCode | "listed">);
   const { worked, r } = done.value;
   if (worked.isUnasked && worked.refused !== null) return refuse(worked.refused);
   return r === null ? refuse("act_not_in_force") : accept(tell(state, ctx, r));
@@ -394,25 +430,3 @@ export async function takeOverRun(
   await armCapture(state.given.capturing);
   return accept(tell(state, ctx, done.value));
 }
-
-// ---- for the packages that keep acts ----
-
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const forgetRequestsUnder: typeof C.forgetRequestsUnder = (handle, open, { kind, act }, ground, by, held) => {
-  const state = State.of(handle);
-  const tx = state.join(open);
-  const rows = rowsIn(tx);
-  const found = rows(
-    sql`SELECT request, document FROM ${REQUEST} WHERE asked_by = 'act' AND act = ${act} AND act_kind = ${kind} ORDER BY n`,
-  );
-  for (const { request, document } of found) {
-    // The first is refused before anything is written, and what one is refused for, all are.
-    const left = expunge(tx, REQUEST, { request: String(request) }, ground, by, held);
-    if (!left.ok)
-      return only(left, ["ground_incomplete", "hold_in_place", "hold_unknown"], "the expunging of a request");
-    letFilesGo(state.given.fileHold, tx, { work: work({ request: request as C.CaptureRequestId }) }, null);
-    if (document !== null) giveUpParts(tx, String(document));
-  }
-  return accept(found.length);
-};

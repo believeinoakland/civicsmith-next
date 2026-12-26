@@ -3635,4 +3635,20 @@ export const oaklandAlameda: Profile = {
     { town: "San Leandro", basis: CITIES_READ },
     { town: "Union City", basis: CITIES_READ },
   ],
+
+  public_registers: {
+    words: [
+      { word: "partial", is: "partial", basis: "UNMEASURED" },
+      { word: "preliminary", is: "preliminary", basis: "UNMEASURED" },
+      { word: "provisional", is: "preliminary", basis: "UNMEASURED" },
+      { word: "final", is: "final", basis: "UNMEASURED" },
+      { word: "amended", is: "amended", basis: "UNMEASURED" },
+      { word: "revised", is: "amended", basis: "UNMEASURED" },
+      { word: "q", is: "quarter", basis: "UNMEASURED" },
+      { word: "year", is: "year", basis: "UNMEASURED" },
+      { word: "contributions", is: "plain", basis: "UNMEASURED" },
+      { word: "report", is: "plain", basis: "UNMEASURED" },
+      { word: "list", is: "plain", basis: "UNMEASURED" },
+    ],
+  },
 };

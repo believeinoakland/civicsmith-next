@@ -4,14 +4,8 @@ By [`record-forms.md`](../../splits/record-forms.md) (item 770 (a)). The 76 type
 
 ## Met
 
-- `kernel/record`: "Its contract is 96,476 bytes of 100,000: nothing is added before its second cut". What is left of `n0bhe129h` is `claude/cut-reasons`'.
+- `kernel/record`: "Its contract is 96,476 bytes of 100,000: nothing is added before its second cut". What was left of `n0bhe129h` is met by [`cut-reasons.md`](cut-reasons.md) (749).
 - `kernel/record`, `kernel/record-forms`: "The cut of the record" in [`bob-25-dec-late.md`](bob-25-dec-late.md).
-
-## For the records job
-
-- [`record-forms.md`](../../splits/record-forms.md), its head and "When it is built", `ORDER.md`, "In no wave, `kernel/record`", and `README.md` of the splits, the row "record, again" and the point on `kernel/record`: the cut is built.
-- `faults-now.md`, `kernel/record` `changeState`: its job is no longer one unit with the cut.
-- `HANDOFF.md` of the harvest, two places: they say that this cut waits for Bob.
 
 ## Must act
 

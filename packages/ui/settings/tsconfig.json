@@ -14,7 +14,19 @@
       "path": "../../fleet/file-scanner"
     },
     {
+      "path": "../../found/part-locks"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/file-tools"
+    },
+    {
+      "path": "../../intake/source-parts"
     },
     {
       "path": "../../kernel/authority"

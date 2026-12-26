@@ -141,7 +141,8 @@ export const STALE = table(
 
 /** Every resolution, one per reference and entity, or for testimony one per reference, entity and member who testified
  *  (`testifier`, empty for the recognizer's): its method and the rank of the grade it earns (raised in place, never
- *  lowered), the testimony's author and stated basis, the text that matched, and when it was made. */
+ *  lowered), the testimony's author and stated basis, the text that matched, when it was made, and when the reference
+ *  was first resolved to the entity (`first_at`), which a stronger one takes over from those it takes the place of. */
 // canon:r5ex3z — Grade is improvable
 export const RESOLUTION = table(
   "resolution",
@@ -152,7 +153,13 @@ export const RESOLUTION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, entity TEXT NOT NULL, method TEXT NOT NULL, rank INTEGER NOT NULL, author TEXT, matched TEXT NOT NULL, basis TEXT, made_at TEXT NOT NULL, testifier TEXT NOT NULL, PRIMARY KEY (document, ref_key, entity, testifier))`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, document, rank)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN first_at TEXT`,
+      sql`UPDATE ${t} SET first_at = (SELECT min(o.made_at) FROM ${t} o WHERE o.document = ${t}.document AND o.ref_key = ${t}.ref_key AND o.entity = ${t}.entity)`,
+    ],
+  }),
 );
 
 /** The entities that a document ever named: one a reference resolved to, or whose identifier or relation cites a

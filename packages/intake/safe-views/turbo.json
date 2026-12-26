@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**"
+      ]
+    }
+  }
+}

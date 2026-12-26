@@ -8,6 +8,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  ...later: readonly ((table: Creating) => readonly Statement[])[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -17,7 +18,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "document",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -27,11 +28,34 @@ const table = (
  *  as the register of its homes has it; since when it has been out of use, as last told here, `null` while it is in use;
  *  how its source stands; its content's hash; whether a part of its page came over an unprotected connection; and whether
  *  it was ever limited here, by which the limited ones are found without asking the record of every document: whether
- *  one is limited now is the record's to say. */
-export const DOCUMENT = table("document", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0, ever_limited INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_limited ON ${t} (n) WHERE ever_limited = 1`,
-  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture) WHERE capture IS NOT NULL`,
+ *  one is limited now is the record's to say.
+ *
+ *  Of its source, `source_at` is the last call that told how it stands and `source_since` the first. `source_served` is
+ *  the version that the last call named by which it stands as modified: a digest of the version's id and never the id,
+ *  since that version may be limited where this document is not, or be expunged. */
+export const DOCUMENT = table(
+  "document",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL UNIQUE, capture TEXT, bytes INTEGER, uncaptured TEXT, brought_by TEXT, out_since TEXT, source_status TEXT, source_at TEXT, content_of TEXT, content_digest TEXT, part_unprotected INTEGER NOT NULL DEFAULT 0, ever_limited INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_limited ON ${t} (n) WHERE ever_limited = 1`,
+    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture) WHERE capture IS NOT NULL`,
+  ],
+  {},
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN source_since TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN source_served TEXT`,
+    sql`UPDATE ${t} SET source_since = source_at`,
+  ],
+);
+
+/** Which changes and removals of a document's source were told, and by which packages, so that one that two of them find
+ *  flags once. `told` is `removed`, or the digest of the version served instead, as `source_served` has it. `teller` is
+ *  the name that a package gives itself, empty for one that gave none. The versions go once the source is told to stand
+ *  unchanged or to be gone, and the removal once it is told to serve anything: the same is then a change anew. `is_over`
+ *  marks one told when it was over already, which says nothing of the same found later. */
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+export const SOURCE_TOLD = table("source_told", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, told TEXT NOT NULL, teller TEXT NOT NULL, is_over INTEGER NOT NULL, PRIMARY KEY (document, told, teller, is_over))`,
 ]);
 
 /** Every arrival of a document that is held, in the order they came. An arrival that is cut back is written anew under
@@ -143,6 +167,7 @@ export const LAST = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DOCUMENT,
+  SOURCE_TOLD,
   ARRIVAL,
   GONE,
   NOTE,

@@ -13,13 +13,14 @@ import {
   overdueOn,
   setBy,
 } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
+import { dueAsked, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import {
   type AttestationId,
   dateGiven,
@@ -65,16 +66,6 @@ const EXPANDED_DAYS = 729;
 /** How many days of a recurrence are expanded at once where one expansion can't hold them all: fewer than the engine
  *  gives in one, whether it stops at 24 months or at 500 instances. */
 export const PIECE_DAYS = 480;
-
-/** The occurrence's key: derived from the obligation and the trigger instance alone, never from the version. */
-// canon:q8wtsn — Occurrence
-export function occurrenceKey(obligation: string, kind: string, ref: string): OccurrenceKey {
-  return `OCC-${sha256(canonicalJson({ obligation, trigger: kind, ref })).slice(0, 32)}` as OccurrenceKey;
-}
-
-/** Whether a value has the form of an occurrence's key. */
-export const isKey = (value: unknown): value is OccurrenceKey =>
-  typeof value === "string" && /^OCC-[0-9a-f]{32}$/.test(value);
 
 /** The local day an instant falls on in the jurisdiction's zone. */
 export function dayOf(state: ObligationsState, instant: string): string {
@@ -374,39 +365,6 @@ const uncounted = (due: DueBasis): DueAnswer =>
     ...setBy(due),
   }) as DueAnswer;
 
-/** What an occurrence's due date is counted from: the obligation's basis applied to its trigger, as `dueDate` is
- *  asked; `null` where there is nothing to count from (no date stated and a trigger placed nowhere, or a dependency
- *  whose trigger is no event). */
-// canon:f1g411 — Every due date carries its basis kind from the start
-// canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export function askOf(fields: ObligationFields, trigger: OccurrenceTrigger): DueAsk | null {
-  const basis = fields.due;
-  const event = trigger.kind === "event" ? (trigger.ref as EventId) : null;
-  switch (basis.basis) {
-    case "rule": {
-      if ("statedBy" in basis) {
-        const at = basis.date ?? trigger.when;
-        return at === null ? null : { basis: "rule", statedBy: basis.statedBy, anchor: { at }, cites: basis.cites };
-      }
-      const office = basis.office ?? (fields.trigger.kind === "event" ? fields.trigger.entity : null);
-      if (event !== null) return { basis: "rule", rule: basis.rule, anchor: { event }, office };
-      return trigger.when === null ? null : { basis: "rule", rule: basis.rule, anchor: { at: trigger.when }, office };
-    }
-    case "commitment": {
-      const date = basis.date ?? trigger.when;
-      return date === null ? null : { ...basis, date };
-    }
-    case "window": {
-      const date = basis.date ?? trigger.when;
-      return date === null ? null : { basis: "window", date };
-    }
-    case "dependency":
-      return event === null
-        ? null
-        : { basis: "dependency", precedes: event, lead: basis.lead as never, why: basis.why };
-  }
-}
-
 /** An occurrence's due date as derived by `substrate/calendar`'s `dueDate`, with why it is undetermined. Its trigger's
  *  status, where it is an event, is judged first and on every basis: for one canceled nothing is owed, even by a date
  *  stated; what is timed from one put off is undetermined until its new day is known. */
@@ -423,7 +381,7 @@ export function dueOf(
   const basis = fields.due;
   if (event?.status === "canceled") return { due: { nothingOwed: "event_canceled", ...setBy(basis) }, reason: null };
   if (event?.putOff === true && timedFromTrigger(basis)) return { due: postponed(basis), reason: "trigger_postponed" };
-  const ask = askOf(fields, trigger);
+  const ask = dueAsked(fields, trigger);
   if (ask === null)
     return trigger.when === null && !(basis.basis === "dependency" && trigger.kind === "event")
       ? { due: undated(basis), reason: "trigger_undated" }
@@ -652,7 +610,7 @@ export function deriveOccurrence(
   inForce: InForceRead,
   resting: EventRests | null,
 ): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
-  const key = occurrenceKey(obligation, trigger.kind, trigger.ref);
+  const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
   const match = governingMatch(state, ctx, obligation, key, asOf);
   const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);

@@ -80,6 +80,11 @@ export const Cases = casesObject({
       refusedWith(await act(w, declareRelation, { ...base, to: a }), "relation_self");
       refusedWith(await act(w, declareRelation, { ...base, justification: "  " }), "text_malformed");
       refusedWith(await act(w, declareRelation, { ...base, justification: "x".repeat(2001) }), "text_malformed");
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(
+        await act(w, declareRelation, { ...base, justification: "https://db.example.com/?q=jane doe" }),
+        "text_malformed",
+      );
       assert.deepEqual(value(await act(w, relationsOf, { entity: a })), []);
     },
 
@@ -119,6 +124,11 @@ export const Cases = casesObject({
       await act(w, declareRelation, { from: b, to: a, kind: "member_of", justification: "seated", cites: null }),
     ).written.relation;
     refusedWith(await act(w, withdrawRelation, { relation, reason: "" }), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, withdrawRelation, { relation, reason: "https://db.example.com/?q=jane doe" }),
+      "text_malformed",
+    );
     refusedWith(await act(w, withdrawRelation, { relation: "REL-2026-0404", reason: "wrong" }), "relation_unknown");
     refusedWith(await act(w, withdrawRelation, { relation: "nonsense", reason: "wrong" }), "relation_unknown");
     assert.deepEqual(value(await act(w, withdrawRelation, { relation, reason: "left the council" })).written, {

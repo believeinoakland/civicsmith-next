@@ -11,6 +11,7 @@
 // internal.
 
 import type { ArchiveWorker } from "@civicsmith/fleet-archive-worker";
+import type { FigureStanding } from "@civicsmith/found-calc";
 import type { FormatKey } from "@civicsmith/found-formats";
 import type {
   ArchiveRefusal,
@@ -120,10 +121,7 @@ import type {
   Clock,
   CorpusScope,
   ExpungeGround,
-  GroundIncomplete,
   HoldAnswer,
-  HoldInPlace,
-  HoldUnknown,
   OwnerReadings,
   OwnerRebuild,
   PackageDeclaration,
@@ -132,7 +130,7 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { ApplicationShell, Looks, UnderAct } from "@civicsmith/slice-looks";
-import { captureUnder as captureUnderImpl, forgetRequestsUnder as forgetRequestsUnderImpl } from "./src/asking.ts";
+import { captureUnder as captureUnderImpl } from "./src/asking.ts";
 import {
   admitImported as admitImportedImpl,
   admitPulled as admitPulledImpl,
@@ -162,13 +160,16 @@ import {
 import { filesInArchive as filesInArchiveImpl } from "./src/entries.ts";
 import { cutGathered as cutGatheredImpl, forgetGathered as forgetGatheredImpl } from "./src/forgetting.ts";
 import { GATHERING_ITEMS as GATHERING_ITEMSImpl } from "./src/items.ts";
+import { heldLater as heldLaterImpl } from "./src/later.ts";
 import { pageParts as pagePartsImpl, wholenessOf as wholenessOfImpl } from "./src/parts.ts";
 import {
   GATHERING_READINGS as GATHERING_READINGSImpl,
   gatheringRebuild as gatheringRebuildImpl,
 } from "./src/readings.ts";
 import {
+  registerHeldLater as registerHeldLaterImpl,
   registerNamedRequests as registerNamedRequestsImpl,
+  registerReasonKept as registerReasonKeptImpl,
   registerRunReader as registerRunReaderImpl,
   startGathering as startGatheringImpl,
 } from "./src/start.ts";
@@ -392,6 +393,73 @@ export type NotCaptured = {
 /** How a capture of an address came out. */
 export type CaptureOutcome = Captured | AlreadyHeld | GoingOn | NotCaptured;
 
+// ---- a better document held already ----
+
+/** A document that holds the same data in a later or more final state: which, how settled it says the data is, and the
+ *  words in it that say so. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export type HeldLater = {
+  readonly document: InformationId;
+  readonly standing: Exclude<FigureStanding, "undetermined">;
+  readonly words: string;
+};
+
+/** Takes the handle; whom it is asked for, which is the call's own context, or the member who stands behind an act, by
+ *  what that member may see now, though nobody of theirs calls; the words of a title or a link, as the source has them;
+ *  and, where not every document may be gone by, what answers for each whether it may. It returns a document that they
+ *  may see and that holds the data those words name in a later or more final state, the first that may be gone by; or
+ *  `null`, which is also said where that can't be told, as mostly, and until `registerHeldLater` was called. It is for
+ *  the packages that list what a search or standing intent finds: where it returns a document, what was found is listed
+ *  and not asked for, and else it is asked for. A context that sees every project speaks for no member, and is a defect
+ *  that throws.
+ *
+ *  The document may be limited to projects that others can't see. Whoever keeps a list that others read too goes only by
+ *  a document that every reader of the list may see, and names it to nobody who may not see it later. */
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+// canon:m3nb22 — A count is a disclosure
+export const heldLater: (
+  gathering: Gathering,
+  whom: CallContext | Actor,
+  words: string,
+  mayGoBy?: (document: InformationId) => boolean,
+) => Promise<HeldLater | null> = heldLaterImpl;
+
+/** Answers `heldLater` with every such document, in the order they are to be gone by; of a member by a context made of
+ *  them as they stand, away, and with none for one who has left. */
+export type HeldLaterReader = (whom: CallContext | Actor, words: string) => Promise<readonly HeldLater[]>;
+/** Such a reader is already registered. */
+export type HeldLaterRegistered = "held_later_registered";
+/** Takes the handle and the reader that the composition root makes of `statesOfData` of `intake/interpretation`, which
+ *  stands above, and registers it; there is one. */
+export const registerHeldLater: (gathering: Gathering, reader: HeldLaterReader) => Outcome<true, HeldLaterRegistered> =
+  registerHeldLaterImpl;
+
+/** Why a member brings a document in though the team holds the same data in a later or more final state, in a line, as
+ *  "to show how the count changed"; `null`, as where it is left out, for none given. None is ever asked for here, and
+ *  nothing is refused for want of one. What is given is judged there and then by its form alone, and refused
+ *  (`words_malformed`) where it is blank, longer than `WORDS_MAX` of `intake/capture`, or begins with a web address,
+ *  since no cut of an address reaches it. It is kept with the request or the upload, with who gave it and when, whoever
+ *  takes the request over or tries it again; goes as that does, and where the request's address is cut back
+ *  (`cutGathered`); and is handed on once, in the transaction that files the document or finds it held
+ *  (`registerReasonKept`). An upload spent for a redacted copy (`spendUpload`) files none, and its reason ends with it:
+ *  a copy cut from a document held is no lesser one, so whoever asks for such a copy asks for no reason. From then on whoever reads the document reads it, which the member is told before they write
+ *  it. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type ReasonGiven = string | null;
+
+/** Keeps a reason with its document, in the open transaction that files that, which it joins: the document, the reason,
+ *  who gave it and when. What it throws undoes the filing. */
+export type ReasonKeeper = (tx: Transaction, document: Id<string>, reason: string, by: Actor, at: Instant) => void;
+/** Such a keeper is already registered. */
+export type ReasonKeptRegistered = "reason_kept_registered";
+/** Takes the handle and the keeper, which the composition root makes of `keepReasonBroughtIn` of `intake/review`, and
+ *  registers it; there is one. Until it is registered a document is filed all the same: a request keeps its reason, and
+ *  the reason of an upload, or of what another package brings, is lost. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export const registerReasonKept: (gathering: Gathering, keeper: ReasonKeeper) => Outcome<true, ReasonKeptRegistered> =
+  registerReasonKeptImpl;
+
 // ---- capturing an address ----
 
 /** How a page is captured. Its parts always are. `as_served`: the document the source sent; where that is only an
@@ -435,7 +503,8 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  member was working in and no other, and is shown to who sees that project. Where the member was working in none, it
  *  is shown to the whole team: the address, when it was tried and who tried, which the screen says before the member
  *  captures. So too where the attempt ends later with nothing in, withdrawn or with no right left to ask
- *  (`CaptureUnfinished`). The answer waits some seconds at most, and what is not done by then goes on by itself.
+ *  (`CaptureUnfinished`). The answer waits some seconds at most, and what is not done by then goes on by itself. A
+ *  `reason` (`ReasonGiven`) goes with the capture until its document is in.
  *
  *  A capture signed in asks the source nothing outside this call, so the answer waits for as long as the call may run,
  *  and what is still to be fetched or rendered then waits for the member to go on with it (`needs_login`). What needs
@@ -461,9 +530,10 @@ export const captureAddress: Op<
     readonly purpose: Purpose;
     readonly archiveSave: ArchiveSaveChoice;
     readonly signIn: MemberSignIn | null;
+    readonly reason?: ReasonGiven;
   },
   CaptureOutcome,
-  ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
+  ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | WordsMalformed | OrderCode,
   "authored"
 > = captureAddressImpl;
 
@@ -607,8 +677,8 @@ export type CaptureRequest = {
 /** No request of that id is held, or the call may not see it; the two answer alike. */
 export type RequestUnknown = "request_unknown";
 
-/** Takes what `captureAddress` takes, but no sign-in, and records the request as the member's own act, answering it:
- *  the system captures the address when its turn comes, presenting as that member. Admitted to a session of a member
+/** Takes what `captureAddress` takes, its reason too, but no sign-in, and records the request as the member's own act,
+ *  answering it: the system captures the address when its turn comes, presenting as that member. Admitted to a session of a member
  *  who holds contribute. */
 // canon:y550ez — Add
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
@@ -620,9 +690,10 @@ export const askForCapture: Op<
     readonly weighing: Weighing;
     readonly purpose: Purpose;
     readonly archiveSave: ArchiveSaveChoice;
+    readonly reason?: ReasonGiven;
   },
   CaptureRequest,
-  ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
+  ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | WordsMalformed | OrderCode,
   "authored"
 > = askForCaptureImpl;
 
@@ -630,8 +701,17 @@ export const askForCapture: Op<
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type RunMissing = "run_missing";
 
-/** Takes an address, how a page is captured and how the fetch is signed in (`null` for not), and records the request
- *  for the call's own run, answering it, or the request the run already made of that address. It is judged at once by
+/** Nothing was asked for, since the team holds the same data in a later or more final state (`HeldLater`), in a document
+ *  that the call may see: the source was asked nothing, no request was made, and the log of looks has none. */
+// canon:b7098j — What a search or a standing request finds is listed, not brought in, where the team holds the same data in a later or more final state
+export type CaptureListed = { readonly outcome: "listed"; readonly held: HeldLater };
+
+/** Takes an address, the words of the title or the link by which the run found it, as the source has them (`null` for
+ *  none), how a page is captured and how the fetch is signed in (`null` for not), and records the request
+ *  for the call's own run, answering it, or the request the run already made of that address. Where the run made none
+ *  and those words name data that the team holds in a later or more final state (`heldLater`), it answers that in the
+ *  request's place (`CaptureListed`): bringing the lesser document in is then a member's act, by naming its address with
+ *  a reason. It is judged at once by
  *  the run's owner, through fetch, and is refused `address_not_covered` unless the address stands word for word in what
  *  the system fetched during the run, or in a document of the record that the run read and that is not confidential, or
  *  is one of the few made from such an address by changing only a date or a short number, of which the receipt then
@@ -651,8 +731,13 @@ export type RunMissing = "run_missing";
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 export const requestCapture: Op<
-  { readonly address: string; readonly page: PageAs; readonly signIn: RunSignIn | null },
-  CaptureRequest,
+  {
+    readonly address: string;
+    readonly words: string | null;
+    readonly page: PageAs;
+    readonly signIn: RunSignIn | null;
+  },
+  CaptureRequest | CaptureListed,
   ArgumentsMalformed | RunMissing | AddressCode | OrderCode,
   "propose"
 > = requestCaptureImpl;
@@ -762,7 +847,7 @@ export const registerRunReader: (gathering: Gathering, reader: RunReader) => Out
  *  found it held, and how, `null` for the first; how the copy or the answer came from its source, `null` for none
  *  (`CopyServed` of `intake/capture`), so that a source that went back to an earlier text is told; and, of one that
  *  brought nothing in, why. One whose act no longer stands ends `refused`, by that act's own code, and is given once
- *  like any other, its act still named; one forgotten (`forgetRequestsUnder`) is given no more; and one of a run's that
+ *  like any other, its act still named; and one of a run's that
  *  ended `refused` and that the run then asked for signed in (`requestCapture`) goes on, and is given again as it ends
  *  anew, for the run waits for it again. It is for the package that wakes a run which waited, and for those that keep
  *  the acts; each keeps its own position, so each end is told it once. Internal: it applies no sight. */
@@ -812,31 +897,6 @@ export const requestsToPause: (
   limit: number,
 ) => Outcome<CapturePage<CaptureRequest>, PositionMalformed> = requestsToPauseImpl;
 
-/** Takes the handle, the open transaction of the package that expunges the words of an act, which it joins, that act,
- *  the ground, the member whose act it is and what the litigation hold's check answered of that act, and removes every
- *  request the act's orders made, by `kernel/store`'s `expunge`: its address, what it was for and what came of it;
- *  answering how many. What of them was still to be done is stopped, and asks the source nothing more. From then on
- *  none is in `requestsUnder`, nor in `requestsEnded` at any position. It refuses as `expunge` does, writing nothing.
- *  Once that transaction has committed its opener calls `armCapture` of `intake/capture`, by which the files let go are
- *  cleared.
- *
- *  It reaches nothing else. A document one brought in stays, with the address it was captured at, and says how whole it
- *  is; a request of the same address that a member, a run or another act made stays. The log of looks (`slice/looks`)
- *  keeps each look made for them, with its address, as it does where a document is expunged. The attempts of
- *  `intake/fetch` keep the address too, for they name no member, no project and no act. Only the cutting back of a paid
- *  result's address takes one from either. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const forgetRequestsUnder: (
-  gathering: Gathering,
-  tx: Transaction,
-  act: DirectingAct,
-  ground: ExpungeGround,
-  by: Actor,
-  hold: HoldAnswer,
-) => Outcome<number, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetRequestsUnderImpl;
-
 // ---- a file a member brings ----
 
 /** Where a file came from, as the member who brings it says. */
@@ -885,8 +945,8 @@ export type Arrival =
 /** What a member states of a file they bring: its digest and size, which their browser computed, a file with no bytes
  *  being one like any other, of which no part is put; the name they give
  *  it and the media type it was given, each `null` for none; where it came from; what kind of evidence it is; the
- *  letter they put on it; its weighing; what it is for; and the projects it is limited to, `null` for the whole
- *  team. */
+ *  letter they put on it; its weighing; what it is for; the projects it is limited to, `null` for the whole
+ *  team; and why they bring it (`ReasonGiven`). */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
 // canon:qt2g4j — A recording of an event is primary evidence, and notes are a witness account
@@ -902,6 +962,7 @@ export type FileStated = {
   readonly weighing: Weighing;
   readonly purpose: Purpose;
   readonly limitedTo: readonly Id<string>[] | null;
+  readonly reason?: ReasonGiven;
 };
 
 /** The size of each part of an upload but its last: 8 MiB. */
@@ -1028,7 +1089,7 @@ export const uploadReady: (
 ) => Promise<Outcome<FileKept, UploadUnknown | UploadIncomplete | DigestMismatch | OverLimit | FilesUnavailable>> =
   uploadReadyImpl;
 /** Takes the handle, the open transaction that names the upload's file, which it joins, the context of that member's
- *  call and the upload, and ends it, letting the file go here; or refuses one that is open no more. A throw or a
+ *  call and the upload, and ends it with any reason given for it (`ReasonGiven`), letting the file go here; or refuses one that is open no more. A throw or a
  *  refusal by the caller leaves the upload as it was. */
 export const spendUpload: (
   gathering: Gathering,
@@ -1065,7 +1126,7 @@ export const recordUncaptured: Op<
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type Pulled = Pick<
   FileStated,
-  "name" | "mediaType" | "evidence" | "letter" | "weighing" | "purpose" | "limitedTo"
+  "name" | "mediaType" | "evidence" | "letter" | "weighing" | "purpose" | "limitedTo" | "reason"
 > & {
   readonly capture: Sha256Hex;
   readonly bytes: number;
@@ -1136,9 +1197,9 @@ export const admitImported: (
 > = admitImportedImpl;
 
 /** Takes the handle, the scheduler's context or a member's own, what provenance is to record of a part of a public
- *  register's file, the part itself as delimited text in UTF-8 as its bytes arrive, its name, and the member whose
- *  bringing in it is; and files it as a document of the team's; or refuses. The bytes given are all that is held: what
- *  was left out of the file never came here. It is no version of what the file's address serves, so nothing answers it
+ *  register's file, the part itself as delimited text in UTF-8 as its bytes arrive, its name, the member whose
+ *  bringing in it is, and that member's reason (`ReasonGiven`), dated now; and files it as a document of the team's; or
+ *  refuses. The bytes given are all that is held: what was left out of the file never came here. It is no version of what the file's address serves, so nothing answers it
  *  there. A name that can't be held is left out, as `admitImported` does. A part of a document limited to projects is limited to them too, and is held by the member who holds that
  *  document, whoever brings it in. Named as brought in by a member who has left, it is refused; a call of any other
  *  class is a defect and throws. For the package that brings public registers in. */
@@ -1151,10 +1212,11 @@ export const admitRegisterPart: (
   file: AsyncIterable<Uint8Array>,
   name: string,
   member: Actor,
+  reason?: ReasonGiven,
 ) => Promise<
   Outcome<
     Captured | AlreadyHeld,
-    MemberGone | DocumentUnknown | ObservationMalformed | OverLimit | FilesUnavailable,
+    MemberGone | DocumentUnknown | ObservationMalformed | WordsMalformed | OverLimit | FilesUnavailable,
     { readonly bytes?: number }
   >
 > = admitRegisterPartImpl;
@@ -1354,7 +1416,8 @@ export const forgetGathered: (
 /** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and
  *  cuts it here too: each request of that address that is that member's, or was signed in, or of which that cannot be
- *  told, and that brought in no document left whole there, keeps the shorter and asks the source nothing more, as
+ *  told, and that brought in no document left whole there, keeps the shorter, drops the reason it had, and asks the
+ *  source nothing more, as
  *  `cutPaidAddress` of `intake/withholding` says; and each part's address that is that very one is cut with it. It is a
  *  part of that act, which alone calls it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

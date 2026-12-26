@@ -167,6 +167,9 @@
       "path": "packages/substrate/policies/test"
     },
     {
+      "path": "packages/substrate/obligation-forms/test"
+    },
+    {
       "path": "packages/substrate/obligations/test"
     },
     {
@@ -356,7 +359,7 @@
       "path": "packages/slice/find/test"
     },
     {
-      "path": "packages/slice/following/test"
+      "path": "packages/slice/following"
     },
     {
       "path": "packages/slice/follow-readings"
@@ -371,7 +374,7 @@
       "path": "packages/slice/register-imports"
     },
     {
-      "path": "packages/slice/inquiry/test"
+      "path": "packages/slice/inquiry"
     },
     {
       "path": "packages/slice/question-reading"

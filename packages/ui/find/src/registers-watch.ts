@@ -30,6 +30,7 @@ import { asText, line, orNull, sentences, space, turning } from "./parts.ts";
 import { type IdentifierIs, missing, projectOf, type RegistersView, registerIn } from "./registers-seen.ts";
 
 type Followed = Answer<"follows">["items"][number];
+type Nothing = NonNullable<Followed["failing"]>;
 type Alert = Answer<"alerts">["items"][number];
 const NONE = "none";
 
@@ -46,8 +47,19 @@ const whyNot = (owner: string, why: readonly string[]): View =>
     }),
   );
 
-/** How many readings in a row brought nothing that can be read, and since when; those the team's own Civicsmith held
- *  back or broke off are counted apart. */
+/** Why the last reading brought nothing, and where its address led. */
+const whyNothing = ({ why, leadsTo }: Nothing): View =>
+  together(
+    space,
+    said(codeWord("following", why)),
+    leadsTo === null ? null : together(space, said("screen.watched.moved-to"), space, identifier(leadsTo)),
+  );
+/** Whether the reason is the team's own doing, and says nothing of the source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+const isOurs = ({ why }: Nothing): boolean => why === "held_by_our_pacing" || why === "stopped_here";
+
+/** How many readings in a row brought nothing that can be read, since when, and why the last did; those the team's own
+ *  Civicsmith held back or broke off are counted apart, and its reason stands beside their count. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 function failingTold(failing: Followed["failing"]): View | null {
@@ -56,13 +68,20 @@ function failingTold(failing: Followed["failing"]): View | null {
   const from = together(space, moment(asText(since)), called("."));
   const held = together(space, said("screen.watched.failing-held-means"));
   if (times === 0)
-    return together(said({ key: "screen.watched.failing-held-alone", values: { count: heldBack } }), from, held);
+    return together(
+      said({ key: "screen.watched.failing-held-alone", values: { count: heldBack } }),
+      from,
+      held,
+      whyNothing(failing),
+    );
   return together(
     said({ key: "screen.watched.failing", values: { count: times } }),
     from,
+    isOurs(failing) ? null : whyNothing(failing),
     heldBack === 0
       ? null
       : together(space, said({ key: "screen.watched.failing-held", values: { count: heldBack } }), held),
+    isOurs(failing) ? whyNothing(failing) : null,
   );
 }
 

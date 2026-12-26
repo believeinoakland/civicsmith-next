@@ -99,6 +99,7 @@ import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
+  eventDateHeld as eventDateHeldImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
@@ -106,6 +107,7 @@ import {
   eventListed as eventListedImpl,
   eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
+  eventPutOffFrom as eventPutOffFromImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
   limitedTo as limitedToImpl,
@@ -326,7 +328,10 @@ export type TimePart =
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, basis, statement or how a fact was checked is blank or past its limit. */
+/** A reason, basis, statement or how a fact was checked is blank or past its limit, or, since nothing can cut it later,
+ *  a member's reason begins with a web address, the statement of a definition's basis and how a fact was checked being
+ *  such reasons. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** A date is not a real date, or its zone is unknown, or its band is not one the engine reads. */
@@ -985,13 +990,29 @@ export type FollowsUnreadable = "follows_unreadable";
  *  where the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way
  *  likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in part. It
  *  answers the events written, those whose date moved, those of whom a participant was corrected, and what the cascade
- *  reached and could not reach. The only way the machine writes an event by itself. It carries no rung, on the ground
+ *  reached and could not reach.
+ *
+ *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
+ *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
+ *  the same transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
+ *  and is answered also what was done for them under it before, each event once in each list, by the event that the row
+ *  attests now, where events were merged or split since. A row given under the mark before, and that states the
+ *  same, brings nothing in again, whatever another import did since: at most its event is set within the larger one it
+ *  states, where that one was not held before; `cascade` tells of this call alone. What was done under another mark, or none, is not told. No read tells a mark.
+ *
+ *  The only way the machine writes an event by itself. It carries no rung, on the ground
  *  of machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const importSourceRows: Op<
-  { readonly body: string; readonly from: string; readonly to: string; readonly rows: readonly unknown[] },
+  {
+    readonly body: string;
+    readonly from: string;
+    readonly to: string;
+    readonly rows: readonly unknown[];
+    readonly mark?: string | null;
+  },
   {
     readonly written: readonly EventId[];
     readonly moved: readonly EventId[];
@@ -1132,9 +1153,20 @@ export const timeline: Op<
  *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
  *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
  *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
- *  read there, so that it is never taken for one that names none. `dateGiven` takes it. */
+ *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
+ *
+ *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
+ *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: an event moved twice tells both old
+ *  days, and one canceled after it was moved the old day still. The day it gives now (`dateGiven`) isn't among them where
+ *  its dates settle that it is the same: that both lie on one local day of the team's zone, or of a zone that either is
+ *  written in. An event is moved by such a status alone, so an attestation that states another day tells none; and a day
+ *  that only a limited document gives isn't told, nor that there is one. A `rescheduled` whose attestation neither
+ *  states a day nor gave the one the event held leaves open whether it was moved from that day or to it, as where a member
+ *  had the new day govern first: then the day that what was attested before gives is told beside that one. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
+  readonly putOffFrom: readonly AsJson<DateTime>[];
   readonly answers: readonly EventId[];
   readonly namesUnseen: boolean;
 };
@@ -1167,6 +1199,17 @@ export type TeamTime = {
 // canon:m3nb22 — A count is a disclosure
 export const teamTime: (time: Time, ctx: CallContext) => TeamTime = teamTimeImpl;
 
+/** Takes the handle, the call's context and an event as `eventOf` answered it to that call, and answers each day it was
+ *  put off from as `TeamEvent.putOffFrom` does, but by every attestation the call may see. For a package above that
+ *  reads an event in a reader's own sight. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventPutOffFrom: (
+  time: Time,
+  ctx: CallContext,
+  event: Pick<Event, "id" | "status" | "putOff" | "when">,
+) => TeamEvent["putOffFrom"] = eventPutOffFromImpl;
+
 // ---- reads for the packages above ----
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the event, or refuses. */
@@ -1182,6 +1225,16 @@ export const eventOf: (
  *  otherwise, and another event never stands in for it. Every package that dates something by an event asks this. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+
+/** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
+ *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
+ *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
+ *  never refused as stale. An attestation that rests on a document no longer held counts for nothing.
+ *  For a package that must know it where no call asks. Internal: it takes no context and applies no sight, so what it
+ *  tells is shown to nobody and counted for nobody but by the reads, under a call's sight. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
@@ -1489,12 +1542,13 @@ export const acceptTimeProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. */
+ *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+ *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideTimeProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideTimeProposalImpl;

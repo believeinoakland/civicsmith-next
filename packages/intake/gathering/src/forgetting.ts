@@ -26,7 +26,7 @@ export const forgetGathered: typeof C.forgetGathered = (handle, open, document, 
   const state = State.of(handle);
   const tx = state.join(open);
   for (const r of requestsOf(runIn(tx, sql`SELECT * FROM ${REQUEST} WHERE document = ${document}`))) {
-    Object.assign(r, { document: null, arrival: null, visit: null });
+    Object.assign(r, { document: null, arrival: null, visit: null, reason: null });
     rest(state, tx, r);
   }
   for (const table of [PART, PAGE]) {
@@ -82,6 +82,8 @@ export const cutGathered: typeof C.cutGathered = (handle, open, ctx, { address: 
     const r = requestOf(rowsIn(tx), request);
     if (r === null) throw new TypeError("gathering: a request is gone within its own transaction");
     r.visit = null;
+    // It brings nothing in any more that a reason could stand with.
+    r.reason = null;
     if (r.served !== null) r.served = { ...r.served, from: kept };
     if (r.refusal !== null && typeof r.refusal !== "string") r.refusal = { ...r.refusal, target: null };
     if (r.document === null && isOpen(r)) end(state, tx, r.by === "member" ? ctx : null, r, "withdrawn");

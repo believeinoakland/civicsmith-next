@@ -35,6 +35,8 @@ Whom a norm binds, and what is proposed of norms. **Facts** (`src/facts.ts`), ea
 
 Every table is exported. `NORM_BINDING_READINGS` states that the rows name no file, text or history. What each op that admits the assistant tells a model is in `src/model-uses.ts`; an op added without an entry throws as it is declared.
 
+**A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a proposal set aside included, since nothing here can cut it later. In what is proposed, `memberWords` (`src/proposals.ts`) refuses the same of a member who proposes, or who edits what they take up; the assistant's words are taken, unchanged in an edit too.
+
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/work`, `found/civil-time`, `found/passages`, `substrate/entities`, `substrate/time`, `substrate/norms`, and `substrate/contracts` (a type alone). No third-party dependency. Tests also use `found/jurisdictions`, `kernel/dimension`, `kernel/provenance`, `kernel/scheduler` and `tools/workers-test`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/work`, `found/civil-time`, `found/passages`, `substrate/entities`, `substrate/time`, `substrate/norms`, and `substrate/contracts` (a type alone). No third-party dependency. Tests also use `found/jurisdictions`, `kernel/dimension`, `kernel/provenance`, `kernel/scheduler` and `tools/workers-test`.

@@ -251,14 +251,19 @@ export const Cases = casesObject({
       refusedWith(await aside(third, null, w.ctx.assistant), "assistant_fenced");
       refusedWith(await aside(third, null, w.ctx.sessionless), "not_a_member");
       refusedWith(await aside(third, " "), "arguments_malformed");
-      const kept = value(await aside(second, " Read wrong. ")).written;
-      assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      refusedWith(await aside(third, "https://db.example.com/?q=jane doe"), "text_malformed");
+      // As long as `parseSettingAside` takes it, counted in code points and not in units.
+      const reason = `Read wrong. ${"\u{1F4DC}".repeat(1_100)}`;
+      const kept = value(await aside(second, ` ${reason} `)).written;
+      assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason });
       refusedWith(
         await act(w, acceptOrganisationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
         "proposal_unknown",
       );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
+      assert.equal(value(await aside(third, null)).written.reason, null);
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

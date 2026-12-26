@@ -56,7 +56,10 @@ export const ACTS = {
     "Make a copy with parts covered",
     "A new copy is made without the parts you marked. The original stays with your team.",
   ],
-  request_capture: ["Ask to capture this", "The site is asked for this page when its turn comes."],
+  request_capture: [
+    "Ask to capture this",
+    "The site is asked for this page when its turn comes, unless your team already holds the same figures in a later or more final state.",
+  ],
   restore_documents: ["Take up again", "The documents are back where they stood."],
   set_aside_documents: [
     "Set aside",
@@ -790,7 +793,15 @@ export const ACTS = {
   record_money_fact: ["Enter a figure", "It is part of your team's record from now on, with where it comes from."],
   set_aside_money_proposal: ["Set aside", "The proposal is kept and never taken up."],
   set_fund_type: ["Say what kind of fund this is", "It holds from now on. Earlier entries are kept."],
+  say_whether_money_is_same: [
+    "Say whether these figures state one payment",
+    "If they do, it is counted once from now on; if not, each is. Each stays as its source gives it.",
+  ],
   state_check_parameter: ["Set this check", "It holds from now on."],
+  state_money_standing: [
+    "Say how settled its source says this figure is",
+    "The figure stays as it is, and what was said before stays readable.",
+  ],
   switch_detector: ["Switch this check on or off", "It holds for this project."],
   withdraw_money_fact: ["Withdraw this figure", "It stays readable, marked as withdrawn, and is never counted."],
   write_money_from_table: [
@@ -955,7 +966,7 @@ export const WARNED_ACTS = {
   ],
   expunge_people_item: [
     "Remove this for good",
-    "What was said is destroyed. That something was removed stays. This can never be undone.",
+    "What was said is destroyed. That something was removed stays. This can never be undone. If it is a link between a source and a person: in a copy put back in another Civicsmith, a link removed after that copy was made comes back when somebody who could read it opens their part of it.",
   ],
   transcribe_pages: [
     "Have pages typed out",
@@ -1118,6 +1129,10 @@ export const WARNED_ACTS = {
     "Remove these words for good",
     "They are destroyed. That something was done, and when, stays. This can never be undone.",
   ],
+  expunge_second_look_notes: [
+    "Remove the notes for good",
+    "The words of every note by which somebody asked for a second look at this are destroyed. That they asked, and when, stays. This can never be undone.",
+  ],
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
     "Remove these words for good",
@@ -1154,6 +1169,10 @@ export const WARNED_ACTS = {
   make_team_question: [
     "Open to the whole team",
     "Every member can read the question and its whole history, with its steps, their notes and who worked on them. What it rests on stays as it is: a document limited to your project stays limited, and others are told only that something is withheld. This can never be undone.",
+  ],
+  accept_suggested_for_team: [
+    "Accept, and show the team",
+    "Everybody who sees the question reads it from then on, with what the assistant wrote of it. This can never be undone.",
   ],
   set_aside_suggested_version: ["Set aside", "The suggestion is never taken up."],
   take_up_for_team: [

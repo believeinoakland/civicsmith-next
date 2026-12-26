@@ -3,6 +3,7 @@
 // performing what it proposes as the member's own, the uptake kept; and the member's act that sets one aside.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
@@ -35,7 +36,7 @@ import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { textRefused } from "./refusals.ts";
-import { isObject, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
+import { isObject, keysAre, memberReason, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takeUp } from "./uptake.ts";
@@ -61,13 +62,15 @@ function sourceExtent(value: unknown): SourceExtent | null {
 const tableSeen = (state: AnalysisState, ctx: CallContext, key: string | null): boolean =>
   key !== null && countedSeen(state, ctx, { table: key as TableKey }) !== null;
 
-type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "workbook_unknown";
+type Judged =
+  AnalysisProposal | ReturnType<typeof textRefused> | "arguments_malformed" | "table_unknown" | "workbook_unknown";
 
 /** A proposal from outside, judged against what the call may see: its inputs, its table (and any crosswalk's table a
  *  column names) or its workbook must be material the member brought or chose, which the call sees; its capture is
  *  asked for apart (`captureRefused`). One sent to be held (`proposed`) has every part of its type, and carries no
- *  figure: a recipe's input written as a figure is refused, since its value would be the model's. A member's own edit
- *  is judged by the act it performs, with that act's codes. */
+ *  figure: a recipe's input written as a figure is refused, since its value would be the model's. A text of it that
+ *  would be the member's own reason once taken up is judged as one. A member's own edit is judged by the act it
+ *  performs, with that act's codes. */
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
 function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed: boolean): Judged {
@@ -81,8 +84,12 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
     if (inputs === null || (proposed && inputs.some((input) => "figure" in input.ref))) return "arguments_malformed";
     if (proposed && !inputs.every((input) => refSeen(state, ctx, input.ref))) return "table_unknown";
     const { question, kind, terms, period, recipe } = p;
-    if (proposed && "ok" in askedOf({ question, kind, terms, period, inputs, recipe, threshold: null }))
-      return "arguments_malformed";
+    if (proposed) {
+      const asked = askedOf({ question, kind, terms, period, inputs, recipe, threshold: null });
+      // A period it proposes is a suggestion, which the member accepts by taking the proposal up; nobody asked for it.
+      // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+      if ("ok" in asked || asked.terms.figures.resolution.by === "asked") return "arguments_malformed";
+    }
     return { recipe: p as unknown as Extract<AnalysisProposal, { recipe: unknown }>["recipe"] };
   }
   if (isObject(value.types)) {
@@ -109,6 +116,8 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
       return "arguments_malformed";
     // A member's own edit is judged with the table's act, whose codes say what is wrong with it.
     const said = p.said ?? null;
+    const known = isObject(said) && isObject(said.sourceDate) ? said.sourceDate.reason : null;
+    if (proposed && typeof known === "string" && memberReason(known) === null) return textRefused("reason", known);
     if (proposed && said !== null && !isTableSaid(said)) return "arguments_malformed";
     return {
       structure: {
@@ -127,6 +136,7 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
     const row = calculationRow(state, ctx, String(p.calculation));
     if (row === null || row.workbook === null) return "workbook_unknown";
     if (proposed && !oneOf(LINT_KINDS, p.kind)) return "arguments_malformed";
+    if (proposed && memberReason(p.words) === null) return textRefused("note", p.words);
     return { lint: p as unknown as Extract<AnalysisProposal, { lint: unknown }>["lint"] };
   }
   return "arguments_malformed";
@@ -159,8 +169,9 @@ async function captureRefused(state: AnalysisState, ctx: CallContext, proposal: 
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<boolean> {
   const read = judged(state, ctx, proposal, true);
-  if (typeof read === "string") return !UNSEEN.includes(read);
-  const refused = await captureRefused(state, ctx, read);
+  if (typeof read === "string" && UNSEEN.includes(read)) return false;
+  // Asked of one held before a rule that refuses it now, too.
+  const refused = await captureRefused(state, ctx, proposal);
   return refused?.code !== "capture_unknown" && refused?.code !== "passage_unknown";
 }
 
@@ -179,6 +190,7 @@ export async function proposeRun(
 ): Answer<
   { readonly proposal: WorkProposalId },
   | "arguments_malformed"
+  | "text_malformed"
   | "suggestions_off"
   | "table_unknown"
   | "capture_unknown"
@@ -195,6 +207,7 @@ export async function proposeRun(
   if (member !== null && !suggestionsOn(state, member)) return refuse("suggestions_off");
   const proposal = judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
+  if ("ok" in proposal) return proposal;
   const refused = await captureRefused(state, ctx, proposal);
   if (refused !== null) return refused;
   const id = newProposalId(state.work);
@@ -286,11 +299,12 @@ export async function setAsideProposalRun(
   state: AnalysisState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args.value;
+  if (reason !== null && beginsWithAddress(reason)) return textRefused("reason", reason);
   if ((await decidable(state, ctx, proposal)) === null) return refuse("proposal_unknown");
   const aside = { by: ctx.caller, at: state.now(), reason };
   // Refused where another act decided the proposal while this one was judged.
@@ -311,7 +325,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   const args = parseAcceptAnalysisProposal(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason);
   const id = args.value.proposal;
   const proposed = await decidable(state, ctx, id);
@@ -324,6 +338,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
     if (content === "arguments_malformed") return refuse("arguments_malformed");
     return refuse(content === "table_unknown" ? "input_unknown" : content);
   }
+  if ("ok" in content) return content;
   const taking: Taking = { id, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("types" in content || "structure" in content) {
     const declared = await takeUpTable<"proposal_unknown">(state.datasets, ctx, {

@@ -98,6 +98,7 @@ import type { Time } from "@civicsmith/substrate-time";
 
 import {
   lineSeenBy as lineSeenByImpl,
+  linesAboveMark as linesAboveMarkImpl,
   linesConcerning as linesConcerningImpl,
   linesMark as linesMarkImpl,
   peopleWithLines as peopleWithLinesImpl,
@@ -161,6 +162,7 @@ import {
   seededOffice as seededOfficeImpl,
   tieAttestation as tieAttestationImpl,
   tiesConcerning as tiesConcerningImpl,
+  tiesMark as tiesMarkImpl,
 } from "./src/handle.ts";
 import { registerTieItems as registerTieItemsImpl, TIE_ITEMS as TIE_ITEMSImpl } from "./src/items.ts";
 import { linesListed as linesListedImpl } from "./src/listed.ts";
@@ -576,7 +578,10 @@ export type Line = {
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
 
-/** A reason, statement, title, name or note is blank or past its limit; the detail names it. */
+/** A reason, statement, title, name or note is blank or past its limit, or, since nothing can cut it later, a
+ *  member's reason begins with a web address, a declared tie's note, an identity claim's note and member's word and a
+ *  source link's evidence being such reasons; the detail names it. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type TextMalformed = "text_malformed";
 
 /** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
@@ -763,7 +768,9 @@ export const withdrawLine: Op<
 > = withdrawLineImpl;
 
 /** One row a source system holds, as the slice that reads it gives it: the line's kind, ends, role, capacity and
- *  validity, and the source's own system, key and the identifier that backs the row. */
+ *  validity, and what backs the row: `system`, the id space of an identifier that an end holds, and `identifier`, its
+ *  value there in that space's normal form. `key` is the source's own for the row, and must tell one source's system
+ *  from another's too, since two may number their rows alike. */
 export type SourceLineRow = {
   readonly kind: LineKind;
   readonly from: EntityId;
@@ -809,10 +816,23 @@ export type SourceRowRefusal =
  *  withdrew stays withdrawn while its row states the same, and is listed as `held`; a row that then states otherwise is
  *  written as a new line. Once a line from a row was expunged, no new line is written from that row, whatever it states;
  *  what still stands from it stays, and a member may record another line. Rows two of which carry one system and key are refused (`arguments_malformed`), since neither
- *  is the later. Pushed down by the slice that reads the source. It carries no rung, on the ground of machinery. */
+ *  is the later.
+ *
+ *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
+ *  left out or `null`, there is none. A line written under a mark, or that a row is listed as `held` by,
+ *  is kept with it, in the same transaction as what is written. So a caller
+ *  that was stopped before it kept the answer gives the same rows again under the same mark, and is told also of each
+ *  line written from them under it before, once: as `written`, or as `corrected` with `before`, and not as `held`; as
+ *  `written` too where the one before was expunged since or may not be seen. A row that states what the last line
+ *  it was written as or `held` by under the mark states writes nothing again, whatever another import wrote since, and
+ *  is told as `held` by that line where it was then; one that states otherwise is answered besides as
+ *  any row is, so one key can be answered more than once. What was written under another mark, or none, is told as
+ *  without one. A line expunged leaves no mark, and no read tells one.
+ *
+ *  Pushed down by the slice that reads the source. It carries no rung, on the ground of machinery. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: Op<
-  { readonly rows: readonly unknown[] },
+  { readonly rows: readonly unknown[]; readonly mark?: string | null },
   readonly (
     | { readonly key: string; readonly written: LineId }
     | { readonly key: string; readonly held: LineId }
@@ -1123,6 +1143,19 @@ export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 export const linesMark: (organisations: Organisations) => string = linesMarkImpl;
 
+/** Takes the handle and a body, and answers at once a mark of the lines that put it under another (`part_of`,
+ *  `acts_for`), opaque: another once one was recorded from it, or one of them was corrected, withdrawn or expunged, and
+ *  the same while none was. It is never again one it was before, so one recorded and withdrawn between two looks is
+ *  told too. What is kept of a line expunged doesn't say its kind, so expunging any line that led from the body moves
+ *  it. For an id that no line names it is a mark like any other. In a team's copy put back it is the same, but where the
+ *  copy left out what is kept of the lines expunged. By it a package above that rests on what a body is part of or acts
+ *  for knows that this may have changed. Internal: it applies no sight, and is told to nobody, so that no caller learns
+ *  by it of a line they may not see, nor that there is one: whoever holds a mark with the body's id could find by trial
+ *  whether it has any. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const linesAboveMark: (organisations: Organisations, body: Id<string>) => string = linesAboveMarkImpl;
+
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
  *  whether the document it was seen by was purged since, so that nobody might see it. That of a line held is judged by
@@ -1333,6 +1366,15 @@ export const tieDisclosuresOf: Op<
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const disclosedTies: Op<{ readonly project: string }, readonly DisclosedTie[], ArgumentsMalformed, "look"> =
   disclosedTiesImpl;
+
+/** Takes the handle and a project, and answers at once a mark of the ties disclosed to it, opaque: another once one was
+ *  disclosed, or a disclosed tie was corrected, withdrawn or expunged, and the same while none was. It is never again
+ *  one it was before, not even where a tie disclosed since was expunged. Ties leave with no copy, so in a team's copy
+ *  put back it is another where any had been disclosed, and else the same. By it a package above that rests on what
+ *  `disclosedTies` told knows that it may tell otherwise. Internal: it applies no sight, and is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const tiesMark: (organisations: Organisations, project: Id<string>) => string = tiesMarkImpl;
 
 /** What the machine noticed matching a member's declared tie against a project, reaching that member and
  *  administrators as "Noticed", the machine's, a hypothesis, never a "conflict": the project; the tie and its member;
@@ -1643,13 +1685,14 @@ export const acceptOrganisationsProposal: Op<
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
  *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. */
+ *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+ *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideOrganisationsProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideOrganisationsProposalImpl;
 

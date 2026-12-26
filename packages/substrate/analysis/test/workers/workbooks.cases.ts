@@ -19,6 +19,7 @@ import {
   recordSecondCheck,
   type SheetEngine,
   staleSince,
+  standingMark,
   unbindWorkbookInput,
 } from "../../contract.ts";
 import {
@@ -168,6 +169,9 @@ export const Cases = casesObject({
       [calc.engine, calc.kind, calc.recipe, calc.results.value],
       ["workbook", null, null, { undetermined: { undetermined: true, why: "input_undetermined" } }],
     );
+    // Nobody was asked over which period its formulas combine figures, so nothing is said of it.
+    // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+    assert.equal(calc.terms.figures, null);
     const book = await looked(w, readWorkbook, { calculation: id });
     assert.equal(book.capture, calc.workbook);
     assert.deepEqual(book.lint.map((one) => [one.kind, one.cell]).sort(), [
@@ -359,6 +363,15 @@ export const Cases = casesObject({
     );
     refusedWith(
       await act(w, unbindWorkbookInput, { calculation: id, binding: figured.id, reason: " " }),
+      "text_malformed",
+    );
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, unbindWorkbookInput, {
+        calculation: id,
+        binding: figured.id,
+        reason: "https://db.example.com/?q=jane doe",
+      }),
       "text_malformed",
     );
     const after = await looked(w, readWorkbook, { calculation: id });
@@ -693,6 +706,17 @@ export const Cases = casesObject({
       await act(w, noteLint, { calculation: id, kind: "error_value", sheet: "Model", cell: "B3", note: "" }),
       "text_malformed",
     );
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(
+      await act(w, noteLint, {
+        calculation: id,
+        kind: "error_value",
+        sheet: "Model",
+        cell: "B3",
+        note: "https://db.example.com/?q=jane doe",
+      }),
+      "text_malformed",
+    );
     const parts = { purpose: "p", sources: "s", steps: "t", limitations: "l" };
     await wrote(w, recordMethodNote, { calculation: id, ...parts });
     await wrote(w, recordMethodNote, { calculation: id, ...parts, purpose: "p2" });
@@ -844,4 +868,55 @@ export const Cases = casesObject({
     });
     refusedWith(refused, "workbook_over");
   },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "the mark of a calculation moves with a method note, a check, a binding and an input that reads otherwise, and with nothing else":
+    async (s) => {
+      const w = await world(s, { sheets: worker({ B1: "300", B2: "105", B4: "1" }) });
+      const id = await added(w);
+      const marks = [standingMark(w.analysis, id)];
+      const moved = async (done: Promise<unknown>) => {
+        await done;
+        const mark = standingMark(w.analysis, id);
+        const isNew = !marks.includes(mark);
+        marks.push(mark);
+        return isNew;
+      };
+      const pass = async () => {
+        later(w, 61);
+        await fireOnce(w);
+      };
+      const vintage = {
+        key: "fees",
+        valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+      };
+      const declared = async (fees: number, on: string) => {
+        const csv = `line,amount\r\nfees,${fees}\r\nfines,200\r\n`;
+        const columns = [column("line"), column("amount", "number")];
+        return value(await table(w, csv, columns, { vintage, capture: await issued(w, csv, on) })).written;
+      };
+      const { key } = await declared(100, "2025-03-03");
+      const tied = { calculation: id, sheet: "Model", range: "A1:A2", source: { table: key, range: "B2:B3" } };
+      const lint = { calculation: id, kind: "error_value", sheet: "Model", cell: "B3", note: "left on purpose" };
+      const method = { calculation: id, purpose: "p", sources: "s", steps: "t", limitations: "l" };
+      const check = { calculation: id, outcome: "agrees", note: null };
+      assert.ok(await moved(wrote(w, recordMethodNote, method)));
+      assert.ok(await moved(wrote(w, recordSecondCheck, check, w.ctx.ada)));
+      assert.ok(await moved(wrote(w, recomputeWorkbook, { calculation: id })));
+      const bound = await wrote(w, bindWorkbookInput, tied);
+      assert.ok(await moved(Promise.resolve()));
+      // Withdrawn, no binding stands, as at first, and the mark is another all the same.
+      assert.ok(
+        await moved(wrote(w, unbindWorkbookInput, { calculation: id, binding: bound.id, reason: "wrong rows" })),
+      );
+      assert.ok(await moved(wrote(w, bindWorkbookInput, tied)));
+      assert.ok(!(await moved(wrote(w, noteLint, lint))));
+      const other = await added(w, spreadsheet([{ name: "Model", rows: [[{ number: "1" }]] }]));
+      assert.ok(!(await moved(wrote(w, recordMethodNote, { ...method, calculation: other }))));
+      assert.ok(!(await moved(pass())));
+      await declared(110, "2025-04-03");
+      assert.ok(await moved(pass()));
+      assert.ok(!(await moved(pass())));
+      assert.equal(standingMark(w.analysis, "CALC-2026-none" as never), null);
+    },
 });

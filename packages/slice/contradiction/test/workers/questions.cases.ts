@@ -8,7 +8,7 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { resolutionsFor } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, DIFFERS, DUES, MINE, TAKING, TIPS, text, type World, world } from "./support.ts";
+import { asked, DIFFERS, DUES, MINE, SECOND, TAKING, TIPS, text, type World, world } from "./support.ts";
 
 const EXPLORING = { drafted: null, project: null, about: [], acknowledged: [] } as const;
 const SAID = { a: "as the city says", b: "as the firm says" } as const;
@@ -178,9 +178,10 @@ export const Cases = casesObject({
       const explained = await w.shown(candidate);
       assert.deepEqual([explained.state, explained.resolved, explained.difference?.shown], ["explained", null, false]);
       assert.equal((await w.done("ann", readQuestion, { question })).state, "concluded");
-      assert.equal(await w.refused("ann", C.concludeCandidate, args), "conclusion_stands");
-
+      assert.equal(await w.refused("ann", C.concludeCandidate, args), "question_moved");
       const now = await w.done("ann", readQuestion, { question });
+      assert.equal(await w.refused("ann", C.concludeCandidate, { ...args, seen: now.seen }), "conclusion_stands");
+
       await w.done("ann", reopenQuestion, { question, seen: now.seen, reason: "It can be shown.", acknowledged: [] });
       await w.done("ann", C.concludeCandidate, await w.conclude(question, differ([leg]), "ann", "shown"));
       const shown = await w.shown(candidate);
@@ -250,6 +251,8 @@ export const Cases = casesObject({
     const [side] = (await w.done("ann", readQuestion, { question })).basis.legs;
     if (side === undefined) assert.fail("no leg");
     const { leg, at: was, role } = side;
+    // A leg isn't changed twice within the second that it carries.
+    w.clock.advance(SECOND);
     const change = { question, leg, was, role, stated: { capture: null, connection: null }, note: "A guess." };
     await w.done("ann", changeLeg, { ...change, hunch: true, drafted: null, reason: "It may be another ledger." });
     assert.equal(await refused({ seen: await seen() }), "hunch_uncleared");
@@ -310,12 +313,15 @@ export const Cases = casesObject({
     const taken = await w.takeUp(candidate);
     const respects = [{ respect: "subject", accepted: null, shownBy: [] }] as const;
     const turnedOut = { kind: "differ", respects, said: SAID, wrongSubject: ["b"] } as const;
-    await w.done("bo", C.concludeCandidate, await w.conclude(taken, turnedOut, "bo"));
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    const claim = "https://db.example.com/?q=jane doe names another office.";
+    await w.done("bo", C.concludeCandidate, await w.conclude(taken, turnedOut, "bo", "as found", claim));
     const disputed = async (side: C.SideShown) =>
       (await w.done("ann", resolutionsFor, { document: String(side.document?.id) })).map((one) =>
-        "entity" in one ? one.disputed?.by : null,
+        "entity" in one && one.disputed !== null ? [one.disputed.by, one.disputed.reason] : null,
       );
-    assert.deepEqual([await disputed(pair.a), await disputed(pair.b)], [[undefined], ["bo"]]);
+    const reason = `The conclusion of the question ${taken} says why.`;
+    assert.deepEqual([await disputed(pair.a), await disputed(pair.b)], [[null], [["bo", reason]]]);
   },
 
   // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion

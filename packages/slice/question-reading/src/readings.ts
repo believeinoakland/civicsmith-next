@@ -1,10 +1,10 @@
-// What this package's exported rows name, for whoever sends an export and whoever receives one.
+// What the exported rows name.
 import type { OwnerReadings } from "@civicsmith/kernel-store";
-import { QUESTION_READING_PACKAGE } from "./declare.ts";
+import { PACKAGE_NAME } from "./declare.ts";
 
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// None of these rows leaves with a copy, so none has a reading.
 export const QUESTION_READING_READINGS: OwnerReadings = Object.freeze({
-  owner: QUESTION_READING_PACKAGE.name,
+  owner: PACKAGE_NAME,
   tables: Object.freeze({}),
   accounts: () => ({ items: [], texts: [] }),
 });

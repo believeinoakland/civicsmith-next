@@ -1,6 +1,7 @@
 // What a look at a watched address found, in words, wherever it is told.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import type { Follow } from "@civicsmith/slice-following";
 import type { Look, Watch } from "@civicsmith/slice-operations";
 import type { PauseNow } from "@civicsmith/slice-standing-acts";
 import {
@@ -91,23 +92,40 @@ export function unreadWhy(last: Look | null): View | null {
   }
 }
 
+type Nothing = NonNullable<Follow["failing"]>;
+/** Why the last reading brought nothing, and where its address led. */
+const whyNothing = ({ why, leadsTo }: Nothing): View =>
+  together(
+    space,
+    said(codeWord("following", why)),
+    leadsTo === null ? null : together(space, said("screen.watched.moved-to"), space, identifier(leadsTo)),
+  );
+/** Whether the reason is the team's own doing, and says nothing of the source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+const isOurs = ({ why }: Nothing): boolean => why === "held_by_our_pacing" || why === "stopped_here";
+
 /** How many looks in a row brought nothing that can be read, and since when; those the team's own Civicsmith held back
- *  or broke off are counted apart. */
+ *  or broke off are counted apart. Of a follow it says why the last did too, beside the count that it is among; of a
+ *  watched address the last look says it (`unreadWhy`). */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export function failingTold(failing: Watch["failing"]): View | null {
+export function failingTold(failing: Watch["failing"] | Follow["failing"]): View | null {
   if (failing === null || (failing.times === 0 && failing.heldBack === 0)) return null;
   const { times, since, heldBack } = failing;
   const from = together(space, moment(since), called("."));
   const held = together(space, said("screen.watched.failing-held-means"));
+  const why = "why" in failing ? whyNothing(failing) : null;
   if (times === 0)
-    return together(said({ key: "screen.watched.failing-held-alone", values: { count: heldBack } }), from, held);
+    return together(said({ key: "screen.watched.failing-held-alone", values: { count: heldBack } }), from, held, why);
+  const ours = "why" in failing && isOurs(failing);
   return together(
     said({ key: "screen.watched.failing", values: { count: times } }),
     from,
+    ours ? null : why,
     heldBack === 0
       ? null
       : together(space, said({ key: "screen.watched.failing-held", values: { count: heldBack } }), held),
+    ours ? why : null,
   );
 }
 

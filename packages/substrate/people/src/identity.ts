@@ -30,7 +30,7 @@ import {
 } from "./declare.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
-import { isObject, json, keysAre, memberText, passage, text } from "./shapes.ts";
+import { isObject, json, keysAre, memberReason, memberText, passage, text } from "./shapes.ts";
 import { entityAt, lineSeen, personOf } from "./sight.ts";
 import { type PeopleState, runIn } from "./state.ts";
 import { IDENTITY_CLAIM } from "./tables.ts";
@@ -277,7 +277,10 @@ export async function claimIdentityRun(
   const grade: Grade = letter === "D" ? testimony(ctx.caller) : connection(letter);
   if (gradeRank(grade) > gradeRank(connection(earns)))
     return refuse("grade_above_basis", { facts: [{ name: "earns", value: earns }] });
-  const note = memberText(args.value.note);
+  // A member's word, which a claim may rest on, and the note both say why the member makes the claim.
+  if ("memberWord" in basis && memberReason(basis.memberWord) === null)
+    return refuse("text_malformed", aboutField("basis"));
+  const note = memberReason(args.value.note);
   if (note === null) return refuse("text_malformed", aboutField("note"));
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
@@ -327,7 +330,7 @@ export async function withdrawIdentityClaimRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const row = claimRow(state, args.value.claim);
   if (row === null || row.withdrawn_at !== null || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", aboutField("reason"));
   const id = text(row.id) as IdentityClaimId;
   return inTransaction(state, ctx, (tx) => {

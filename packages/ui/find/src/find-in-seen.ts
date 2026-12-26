@@ -1,6 +1,7 @@
 // What the screen Find in this reads and remembers.
 
 import type { Address, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
+import type { Chosen, Looking } from "./choosing.ts";
 import type { Answer } from "./ops.ts";
 import { isDocument, isProject, type Placed, type Turned } from "./parts.ts";
 
@@ -25,6 +26,8 @@ export type Reads = {
   readonly found: { readonly given: Found; readonly each: readonly Reading<Answer<"labelsOf">>[] };
   /** The cells of the table that is being declared. */
   readonly cells: Answer<"cellsIn">;
+  /** The passages found for where a document says how settled a figure is. */
+  readonly passages: Answer<"search">;
 };
 
 export type Memory = {
@@ -33,12 +36,23 @@ export type Memory = {
   readonly turned: Turned;
   readonly missing: Phrase | null;
   readonly open: { readonly key: string; readonly doing: Doing } | null;
+  /** Where the words stand that say how settled the figure being recorded is, if not where the match is: which match it is
+   *  for, and what is looked for and chosen. */
+  readonly settledBy: { readonly key: string; readonly looking: Looking; readonly chosen: Chosen | null } | null;
   /** What was recorded here, by the match it was recorded from. */
   readonly done: readonly { readonly key: string; readonly doing: Doing }[];
   /** The standing question asked here last, once it is kept. */
   readonly kept: Answer<"askStanding"> | null;
 };
-export const BEGINS: Memory = { asked: null, turned: [], missing: null, open: null, done: [], kept: null };
+export const BEGINS: Memory = {
+  asked: null,
+  turned: [],
+  missing: null,
+  open: null,
+  settledBy: null,
+  done: [],
+  kept: null,
+};
 
 export type FindInView = ScreenView<Reads, Memory>;
 

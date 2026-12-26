@@ -37,10 +37,11 @@ Rules a change must keep:
 - The feed of `src/under-hold.ts` reads the store's tombstones, which name for a source link two tables and for each other act one.
 - `src/shapes.ts`, `citations.ts`, `contacts.ts`, `validity.ts`, `acts.ts` and `outcome.ts` are plumbing that organisations has too, each holding what this package uses of it.
 - What an op tells a model is in `src/model-uses.ts`, by the op's name; an op that admits the assistant and has no entry throws as it is declared.
+- **A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a claim's note and member's word and a source link's evidence included, since nothing here can cut it later.
 
 ## Dependencies
 
-- `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a passage cited, and what rests on a document), `kernel/dimension`
+- `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a passage cited, and what rests on a document), `kernel/dimension`, `kernel/provenance` (whether a reason begins with a web address)
 - `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (what looks like a telephone number or an address)
 - `substrate/organisations` (lines), `substrate/time` (documents' dates, events, and whether an id is a hypothesis), `substrate/entities`, `substrate/contracts` (the form of a held passage)
 

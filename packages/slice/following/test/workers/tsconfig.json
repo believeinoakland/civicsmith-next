@@ -1,9 +1,7 @@
 {
-  "extends": "../../../../../tsconfig.base.json",
+  "extends": "../../../../../tools/world/tsconfig.using.json",
   "compilerOptions": {
-    "outDir": "../../dist/test/workers",
-    "rootDir": ".",
-    "types": ["@cloudflare/workers-types", "node"]
+    "outDir": "../../dist/test/workers"
   },
   "include": ["*.ts"],
   "references": [
@@ -11,7 +9,10 @@
       "path": "../.."
     },
     {
-      "path": "../../../../fleet/file-scanner"
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../../../../../tools/clock"
     },
     {
       "path": "../../../../found/jurisdictions"
@@ -20,7 +21,28 @@
       "path": "../../../../intake/attestations"
     },
     {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/file-safety"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
       "path": "../../../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../../../intake/review"
+    },
+    {
+      "path": "../../../../intake/text"
+    },
+    {
+      "path": "../../../../intake/withholding"
+    },
+    {
+      "path": "../../../../kernel/authority"
     },
     {
       "path": "../../../../kernel/credentials"
@@ -29,22 +51,49 @@
       "path": "../../../../kernel/dimension"
     },
     {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
       "path": "../../../../kernel/passages"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../../slice/follow-readings"
+    },
+    {
+      "path": "../../../../slice/looks"
     },
     {
       "path": "../../../../substrate/entities"
     },
     {
-      "path": "../../../../substrate/ties"
+      "path": "../../../../substrate/norms"
+    },
+    {
+      "path": "../../../../substrate/policies"
     },
     {
       "path": "../../../../substrate/time"
-    },
-    {
-      "path": "../../../../substrate/traverse"
-    },
-    {
-      "path": "../../../../../tools/workers-test/test/workers"
     },
     {
       "path": "../../../../../tools/world-acquisition"
@@ -54,21 +103,6 @@
     },
     {
       "path": "../../../../../tools/world-norms"
-    },
-    {
-      "path": "../../../../substrate/policies"
-    },
-    {
-      "path": "../../../../substrate/contracts"
-    },
-    {
-      "path": "../../../../substrate/money"
-    },
-    {
-      "path": "../../../../substrate/standards"
-    },
-    {
-      "path": "../../../../../tools/clock"
     },
     {
       "path": "../../../../../tools/world-standing-acts"

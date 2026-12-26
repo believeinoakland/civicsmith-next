@@ -15,12 +15,13 @@ import {
 } from "@civicsmith/kernel-store";
 import { inTransaction, isMember } from "./acts.ts";
 import { parseExpunge } from "./declare.ts";
-import { isTie, keepRemoved, lineRow, lineView, moveLinesMark } from "./lines.ts";
+import { isTie, keepRemoved, lineRow, lineView, moveLinesMark, moveMarksOf } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import {
   LINE,
+  LINE_GIVEN,
   LINE_WITHDRAWAL,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
@@ -105,6 +106,7 @@ function expungeUnder(
   if (named === "lawful_demand" && isSaid(kind) && isSaid(demand) && !demandListed(state, kind))
     return refuse("demand_kind_unlisted");
   return inTransaction(state, ctx, (tx: Transaction) => {
+    if (isTie(row)) moveMarksOf(state, tx, line);
     for (const removal of removals) {
       if (!removal.held) continue;
       const done = expunge(tx, removal.table, removal.key, ground as unknown as ExpungeGround, ctx.caller, hold);
@@ -118,8 +120,10 @@ function expungeUnder(
       }
     }
     keepRemoved(state, tx, row);
-    if (!isTie(row)) moveLinesMark(tx);
-    else {
+    if (!isTie(row)) {
+      moveLinesMark(tx);
+      runIn(tx, sql`DELETE FROM ${LINE_GIVEN} WHERE line = ${line}`);
+    } else {
       // What an item was muted by goes with the last tie it told of, a withdrawn one counted.
       const [member, entity] = [text(row.from_member), text(row.to_entity)];
       runIn(

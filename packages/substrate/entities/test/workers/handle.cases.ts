@@ -12,6 +12,7 @@ import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import { bindPackage, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  addAlias,
   addIdentifier,
   declareRelation,
   ENTITIES_PACKAGE,
@@ -19,14 +20,17 @@ import {
   entityKinds,
   entityOf,
   entitySeen,
+  identifiersHeld,
   markReferencesStale,
   mentionAt,
   mentionsOf,
+  reportWrongResolution,
   resolutionsChangedAfter,
   resolve,
   startEntities,
   strongestByDocument,
   testify,
+  withdrawIdentifier,
 } from "../../contract.ts";
 import {
   act,
@@ -311,6 +315,22 @@ export const Cases = casesObject({
     refusedWith(entityOf(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
   },
 
+  "the standing identifiers of an entity held are answered by space and value alone, and null for one not held": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const vendor = await entity(w, "institution", "Paving Co");
+    for (const [number, basis] of [
+      ["V-123", whole(D1)],
+      ["V-456", null],
+    ])
+      value(await act(w, addIdentifier, { entity: vendor, space: "vendor", value: number, valid: null, basis }));
+    value(await act(w, withdrawIdentifier, { entity: vendor, space: "vendor", value: "V-456", reason: "Not theirs." }));
+    w.hidden.add(D1);
+    assert.deepEqual(identifiersHeld(w.entities, vendor), [{ space: "vendor", value: "V-123" }]);
+    assert.equal(identifiersHeld(w.entities, "ENT-2026-0404"), null);
+  },
+
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   "an entity is seen where a document it could have come from is, and one on a member's word alone by all": async (
     s,
@@ -381,6 +401,40 @@ export const Cases = casesObject({
       );
       refusedWith(strongestByDocument(w.entities, w.ctx.ann, a, 0), "arguments_malformed");
       refusedWith(strongestByDocument(w.entities, w.ctx.ann, "ENT-2026-0404" as typeof a, 10), "entity_unknown");
+    },
+
+  // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+  // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+  "a document has named an entity since the first of its references was resolved to it, unless that one was reported":
+    async (s) => {
+      const w = await world(s);
+      const fund = await entity(w, "fund", "The Fund");
+      const [first, second] = [ref(D1, "p", "fund:1"), ref(D1, "1234")];
+      const day = 86_400_000;
+      const start = w.clock.now();
+      const read = () => {
+        const [one] = value(strongestByDocument(w.entities, w.ctx.ann, fund, 1)).documents;
+        const dayOf = (at: string | undefined) => (Date.parse(at ?? "") - start) / day;
+        return [one?.strongest.grade.letter, dayOf(one?.strongest.at), dayOf(one?.since)];
+      };
+      value(await act(w, testify, { document: D1, reference: first, entity: fund, basis: "It is on the cover." }));
+      assert.deepEqual(read(), ["D", 0, 0]);
+      w.clock.advance(day);
+      value(await act(w, addAlias, { entity: fund, alias: "fund:1" }));
+      value(await act(w, resolve, { document: D1, references: [first] }));
+      assert.deepEqual(read(), ["B", 1, 0]);
+      w.clock.advance(day);
+      value(await act(w, addIdentifier, { entity: fund, space: "fund", value: "1234", valid: null, basis: null }));
+      value(await act(w, resolve, { document: D1, references: [second] }));
+      assert.deepEqual(read(), ["A", 2, 0]);
+      value(await act(w, markReferencesStale, { document: D1, references: [first] }));
+      assert.deepEqual(read(), ["A", 2, 0]);
+      const report = (reference: typeof first) =>
+        act(w, reportWrongResolution, { document: D1, reference, entity: fund, reason: "It is another fund." });
+      value(await report(first));
+      assert.deepEqual(read(), ["A", 2, 2]);
+      value(await report(second));
+      assert.deepEqual(read(), ["A", 2, 0]);
     },
 
   // canon:zgzxbd — A connection points at the specific mention in each document that established it

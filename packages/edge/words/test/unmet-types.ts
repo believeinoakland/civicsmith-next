@@ -400,6 +400,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LanguageWordsCode",
       "ProfileFaultCode",
       "ProfileId",
+      "RegisterFileWord",
       "RereadDue",
       "ViewId",
     ],
@@ -533,7 +534,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/row-changes": {
-    between_packages: ["NoRows", "RowChanged", "RowOver", "RowPlaceMalformed"],
+    between_packages: ["NoRows", "RowOver", "RowPlaceMalformed"],
     shape: ["RowForm"],
   },
   "found/redaction": {
@@ -637,11 +638,18 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/file-safety": {
-    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "OtherFigure", "UseChange"],
+    between_packages: ["BytesJudged", "CaptureOver", "CaptureUnknown", "NotSent", "OutsideTools", "UseChange"],
+    starting: ["OutsideToolsRegistered", "RegistrationRefused"],
+  },
+  "intake/file-tools": {
+    between_packages: ["OtherFigure"],
+    starting: ["RegistrationRefused"],
+  },
+  "intake/safe-views": {
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/gathering": {
-    starting: ["NamedRequestsRegistered", "RunReaderRegistered"],
+    starting: ["HeldLaterRegistered", "NamedRequestsRegistered", "ReasonKeptRegistered", "RunReaderRegistered"],
     names: ["StandingOrder"],
   },
   "intake/interpretation": {
@@ -1125,7 +1133,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LegOnItself",
       "LegReading",
       "LetterByMachine",
-      "NeverALeg",
       "RegroupUnattributed",
       "RowMalformed",
       "RowOrphaned",
@@ -1171,6 +1178,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     between_programs: ["ManifestMalformed"],
   },
+  "slice/citing": {
+    starting: ["OpenerBound", "RegistrationRefused"],
+  },
   "slice/content": {
     starting: [
       "CitedReaderRegistered",
@@ -1206,10 +1216,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ContentPart", "DocumentField", "FindConsumer", "PassagePart", "TeamField"],
     between_packages: ["NotForAMember", "TeamFieldMalformed", "TeamValue"],
   },
+  "slice/follow-readings": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+    names: ["FollowOrder", "FollowingConsumer", "InterestRead"],
+    between_packages: ["DueAsked", "FollowMove", "Followed", "PolicyFollowed", "ReadingFound", "StatedInterest"],
+  },
   "slice/following": {
-    starting: ["MarkableKindTaken", "RegistrationRefused", "SlotFilled"],
-    names: ["FollowOrder", "FollowingConsumer", "InterestRead", "MarksRead"],
-    between_packages: ["StatedInterest"],
+    names: ["FollowUpkeepConsumer"],
+    between_packages: ["FollowState"],
   },
   "slice/guides": {
     starting: ["RulesCheckRegistered"],
@@ -1220,8 +1234,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["ImportChange", "ProjectsReader"],
   },
   "slice/inquiry": {
-    starting: ["AcceptedFindingsRegistered", "OpenerBound", "RegistrationRefused", "WorkOrderRegistered"],
-    between_packages: ["FlagEvent", "FlagMoved", "NotTheScheduler", "QuestionChanged"],
+    starting: ["RegistrationRefused", "WorkOrderRegistered"],
+    between_packages: ["NotTheScheduler"],
   },
   "slice/looks": {
     between_packages: [
@@ -1258,6 +1272,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/sweeps": {
     starting: ["RegistrationRefused"],
     names: ["SweepsConsumer"],
+  },
+  "slice/watches": {
+    starting: ["MarkableKindTaken"],
+    names: ["WatchesConsumer"],
+    between_packages: ["MarksRead"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1340,6 +1359,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/question-keeping": {
     starting: ["RegistrationRefused"],
     between_packages: ["HeldAct", "HeldFlagEvent", "HeldQuestion", "QuestionChanged", "TargetLimit"],
+  },
+  "slice/question-reading": {
+    starting: ["AcceptedFindingsRegistered", "RegistrationRefused", "SuggestedVersionsRegistered"],
+    // `FlagMoved` becomes a member's own refusal where a package above settles the flag by an act.
+    between_packages: ["FlagMoved", "LegToJudge"],
   },
   "slice/registers": {
     starting: ["RegistrationRefused"],

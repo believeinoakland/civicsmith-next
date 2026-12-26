@@ -9,73 +9,7 @@
         "$TURBO_ROOT$/tools/world-acquisition/src/**",
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
-        "!test/**/{body,court,reading,reading-others,telling}.{test,cases}.ts"
-      ]
-    },
-    "test:body": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,reading-others,rebuilt,rows,shapes,telling}.{test,cases}.ts"
-      ]
-    },
-    "test:court": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{body,by-name,closing,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,reading-others,rebuilt,rows,shapes,telling}.{test,cases}.ts"
-      ]
-    },
-    "test:reading": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{body,by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading-others,rebuilt,rows,shapes,telling}.{test,cases}.ts"
-      ]
-    },
-    "test:reading-others": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{body,by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,rebuilt,rows,shapes,telling}.{test,cases}.ts"
-      ]
-    },
-    "test:telling": {
-      "dependsOn": ["beneath"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/tools/clock/src/**",
-        "$TURBO_ROOT$/tools/world-acquisition/src/**",
-        "$TURBO_ROOT$/tools/world-capture/src/**",
-        "$TURBO_ROOT$/tools/world-norms/src/**",
-        "$TURBO_ROOT$/tools/world-standing-acts/src/**",
-        "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{body,by-name,closing,court,declared,enduring,expunging,following,interests,marks,meetings,plans,policies,portal,proposing,reaching,reading,reading-others,rebuilt,rows,shapes}.{test,cases}.ts"
+        "$TURBO_ROOT$/tools/world-standing-acts/src/**"
       ]
     }
   }

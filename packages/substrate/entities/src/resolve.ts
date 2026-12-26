@@ -37,7 +37,7 @@ import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.
 import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity, holdNamed } from "./registry.ts";
-import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
+import { documentId, fold, memberReason, reference, referenceKey } from "./shapes.ts";
 import { EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, CHANGE, DISPUTE, LAST_POSITION, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
@@ -191,7 +191,7 @@ function hold(
   const rank = RANK[made.method];
   const held = runIn(
     tx,
-    sql`SELECT rank, testifier FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
+    sql`SELECT rank, testifier, first_at FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
   );
   const testifier = made.method === "testimony" ? (made.author ?? "") : "";
   const strongest = Math.max(0, ...held.map((row) => Number(row.rank)));
@@ -205,9 +205,13 @@ function hold(
       tx,
       sql`DELETE FROM ${RESOLUTION} WHERE document = ${made.document} AND ref_key = ${made.refKey} AND entity = ${made.entity}`,
     );
+  const now = state.now();
+  const first = [now, ...held.map((row) => text(row.first_at) as Instant)].reduce((a, b) =>
+    compareInstants(b, a) < 0 ? b : a,
+  );
   runIn(
     tx,
-    sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at, testifier) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${state.now()}, ${testifier})`,
+    sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at, testifier, first_at) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${now}, ${testifier}, ${first})`,
   );
   holdNamed(tx, [made.entity]);
   changed(state, tx, made.entity);
@@ -230,28 +234,25 @@ function staleAmong(
   };
 }
 
-/** The resolutions of the rows given (each a resolution row with its reference's `body` and `unchecked`), with the
- *  latest report on each: a report stands until the resolution is made again by a stronger method, or a member
- *  testifies after it that the reference names another entity. */
+/** The report that stands on a resolution of the documents given, a row of its document, reference, entity and instant:
+ *  the latest, until the resolution is made again by a stronger method, or a member testifies after it that the
+ *  reference names another entity. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
-export function resolutionsOfRows(
+export function reportsOn(
   read: (statement: Statement) => readonly Row[],
-  rows: readonly Row[],
-): readonly Resolution[] {
-  if (rows.length === 0) return [];
-  const pairs = canonicalJson([...new Set(rows.map((row) => `${text(row.document)} ${text(row.ref_key)}`))]);
+  documents: readonly string[],
+): (row: Row) => Disputed | null {
+  const among = canonicalJson([...new Set(documents)]);
   const reports = new Map<string, Row>();
   for (const report of read(
-    sql`SELECT * FROM ${DISPUTE} WHERE (document || ' ' || ref_key) IN (SELECT value FROM json_each(${pairs})) ORDER BY n`,
+    sql`SELECT * FROM ${DISPUTE} WHERE document IN (SELECT value FROM json_each(${among})) ORDER BY n`,
   )) {
     reports.set(`${text(report.document)} ${text(report.ref_key)} ${text(report.entity)}`, report);
   }
-  const stale = staleAmong(read, pairs);
   const testimonies = read(
-    sql`SELECT document, ref_key, entity, made_at FROM ${RESOLUTION} WHERE method = 'testimony' AND (document || ' ' || ref_key) IN (SELECT value FROM json_each(${pairs}))`,
+    sql`SELECT document, ref_key, entity, made_at FROM ${RESOLUTION} WHERE method = 'testimony' AND document IN (SELECT value FROM json_each(${among}))`,
   );
-  return rows.map((row) => {
-    const method = text(row.method) as ResolutionMethod;
+  return (row) => {
     const madeAt = text(row.made_at) as Instant;
     const report = reports.get(`${text(row.document)} ${text(row.ref_key)} ${text(row.entity)}`);
     const reportAt = report === undefined ? null : (text(report.made_at) as Instant);
@@ -265,19 +266,35 @@ export function resolutionsOfRows(
           text(t.entity) !== text(row.entity) &&
           compareInstants(text(t.made_at) as Instant, reportAt) >= 0,
       );
-    const disputed: Disputed | null =
-      superseded || report === undefined
-        ? null
-        : { by: text(report.author) as Actor, at: reportAt as Instant, reason: text(report.reason) };
+    return superseded || report === undefined
+      ? null
+      : { by: text(report.author) as Actor, at: reportAt as Instant, reason: text(report.reason) };
+  };
+}
+
+/** The resolutions of the rows given (each a resolution row with its reference's `body` and `unchecked`), each with the
+ *  report that stands on it. */
+export function resolutionsOfRows(
+  read: (statement: Statement) => readonly Row[],
+  rows: readonly Row[],
+  reports: ReturnType<typeof reportsOn> | null = null,
+): readonly Resolution[] {
+  if (rows.length === 0) return [];
+  const documents = rows.map((row) => text(row.document));
+  const reported = reports ?? reportsOn(read, documents);
+  const pairs = canonicalJson([...new Set(rows.map((row) => `${text(row.document)} ${text(row.ref_key)}`))]);
+  const stale = staleAmong(read, pairs);
+  return rows.map((row) => {
+    const method = text(row.method) as ResolutionMethod;
     return {
       reference: JSON.parse(text(row.body)) as Reference,
       entity: text(row.entity) as EntityId,
       method,
       grade: gradeOf(method, row.author === null ? null : (text(row.author) as Actor)),
       matched: text(row.matched),
-      at: madeAt,
+      at: text(row.made_at) as Instant,
       basis: row.basis === null ? null : text(row.basis),
-      disputed,
+      disputed: reported(row),
       ...uncheckedOf(row),
       ...stale(text(row.document), text(row.ref_key)),
     };
@@ -384,7 +401,7 @@ export async function testifyRun(
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
     const entity = heldEntity(state, args.value.entity, tx);
     if (entity === null) return refuse("entity_unknown");
-    const basis = memberText(args.value.basis, PROSE_MAX, false);
+    const basis = memberReason(args.value.basis);
     if (basis === null) return refuse("text_malformed");
     const refKey = keepReference(tx, document, ref, judged.value[0] ?? null);
     hold(state, tx, { document, refKey, entity, method: "testimony", author: ctx.caller, matched: ref.text, basis });
@@ -449,7 +466,7 @@ export async function reportRun(
       sql`SELECT 1 AS held FROM ${RESOLUTION} WHERE document = ${document} AND ref_key = ${refKey} AND entity = ${entity}`,
     );
     if (held.length === 0) return refuse("resolution_unknown");
-    const reason = memberText(args.value.reason, PROSE_MAX, false);
+    const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
     const [count] = runIn(
       tx,

@@ -6,6 +6,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import type {
   ObligationFields,
   ObligationId,
@@ -17,15 +18,36 @@ import type {
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
-import { FIELD_KEYS, type FieldCode, hypothesisFence, judgeFields, passagesCited, ruleHeld } from "./fields.ts";
+import { addressGiven, type FieldCode, hypothesisFence, judgeFields, type Reasoned, ruleHeld } from "./fields.ts";
 import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { canonical, idText, isObject, isWords, memberText, text } from "./shapes.ts";
+import { canonical, idText, isObject, isWords, memberReason, memberText, text } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { OBLIGATION, RUN, VERSION } from "./tables.ts";
 import { textTold } from "./told.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
+
+/** The keys of an obligation's fields, which a revision's changes may name; held to them by the compiler. */
+const FIELD_KEYS: Readonly<Record<keyof ObligationFields, true>> = {
+  modality: true,
+  obligor: true,
+  obligee: true,
+  actingFor: true,
+  performance: true,
+  source: true,
+  commitsTo: true,
+  trigger: true,
+  due: true,
+  exceptions: true,
+  enforcer: true,
+  observers: true,
+  matter: true,
+  reported: true,
+  delegation: true,
+  reviews: true,
+  focus: true,
+};
 
 /** The proposal an adoption was taken up from: its id, who proposed it, whether the machine did, and why. */
 export type FromProposal = {
@@ -54,8 +76,10 @@ export const matterDocument = (fields: ObligationFields): string | null =>
   fields.matter !== null && "document" in fields.matter ? fields.matter.document : null;
 
 /** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
- *  hypothesis; the focus: a project the member has joined, or the one that stands; and each citation, answer quoted and
- *  due date's rule that the version before does not hold already, asked of the record and of the profiles. */
+ *  hypothesis; no reason of the member's within them that begins with a web address, but what stands in what they were
+ *  made `from`, the version before where nothing else is given; the focus: a project the member has joined, or the one that
+ *  stands; and each citation, answer quoted and due date's rule that the version before does not hold already, asked of the
+ *  record and of the profiles. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function judgeForWrite(
   state: ObligationsState,
@@ -63,18 +87,21 @@ export async function judgeForWrite(
   value: unknown,
   words: readonly string[],
   before: ObligationVersion | null = null,
+  from: Reasoned | null = before?.fields ?? null,
 ): Promise<Outcome<Judged, FieldCode | CitationCode, OffendingItems>> {
   const fence = hypothesisFence(state, words);
   if (fence !== null) return fence;
   const judged = await judgeFields(state, ctx, value, before?.fields ?? null);
   if (!judged.ok) return judged;
+  const address = addressGiven(judged.value, from);
+  if (address !== null) return address;
   const focus = judged.value.focus;
   // Naming a project is an act on it, which custody's sight of it does not give; a focus that stands is not named anew.
   if (focus !== null && focus !== (before?.fields.focus ?? null) && !state.joined(ctx, focus))
     return refuse("focus_refused");
   const fields = judged.value;
-  const cited = passagesCited(fields);
-  const already = new Set(before === null ? [] : passagesCited(before.fields).map(passageKey));
+  const cited = namedIn(fields).passages;
+  const already = new Set(before === null ? [] : namedIn(before.fields).passages.map(passageKey));
   const matter = matterDocument(fields);
   const asked = await judgeCitations(
     state,
@@ -156,10 +183,10 @@ export async function reviseRun(
   const args = parseRevise(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const changes = args.value.changes;
-  if (!isObject(changes) || Object.keys(changes).some((key) => !(FIELD_KEYS as readonly string[]).includes(key)))
+  if (!isObject(changes) || Object.keys(changes).some((key) => !Object.hasOwn(FIELD_KEYS, key)))
     return refuse("arguments_malformed");
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");
@@ -214,7 +241,7 @@ export async function withdrawRun(
   const args = parseWithdraw(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const reason = memberText(args.value.reason);
+  const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
   const held = seenHeld(state, ctx, args.value.obligation);
   if (held === null) return refuse("obligation_unknown");

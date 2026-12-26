@@ -7,7 +7,7 @@ import { CLAIM_MS } from "./values.ts";
 /** A row claimed, the mark of its claim, and the name its work goes under. */
 export type Claimed = { readonly row: Row; readonly mark: string; readonly name: string };
 
-const KEYS = { view: "view_no", deeper: "deeper_no", copy: "copy_no" } as const;
+const KEYS = { deeper: "deeper_no", copy: "copy_no" } as const;
 
 /** Claims the row that has waited longest of those due, in the state given where one is; or `null` where none is. One
  *  whose work still goes on here past its claim keeps the mark it was begun under, so that what comes of it is taken. */
@@ -30,7 +30,6 @@ export function claimDue(
   const until = now + CLAIM_MS;
   // The name of the key is one of this package's own; a value could not stand for it in a statement.
   const claim = {
-    view: sql`UPDATE ${table} SET due = ${until}, claim = ${mark} WHERE view_no = ${no}`,
     deeper: sql`UPDATE ${table} SET due = ${until}, claim = ${mark} WHERE deeper_no = ${no}`,
     copy: sql`UPDATE ${table} SET due = ${until}, claim = ${mark} WHERE copy_no = ${no}`,
   }[work];

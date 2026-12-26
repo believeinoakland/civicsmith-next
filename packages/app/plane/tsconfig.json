@@ -77,6 +77,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/file-tools"
+    },
+    {
       "path": "../../intake/gathering"
     },
     {
@@ -99,6 +102,9 @@
     },
     {
       "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../intake/safe-views"
     },
     {
       "path": "../../intake/source-parts"
@@ -216,6 +222,9 @@
     },
     {
       "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/question-keeping"
     },
     {
       "path": "../../slice/question-reading"

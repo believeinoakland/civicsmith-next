@@ -4,15 +4,7 @@ import assert from "node:assert/strict";
 import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  askSafeCopy,
-  askSafeView,
-  removeSecurityTool,
-  type SafeCopy,
-  safeCopyBytes,
-  safeCopyOf,
-  verdictNotes,
-} from "../../contract.ts";
+import { askSafeCopy, type SafeCopy, safeCopyBytes, safeCopyOf, verdictNotes } from "../../contract.ts";
 import { pdf } from "./made.ts";
 import {
   at,
@@ -49,7 +41,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     const document = await w.scanned("ann", "a stranger's file");
     assert.equal(await w.done("ann", safeCopyOf, { document, file: null }), null);
     refusedWith(await open(w, "ann", document), "not_made");
@@ -85,7 +77,7 @@ export const Cases = casesObject({
   // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
   "a file under a scan hold may have a copy, and one with no verdict may not": async (state, env) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     w.scanner.say("clamav", "bad", foundAs("Win.Macro"));
     const bad = await w.scanned("ann", "bad");
     value(await ask(w, "ann", bad, tool));
@@ -104,7 +96,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     w.scanner.say("clamav", COPY, foundAs("Win.Still"));
     const document = await w.scanned("ann", "a file");
     value(await ask(w, "ann", document, tool));
@@ -131,7 +123,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     const document = await w.scanned("ann", "a file");
     value(await ask(w, "ann", document, tool));
     await w.settle();
@@ -153,7 +145,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     const cases = [
       ["rebuild-unsupported", "kind_not_rebuilt"],
       ["too-large", "too_large"],
@@ -181,7 +173,7 @@ export const Cases = casesObject({
     w.scanner.answers.rebuild = () => rebuilt(COPY);
     const off = await w.scanned("ann", "a last one");
     value(await ask(w, "ann", off, tool));
-    await w.done("adm", removeSecurityTool, { tool: tool.tool });
+    w.tools.remove(tool);
     await w.settle();
     const none = await copyOf(w, off);
     assert.deepEqual(none.copy === "not_made" && none.why, "no_longer_on");
@@ -193,7 +185,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     const kept = await w.scanned("ann", "in confidence", { limitedTo: [TIPS] });
     const { copyTools } = await w.shown("bo", kept);
     assert.deepEqual(copyTools, { tools: null, why: "not_the_receiver", askInstead: "ann" });
@@ -207,17 +199,17 @@ export const Cases = casesObject({
     const document = await w.scanned("ann", "open at first");
     value(await ask(w, "cy", document, tool));
     await w.done("ann", limitToProjects, { documents: [document], projects: [TIPS], reason: "I was asked to" });
+    tool.not = "limited_since";
     await w.settle();
     const since = await copyOf(w, document);
     assert.deepEqual(since.copy === "not_made" && since.why, "limited_since");
-    assert.deepEqual(w.scanner.sentTo("open at first"), []);
   },
 
   "a copy is refused for want of a tool, a session, a document or a file": async (state, env) => {
     const w = await world(state, env);
     const document = await w.scanned("ann", "a file");
     refusedWith(await ask(w, "ann", document), "no_tool_on");
-    const tool = await w.tool("opswat-deep-cdr", { monthlyBudget: 1 });
+    const tool = w.tools.set("opswat-deep-cdr");
     refusedWith(await ask(w, "ann", document), "tools_changed");
     refusedWith(await ask(w, "ann", "none" as Id<string>, tool), "document_unknown");
     const x = { document, file: "x" };
@@ -231,6 +223,7 @@ export const Cases = casesObject({
     value(await ask(w, "ann", document, tool));
     await w.settle();
     const other = await w.scanned("ann", "another file");
+    tool.spent = true;
     refusedWith(await ask(w, "ann", other, tool), "budget_spent");
     w.here.gone.add("ann");
     refusedWith(await w.ask(ann, askSafeCopy, { document, file: null, tools: [] }), "not_a_session");
@@ -240,63 +233,61 @@ export const Cases = casesObject({
   // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
   "a rebuilder of the organization's own that works on every file makes each its copy": async (state, env) => {
     const w = await world(state, env);
-    const { CATALOG } = await import("./scanner.ts");
-    const own = CATALOG.offered.find(({ tool }) => tool === "metadefender-core")?.handling;
-    w.scanner.answers.tools = {
-      ...CATALOG,
-      offered: CATALOG.offered.map((one) => (one.tool === "opswat-deep-cdr" && own ? { ...one, handling: own } : one)),
-    };
-    await w.tool("opswat-deep-cdr", { everyFile: true });
+    w.tools.set("opswat-deep-cdr", { everyFile: true, outsideCompany: false });
     const document = await w.scanned("ann", "a file");
     assert.equal((await copyOf(w, document)).copy, "made");
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "what is held of an expunged document goes with it, its view and copy too, and another of the same bytes keeps its own":
+  "what is held of an expunged document goes with it, its copy too, and another of the same bytes keeps its own":
     async (state, env) => {
       const w = await world(state, env);
-      const tool = await w.tool("opswat-deep-cdr");
+      const tool = w.tools.set("opswat-deep-cdr");
       const body = pdf();
       const kept = await w.scanned("ann", body, { limitedTo: [TIPS] });
       const open_ = await w.scanned("cy", body);
-      for (const document of [kept, open_]) {
-        value(await ask(w, "ann", document, tool));
-        await w.done("ann", askSafeView, { document, file: null });
-      }
+      for (const document of [kept, open_]) value(await ask(w, "ann", document, tool));
       await w.settle();
-      const view = await w.done("ann", askSafeView, { document: open_, file: null });
-      const drawn = view.view === "pages" ? view.digest : assert.fail(view.view);
       const gone = (document: Id<string>) =>
         w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "it must go" });
       await gone(kept);
       assert.ok(!everyRow(w).includes(kept));
       await w.pass(2 * HOUR);
-      assert.deepEqual([await w.holdsDerived(drawn), await w.holdsDerived(sha256(COPY))], [true, true]);
+      assert.equal(await w.holdsDerived(sha256(COPY)), true);
       value(await open(w, "cy", open_));
       await gone(open_);
       assert.ok(!everyRow(w).includes(open_));
       await w.pass(2 * HOUR);
-      assert.deepEqual([await w.holdsDerived(drawn), await w.holdsDerived(sha256(COPY))], [false, false]);
+      assert.equal(await w.holdsDerived(sha256(COPY)), false);
+      // One whose copy is being made keeps none of it either.
+      const late = await w.scanned("ann", "a file");
+      w.scanner.answers.rebuild = async () => {
+        await gone(late);
+        return rebuilt(COPY);
+      };
+      value(await ask(w, "ann", late, tool));
+      await w.settle();
+      assert.equal(await w.holdsDerived(sha256(COPY)), false);
     },
 
   // canon:0c6kn6 — Purge
   "a purge of a document takes what is held of it, and its derived files go at the next runs": async (state, env) => {
     const w = await world(state, env);
+    const tool = w.tools.set("opswat-deep-cdr");
     const document = await w.scanned("ann", pdf());
-    await w.done("ann", askSafeView, { document, file: null });
+    value(await ask(w, "ann", document, tool));
     await w.settle();
-    const view = await w.done("ann", askSafeView, { document, file: null });
-    const drawn = view.view === "pages" ? view.digest : assert.fail(view.view);
+    assert.equal(await w.holdsDerived(sha256(COPY)), true);
     value(await w.purge({ form: "bundle", bundle: document }));
     assert.ok(!everyRow(w).includes(document));
     await w.pass(2 * HOUR);
-    assert.equal(await w.holdsDerived(drawn), false);
+    assert.equal(await w.holdsDerived(sha256(COPY)), false);
   },
 
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   "a file that its rebuilder was given as other bytes goes out of use": async (state, env) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     const document = await w.scanned("ann", "a file");
     value(await ask(w, "ann", document, tool));
     w.scanner.answers.rebuild = { ok: false, code: "digest-mismatch" };
@@ -310,7 +301,7 @@ export const Cases = casesObject({
   // canon:k5rbvw — Verdict notes are append-only, and a re-scan adds a note
   "a copy not scanned again for the same reason adds no note": async (state, env) => {
     const w = await world(state, env);
-    const tool = await w.tool("opswat-deep-cdr");
+    const tool = w.tools.set("opswat-deep-cdr");
     const document = await w.scanned("ann", "a file");
     value(await ask(w, "ann", document, tool));
     await w.settle();

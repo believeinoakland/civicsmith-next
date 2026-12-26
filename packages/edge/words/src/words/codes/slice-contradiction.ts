@@ -31,7 +31,7 @@ type Met = Codes<
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  "money-sums": ["kind", "basis", "amount", "period", "currency", "rounding", "phase", "stage", "parties"],
+  "money-sums": ["kind", "basis", "amount", "period", "currency", "rounding", "phase", "stage", "parties", "standing"],
 } as const satisfies Elsewhere<Met>;
 
 export const contradiction = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(

@@ -379,6 +379,7 @@ export const declareProgression: Op<
   | NotAMember
   | StagesMalformed
   | BasisMissing
+  | TextMalformed
   | VersionNotCurrent
   | PassageUnknown,
   "authored"

@@ -2,14 +2,14 @@
 // every passage, norm, clause, money fact and matter it rests on), whether it is in force on a date, derived on each
 // read, and the obligation as answered.
 
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
+import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
-
 import type {
   InForceRead,
   Matter,
@@ -21,7 +21,7 @@ import type {
   PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
-import { judgeMatter, normsBeside, obligorBinding, passagesCited } from "./fields.ts";
+import { judgeMatter, obligorBinding } from "./fields.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
@@ -59,18 +59,42 @@ function versionsOf(state: ObligationsState, id: string): readonly ObligationVer
 /** Whether the call may see what one version's fields rest on: its source (a norm or a court's source, a clause, the
  *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
  *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
- *  only what rests on confidential material or a project's own thinking is withheld. */
+ *  only what rests on confidential material or a project's own thinking is withheld. What is judged here, the matter's
+ *  proceeding aside, `seenBy` names. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 function restsOnSeen(state: ObligationsState, ctx: CallContext, fields: ObligationFields): boolean {
   const s = fields.source;
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
   if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok) return false;
-  for (const norm of normsBeside(fields)) if (!normOf(state.norms, ctx, norm).ok) return false;
-  for (const cited of passagesCited(fields)) if (!state.sees(ctx, cited.document)) return false;
+  const { normsBeside, passages } = namedIn(fields);
+  for (const norm of normsBeside) if (!normOf(state.norms, ctx, norm).ok) return false;
+  for (const cited of passages) if (!state.sees(ctx, cited.document)) return false;
   for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return false;
   if (fields.matter !== null && judgeMatter(state, ctx, fields.matter) !== null) return false;
   return true;
+}
+
+/** What one version's fields are seen by, which is what `restsOnSeen` judges but for a matter's proceeding, an entity:
+ *  as `held`, the norm of its source and those beside it, and the document of its matter, of each passage and of its
+ *  clause, `null` for a clause that the context doesn't find; and its money facts. What is named twice is in it twice.
+ *  The one list of these: what limits a document and what tells the documents behind an obligation both go by it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function seenBy(
+  state: ObligationsState,
+  ctx: () => CallContext,
+  fields: ObligationFields,
+): { readonly held: readonly (Id<string> | null)[]; readonly facts: readonly Id<string>[] } {
+  const { source, matter, performance } = fields;
+  const { normsBeside, passages } = namedIn(fields);
+  const held: (string | null)[] = [...normsBeside, ...passages.map((one) => one.document)];
+  if (source.kind === "norm" || source.kind === "court") held.push(source.norm);
+  if (matter !== null && "document" in matter) held.push(matter.document);
+  if (source.kind === "clause") {
+    const found = clauseAt(state.contracts, ctx(), source.clause);
+    held.push(found.ok ? found.value.clause.passage.document : null);
+  }
+  return { held: held as (Id<string> | null)[], facts: performance.moneyFacts };
 }
 
 /** The obligation held under the id, where the call may see every version of it; `null` otherwise. */

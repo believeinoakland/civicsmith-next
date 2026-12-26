@@ -1,7 +1,7 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { itemKindWords } from "@civicsmith/edge-words";
+import { codeWord } from "@civicsmith/edge-words";
 import { evaluate } from "@civicsmith/found-calc";
 import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
@@ -9,6 +9,7 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
+import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
 import * as registers from "@civicsmith/slice-registers";
 import * as analysis from "@civicsmith/substrate-analysis";
@@ -34,6 +35,7 @@ import { calculation } from "../src/calculation.ts";
 import { numberGiven, recipeOf } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
 import { moneyTrail } from "../src/money.ts";
+import { cleared, uncountedInForm } from "../src/money-page.ts";
 import { originSaid } from "../src/office-origins.ts";
 import { OPS } from "../src/ops.ts";
 import { people } from "../src/people.ts";
@@ -63,6 +65,7 @@ type Offered = {
     readonly key?: string;
     readonly label?: unknown;
     readonly args: (given: object) => unknown;
+    readonly first?: (args: object, given: object, send: unknown) => Promise<unknown>;
     readonly then?: (answer: object) => void;
   };
 };
@@ -80,6 +83,17 @@ function panels(view: unknown): readonly unknown[] {
   const at = view as { readonly rows?: readonly unknown[]; readonly panel?: (row: unknown) => unknown };
   if (typeof at.panel === "function") return (at.rows ?? []).map(at.panel);
   return Object.values(view).flatMap(panels);
+}
+
+/** The ids of the figures in a view's tables, in the order of the rows. */
+function rowIds(view: unknown): readonly string[] {
+  if (typeof view !== "object" || view === null) return [];
+  const at = view as {
+    readonly rows?: readonly { readonly fact: { readonly id: string } }[];
+    readonly panel?: unknown;
+  };
+  if (typeof at.panel === "function") return (at.rows ?? []).map(({ fact: { id } }) => id);
+  return Object.values(view).flatMap(rowIds);
 }
 
 /** What choosing in a field of a view does at once. */
@@ -205,6 +219,7 @@ test("each op is asked for by its own name", () => {
     ...instance,
     ...review,
     ...find,
+    ...followReadings,
     ...following,
     ...registers,
     ...ties,
@@ -561,7 +576,7 @@ test("a register that isn't open is followed as that, and a number that is someb
   );
   const args = act(OPS.followSubject)?.args({ chosen: () => "weekly" }) as { settings: { access: string } };
   assert.equal(args.settings.access, "fee");
-  assert.ok(keys.includes("following.fee") && keys.includes("screen.person.follow-somebody"));
+  assert.ok(keys.includes("follow-readings.fee") && keys.includes("screen.person.follow-somebody"));
 });
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -613,9 +628,18 @@ test("a follow whose looks bring nothing says why, and what our own copy held ba
     const looks = { "FOLLOW-1": yes({ items, isCut: false }) };
     return about({}, { follows: yes({ given: page(follow), more: looks }) }).keys;
   };
-  const says = (code: string) => itemKindWords(following.FOLLOW_UNREAD.description)?.says(code) as string;
+  const says = (code: "refused" | "unreachable" | "leads_elsewhere" | "stopped_here" | "held_by_our_pacing"): string =>
+    codeWord("following", code);
+  const last = (why: string, leadsTo: string | null = null) => ({ why, leadsTo });
   const [stopped, unreachable] = [{ found: "indeterminate", why: "browser_stopped" }, { found: "unreachable" }];
-  const theirs = told({ times: 2, heldBack: 1 }, stopped, unreachable, { found: "unchanged" }, { found: "refused" });
+  // The follow tells the last reading's reason, and its looks the other sort's.
+  const theirs = told(
+    { times: 2, heldBack: 1, ...last("stopped_here") },
+    stopped,
+    unreachable,
+    { found: "unchanged" },
+    { found: "refused" },
+  );
   const [counted, why, held, ours] = [
     "screen.watched.failing",
     says("unreachable"),
@@ -624,14 +648,20 @@ test("a follow whose looks bring nothing says why, and what our own copy held ba
   ].map((key) => theirs.indexOf(key)) as [number, number, number, number];
   assert.ok(-1 < counted && counted < why && why < held && held < ours);
   assert.ok(!theirs.includes(says("refused")));
-  const own = told({ times: 0, heldBack: 3 }, { found: "held_back" });
+  const own = told({ times: 0, heldBack: 3, ...last("held_by_our_pacing") });
   assert.ok(own.includes("screen.watched.failing-held-alone") && own.includes(says("held_by_our_pacing")));
   assert.ok(!own.includes("screen.watched.failing"));
+  const led = told({ times: 1, heldBack: 0, ...last("leads_elsewhere", "https://b.example") });
+  assert.ok(led.includes(says("leads_elsewhere")) && led.includes("screen.watched.moved-to"));
   // A look that isn't settled, sent nothing, or is of a reading that goes on hides no reason of those before it.
+  const mixed = { times: 1, heldBack: 1 };
   for (const newer of [{ found: "waiting" }, { found: "not_sent", why: "unattended_paused" }, { found: "unchanged" }])
-    assert.ok(told({ times: 1, heldBack: 0 }, newer, unreachable).includes(says("unreachable")), newer.found);
-  const unsent = told({ times: 1, heldBack: 0 }, { found: "not_sent", why: "browser_unread" });
-  assert.ok(unsent.includes(says("browser_unread")));
+    assert.ok(
+      told({ ...mixed, ...last("stopped_here") }, newer, unreachable).includes(says("unreachable")),
+      newer.found,
+    );
+  const unsent = told({ ...mixed, ...last("unreachable") }, unreachable, { found: "not_sent", why: "browser_unread" });
+  assert.ok(unsent.includes(says("stopped_here")));
 });
 
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -1533,6 +1563,7 @@ const figure = (more: object = {}) => ({
   adjusts: null,
   basis: "accrual",
   period: { period: DAY("2021-07-01/2022-06-30"), fiscal: { label: "FY2022", body: null } },
+  standing: { standing: "undetermined", why: "not_read" },
   debtPart: null,
   payer: { stated: true, entity: null, fund: "ENT-1", account: null, asWritten: null, identifier: null },
   payee: { stated: false },
@@ -1549,7 +1580,16 @@ const figure = (more: object = {}) => ({
   withdrawn: null,
   ...more,
 });
-const fact = (more: object = {}) => named({ fact: figure(more), adjustments: [] });
+/** A figure that no other source states, or with what is given of those that do. */
+const factRead = (more: object = {}, beside: object = {}) => ({
+  fact: figure(more),
+  adjustments: [],
+  states: { states: [], others: [], said: [] },
+  mayBeOne: { facts: [], more: false },
+  standings: [],
+  ...beside,
+});
+const fact = (more: object = {}, beside: object = {}) => named(factRead(more, beside));
 const trail = (
   more: Readonly<Record<string, unknown>>,
   acts: readonly object[],
@@ -1597,7 +1637,7 @@ test("a figure whose source names no payee and no day says so, with what would h
   const dated = trail(
     {
       "MNY-1": yes({
-        given: { fact: figure({ concerns: ["EVT-1"] }), adjustments: [] },
+        given: factRead({ concerns: ["EVT-1"] }),
         names: {
           ...NAMES,
           event: () => ({
@@ -1628,12 +1668,12 @@ test("a figure in the trail can be left out, one left out can be put in, and one
 
 // canon:9yxrmk — Reconciling, of two readings
 test("two figures compared are told by each thing they differ in, and by nothing where they agree", () => {
-  const compared = (pair: unknown) =>
+  const compared = (pair: object) =>
     trail(
       { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }) },
       [included("MNY-1"), included("MNY-2")],
       { pair: ["MNY-1", "MNY-2"] },
-      { pair: yes(pair) },
+      { pair: yes({ related: { figure: "two" }, ...pair }) },
     ).keys;
   const differ = compared({ consistent: false, differs: [{ dimension: "basis", a: "budgetary", b: "accrual" }] });
   assert.ok(differ.includes("money.basis") && differ.includes("money.budgetary"));
@@ -1643,20 +1683,29 @@ test("two figures compared are told by each thing they differ in, and by nothing
   );
 });
 
+/** Checks of a contract as they were read: with nothing chosen, unless it is given. */
+const checked = (all: readonly object[]) =>
+  yes({
+    given: all.map((one) => ({
+      check: "committed_against_paid",
+      chosen: { states: null, facts: [], resolution: { by: "natural" } },
+      counted: [],
+      leftOut: [],
+      ...one,
+    })),
+    more: {},
+  });
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 test("what was committed against what was paid is noticed at the level looked at, as a question", () => {
   const { keys } = drawn(moneyTrail, {
     subject: "ENT-1",
     readings: {
       entity: yes({ ...CLERK, kind: "contract" }),
-      facts: named(page()),
+      facts: yes({ given: { given: page(), names: NAMES }, more: {} }),
       sets: yes(page()),
-      checks: yes([
-        {
-          check: "committed_against_paid",
-          noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] },
-        },
-        { check: "signed_against_award", undetermined: "no_award_held" },
+      checks: checked([
+        { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
+        { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
       ]),
     },
   });
@@ -1734,6 +1783,195 @@ test("a figure is entered with a side its source doesn't name as not stated, and
   );
 });
 
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+test("a figure is entered as settled as its source calls it, in its words and with their passage, and never as final unasked", () => {
+  const read = (memory: object, words = "") =>
+    trail(
+      {},
+      [],
+      {
+        form: "read",
+        kind: "transfer",
+        phase: "adopted",
+        source: { words: "", chosen: { passage: PASSAGE, document: { name: "Report", address: null }, excerpt: null } },
+        ...memory,
+      },
+      { zone: yes("America/Los_Angeles") },
+    )
+      .act(OPS.recordFact)
+      ?.args({
+        typed: (name: string) =>
+          ({ "figure-0": "310,000", "fiscal-0": "FY2022", "settled-words-0": words })[name] ?? "",
+        chosen: (name: string) => (name === "basis-0" ? "budgetary" : null),
+        reason: "",
+      }) as Record<string, unknown>;
+  assert.equal(read({}).standing, null);
+  assert.equal(read({ settled: "not_looked" }).standing, null);
+  assert.deepEqual(read({ settled: "undetermined" }).standing, { standing: "undetermined" });
+  assert.deepEqual(read({ settled: "preliminary" }), { missing: "screen.money.standing-words-needed" });
+  assert.deepEqual(read({ settled: "preliminary" }, "unaudited").standing, {
+    standing: "preliminary",
+    words: "unaudited",
+    passage: PASSAGE,
+  });
+});
+
+/** A state of a figure, as money answers it. */
+const stateOf = (id: string, value: string, laterThan: readonly string[], place: number | null) => ({
+  fact: id,
+  figure: { value, sign: "+", precision: "exact", currency: "USD", asRead: value },
+  standing: { standing: "undetermined", why: "not_read" },
+  place,
+  laterThan,
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+test("the sources of one payment stand together, the latest first and the others behind it, or it is said that their order can't be told", () => {
+  const listed = (states: readonly object[]) => {
+    const beside = { states: { states, others: [], said: [] } };
+    const { view, keys } = trail(
+      { "MNY-1": fact({}, beside), "MNY-3": fact({ id: "MNY-3" }), "MNY-2": fact({ id: "MNY-2" }, beside) },
+      [included("MNY-1"), included("MNY-3"), included("MNY-2")],
+    );
+    return { view, keys };
+  };
+  const told = listed([stateOf("MNY-2", "400,000", ["MNY-1"], 1), stateOf("MNY-1", "310,000", [], 0)]);
+  assert.deepEqual(rowIds(told.view), ["MNY-2", "MNY-1", "MNY-3"]);
+  assert.ok(told.keys.includes("screen.money.state-latest") && told.keys.includes("screen.money.state-superseded"));
+  const untold = listed([stateOf("MNY-1", "310,000", [], null), stateOf("MNY-2", "400,000", [], null)]).keys;
+  assert.ok(untold.includes("screen.money.state-untold") && !untold.includes("screen.money.state-latest"));
+});
+
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+test("what is said of some figures, and the reason typed for it, is never that of others picked or compared after them", () => {
+  const keysFor = (pair: readonly string[]) =>
+    offered(
+      trail(
+        { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }), "MNY-3": fact({ id: "MNY-3" }) },
+        ["MNY-1", "MNY-2", "MNY-3"].map((id) => included(id)),
+        { pair },
+        { pair: yes({ related: { figure: "undetermined" }, consistent: true }) },
+      ).view,
+    )
+      .filter(({ op }) => op === OPS.sayWhetherSame.name)
+      .map(({ options }) => options.key);
+  const [first, second] = [keysFor(["MNY-1", "MNY-2"]), keysFor(["MNY-1", "MNY-3"])];
+  assert.equal(first.length, 2);
+  assert.ok(second.every((key) => !first.includes(key)));
+});
+
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+test("which of two compared is the earlier is still told once the list is turned from them, and of one withdrawn why it isn't", () => {
+  const compared = (earlier: string, withdrawn: object | null) => {
+    const read = (id: string, asRead: string, more: object = {}) =>
+      yes({ fact: figure({ id, figure: { ...figure().figure, asRead }, ...more }), names: NAMES });
+    return trail(
+      {},
+      [],
+      { pair: ["MNY-1", "MNY-2"] },
+      {
+        pair: yes({ related: { figure: "one", earlier }, consistent: true }),
+        "compared-MNY-1": read("MNY-1", "310,000"),
+        "compared-MNY-2": read("MNY-2", "324,500", { withdrawn }),
+      },
+    ).keys;
+  };
+  const told = compared("MNY-1", null);
+  assert.ok(told.includes("screen.money.compared-earlier") && !told.includes("screen.money.state-order-untold"));
+  const gone = compared("undetermined", { by: "ana", at: "", reason: "typed twice" });
+  assert.ok(gone.includes("screen.money.compared-withdrawn") && !gone.includes("screen.money.state-order-untold"));
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+test("a check that waits counts what the member chooses, for that answer alone, and a period suggested only once it is taken", () => {
+  const over = { unit: "year" };
+  const contract = {
+    entity: yes({ ...CLERK, kind: "contract" }),
+    facts: yes({ given: { given: page(), names: NAMES }, more: {} }),
+    sets: yes(page()),
+    checks: checked([
+      {
+        undetermined: "states_to_choose",
+        waitsOn: [
+          {
+            why: "choice_needed",
+            states: [stateOf("MNY-1", "310,000", [], 0), stateOf("MNY-2", "400,000", ["MNY-1"], 1)],
+          },
+        ],
+        suggested: { over, start: "2022-01-01", end: "2022-12-31" },
+      },
+    ]),
+  };
+  const { view, remembered } = drawn(moneyTrail, { subject: "ENT-1", readings: contract });
+  pressed(view, "page-committed_against_paid-count-latest")({});
+  pressed(view, "page-committed_against_paid-accept")({});
+  const chosen = { states: { by: "latest" }, facts: [], resolution: null };
+  const key = "page/ENT-1/committed_against_paid";
+  choosing(view, `over-${key}`)("month");
+  choosing(view, `over-${key}`)("fiscal_year");
+  const naming = { key, unit: "fiscal_year", isMissing: false };
+  const asked = drawn(moneyTrail, {
+    subject: "ENT-1",
+    memory: { naming },
+    readings: { ...contract, "team-year": yes({ fiscalYear: { start: "02-29", namedBy: "end" } }) },
+  });
+  const accept = (button: string, typed: Readonly<Record<string, string>>): void =>
+    pressed(asked.view, `page-committed_against_paid-${button}`)({ typed: (name: string) => typed[name] ?? "" });
+  accept("over", { [`over-body-${key}`]: "City of Oakland" });
+  accept("over", {});
+  accept("over-own", { [`over-year-${key}`]: "2025" });
+  const overOnly = (by: string, of: object) => ({
+    counts: { [key]: { states: null, facts: [], resolution: { by, over: of } } },
+    naming: null,
+  });
+  assert.deepEqual(remembered, [
+    { counts: { [key]: chosen }, naming: null },
+    overOnly("accepted", over),
+    overOnly("asked", { unit: "month" }),
+    { naming },
+  ]);
+  assert.deepEqual(asked.remembered, [
+    overOnly("asked", { unit: "fiscal_year", body: "City of Oakland" }),
+    overOnly("asked", { unit: "fiscal_year", body: "*" }),
+    overOnly("asked", { unit: "named", start: "2024-02-29", end: "2025-02-27" }),
+  ]);
+  const asks = JSON.parse(
+    JSON.stringify(
+      moneyTrail.asks(
+        { subject: "ENT-1", within: null, secret: null },
+        { ...moneyTrail.memory, counts: { [key]: chosen } } as unknown as typeof moneyTrail.memory,
+        null,
+        null,
+        () => NOW,
+      ),
+    ),
+  );
+  assert.deepEqual(
+    [asks.checks.request.args.chosen, asks[`counts-${key}`].request.args],
+    [null, { contract: "ENT-1", chosen }],
+  );
+});
+
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+test("what was chosen in the form for one contract's sums is gone once another is named or the form closes, and the page's own stays", () => {
+  const chosen = { states: { by: "latest" }, facts: [], resolution: null };
+  const [page, form] = ["page/ENT-1/committed_against_paid", "form/ENT-9/committed_against_paid"];
+  const whom = {
+    ...moneyTrail.memory.whom,
+    contract: { words: "", chosen: { id: "ENT-9", label: "B", kind: "contract" } },
+  };
+  const { memory } = moneyTrail;
+  const at = {
+    ...memory,
+    form: "checks" as const,
+    whom,
+    counts: { [page]: chosen, [form]: chosen },
+  } as unknown as typeof memory;
+  assert.deepEqual(uncountedInForm(at).counts, { [page]: chosen });
+  assert.deepEqual(cleared(at).counts, { [page]: chosen });
+});
+
 test("the amounts of a contract chosen in the form are never drawn as those of the contract the page is of", () => {
   const whom = {
     ...moneyTrail.memory.whom,
@@ -1742,7 +1980,7 @@ test("the amounts of a contract chosen in the form are never drawn as those of t
   const memory = { ...moneyTrail.memory, form: "checks" as const, whom } as typeof moneyTrail.memory;
   const asks = moneyTrail.asks({ subject: "ENT-1", within: null, secret: null }, memory, null, null, () => NOW);
   const { checks, chosenChecks } = JSON.parse(JSON.stringify(asks));
-  assert.deepEqual([checks.request.args, chosenChecks.request.args], [{ contract: "ENT-1" }, { contract: "ENT-9" }]);
+  assert.deepEqual([checks.request.args.contract, chosenChecks.request.args.contract], ["ENT-1", "ENT-9"]);
 });
 
 // canon:dnfzmn — Funds and accounts are entities with scheme identifiers; a party held only as written joins nothing
@@ -2087,7 +2325,10 @@ const worked = (more: object = {}) => ({
   engine: "recipe",
   kind: "share",
   question: "Reports closed within seven days",
-  terms: { counts: "closed within 7 days", population: null, definition: null, measuresOn: null },
+  terms: {
+    ...{ counts: "closed within 7 days", population: null, definition: null, measuresOn: null },
+    figures: { resolution: { by: "natural" }, combining: null, states: null, named: [] },
+  },
   period: DAY("2024-07-01/2025-06-30"),
   inputs: [{ name: "rows", ref: { table: "a".repeat(64) }, fingerprint: "" }],
   recipe: null,
@@ -2097,6 +2338,7 @@ const worked = (more: object = {}) => ({
     denominator: EXACT("903"),
     apart: { undetermined: 0, outOfView: 0, withdrawn: 0 },
     transfersBetweenFunds: false,
+    figures: null,
     trace: [
       {
         step: "result",
@@ -2204,9 +2446,17 @@ test("a total is worked out by the method that finds the rows' periods, whatever
 });
 
 // canon:55y2x9 — Totals and rankings are calculations naming their quantity, scope and period
-test("a calculation worked out again is held to the same limit, of the same population", () => {
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+test("a calculation worked out again is held to the same limit, of the same population, by the same choice among its figures", () => {
   const threshold = { norm: "STD-1", path: "3" };
-  const terms = { counts: "closed", population: "every report", definition: "days to close", measuresOn: null };
+  const figures = { resolution: { by: "natural" }, combining: null, states: { by: "latest" }, named: [] };
+  const terms = {
+    counts: "closed",
+    population: "every report",
+    definition: "days to close",
+    measuresOn: null,
+    figures,
+  };
   const sent = calculated({ kind: "target", threshold, terms }, { zone: yes("America/Los_Angeles") }, { form: "work" })
     .act(OPS.createCalculation)
     ?.args({
@@ -2215,6 +2465,240 @@ test("a calculation worked out again is held to the same limit, of the same popu
       reason: "",
     }) as { readonly threshold: object; readonly terms: object };
   assert.deepEqual([sent.threshold, sent.terms], [threshold, terms]);
+});
+
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
+test("the form sends the natural resolution and nothing else chosen, a suggestion only once it is taken, and what is said of a cited figure", () => {
+  const table = {
+    ...{ key: "a".repeat(64), extent: { whole: "file" }, header: [], rows: 3, vintage: null, supersededBy: null },
+    ...{ columns: [{ name: "paid", type: "date", role: "period" }], undetermined: { count: 0, listed: [] } },
+    ...{ unordered: null, ...UNSAID, by: "ana", at: "2026-10-05T10:00:00.000Z" },
+  };
+  const month = { unit: "month" };
+  const begun = (memory: object) =>
+    drawn(calculation, {
+      subject: `table-${table.key}`,
+      memory: { form: "work", kind: "total", ...memory },
+      readings: {
+        table: yes({ given: { table, rows: page() }, more: { from: named(page()) } }),
+        over: yes(page()),
+        zone: yes("America/Los_Angeles"),
+        suggested: yes(yes({ resolutions: [{ input: "rows", over: month }], over: month, combining: "sum" })),
+      },
+    });
+  const typed = (more: object = {}) => ({
+    typed: (name: string) =>
+      ({ "question-0": "q", "counts-0": "c", "from-0": "2025", "value-0": "7", ...more })[name] ?? "",
+    chosen: (name: string) => ({ "column-0": "amount" })[name] ?? null,
+    reason: "",
+  });
+  type Sent = {
+    readonly missing?: string;
+    readonly terms: { readonly figures: object };
+    readonly recipe: Parameters<typeof evaluate>[0];
+    readonly inputs: readonly { readonly ref: object }[];
+  };
+  const sent = (memory: object, more?: object) => begun(memory).act(OPS.createCalculation)?.args(typed(more)) as Sent;
+  const natural = { resolution: { by: "natural" }, combining: null, states: null, named: [] };
+  const plain = sent({});
+  assert.deepEqual([plain.terms.figures, plain.recipe.steps.length], [natural, 1]);
+  // Taking what is suggested fills it in: until then it is only shown.
+  const page_ = begun({});
+  assert.ok(page_.keys.includes("screen.calculation.suggested"));
+  pressed(page_.view, "take-suggestion")(typed());
+  const taken = sent(page_.remembered.at(-1) ?? {});
+  assert.deepEqual(taken.terms.figures, { ...natural, resolution: { by: "accepted", over: month }, combining: "sum" });
+  assert.equal(sent({ over: "month" }).missing, "screen.calculation.combining-needed");
+  // A period named by its two days, over which the last figure is taken: the recipe comes to it.
+  const asked = sent(
+    { over: "named", combining: "last", counting: "standing-final" },
+    { "over-from-0": "2025-01-01", "over-to-0": "2025-12-31" },
+  );
+  const named_ = { unit: "named", start: "2025-01-01", end: "2025-12-31" };
+  assert.deepEqual(asked.terms.figures, {
+    ...{ resolution: { by: "asked", over: named_ }, combining: "last" },
+    ...{ states: { by: "standing", standing: "final" }, named: [] },
+  });
+  const rows = [
+    ["2025-03-01", "5"],
+    ["2025-09-01", "3"],
+    ["2026-01-01", "9"],
+  ].map(([paid = "", amount = ""]) => ({ paid, amount }));
+  const fields = [
+    { name: "paid", type: "date", role: "period" },
+    { name: "amount", type: "number" },
+  ];
+  const done = evaluate(asked.recipe, { rows: { fields, rows } } as never, {} as never);
+  assert.equal((done as { readonly result?: { readonly value: string } }).result?.value, "3");
+  // Worked out again over another period, its steps are written anew, and a cited figure says what was read of it.
+  const cites = { document: "INFO-1", extent: { kind: "document", ref: "document" } };
+  const inputs = [
+    { name: "rows", ref: { table: "a".repeat(64) }, fingerprint: "" },
+    { name: "count", ref: { figure: EXACT("12"), cites }, fingerprint: "" },
+  ];
+  const terms = { counts: "c", population: null, definition: null, measuresOn: null, figures: asked.terms.figures };
+  const again = calculated(
+    { kind: "total", terms, inputs, recipe: asked.recipe },
+    { zone: yes("America/Los_Angeles") },
+    { form: "work", over: "natural", cited: { count: "preliminary" } },
+  )
+    .act(OPS.createCalculation)
+    ?.args(typed({ "measures-1-0": "votes", "cited-words-1-0": "unofficial" })) as Sent;
+  assert.deepEqual(
+    [again.recipe.steps, again.terms.figures],
+    [plain.recipe.steps, { ...asked.terms.figures, resolution: { by: "natural" }, combining: null }],
+  );
+  assert.deepEqual(again.inputs[1]?.ref, {
+    ...{ figure: EXACT("12"), cites },
+    says: { measures: "votes", period: null, standing: { standing: "preliminary", words: "unofficial" } },
+  });
+  // What was said of it before can be taken back, and stays where nothing is written.
+  const said = { measures: "votes", period: null, standing: { standing: "undetermined" } };
+  const refOf = (memory: object) => {
+    const cited = [{ name: "count", ref: { figure: EXACT("12"), cites, says: said }, fingerprint: "" }];
+    const page__ = calculated({ inputs: cited }, { zone: yes("America/Los_Angeles") }, { form: "work", ...memory });
+    return (page__.act(OPS.createCalculation)?.args(typed()) as Sent).inputs[0]?.ref as { readonly says: unknown };
+  };
+  assert.deepEqual([refOf({}).says, refOf({ anew: ["count"] }).says], [said, null]);
+  // A fiscal year is every body's, or that of the one the member names.
+  const yearOf = (more: object) =>
+    (sent({ over: "fiscal_year", combining: "sum" }, more).terms.figures as { readonly resolution: object }).resolution;
+  assert.deepEqual(
+    [yearOf({}), yearOf({ "over-body-0": "school board" })],
+    ["*", "school board"].map((body) => ({ by: "asked", over: { unit: "fiscal_year", body } })),
+  );
+});
+
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+test("where the sources differ every figure stands beside the others, none chosen, and the member's choice is sent by itself", async () => {
+  const told = (input: string, id: string | null, figure: string | null, standing: string) => [
+    { name: "input", value: input },
+    ...(id === null ? [] : [{ name: "money_fact", value: id }]),
+    ...(figure === null ? [] : [{ name: "figure", value: figure }]),
+    { name: "period", value: "2024-03" },
+    { name: "standing", code: standing, owner: "found/calc" },
+    { name: "source", value: "INFO-1" },
+  ];
+  const differ = {
+    code: "figures_wait",
+    facts: [
+      { name: "reason", code: "choice_needed", owner: "found/calc" },
+      ...told("rows", "MNY-1", "100 USD", "preliminary"),
+      ...told("rows", "MNY-2", "120 USD", "final"),
+      { name: "reason", code: "one_or_two_unsaid" },
+      ...told("rows", "MNY-3", "7 USD", "undetermined"),
+      ...told("rows", "MNY-4", "7 USD", "undetermined"),
+      { name: "more", value: 3 },
+    ],
+  };
+  const inputs = [{ name: "rows", ref: { moneyFacts: ["MNY-1", "MNY-2", "MNY-3", "MNY-4"] }, fingerprint: "" }];
+  const looked = (memory: object) =>
+    calculated(
+      { inputs, kind: "total" },
+      { trial: { is: "refused", refusal: differ, op: null }, zone: yes("America/Los_Angeles") },
+      { form: "work", tried: { args: {} }, ...memory },
+    );
+  const { view, keys, text, remembered } = looked({});
+  for (const figure of ["100 USD", "120 USD", "7 USD"]) assert.ok(text.includes(figure), figure);
+  for (const key of [
+    "calc.choice_needed",
+    "calc.standing.final",
+    "screen.calculation.say-whether-same",
+    "screen.calculation.more-differ",
+  ])
+    assert.ok(keys.includes(key), key);
+  assert.ok(!text.includes('"on":true'));
+  // Whether two are one payment is said as an act of its own, so nothing is chosen between them.
+  assert.throws(() => pressed(view, "choose-1-0"));
+  pressed(view, "choose-0-0")({});
+  assert.deepEqual(remembered, [{ named: ["MNY-1"] }]);
+  // Of one payment one state counts, so another chosen takes its place.
+  const chosen = looked({ named: ["MNY-1"] });
+  pressed(chosen.view, "choose-0-1")({});
+  assert.deepEqual(chosen.remembered, [{ named: ["MNY-2"] }]);
+  const sent = chosen.act(OPS.createCalculation)?.args({
+    typed: (name: string) => ({ "question-0": "q", "counts-0": "c", "from-0": "2025" })[name] ?? "",
+    chosen: () => null,
+    reason: "",
+  }) as { readonly terms: { readonly figures: { readonly named: readonly string[] } } };
+  assert.deepEqual(sent.terms.figures.named, ["MNY-1"]);
+  // Worked out without looking first, it is tried as it is sent, so that what differs stands there all the same; and two
+  // tables are told apart by their names among what went in.
+  const straight = calculated({}, {}, { form: "work" });
+  await straight
+    .act(OPS.createCalculation)
+    ?.first?.({ question: "q", methodNote: null, evidenceOf: [], focus: null }, {}, null);
+  assert.deepEqual(straight.remembered, [{ tried: { args: { question: "q" }, sent: true } }]);
+  const tables = ["early", "late"].map((name) => ({ name, ref: { table: name }, fingerprint: "" }));
+  const facts = [
+    { name: "reason", code: "choice_needed" },
+    ...tables.flatMap(({ name }) => told(name, null, null, "undetermined")),
+  ];
+  const beside = calculated(
+    { inputs: tables },
+    { trial: { is: "refused", refusal: { code: "figures_wait", facts }, op: null } },
+    { form: "work", tried: { args: {}, sent: true } },
+  );
+  const at = beside.text.indexOf("screen.calculation.sources-differ-says");
+  for (const { name } of tables) assert.ok(beside.text.indexOf(`"${name}"`, at) > at, name);
+  assert.ok(!beside.keys.includes("calc.standing.undetermined"));
+});
+
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+test("a result is shown with what was chosen of its figures, each it was made from with its period, and each left out with why", () => {
+  const terms = {
+    ...{ counts: "c", population: null, definition: null, measuresOn: null },
+    figures: {
+      ...{ resolution: { by: "accepted", over: { unit: "quarter" } }, combining: "average" },
+      ...{ states: { by: "standing", standing: "final" }, named: [] },
+    },
+  };
+  const figures = [
+    {
+      ...{ input: "rows", count: 2, standings: { final: 1, undetermined: 1 }, unplaced: 1, chosen: null },
+      span: { from: "2024-01-01", to: "2024-03-31" },
+      listed: [
+        { of: { fact: "MNY-1" }, period: DAY("2024-02"), standing: "final" },
+        { of: { row: 7 }, period: null, standing: "undetermined" },
+      ],
+      leftOut: {
+        count: 101,
+        listed: [
+          { of: { row: 8 }, period: { written: "Q1 or Q2" }, standing: "preliminary", why: "other_standing" },
+          { of: { row: 9 }, period: DAY("2024"), standing: "final", why: "period_coarser" },
+        ],
+      },
+    },
+  ];
+  const { keys, text } = calculated({ terms, results: { ...worked().results, figures } });
+  for (const key of [
+    ...["civil-time.period-unit.quarter", "calc.accepted", "calc.average", "calc.standing.preliminary"],
+    ...["calc.other_standing", "calc.period_coarser", "screen.calculation.period-untold"],
+    ...["screen.calculation.figures-first"],
+  ])
+    assert.ok(keys.includes(key), key);
+  for (const part of ["MNY-1", "2024-02", "Q1 or Q2", '"count":101']) assert.ok(text.includes(part), part);
+  // Rows only counted over a period are said to be that. A table chosen by itself in a calculation that went in is no
+  // money figure to go to; and the method names the column that was measured, never the grammar's own field.
+  const over = { unit: "month" } as const;
+  const [first] = figures;
+  const own = { resolution: { by: "natural" }, combining: null, states: null, named: ["early table"] };
+  const steps = [
+    { as: "by_month", op: "group", from: "rows", by: [], over, measure: { op: "last", field: "balance" } },
+    { as: "result", op: "sum", from: "by_month", field: "last" },
+  ];
+  const output = EXACT("3");
+  const trace = [{ step: "result", op: "sum", inputRows: 1, output, setAside: [] }];
+  const counted = calculated({
+    terms: { ...terms, figures: { ...own, resolution: { by: "asked", over }, named: [] } },
+    recipe: { method: "bio-calc/2", inputs: [], steps, output: "result" },
+    results: { ...worked().results, trace, figures: [{ ...first, chosen: own }] },
+  });
+  assert.ok(counted.keys.includes("screen.calculation.combining-counted"));
+  assert.ok(counted.text.includes("early table") && !/money\/early/.test(counted.text));
+  assert.ok(counted.text.includes('"balance"') && !counted.text.includes('"last"'));
 });
 
 const SAMPLE = {
@@ -2240,6 +2724,7 @@ test("a result in a list has what it was taken from, and says where something un
     readings: { drawn: sampled([]), spot: UNJUDGED, over: yes(page(worked({ status: "stale" }))) },
   });
   assert.ok(text.includes('"part":"812","whole":"903"') && keys.includes("screen.calculation.status-stale"));
+  assert.ok(keys.includes("screen.calculation.over-is") && keys.includes("screen.calculation.counting-is"));
 });
 
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance

@@ -735,20 +735,19 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   });
   const never = () => false;
   value(registerTimeHypothesisTest(time, never));
+  const whole: { ctx: CallContext | null } = { ctx: null };
   const money = value(
     startMoney({
       store: bound(MONEY_PACKAGE),
       ops: holdOf(MONEY_PACKAGE),
       dimension: dimensionOf(MONEY_PACKAGE),
       record: meaning(MONEY_PACKAGE),
-      scheduler: schedulerOf(MONEY_PACKAGE),
       work: workOf(MONEY_PACKAGE, MONEY_WORK_KINDS),
       entities,
       time,
       traverse,
       jurisdiction,
       fiscalYear: () => null,
-      contribute,
       clock,
     }),
   );
@@ -766,6 +765,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       jurisdiction,
       fiscalYear: () => null,
       contribute,
+      whole: () => {
+        if (whole.ctx === null) throw new Error("the whole object is not started yet");
+        return whole.ctx;
+      },
       clock,
     }),
   );
@@ -894,7 +897,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     displayName: () => "Oakland Team",
     projects: owners,
   });
-  const whole: { ctx: CallContext | null } = { ctx: null };
   const { inquiries, reading, citing, ...family } = startQuestionFamily({
     holds,
     recordOf: meaning,
@@ -905,12 +907,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     contents,
     capturing,
     reviewing,
+    provenance,
     text,
     interpreting,
     sources,
     bias,
     publication,
     entities,
+    organisations,
     norms,
     obligations,
     analysis,
@@ -920,6 +924,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hidden,
     owners,
     activeMember,
+    everyProject: () => PROJECTS as unknown as readonly never[],
     ownMatter: (project) => here.ownMatters.has(project),
     demandKinds: () => ["records_act_order"],
     jurisdiction,

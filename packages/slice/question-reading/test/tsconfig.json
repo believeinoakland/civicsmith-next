@@ -1,0 +1,15 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/test",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["."],
+  "exclude": ["workers"],
+  "references": [
+    {
+      "path": ".."
+    }
+  ]
+}

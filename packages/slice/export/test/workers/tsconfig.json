@@ -47,6 +47,9 @@
       "path": "../../../../kernel/work"
     },
     {
+      "path": "../../../../substrate/money-sums"
+    },
+    {
       "path": "../../../../substrate/traverse"
     },
     {

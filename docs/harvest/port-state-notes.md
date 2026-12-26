@@ -7,7 +7,7 @@ For the worker who updates the private artifact "Civicsmith port state" ([`ARCH-
 **Packages.** Run in a checkout of `origin/main`. A package is a folder `packages/<group>/<name>`; `tools/*` isn't counted.
 
 - All: `ls -d packages/*/* | wc -l`
-- **Name alone** (it passes on another package's items; not built): `for d in packages/*/*; do [ ! -d $d/src ] && grep -q 'it is a name alone' $d/CLAUDE.md && echo $d; done`. A package that has a `src/` of its start alone and passes everything on counts here too: read its `CLAUDE.md`. Some hold these words and have code since: `src/` decides.
+- **Name alone** (it passes on another package's items; not built): `for d in packages/*/*; do [ ! -d $d/src ] && grep -q 'it is a name alone' $d/CLAUDE.md && echo $d; done`. A package that has a `src/` of its start alone and passes everything on counts here too: read its `CLAUDE.md`. Some hold these words and have code since: `src/` decides. `citing`, `contradiction-acts`, `docket-inbox` and `question-reading` have a start and count here until their code lands. `kernel/record-forms` has types alone, no `src/`, and counts as built.
 - **An old contract and no code:** `grep -lE 'No implementation yet|none is bound' packages/*/*/CLAUDE.md`. `slice/filings` has one file of phrasings and counts here.
 - **Built:** the rest. `e2e/journeys` has tests alone; it is counted, and said apart. Those still to be written anew are said apart too.
 - **A contract on paper:** a file in `docs/engineering/slices/splits/contracts/`; **paper alone** where the package has no folder yet.

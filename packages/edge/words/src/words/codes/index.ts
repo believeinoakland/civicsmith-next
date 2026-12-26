@@ -23,6 +23,7 @@ import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
+import { rowChanges } from "./found-row-changes.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -41,17 +42,18 @@ import {
   fileSafety,
   fileSafetyDeeperCheckEndedResult,
   fileSafetyNoteResult,
-  fileSafetyNoView,
   fileSafetyOriginalOpensAfter,
   fileSafetySafeCopyWhy,
   fileSafetyThreatReason,
 } from "./intake-file-safety.ts";
+import { fileTools } from "./intake-file-tools.ts";
 import {
   gathering,
   gatheringArrivalCame,
   gatheringArrivalSignedInAs,
   gatheringAskedByBy,
   gatheringEntryStateEntry,
+  gatheringHeldLater,
   gatheringPagePartKind,
 } from "./intake-gathering.ts";
 import { inbox } from "./intake-inbox.ts";
@@ -66,6 +68,7 @@ import {
   reviewVerdictBasis,
   reviewWhyBroughtIn,
 } from "./intake-review.ts";
+import { safeViews } from "./intake-safe-views.ts";
 import { sourceParts } from "./intake-source-parts.ts";
 import {
   sources,
@@ -124,6 +127,7 @@ import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
+import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -146,13 +150,8 @@ import {
   findNotReadFor,
   findUnmet,
 } from "./slice-find.ts";
-import {
-  following,
-  followingFollowEntryWhy,
-  followingFollowWrote,
-  followingPolicyWatchesNone,
-  followingRowChangedBecame,
-} from "./slice-following.ts";
+import { followReadings, followReadingsFollowWrote, followReadingsWhyNothingRead } from "./slice-follow-readings.ts";
+import { following, followingFollowEntryWhy, followingPolicyWatchesNone } from "./slice-following.ts";
 import { guides, guidesGuideActDid, guidesSharedFor } from "./slice-guides.ts";
 import {
   imported,
@@ -168,7 +167,7 @@ import {
   importedImportActDid,
   importedMaterialHeld,
 } from "./slice-import.ts";
-import { inquiry, inquiryLegInIn, inquiryNarrowerPartBecause, inquiryQuestionActDid } from "./slice-inquiry.ts";
+import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
@@ -176,6 +175,7 @@ import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
 import { questionKeeping } from "./slice-question-keeping.ts";
+import { questionReading, questionReadingQuestionActDid } from "./slice-question-reading.ts";
 import {
   registers,
   registersAlertNotRunning,
@@ -194,6 +194,7 @@ import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { sweeps } from "./slice-sweeps.ts";
+import { watches, watchesUnmet } from "./slice-watches.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
@@ -246,6 +247,7 @@ export const VOCABULARIES = {
   recognisers,
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
+  "row-changes": rowChanges,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
@@ -260,6 +262,7 @@ export const VOCABULARIES = {
   capture,
   gathering,
   "gathering.asked-by.by": gatheringAskedByBy,
+  "gathering.held-later": gatheringHeldLater,
   "gathering.arrival.came": gatheringArrivalCame,
   "gathering.arrival.signed-in-as": gatheringArrivalSignedInAs,
   "gathering.page-part.kind": gatheringPagePartKind,
@@ -286,11 +289,12 @@ export const VOCABULARIES = {
   "file-safety": fileSafety,
   "file-safety.note-result": fileSafetyNoteResult,
   "file-safety.threat-reason": fileSafetyThreatReason,
-  "file-safety.no-view": fileSafetyNoView,
   "file-safety.safe-copy.why": fileSafetySafeCopyWhy,
   "file-safety.original-opens.after": fileSafetyOriginalOpensAfter,
   "file-safety.deeper-check.ended.result": fileSafetyDeeperCheckEndedResult,
+  "file-tools": fileTools,
   inbox,
+  "safe-views": safeViews,
   "source-parts": sourceParts,
   sources,
   "sources.consent-doubt.holds": sourcesConsentDoubtHolds,
@@ -355,10 +359,11 @@ export const VOCABULARIES = {
   "find.found-here.says": findFoundHereSays,
   "find.found-as.as": findFoundAsAs,
   "find.listed-by": findListedBy,
+  "follow-readings": followReadings,
+  "follow-readings.follow-wrote": followReadingsFollowWrote,
+  "follow-readings.why-nothing-read": followReadingsWhyNothingRead,
   following,
-  "following.row-changed.became": followingRowChangedBecame,
   "following.follow-entry.why": followingFollowEntryWhy,
-  "following.follow-wrote": followingFollowWrote,
   "following.policy-watches.none": followingPolicyWatchesNone,
   guides,
   "guides.shared-for": guidesSharedFor,
@@ -376,10 +381,12 @@ export const VOCABULARIES = {
   "import.docket-watch.why": importedDocketWatchWhy,
   "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
-  "inquiry.question-act.did": inquiryQuestionActDid,
-  "inquiry.narrower-part.because": inquiryNarrowerPartBecause,
-  "inquiry.leg-in.in": inquiryLegInIn,
   "question-keeping": questionKeeping,
+  "question-reading": questionReading,
+  "question-reading.question-act.did": questionReadingQuestionActDid,
+  citing,
+  "citing.narrower-part.because": citingNarrowerPartBecause,
+  "citing.leg-in.in": citingLegInIn,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
@@ -406,6 +413,7 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  watches,
   "web-search": webSearch,
   analysis,
   "analysis.lint-kind": analysisLintKind,
@@ -469,5 +477,6 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/review-copies": reviewCopiesUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
+  "slice/watches": watchesUnmet,
   "tool/case-checker": caseCheckerUnmet,
 };

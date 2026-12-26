@@ -1,0 +1,19 @@
+{
+ "reason": "Harvest map §6 item 792: pull request #765 built, for a document already brought in, the reason it is here, the question for one and the mark that none was given; one entry said that none of it is built.",
+ "source": "docs/harvest/HARVEST-MAP.md",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "1a76ee",
+   "title": "Listing a less final document, and asking for the reason before it is brought in, is not built",
+   "body": "That a less final document of data already held is listed rather than brought in is ruled and not built. What a search or a standing request finds is brought in without regard to what the team already holds of the same data, and nobody is asked why beforehand. Once it is in, its page shows whoever may see the more final document that the team holds one, asks for the reason, and marks it as having none until one is given.",
+   "note": "Item 792, pull request #765 (docs/engineering/slices/port/owed/rs-reason.md, For the canon): the reason, the question for it and the mark are built on the document's page; the listing, and asking before, are not."
+  },
+  {
+   "op": "source",
+   "key": "1a76ee",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 792"
+  }
+ ]
+}

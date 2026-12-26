@@ -57,9 +57,6 @@ const isObject = (value: unknown): value is { readonly [key: string]: unknown } 
 
 /** Whether a value is text that reads back as it was given: a lone surrogate is stored as another character. */
 const text: Check = (value) => typeof value === "string" && !/\p{Surrogate}/u.test(value);
-const flag: Check = (value) => typeof value === "boolean";
-const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
-const row: Check = (value) => Number.isSafeInteger(value) && (value as number) >= 1;
 const orNull =
   (check: Check): Check =>
   (value) =>
@@ -68,12 +65,6 @@ const list =
   (check: Check): Check =>
   (value) =>
     Array.isArray(value) && value.length <= 200 && value.every(check);
-/** Whether a value is an object whose every field passes. */
-const each =
-  (check: Check): Check =>
-  (value) =>
-    isObject(value) && Object.entries(value).every(([key, held]) => text(key) && check(held));
-
 /** Whether a value is an object holding each of the fields given, of its type, and nothing else. */
 const fields =
   (checks: Readonly<Record<string, Check>>): Check =>
@@ -82,22 +73,10 @@ const fields =
     Object.keys(value).length === Object.keys(checks).length &&
     Object.entries(checks).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 
-/** Whether a value is plain JSON of no great depth. */
-const plain =
-  (depth: number): Check =>
-  (value) =>
-    value === null ||
-    typeof value === "boolean" ||
-    text(value) ||
-    number(value) ||
-    (depth > 0 && Array.isArray(value) && value.every(plain(depth - 1))) ||
-    (depth > 0 && each(plain(depth - 1))(value));
-
 /** Which file is asked about, as every item that takes one from outside is given it. */
 const asked = { document: text, file: orNull(text) };
 export const isFileAsked: Check = fields(asked);
 const paged = { after: orNull(text), limit: (value: unknown) => typeof value === "number" };
-const from = orNull(fields({ sheet: text, row }));
 
 function parser<A>(checks: Readonly<Record<string, Check>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   const check = fields(checks);
@@ -121,9 +100,8 @@ const without = (ground: "machinery" | "observation", effectOutside: boolean): W
 
 const SESSION: readonly CallerClass[] = ["interface"];
 const BOTH: readonly CallerClass[] = ["interface", "assistant"];
-/** The kinds of thing an op here acts on. */
+/** The kind of thing an op here acts on. */
 export const HOLD_KIND = "scan_hold";
-export const TOOL_KIND = "security_tool";
 
 type Spec = {
   readonly name: string;
@@ -194,23 +172,6 @@ export const fileSafetyOf: typeof C.fileSafetyOf = lookOp({
   model: uses.FILE_SAFETY_OF_USE,
 });
 
-// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export const safeView: typeof C.safeView = lookOp({ name: "safe_view", args: { ...asked, from } });
-
-export const askSafeView: typeof C.askSafeView = authoredOp({
-  name: "ask_safe_view",
-  weighs: without("machinery", false),
-  args: asked,
-});
-
-export const waitingView: typeof C.waitingView = lookOp({ name: "waiting_view", args: { item: text, from } });
-
-export const askWaitingView: typeof C.askWaitingView = authoredOp({
-  name: "ask_waiting_view",
-  weighs: without("machinery", false),
-  args: { item: text },
-});
-
 export const askDeeperCheck: typeof C.askDeeperCheck = authoredOp({
   name: "ask_deeper_check",
   weighs: without("observation", true),
@@ -224,40 +185,6 @@ export const askSafeCopy: typeof C.askSafeCopy = authoredOp({
 });
 
 export const safeCopyOf: typeof C.safeCopyOf = lookOp({ name: "safe_copy_of", args: asked });
-
-export const toolCatalog: typeof C.toolCatalog = lookOp({ name: "tool_catalog", args: {} });
-
-export const securityTools: typeof C.securityTools = lookOp({ name: "security_tools", args: {} });
-
-export const addSecurityTool: typeof C.addSecurityTool = authoredOp({
-  name: "add_security_tool",
-  weighs: rung("reversible"),
-  args: {
-    offered: text,
-    region: orNull(text),
-    host: orNull(text),
-    settings: each(plain(4)),
-    credentials: each(text),
-    seen: text,
-    keepingConfirmed: flag,
-    everyFile: flag,
-    monthlyBudget: number,
-  },
-});
-
-export const testSecurityTool: typeof C.testSecurityTool = authoredOp({
-  name: "test_security_tool",
-  weighs: without("observation", true),
-  on: TOOL_KIND,
-  args: { tool: text },
-});
-
-export const removeSecurityTool: typeof C.removeSecurityTool = authoredOp({
-  name: "remove_security_tool",
-  weighs: rung("reversible"),
-  on: TOOL_KIND,
-  args: { tool: text },
-});
 
 export const scannerState: typeof C.scannerState = lookOp({ name: "scanner_state", args: {} });
 

@@ -5,20 +5,20 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type EventId, holdEvent, recordDatedFacts } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AdoptedBinding,
   actInSet,
   createSet,
-  defineDetector,
   factsConcerning,
   factsOutside,
   factsResting,
   type MoneySetId,
+  sayWhetherSame,
   setFundType,
-  stateCheckParameter,
+  stateStanding,
   withdrawFact,
 } from "../../contract.ts";
 import {
   copies,
-  detector,
   document,
   entity,
   event,
@@ -99,7 +99,7 @@ export const Cases = casesObject({
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a set that takes a fact in or leaves it out, and a standing fact from elsewhere naming it or its event, are left behind":
+  "a set that takes a fact in or leaves it out, and a fact from elsewhere naming it or its event, said with it to be one figure or two, or read there as settled, are left behind":
     async (s) => {
       const w = await world(s);
       const [doc, elsewhere] = [document(w), document(w)];
@@ -108,9 +108,31 @@ export const Cases = casesObject({
       await fact(w, doc, { adjusts: goes });
       const adjusting = await fact(w, elsewhere, { adjusts: goes });
       const concerning = await fact(w, elsewhere, { concerns: [await eventIn(w, doc)] });
-      assert.deepEqual(resting(w, doc), [...sets, adjusting, concerning].sort());
+      const other = await fact(w, elsewhere);
+      const beside = await fact(w, doc);
+      await wrote(w, sayWhetherSame, { facts: [goes, beside, other], same: false, reason: "Two payments." });
+      const standing = { standing: "final", words: "as audited", passage: onPage(doc, 2) };
+      const settled = [await fact(w, elsewhere, { standing }), await fact(w, elsewhere)];
+      await wrote(w, stateStanding, { fact: settled[1], standing });
+      const row = await fromTable(w, "a", elsewhere);
+      w.bindings.set(`${hex("a")}:${hex("0")}`, {
+        by: "ann",
+        seenBy: "all",
+        passage: whole(elsewhere),
+        standing: standing as AdoptedBinding["standing"] & object,
+      });
+      const left = [...sets, concerning, other, ...settled, row];
+      assert.deepEqual(resting(w, doc), [...left, adjusting].sort());
       await wrote(w, withdrawFact, { fact: adjusting, reason: "Read wrongly." });
-      assert.deepEqual(resting(w, doc), [...sets, concerning].sort());
+      assert.deepEqual(resting(w, doc), [...left].sort());
+      // The table's standing is still the row's to whoever may not see what a member said of it, and else to nobody.
+      const stands = () => factsOutside(w.money, () => w.ctx.scheduler, limited(doc))(row as Id<string>);
+      const say = (by: string) =>
+        wrote(w, stateStanding, { fact: row, standing: { ...standing, passage: onPage(by) } });
+      await say(document(w, true));
+      assert.deepEqual([resting(w, doc), stands()], [[...left].sort(), "loses"]);
+      await say(elsewhere);
+      assert.deepEqual([resting(w, doc), stands()], [left.filter((id) => id !== row).sort(), "apart"]);
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -156,29 +178,15 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a fund's type, a check's parameter and a detector's version that govern by a passage of the document rest on it, until another act replaces them":
-    async (s) => {
-      const w = await world(s);
-      const doc = document(w);
-      const fund = await entity(w, "fund", "Harbor fund");
-      const contract = await entity(w, "contract", "Paving contract");
-      const check = "change_orders_against_award";
-      const word = { memberWord: "The charter's limit." };
-      const typed = (basis: unknown) => wrote(w, setFundType, { fund, type: "governmental", basis });
-      const share = (cites: unknown, of: string | null) =>
-        wrote(w, stateCheckParameter, { check, name: "share", value: "10%", cites, contract: of });
-      const cites = { passage: onPage(doc) };
-      await typed(onPage(doc));
-      await share(cites, null);
-      await share(cites, contract);
-      const { detector: id } = await wrote(w, defineDetector, detector(cites));
-      assert.deepEqual(resting(w, doc), [fund, contract, check, id].sort());
-      await typed(null);
-      await share(word, null);
-      await share(word, contract);
-      await wrote(w, defineDetector, { ...detector(word), detector: id });
-      assert.deepEqual(resting(w, doc), []);
-    },
+  "a fund's type that governs by a passage of the document rests on it, until another act replaces it": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const fund = await entity(w, "fund", "Harbor fund");
+    await wrote(w, setFundType, { fund, type: "governmental", basis: onPage(doc) });
+    assert.deepEqual(resting(w, doc), [fund]);
+    await wrote(w, setFundType, { fund, type: "governmental", basis: null });
+    assert.deepEqual(resting(w, doc), []);
+  },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "how a fact stands is told by its source and by what it names": async (s) => {
@@ -188,13 +196,15 @@ export const Cases = casesObject({
     const under = await fact(w, "", { source: { fact: goes } });
     const adjusting = await fact(w, elsewhere, { adjusts: goes });
     const concerning = await fact(w, elsewhere, { concerns: [await eventIn(w, doc)] });
+    const standing = { standing: "final", words: "as audited", passage: onPage(doc, 2) };
+    const settled = await fact(w, elsewhere, { standing });
     const apart = await fact(w, elsewhere);
     const hidden = await fact(w, document(w, true));
     const untold = await fromTable(w, "a", null);
     const onUntold = await fact(w, elsewhere, { adjusts: untold });
     const stands = factsOutside(w.money, () => w.ctx.scheduler, limited(doc));
     const of = (...ids: string[]) => ids.map((id) => stands(id as Id<string>));
-    assert.deepEqual(of(goes, under, adjusting, concerning), ["goes", "goes", "loses", "loses"]);
+    assert.deepEqual(of(goes, under, adjusting, concerning, settled), ["goes", "goes", "loses", "loses", "loses"]);
     assert.deepEqual(of(apart, hidden, untold, onUntold, "MNY-none"), ["apart", "hidden", null, null, "apart"]);
   },
 

@@ -453,6 +453,37 @@ export const Cases = casesObject({
     assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
   },
 
+  // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+  "a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state":
+    async (state, env) => {
+      const { post } = await started(state, env, { CLAIM, PROFILES: '["oakland-alameda"]' });
+      assert.ok(
+        (await told(await post({ op: "claim", args: { oneTime: CLAIM, handle: "fay", password: PASSWORD } }))).ok,
+      );
+      const entered = await post({ op: "sign_in", args: { handle: "fay", password: PASSWORD } });
+      const cookie = entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+      assert.ok(
+        (await told(await post({ op: "record_team", args: { team: "harbor-watch" }, password: PASSWORD }, { cookie })))
+          .ok,
+      );
+      const limitAt = async (host: string) => {
+        const args = {
+          kind: "campaign_finance",
+          name: `Contributions at ${host}`,
+          source: "A commission",
+          address: `https://${host}/data/`,
+          access: "open",
+          useLimit: null,
+          read: null,
+        };
+        const said = await told(await post({ op: "name_register", args, password: PASSWORD }, { cookie }));
+        assert.ok(said.ok, JSON.stringify(said));
+        return (said.value as Written<{ readonly useLimit: { readonly law: string } | null }>).written.useLimit;
+      };
+      assert.match((await limitAt("www.fec.gov"))?.law ?? "", /30111\(a\)\(4\)/u);
+      assert.equal(await limitAt("filings.example.org"), null);
+    },
+
   // canon:krb8v7 — A published case is revised only as a new edition
   "a published file is given with the cases of which something later may be missing, and without the header where none is":
     async () => {

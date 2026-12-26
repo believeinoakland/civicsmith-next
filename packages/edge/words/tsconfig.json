@@ -70,6 +70,9 @@
       "path": "../../found/redaction"
     },
     {
+      "path": "../../found/row-changes"
+    },
+    {
       "path": "../../found/runtime-limits"
     },
     {
@@ -97,6 +100,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/file-tools"
+    },
+    {
       "path": "../../intake/gathering"
     },
     {
@@ -119,6 +125,9 @@
     },
     {
       "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../intake/safe-views"
     },
     {
       "path": "../../intake/source-parts"
@@ -329,6 +338,9 @@
     },
     {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligation-forms"
     },
     {
       "path": "../../substrate/obligations"

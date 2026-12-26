@@ -20,6 +20,7 @@ import {
   tieDisclosuresOf,
   tieMatches,
   tiesConcerning,
+  tiesMark,
   tiesOf,
   withdrawLine,
 } from "../../contract.ts";
@@ -67,6 +68,8 @@ export const Cases = casesObject({
     refusedWith(await act(w, declareTie, tie(firm, { capacity: null })), "vocabulary_unknown");
     refusedWith(await act(w, declareTie, tie(firm, { attribution: "loud" })), "vocabulary_unknown");
     refusedWith(await act(w, declareTie, tie(firm, { note: " " })), "text_malformed");
+    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+    refusedWith(await act(w, declareTie, tie(firm, { note: "https://db.example.com/?q=jane doe" })), "text_malformed");
     refusedWith(await act(w, declareTie, tie("ENT-2026-9999")), "entity_refused");
     refusedWith(await act(w, declareTie, tie(firm, { member: "bo" })), "arguments_malformed", "no field names another");
     refusedWith(await act(w, declareTie, tie(firm), w.ctx.sessionless), "not_a_member");
@@ -604,4 +607,36 @@ export const Cases = casesObject({
     const reading = await w.items(w.ctx.ann);
     assert.deepEqual(reading.answered ? null : reading.failure, "projects_unreadable");
   },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "a project's mark moves as a tie is disclosed to it, and one disclosed is withdrawn or expunged, and is never one it was before":
+    async (s) => {
+      const w = await world(s);
+      const firm = await entity(w, "institution", "Paving Co");
+      w.projects.set(PROJECT_A, { entities: [firm], moneyFacts: [], published: false });
+      const marks = [tiesMark(w.organisations, PROJECT_A)];
+      const other = tiesMark(w.organisations, PROJECT_B);
+      const moved = () => {
+        const mark = tiesMark(w.organisations, PROJECT_A);
+        const isNew = !marks.includes(mark);
+        marks.push(mark);
+        return isNew;
+      };
+      const ground = { ground: "unlawful_to_hold" };
+      const { line } = await wrote(w, declareTie, tie(firm));
+      const { line: kept } = await wrote(w, declareTie, tie(firm, { kind: "belongs_to", capacity: null }));
+      assert.ok(!moved(), "a tie declared is disclosed to nobody");
+      await wrote(w, discloseTie, { tie: line, project: PROJECT_A, attribution: "project" });
+      assert.ok(moved());
+      await wrote(w, withdrawLine, { line: kept, reason: "Ended." });
+      await wrote(w, expunge, { item: { line: kept }, ground });
+      assert.ok(!moved(), "nor is one kept to oneself, whatever becomes of it");
+      await wrote(w, withdrawLine, { line, reason: "Ended." });
+      assert.ok(moved());
+      // Nothing disclosed is held any more, as at first, and the mark is another all the same.
+      await wrote(w, expunge, { item: { line }, ground });
+      assert.ok(moved());
+      assert.equal(tiesMark(w.organisations, PROJECT_B), other);
+    },
 });

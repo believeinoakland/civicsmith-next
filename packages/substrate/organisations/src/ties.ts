@@ -1,7 +1,7 @@
 // Members' declared ties: lines on the member's handle, sourced to their own declaration, seen by that member and
 // administrators alone and never by the assistant; the attestation before publication; the member's own disclosure
 // of a tie to a project; and the machine's match of ties against projects, seen by the same narrow sight.
-import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, parseActor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -33,12 +33,20 @@ import {
   ROW_ID,
   TIE_KINDS,
 } from "./declare.ts";
-import { entityAt, holdLine, isTie, lineRow, lineView, testimony, withdrawalOf } from "./lines.ts";
+import { entityAt, holdLine, isTie, lineRow, lineView, moveTiesMark, testimony, withdrawalOf } from "./lines.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { periodic, runPass } from "./passes.ts";
-import { json, memberText, pageLimit, text } from "./shapes.ts";
+import { json, memberReason, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_ITEM, TIE_NOTICED } from "./tables.ts";
+import {
+  MEMBER_TIE,
+  MEMBER_TIE_WITHDRAWAL,
+  TIE_ATTESTATION,
+  TIE_DISCLOSURE,
+  TIE_ITEM,
+  TIE_NOTICED,
+  TIES_MARK,
+} from "./tables.ts";
 import { NOT_STATED } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -75,7 +83,8 @@ export async function declareTieRun(
     return refuse("vocabulary_unknown", aboutField("capacity"));
   if (!oneOf(ATTRIBUTIONS, args.value.attribution)) return refuse("vocabulary_unknown", aboutField("attribution"));
   const attribution = args.value.attribution;
-  const note = memberText(args.value.note);
+  // The note is the reason of the act.
+  const note = memberReason(args.value.note);
   if (note === null) return refuse("text_malformed", aboutField("note"));
   // A declared tie is a line, and no line names a hypothesis.
   // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
@@ -280,6 +289,7 @@ export async function discloseTieRun(
       tx,
       sql`INSERT INTO ${TIE_DISCLOSURE} (tie, project, attribution, cover, author, made_at) VALUES (${line.id}, ${project}, ${attribution}, ${cover}, ${ctx.caller}, ${state.now()})`,
     );
+    moveTiesMark(state, tx, project);
     const [made] = runIn(tx, sql`SELECT * FROM ${TIE_DISCLOSURE} WHERE tie = ${line.id} AND project = ${project}`);
     return accept(disclosureOf(made as Row));
   });
@@ -350,6 +360,13 @@ export async function disclosedTiesRun(
   }
   return accept(out);
 }
+
+/** The mark of the ties disclosed to a project: a digest of the project and the last mark drawn for it, so that two
+ *  projects no tie was disclosed to don't read as alike. */
+export const tiesMarkOf = (state: OrgState, project: Id<string>): string => {
+  const [row] = state.rows(sql`SELECT mark FROM ${TIES_MARK} WHERE project = ${project}`);
+  return sha256(JSON.stringify([project, row === undefined ? null : text(row.mark)]));
+};
 
 /** A tie's fields a disclosure shows, read as its own sight would: its kind, capacity, validity and withdrawal. */
 function lineViewOfTie(state: OrgState, tie: Row): Pick<DisclosedTie, "kind" | "capacity" | "valid" | "withdrawn"> {

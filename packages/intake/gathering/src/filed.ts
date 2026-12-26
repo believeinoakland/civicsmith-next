@@ -15,6 +15,7 @@ import type { Observation } from "@civicsmith/kernel-provenance";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { baseOf, type Call, charsetOf, ownAddress } from "./attempt.ts";
 import { fileKept, PLAIN } from "./filing.ts";
+import { handOn } from "./later.ts";
 import { lookFiled, seenBefore } from "./looked.ts";
 import type { Came } from "./nothing.ts";
 import { wholeness } from "./pages.ts";
@@ -128,6 +129,7 @@ export async function fileCame(
     if (isUnprotected) markUnprotected(state.given.captureHold, tx, filed.document);
     Object.assign(r, { document: filed.document, served: filed.served, failures: 0, stops: 0, refusal: null });
     r.arrival = filed.arrival;
+    if (handOn(state, tx, filed.document, r.reason)) r.reason = null;
     if (visit !== undefined) r.visit = visit;
     r.confirmed = filed.outcome === "already_held" ? filed.confirmed : null;
     // Its member is answered in their own call, and told by an item otherwise.

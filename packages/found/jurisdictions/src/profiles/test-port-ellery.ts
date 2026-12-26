@@ -1733,4 +1733,15 @@ export const portEllery: Profile = {
       basis: "TEST",
     },
   ],
+
+  // A place whose own law limits no register's use.
+  public_registers: {
+    words: [
+      { word: "interim", is: "preliminary", basis: "TEST" },
+      { word: "final", is: "final", basis: "TEST" },
+      { word: "q", is: "quarter", basis: "TEST" },
+      { word: "year", is: "year", basis: "TEST" },
+      { word: "harbour", is: "plain", basis: "TEST" },
+    ],
+  },
 };

@@ -29,6 +29,7 @@ import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, setAsideProposalRun } from "./proposals.ts";
 import { AnalysisState } from "./state.ts";
+import { suggestRun } from "./suggested.ts";
 import {
   addWorkbookRun,
   bindRun,
@@ -86,6 +87,7 @@ export function startAnalysis(
   const provisions = [
     provide(D.createCalculation, createRun),
     provide(D.trialEvaluation, trialRun),
+    provide(D.suggestResolution, suggestRun),
     provide(D.acceptCalculation, acceptRun),
     provide(D.readCalculation, readRun),
     provide(D.calculationsOf, calculationsOfRun),

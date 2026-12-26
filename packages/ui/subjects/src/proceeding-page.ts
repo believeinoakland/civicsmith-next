@@ -76,7 +76,7 @@ export type Reads = {
   /** The time zone of the team's place, asked for once a duty is to be held by a day. */
   readonly zone?: string | null;
   readonly follows?: FollowsRead;
-  /** The latest looks of the follow that stood already, where they bring nothing. */
+  /** The latest looks of the follow that stood already, where they have to say why they brought nothing (`needsLooks`). */
   readonly stoodLooks?: Looks;
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;

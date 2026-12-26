@@ -1,8 +1,10 @@
 // The shapes read from outside (a passage, an id, a member's text, plain JSON) and the limits on what a member writes.
 // Pure: nothing here reads storage, the clock or the profiles.
+import { bounds, type DateTime } from "@civicsmith/found-civil-time";
 import { readExtent } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 
 /** The most characters a question, terms, a reason, a note or a method note's part holds. */
 export const PROSE_MAX = 2000;
@@ -26,6 +28,15 @@ export function memberText(value: unknown, max = PROSE_MAX): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length === 0 || trimmed.length > max ? null : trimmed;
+}
+
+/** What a member gives as an act's reason, as `memberText` reads it, or `null` too where it begins with a web address:
+ *  whatever keeps a reason here keeps it where nothing can cut it later. Every such reason is read by this, but that of
+ *  a proposal set aside, which `parseSettingAside` of `kernel/work` judges first. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function memberReason(value: unknown): string | null {
+  const reason = memberText(value);
+  return reason === null || beginsWithAddress(reason) ? null : reason;
 }
 
 /** A value from outside as plain JSON, or `undefined` where it holds anything JSON cannot or nests too deep. */
@@ -82,6 +93,15 @@ export function passage(value: unknown): CitedPassage | null {
   if (document === null) return null;
   const read = readExtent(value.extent);
   return read.ok ? ({ document, extent: read.extent } as unknown as CitedPassage) : null;
+}
+
+/** A date-time from outside, or `null`: a value civil time places at its precision in its zone. */
+export function dateTimeOf(value: unknown): AsJson<DateTime> | null {
+  if (!isObject(value) || !keysAre(value, ["value", "precision", "zone"])) return null;
+  if (typeof value.value !== "string" || typeof value.zone !== "string") return null;
+  if (!["day", "minute", "second", "edtf"].includes(String(value.precision))) return null;
+  const read = bounds(value as unknown as DateTime);
+  return "refused" in read ? null : (value as unknown as AsJson<DateTime>);
 }
 
 /** Text from a row. */

@@ -36,10 +36,7 @@ import * as original from "./original.ts";
 import { accept, refuse } from "./outcome.ts";
 import { fetchSignatures, scannerState } from "./scanner-state.ts";
 import { SafetyState } from "./state.ts";
-import { toolRow } from "./tool-rows.ts";
-import * as tools from "./tools.ts";
 import { plain, said } from "./values.ts";
-import * as view from "./view.ts";
 
 type Detail = { readonly package?: string; readonly packageCode?: string };
 type StartCode = RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch;
@@ -150,47 +147,16 @@ function provide(state: SafetyState): Exclude<StartCode, RegistrationRefused> | 
 
   op(D.fileSafetyOf, NONE, null, async (ctx, asked) => plain(await original.fileSafetyOf(state, ctx, asked)));
 
-  op(D.safeView, SESSION, null, (ctx, { from, ...asked }) => view.safeView(state, ctx, asked, from, false));
-  op(D.askSafeView, SESSION, null, (ctx, asked) => view.safeView(state, ctx, asked, null, true));
-  op(D.waitingView, SESSION, null, (ctx, { item, from }) => view.waitingView(state, ctx, item, from, false));
-  op(D.askWaitingView, SESSION, null, (ctx, { item }) => view.waitingView(state, ctx, item, null, true));
-
   op(D.askDeeperCheck, SESSION, null, (ctx, asked) => askCheck(state, ctx, asked));
   op(D.askSafeCopy, SESSION, null, (ctx, asked) => copy.askCopy(state, ctx, asked));
   op(D.safeCopyOf, SESSION, null, (ctx, asked) => copy.safeCopyOf(state, ctx, asked));
 
-  op(D.toolCatalog, ADMINISTERING, null, () => tools.toolCatalog(state));
-  op(D.securityTools, ADMINISTERING, null, (ctx) => accept(tools.securityTools(state, ctx)));
-  op(D.addSecurityTool, ADMINISTERING, null, (ctx, asked) => tools.addTool(state, ctx, asked));
-  const ON_TOOL: Guards<NotASession | NotAnAdministrator | "tool_unknown"> = [
-    ...ADMINISTERING,
-    ["tool_unknown", (_, tool) => toolRow(state, tool) !== null],
-  ];
-  op(
-    D.testSecurityTool,
-    ON_TOOL,
-    ({ tool }) => tool,
-    (ctx, { tool }) => tools.testTool(state, ctx, tool),
-  );
-  op(
-    D.removeSecurityTool,
-    ON_TOOL,
-    ({ tool }) => tool,
-    (ctx, { tool }) => tools.removeTool(state, ctx, tool),
-  );
   op(D.scannerState, ADMINISTERING, null, async (ctx) => accept(await scannerState(state, ctx)));
   op(D.fetchSignatures, ADMINISTERING, null, () => fetchSignatures(state));
   return refusals[0] ?? null;
 }
 
 // ---- what is no op, since it answers a stream ----
-
-export const registerWaitingFiles: typeof C.registerWaitingFiles = (safety, reader) => {
-  const { slots } = SafetyState.of(safety);
-  if (slots.waiting !== null) return refuse("waiting_files_registered");
-  slots.waiting = reader;
-  return accept(true);
-};
 
 /** What an item given its arguments from outside by the edge judges of them first, as an op's parser does. */
 const isWarning = (value: unknown): value is OpeningWarning => value === "own_device" || value === "macros_off";
@@ -203,12 +169,6 @@ export const openOriginal: typeof C.openOriginal = async (safety, ctx, asked, co
   await state.arm();
   return answer;
 };
-
-export const safeViewBytes: typeof C.safeViewBytes = async (safety, ctx, asked) =>
-  D.isFileAsked(asked) ? view.safeViewBytes(SafetyState.of(safety), ctx, asked) : refuse("arguments_malformed");
-
-export const waitingViewBytes: typeof C.waitingViewBytes = async (safety, ctx, item) =>
-  view.waitingViewBytes(SafetyState.of(safety), ctx, item);
 
 export const safeCopyBytes: typeof C.safeCopyBytes = async (safety, ctx, asked) =>
   D.isFileAsked(asked) ? copy.safeCopyBytes(SafetyState.of(safety), ctx, asked) : refuse("arguments_malformed");

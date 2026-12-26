@@ -1,11 +1,11 @@
 // What the record holds of a document: what is told of it without a sight and under one, its use, its content's hash,
 // how its source stands, and its weighing.
 import { whyOutOfUse } from "@civicsmith/intake-captured-files";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { cascade, heldAndVisible } from "@civicsmith/kernel-record";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, notesOf } from "./arrivals.ts";
 import { WORDS_MAX } from "./declare.ts";
@@ -23,7 +23,7 @@ import {
   seesDocument,
   stateOf,
 } from "./state.ts";
-import { COURSE, DOCUMENT } from "./tables.ts";
+import { COURSE, DOCUMENT, SOURCE_TOLD } from "./tables.ts";
 import { accept, isWords, refuse, textOrNull } from "./values.ts";
 import { saidOf } from "./ways.ts";
 
@@ -128,20 +128,71 @@ export const stateContentHash: typeof C.stateContentHash = (capturing, open, ctx
   return accept(true);
 };
 
-// canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
-// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
-export const recordSourceStatus: typeof C.recordSourceStatus = (capturing, open, ctx, document, status) => {
-  const state = State.of(capturing);
-  notAway(ctx);
-  if (!seesDocument(state, ctx, document)) return refuse("document_unknown");
-  const tx = state.join(open);
-  const before = textOrNull(documentRow(state, document)?.source_status);
+/** Whether a change or a removal that a call tells of was told already, by another package and not by this one, whose
+ *  second is another by its own account; and keeps that it was told. */
+function wasTold(
+  tx: Transaction,
+  document: string,
+  { told, isOver }: { readonly told: string; readonly isOver: boolean },
+  found: Parameters<typeof C.recordSourceStatus>[6],
+): boolean {
+  const over = isOver ? 1 : 0;
+  const by = runIn(
+    tx,
+    sql`SELECT teller FROM ${SOURCE_TOLD} WHERE document = ${document} AND told = ${told} AND is_over <= ${over}`,
+  );
+  const teller = found?.by ?? "";
+  const isKnown = teller !== "" && found?.isAnew !== true && by.length > 0 && !by.some((one) => one.teller === teller);
+  if (!isKnown)
+    runIn(tx, sql`DELETE FROM ${SOURCE_TOLD} WHERE document = ${document} AND told = ${told} AND is_over = ${over}`);
   runIn(
     tx,
-    sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${state.instant()} WHERE document = ${document}`,
+    sql`INSERT INTO ${SOURCE_TOLD} (document, told, teller, is_over) VALUES (${document}, ${told}, ${teller}, ${over})`,
   );
-  putChanged(tx, document);
-  if (status === before || (status !== "modified" && status !== "removed")) return accept({ flagged: [] });
+  return isKnown;
+}
+
+// canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
+// canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+export const recordSourceStatus: typeof C.recordSourceStatus = (
+  capturing,
+  open,
+  ctx,
+  document,
+  status,
+  only,
+  found,
+) => {
+  const state = State.of(capturing);
+  notAway(ctx);
+  const row = documentRow(state, document);
+  if (row === null || !seesDocument(state, ctx, document)) return refuse("document_unknown");
+  const tx = state.join(open);
+  const version = status === "modified" && found?.served !== undefined ? sha256(found.served) : null;
+  // A call that only flags tells of something older than how the source stands, which therefore ends nothing.
+  if (only !== "flag") {
+    const now = state.instant();
+    const isSame =
+      status === row.source_status &&
+      found?.isAnew !== true &&
+      (status !== "modified" || (version !== null && version === row.source_served));
+    runIn(
+      tx,
+      sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${now}, source_since = ${isSame ? textOrNull(row.source_since) : now}, source_served = ${version} WHERE document = ${document}`,
+    );
+    // What it is told to do now ends what was told otherwise. A shell shows nothing of either.
+    if (status !== "unwatchable")
+      runIn(
+        tx,
+        sql`DELETE FROM ${SOURCE_TOLD} WHERE document = ${document} AND (${status} = 'unchanged' OR (told = 'removed') <> (${status} = 'removed'))`,
+      );
+    putChanged(tx, document);
+  }
+  const told = status === "removed" ? status : version;
+  if (only === "status" || (status !== "modified" && status !== "removed")) return accept({ flagged: [] });
+  // One that only flags is over by now, but for a version since which the source showed no more than a shell.
+  const isOver = only === "flag" && (status === "removed" || row.source_status !== "unwatchable");
+  if (told !== null && wasTold(tx, document, { told, isOver }, found)) return accept({ flagged: [] });
   const reached = cascade(state.given.record, tx, ctx, { cause: "source_status", source: document });
   if (!reached.ok) throw new TypeError(`capture: a document was no source of an event (${reached.code})`);
   return accept({ flagged: reached.value.flagged });
@@ -220,7 +271,10 @@ function seenBy(state: State, ctx: CallContext, asked: Id<string>): C.DocumentSe
     state: stateOf(state, document),
     weighing: weighingOf(state, document),
     grade: noteOf(state, ctx, document),
-    source: status === null ? null : { status, at: String(row.source_at) as Instant },
+    source:
+      status === null
+        ? null
+        : { status, at: String(row.source_at) as Instant, since: String(row.source_since) as Instant },
     heldFrom: why,
     limitedTo: limited === null || projects === "all" ? limited : limited.filter((one) => projects.includes(one)),
     cutFrom: cameOf(state, ctx, arrivals, "unpacked"),
