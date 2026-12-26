@@ -7,7 +7,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { Eyes } from "./eyes.ts";
+import type { Eyes, Showing } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type {
@@ -35,7 +35,7 @@ import {
   supersededBy,
 } from "./kept.ts";
 import { type Mark, mark, since } from "./moves.ts";
-import { actDay, normRefused, normThen, turnsOn } from "./norms.ts";
+import { actDay, normFallsBy, normRefused, normThen, normTold, turnsOn } from "./norms.ts";
 import { eventNow, isOurs, normKey, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
@@ -191,16 +191,18 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
-const same = (one: unknown, other: unknown): boolean =>
-  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
-/** Whether a call reads of a norm what holds of it: where it doesn't, something that bears on it is kept from the call,
- *  and nothing of the difference is told. */
-export function readsAsItIs(showing: Parameters<StandingShown>[0], kept: DeterminationKept, norm: NormKept): boolean {
-  const { state, ctx } = showing.eyes;
-  if (!showing.eyes.sees(norm.norm) || !showing.eyes.sees(eventNow(state, kept.event))) return false;
-  const day = actDay(state, kept.event);
-  const seen = normThen(state, ctx, norm, kept, day);
-  return same(seen.ok ? seen.value : null, normThenWhole(state, kept, norm, day));
+/** Whether a call is told that a norm fell: where it is told what fells it (`normTold`), as by whom the norm binds
+ *  though whether it was in force is withheld. One that was put back fell by whatever moved, so by all of it. */
+function fallTold({ eyes }: Showing, kept: DeterminationKept, norm: NormKept): boolean {
+  const { state, ctx } = eyes;
+  if (!eyes.sees(norm.norm) || !eyes.sees(eventNow(state, kept.event))) return false;
+  const { told, so } = normTold(state, ctx, norm, kept);
+  if (told.binds === null) return told.inForce !== null && normFallsBy(norm.norm, so, "unclear") !== null;
+  if (told.inForce !== null) return true;
+  if (norm.outcome === "noncompliant" && so.binds.answer !== "binds") return true;
+  const stood = pinOf(stoodOf(state, kept.determination)?.pins ?? [], "norm", normKey(norm.norm, norm.portion));
+  const moved = stood === null ? [] : normMovedSince(state, kept, norm, pinIn<NormPin>(stood), so);
+  return moved.length > 1 && moved.every((one) => one.startsWith("bindings "));
 }
 export const standingShown: StandingShown = (showing, kept) => {
   const stands = standingOf(showing.eyes.state, kept);
@@ -208,7 +210,7 @@ export const standingShown: StandingShown = (showing, kept) => {
   const told = stands.causes.filter((cause) => {
     const isSeen =
       "norm" in cause
-        ? readsAsItIs(showing, kept, cause.norm)
+        ? fallTold(showing, kept, cause.norm)
         : showing.eyes.sees(isOurs(cause.finding) ? cause.finding.finding : cause.finding.work);
     if (!isSeen) showing.leaveOut();
     return isSeen;

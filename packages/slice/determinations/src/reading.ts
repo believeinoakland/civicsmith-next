@@ -11,9 +11,9 @@ import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing } from "./eyes.ts";
 import { calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
-import type { HeldShown, NormThen, WholeShown } from "./forms.ts";
+import type { HeldShown, NormThen, NormTold, WholeShown } from "./forms.ts";
 import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt } from "./kept.ts";
-import { actDaySeen, normThen, untold } from "./norms.ts";
+import { normTold } from "./norms.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import { standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -86,25 +86,15 @@ function disagrees(outcome: C.NormOutcome, rows: readonly Pick<RowKept, "reading
   if (outcome === "compliant") return diverges;
   return outcome === "noncompliant" && !diverges && rows.some(({ reading }) => reading === "aligns");
 }
-/** What the norm's owners answer the call for the day of the act as the call reads it; or `null` where it doesn't see the
- *  event, whose day they would tell. Of a portion kept from the call, whether it was in force is withheld; whom the norm
- *  binds turns on no portion, and is told. */
+/** What the call is told that the norm said on the day of the act; or `null` where it doesn't see the event, whose day
+ *  that would tell. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function thenShown(
-  showing: Showing,
-  kept: DeterminationKept,
-  one: NormKept,
-): Pick<C.NormShown, "inForce" | "binds"> | null {
+function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): NormTold | null {
   const { state, ctx } = showing.eyes;
   if (showing.thing(eventNow(state, kept.event)) === null) return null;
-  const day = actDaySeen(state, ctx, kept.event);
-  if (day === null) return untold(one.norm);
-  const then = normThen(state, ctx, one, kept, day);
-  if (then.ok) return then.value;
-  if (!normThen(state, state.given.whole(), one, kept, day).ok) return untold(one.norm);
-  const whole = normThen(state, ctx, { ...one, portion: null }, kept, day);
-  return whole.ok ? { inForce: showing.leaveOut(), binds: whole.value.binds } : untold(one.norm);
+  const { told } = normTold(state, ctx, one, kept);
+  if (told.inForce === null || told.binds === null) showing.leaveOut();
+  return told;
 }
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 function normShown(
@@ -208,7 +198,7 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
   const told = eyes.showing();
   const stirred = await stirredShown(told, kept);
   // Sight is asked anew: the call may see less than when it began to wait.
-  const now = eyesOn(state, ctx, kept.project);
+  const now = eyesOn(state, ctx, kept.project, kept.norms);
   if (now === null) return null;
   const showing = now.showing();
   if (told.withheld) showing.leaveOut();

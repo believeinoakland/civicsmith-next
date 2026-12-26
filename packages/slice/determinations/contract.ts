@@ -23,8 +23,8 @@
 // | a refusal, as for a member invited who has not joined | nothing: it answers exactly as one that does not exist, and no list, total, item or refusal turns on it |
 //
 // Rule: what is withheld. Whoever sees a record and may not see something it names (`thingsSeen` of
-// `slice/project-stances`; of another determination, the rule above) is told by `withheld` that something is, and not
-// what or how many. Where one thing is named it reads `null`, a calculation by its id too; one of a list, a row that
+// `slice/project-stances`; of the text of a norm it names, `normDocuments` of `substrate/norms` too; of another
+// determination, the rule above) is told by `withheld` that something is, and not what or how many. Where one thing is named it reads `null`, a calculation by its id too; one of a list, a row that
 // names it, and a norm of a determination are left out whole. Nothing then reads as none, unproven or not established
 // that is only withheld.
 //

@@ -8,6 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import { gate, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { CONSEQUENCE_ID, DETERMINATION_ID } from "./declare.ts";
 import {
@@ -21,6 +22,10 @@ import {
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
+const textIn = (state: State, ctx: CallContext, norm: string): readonly string[] => {
+  const read = normDocuments(state.given.norms, ctx, norm as NormId);
+  return read.ok ? read.value : [];
+};
 /** What one call sees of one project's work. Made anew in each transaction, since sight is asked as it stands. */
 export class Eyes {
   readonly state: State;
@@ -28,11 +33,18 @@ export class Eyes {
   readonly project: Id<string>;
   readonly gate: ProjectGate;
   readonly #seen = new Map<string, boolean>();
-  constructor(state: State, ctx: CallContext, given: ProjectGate) {
+  /** `norms` are those that the record looked at names: where a text of one is kept from the call, so is each piece of
+   *  it, as the norms' own reads keep where that text is. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  constructor(state: State, ctx: CallContext, given: ProjectGate, norms: readonly { readonly norm: string }[] = []) {
     this.state = state;
     this.ctx = ctx;
     this.project = given.project;
     this.gate = given;
+    for (const { norm } of norms) {
+      const [told, held] = [ctx, state.given.whole()].map((call) => textIn(state, call, norm));
+      for (const document of held ?? []) if (!told?.includes(document)) this.#seen.set(document, false);
+    }
   }
   /** Whether what an act wrote, or a thing, would tell of a source to a caller let in by a published case alone. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -93,11 +105,16 @@ export class Showing {
   }
 }
 
-/** What the call sees of a project's work, or why nothing. */
+/** What the call sees of a project's work, and of the norms that a record of it names; or `null` for nothing. */
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export function eyesOn(state: State, ctx: CallContext, project: unknown): Eyes | null {
+export function eyesOn(
+  state: State,
+  ctx: CallContext,
+  project: unknown,
+  norms?: readonly { readonly norm: string }[],
+): Eyes | null {
   const answered = gate(state.given.stances, ctx, project);
-  return answered.ok ? new Eyes(state, ctx, answered.value) : null;
+  return answered.ok ? new Eyes(state, ctx, answered.value, norms) : null;
 }
 /** The whole record's own sight on a project, for what is so. */
 export const wholeEyes = (state: State, project: Id<string>): Eyes => {
@@ -112,7 +129,7 @@ export type Seen<Kept> = { readonly kept: Kept; readonly eyes: Eyes };
 export function determinationSeen(state: State, ctx: CallContext, asked: unknown): Seen<DeterminationKept> | null {
   const id = parseId(DETERMINATION_ID, asked);
   const kept = id.ok ? determinationKept(state, id.value) : null;
-  const eyes = kept === null ? null : eyesOn(state, ctx, kept.project);
+  const eyes = kept === null ? null : eyesOn(state, ctx, kept.project, kept.norms);
   return kept === null || eyes === null ? null : { kept, eyes };
 }
 export function consequenceSeen(

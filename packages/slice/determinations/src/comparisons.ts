@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { type Eyes, eyesOn } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
 import type { DeterminationKept } from "./kept.ts";
-import { actDaySeen, normThen } from "./norms.ts";
+import { normTold } from "./norms.ts";
 import { eventNow, officeNow, sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
@@ -75,7 +75,7 @@ export function comparisonSeen(state: State, ctx: CallContext, proposal: string)
   );
   if (row === null) return null;
   const kept = comparisonIn(row);
-  const eyes = eyesOn(state, ctx, kept.project);
+  const eyes = eyesOn(state, ctx, kept.project, kept.content.norms);
   return eyes !== null && seesAll(eyes, kept) ? { kept, eyes } : null;
 }
 /** The same of one no member has decided on. */
@@ -99,10 +99,11 @@ export function contentKept(
       sql`SELECT k.proposal, k.project, k.event, k.office, w.content FROM ${table} k LEFT JOIN ${words} w USING (proposal) WHERE k.proposal = ${proposal}`,
     );
     if (row === null) continue;
-    const eyes = eyesOn(state, ctx, row.project);
+    const named = row.content === null ? null : comparisonNamed(row);
+    const eyes = eyesOn(state, ctx, row.project, named?.content.norms);
     if (eyes === null) return null;
-    if (row.content === null) return { eyes, table: null };
-    return seesAll(eyes, comparisonNamed(row)) ? { eyes, table: words } : null;
+    if (named === null) return { eyes, table: null };
+    return seesAll(eyes, named) ? { eyes, table: words } : null;
   }
   return null;
 }
@@ -132,15 +133,13 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
 // canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
 // canon:rq3rct — Measuring conduct against a norm
 export function comparisonRead({ state, ctx }: Eyes, { content, event, office }: ComparisonKept): C.ComparisonShown {
-  const day = actDaySeen(state, ctx, event) ?? "undated";
   return {
     ...content,
     event: eventNow(state, event),
     office: officeNow(state, office),
     norms: content.norms.map((one) => {
-      // Whom a norm binds turns on no portion, and one whose text is kept from the call would answer nothing.
-      const then = normThen(state, ctx, { norm: one.norm, portion: null }, { event, office }, day);
-      const isBenchmark = then.ok && then.value.binds.answer === "benchmark";
+      const { told } = normTold(state, ctx, one as Parameters<typeof normTold>[2], { event, office });
+      const isBenchmark = told.binds?.answer === "benchmark";
       const rows = one.rows.map((row) =>
         isBenchmark && row.reading === "diverges" ? { ...row, reading: "below_benchmark" as const } : row,
       );

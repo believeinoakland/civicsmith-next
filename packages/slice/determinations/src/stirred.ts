@@ -13,7 +13,7 @@ import { findingNow } from "./findings.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
 import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
 import { since } from "./moves.ts";
-import { actDay } from "./norms.ts";
+import { actDay, normTold } from "./norms.ts";
 import { eventNow, findingKey, normKey } from "./spelling.ts";
 import {
   conclusionNow,
@@ -26,7 +26,6 @@ import {
   pinIn,
   pinOf,
   type QuestionPin,
-  readsAsItIs,
   standingOf,
   tookPart,
 } from "./standing.ts";
@@ -143,12 +142,17 @@ export const stirredShown: StirredShown = async (showing, kept) => {
   for (const { name, pin } of pins.filter(({ what }) => what === "question"))
     if (await questionMoved(showing, name, pinIn<QuestionPin>(pin))) told.add("finding_reopened");
   // Nothing below waits, so all of it is told as it stands at one moment.
-  const day = actDay(state, kept.event);
+  const seesEvent = showing.eyes.sees(eventNow(state, kept.event));
   for (const norm of kept.norms) {
     const stood = pinOf(pins, "norm", normKey(norm.norm, norm.portion));
-    if (stood === null || same(pinIn<NormPin>(stood).then, normThenWhole(state, kept, norm, day))) continue;
-    if (readsAsItIs(showing, kept, norm)) told.add("norm_reads_otherwise");
-    else showing.leaveOut();
+    if (stood === null) continue;
+    const { then } = pinIn<NormPin>(stood);
+    const now = normTold(state, ctx, norm, kept);
+    for (const which of ["inForce", "binds"] as const) {
+      if (same(then?.[which] ?? null, now.so[which])) continue;
+      if (seesEvent && showing.eyes.sees(norm.norm) && now.told[which] !== null) told.add("norm_reads_otherwise");
+      else showing.leaveOut();
+    }
   }
   const stood = pinOf(pins, "event", kept.event);
   const now = eventPinNow(state, kept.event);
