@@ -7,7 +7,7 @@ import { periodSeen } from "./period.ts";
 import type { ContractsState } from "./state.ts";
 
 /** The record with what the call may not see left out: a version's text passages and clauses in documents it may not
- *  see, and a clause's requirements so too; and the document that amended a version, and each period bound citing a
+ *  see, or read in a file that a document no longer has, and a clause's requirements so too; and the document that amended a version, and each period bound citing a
  *  clause, withheld where it may not see the document or the clause. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -15,11 +15,11 @@ export function seen(state: ContractsState, ctx: CallContext, record: ContractRe
   const sees = (document: string) => state.sees(ctx, document as Id<string>);
   const versions = (record.terms?.versions ?? []).map((version) => ({
     ...version,
-    text: version.text.filter((one) => sees(one.document)),
+    text: version.text.filter((one) => state.seesPassage(ctx, one, version.at)),
     amendedBy: version.amendedBy === null || sees(version.amendedBy) ? version.amendedBy : ("withheld" as const),
     clauses: version.clauses.flatMap((clause): Clause[] =>
-      sees(clause.passage.document)
-        ? [{ ...clause, requires: clause.requires.filter((one) => sees(one.quoted.document)) }]
+      state.seesPassage(ctx, clause.passage, version.at)
+        ? [{ ...clause, requires: clause.requires.filter((one) => state.seesPassage(ctx, one.quoted, version.at)) }]
         : [],
     ),
   }));

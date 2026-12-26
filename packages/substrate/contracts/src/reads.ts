@@ -25,7 +25,7 @@ import type {
   RecordAbsent,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
-import { clauseOf, heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
+import { clauseOf, heldVersion, indexed, recordOf, versionMade } from "./bundle.ts";
 import { isKind, parseContract, parseMoney, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject } from "./passages.ts";
@@ -141,14 +141,17 @@ export function clauseAtRun(
   if (row === undefined) return refuse("clause_unknown");
   const contract = text(row.entity) as EntityId;
   const number = Number(ref.version);
-  if (!Number.isSafeInteger(number) || number < 1 || number > versionCount(state, contract))
-    return refuse("clause_unknown");
+  const made = Number.isSafeInteger(number) ? versionMade(state, contract, number) : null;
+  if (made === null) return refuse("clause_unknown");
   const version = heldVersion(state, ctx, text(row.bundle) as Id<string>, number);
   const clause = version.clauses.find((one) => one.path === ref.path);
-  if (clause === undefined || !state.sees(ctx, clause.passage.document)) return refuse("clause_unknown");
+  if (clause === undefined || !state.seesPassage(ctx, clause.passage, made)) return refuse("clause_unknown");
   return accept({
     contract,
-    clause: { ...clauseOf(clause), requires: clause.requires.filter((one) => state.sees(ctx, one.quoted.document)) },
+    clause: {
+      ...clauseOf(clause),
+      requires: clause.requires.filter((one) => state.seesPassage(ctx, one.quoted, made)),
+    },
   });
 }
 

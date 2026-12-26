@@ -33,7 +33,7 @@ const created = (statements: Migration["statements"]): readonly Migration[] => [
 
 /** Every facet a proceeding has held, one row per version, never changed: the proceeding's entity, the version (1 when
  *  registered, one more at each correction), its forum, number, kind and description (the number and the description
- *  empty once the document of that version's caption was expunged), its caption (a passage as JSON,
+ *  empty once the document of that version's caption was expunged, or its file gave way), its caption (a passage as JSON,
  *  or `null`) and whether that passage's place could not be told (0 for one
  *  recorded before step 2, when it was not asked), the reason it was corrected (`null` when registered),
  *  who recorded it and when. The highest version is the facet; the first version's place is the order proceedings were
@@ -61,13 +61,13 @@ export const FACET = must(
   "the table proceeding_facet",
 );
 
-/** How judgments follows the documents that are expunged. */
+/** How judgments follows the documents that are expunged, and those whose file gives way. */
 export const EXPUNGED = declareExpungedTables();
 
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
-  tables: Object.freeze([FACET, EXPUNGED.read, EXPUNGED.gone]),
+  tables: Object.freeze([FACET, EXPUNGED.read, EXPUNGED.gone, EXPUNGED.gaveWay]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),

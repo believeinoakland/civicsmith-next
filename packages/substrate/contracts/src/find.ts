@@ -22,6 +22,7 @@ import { clausesHeld, indexed, recordOf } from "./bundle.ts";
 import { CONTRACT_KINDS, CONTRACT_TYPE } from "./declare.ts";
 import { isObject } from "./passages.ts";
 import { type ContractsState, text } from "./state.ts";
+import { joinMade } from "./subcontracts.ts";
 import { CONTRACT, SUBCONTRACT } from "./tables.ts";
 
 export const CONTRACTS_LOOK_MAX = 500 as const;
@@ -62,7 +63,9 @@ const amending = ({ amendedBy }: TermsVersion): readonly CitedPassage[] =>
     : [{ document: amendedBy, extent: { kind: "document", ref: "the whole document" } }];
 
 /** The record of a contract, where the call may see everything it rests on: the passages and the amending document of
- *  every version of its terms, among which are the clauses its period cites. */
+ *  every version of its terms, among which are the clauses its period cites; and each passage was read in the file its
+ *  document has now. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seenWhole(state: ContractsState, ctx: CallContext, contract: string): ContractRecord | null {
@@ -70,8 +73,12 @@ function seenWhole(state: ContractsState, ctx: CallContext, contract: string): C
   const index = entity === null ? null : indexed(state, entity);
   if (entity === null || index === null) return null;
   const record = recordOf(state, ctx, entity, index);
-  const documents = (record.terms?.versions ?? []).flatMap(restsOn).map((one) => one.document);
-  return [...new Set(documents)].every((document) => state.sees(ctx, document)) ? record : null;
+  const versions = record.terms?.versions ?? [];
+  const documents = versions.flatMap(restsOn).map((one) => one.document);
+  const isWhole =
+    [...new Set(documents)].every((document) => state.sees(ctx, document)) &&
+    versions.every((version) => passagesOf(version).every((one) => state.stands(one, version.at)));
+  return isWhole ? record : null;
 }
 
 /** A bound of the period as a search asks of it: the instants its value covers, or undetermined where it is not
@@ -187,14 +194,12 @@ function* recordedIn(state: ContractsState, ctx: CallContext, document: string):
     }
   }
   const joins: readonly Row[] = state.rows(
-    sql`SELECT subcontract, cites, author FROM ${SUBCONTRACT} WHERE withdrawn_by IS NULL ORDER BY seq`,
+    sql`SELECT subcontract, cites, author, made_at FROM ${SUBCONTRACT} WHERE withdrawn_by IS NULL ORDER BY seq`,
   );
   for (const row of joins) {
-    const [joined] = at(
-      text(row.subcontract) as EntityId,
-      JSON.parse(text(row.cites)) as CitedPassage,
-      text(row.author),
-    );
+    const cites = JSON.parse(text(row.cites)) as CitedPassage;
+    if (!state.stands(cites, joinMade(row))) continue;
+    const [joined] = at(text(row.subcontract) as EntityId, cites, text(row.author));
     if (joined !== undefined && seenWhole(state, ctx, joined.record) !== null) yield joined;
   }
 }

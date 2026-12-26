@@ -5,7 +5,7 @@
 // in the caller's transaction.
 import type { InstrumentKey } from "@civicsmith/found-passages";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   bundleHistory,
@@ -217,6 +217,19 @@ export function versionCount(state: ContractsState, contract: EntityId, tx: Tran
   const statement = sql`SELECT count(*) AS n FROM ${VERSION} WHERE entity = ${contract}`;
   const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
   return Number(row?.n ?? 0);
+}
+
+/** When a version was held, which is when what its file says was read: its clauses lie within its text; or `null` where
+ *  none of that number is held. */
+export function versionMade(
+  state: ContractsState,
+  contract: EntityId,
+  version: number,
+  tx: Transaction | null = null,
+): Instant | null {
+  const statement = sql`SELECT made_at FROM ${VERSION} WHERE entity = ${contract} AND version = ${version}`;
+  const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
+  return row === undefined ? null : (text(row.made_at) as Instant);
 }
 
 /** A held clause as it is answered, without who held it. */

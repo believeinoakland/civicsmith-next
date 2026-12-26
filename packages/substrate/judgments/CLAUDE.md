@@ -21,6 +21,8 @@ Judgments over the norms core: a court's decisions and orders, and a regulator's
 
 **After an expunging** (`src/expunged.ts`): `judgmentsFollowExpunged`, called once at startup, registers `judgments-expunged` (phase 26), made by `whenExpunged` of `kernel/passages`: every version of a facet whose caption lies in the document is added again without it, its number and its description, in its `place`, by which proceedings are ordered. Both are empty then, and left out of the label, until a member corrects the facet; nothing rests on them, so nobody is told. What a judgment's detail read from the document is taken out by the core. `judgmentsExpungedUnderHold` tells what so went under a hold.
 
+**After a file gave way** to a copy while its document stays: a facet captioned there until then shows no caption, number or description from that moment (`JudgmentsState.stands`, over `passageStands` of `kernel/passages`), and the same consumer takes them out; one made since is of the copy. The hold on the record that this asks is given by `judgmentsFollowExpunged`, so a facet with a caption is read only after it. An act judges a caption again where its document took another version while the act waited (`writeCited`). A new read of a caption asks `stands` too.
+
 Export classes: every table is exported but how far the record's feed was read. `JUDGMENTS_READINGS` (`src/readings.ts`) states what the rows name: each proceeding's versions, as its history. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.

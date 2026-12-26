@@ -57,8 +57,9 @@ export const VERSION = table(
   ]),
 );
 
-/** Every join of a subcontract to its contract, with the passage that states it (as JSON) and its author, and its
- *  withdrawal with its author and reason. The instant of each act is its receipt's: contracts is given no clock. */
+/** Every join of a subcontract to its contract, with the passage that states it (as JSON), its author and when it was
+ *  made (`null` for one made before that was kept, so before any document's file could give way), and its withdrawal
+ *  with its author and reason, whose instant is its receipt's. */
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const SUBCONTRACT = table(
   "subcontract",
@@ -69,7 +70,7 @@ export const SUBCONTRACT = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, subcontract TEXT NOT NULL, contract TEXT NOT NULL, cites TEXT NOT NULL, author TEXT NOT NULL, withdrawn_by TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_subcontract ON ${t} (subcontract, seq)`,
     sql`CREATE INDEX ${t}_by_contract ON ${t} (contract, seq)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made_at TEXT`] }),
 );
 
 /** How contracts follow the documents that are expunged. */

@@ -41,11 +41,14 @@ import {
 import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -53,6 +56,7 @@ import {
   readBundle,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -219,6 +223,10 @@ export type Bound = {
   readonly purged: (bundle: Id<string>) => Promise<unknown>;
   /** Whether a litigation hold stands over everything. */
   readonly holds: { stands: boolean };
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which intake puts another file in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
@@ -257,14 +265,19 @@ export function bound(
       return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
     }),
   );
+  const meanwhile: Bound["meanwhile"] = { run: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(kernel, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
+      registerPassageReader(kernel, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
+        return boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true);
+      }),
     );
   const intakeStore = value(bindPackage(store, INTAKE));
   const intake = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intake, "replace_file", ["last_updated"]));
   const own = value(bindPackage(store, { ...CONTRACTS_PACKAGE, tables }));
   const record = value(bindRecordPackage(kernel, stores.meaning, CONTRACTS_PACKAGE, [CONTRACT_BUNDLE]));
   const entitiesStore = value(bindPackage(store, ENTITIES_PACKAGE));
@@ -326,6 +339,8 @@ export function bound(
     purged: async (bundle) =>
       value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle })),
     holds,
+    meanwhile,
+    replaces,
     own,
     ops: contractsOps,
     record,
@@ -460,6 +475,7 @@ export function captured(w: World, hidden = false): Id<string> {
             // What was captured is a large file, so whether the document is in use is asked for.
             { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 },
           ],
+          capture: "capture.bin",
           resolves: [],
         });
         if (!promoted.ok) return promoted;
@@ -487,6 +503,21 @@ export async function expunged(w: World, bundle: Id<string>, ground: ExpungeGrou
     ),
   );
   w.holds.stands = stands;
+}
+
+/** Puts a copy in the place of a captured document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, bundle: Id<string>, follows: Id<string>): Promise<void> {
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ann") };
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(w.intakeStore, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(w.intakeStore, by, (tx) => {
+        const operation = w.replaces;
+        value(replaceOriginal(w.intake, tx, w.ctx.ann, { bundle, follows, file, operation, hold }));
+        return cascade(w.intake, tx, w.ctx.ann, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
 }
 
 /** Fires the scheduler once, as its alarm would. */

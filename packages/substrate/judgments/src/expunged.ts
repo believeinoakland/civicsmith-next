@@ -1,10 +1,17 @@
-// What judgments does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`): the
-// caption's passage goes from every version of a proceeding's facet that cites the document, and with it the number and
+// What judgments does once a document is expunged, or stays while its file gives way, by the consumer that
+// `kernel/passages` makes (`whenExpunged`): the caption's passage goes from every version of a proceeding's facet that cites the document, and with it the number and
 // the description, which a member read there. A caption in a document nobody sees is answered as none already; the other
-// two are shown until then, and nothing rests on them. What a judgment read from the document stands in the core, which
+// two are shown until then, and nothing rests on them; read in a file that gave way, all three are hidden from the
+// moment it did (`src/proceedings.ts`), and a version made since is of the copy and stays. What a judgment read from the document stands in the core, which
 // takes it out.
-import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
-import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type DocumentWent,
+  despiteHold,
+  type ExpungedDocument,
+  type FileWent,
+  whenExpunged,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import { append, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -23,11 +30,17 @@ const GONE = { number: "", description: "", caption: null, caption_undetermined:
 const captionedBy = (documents: readonly string[]) =>
   sql`SELECT f.*, json_extract(f.caption, '$.document') AS document FROM ${FACET} f WHERE json_extract(f.caption, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)})) ORDER BY f.proceeding, f.version`;
 
+/** Whether a version goes with what went: each that its document captions, or, of a file, each made while it stood. */
+const goesWith = (went: DocumentWent | FileWent, row: Row): boolean =>
+  row.document === went.document &&
+  (went.went === "document" || Date.parse(String(row.made_at)) <= Date.parse(went.until));
+
 /** Adds each version again under its own key without its caption, its number and its description, in the place it was
  *  written in. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function takeCaptions(tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
-  for (const held of runIn(tx, captionedBy([document]))) {
+function takeCaptions(tx: Transaction, went: ExpungedDocument): void {
+  const { document, ground, by, hold } = went;
+  for (const held of runIn(tx, captionedBy([document])).filter((row) => goesWith(went, row))) {
     const { write_order: _, document: _of, ...row } = held;
     const { proceeding, version } = held;
     must(expunge(tx, FACET, { proceeding, version } as Row, ground, by, hold), "an expunging of a facet's version");
@@ -42,20 +55,24 @@ export function judgmentsFollowExpunged(
   record: RecordHold,
   scheduler: SchedulerHold,
 ): Outcome<true, C.RegistrationRefused, { readonly kernelCode?: string }> {
-  const { store, clock } = JudgmentsState.of(judgments).given;
+  const state = JudgmentsState.of(judgments);
+  const { store, clock } = state.given;
+  state.record = record;
   const registered = registerConsumer(
     scheduler,
     whenExpunged({
       ...{ store, record, clock, producedBy: PRODUCED_BY, tables: EXPUNGED },
       name: "judgments-expunged",
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
-      files: false,
-      held: (tx, _ctx, documents) => [
-        ...new Set(runIn(tx, captionedBy(documents)).map((row) => String(row.document) as Id<string>)),
-      ],
+      files: true,
+      held: (tx, _ctx, went) => {
+        const rows = runIn(tx, captionedBy(went.map(({ document }) => document)));
+        return went.filter((one) => rows.some((row) => goesWith(one, row)));
+      },
       // A facet is of no one document, so its versions go by the hold's answer for the whole store.
       remove: () => {},
       under: [],
+      stays: () => [],
       elsewhere: () => [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeCaptions(tx, expunged) }],
     }),
   );
@@ -68,4 +85,4 @@ export const judgmentsExpungedUnderHold = (
   after: C.JudgmentsUnderHold | null,
   limit: number,
 ): ReturnType<typeof despiteHold<C.JudgmentsUnderHold>> =>
-  despiteHold(JudgmentsState.of(judgments).given.store, PACKAGE_NAME, [FACET], after, limit);
+  despiteHold(JudgmentsState.of(judgments).given.store, PACKAGE_NAME, [FACET, EXPUNGED.gaveWay], after, limit);

@@ -6,10 +6,12 @@ import { append, bindPackage, declareTable, openStore, parseStoreName, sql, tran
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   correctProceeding,
+  judgmentsExpungedUnderHold,
   type ProceedingFacet,
   type ProceedingRead,
   proceedingOf,
   proceedings,
+  proceedingsResting,
   readProceeding,
   registerProceeding,
 } from "../../contract.ts";
@@ -24,6 +26,7 @@ import {
   entity,
   expunged,
   facetArgs,
+  givesWay,
   jurisdiction,
   looked,
   norm,
@@ -452,5 +455,74 @@ export const Cases = casesObject({
         before.map((one) => (one.number === read.number ? { ...one, ...gone } : one)),
       );
       assert.deepEqual(kept(), versions, "who recorded each version, what and why");
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what a facet read in a file that gave way is hidden at once and goes once no hold keeps it, and what was read in the copy stays":
+    async (s) => {
+      const w = await world(s);
+      const [letter, other] = [captured(w), captured(w)];
+      const [confidence, unlawful] = [captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      await expunged(w, unlawful);
+      const { proceeding: held, forum } = await proceeding(w);
+      const caption = page(letter, 6);
+      const read = { number: "Sealed 7", description: "The harbour pilot's sealed suit", caption };
+      await wrote(w, correctProceeding, facetArgs(held, forum, read));
+      const facet = () => {
+        const { number, description, label, caption } = value(proceedingOf(w.judgments, w.ctx.ann, held));
+        return [number, description, label, caption];
+      };
+      const resting = () => proceedingsResting(w.judgments)([letter]);
+      const kept = () => {
+        const [table] = s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%proceeding_facet'");
+        return [...s.storage.sql.exec(`SELECT number FROM "${table?.name}" ORDER BY version`)].map((one) => one.number);
+      };
+      const shown = [read.number, read.description, `Marlow County Court, Sealed 7, ${read.description}`, caption];
+      assert.deepEqual([facet(), resting()], [shown, [held]]);
+
+      // It gives way while a hold stands in the team: hidden before anything is removed, and as long as that waits.
+      w.holds.add(other);
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      const hidden = [["", "", "Marlow County Court", null], []];
+      assert.deepEqual([facet(), resting()], hidden);
+      await w.fireOnce();
+      assert.deepEqual([facet(), resting(), kept()], [...hidden, ["MC-2026-114", "Sealed 7"]]);
+
+      // Read again in the copy, which gives way in its turn while the act waits: what is written was judged by the last.
+      w.clock.advance(1000);
+      let asked = 0;
+      const again = async () => {
+        asked += 1;
+        w.clock.advance(1000);
+        await givesWay(w, letter, confidence);
+        w.clock.advance(1000);
+        w.meanwhile.run = async () => void (asked += 1);
+      };
+      w.meanwhile.run = again;
+      await wrote(w, correctProceeding, facetArgs(held, forum, read));
+      assert.equal(asked, 2, "the record is asked again of the file that stands");
+      assert.deepEqual([facet(), resting()], [shown, [held]]);
+
+      // Once the hold has ended, what was read in the old files goes and the rest stays.
+      w.holds.clear();
+      w.clock.advance(86_400_000);
+      await w.fireOnce();
+      assert.deepEqual([facet(), kept()], [shown, ["MC-2026-114", "", "Sealed 7"]]);
+      assert.deepEqual(judgmentsExpungedUnderHold(w.judgments, null, 10).expunged, []);
+
+      // An act that no hold stops takes it though one stands, and tells so.
+      w.holds.add(letter);
+      await givesWay(w, letter, unlawful);
+      await w.fireOnce();
+      assert.deepEqual([facet(), kept()], [hidden[0], ["MC-2026-114", "", ""]]);
+      assert.deepEqual(
+        judgmentsExpungedUnderHold(w.judgments, null, 10).expunged.map(({ over, ground, by, hold }) => [
+          ...[over, ground, by, hold],
+        ]),
+        [null, letter].map((over) => [over, "unlawful_to_hold", "ann", "in_place"]),
+      );
     },
 });

@@ -1,10 +1,13 @@
 // The contract bundle's own files, read through the record: each given only to a call that sees everything it names,
 // while contracts' own reads leave out the same names one by one.
 import assert from "node:assert/strict";
+import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { bundleHistory, heldAndVisible, readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  CONTRACTS_PACKAGE,
+  clauseAt,
   contractsExpungedUnderHold,
   holdClause,
   holdTerms,
@@ -19,6 +22,7 @@ import {
   day,
   expunged,
   fireOnce,
+  givesWay,
   page,
   refusedWith,
   value,
@@ -156,6 +160,99 @@ export const Cases = casesObject({
       assert.deepEqual(
         contractsExpungedUnderHold(w.contracts, null, 10).expunged.map(({ over, by, hold }) => [over, by, hold]),
         [[BUNDLE, "ann", "in_place"]],
+      );
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what a contract read in a file that gave way is shown to nobody from then on, and what is read in the copy is":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence] = [captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const made = await contract(w);
+      const under = await contract(w, "grant", "A grant under it");
+      const base = { contract: made, citation: "Port Ellery Contract No. 2026-001", text: [whole(letter)] };
+      const join = { subcontract: under, contract: made, cites: page(letter, 6) };
+      const requires = [{ quoted: page(letter, 3) }];
+      const clause = (version: number) =>
+        act(w, holdClause, { contract: made, version, path: "1", passage: page(letter, 2), requires });
+      const ends = (version: number) =>
+        act(w, setPeriod, {
+          ...{ contract: made, start: null, end: day("2031-01-01", { version, path: "1" }), longestExtension: null },
+        });
+      const { instrument } = value(await act(w, holdTerms, { ...base, amendedBy: null, follows: null })).written;
+      value(await clause(1));
+      value(await ends(1));
+      value(await act(w, joinSubcontract, join));
+      const read = async (version: number) => {
+        const { terms, period } = value(await act(w, readContract, { contract: made }));
+        const ref = { instrument, version, path: "1" } as never;
+        const asked = { node: made as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+        const found = findIn(w.reader, w.ctx.ann, CONTRACTS_PACKAGE.name, {
+          ...{ types: null, terms: null, entities: [made], documents: null, fields: [], on: null },
+          ...{ order: null, after: null, limit: 10 },
+        });
+        return [
+          terms?.versions.map((one) => [one.text.length, one.clauses.map(({ requires }) => requires.length)]),
+          [clauseAt(w.contracts, w.ctx.ann, ref).ok, period.end.stated],
+          [
+            value(found).items.length,
+            value(neighbours(w.reader, w.ctx.ann, CONTRACTS_PACKAGE.name, asked)).items.length,
+          ],
+          ["contract.json", `terms/${version}.json`].map((path) => file(w, "ann", path).ok),
+        ];
+      };
+      const shown = [
+        [true, true],
+        [1, 1],
+        [true, true],
+      ];
+      assert.deepEqual(await read(1), [[[1, [1]]], ...shown]);
+
+      // It gives way while a hold stands: hidden before the scheduler runs, and as long as the words are kept.
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      w.holds.stands = true;
+      const hidden = [
+        [false, "withheld"],
+        [0, 0],
+        [false, false],
+      ];
+      assert.deepEqual(await read(1), [[[0, []]], ...hidden]);
+      await fireOnce(w);
+      assert.deepEqual(await read(1), [[[0, []]], ...hidden]);
+      refusedWith(await clause(1), "clause_not_in_text", "the version's text was the old file's");
+      refusedWith(await ends(1), "clause_unknown");
+
+      // Read again in the copy, which gives way in its turn while the act waits: it is judged by the last.
+      w.holds.stands = false;
+      w.clock.advance(1000);
+      let asked = 0;
+      w.meanwhile.run = async () => {
+        asked += 1;
+        w.clock.advance(1000);
+        await givesWay(w, letter, confidence);
+        w.clock.advance(1000);
+        w.meanwhile.run = async () => void (asked += 1);
+      };
+      value(await act(w, holdTerms, { ...base, amendedBy: letter, follows: 1 }));
+      assert.equal(asked, 2, "the record is asked again of the file that stands");
+      value(await clause(2));
+      value(await ends(2));
+      value(await act(w, joinSubcontract, join));
+      const [versions, one, [, walked], files] = (await read(2)) as [unknown, unknown, number[], unknown];
+      assert.deepEqual(
+        [versions, one, walked, files],
+        [
+          [
+            [0, []],
+            [1, [1]],
+          ],
+          shown[0],
+          1,
+          shown[2],
+        ],
       );
     },
 });

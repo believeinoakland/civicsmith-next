@@ -230,7 +230,9 @@ export type Clause = {
 export type AmendmentWithheld = "withheld";
 
 /** One version of a contract's terms: its number; the passages its text is held as; the document that amends the
- *  text, withheld from a caller who may not see it, or `null` for the first; who held it and when; and its clauses. */
+ *  text, withheld from a caller who may not see it, or `null` for the first; who held it and when; and its clauses. A
+ *  passage, a clause or a requirement in a document the caller may not see is left out; and from everybody, one read in
+ *  a file that its document has no more, having given way to another. */
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:r3z84g — A contract's text is captured content, and its passages may be cited as legs
 export type TermsVersion = {
@@ -245,7 +247,8 @@ export type TermsVersion = {
 /** A bound of a contract's period: a dated value with its precision and zone, citing the clause of the contract's own
  *  held terms that states it (its version named, so a bound citing a version an amendment superseded says so); not
  *  stated, which never reads as "always" or "current"; or, to a caller who may not see the passage of the clause it
- *  cites, withheld, which says neither its value nor its clause. */
+ *  cites, or to anyone once that passage was read in a file that its document has no more, withheld, which says neither
+ *  its value nor its clause. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export type PeriodBound =
