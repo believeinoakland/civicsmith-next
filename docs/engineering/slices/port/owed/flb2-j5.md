@@ -1,6 +1,6 @@
 # flb2-j5: whose the days for minutes and the fiscal year are, and an office's own clock and closed days
 
-Mends points 2 to 4 of the flaw notice `n81025sf8` (`Profile` of `found/jurisdictions`). Point 1, whose business days Gov. Code § 7922.535(a) means from 2027, was mended by [`flb2-r5.md`](flb2-r5.md), and stays as it is.
+Mends points 2 to 4 of the flaw notice `n81025sf8` (`Profile` of `found/jurisdictions`). Point 1, whose business days Gov. Code § 7922.535(a) means from 2027, was mended by [`flb2-r5.md`](flb2-r5.md), and stays as it is. What the notice took in after this was built, which of the profile's offices a kind's venue is, is not touched here, so the notice stays open for that alone.
 
 - `found/jurisdictions`: `practice.minutes_due_days` says whose it is (`bodies`), and `validate` asks for it. The first profile's is the City's (Oakland Mun. Code § 2.20.160(A)). Profiles that differ on it leave it out of the view.
 - `found/jurisdictions`: a system may say of which bodies it publishes the meetings and records (`bodies`). The City's Legistar has the City's.
@@ -15,6 +15,7 @@ Mends points 2 to 4 of the flaw notice `n81025sf8` (`Profile` of `found/jurisdic
 - `substrate/money`: a fiscal label of a named body is placed by that body's year as `fiscalPeriod` finds it. One whose level nobody says is held undetermined (`body_year_unstated`), and was placed in July's year. An undetermined year cites every year the profiles give, a whole level's (`level`) and each profile's own where they disagree. Where they disagree on a body by any of its names, no other name's year is taken; and where they disagree on the year of whoever isn't named, a label that names nobody is not placed by the bodies they name.
 - `substrate/money-sums`: where no label names a body, the year suggested is the profiles' for where nobody is named, so the federal year doesn't silence it. Where the profiles disagree on it, or on a named body's by any of its names, none is suggested.
 - `edge/words`: the words of the two new notes, in `Met`'s `NoteCode` of `found/civil-time`.
+- `ui/subjects`: a due date uncertain by `office_closures_open`, alone or beside another note, is told as from the first day to the last (`RANGES` of `src/due-working.ts`), since a day between them may be it.
 
 ## The answers that move
 
@@ -39,7 +40,7 @@ The City is closed on 9 September, Admission Day, and the courts are not (Code C
 
 - `found/jurisdictions` `Profile` -> none: `found/civil-time`, `found/recognisers`, `substrate/money` and `substrate/money-sums` read what changed, and are brought into step here; every other user hands the profile on.
 - `found/civil-time` `fiscalPeriod`, `FiscalTrace` -> none: `found/calc`, `substrate/analysis` and `substrate/datasets` ask for the year of `*`, which is as it was, or of a body that a member names, and take an undetermined answer already; none of them knows a body's level.
-- `found/civil-time` `NoteCode` -> `ui/subjects`: put `office_closures_open` among the `RANGES` of `src/due-working.ts`. Until then a due date that is uncertain by this note and by one of `READINGS` too is told as one day or the other, where a day between them may be it; by this note alone it is told rightly.
+- `found/civil-time` `NoteCode` -> none: `ui/subjects` tells a due date that is uncertain by `office_closures_open` as any day from the first to the last, here.
 - `found/civil-time` `evaluateRule`, `RuleTrace`, `ReasonCode` -> none: a last day and a time may differ, an answer may have two days where it had one, which every user takes already, and what is new in the trace may be missing.
 - `found/recognisers` `TemporalWhy`, `PracticeValue`, `practiceValue`, `Reading` -> none: nobody else reads a practice, and the reason's words say what it says now.
 - `substrate/money` `FiscalYearUnread` -> none: the same reason, for one case more, and a `level` that may be missing.
