@@ -9,6 +9,7 @@ import { type DatedFactKind, datedFactsFor } from "@civicsmith/substrate-time";
 import type { Side, SideShown, Unstated } from "../contract.ts";
 import { isTeams } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
+import { isSystem } from "./state.ts";
 import { asData, plain } from "./values.ts";
 
 export type DateStated = { readonly value: DateTime; readonly of: DatedFactKind };
@@ -57,7 +58,8 @@ export class Stated {
     }
     const [only, ...others] = stated.values();
     const why = this.kind(document);
-    const isUnread = isUnstated(why) && why.undetermined === "not_read";
+    // The system's own call is refused the op, so nobody has looked for it there.
+    const isUnread = isSystem(ctx) || (isUnstated(why) && why.undetermined === "not_read");
     const date = only === undefined ? unstated(isUnread ? "not_read" : "not_stated") : only;
     const answer = others.length > 0 ? unstated("several") : date;
     this.#dates.set(document, answer);

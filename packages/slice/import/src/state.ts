@@ -13,7 +13,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { ArrivalsAbove, ImportHold, Importing, ImportStart, WrittenOnEdition } from "../contract.ts";
+import type {
+  ArrivalsAbove,
+  ImportHold,
+  Importing,
+  ImportStart,
+  PublisherWordsCopied,
+  WrittenOnEdition,
+} from "../contract.ts";
 import { drawn } from "./ids.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -29,6 +36,8 @@ export class ImportState {
   writtenOn: WrittenOnEdition | null = null;
   /** What `slice/import-arrivals` answers and does here; `null` until it says. */
   arrivals: ArrivalsAbove | null = null;
+  /** What empties each package's copies of a publisher's words, by the package's name. */
+  readonly copied = new Map<string, PublisherWordsCopied>();
 
   constructor(given: ImportStart) {
     this.given = given;

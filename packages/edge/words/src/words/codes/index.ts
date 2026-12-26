@@ -125,6 +125,7 @@ import {
 } from "./slice-ai-catalog.ts";
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
+import { aspirations } from "./slice-aspirations.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -446,6 +447,7 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  aspirations,
   understanding,
   watches,
   "web-search": webSearch,
