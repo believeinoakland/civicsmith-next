@@ -54,6 +54,17 @@ const no = (differs: Differs, overlapping: readonly string[] = [], suggested: Su
 const TWO = { figure: "two" } as const;
 
 export const Cases = casesObject({
+  "whether facts may be summed, and how two readings differ, is answered to a package's housekeeping as to a member":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const [a, b] = [await fact(w, doc), await fact(w, doc, { figure: "$5.00" })];
+      for (const ctx of [w.ctx.ann, w.ctx.scheduler]) {
+        assert.deepEqual(await looked(w, summable, { facts: [a, b], chosen: null }, ctx), yes([a, b]));
+        assert.equal((await looked(w, reconcile, { a, b }, ctx)).consistent, false);
+      }
+    },
+
   // canon:hjgryg — A total is given only within one kind, phase or stage, basis, currency and period
   // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
   // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
