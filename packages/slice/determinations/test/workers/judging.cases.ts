@@ -304,6 +304,24 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await lastCompared("ann"), [["On the policy."], false]);
     assert.deepEqual(await lastCompared(assistant), [[null], true]);
+    // Of the code's document, once it is expunged, the norm holds the id alone, and no place in it: that tells nothing more.
+    const unlawful = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: its.document, ground: unlawful, reason: "It names a child." });
+    await w.settle();
+    assert.deepEqual(
+      [await searched(assistant), await searched("ann")],
+      [
+        [false, false],
+        [false, false],
+      ],
+    );
+    assert.deepEqual(
+      [await onPage(assistant), await lastCompared(assistant)],
+      [
+        [undefined, undefined],
+        [[null], true],
+      ],
+    );
 
     // What is hidden for any other reason is as none: that it came or went changes nothing that the norm reads as, nor
     // whether anything of it is said to be withheld.

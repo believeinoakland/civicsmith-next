@@ -62,7 +62,7 @@
 // Rule: the day of the act. A norm is read as it was in force, and as it bound the office, on the day the event gives
 // (`dateGiven` of `substrate/time`), in the team's zone. An act dated less exactly is judged at both ends, and where
 // the two answers differ the answer is undetermined. An act with no date asks the norm nothing: both are undetermined
-// for that, and no other day stands in.
+// for it, and no other day stands in.
 //
 // Rule: where a breach is read. Determinations that took one another's place are one line. A breach is one norm, and
 // one portion of it or the whole, that a determination finds noncompliant; its harm and its cures are read under the
@@ -456,7 +456,7 @@ export type ActShown = {
 /** What is named as the office is no office: a person, or a body of another kind. */
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 export type NotAnOffice = "not_an_office";
-/** No piece shows that the act was done. */
+/** No piece shows the act was done. */
 export type ActUnshown = "act_unshown";
 
 // ---- what it rests on ----

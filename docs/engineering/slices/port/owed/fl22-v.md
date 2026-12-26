@@ -1,6 +1,6 @@
 # `fl22-v`: seven more reads give the assistant no words of a text kept inside the team
 
-The flaw notices `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx` (`intake/interpretation`), `nb58f9g8b` (`slice/citing`), `nx447cpvx` (`substrate/datasets`) and `n21zcw8gs` (`slice/determinations`), all by `5cajqx`, over what [`fl22-s`](fl22-s.md) brings.
+The flaw notices `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx` (`intake/interpretation`), `nb58f9g8b` (`slice/citing`), `nx447cpvx` (`substrate/datasets`) and `n21zcw8gs` (`slice/determinations`), with `n6zrg9fhd` (`substrate/organisations`), found while this was built, all by `5cajqx`, over what [`fl22-s`](fl22-s.md) brings.
 
 ## Decided
 
@@ -12,9 +12,17 @@ The flaw notices `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx` (`intake/int
 - `documentsNaming` says nothing of it in an answer: said only where a kept name matched, it would tell that the name stands there; said wherever any kept text is held, each call would read every document. Its contract and what the assistant is told of it say so instead.
 - `proposeReading`: at a kept place the assistant's proposal is taken only as what a member's request asked for: that sort of thing, all of it within the part named, until an answer to it was taken up; since the refusal of a quote tells whether it stands there. *Tradeoff:* within what a member asked for, a refusal still tells it; without that no reading a member asks for could be made there. A request made before this isn't held to have asked for any, and is asked again.
 - `compareCaptures`: the verdict, the kinds of change, their weight and the pages stay; every detail and what connects go.
-- A table is kept whole where any place it was declared from is, its headings too, since they are the file's words, or where the passage is whose words say how settled its data is: `tablesHeld` leaves it out. `rosterSource` answers such a roster as not read, `members_only`.
+- A table is kept whole where any place it was declared from is, its headings too, since they are the file's words: `tablesHeld` leaves it out. The words by which another document says how settled its data is are kept by themselves: the table is given, its standing with it, and only those words and their passage are `null` (`TableStanding`), as of a document (below). Money's facts, written from a table by a member, still take them whole (`ny5j1sk55`).
+- `rosterSource` answers every kept roster that the call sees as not read, `members_only`, before it looks at the units or the day asked for. *Tradeoff:* a kept roster is named for an office that it says nothing of; said only where it names the office on that day, asking office after office would tell whom it names and when.
+- The like of that was looked for in every read here. `cellsIn` says `membersOnly` wherever the part asked for touches a kept text, whether or not a cell there holds anything; `narrowerParts` counts no part that it left out as one more; and `documentsNaming` counts none that has kept words as passed. The others are asked by a document alone, or say it of the whole document.
 - How settled a document says its data is, is told; the words that say so, and where they stand, are `null` where they are kept (`standingOfData`, `statesOfData`, `statesOfDocuments`). `fl22-s` has what a record states of a passage told as before; that holds of the statement, and not of the document's own words quoted with it, which `keptFrom`'s contract and `5cajqx` keep. `LaterHeld`, `HeldLater` and a side's standing in `slice/contradiction` take `null` for them.
-- A note on a row that names a document in which a kept text lies stands in no determination's document, so a member's search doesn't find it either; the page shows it to a member and keeps it from the assistant, `withheld` saying so, by the same rule (`noted.ts`). A comparison with such a note is none for the assistant. The consumer writes each document anew in its round, and a round is owed as soon as a norm of the kind that may be kept is declared or superseded.
+- A note on a row that names a document in which a kept text lies stands in no determination's document, so a member's search doesn't find it either; the page shows it to a member and keeps it from the assistant, `withheld` saying so, by the same rule (`noted.ts`). An open comparison is given to the assistant with that note `null` and `withheld`. The consumer writes each document anew in its round, and a round is owed as soon as a norm of the kind that may be kept is declared or superseded.
+
+## The second blind read
+
+It read the branch at 0f3aaf8db whole, found four faults, and all are mended: a roster said to be kept only where it named who was asked for; free rows withheld for another document's words; a comparison dropped in silence for one note; and a document with kept names counted as passed. The first three are in lengthened cases; the last has none, since it shows only past 2,000 documents.
+
+A document that is expunged leaves its id alone in a norm's passages, and `keptTexts` keeps it whole. Every place that a read here asks about is of the document's own reading, a table's own extent or a passage that `substrate/datasets` holds, never of the norm's, so each has one; and a note asks of the document alone.
 
 ## Owed by others
 
@@ -33,12 +41,15 @@ The flaw notices `nbxr4md9s`, `nt6mkta8w`, `ncve2fek9`, `nzhc4csvx` (`intake/int
 - `intake/review` `LaterHeld` -> none: `ui/intake`, `ui/find` and `ui/document` are in step here.
 - `intake/gathering` `HeldLater` -> none: `ui/intake` is in step here; `slice/follow-readings` hands it on, and what `slice/sweeps` has to do is in its flaw notice.
 - `slice/contradiction` `SideShown` -> none: `ui/document` is in step here.
-- `substrate/organisations` `RosterNotReadCode` -> none: `substrate/datasets` and `edge/words` are in step here.
+- `substrate/organisations` `RosterNotReadCode`, `RosterAnswer`, `RosterSource` -> none: `substrate/datasets` and `edge/words` are in step here, and `staffingAt` hands each answer on.
 - `substrate/datasets` `rosterSource` -> none: `app/plane` hands it on as before.
 - `slice/determinations` `DeterminationsStart` -> none: `app/plane` gives it the handle of `intake/text` here.
 - `slice/determinations` `Row` -> none: a member is answered as before.
+- `slice/determinations` `ComparisonShown`, `openComparisons` -> none: one part more, `withheld`, which is `false` for a member; no other package reads one.
+- `slice/determinations` `Determinations`, `HeldCases`, `NotAnOffice`, `EvidenceRefused` -> none: their comments are shorter, so that the contract stays at its line.
 - `slice/citing` `narrowerParts` -> none: a member is answered as before.
 - `substrate/datasets` `DatasetsStart`, `KeptReader` -> none: `app/plane`, `tools/world-analysis` and the tests of `substrate/analysis` are brought into step here.
 - `substrate/datasets` `readTable`, `tablesHeld`, `readDraw` -> none: a member is answered as before.
+- `substrate/datasets` `Table`, `TableStanding` -> none: a member is answered as before; `ui/subjects` is in step here, and `substrate/analysis` takes a passage only where there is one.
 - `substrate/datasets` `TableWhole`, `tableWhole` -> none: one part more, which may be left out; what `substrate/analysis` has to do by it is in its flaw notice.
 - `slice/determinations` `DETERMINATIONS_TEAM_TEXTS` -> none: `app/plane` hands it on as before.
