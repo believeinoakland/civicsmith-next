@@ -1,6 +1,6 @@
 # `slice/project-stances`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md` and `w12-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/projects.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md` and `w12-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/projects.md`.
 
 ## Keys this package implements
 
@@ -40,6 +40,15 @@ Nine rules a change must keep.
 9. Nothing of a project's thinking reaches the public but by `thinkingOf`.
 
 Export classes: everything a member wrote is exported; positions, what was told of a drawing and since when a stance needs a second look, never.
+
+## How it is built
+
+- **The tables come first.** What goes through states, and which one place answers each fact, stand at the head of `src/state.ts`. Who the gate lets in is the table `GATE` (`src/gate.ts`), and what becomes of a stance the table `STANCE` (`src/stance-table.ts`): the bundle type's transitions, the refusals by state and the reading of a stance come from it, and nothing else says any of these.
+- **Each act is a file of its own** in its bundle, `acts/<act>.json`, since the record bounds one file. `writeAct` (`src/documents.ts`) alone writes them. Everything said of a bar or a stance is read from the live document's files, never from an older version: expunging a word removes every version that held it. The table `act` orders the acts and finds them, and is made again from the files.
+- **The documents are read by the scheduler's own context** (`whole`), since a published case may let in a member whose sight doesn't hold the project. So a reader begins with `eyesOf`, an act with `actingIn`, and a thing named is asked of `thingsSeen`.
+- **No member's word goes where nothing can cut it:** the record's state history is given the name of the act, `recordReevaluation` a fixed sentence, and no title, note of an edge or table holds any. A new act with a text is added to `textsOf` and `without` (`src/words.ts`), or no removal finds it.
+- **An act judges twice,** before its transaction, since a project that isn't there has no scope to open, and in it.
+- **The tests' world** starts this package by hand (`test/workers/world.ts`); the others take `tools/world-stances`.
 
 ## Dependencies
 

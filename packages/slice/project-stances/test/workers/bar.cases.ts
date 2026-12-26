@@ -33,7 +33,10 @@ export const Cases = casesObject({
     );
     const newest = await w.done("ann", projectBar, { project: TIPS, after: null, limit: 1 });
     const older = await w.done("ann", projectBar, { project: TIPS, after: newest.history.next, limit: 1 });
-    assert.deepEqual([newest, older].map(({ history }) => history.items[0]?.why.act), [gone.act, first.act]);
+    assert.deepEqual(
+      [newest, older].map(({ history }) => history.items[0]?.why.act),
+      [gone.act, first.act],
+    );
     assert.equal(older.history.next, null);
     assert.equal(await w.refused("ann", projectBar, { project: TIPS, after: "x", limit: 1 }), "position_malformed");
   },
@@ -60,7 +63,11 @@ export const Cases = casesObject({
       { name: "bound", value: 2000 },
     ]);
     assert.equal(
-      await w.refused("ann", declareBar, { ...anew, bar: { capture: null, connection: null } as never, was: first.act }),
+      await w.refused("ann", declareBar, {
+        ...anew,
+        bar: { capture: null, connection: null } as never,
+        was: first.act,
+      }),
       "arguments_malformed",
     );
     const read = await w.done("ann", projectBar, { project: MINE, ...page });
