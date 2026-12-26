@@ -79,6 +79,15 @@ const openRequest = (auth: Authority, project: string, member: string) =>
 export const everAsked = (auth: Authority, project: string, member: string) =>
   auth.one(sql`SELECT request FROM ${REQUESTS} WHERE project = ${project} AND member = ${member} LIMIT 1`) !== null;
 
+/** Takes a member out of a project, and answers since when they had been joined to it, `null` for one only invited. */
+function takeOut(tx: Transaction, project: string, member: string): Instant | null {
+  const [row] = exec(
+    tx,
+    sql`DELETE FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${member} RETURNING joined_at`,
+  );
+  return (row?.joined_at ?? null) as Instant | null;
+}
+
 /** Invites a member to a project, closing nothing else. */
 function invite(auth: Authority, tx: Transaction, project: string, member: string, by: Actor): void {
   exec(
@@ -375,9 +384,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         if (target.owner) return refuse("is_owner");
         const by = standing.value.session.member.member;
         return auth.write(by, (tx) => {
-          exec(tx, sql`DELETE FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${member}`);
+          const joinedAt = takeOut(tx, project, member);
           clearVotes(tx, project, member);
-          recordHistory(auth, tx, project, { kind: "participant_removed", member, by, reason: comment });
+          recordHistory(auth, tx, project, { kind: "participant_removed", member, by, reason: comment, joinedAt });
           return accept({ project, member });
         });
       },
@@ -483,9 +492,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         if (ownersOf(auth, project).length <= 1) return refuse("last_owner");
         const member = standing.value.session.member.member;
         return auth.write(member, (tx) => {
-          exec(tx, sql`DELETE FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${member}`);
+          const joinedAt = takeOut(tx, project, member);
           clearVotes(tx, project, member);
-          recordHistory(auth, tx, project, { kind: "owner_left", member, deciders: [member], reason: null });
+          recordHistory(auth, tx, project, { kind: "owner_left", member, deciders: [member], reason: null, joinedAt });
           return accept({ project });
         });
       },

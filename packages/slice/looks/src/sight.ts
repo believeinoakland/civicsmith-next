@@ -52,6 +52,9 @@ export function seenWith(state: LooksState, one: Named, other: Named): boolean {
 /** The leads a call may read: those it wrote, and those shared with these projects. */
 export type Reach = { readonly author: string | null; readonly projects: readonly string[] };
 
+/** The ids of the registry of entities. */
+const ENTITY = /^ENT-/;
+
 export class Viewer {
   readonly state: LooksState;
   readonly ctx: CallContext;
@@ -76,8 +79,10 @@ export class Viewer {
   }
 
   /** How a document, or anything else the record holds by its id, stands to the call. One a gated deletion removed is
-   *  seen by a call that may see its history. */
+   *  seen by a call that may see its history. An entity is none of these, though the record answers one to every call:
+   *  `entity` judges it. */
   thing(id: string): Standing {
+    if (ENTITY.test(id)) return "hidden";
     const known = this.#things.get(id);
     if (known !== undefined) return known;
     const { record } = this.state;
@@ -118,10 +123,11 @@ export class Viewer {
     return standing;
   }
 
-  /** How what a look found by its id stands to the call, which may be anything held for the whole team. */
+  /** How what a look found by its id stands to the call, which may be anything held for the whole team. An entity's id
+   *  is judged by the registry's reader alone, since the row tells that somebody looked into it. */
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   record(id: string): Standing {
-    const held = this.thing(id);
-    return held === "hidden" ? this.entity(id) : held;
+    return ENTITY.test(id) ? this.entity(id) : this.thing(id);
   }
 
   /** Whether what a row names by an id was purged, whoever may see it. */

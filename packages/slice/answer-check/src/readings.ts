@@ -2,9 +2,11 @@
 
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { ReadInRun, SentenceRests } from "../contract.ts";
+import { type Cell, cellsOf } from "./cells.ts";
 import { keysInWords, keysOf } from "./figures.ts";
-import { asWritten, type Formed, formed, placeIn, sentencesOf, wordSet } from "./form.ts";
+import { asWritten, type Formed, formed, sentencesOf, wordSet } from "./form.ts";
 import { type Source, Sources } from "./sources.ts";
+import { placeIn } from "./standing.ts";
 
 /** What words may be borne out by: texts, each in the one form and in small letters, and the words and the figures of
  *  them and of what the record gave. */
@@ -68,26 +70,40 @@ function thingsOf(value: JsonValue, id: string): JsonValue[] {
 /** Whether a value anywhere has a text for which this holds. */
 const holds = (value: JsonValue, is: (text: string) => boolean): boolean => textsOf(value).some(is);
 
-/** The states of a thing by which what it says is settled by nobody. */
+/** The fields in which a thing says how it stands. */
+const STANDING = /^(?:state|status|standing)$/u;
+/** By these nothing of a thing is so, or not so yet, and by those beside them nobody settled what it says. */
+const VOID =
+  /^(?:dismissed|proposed|suggested|draft|withdrawn|retracted|superseded|replaced|corrected|obsolete|rejected|refused|refuted|disproved|removed|void|voided|canceled|cancelled|expunged)$/u;
 const UNSETTLED =
-  /^(?:open|surfaced|deferred|dismissed|divided|proposed|suggested|set_aside|draft|reopened|withdrawn)$/u;
-/** The fields in which a thing holds what it asks or supposes, and what it says no longer or not yet. */
+  /^(?:open|surfaced|deferred|divided|set_aside|reopened|disputed|contested|alleged|unverified|unconfirmed|pending|undecided|inconclusive)$/u;
+/** What somebody claims is settled by nothing else, so that a state that isn't known here settles nothing. */
+const CLAIMING = /^(?:claim|allegation|finding|hypothesis)$/u;
+const SETTLED = /^(?:concluded|settled|accepted|adopted|confirmed|verified|established|final|current|proven)$/u;
+type Fields = { readonly [key: string]: JsonValue };
+const standsAs = (its: Fields, like: (how: string) => boolean): boolean =>
+  Object.entries(its).some(([field, how]) => STANDING.test(field) && typeof how === "string" && like(how));
+const isVoid = (its: Fields): boolean => standsAs(its, (how) => VOID.test(how));
+const isUnsettled = (its: Fields): boolean =>
+  isVoid(its) ||
+  standsAs(its, (how) => UNSETTLED.test(how)) ||
+  (Object.keys(its).some((field) => CLAIMING.test(field)) && standsAs(its, (how) => !SETTLED.test(how)));
+/** The fields in which a thing holds what it asks or supposes, and what it says no longer, not yet or not at all. */
 const SUPPOSING =
-  /^(?:hypothes[ie]s|question|questions|asks?|versions?|accounts?|suggest(?:ed|ions?)|history|earlier|proposals?|supposed)$/u;
+  /^(?:hypothes[ie]s|question|questions|asks?|versions?|accounts?|suggest(?:ed|ions?)|history|earlier|former|previous|prior|proposals?|proposed|supposed|draft|drafts|reject(?:ed|ions?)|refus(?:ed|als?)|dismissed|discarded|ruled_out|alternatives?|considered|retracted|withdrawn|superseded|replaced|corrected|removed|disputed|contested|denied|objections?|allegations?|claims?_against)$/u;
 
 /** One text of a thing the record holds, and how the thing says it: that it only supposes or asks it, and that it is
  *  what the thing itself concludes. */
 type HeldText = { readonly text: string; readonly supposed: boolean; readonly concluded: boolean };
 
-/** Every text of a thing, and the names of its fields. A conclusion is the thing's own alone: a finding concluded
+/** Every text of a thing. A conclusion is the thing's own alone: a finding concluded
  *  somewhere inside another says nothing for that one, and nothing else in a concluded one was concluded with it. */
-function saidBy(thing: JsonValue): { readonly texts: HeldText[]; readonly fields: Set<string> } {
+function saidBy(thing: JsonValue): readonly HeldText[] {
   const texts: HeldText[] = [];
-  const fields = new Set<string>();
   const waiting: { readonly value: JsonValue; readonly supposed: boolean; readonly concluded: boolean }[] = [];
   const own = thing !== null && typeof thing === "object" && !Array.isArray(thing) ? thing : null;
   const state = (own as { readonly state?: JsonValue } | null)?.state;
-  const concludes = own !== null && (state === undefined || state === "concluded");
+  const concludes = own !== null && (state === undefined || state === "concluded") && !isUnsettled(own as Fields);
   waiting.push({ value: thing, supposed: false, concluded: false });
   for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
     const { value, supposed, concluded } = next;
@@ -96,18 +112,18 @@ function saidBy(thing: JsonValue): { readonly texts: HeldText[]; readonly fields
     else if (Array.isArray(value)) for (const item of value) waiting.push({ value: item, supposed, concluded });
     else if (value !== null && typeof value === "object") {
       const its = value as { readonly [key: string]: JsonValue };
-      const unsettled = supposed || (typeof its["state"] === "string" && UNSETTLED.test(its["state"]));
+      const unsettled = supposed || isUnsettled(its);
       for (const [field, item] of Object.entries(its)) {
-        fields.add(field);
         const conclusion = value === own && concludes && field === "conclusion";
         // Of a conclusion its claim is what was concluded, and the rest is how it was made.
         const claim = concluded && (field === "claim" || !("claim" in its));
         const under = conclusion || (claim && !SUPPOSING.test(field));
-        waiting.push({ value: item, supposed: !under && (unsettled || SUPPOSING.test(field)), concluded: under });
+        const isAside = unsettled || SUPPOSING.test(field) || (concluded && !claim);
+        waiting.push({ value: item, supposed: !under && isAside, concluded: under });
       }
     }
   }
-  return { texts, fields };
+  return texts;
 }
 
 /** A draw is recorded with its method (`draw` of `found/calc`). */
@@ -115,15 +131,35 @@ const drawn = (thing: JsonValue): boolean => holds(thing, (text) => /^bio-draw\/
 
 const lower = (text: Formed): string => text.text.toLowerCase();
 
-const SENTENCES = new WeakMap<Formed, readonly { readonly from: number; readonly to: number }[]>();
-/** The sentences of a text that was read, found once. */
-function sentencesIn(of: Formed): readonly { readonly from: number; readonly to: number }[] {
-  const found = SENTENCES.get(of) ?? sentencesOf(of, of.text, true);
-  SENTENCES.set(of, found);
-  return found;
+type Stretch = { readonly from: number; readonly to: number };
+/** The sentences of a text that was read. One that begins within quotation marks opened before it is somebody else's,
+ *  whom that one names, so the text doesn't say it. */
+function sentencesIn(of: Formed): readonly (Stretch & { readonly isQuoted: boolean })[] {
+  const { text, source, from: at } = of;
+  const quoted: Stretch[] = [];
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}.,!?])"([^"]*)"/gu)) {
+    const stretch = { from: m.index, to: m.index + m[0].length };
+    // A mark that its own paragraph doesn't close is taken for none.
+    const written = source.slice(at[stretch.from], at[stretch.to - 1]).replace(/\r\n?/gu, "\n");
+    if (!/\n[^\S\n]*\n/u.test(written)) quoted.push(stretch);
+  }
+  let next = 0;
+  return sentencesOf(of, text, true).map(({ from, to }) => {
+    while ((quoted[next]?.to ?? Number.POSITIVE_INFINITY) <= from) next += 1;
+    return { from, to, isQuoted: (quoted[next]?.from ?? from) < from };
+  });
 }
-const eachSentence = (of: Formed, how: Omit<Source, "text" | "inside">): Source[] =>
-  sentencesIn(of).map(({ from, to }) => ({ ...how, text: of.text.slice(from, to), inside: null }));
+const eachSentence = (
+  of: Formed,
+  how: Omit<Source, "text" | "inside">,
+  sentences: ReturnType<typeof sentencesIn> = sentencesIn(of),
+): Source[] =>
+  sentences.map(({ from, to, isQuoted }) => ({
+    ...how,
+    supposed: how.supposed || isQuoted,
+    text: of.text.slice(from, to),
+    inside: null,
+  }));
 
 export function groundOf(texts: readonly Formed[], values: readonly JsonValue[]): Ground {
   const keys = new Set<string>();
@@ -148,22 +184,16 @@ export function joined(grounds: readonly Ground[]): Ground {
 const DOCUMENT = { by: "document", supposed: false, states: true } as const;
 const MEMBER = { by: "member", supposed: false, states: false } as const;
 
-/** Each sentence that a thing of the record gives, the labels in it, and the names of its fields. */
-function sourcesOf(thing: JsonValue): { readonly sources: readonly Source[]; readonly names: string } {
-  const { texts, fields } = saidBy(thing);
+/** Each sentence that a thing of the record gives, and its fields. */
+function sourcesOf(thing: JsonValue): { readonly sources: readonly Source[]; readonly cells: readonly Cell[] } {
   const sources: Source[] = [];
-  for (const { text, supposed, concluded } of texts) {
+  for (const { text, supposed, concluded } of saidBy(thing)) {
     const of = formed(text);
     for (const one of eachSentence(of, { by: "record", supposed, states: concluded })) sources.push(one);
-    if (!supposed && text.length <= LABEL_LENGTH) {
-      sources.push({ by: "label", supposed: false, states: false, text: of.text, inside: null });
-    }
   }
-  const names = [...fields].map((field) => field.replace(/([a-z0-9])([A-Z])/gu, "$1 $2").replace(/_/gu, " "));
-  return { sources, names: names.join(" ") };
+  const cells = cellsOf(thing, (field, its) => isVoid(its) || SUPPOSING.test(field));
+  return { sources, cells };
 }
-/** How long a text of the record may be and still name something and not tell of it. */
-const LABEL_LENGTH = 60;
 
 type HeldThing = {
   readonly ground: Ground;
@@ -172,10 +202,33 @@ type HeldThing = {
   readonly drawn: boolean;
 };
 
+/** A stretch of a document's own words, its sentences found once. */
+class Part {
+  readonly document: string;
+  readonly address: string;
+  readonly words: Formed;
+  #sentences: ReturnType<typeof sentencesIn> | null = null;
+
+  constructor(document: string, address: string, words: string) {
+    this.document = document;
+    this.address = address;
+    this.words = formed(words);
+  }
+
+  get sentences(): ReturnType<typeof sentencesIn> {
+    this.#sentences ??= sentencesIn(this.words);
+    return this.#sentences;
+  }
+
+  get sources(): Source[] {
+    return eachSentence(this.words, DOCUMENT, this.sentences);
+  }
+}
+
 /** One reading. */
 export class Reading {
   readonly read: ReadInRun;
-  #parts: { readonly document: string; readonly address: string; readonly words: Formed }[] | null = null;
+  #parts: readonly Part[] | null = null;
   #ground: Ground | null = null;
   #sources: Sources | null = null;
 
@@ -183,23 +236,17 @@ export class Reading {
     this.read = read;
   }
 
-  get parts(): readonly { readonly document: string; readonly address: string; readonly words: Formed }[] {
+  get parts(): readonly Part[] {
     const own = this.read.own;
-    this.#parts ??=
-      own === null
-        ? []
-        : own.parts.map(({ address, words }) => ({ document: own.document, address, words: formed(words) }));
+    this.#parts ??= own === null ? [] : own.parts.map(({ address, words }) => new Part(own.document, address, words));
     return this.#parts;
   }
 
   /** Each sentence of what was read. */
   get sources(): Sources {
     if (this.#sources === null) {
-      const { sources, names } = sourcesOf(this.read.answered);
-      this.#sources = new Sources(
-        [...this.parts.flatMap((part) => eachSentence(part.words, DOCUMENT)), ...sources],
-        names,
-      );
+      const { sources, cells } = sourcesOf(this.read.answered);
+      this.#sources = new Sources([...this.parts.flatMap((part) => part.sources), ...sources], cells);
     }
     return this.#sources;
   }
@@ -250,13 +297,14 @@ export class Readings {
     for (const { parts } of this.all) {
       for (const part of parts) {
         if (part.document !== document || part.address !== address) continue;
-        const at = placeIn(sought, part.words);
+        const at = placeIn(sought, part.words.text);
         if (at === null) continue;
         const end = at + sought.length;
-        const of = sentencesIn(part.words)
+        const of = part.sentences
           .filter(({ from, to }) => from < end && to > at)
-          .map(({ from, to }) => ({
+          .map(({ from, to, isQuoted }) => ({
             ...DOCUMENT,
+            supposed: isQuoted,
             text: part.words.text.slice(from, to),
             inside: { from: Math.max(0, at - from), to: Math.min(to, end) - from },
           }));
@@ -272,22 +320,26 @@ export class Readings {
     const known = this.#held.get(id);
     if (known !== undefined) return known;
     const of = this.all.filter((one) => one.names(id));
-    const texts: Formed[] = [];
+    const parts: Part[] = [];
     const things: JsonValue[] = [];
     for (const one of of) {
       const found = thingsOf(one.read.answered, id);
       for (const thing of found.length > 0 ? found : [one.read.answered]) things.push(thing);
-      if (one.read.own?.document === id) for (const part of one.parts) texts.push(part.words);
+      if (one.read.own?.document === id) for (const part of one.parts) parts.push(part);
     }
     const its = things.map(sourcesOf);
-    const sources = [...its.flatMap((one) => one.sources), ...texts.flatMap((text) => eachSentence(text, DOCUMENT))];
+    const sources = [...its.flatMap((one) => one.sources), ...parts.flatMap((part) => part.sources)];
+    const texts = parts.map((part) => part.words);
     const thing =
       of.length === 0
         ? null
         : {
             ground: groundOf(texts, things),
             held: [...texts, ...things.flatMap(textsOf).map(formed)],
-            sources: new Sources(sources, its.map((one) => one.names).join(" ")),
+            sources: new Sources(
+              sources,
+              its.flatMap((one) => one.cells),
+            ),
             drawn: things.some(drawn),
           };
     this.#held.set(id, thing);
