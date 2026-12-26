@@ -30,3 +30,9 @@
 - q1/q2 stopped and restarted 21:38: the shared note is a LAST part of its own; it waits till I write 'The notes may be built' into both arch.md, after Port B #3 says sm-b3-k is safe (removedNotes changes: field or list; person/organisation; slot from withholding). p2 the same
 - 21:38 Arch: nft64y7cd + nk34awmqs = small-tel2 (claude/sm-b4-tel2 on heads), started; lands after 951. docket first when 952 (sm-23-e) lands
 - nr5373ct1 (slice/reevaluation CauseId) MINE, before 935: small-cause ready with tree; starts when a worker frees (next). After it and 941 are in: take 941's workaround in slice/determinations out
+- 952 (sm-23-e) on main 21:41; docket STARTED (claude/sm-b4-docket). small-cause next free place
+- 951 read blind: 11 findings (read951.md), a REGRESSION on web tables with rowspans; NEXT free place: a mender (decisions: 1-6 and 8 mended, 7 mended here if a line or two in found/register-files, else a notice; PDF note not for names); then small-cause
+- 21:47 sm-b3-k at 38c67db42: notes may be built; written into arch.md of q1, q2, p2. about:'party' to be checked in the second reading. 941 still being mended with 952 merged in
+- 21:52 about: 'party'|'other' becomes required on sm-b3-k within the hour; in arch.md of all three
+- 956 opened (see branch); unsubscribed
+- made workflow done: PR 956, auto off; blind reading started -> read956.md; closes nzyzy66w2,nydta7erw,(n32sdjch8 if the reader says it is met). Queue: 951 mender, small-cause
