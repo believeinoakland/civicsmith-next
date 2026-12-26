@@ -1,8 +1,8 @@
 // `project-gaps`: works out each project's progress and gaps again when something of them moved, and once a day
 // besides, since a stage comes due by the day alone, and some of what a flow reads by is told by no feed that is read
-// here: how an item placed stands, the calendar, an amount, a relation. It keeps them for the order of work, with the
-// documents that the objective rests on, and as dated measurements. It reads with sight of everything, and no answer
-// about progress is taken from what it keeps.
+// here (`ProjectsConsumer` lists it). It keeps them for the order of work, with the documents that the objective rests
+// on, and as dated measurements. It reads with sight of everything, and no answer about progress is taken from what it
+// keeps.
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";

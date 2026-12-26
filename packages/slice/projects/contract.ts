@@ -328,11 +328,13 @@ export type ProjectsConsumer =
   | "project-moves"
   /** Works out each project's gaps again when its objective, its condition, a question that this reads or a stage of an
    *  instance that it reads moved, by what is placed there, taken out or discharged, or by its flow declared anew; and
-   *  once a day besides, by which alone it meets a day gone by, and what changed in how an item placed stands (its day,
-   *  its letter), in the local calendar, in an amount or in a relation. For those alone may what the four readers below
-   *  answer be a day behind. It keeps them for the order of work (`openGapReader`), with the documents they were read
-   *  from (`restingReader`), and as dated measurements (`measurements`); and whom a relation leads its amounts to
-   *  (`concernsReader`). No answer about progress is taken from what it keeps. */
+   *  once a day besides. By that alone it meets whatever else a gap follows from: a day gone by; how an item placed
+   *  stands (its day, its status, its letter, that the record holds it no more); the letters that evidence earns, where
+   *  no act on its question moved them; an answer that no such record exists (`NoneExistsReader`); whether the norm that
+   *  a flow is stated by is in force; the local calendar; an amount; a relation. In all of that, what the four readers
+   *  below answer may be a day behind. It keeps the gaps for the order of work (`openGapReader`), with the documents
+   *  they were read from (`restingReader`), and as dated measurements (`measurements`); and whom a relation leads its
+   *  amounts to (`concernsReader`). No answer about progress is taken from what it keeps. */
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
   | "project-gaps"

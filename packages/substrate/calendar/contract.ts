@@ -701,7 +701,9 @@ export type StageChanged = {
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
  *  in order each thing done here by which an instance's stages come to read otherwise, once for each act that changed
  *  something; and `next`, the position to read after: the one given where nothing followed. What was done before there
- *  was a feed is not told: who begins to follow it reads the instances first (`instancesFor`), then what comes after.
+ *  was a feed is not told. So who begins to follow it reads the feed to its end first and keeps that position, then
+ *  reads the instances (`instancesFor`), then what comes after the position: what is done while the instances are read
+ *  is told then, and none is lost.
  *
  *  Nothing else that moves a reading is told here: not what `substrate/time` tells of an event placed, its day, its
  *  being canceled or put off, or that it was merged; not a connection's letter, nor what became of a document in the
