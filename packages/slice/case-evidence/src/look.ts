@@ -1,0 +1,201 @@
+// A look through one document for what it tells of a person: what is found there, what a member says of each, and the
+// copy in which all the rest is covered.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import {
+  type CoveredCopy,
+  type CoverUnmade,
+  carry,
+  coverDocument,
+  type PrintedDetails,
+  printedDetails,
+  type ToCover,
+} from "@civicsmith/slice-renditions";
+import type * as C from "../contract.ts";
+import { askedOf, contributorOn, doorFor } from "./door.ts";
+import { isPhoto, materialIn } from "./material.ts";
+import { behindOf, isObservation, reachIn, seesMaterial } from "./reach.ts";
+import { type Look, lookActOf, lookOf, readingNow } from "./said.ts";
+import { type Here, moved, runIn, type State } from "./state.ts";
+import { LOOK } from "./tables.ts";
+import { accept, asJson, json, refuse, refuseFor } from "./values.ts";
+
+/** Whether a draft's case would carry a document, or an archive that holds it, as the caller may see. A photo's people
+ *  are its marks', an observation is its author's own words, and a register's file never travels: none is looked
+ *  through here. */
+async function carries(state: State, ctx: CallContext, door: Here, id: string): Promise<Id<string> | null> {
+  const document = id as Id<string>;
+  if (isObservation(id) || !seesMaterial(state, ctx, document)) return null;
+  const reach = await reachIn(state, ctx, askedOf(door));
+  const seen = reach.materials.filter((one) => one.seen).map(({ material }) => material);
+  if (seen.includes(document)) {
+    const [one] = (await materialIn(state, ctx, reach, [document])).materials;
+    return one === undefined || !("own" in one) || one.is === "photo" || one.travels.as === "register_extract"
+      ? null
+      : document;
+  }
+  const archives = new Set(seen.flatMap((one) => [one, ...behindOf(state, one, "unpacked")]));
+  if (!behindOf(state, document, "unpacked").some((archive) => archives.has(archive))) return null;
+  const [travels] = await carry(state.given.renditions, ctx, [document], () => null);
+  return travels == null || isPhoto(travels) || travels.as === "register_extract" ? null : document;
+}
+
+type Read = { readonly told: PrintedDetails; readonly why: C.HomeDetailsShown["notLookedThrough"] };
+/** What of a person is printed in a document; or that it could not be looked through, and why. */
+async function readIn(state: State, ctx: CallContext, document: Id<string>) {
+  const read = await printedDetails(state.given.renditions, ctx, document);
+  if (read.ok) return accept<Read>({ told: read.value, why: null });
+  if (read.code === "not_looked_through" && read.why !== undefined)
+    return accept<Read>({ told: { details: [], readsStreets: false, unread: [] }, why: read.why });
+  return read.code === "files_unavailable" || read.code === "document_not_in_use"
+    ? refuse(read.code)
+    : refuse("not_in_the_case");
+}
+
+type Copy = { readonly copy: CoveredCopy | null; readonly cannot: CoverUnmade | null };
+/** The copy that would travel by the look that counts. Until somebody has looked there is none. */
+async function copyBy(state: State, ctx: CallContext, document: Id<string>, look: Look | null) {
+  if (look === null || look.covers.length === 0) return accept<Copy>({ copy: null, cannot: null });
+  const made = await coverDocument(state.given.renditions, ctx, document, look.covers);
+  if (made.ok) return accept<Copy>({ copy: made.value, cannot: null });
+  if (made.code === "cover_refused") return accept<Copy>({ copy: null, cannot: made.why ?? null });
+  return made.code === "files_unavailable" || made.code === "document_not_in_use"
+    ? refuse(made.code)
+    : refuse("not_in_the_case");
+}
+
+/** How a document stands in a draft's case, by what was read in it and by the look that counts now. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+function shownBy(
+  state: State,
+  door: Here,
+  document: Id<string>,
+  { told, why }: Read,
+  { copy, cannot }: Copy,
+): C.HomeDetailsShown {
+  const look = lookOf(state, door.here, document);
+  const isStated = (key: string) => look?.notPersonal.includes(key) ?? false;
+  const answer = {
+    document,
+    found: told.details.map((one) => ({
+      ...one,
+      inTheCase: { as: isStated(one.key) ? "not_personal" : "covered" } as const,
+    })),
+    marked: look?.marked ?? [],
+    unread: told.unread,
+    readsStreets: told.readsStreets,
+    notLookedThrough: why,
+    checked: look === null ? null : { by: look.by, at: look.at },
+    copy,
+    cannot,
+  };
+  const shown = state.sealed(door.project, "home", [
+    answer,
+    lookActOf(state, door.here, document),
+    readingNow(state, document),
+  ]);
+  return asJson({ ...answer, shown }) as unknown as C.HomeDetailsShown;
+}
+
+type Asked = C.DraftNamed & { readonly document: string };
+async function standsNow(state: State, ctx: CallContext, door: Here, id: string) {
+  const document = await carries(state, ctx, door, id);
+  if (document === null) return refuse("not_in_the_case");
+  const read = await readIn(state, ctx, document);
+  if (!read.ok) return read;
+  const copy = await copyBy(state, ctx, document, lookOf(state, door.here, document));
+  if (!copy.ok) return copy;
+  // The document may have gone from the caller's sight, or the draft from them, while its file was read.
+  if (!seesMaterial(state, ctx, document)) return refuse("not_in_the_case");
+  return accept({ document, read: read.value, shown: shownBy(state, door, document, read.value, copy.value) });
+}
+
+export async function homeRun(state: State, ctx: CallContext, args: Asked) {
+  const door = doorFor(state, ctx, args);
+  if (!door.ok) return door;
+  const stands = await standsNow(state, ctx, door.value, args.document);
+  if (!stands.ok) return stands;
+  const again = doorFor(state, ctx, args);
+  return again.ok ? accept(stands.value.shown) : again;
+}
+
+/** The page or picture a place is on, by which an area marked there takes out what stands there without a place. */
+const pageOf = (extent: unknown): number | null => {
+  const { page } = (extent ?? {}) as { readonly page?: unknown };
+  return typeof page === "number" ? page : null;
+};
+/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
+  const covers = new Map<string, ToCover>();
+  for (const { key, what, stands } of told.details) {
+    if (notPersonal.includes(key)) continue;
+    for (const { at, places } of stands) {
+      const isMarked = marked.some(
+        ({ place }) => place.at === "area" && (pageOf(at) === null || place.page === pageOf(at)),
+      );
+      if (places.length === 0 && !isMarked) return refuseFor("detail_unplaced", { name: "key", value: key });
+      for (const place of places) covers.set(json({ what, place }), { what, place });
+    }
+  }
+  for (const one of marked) covers.set(json(one), one);
+  return accept([...covers.values()]);
+}
+
+// canon:343836 — A write over a stale base is never silently applied
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export async function checkRun(
+  state: State,
+  ctx: CallContext,
+  args: Asked & {
+    readonly shown: string;
+    readonly notPersonal: readonly string[];
+    readonly marked: readonly ToCover[];
+  },
+) {
+  const door = contributorOn(state, ctx, args);
+  if (!door.ok) return door;
+  const stands = await standsNow(state, ctx, door.value, args.document);
+  if (!stands.ok) return stands;
+  const { document, read, shown } = stands.value;
+  if (shown.shown !== args.shown) return refuse("shown_moved");
+  const { project, here } = door.value;
+  const known = new Set(read.told.details.map(({ key }) => key));
+  const strange = args.notPersonal.findIndex((key) => !known.has(key));
+  if (strange >= 0)
+    return refuseFor("detail_unknown", { name: "field", value: "notPersonal" }, { name: "place", value: strange });
+  const covers = coversOf(read.told, args.notPersonal, args.marked);
+  if (!covers.ok) return covers;
+  const over = { act: lookActOf(state, here, document), reading: readingNow(state, document) };
+  let copy: Copy = { copy: null, cannot: null };
+  if (covers.value.length > 0) {
+    const made = await coverDocument(state.given.renditions, ctx, document, covers.value);
+    if (!made.ok) {
+      if (made.code === "files_unavailable" || made.code === "document_not_in_use") return refuse(made.code);
+      if (made.code !== "cover_refused") return refuse("not_in_the_case");
+      const { why } = made;
+      const at =
+        why?.by === "redaction" && why.code === "place_unknown" && why.place !== null
+          ? args.marked.findIndex((one) => json(one) === json(why.place))
+          : -1;
+      if (at >= 0) return refuseFor("detail_unknown", { name: "field", value: "marked" }, { name: "place", value: at });
+      return why === undefined ? refuse("cover_refused") : refuseFor("cover_refused", { name: "why", code: why.code });
+    }
+    copy = { copy: made.value, cannot: null };
+  }
+  return state.transact(ctx, project, (tx) => {
+    const again = contributorOn(state, ctx, args);
+    if (!again.ok) return again;
+    if (!seesMaterial(state, ctx, document)) return refuse("not_in_the_case");
+    // Another look, or another reading of the document, while the copy was made.
+    if (lookActOf(state, here, document) !== over.act || readingNow(state, document) !== over.reading)
+      return refuse("shown_moved");
+    const act = moved(state, tx, project, { draft: here.draft, did: "cover", material: document });
+    runIn(
+      tx,
+      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${ctx.caller}, ${state.instant()})`,
+    );
+    return accept(shownBy(state, again.value, document, read, copy));
+  });
+}

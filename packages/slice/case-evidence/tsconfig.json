@@ -104,6 +104,12 @@
     },
     {
       "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../case-judging"
     }
   ]
 }

@@ -136,6 +136,26 @@ import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Standards } from "@civicsmith/substrate-standards";
 import type { Ties } from "@civicsmith/substrate-ties";
+import {
+  CASE_EVIDENCE_PACKAGE as CASE_EVIDENCE_PACKAGEImpl,
+  checkHomeDetails as checkHomeDetailsImpl,
+  homeDetails as homeDetailsImpl,
+  leaveOutOfCase as leaveOutOfCaseImpl,
+  readyEvidence as readyEvidenceImpl,
+  sayHowTheyKnow as sayHowTheyKnowImpl,
+} from "./src/declare.ts";
+import {
+  CASE_PREPARATION_PAGE_MAX as CASE_PREPARATION_PAGE_MAXImpl,
+  CASE_PREPARATION_TEXT_MAX as CASE_PREPARATION_TEXT_MAXImpl,
+  READY_AT_ONCE as READY_AT_ONCEImpl,
+} from "./src/limits.ts";
+import {
+  bytesOf as bytesOfImpl,
+  materialOf as materialOfImpl,
+  momentOf as momentOfImpl,
+  reachOf as reachOfImpl,
+  startCaseEvidence as startCaseEvidenceImpl,
+} from "./src/start.ts";
 
 // ---- starting ----
 
@@ -150,7 +170,7 @@ export type RegistrationRefused = "registration_refused";
  *  owner says of how one knows is written to be published, and names nobody. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_EVIDENCE_PACKAGE: PackageDeclaration<ProjectScope>;
+export const CASE_EVIDENCE_PACKAGE: PackageDeclaration<ProjectScope> = CASE_EVIDENCE_PACKAGEImpl;
 
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -216,13 +236,13 @@ export type CaseEvidenceStart = {
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:aqe6nw — What a consumer costs a team
-export declare const startCaseEvidence: (
+export const startCaseEvidence: (
   start: CaseEvidenceStart,
 ) => Outcome<
   Evidencing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startCaseEvidenceImpl;
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: the feed goes on past
  *  the last position given, and new secrets are drawn, so nothing shown or pinned before is taken for how things stand.
@@ -231,12 +251,12 @@ export declare const startCaseEvidence: (
 export declare const caseEvidenceRebuild: (evidencing: Evidencing) => OwnerRebuild;
 
 /** The bounds, in characters: a reason, and a name a member would appear under. */
-export declare const CASE_PREPARATION_TEXT_MAX: { readonly reason: 2000; readonly name: 200 };
+export const CASE_PREPARATION_TEXT_MAX: { readonly reason: 2000; readonly name: 200 } = CASE_PREPARATION_TEXT_MAXImpl;
 /** A text is blank, longer than its bound, on more than one line where it is a name, or not one that can be kept as it
  *  stands. It is never cut. */
 export type TextMalformed = "text_malformed";
 /** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
-export declare const CASE_PREPARATION_PAGE_MAX: 200;
+export const CASE_PREPARATION_PAGE_MAX: 200 = CASE_PREPARATION_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more
  *  follows. */
 export type PreparationPage<T> = { readonly items: readonly T[]; readonly next: string | null };
@@ -260,7 +280,7 @@ export type ProjectUnknown = "project_unknown";
 // finding rests on. The findings' chain (`chainOf` of `slice/question-reading`) names every finding beneath, every
 // piece of a document and every observation. Four kinds of leg name a thing that is no document and still bring
 // documents in, so these are read beside it: a calculation, the documents its inputs were read from
-// (`calculationForCase` of `substrate/analysis`); a standard and an occurrence, those that hold their text, their rule
+// (`gradeFactsOf` of `substrate/analysis`); a standard and an occurrence, those that hold their text, their rule
 // or their starting date (`substrate/standards`, `substrate/obligations`); a derived connection, those that hold it
 // (`substrate/ties`). A register's row brings in no document but the kept file its leg names. What a determination, an
 // outcome or an event of the timeline is shown by brings in none: what the case doesn't carry is said there not to be
@@ -341,7 +361,7 @@ export type CaseReach = {
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
-export declare const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsked) => Promise<CaseReach>;
+export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsked) => Promise<CaseReach> = reachOfImpl;
 
 // ---- a document as a case may tell it ----
 
@@ -497,7 +517,7 @@ export type EvidencePins = Branded<JsonValue, "EvidencePins">;
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-export declare const materialOf: (
+export const materialOf: (
   evidencing: Evidencing,
   ctx: CallContext,
   reach: CaseReach,
@@ -506,12 +526,12 @@ export declare const materialOf: (
   readonly materials: readonly MaterialHere[];
   readonly days: DaysKept;
   readonly pins: EvidencePins;
-}>;
+}> = materialOfImpl;
 
 /** Takes the days a case may not tell the hours of and an instant, and returns it as the case states it: its day alone,
  *  by UTC, where it falls on one of them. Every instant a case states goes through it. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-export declare const momentOf: (days: DaysKept, at: Instant) => CaseMoment;
+export const momentOf: (days: DaysKept, at: Instant) => CaseMoment = momentOfImpl;
 
 /** Takes the handle, a member's context, one file as `FileBehind` names it and a range, and returns those bytes with
  *  the file's whole size, a range past the end cut there; or refuses. Bytes that are no longer those of the digest
@@ -519,14 +539,14 @@ export declare const momentOf: (days: DaysKept, at: Instant) => CaseMoment;
  *  still stands, its caller judges, the second once more when the bytes have come. Internal to this family. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export declare const bytesOf: (
+export const bytesOf: (
   evidencing: Evidencing,
   ctx: CallContext,
   file: FileBehind,
   range: { readonly offset: number; readonly length: number },
 ) => Promise<
   Outcome<{ readonly bytes: Uint8Array; readonly size: number }, RangeMalformed | FileAbsent | FilesUnavailable>
->;
+> = bytesOfImpl;
 
 // ---- how a member is credited ----
 
@@ -760,7 +780,7 @@ export type MadeReady = {
   readonly waits: boolean;
 };
 /** The most documents one act asks for, since each is a request to an outside service. */
-export declare const READY_AT_ONCE: 10;
+export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
 /** Takes a draft and a position to begin after (or `null`), and asks again, for each document its relied-on findings
  *  rest on that the caller may see, for whatever the case could not show of its capture: a timestamp, though an earlier
  *  one is held that this case may not show; and an archive's copy only where the member who captured it, or the team,
@@ -790,12 +810,12 @@ export declare const READY_AT_ONCE: 10;
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const readyEvidence: Op<
+export const readyEvidence: Op<
   DraftNamed & { readonly after: string | null },
   { readonly made: readonly MadeReady[]; readonly next: string | null; readonly withheld: boolean },
   ArgumentsMalformed | NotASession | DraftUnknown | CapabilityMissing | DraftPublished | DraftAside | PositionMalformed,
   "authored"
->;
+> = readyEvidenceImpl;
 /** No unnamed source is behind anything in the case; or the timestamp or the address named would not tell the hour. It
  *  is not left out: nothing goes unsaid in a case for another reason. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
@@ -807,12 +827,12 @@ export type TellsNoHour = "tells_no_hour";
  *  one is asked for (`readyEvidence`) or the want of one is acknowledged. The case doesn't say that something was left
  *  out. Admitted to a session of an owner. Rung: reversible. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-export declare const leaveOutOfCase: Op<
+export const leaveOutOfCase: Op<
   DraftNamed & { readonly document: string; readonly what: LeavesOut; readonly leftOut: boolean },
   { readonly document: Id<string>; readonly what: LeavesOut; readonly leftOut: boolean },
   OwnerRefused | DraftPublished | DraftAside | NotInTheCase | TellsNoHour,
   "authored"
->;
+> = leaveOutOfCaseImpl;
 
 /** The case withholds the source of no such document or observation. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
@@ -826,12 +846,12 @@ export type SourceNotWithheld = "source_not_withheld";
  *  session of an owner. Rung: reversible. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
-export declare const sayHowTheyKnow: Op<
+export const sayHowTheyKnow: Op<
   DraftNamed & { readonly material: string; readonly knows: HowTheyKnow },
   { readonly material: Id<string>; readonly knows: HowTheyKnow },
   OwnerRefused | DraftPublished | DraftAside | NotInTheCase | SourceNotWithheld | TextMalformed,
   "authored"
->;
+> = sayHowTheyKnowImpl;
 
 // ---- what of a person a document tells ----
 
@@ -877,12 +897,12 @@ export type HomeDetailsShown = {
  *  author's own words: neither is a document here. Admitted to a session of a member who has joined the project and may
  *  see the document. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export declare const homeDetails: Op<
+export const homeDetails: Op<
   DraftNamed & { readonly document: string },
   HomeDetailsShown,
   ArgumentsMalformed | NotASession | DraftUnknown | NotInTheCase | DocumentNotInUse | FilesUnavailable,
   "look"
->;
+> = homeDetailsImpl;
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
 /** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
@@ -902,7 +922,7 @@ export type DetailUnplaced = "detail_unplaced";
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:343836 — A write over a stale base is never silently applied
-export declare const checkHomeDetails: Op<
+export const checkHomeDetails: Op<
   DraftNamed & {
     readonly document: string;
     readonly shown: string;
@@ -924,7 +944,7 @@ export declare const checkHomeDetails: Op<
   | CoverRefused
   | FilesUnavailable,
   "authored"
->;
+> = checkHomeDetailsImpl;
 
 // ---- whether it still stands ----
 

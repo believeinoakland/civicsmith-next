@@ -1,6 +1,6 @@
 # `slice/case-evidence`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
+The contract is `contract.ts`; it is this package's only export, bound to `src/`. Which one place answers each fact is said at the head of `src/tables.ts`; what goes through states stands as three tables in `src/standing.ts`: a credit, what confirms a document, a look through one. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
 
 ## Keys this package implements
 
@@ -42,4 +42,4 @@ Export classes: levels, covers, what is left out, how a source knows and that so
 
 ## Dependencies
 
-`slice/case-drafts`, `case-document` and `case-facts` (types), `basis` (a type), `content`, `inquiry` (a type), `project-stances`, `public-docket` (a type), `publication`, `question-reading`, `registers`, `renditions`, `review-copies`; `intake/attestations`, `capture`, `file-safety`, `gathering`, `sources`, `text`, `withholding`; `substrate/analysis`, `obligations`, `standards`, `ties`; `found/civil-time` and `found/redaction` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance`, `scheduler`, `store`. No third-party dependency.
+`slice/case-drafts`, `case-document` (types), `case-facts`, `case-judging` (`writeExtractedText`), `basis` (a type), `content`, `inquiry` (a type), `project-stances`, `public-docket` (a type), `publication`, `question-reading`, `registers`, `renditions`, `review-copies`; `intake/attestations`, `capture`, `file-safety`, `gathering`, `review` (`captureAccounts`), `sources`, `text`, `withholding`; `substrate/analysis`, `obligations`, `standards`, `ties`; `found/civil-time` and `found/redaction` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance`, `scheduler`, `store`. No third-party dependency.

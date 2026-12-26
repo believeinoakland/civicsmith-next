@@ -1,0 +1,185 @@
+// What of a document's source, its reading and its coverings was decided or can be told now: each answers at once and
+// waits for nothing, so that the turn that states a case can ask it again.
+
+import { arrivalNamed, arrivalsOf } from "@civicsmith/intake-capture";
+import { arrivalsGiven, attributionOf } from "@civicsmith/intake-sources";
+import { citedFacts } from "@civicsmith/intake-text";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type CaseDay, dayOf, type HowTheyKnow } from "@civicsmith/slice-case-facts";
+import { observationsNamed } from "@civicsmith/slice-content";
+import type { ToCover } from "@civicsmith/slice-renditions";
+import type * as C from "../contract.ts";
+import { wordId } from "./credit.ts";
+import { lookStands } from "./standing.ts";
+import type { State } from "./state.ts";
+import { CREDIT_SIGHT, KNOWS, KNOWS_WORDS, LEFT_OUT, LOOK } from "./tables.ts";
+import { fromJson, unique } from "./values.ts";
+
+// ---- what an owner left out, and said ----
+
+/** The newest act on each thing an owner may leave out of a draft's case of one document, by what it is. */
+export function leftOutRows(state: State, { project, draft }: C.DraftHere, document: string) {
+  const rows = state.rows(
+    project,
+    sql`SELECT what, left_out, act FROM ${LEFT_OUT} WHERE project = ${project} AND draft = ${draft} AND document = ${document} ORDER BY act`,
+  );
+  return new Map(
+    rows.map((row) => [String(row.what) as C.LeavesOut, { out: Number(row.left_out) === 1, act: Number(row.act) }]),
+  );
+}
+export const leftOutOf = (state: State, draft: C.DraftHere, document: string): readonly C.LeavesOut[] =>
+  [...leftOutRows(state, draft, document)].flatMap(([what, { out }]) => (out ? [what] : []));
+
+/** What an owner last said of how a source knows, `null` for not yet, and for words expunged since; with the act. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export function knowsOf(state: State, { project, draft }: C.DraftHere, material: string) {
+  const [row] = state.rows(
+    project,
+    sql`SELECT k.act, k.says, w.words FROM ${KNOWS} k LEFT JOIN ${KNOWS_WORDS} w ON w.project = k.project AND w.act = k.act WHERE k.project = ${project} AND k.draft = ${draft} AND k.material = ${material} ORDER BY k.act DESC LIMIT 1`,
+  );
+  if (row === undefined) return { act: null, knows: null };
+  const knows: HowTheyKnow | null =
+    row.says === "not_safe" ? { notSafeToSay: true } : row.words == null ? null : { words: String(row.words) };
+  return { act: Number(row.act), knows };
+}
+
+// ---- who gave it ----
+
+const UNTOLD = ["withheld", "undetermined"] as const;
+/** Whether who gave a document is withheld in a case: nobody may be named, or it can't be told whether anyone may. */
+const isUntold = (rests: string): boolean => (UNTOLD as readonly string[]).includes(rests);
+
+/** What a case may tell of who gave a document, or of the source an observation relays; `null` where the call may not
+ *  see it. It is asked last, in the turn that answers (rule: withheld first, consent last). */
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function sourceHere(
+  state: State,
+  ctx: CallContext,
+  draft: C.DraftHere,
+  id: Id<string>,
+  vouching: readonly Actor[],
+): C.SourceHere | null {
+  const howTheyKnow = knowsOf(state, draft, id).knows;
+  if (id.startsWith("OBS")) {
+    const one = observationsNamed(state.given.contents, ctx, [id])[0];
+    if (one == null) return null;
+    const withheld = one.relays === "unnamed";
+    return {
+      rests: withheld ? "withheld" : "no_source",
+      timestamps: withheld ? "day_end" : "any",
+      genuine: null,
+      withheld,
+      sources: [],
+      howTheyKnow,
+      unsaid: [],
+    };
+  }
+  const told = attributionOf(state.given.sources, ctx, id, "public");
+  if (!told.ok) return null;
+  const { sources, ...rest } = told.value;
+  const withheld = isUntold(rest.rests);
+  const unnamed = withheld ? sources.filter((one) => one.withheld !== null) : [];
+  const unsaid = vouching.filter((member) =>
+    unnamed.some(
+      (one) =>
+        !one.said.some(({ by }) => by === member) && sightNoted(state, draft.project, id, member, one.source) !== false,
+    ),
+  );
+  return {
+    ...rest,
+    withheld,
+    sources: sources.map(({ source: _, ...one }) => one),
+    howTheyKnow,
+    unsaid: unsaid.map((member) => wordId(state, draft.project, id, member)),
+  };
+}
+/** Whether a member may see a source, as they last chose their level; `null` where no choice of theirs noted it. */
+export function sightNoted(
+  state: State,
+  project: string,
+  document: string,
+  member: Actor,
+  source: string,
+): boolean | null {
+  const [row] = state.rows(
+    project,
+    sql`SELECT sees FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${document} AND member = ${member} AND source = ${source}`,
+  );
+  return row === undefined ? null : Number(row.sees) === 1;
+}
+
+/** The members behind each arrival in which a person gave a document, or may have; `null` where the call may not see it. */
+export function givers(state: State, ctx: CallContext, document: Id<string>) {
+  const given = arrivalsGiven(state.given.sources, ctx, document);
+  if (!given.ok) return null;
+  return given.value.arrivals.map(({ arrival, at, reached }) => ({
+    by: arrivalNamed(state.given.capturing, arrival)?.arrived?.by ?? null,
+    days: unique([at, ...(reached === null ? [] : [reached])].map((one) => dayOf(one))),
+  }));
+}
+
+/** The days, by UTC, on which a document of a case came in from a source it does not name. Of one the call may not see
+ *  no source can be told, so each day a person brought it counts. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export function daysOf(state: State, ctx: CallContext, id: Id<string>): readonly CaseDay[] {
+  if (id.startsWith("OBS")) {
+    const one = observationsNamed(state.given.contents, ctx, [id])[0];
+    return one?.relays === "unnamed" ? [dayOf(one.at)] : [];
+  }
+  const told = attributionOf(state.given.sources, ctx, id, "public");
+  if (!told.ok)
+    return unique(
+      arrivalsOf(state.given.capturing, id).flatMap(({ came, at }) =>
+        came === "given" || came === "pulled" ? [dayOf(at)] : [],
+      ),
+    );
+  if (!isUntold(told.value.rests)) return [];
+  const receipts = told.value.sources.flatMap((one) => one.receipts.map(({ day }) => day as unknown as CaseDay));
+  return unique([...(givers(state, ctx, id) ?? []).flatMap(({ days }) => days), ...receipts]);
+}
+
+// ---- what is covered in it ----
+
+/** Which reading of a document stands, as a look is kept with it: its id, or why there is none. */
+const readingNow = (state: State, document: Id<string>): string => {
+  const facts = citedFacts(state.given.text, document);
+  return facts.ok ? String(facts.value.reading) : facts.code;
+};
+export type Look = {
+  readonly act: number;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly notPersonal: readonly string[];
+  readonly marked: readonly ToCover[];
+  readonly covers: readonly ToCover[];
+};
+/** The newest act by which somebody looked through a document for a draft, whether or not it still counts. */
+export function lookActOf(state: State, { project, draft }: C.DraftHere, document: string): number | null {
+  const [row] = state.rows(
+    project,
+    sql`SELECT max(act) AS act FROM ${LOOK} WHERE project = ${project} AND draft = ${draft} AND document = ${document}`,
+  );
+  return row?.act == null ? null : Number(row.act);
+}
+/** The look through a document that counts for a draft, by the table in `standing.ts`; `null` for nobody. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+export function lookOf(state: State, { project, draft }: C.DraftHere, document: Id<string>): Look | null {
+  const [row] = state.rows(
+    project,
+    sql`SELECT * FROM ${LOOK} WHERE project = ${project} AND draft = ${draft} AND document = ${document} ORDER BY act DESC LIMIT 1`,
+  );
+  const stands = lookStands({ over: row === undefined ? null : String(row.reading), now: readingNow(state, document) });
+  if (row === undefined || stands !== "looked") return null;
+  return {
+    act: Number(row.act),
+    by: String(row.by_actor) as Actor,
+    at: String(row.at) as Instant,
+    notPersonal: fromJson(row.not_personal),
+    marked: fromJson(row.marked),
+    covers: fromJson(row.covers),
+  };
+}
+export { readingNow };
