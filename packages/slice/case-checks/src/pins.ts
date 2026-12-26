@@ -112,6 +112,8 @@ export type Pins = {
   readonly grants: readonly string[];
   readonly acts: readonly string[];
   readonly determinations: readonly string[];
+  /** Those of them it states with their cause, whose words may be removed. */
+  readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
    *  determinations that read undetermined, the outcomes that hold no more, and what waits for a publication, each only

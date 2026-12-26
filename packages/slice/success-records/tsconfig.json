@@ -22,6 +22,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -34,6 +37,9 @@
       "path": "../case-checks"
     },
     {
+      "path": "../case-document"
+    },
+    {
       "path": "../content"
     },
     {
@@ -41,6 +47,9 @@
     },
     {
       "path": "../find"
+    },
+    {
+      "path": "../import"
     },
     {
       "path": "../inquiry"
@@ -56,6 +65,9 @@
     },
     {
       "path": "../question-reading"
+    },
+    {
+      "path": "../../substrate/analysis"
     },
     {
       "path": "../../substrate/entities"

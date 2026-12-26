@@ -97,14 +97,18 @@ export const docketSigningOf = starter("slice-docket-signing", (w) => {
     }),
   );
 });
-/** Other teams' cases. */
-export const importingOf = starter("slice-import", (w) => {
+const imports = starter("slice-import", (w) => {
   const { gives, own } = givenOf(w);
   const { held, writing } = value(
     startImportKeeping({ ...gives, ...own(IMPORT_KEEPING_PACKAGE), files: w.files("imported") }),
   );
-  return value(startImport({ ...gives, ...own(IMPORT_PACKAGE), held, writing })).importing;
+  const { importing } = value(startImport({ ...gives, ...own(IMPORT_PACKAGE), held, writing }));
+  return { importing, keeping: writing };
 });
+/** Other teams' cases, and how this team stands to each. */
+export const importingOf = (w: World) => imports(w).importing;
+/** What keeps an edition of another team's, and what its pages say, for a test that has one. */
+export const keepingImportsOf = (w: World) => imports(w).keeping;
 
 export const reevaluatingOf = starter("slice-reevaluation", (w) => {
   const { gives, own } = givenOf(w);
