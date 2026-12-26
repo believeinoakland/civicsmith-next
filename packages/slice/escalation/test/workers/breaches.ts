@@ -3,6 +3,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import {
   type DeterminationId,
   determine,
+  type FindingAsked,
   linkCure,
   recordConsequence,
   supersede,
@@ -11,7 +12,10 @@ import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { at, START, TIPS, type Who, type World } from "@civicsmith/world";
+import { published } from "@civicsmith/world/editions";
+import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { concluded } from "@civicsmith/world/slice-inquiry";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   changePursuit,
@@ -95,15 +99,33 @@ export async function breach(w: World, project: Id<string> = TIPS, who: Who = "a
 /** The platform ends a storage operation that never yields, as acts one after the other in a case are. */
 export const breathe = () => new Promise((go) => setTimeout(go, 0));
 
+/** The finding of a prepared case that a breach is judged by, where a case says no other. */
+export const heldIn = ({ question }: Pick<Breach, "question">, preparation = "PREP-2026-aaaaaaaaaaaaaaaa") =>
+  ({ from: "held", preparation, finding: question }) as const;
+/** A finding of the project's that is published. */
+export async function publishedIn(w: World, project: Id<string>, who: Who = "ann"): Promise<FindingAsked> {
+  const words = "Was the lease ever posted?";
+  const paper = await bring(w, "The minutes say that no lease was posted.", {}, who);
+  const { question, claim } = await concluded(w, words, "It was not", paper.document, {}, who);
+  const edition = await published(w, { project, question, papers: [paper], claim } as never);
+  return { from: "published", ...edition, finding: question };
+}
 /** A member judges the act anew, and the determination takes the place of the last. */
-export async function judgedAnew(w: World, one: Breach, finds: Finds, who: Who = "ann", place = one.determination) {
+export async function judgedAnew(
+  w: World,
+  one: Breach,
+  finds: Finds,
+  who: Who = "ann",
+  place = one.determination,
+  findings: readonly FindingAsked[] = [heldIn(one)],
+) {
   await breathe();
   const { determination } = await w.done(who, supersede, {
     determination: place,
     by: {
       act: { event: one.event, office: one.office, shownBy: [one.did] },
       ...{ cause: null, comparison: null },
-      findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
+      findings,
       norms: normsOf(one, finds),
     },
     reason: wrote("We looked again."),

@@ -7,6 +7,7 @@ import {
   attachAction,
   beforeEscalating,
   ESCALATION_PACKAGE,
+  escalationHistory,
   escalations,
   readEscalation,
   takeUpEscalation,
@@ -53,6 +54,21 @@ export const Cases = casesObject({
     assert.deepEqual([(await theirs()).attached, (await theirs()).withheld], [[], true]);
     for (const id of [notice, letter, reply]) assert.ok(!JSON.stringify(await theirs()).includes(id));
     assert.equal((await w.done("ann", readEscalation, { escalation })).escalation.withheld, false);
+
+    // A date that met a stage is kept from them as well, in what was done too.
+    const other = await breach(w, MINE);
+    let next = await answered(w, await open(w, other.determination), "notification");
+    const pressed = await started(w, other, { project: MINE });
+    await recorded(w, pressed, "sent", "2026-12-01");
+    const passed = await dated(w, pressed, "2026-12-10");
+    next = await answered(w, await attached(w, next, pressed), "clock");
+    await answered(w, next, "response_evaluation");
+    tells.add(passed);
+    const met = async (who: "ann" | "dee") => {
+      const asked = { escalation: next.escalation, after: null, limit: 1 };
+      return (await w.done(who, escalationHistory, asked)).items.map(({ metBy, withheld }) => [metBy, withheld]);
+    };
+    assert.deepEqual([await met("ann"), await met("dee")], [[[[{ clock: passed }], false]], [[[], true]]]);
 
     w.here.projects.set(MINE, project(["ann"], [], { hidden: true, counsel: true }));
     assert.equal(await w.refused("dee", readEscalation, { escalation }), "escalation_unknown");

@@ -1535,7 +1535,7 @@ export const REFUSALS = {
     "If the office breaks the rule again, record a determination of that act, and escalate that one.",
   ],
   escalation_over: [
-    "This escalation has ended, or your team no longer pursues it.",
+    "This escalation has already ended or been stopped.",
     "Reopen it first, if it was stopped. One that ended stays ended.",
   ],
   stage_takes_none: [

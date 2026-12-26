@@ -19,6 +19,8 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 ## Owed by others
 
 - `substrate/organisations`: `SeededOffice` doesn't say how `rule.entry` is written, and what the profile says of an office is found by it (`src/offices.ts`): `nrwqxkb0h`. It blocks nothing.
+- `slice/determinations`, `DeterminationsChanged`: nothing tells what a determination rested on before a member looked at it again: `nn54fvwh1`. Until it does, `movedAfter` can't tell of two looks at one determination between two questions, or of one beside its making or replacing.
+- `slice/determinations`, `determinationsChangedAfter`: a superseded determination is told no `republished`, against its promise: `npddn0jnw`. Until it is, an ended escalation whose determination was superseded and only then came out is told as moved at the next change in its project, and not at once.
 
 ## Decided
 
@@ -42,7 +44,8 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - Of a decline of which the call sees no fact that still meets the edge, the page shows nothing; the history has it.
 - With no zone told by the profiles, an edge has no `since` and a line can't be placed on the day.
 - In a case's record of actions each act is one fixed sentence with the office's label, written here and not in `edge/words`, since it stands in the document as it is signed. An action attached is said to be made part of the escalation on the day it was attached. *Tradeoff:* where it was sent only later, the record gives the earlier day for the attaching and the later one for the letter.
-- What a determination rested on before a member looked at it again is kept nowhere. So a look beside its making or its replacing, or a second look, between two readings of the public record is taken as a move. A determination that came back by itself counts as looked at where a member ever looked, since the feed tells both alike. *Tradeoff:* a held check may be void where nothing public changed; otherwise one could stand over a breach that was public, hidden and public again.
+- Whether an escalation was public for a while between two questions is read off everything told of each determination of its line, and of one opened since, from its opening on. What came back by itself is no look (the instants tell them apart), and of several held findings nothing is public until the last is out. Where that can't be told, `movedAfter` answers `null`, as `OutwardActSource` has it, and never a move; asked from the start, where nothing was read before, it says moved. What it can't tell is the notice on `DeterminationsChanged`, above.
+- `escalation_over` reads "This escalation has already ended or been stopped.", and stopping one adds "So it can't be stopped. Nothing was written.": the sentence of `414594`, parted as `bectt8` has every refusal, the condition and then the act's own.
 - A project asked about while it is being answered can't be told of (`null`), and nothing goes by that inner answer. Otherwise a held case and this would ask each other without end.
 - A To-do names the office and not the stages by name, since a value of an item is said as it is: the screen has the stages as codes. *Tradeoff:* until a screen shows them, the member opens the escalation to see which stage it is.
 - A To-do is another once a member has answered a stage, so what they did with the last one doesn't hold for it; a further reply before any answer joins the same one. Where a date that passed met the stage, no moment is given for when it was raised, since nothing records it; the day is given.

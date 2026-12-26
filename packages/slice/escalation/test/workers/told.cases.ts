@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import * as store from "@civicsmith/kernel-store";
-import { readDetermination, reevaluate } from "@civicsmith/slice-determinations";
+import { type HeldCases, readDetermination, reevaluate } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { DAY, MINE, project, TIPS, type Who, type World } from "@civicsmith/world";
@@ -17,21 +17,33 @@ import {
   takeUpEscalation,
 } from "../../contract.ts";
 import { answered, attached, judged, recorded, said, started, takenBack } from "./actions.ts";
-import { breach, breathe, changed, ended, harmless, judgedAnew, open, wrote } from "./breaches.ts";
+import { breach, breathe, changed, ended, harmless, heldIn, judgedAnew, open, publishedIn, wrote } from "./breaches.ts";
 import { escalationsOf, world } from "./world.ts";
 
 /** The case that the held finding is of is published, or a check of it is held once more. */
-const cameOut = async (w: World, places: { n: number }) => {
+const as = { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 };
+const cameOut = (w: World, places: { n: number }) => reads(w, places, () => ({ is: "published", as }) as never);
+const PREPARED = "PREP-2026-aaaaaaaaaaaaaaaa";
+const OTHER = "PREP-2026-bbbbbbbbbbbbbbbb";
+/** Each prepared case stands otherwise from now on, and whatever rests on one is told. */
+const reads = async (w: World, places: { n: number }, stands: HeldCases["stands"]) => {
   const { held } = preparedOf(w);
   const place = ++places.n;
-  const as = { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 };
-  const moved = [{ preparation: "PREP-2026-aaaaaaaaaaaaaaaa" as Id<string>, at: instantAt(w.clock.now(), "second") }];
+  const at = instantAt(w.clock.now(), "second");
+  const moved = [PREPARED, OTHER].map((preparation) => ({ preparation: preparation as Id<string>, at }));
   preparedOf(w).held = {
     ...held,
-    stands: () => ({ is: "published", as }) as never,
+    stands,
     movedAfter: (_project, after) => ({ moved: (after ?? 0) < place ? moved : [], next: place }),
   };
+  await breathe();
   await w.settle();
+};
+/** A member looks at a breach again, and every outcome stands. */
+const lookedAt = async (w: World, determination: string) => {
+  await breathe();
+  const { seen } = (await w.done("ann", readDetermination, { determination })).determination;
+  await w.done("ann", reevaluate, { determination, seen, findings: null, reason: wrote("It still stands.") });
 };
 const isHeldAgain = (w: World) => {
   preparedOf(w).held = { ...preparedOf(w).held, stands: () => ({ is: "held" }) };
@@ -68,17 +80,11 @@ export const Cases = casesObject({
         ...[ctx, null].flatMap((asks) => sees(asks, MINE, [at.escalation])),
       ];
       assert.deepEqual(await mayTell(), [true, false, false, false, false]);
-      // What it rested on between two looks at the breach can't be told, so that counts as a move; one look doesn't.
-      const looked = async () => {
-        const { determination } = one;
-        const { seen } = (await w.done("ann", readDetermination, { determination })).determination;
-        await w.done("ann", reevaluate, { determination, seen, findings: null, reason: wrote("It still stands.") });
-      };
-      await looked();
+      // What it rested on between two looks at the breach can't be told, which is no move; about one look it can.
+      await lookedAt(w, one.determination);
       assert.equal(isMoved(), false);
-      await looked();
-      await looked();
-      assert.deepEqual([told(), isMoved(), isMoved()], [[], true, false]);
+      for (const _ of ["once", "again"]) await lookedAt(w, one.determination);
+      assert.deepEqual([told(), movedAfter(TIPS, after)], [[], null]);
       await cameOut(w, places);
       const two = [
         ["escalation", "2026-12-22"],
@@ -152,6 +158,65 @@ export const Cases = casesObject({
       w.here.projects.set(TIPS, project(["ann"], ["bo"], { counsel: true }));
       assert.deepEqual([told(), sees(null, TIPS, [at.escalation])], [[], [false]]);
     },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+  "an escalation that was public only between two questions has moved, and one that never was has not": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { read, movedAfter } = escalationActs(escalationsOf(w));
+    const ctx = await w.as("ann");
+    const places = { n: 0 };
+    const told = (project: Id<string>) => (read(ctx, project) ?? assert.fail()).length;
+    const asked = (project: Id<string>) => {
+      let after = movedAfter(project, null)?.next ?? assert.fail();
+      return () => {
+        const now = movedAfter(project, after) ?? assert.fail();
+        after = now.next;
+        return now.moved;
+      };
+    };
+
+    const one = await breach(w);
+    await lookedAt(w, one.determination);
+    await open(w, one.determination);
+    const isMoved = asked(TIPS);
+    // A check that can't be read for a while leaves the breach undetermined, and it comes back by itself.
+    for (const is of ["unread", "held", "unread", "held"]) {
+      await w.pass(1000);
+      await reads(w, places, () => (is === "held" ? { is } : null));
+    }
+    assert.deepEqual([told(TIPS), isMoved()], [0, false]);
+    const { findings } = preparedOf(w).held;
+    preparedOf(w).held = {
+      ...preparedOf(w).held,
+      findings: (...of) => {
+        const { held, untold } = findings(...of);
+        return { held: held.flatMap((each) => [each, { ...each, preparation: OTHER as never }]), untold };
+      },
+    };
+    // Of two held findings one comes out, and nothing is public until the other does.
+    await judgedAnew(w, one, both, "ann", one.determination, [heldIn(one), heldIn(one, OTHER)]);
+    await reads(w, places, (_, preparation) =>
+      preparation === OTHER ? { is: "held" } : ({ is: "published", as } as never),
+    );
+    assert.deepEqual([told(TIPS), isMoved()], [0, false]);
+    await cameOut(w, places);
+    assert.deepEqual([told(TIPS), isMoved()], [1, true]);
+
+    // Opened when its breach was public, and judged anew on what is held before anybody asked again.
+    isHeldAgain(w);
+    const other = await breach(w, MINE);
+    const last = await judgedAnew(w, other, both, "ann", other.determination, [await publishedIn(w, MINE)]);
+    const isTheirsMoved = asked(MINE);
+    await w.pass(1000);
+    await open(w, last);
+    assert.equal(told(MINE), 1);
+    await judgedAnew(w, other, both, "ann", last);
+    assert.deepEqual([told(MINE), isTheirsMoved(), isTheirsMoved()], [0, true, false]);
+  },
 
   // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
