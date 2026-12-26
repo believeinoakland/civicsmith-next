@@ -1,137 +1,394 @@
-// The files made here from captured ones, held in this package's own space: the indexes of rows, and what a reading sets
-// aside until it ends. None is ever taken for a capture. One nothing names any longer is let go of by the daily upkeep.
-import { type Outcome, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
-import {
-  beginFile,
-  completeFile,
-  deleteFile,
-  putFile,
-  putFilePart,
-  readFile,
-  sql,
-  type Transaction,
-} from "@civicsmith/kernel-store";
-import { accept, refuse } from "./outcome.ts";
-import { joined } from "./segment.ts";
-import { type RegistersState, runIn } from "./state.ts";
-import { BARRING, COUNTING, INDEX, LOOSE_FILE, PIECE, READING } from "./tables.ts";
-import { HOUR } from "./values.ts";
+// The files read of a register: which file this is, what is told of one, where each stands, and which was the better as
+// it came in.
+import { type When } from "@civicsmith/found-civil-time";
+import { documentFacts } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Row, type Statement, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import type { World } from "./history.ts";
+import { goesBy, isBetter, placesOf } from "./order.ts";
+import { parsed, runIn, type State, textOrNull } from "./state.ts";
+import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
+import { digestOf, jsonOf } from "./values.ts";
 
-/** The bucket cannot be reached: nothing is known, and the work is tried again. */
-export class FilesAway extends Error {}
+// ---- the data a file holds ----
 
-/** Holds a file, and answers its digest. It is noted as let go of before it is put, so that one whose work stops before
- *  a row names it is found all the same. */
-// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-// canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
-export async function hold(state: RegistersState, bytes: Uint8Array): Promise<Sha256Hex> {
-  const digest = sha256(bytes);
-  state.write(null, (tx) => letGo(state, tx, digest));
-  const put = await putFile(state.given.derived, digest, bytes);
-  if (!put.ok) throw new FilesAway(put.code);
-  return digest;
+/** The one form of what is covered: two periods are one where their first and last days are, whatever each is called. */
+// canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+export const spanOf = (covers: C.FileCovers): string =>
+  covers.covers === "as_it_stands" ? "as_it_stands" : `${covers.period.start}/${covers.period.end}`;
+export function dataHeld(state: State, register: string, of: C.DataOf): number | null {
+  const [row] = [DATA, DATA_ALONE].flatMap((table) =>
+    state.rows(
+      sql`SELECT data FROM ${table} WHERE register = ${register} AND part = ${of.part} AND span = ${spanOf(of.covers)}`,
+    ),
+  );
+  return row === undefined ? null : Number(row.data);
+}
+/** The data, noted where it is new; `counts` where something goes by the file it is noted for. */
+export function dataNoted(state: State, tx: Transaction, register: string, of: C.DataOf, counts: boolean): number {
+  const held = dataHeld(state, register, of);
+  if (held !== null) {
+    if (counts) dataCounts(tx, held);
+    return held;
+  }
+  const data = numberDrawn(state);
+  runIn(
+    tx,
+    sql`INSERT INTO ${counts ? DATA : DATA_ALONE} (data, register, part, span, covers) VALUES (${data}, ${register}, ${of.part}, ${spanOf(of.covers)}, ${jsonOf(of.covers)})`,
+  );
+  return data;
+}
+/** Data that something goes by from now on stands where every member may know of it. */
+function dataCounts(tx: Transaction, data: number): void {
+  runIn(tx, sql`INSERT INTO ${DATA} SELECT * FROM ${DATA_ALONE} WHERE data = ${data}`);
+  runIn(tx, sql`DELETE FROM ${DATA_ALONE} WHERE data = ${data}`);
+}
+/** A number that tells nothing of those given before it, and below any that `src/comparing.ts` sets aside. */
+const numberDrawn = (state: State): number => Number.parseInt(state.drawn().slice(0, 12), 16);
+
+// ---- a file ----
+
+export type FileRow = {
+  readonly n: number;
+  readonly file: C.SourceFileId;
+  readonly register: string;
+  readonly part: string;
+  readonly data: number;
+  readonly covers: C.FileCovers;
+  readonly confirmed: C.SourceFile["confirmed"];
+  readonly dated: C.FileDate;
+  readonly datedBy: C.FileDate | null;
+  readonly standing: C.FileStanding;
+  readonly standingBy: C.FileStanding | null;
+  readonly why: Exclude<C.WhyLesser, string> | null;
+  readonly from: C.FileReadFrom;
+  readonly sha256: string;
+  readonly whole: C.SourceFile["of"];
+};
+const orNull = <T>(value: Row[string] | undefined): T | null =>
+  value === null || value === undefined ? null : parsed<T>(value);
+const fileOf = (row: Row): FileRow => ({
+  n: Number(row.n),
+  file: String(row.file) as C.SourceFileId,
+  register: String(row.register),
+  part: String(row.part),
+  data: Number(row.data),
+  covers: parsed(row.covers),
+  confirmed: orNull(row.confirmed),
+  dated: parsed(row.dated),
+  datedBy: orNull(row.dated_by),
+  standing: parsed(row.standing),
+  standingBy: orNull(row.standing_by),
+  why: orNull(row.why),
+  sha256: String(row.sha256),
+  whole: String(row.whole) as C.SourceFile["of"],
+  from: {
+    document: textOrNull(row.document) as C.FileReadFrom["document"],
+    arrival: textOrNull(row.arrival) as C.FileReadFrom["arrival"],
+    address: textOrNull(row.address),
+    came: String(row.came) as C.FileReadFrom["came"],
+    at: String(row.at) as C.FileReadFrom["at"],
+    changed: textOrNull(row.changed),
+    inside: textOrNull(row.inside),
+    bytes: Number(row.bytes),
+    sha256: String(row.sha256) as C.FileReadFrom["sha256"],
+    of: String(row.whole) as C.SourceFile["of"],
+    cut: Number(row.cut) === 1,
+  },
+});
+const TABLES_OF = [
+  [FILE, DATA],
+  // The data may be held by a file that counts too, and then stands among those.
+  [FILE_ALONE, DATA],
+  [FILE_ALONE, DATA_ALONE],
+] as const;
+/** Files, whether or not something goes by them, in the order something came to; then those by which nothing does, as
+ *  they were read. */
+function filesWhere(
+  state: State,
+  statement: (file: TableDeclaration, data: TableDeclaration, placed: TableDeclaration) => Statement,
+): readonly FileRow[] {
+  const nth = (row: Row): number => (row.nth === null || row.nth === undefined ? Number.MAX_VALUE : Number(row.nth));
+  return TABLES_OF.flatMap(([file, data]) => state.rows(statement(file, data, PLACED)))
+    .sort((a, b) => Math.sign(nth(a) - nth(b)) || (String(a.at) < String(b.at) ? -1 : 1))
+    .map(fileOf);
+}
+export const fileAt = (state: State, n: number): FileRow | null =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.n = ${n}`,
+  )[0] ?? null;
+/** The file of an id. */
+export const fileNamed = (state: State, id: string): FileRow | null =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.file = ${id}`,
+  )[0] ?? null;
+export const filesHeld = (state: State, register: string, part: string | null): readonly FileRow[] =>
+  filesWhere(
+    state,
+    (file, data, placed) =>
+      sql`SELECT f.*, d.covers, p.nth FROM ${file} f JOIN ${data} d ON d.data = f.data LEFT JOIN ${placed} p ON p.file = f.n WHERE f.register = ${register} AND (${part} IS NULL OR f.part = ${part})`,
+  );
+export const filesOf = (state: State, data: number): readonly FileRow[] =>
+  filesWhere(
+    state,
+    (file, of, placed) =>
+      sql`SELECT f.*, d.covers, p.nth FROM ${file} f JOIN ${of} d ON d.data = f.data LEFT JOIN ${placed} p ON p.file = f.n WHERE f.data = ${data}`,
+  );
+/** The files read from a document. */
+export const filesFrom = (state: State, document: string): readonly FileRow[] =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.document = ${document}`,
+  );
+/** Changes what is held of a file, wherever it stands. */
+export function changeFile(tx: Transaction, statement: (file: TableDeclaration) => Statement): void {
+  for (const table of [FILE, FILE_ALONE]) runIn(tx, statement(table));
+}
+/** Something goes by a file from now on. */
+export function fileCounts(tx: Transaction, { n, data }: Pick<FileRow, "n" | "data">): void {
+  dataCounts(tx, data);
+  runIn(tx, sql`INSERT INTO ${FILE} SELECT * FROM ${FILE_ALONE} WHERE n = ${n}`);
+  runIn(tx, sql`DELETE FROM ${FILE_ALONE} WHERE n = ${n}`);
 }
 
-/** The size of a part of a file put in parts. */
-const PART = 8_388_608;
+/** Whether this program read a file at its source itself, so that when it was given is its date. */
+const isGiven = (from: Pick<C.FileReadFrom, "arrival">): boolean => from.arrival === null;
+/** What tells a file among those of its part: the file within its archive and its bytes; of one this program read at its
+ *  source when that gave it too; and of a document when its source last changed it. */
+const sameAs = (from: C.FileReadFrom): string =>
+  digestOf([from.inside, from.sha256, isGiven(from) ? ["given", from.at] : ["changed", from.changed]]);
+export const fileHeld = (state: State, register: string, part: string, from: C.FileReadFrom): FileRow | null =>
+  filesWhere(
+    state,
+    (file, data) =>
+      sql`SELECT f.*, d.covers, NULL AS nth FROM ${file} f JOIN ${data} d ON d.data = f.data WHERE f.register = ${register} AND f.part = ${part} AND f.same = ${sameAs(from)}`,
+  )[0] ?? null;
 
-/** Holds a file given in the pieces that make it up, without ever having the whole of it in one place. */
-// canon:pwc60v — A Worker has a 128 MB memory ceiling
-export async function holdPieces(state: RegistersState, pieces: readonly Uint8Array[]): Promise<Sha256Hex> {
-  const size = pieces.reduce((sum, { length }) => sum + length, 0);
-  if (size <= PART) return await hold(state, joined(pieces, size));
-  const hash = startSha256();
-  for (const piece of pieces) hash.update(piece);
-  const digest = hash.digest();
-  state.write(null, (tx) => letGo(state, tx, digest));
-  const { derived } = state.given;
-  const begun = await beginFile(derived, digest);
-  if (!begun.ok) throw new FilesAway(begun.code);
-  if (begun.value === "held") return digest;
-  let upload = begun.value;
-  const put = async (part: Uint8Array): Promise<void> => {
-    const done = await putFilePart(derived, upload, part);
-    if (!done.ok) throw new FilesAway(done.code);
-    upload = done.value;
+export const datedNow = (file: Pick<FileRow, "dated" | "datedBy">): C.FileDate => file.datedBy ?? file.dated;
+export const standingNow = (file: Pick<FileRow, "standing" | "standingBy">): C.FileStanding =>
+  file.standingBy ?? file.standing;
+export const dateOf = (file: Pick<FileRow, "dated" | "datedBy" | "from">): When | null =>
+  goesBy(datedNow(file), isGiven(file.from) ? file.from.at : null);
+
+// ---- where a file stands ----
+
+/** Where the files of one data stand now, as the table has it, in the order something came to go by them. */
+export const worldOf = (state: State, data: number): World =>
+  new Map(
+    state
+      .rows(
+        sql`SELECT p.file, p.place FROM ${PLACED} p JOIN ${FILE} f ON f.n = p.file WHERE f.data = ${data} ORDER BY p.nth`,
+      )
+      .map(({ file, place }) => [Number(file), place === null ? null : Number(place)]),
+  );
+/** Whether something goes by a file. */
+export const isPlaced = (state: State, n: number): boolean =>
+  state.one(sql`SELECT 1 AS held FROM ${PLACED} WHERE file = ${n}`) !== null;
+/** Where they would stand were these the files by which something goes, given in the order it came to. */
+export function placedAs(files: readonly Pick<FileRow, "n" | "dated" | "datedBy" | "from">[]): World {
+  const places = placesOf(files.map((file, at) => ({ n: at, on: dateOf(file) })));
+  return new Map(files.map(({ n }, at) => [n, places.get(at) ?? null]));
+}
+/** Where the files of some data would stand with one more, or stand with it. */
+export function placedWith(
+  state: State,
+  data: number | null,
+  world: World,
+  file: Parameters<typeof placedAs>[0][number],
+) {
+  if (world.has(file.n)) return world;
+  return placedAs([...(data === null ? [] : filesOf(state, data)).filter(({ n }) => world.has(n)), file]);
+}
+/** The files whose place another file's coming, going or date took or gave: all others keep their order. */
+export const displaced = (before: World, after: World): readonly number[] =>
+  [...after].flatMap(([file, place]) => {
+    const was = before.get(file);
+    return was !== undefined && (was === null) !== (place === null) ? [file] : [];
+  });
+/** Writes where files stand; one that is new among them comes after all others in the order they were brought in. */
+export function writePlaces(tx: Transaction, before: World, after: World): void {
+  for (const [file, place] of after)
+    if (!before.has(file) || before.get(file) !== place)
+      runIn(
+        tx,
+        sql`INSERT INTO ${PLACED} (file, place, nth) SELECT ${file}, ${place}, coalesce(max(nth), 0) + 1 FROM ${PLACED} WHERE true ON CONFLICT (file) DO UPDATE SET place = excluded.place`,
+      );
+}
+
+/** Keeps which of the files of its data held now are the better, as a file comes in or is said otherwise. A file out of
+ *  order has none by its date. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+export function judgeLesser(state: State, tx: Transaction, n: number, world: World): void {
+  const all = filesOf(state, fileAt(state, n)?.data ?? 0);
+  const judged = ({ n: file, ...one }: FileRow) => ({
+    standing: standingNow(one).standing,
+    on: world.get(file) === null ? null : dateOf(one),
+  });
+  const one = all.find((file) => file.n === n);
+  if (one === undefined) return;
+  runIn(tx, sql`DELETE FROM ${LESSER} WHERE file = ${n}`);
+  for (const other of all)
+    if (other.n !== n && isBetter(judged(other), judged(one)))
+      runIn(tx, sql`INSERT INTO ${LESSER} (file, than) VALUES (${n}, ${other.n})`);
+}
+
+// ---- from where a document came, as it was last told ----
+
+export const isAddressCut = (state: State, document: string): boolean =>
+  documentFacts(state.given.capturing, [document as Id<string>])[0]?.addressCut === true;
+/** Notes whether a document's address is told as cut back. */
+export const setCutTold = (tx: Transaction, document: string, isCut: boolean): void =>
+  void runIn(
+    tx,
+    isCut
+      ? sql`INSERT INTO ${CUT_TOLD} (document) VALUES (${document}) ON CONFLICT DO NOTHING`
+      : sql`DELETE FROM ${CUT_TOLD} WHERE document = ${document}`,
+  );
+
+// ---- noting a file ----
+
+/** Notes a file as it is first read, and answers its number; one held already is that one. */
+export function noteFile(state: State, tx: Transaction, register: string, file: C.FileToPlace): number {
+  const held = fileHeld(state, register, file.data.part, file.from);
+  if (held !== null) {
+    if (held.why === null && file.reason !== null)
+      changeFile(tx, (table) => sql`UPDATE ${table} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
+    if (file.from.cut) changeFile(tx, (table) => sql`UPDATE ${table} SET cut = 1 WHERE n = ${held.n}`);
+    return held.n;
+  }
+  const { from } = file;
+  const data = dataNoted(state, tx, register, file.data, false);
+  const n = numberDrawn(state);
+  const isBy = file.dated.dated === "member";
+  const standingBy = file.standing.by === null ? null : jsonOf(file.standing);
+  // Of the first file of a document there is nothing to tell; what is still to be told of an earlier one stays so.
+  if (from.document !== null && filesFrom(state, from.document).length === 0 && isAddressCut(state, from.document))
+    setCutTold(tx, from.document, true);
+  runIn(
+    tx,
+    sql`INSERT INTO ${FILE_ALONE} (n, file, register, part, same, data, confirmed, dated, dated_by, standing, standing_by, why, came, at, address, changed, document, arrival, inside, bytes, sha256, whole, cut)
+      VALUES (${n}, ${`file_${state.drawn().slice(0, 24)}`}, ${register}, ${file.data.part}, ${sameAs(from)}, ${data}, ${file.confirmed === null ? null : jsonOf(file.confirmed)},
+        ${jsonOf(isBy ? readDate(from) : file.dated)}, ${isBy ? jsonOf(file.dated) : null},
+        ${standingBy === null ? jsonOf(file.standing) : UNDETERMINED}, ${standingBy}, ${file.reason === null ? null : jsonOf(file.reason)},
+        ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of}, ${from.cut ? 1 : 0})`,
+  );
+  return n;
+}
+const UNDETERMINED = jsonOf({ standing: "undetermined", words: null, passage: null, by: null });
+/** The date of a file that a member dated before it was first noted, as it would be without their word: what is known of
+ *  where it came from. */
+const readDate = ({ arrival, at }: C.FileReadFrom): C.FileDate =>
+  arrival === null ? { dated: "served", on: at } : { dated: "undetermined" };
+
+// ---- what is told of a file ----
+
+/** Whether a file is told to a call: something goes by it; or the call sees a reading of it, as one of an import it sees,
+ *  or that every member may see now. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export function isTold(state: State, ctx: CallContext, file: FileRow, places: World): boolean {
+  if (places.has(file.n)) return true;
+  const readings = state
+    .rows(sql`SELECT reading FROM ${PASS} WHERE file = ${file.n}`)
+    .map(({ reading }) => String(reading));
+  const isSeen = state.readingsSeen(ctx, file.register);
+  return readings.some((reading) => isSeen(reading) || state.askedOf(reading, file.sha256)?.open === true);
+}
+
+type Known = Pick<
+  FileRow,
+  "covers" | "part" | "confirmed" | "dated" | "datedBy" | "standing" | "standingBy" | "from" | "whole"
+>;
+/** The words and the page of a standing, and the words of a date, go with the document that has them. */
+const without = (standing: C.FileStanding): C.FileStanding => ({ ...standing, words: null, passage: null });
+
+/** The one place that says what a file is and where it came from. Its address is asked of capture for a document, as it
+ *  stands there now, and one cut back names no file; its own words go once that document is expunged. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function toldOf(state: State, known: Known, told: Pick<C.SourceFile, "file" | "order" | "why">): C.SourceFile {
+  const { from } = known;
+  const isDocument = from.arrival !== null;
+  const facts = from.document === null ? null : (documentFacts(state.given.capturing, [from.document])[0] ?? null);
+  const address = isDocument ? (facts === null || facts.addressCut ? null : facts.address) : from.address;
+  const isGone = isDocument && facts === null;
+  const [dated, standing] = [datedNow(known), standingNow(known)];
+  const page = standing.passage?.in === "document" ? standing.passage.document : null;
+  const isPageGone = page !== null && documentFacts(state.given.capturing, [page as Id<string>])[0] === null;
+  return {
+    file: told.file,
+    data: { part: known.part, covers: known.covers },
+    confirmed: known.confirmed,
+    dated: isGone && dated.dated === "stated" ? { ...dated, words: null } : dated,
+    standing: isPageGone || (isGone && page === null) ? without(standing) : standing,
+    order: told.order,
+    why: told.why,
+    origin:
+      from.came === "served"
+        ? { came: "served", address, at: from.at, changed: from.changed }
+        : { came: "given", at: from.at, published: address },
+    document: isGone ? null : from.document,
+    inside: from.inside,
+    bytes: from.bytes,
+    sha256: from.sha256,
+    of: known.whole,
   };
-  let part = new Uint8Array(Math.min(PART, size));
-  let filled = 0;
-  let left = size;
-  for (const piece of pieces)
-    for (let at = 0; at < piece.length; ) {
-      const some = piece.subarray(at, at + part.length - filled);
-      part.set(some, filled);
-      filled += some.length;
-      at += some.length;
-      if (filled < part.length) continue;
-      await put(part);
-      left -= filled;
-      filled = 0;
-      part = new Uint8Array(Math.min(PART, left));
-      if (left === 0) break;
-    }
-  const whole = await completeFile(derived, upload);
-  if (!whole.ok) throw new FilesAway(whole.code);
-  return digest;
 }
-
-/** Notes that a file is to be let go of, unless something names it still by then. */
-export const letGo = (state: RegistersState, tx: Transaction, digest: string): void =>
-  void runIn(
-    tx,
-    sql`INSERT INTO ${LOOSE_FILE} (digest, since) VALUES (${digest}, ${state.now()}) ON CONFLICT (digest) DO UPDATE SET since = excluded.since`,
-  );
-
-/** Reads a stretch of a file made here. */
-export async function readHeld(
-  state: RegistersState,
-  digest: string,
-  offset: number,
-  length: number,
-): Promise<Uint8Array> {
-  if (length === 0) return new Uint8Array(0);
-  const read = await readFile(state.given.derived, digest as Sha256Hex, { offset, length });
-  if (read.ok && read.value.bytes.length === length) return read.value.bytes;
-  throw new FilesAway(read.ok ? "a file made here is shorter than it was" : read.code);
+export function orderIn(places: World, n: number): C.FileOrder | null {
+  const place = places.get(n);
+  if (place === undefined) return null;
+  if (place === null) return "out_of_order";
+  return [...places.values()].some((other) => other !== null && other > place) ? "earlier" : "last";
 }
+/** Why a file came in beside a better one: the reason, or that none was given where a better one is told to this call. */
+function whyOf(state: State, ctx: CallContext, file: FileRow, places: World): C.WhyLesser {
+  if (file.why !== null) return file.why;
+  const better = state.rows(sql`SELECT than FROM ${LESSER} WHERE file = ${file.n}`).map(({ than }) => Number(than));
+  const isKnown = better.some((n) => {
+    if (places.has(n)) return true;
+    const other = fileAt(state, n);
+    return other !== null && isTold(state, ctx, other, places);
+  });
+  return isKnown ? "none_given" : "none_needed";
+}
+export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: World): C.SourceFile =>
+  toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) });
+export const nameFile = (told: C.SourceFile): C.FileNamed => ({
+  file: told.file,
+  dated: told.dated,
+  origin: told.origin,
+});
 
-/** How long a file nothing names is kept, longer than any run works. */
-const KEPT = HOUR;
-
-/** Has files nothing names go at the next upkeep, since rows were removed that they may hold: but for those of a
- *  reading under way, which may be about to name them. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const hurry = (tx: Transaction): void =>
-  void runIn(
-    tx,
-    sql`UPDATE ${LOOSE_FILE} SET since = 0 WHERE NOT EXISTS (SELECT 1 FROM ${READING} WHERE doing IN ('waiting', 'reading') UNION ALL SELECT 1 FROM ${COUNTING} WHERE doing IN ('waiting', 'reading'))`,
-  );
-
-const isNamed = (state: RegistersState, digest: string): boolean =>
-  state.row(
-    sql`SELECT 1 AS held FROM ${INDEX} WHERE digest = ${digest} UNION ALL SELECT 1 FROM ${BARRING} WHERE digest = ${digest} UNION ALL SELECT 1 FROM ${PIECE} WHERE digest = ${digest} OR text_digest = ${digest} LIMIT 1`,
-  ) !== null;
-
-export const looseDue = (state: RegistersState): number | null => {
-  const since = state.row(sql`SELECT MIN(since) AS since FROM ${LOOSE_FILE}`)?.since ?? null;
-  return since === null ? null : Number(since) + KEPT;
+export const documentsLimited = (state: State, document: string): boolean | null => {
+  const facts = documentFacts(state.given.capturing, [document as Id<string>])[0] ?? null;
+  return facts === null ? null : facts.limitedTo !== null;
 };
 
-/** Lets go of files nothing names, so many at a time. */
-export async function sweepLoose(state: RegistersState, until: number): Promise<Outcome<true, "files_unavailable">> {
-  for (;;) {
-    const [row] = state.rows(
-      sql`SELECT digest FROM ${LOOSE_FILE} WHERE since <= ${state.now() - KEPT} ORDER BY since LIMIT 1`,
-    );
-    if (row === undefined || state.now() >= until) return accept(true);
-    const digest = String(row.digest);
-    if (!isNamed(state, digest)) {
-      const gone = await deleteFile(state.given.derived, digest as Sha256Hex);
-      if (!gone.ok) {
-        if (gone.code === "files_unavailable") return refuse(gone.code);
-        throw new TypeError(`registers: a file made here was not let go of (${gone.code})`);
-      }
-    }
-    state.write(null, (tx) => runIn(tx, sql`DELETE FROM ${LOOSE_FILE} WHERE digest = ${digest}`));
-  }
+/** A file of a register as a reading knows it, as a call is told it now: as it is held, or, before it is, as it would be,
+ *  by an id that names no file yet. */
+export function sourceOf(state: State, ctx: CallContext, register: string, file: C.FileToPlace): C.SourceFile {
+  const held = fileHeld(state, register, file.data.part, file.from);
+  if (held !== null) return tellFile(state, ctx, held, worldOf(state, held.data));
+  const known = {
+    part: file.data.part,
+    covers: file.data.covers,
+    confirmed: file.confirmed,
+    dated: file.dated,
+    datedBy: null,
+    standing: file.standing,
+    standingBy: null,
+    from: file.from,
+    whole: file.from.of,
+  };
+  return toldOf(state, known, {
+    file: `file_${sameAs(file.from)}` as C.SourceFileId,
+    order: null,
+    why: file.reason ?? "none_needed",
+  });
 }
