@@ -5,7 +5,7 @@
 import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, PdfStream, Rect, Sha256Hex } from "../contract.ts";
 import { DEST_HOPS_MAX, getBound } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
-import { attachedBy, embeddedName, type FileWithin, filesOf, filesWithinSteps } from "./files.ts";
+import { attachedBy, embeddedName, type FileWithin, filesWithinSteps, firstOf } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
 import { sha256Hex } from "./sha256.ts";
 import type { Placed, Slicer } from "./text.ts";
@@ -142,8 +142,8 @@ async function embeddedFileRecord(
   const fs = doc.dictOf(filespec);
   if (!fs) return undetermined(source, "embedded-filespec-unresolved", { name });
   const label = embeddedName(doc, fs, name);
-  const [first] = filesOf(doc, fs, "EF");
-  return first === undefined
+  const first = firstOf(doc, fs);
+  return first === null
     ? undetermined(source, "embedded-stream-absent", { name: label })
     : streamRecord(doc, { ...first, name: label }, source, using);
 }

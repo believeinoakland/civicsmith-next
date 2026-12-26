@@ -9,7 +9,7 @@ import { binaryString, firstAscii, isJsSpaceByte, isWordByte, skipWsBytes, start
 import { type FilesWithin, hasJoined } from "./files.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
-import { ObjectTable } from "./object-table.ts";
+import { ObjectTable, replacedStream } from "./object-table.ts";
 import { Sha256 } from "./sha256.ts";
 import type { Slicer } from "./text.ts";
 import { isArr, isRef, isStream, mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
@@ -186,8 +186,8 @@ export class PdfDoc implements PdfDocument {
     let done = signatureIn(b)?.index ?? 0;
     this.joined.before = skipWsBytes(b, 0) < done;
     const lookBetween = (to: number): void => {
-      // A bare `endobj` between two objects is shorter than any end of a file with something after it.
-      if (!this.joined.after && to - done > 10) this.joined.after = hasJoined(b.subarray(done, to));
+      // Nothing shorter than `%%EOF` and a byte can hold an end of a file with something after it.
+      if (!this.joined.after && to - done > 5) this.joined.after = hasJoined(b.subarray(done, to));
     };
     for (let j = b.indexOf(0x6a); j !== -1; j = b.indexOf(0x6a, j + 1)) {
       if (j - sliceAt >= SLICE_BYTES || objects >= SLICE_OBJECTS) {
@@ -215,7 +215,7 @@ export class PdfDoc implements PdfDocument {
         this.objs.put(
           num,
           bodyStart,
-          r.len + 64,
+          r.len,
           -1,
           Number.parseInt(binaryString(b.subarray(h.genStart, h.genEnd)), 10),
           r.value,
@@ -223,8 +223,8 @@ export class PdfDoc implements PdfDocument {
         // What a stream holds is its data, not objects: the scan resumes after it, and after any other value.
         const end = isStream(r.value) ? this.streamBodyEnd(r.value) : bodyStart + r.len;
         if (end > j) j = end - 1;
-        // A stream with no end takes in all that follows, as far as can be told.
-        done = end === -1 ? b.length : Math.max(end, bodyStart);
+        // Of a stream with no end, where its data stops can't be told, so an end of the file is looked for in it too.
+        done = end !== -1 ? Math.max(end, bodyStart) : isStream(r.value) ? r.value.start : j;
       }
       objects++;
     }
@@ -292,7 +292,7 @@ export class PdfDoc implements PdfDocument {
       this.xrefLost();
       return;
     }
-    for (const [n, h, r] of fixes) this.objs.put(n, h.bodyStart, r.len + 64, -1, h.gen, r.value);
+    for (const [n, h, r] of fixes) this.objs.put(n, h.bodyStart, r.len, -1, h.gen, r.value);
     this.xr = xr;
   }
 
@@ -544,7 +544,7 @@ export class PdfDoc implements PdfDocument {
     }
     let data = this.sticky.get(stm) ?? null;
     if (!data) {
-      const st = this.objs.get(stm);
+      const st = stm < -1 ? this.objs.replacedAt(replacedStream(stm))?.v : this.objs.get(stm);
       data = isStream(st) ? this.decodedSync(st, this.innerLen.get(stm)) : null;
     }
     if (!data) return null;
@@ -586,13 +586,15 @@ export class PdfDoc implements PdfDocument {
     const at = (n: number): number => this.objs.p[this.objs.row(n)]!;
     streams.sort((a, b) => at(a) - at(b));
     const xr = only ? null : this.xr;
+    // A stream that was itself replaced places no object; what it held is kept as replaced.
+    if (!only) for (const i of this.objs.replacedObjectStreams) streams.push(replacedStream(i));
     let sinceTick = 0;
     for (const stm of streams) {
       if (tick && ++sinceTick >= SLICE_STREAMS) {
         sinceTick = 0;
         await tick();
       }
-      const st = this.objs.get(stm);
+      const st = stm < 0 ? this.objs.replacedAt(replacedStream(stm))?.v : this.objs.get(stm);
       if (!isStream(st)) continue;
       let proof: { len: number; fp: string } | null = null;
       {
@@ -601,7 +603,7 @@ export class PdfDoc implements PdfDocument {
         const checked = data !== null;
         if (!checked) data = await this.streamDecoded(st);
         if (!data) {
-          this.note("objstm-undecodable", true);
+          this.note("objstm-undecodable", stm >= 0);
           this.undecodedStreams.add(stm);
           continue;
         }
@@ -629,7 +631,7 @@ export class PdfDoc implements PdfDocument {
           }
           return lo < offs.length ? offs[lo]! : bytes.length;
         };
-        let added = 0;
+        let isRead = false;
         const objectsMax = getBound("objects");
         for (let i = 0; i < n; i++) {
           if (tick && i && i % SLICE_OBJECTS === 0) await tick();
@@ -641,7 +643,8 @@ export class PdfDoc implements PdfDocument {
           const ent = xr ? xr.lookup(objNum) : null;
           // The chain places the object, or the file's own order decides: a top-level definition stands, and of two
           // object streams' the later one's.
-          const isStanding = ent ? ent.type === 2 && ent.stm === stm : row < 0 || this.objs.stm[row]! >= 0;
+          const isStanding =
+            stm < 0 ? false : ent ? ent.type === 2 && ent.stm === stm : row < 0 || this.objs.stm[row]! >= 0;
           // Objects in streams are held to the same ceiling as top-level ones.
           if (isStanding && row < 0 && this.objs.size >= objectsMax) {
             this.noteOnce(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, true, "over-bound:objects");
@@ -649,17 +652,18 @@ export class PdfDoc implements PdfDocument {
           }
           const p = first + off;
           const r = parseWindow(bytes, p, nextAbove(p) - p + 16);
-          if (!isStanding) {
-            if (r && "value" in r) this.objs.lose(objNum, Math.trunc(p), r.len + 64, stm, r.value);
-          } else if (r && "value" in r) {
-            this.objs.put(objNum, Math.trunc(p), r.len + 64, stm, 0, r.value);
-            added++;
-          } else if (r) {
+          if (r && "over" in r) {
             const max = getBound("direct_object");
-            this.noteOnce(`over-bound:direct_object:${max + 1}:${max}`, true, "over-bound:direct_object");
-          }
+            const over = `over-bound:direct_object:${max + 1}:${max}`;
+            this.noteOnce(over, false, "over-bound:direct_object");
+            if (isStanding) this.losing.add(over);
+          } else if (r && isStanding) {
+            this.objs.put(objNum, Math.trunc(p), r.len, stm, 0, r.value);
+            isRead = true;
+          } else if (r && this.objs.lose(objNum, Math.trunc(p), r.len, stm, r.value)) isRead = true;
         }
-        if (added) {
+        // Any object of it may be asked for again.
+        if (isRead) {
           this.innerLen.set(stm, bytes.length);
           // A stream the checksum proved is read again the same way; one the platform read is decoded again and
           // compared when small, and kept as first decoded when not.

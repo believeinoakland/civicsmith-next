@@ -40,6 +40,27 @@ test("a file of 100,000 unclosed object headers, or as many unclosed trailers, o
   assert.ok(ratio(b4.ms, b1.ms) < 9, `trailers: ${b1.ms} ms, then ${b4.ms} ms`);
 });
 
+test("the files within are looked for in time proportional to the length: many specifications naming one list, objects never closed, and ends of a file repeated", async () => {
+  const shapes: Record<string, (n: number) => Uint8Array> = {
+    specifications: (n) =>
+      build({
+        1: "<< /Type /Catalog >>",
+        6: { data: "x" },
+        7: `[${"() 6 0 R ".repeat(n)}]`,
+        8: "<< /F 7 0 R >>",
+        9: `[${"<< /RF 8 0 R >>".repeat(n)}]`,
+      }),
+    unclosed: (n) => bytesOf(`%PDF-1.7\n${Array.from({ length: n }, (_, i) => `${i + 1} 0 obj <<\n`).join("")}`),
+    ends: (n) => bytesOf(`%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n${"startxref 1\n".repeat(n * 20)}`),
+  };
+  for (const [name, shape] of Object.entries(shapes)) {
+    const small = await elapsed(async () => readActive(await openPdf(shape(2_000))));
+    const big = await elapsed(async () => readActive(await openPdf(shape(8_000))));
+    // A ratio, as above.
+    assert.ok(big.ms / Math.max(small.ms, 50) < 9, `${name}: ${small.ms} ms, then ${big.ms} ms`);
+  }
+});
+
 test("an object stream's /N past the pairs its header holds reads those pairs and costs nothing more", async () => {
   const f = build({
     1: "<< /Type /Catalog /Pages 2 0 R >>",
@@ -336,7 +357,6 @@ test("words placed apart in a font that states no widths are joined only with th
   assert.deepEqual(w.text.pages[0].undetermined, []);
 });
 
-// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 test("ranges of one opened document asked for at once answer as each would alone", async () => {
   const f = doc([
     { content: { dict: "/Filter /FlateDecode", data: "not flate" } },

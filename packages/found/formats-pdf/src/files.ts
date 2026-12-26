@@ -1,14 +1,14 @@
 // The files a document holds in it, wherever they are named: each stream that a file specification embeds, whatever
 // object the specification stands in, each stream that calls itself an embedded file, and those of an earlier saving
-// that a later one replaced. Only dictionaries are read; no stream is decoded. And whether bytes that are no part of
+// that a later one replaced. Only dictionaries are read; none of those streams is decoded. And whether bytes that are no part of
 // the PDF stand after an end of it.
 
 import type { LinkWhy, PdfDictMap, PdfStream } from "../contract.ts";
 import { getBound, REF_HOPS_MAX } from "./bounds.ts";
-import { binaryString, firstAscii, skipWsBytes, startsAscii } from "./bytes.ts";
+import { firstAscii, isWhitespace, skipWsBytes, startsAscii } from "./bytes.ts";
 import { type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
-import { isArr, isRef, isStr, isStream, mapOf, nameIn, type Obj } from "./values.ts";
+import { isArr, isDict, isRef, isStr, isStream, mapOf, type Obj, parseWindow } from "./values.ts";
 
 /** How deep the direct values of an object are walked. */
 export const WALK_DEPTH = getBound("tree_depth");
@@ -47,8 +47,6 @@ const textIn = (doc: PdfDoc, v: Obj | undefined): string | null => {
 export const embeddedName = (doc: PdfDoc, spec: PdfDictMap | null, given: string | null): string | null =>
   given || (spec && (textIn(doc, spec.UF) || textIn(doc, spec.F))) || null;
 
-type Named = Pick<FileWithin, "name" | "at" | "stream">;
-
 /** The stream a reference leads to, or the object it names that isn't there; null for a value that names neither. */
 function streamAt(doc: PdfDoc, v: Obj | undefined): Pick<FileWithin, "at" | "stream"> | null {
   let x = v;
@@ -63,38 +61,21 @@ function streamAt(doc: PdfDoc, v: Obj | undefined): Pick<FileWithin, "at" | "str
 
 const plainDict = (v: Obj): PdfDictMap | null => (v !== null && typeof v === "object" && v.t === "dict" ? v.map : null);
 
-/** The files a specification embeds by `key`, `/EF` its own and `/RF` those that go with it, in their order. */
-export function filesOf(doc: PdfDoc, spec: PdfDictMap, key: "EF" | "RF"): readonly Named[] {
-  const found: Named[] = [];
-  const held = plainDict(doc.resolve(spec[key]));
-  const add = (v: Obj | undefined, name: string | null): void => {
-    const one = streamAt(doc, v);
-    if (one !== null) found.push({ ...one, name });
-  };
-  if (held === null) {
-    if (doc.dangles(spec[key])) add(spec[key], embeddedName(doc, spec, null));
-    return found;
+/** The stream by which the list of files, or an annotation, tells the file of a specification: the first of its
+ *  `/EF`. */
+export function firstOf(doc: PdfDoc, spec: PdfDictMap | null): Pick<FileWithin, "at" | "stream"> | null {
+  const held = plainDict(doc.resolve(spec?.EF));
+  if (held === null) return streamAt(doc, spec?.EF);
+  for (const key of EF_KEYS) {
+    const one = streamAt(doc, held[key]);
+    if (one !== null) return one;
   }
-  for (const k of EF_KEYS) {
-    if (key === "EF") add(held[k], embeddedName(doc, spec, null));
-    else {
-      const pairs = doc.resolve(held[k]);
-      if (isArr(pairs))
-        for (let i = 0; i + 1 < pairs.items.length; i += 2) add(pairs.items[i + 1], textIn(doc, pairs.items[i]));
-    }
-  }
-  return found;
+  return null;
 }
-
-/** The stream by which the list of files, or an annotation, tells the file of a specification: its first. */
-const firstOf = (doc: PdfDoc, spec: Obj | undefined): number | null => {
-  const map = doc.dictOf(spec);
-  return (map && filesOf(doc, map, "EF")[0]?.at) ?? null;
-};
 
 /** The first stream of the file that an annotation attaches; null where it is of another kind, or names none. */
 export const attachedBy = (doc: PdfDoc, annotation: PdfDictMap): number | null =>
-  nameOfIn(doc, annotation.Subtype) === "FileAttachment" ? firstOf(doc, annotation.FS) : null;
+  nameOfIn(doc, annotation.Subtype) === "FileAttachment" ? (firstOf(doc, doc.dictOf(annotation.FS))?.at ?? null) : null;
 
 // The catalog's `/Names /EmbeddedFiles` tree's nodes, by the identity of their dictionaries; the objects on it are
 // pinned so every parse of one is the same value a walk meets.
@@ -135,16 +116,111 @@ function walkDicts(v: Obj | undefined, see: (map: PdfDictMap) => void, depth = 0
   return isWhole;
 }
 
-const isEmbedded = (v: Obj | undefined): v is PdfStream => isStream(v) && nameIn(v.dict.Type) === "EmbeddedFile";
+const isEmbedded = (doc: PdfDoc, v: Obj | undefined): v is PdfStream =>
+  isStream(v) && nameOfIn(doc, v.dict.Type) === "EmbeddedFile";
 
-/** Whether a value is an embedded file, or names one, by its keys alone. */
-export function tellsFile(v: Obj): boolean {
-  let tells = isEmbedded(v);
-  walkDicts(v, (map) => {
-    if ("EF" in map || "RF" in map) tells = true;
-  });
-  return tells;
+/** What a value stands for where a specification leads to it: its `/EF`, its `/RF`, the names and streams of one entry
+ *  of that, or a file. */
+type Role = "EF" | "RF" | "pairs" | "file";
+/** The specification's object and key, and the file's label, made only for a file not yet told. */
+type Namer = Pick<FileWithin, "object" | "key"> & { readonly name: () => string | null };
+
+/** Follows specifications to their streams. Each object is followed once in each role, however many name it, so the work
+ *  grows with the file alone. What stands is followed first, and what a later saving replaced after it. */
+class Follower {
+  readonly all = new Map<number, FileWithin>();
+  private visited = 0;
+  private readonly now = {
+    EF: new Set<number>(),
+    RF: new Set<number>(),
+    pairs: new Set<number>(),
+    file: new Set<number>(),
+  };
+  private readonly old = {
+    EF: new Set<number>(),
+    RF: new Set<number>(),
+    pairs: new Set<number>(),
+    file: new Set<number>(),
+  };
+  private readonly later: (readonly [Role, Obj, Namer])[] = [];
+  private readonly doc: PdfDoc;
+  constructor(doc: PdfDoc) {
+    this.doc = doc;
+  }
+
+  add(at: number, stream: FileWithin["stream"], { object, key, name }: Namer): void {
+    if (!this.all.has(at)) this.all.set(at, { object, key, name: name(), at, stream });
+  }
+
+  /** Follows both entries of a specification of object `object`. */
+  *specification(object: number, map: PdfDictMap, stands: boolean): Generator<void> {
+    for (const key of ["EF", "RF"] as const)
+      if (key in map)
+        yield* this.follow(key, map[key], { object, key, name: () => embeddedName(this.doc, map, null) }, stands);
+  }
+
+  /** Follows what standing specifications name to the earlier definitions of the same objects. */
+  *earlier(): Generator<void> {
+    for (const [role, v, namer] of this.later) yield* this.follow(role, v, namer, false);
+  }
+
+  private *follow(role: Role, v: Obj | undefined, namer: Namer, stands: boolean, hops = 0): Generator<void> {
+    const { doc } = this;
+    if (++this.visited % SLICE_OBJECTS === 0) yield;
+    if (!isRef(v)) return yield* this.into(role, v, namer, stands);
+    const seen = (stands ? this.now : this.old)[role];
+    if (seen.has(v.n) || hops >= REF_HOPS_MAX) return;
+    seen.add(v.n);
+    const replaced = doc.objs.replacedOf(v.n);
+    const value = doc.objs.get(v.n);
+    if (isStream(value) && role === "file") {
+      // Where a stream of this number was replaced, and what names it too, which of the two was meant can't be told, but
+      // where the one that stands calls itself a file.
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      const isNamed = stands || isEmbedded(doc, value);
+      let isKnown = true;
+      for (let i = 0; !isNamed && isKnown && i < replaced.length; i++) {
+        if (++this.visited % SLICE_OBJECTS === 0) yield;
+        isKnown = !isStream(doc.objs.replacedAt(replaced[i]!)?.v);
+      }
+      this.add(v.n, isKnown ? value : "embedded-filespec-unresolved", namer);
+    } else if (hops === 0 && doc.dangles(v)) {
+      const gone = streamAt(doc, v);
+      if (gone !== null) this.add(gone.at, gone.stream, namer);
+    } else if (isRef(value)) yield* this.follow(role, value, namer, stands, hops + 1);
+    else yield* this.into(role, value, namer, stands);
+    if (replaced.length === 0) return;
+    if (stands) {
+      this.later.push([role, v, namer]);
+      return;
+    }
+    for (const i of replaced) {
+      if (++this.visited % SLICE_OBJECTS === 0) yield;
+      const was = doc.objs.replacedAt(i)?.v;
+      if (role === "file" && isStream(was)) this.add(replacedAs(was), was, namer);
+      else if (isRef(was)) yield* this.follow(role, was, namer, false, hops + 1);
+      else yield* this.into(role, was, namer, false);
+    }
+  }
+
+  // Follows what a value holds itself.
+  private *into(role: Role, v: Obj | undefined, namer: Namer, stands: boolean): Generator<void> {
+    if (role === "pairs") {
+      if (!isArr(v)) return;
+      for (let i = 0; i + 1 < v.items.length; i += 2) {
+        const label = v.items[i];
+        yield* this.follow("file", v.items[i + 1], { ...namer, name: () => textIn(this.doc, label) }, stands);
+      }
+      return;
+    }
+    const held = role === "file" || v === undefined ? null : plainDict(v);
+    if (held !== null)
+      for (const key of EF_KEYS) yield* this.follow(role === "EF" ? "file" : "pairs", held[key], namer, stands);
+  }
 }
+
+/** The `at` of a stream that was replaced, which no object's number is. */
+const replacedAs = (stream: PdfStream): number => -1 - stream.start;
 
 /** What the document holds, found once, as steps of SLICE_OBJECTS objects. */
 export function* filesWithinSteps(doc: PdfDoc): Generator<void, FilesWithin> {
@@ -156,47 +232,37 @@ export function* filesWithinSteps(doc: PdfDoc): Generator<void, FilesWithin> {
     const pairs = doc.resolve(Names);
     for (let i = 1; isArr(pairs) && i < pairs.items.length; i += 2) {
       if (++visited % SLICE_OBJECTS === 0) yield;
-      const at = firstOf(doc, pairs.items[i]);
-      if (at !== null) listed.add(at);
+      const first = firstOf(doc, doc.dictOf(pairs.items[i]));
+      if (first !== null) listed.add(first.at);
     }
   }
-  const all = new Map<number, FileWithin>();
-  const add = (file: FileWithin): void => {
-    if (!all.has(file.at)) all.set(file.at, file);
-  };
-  const seeSpecs = (object: number, v: Obj | undefined, see: (file: FileWithin) => void): boolean =>
-    walkDicts(v, (map) => {
-      for (const key of ["EF", "RF"] as const)
-        if (key in map) for (const one of filesOf(doc, map, key)) see({ object, key, ...one });
-    });
-  let isCut = false;
-  for (const num of [...doc.objs.keys()].sort((a, b) => a - b)) {
-    if (++visited % SLICE_OBJECTS === 0) yield;
-    const v = doc.objs.peek(num);
-    if (!seeSpecs(num, v, add)) isCut = true;
-    walkDicts(v, (map) => {
-      const at = attachedBy(doc, map);
+  const files = new Follower(doc);
+  let isCut = doc.objs.isReplacedShort;
+  const typed: { readonly num: number; readonly at: number; readonly v: PdfStream }[] = [];
+  const seeValue = function* (num: number, v: Obj | undefined, stands: boolean): Generator<void> {
+    if (isEmbedded(doc, v)) typed.push({ num, at: stands ? num : replacedAs(v), v });
+    const specs: PdfDictMap[] = [];
+    const isWhole = walkDicts(v, (map) => {
+      if ("EF" in map || "RF" in map) specs.push(map);
+      const at = stands ? attachedBy(doc, map) : null;
       if (at !== null) annotated.add(at);
     });
-  }
-  for (const num of doc.objs.nums(2, "EmbeddedFile")) {
+    if (!isWhole) isCut = true;
+    for (const map of specs) yield* files.specification(num, map, stands);
+  };
+  for (const num of [...doc.objs.keys()].sort((a, b) => a - b)) {
     if (++visited % SLICE_OBJECTS === 0) yield;
-    const v = doc.objs.peek(num);
-    if (isStream(v)) add({ object: num, key: "Type", name: null, at: num, stream: v });
+    yield* seeValue(num, doc.objs.peek(num), true);
   }
-  for (const { num, p, w, stm } of doc.objs.replaced) {
+  yield* files.earlier();
+  for (let i = 0; i < doc.objs.replacedCount; i++) {
     if (++visited % SLICE_OBJECTS === 0) yield;
-    // The file's index may have put it back.
-    if (doc.objs.isAt(num, p, stm)) continue;
-    const v = doc.objs.parseAt(p, w, stm);
-    if (isEmbedded(v)) add({ object: num, key: "Type", name: null, at: -1 - v.start, stream: v });
-    // Where the stream it names was replaced too, which of the two is the specification's can't be told.
-    // canon:8ghvb1 — Undetermined is a first-class answer
-    seeSpecs(num, v, (file) =>
-      add(doc.objs.hadStream(file.at) ? { ...file, stream: "embedded-filespec-unresolved" } : file),
-    );
+    const was = doc.objs.replacedAt(i);
+    if (was !== null) yield* seeValue(was.num, was.v, false);
   }
-  doc.filesWithin = { all, listNodes, listed, annotated, isCut };
+  // One that a specification names has its label there.
+  for (const { num, at, v } of typed) files.add(at, v, { object: num, key: "Type", name: () => null });
+  doc.filesWithin = { all: files.all, listNodes, listed, annotated, isCut };
   return doc.filesWithin;
 }
 
@@ -204,34 +270,41 @@ export function* filesWithinSteps(doc: PdfDoc): Generator<void, FilesWithin> {
 
 /** A comment longer than any program writes is not taken for one. */
 const COMMENT_MAX = 255;
-/** What of a PDF may follow an end of it, before the next: a later saving's index, or the rest of a stream whose data
- *  is a PDF. An object after one bounds the bytes looked through. */
-const GOES_ON = ["xref", "trailer", "startxref", "endstream", "endobj"];
 
-/** Where the first end of a saving in `b` from `from` on is over: `startxref` with its figure, or `%%EOF`; -1 for none. */
-function endAfter(b: Uint8Array, from: number): number {
-  const eof = firstAscii(b, "%%EOF", from);
-  const index = firstAscii(b, "startxref", from);
-  if (index !== -1 && (eof === -1 || index < eof)) {
-    const m = /^startxref\s+\d+/.exec(binaryString(b.subarray(index, index + 40)));
-    if (m) return index + m[0].length;
+/** Where what a PDF may hold after an end of it is over, at `at` of `b`: another end, a later saving's index, or what
+ *  closes a stream whose data is a PDF; `at` itself for anything else. */
+function wordEnd(b: Uint8Array, at: number): number {
+  const past = (from: number, isIn: (c: number) => boolean): number => {
+    let p = from;
+    while (p < b.length && isIn(b[p]!)) p++;
+    return p;
+  };
+  const isDigit = (c: number): boolean => c >= 0x30 && c <= 0x39;
+  for (const word of ["%%EOF", "endstream", "endobj"]) if (startsAscii(b, at, word)) return at + word.length;
+  if (startsAscii(b, at, "startxref")) return past(skipWsBytes(b, at + 9), isDigit);
+  // The rows of a table are figures, each with `n` or `f`.
+  if (startsAscii(b, at, "xref")) return past(at + 4, (c) => isDigit(c) || isWhitespace(c) || c === 0x6e || c === 0x66);
+  if (startsAscii(b, at, "trailer")) {
+    const r = parseWindow(b, at + 7);
+    if (r !== null && "value" in r && isDict(r.value) && startsAscii(b, at + 7 + r.len - 2, ">>"))
+      return at + 7 + r.len;
   }
-  return eof === -1 ? -1 : eof + 5;
+  return at;
 }
 
 /** Whether bytes that are no part of the PDF follow an end of it in `between`, all that stands between two of its
- *  objects or after the last. */
+ *  objects or after the last. An end is `startxref` or `%%EOF`, the first there is; every byte after it is read once. */
 export function hasJoined(between: Uint8Array): boolean {
-  for (let at = endAfter(between, 0); at !== -1; ) {
-    at = skipWsBytes(between, at);
-    if (at >= between.length) return false;
-    if (startsAscii(between, at, "%%EOF")) at += 5;
-    else if (between[at] === 0x25 && !startsAscii(between, at, "%PDF-")) {
+  const ends = [firstAscii(between, "startxref"), firstAscii(between, "%%EOF")].filter((at) => at !== -1);
+  if (ends.length === 0) return false;
+  for (let at = Math.min(...ends); at < between.length; at = skipWsBytes(between, at)) {
+    const next = wordEnd(between, at);
+    if (next === at) {
+      if (between[at] !== 0x25 || startsAscii(between, at, "%PDF-")) return true;
       const from = at;
       while (at < between.length && between[at] !== 0x0a && between[at] !== 0x0d) at++;
       if (at - from > COMMENT_MAX) return true;
-    } else if (GOES_ON.some((word) => startsAscii(between, at, word))) at = endAfter(between, at);
-    else return true;
+    } else at = next;
   }
   return false;
 }

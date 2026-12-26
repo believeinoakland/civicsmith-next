@@ -7,14 +7,12 @@
 
 import type { ActiveItem, PdfDictMap, PdfDocument } from "../contract.ts";
 import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
-import { embeddedName, type FilesWithin, type FileWithin, filesOf, filesWithinSteps, WALK_DEPTH } from "./files.ts";
+import { embeddedName, type FilesWithin, type FileWithin, filesWithinSteps, WALK_DEPTH } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
 import type { Slicer } from "./text.ts";
-import { isArr, isRef, isStr, isStream, mapOf, nameIn, type Obj } from "./values.ts";
+import { isArr, isRef, isStr, isStream, mapOf, type Obj } from "./values.ts";
 
 type Emit = (kind: ActiveItem["kind"], key: string, detail: unknown) => void;
-/** Tells the file of stream `at`, or of the object walked itself, where that object is the first to name it. */
-type Told = (at?: number) => void;
 
 const strOf = (doc: PdfDoc, v: Obj | undefined): string | null => {
   const x = doc.resolve(v);
@@ -42,10 +40,10 @@ function launchTarget(doc: PdfDoc, action: PdfDictMap): string | null {
   return null;
 }
 
-function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: number, emit: Emit, named: Told): void {
+function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: number, emit: Emit): void {
   if (v === null || v === undefined || typeof v !== "object" || depth > WALK_DEPTH) return;
   if (v.t === "arr") {
-    for (const it of v.items) walkActive(doc, it, files, depth + 1, emit, named);
+    for (const it of v.items) walkActive(doc, it, files, depth + 1, emit);
     return;
   }
   const map = mapOf(v);
@@ -118,17 +116,10 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: 
         }
         break;
       }
-      case "Type":
-        if (nameIn(doc.resolve(val)) === "EmbeddedFile") named();
-        break;
-      case "EF":
-      case "RF":
-        for (const { at } of filesOf(doc, map, key)) named(at);
-        break;
       default:
         break;
     }
-    walkActive(doc, val, files, depth + 1, emit, named);
+    walkActive(doc, val, files, depth + 1, emit);
   }
   // An attachment with no `/FS` is still an embedded file's record.
   if (attachment && !("FS" in map)) emit("embedded-file", "FS", embeddedName(doc, null, strOf(doc, map.Contents)));
@@ -150,7 +141,7 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   }
   const files = yield* filesWithinSteps(doc);
   // The list of files and the attachment annotations tell the first stream of each file they name; any other is told
-  // where it is named first.
+  // with the object that names it first, after what else that holds; the object may be one that none stands for now.
   const due = new Map<number, FileWithin[]>();
   for (const [at, file] of files.all)
     if (!files.listed.has(at) && !files.annotated.has(at)) {
@@ -160,19 +151,13 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
     }
   const items: ActiveItem[] = [];
   let walked = 0;
-  for (const num of [...doc.objs.keys()].sort((a, b) => a - b)) {
+  for (const num of [...new Set([...doc.objs.keys(), ...due.keys()])].sort((a, b) => a - b)) {
     if (++walked % SLICE_OBJECTS === 0) yield;
     const page = pageOf.get(num) ?? null;
     const emit: Emit = (kind, key, detail) =>
       items.push({ kind, where: { object: num, page, key }, detail } as ActiveItem);
-    const waiting = new Map(due.get(num)?.map((file) => [file.at, file]));
-    const named: Told = (at = num) => {
-      const file = waiting.get(at);
-      if (file && waiting.delete(at)) emit("embedded-file", file.key, file.name);
-    };
-    walkActive(doc, doc.objs.peek(num), files, 0, emit, named);
-    // What is left is of a definition that another took the place of.
-    for (const { key, name } of waiting.values()) emit("embedded-file", key, name);
+    walkActive(doc, doc.objs.peek(num), files, 0, emit);
+    for (const { key, name } of due.get(num) ?? []) emit("embedded-file", key, name);
   }
   const joined = (key: string): void => {
     items.push({ kind: "joined-bytes", where: { object: null, page: null, key }, detail: null });

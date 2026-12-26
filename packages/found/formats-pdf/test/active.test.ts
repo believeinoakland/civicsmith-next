@@ -253,9 +253,50 @@ test("a file is told wherever its specification stands, as an embedded file and 
       tail: "60 0 obj\n<< /Length 3 >>\nstream\nnew\nendstream\nendobj\n",
       told: [
         [50, null, "EF", "s.pdf"],
-        [60, null, "Type", null],
+        [50, null, "EF", "s.pdf"],
       ],
       holds: ["new", "a standard"],
+    },
+    {
+      way: "a file whose own stream, which doesn't call itself one, a later saving replaced",
+      tail: "60 0 obj\n<< /Length 3 >>\nstream\nnew\nendstream\nendobj\n",
+      told: [
+        [50, null, "EF", "s.pdf"],
+        [50, null, "EF", "s.pdf"],
+      ],
+      holds: ["new", "a standard"],
+    },
+    {
+      way: "a file whose stream a later saving took away",
+      tail: "60 0 obj\nnull\nendobj\n",
+      told: [[50, null, "EF", "s.pdf"]],
+    },
+    {
+      way: "a file that a later saving took away with its specification",
+      tail: "50 0 obj\nnull\nendobj\n60 0 obj\nnull\nendobj\n",
+      told: [[50, null, "EF", "s.pdf"]],
+    },
+    {
+      way: "a stream whose type another object states",
+      objs: { 50: null, 60: { dict: "/Type 61 0 R", data: "a standard" }, 61: "/EmbeddedFile" },
+      told: [[60, null, "Type", null]],
+    },
+    {
+      way: "a replaced specification alone in an object stream that ends in other bytes",
+      objs: {
+        50: "null",
+        70: {
+          dict: "/Type /ObjStm /N 1 /First 5 /Filter /FlateDecode",
+          data: cat([flate(`50 0 ${SPEC}`), bytesOf("xy")]),
+        },
+      },
+      told: [[50, null, "EF", "s.pdf"]],
+    },
+    {
+      way: "a specification in an object stream that a later saving replaced",
+      objs: { 50: null, 70: { dict: "/Type /ObjStm /N 1 /First 5", data: `50 0 ${SPEC}` } },
+      tail: "70 0 obj\nnull\nendobj\n",
+      told: [[50, null, "EF", "s.pdf"]],
     },
     {
       way: "a specification whose stream isn't there",
@@ -267,8 +308,11 @@ test("a file is told wherever its specification stands, as an embedded file and 
     {
       way: "a specification replaced with the stream it names",
       tail: "50 0 obj\nnull\nendobj\n60 0 obj\n<< /Length 3 >>\nstream\nnew\nendstream\nendobj\n",
-      told: [[50, null, "EF", "s.pdf"]],
-      holds: ["embedded-filespec-unresolved"],
+      told: [
+        [50, null, "EF", "s.pdf"],
+        [50, null, "EF", "s.pdf"],
+      ],
+      holds: ["embedded-filespec-unresolved", "a standard"],
     },
   ];
   for (const {
@@ -322,6 +366,14 @@ test("bytes that are no part of the PDF are told, before its header and after an
     ["a ZIP after the end", cat([file, zip]), [joined("%%EOF")]],
     ["a second PDF after it", cat([file, file]), [joined("%%EOF")]],
     ["a ZIP before a later saving", indexed(page, { prev: cat([file, zip]) }), [joined("%%EOF")]],
+    ...["xref", "trailer", "startxref", "endstream", "endobj"].map(
+      (word) => [`${word} and a ZIP after the end`, cat([file, bytesOf(`${word} `), zip]), [joined("%%EOF")]] as const,
+    ),
+    [
+      "a ZIP after the end of a file whose last stream has none",
+      cat([build({ ...page, 9: { data: "x", length: null, noEnd: true } }), zip]),
+      [joined("%%EOF")],
+    ],
     ["a ZIP before the header", cat([zip, bytesOf("\n"), file]), [joined("%PDF-")]],
     ["white space about it", cat([bytesOf("\r\n"), file, bytesOf("\r\n\0")]), []],
     ["two savings, with a comment between", indexed(page, { prev: cat([file, bytesOf("%BeginUpdate\n")]) }), []],
@@ -343,6 +395,10 @@ test("a 3D model's script is a script, and a value nested too deep to be walked 
     ),
     [at("javascript", 40, null, "OnInstantiate"), unread("over-bound")],
   );
+  // So is one that a later saving replaced.
+  assert.deepEqual(await activeOf(doc([{ content: "" }], { objs: { 42: deep }, tail: "42 0 obj\nnull\nendobj\n" })), [
+    unread("over-bound"),
+  ]);
 });
 
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named

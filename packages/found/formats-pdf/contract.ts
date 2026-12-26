@@ -614,9 +614,8 @@ export interface ActiveWhere {
  *
  *  A file within is told by the dictionary that names it, and nothing is opened to find one. So it is not looked for,
  *  and no item says so, in: a program's private data (`/PieceInfo`), metadata, a signature's bytes, a script's own
- *  text, a comment, bytes between two objects of one saving or after a stream's own data, a stream that neither calls
- *  itself an embedded file nor is named as one, and an object stream that a later saving replaced. An XFA form may
- *  hold files as text, and is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of
+ *  text, a comment, bytes between two objects of one saving or after a stream's own data, and a stream that neither
+ *  calls itself an embedded file nor is named as one. An XFA form may hold files as text, and is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of
  *  a page, and no files. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean

@@ -320,7 +320,8 @@ export function parseWindow(bytes: Uint8Array, pos: number, first = 512, end = b
     if (unfinished && size >= max) return r && r.pos + 16 <= s.length ? { value: r.value, len: r.pos } : { over: true };
     if (unfinished) continue;
     if (!r) return null;
-    return { value: r.value, len: r.pos };
+    // A value left open at the fence ends with it.
+    return { value: r.value, len: Math.min(r.pos, s.length) };
   }
 }
 
