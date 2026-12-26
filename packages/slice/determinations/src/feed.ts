@@ -36,8 +36,9 @@ export function tell(
   );
 }
 /** Has each held finding whose case was published rest from then on on the edition, at every look, and tells it once of
- *  a determination that rested on it at the latest, one that another took the place of too. A look and a superseding ask
- *  it before they are written, since nothing tells afterwards that the case was out by then. */
+ *  a determination that rested on it at the latest, one that another took the place of too. A look asks it before
+ *  it is written, since nothing tells afterwards that the case was out by then; and a superseding, so that this is told
+ *  while the determination is still the last of its line. */
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export function takeEditions(
   state: State,
