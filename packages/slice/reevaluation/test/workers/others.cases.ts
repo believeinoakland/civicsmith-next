@@ -6,16 +6,14 @@ import { readCandidate } from "@civicsmith/slice-contradiction";
 import { flagCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import {
   acceptImported,
-  bringings,
   clearFlag,
   flagImported,
   importedEdition,
   importedFindings,
   importedGaps,
-  importFromAddress,
-  readDocketNow,
   withdrawAcceptance,
 } from "@civicsmith/slice-import";
+import { bringings, importFromAddress, readDocketNow } from "@civicsmith/slice-import-arrivals";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { caseOf, LEASED, Publisher, pack } from "@civicsmith/world-imported";
 import { asked, concluded, fed, items, looksAgain, one, onQuestion, rest, told } from "./support.ts";

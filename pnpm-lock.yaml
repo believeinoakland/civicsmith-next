@@ -7996,6 +7996,9 @@ importers:
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../contradiction-acts
+      '@civicsmith/slice-import-arrivals':
+        specifier: workspace:*
+        version: link:../import-arrivals
       '@civicsmith/slice-import-keeping':
         specifier: workspace:*
         version: link:../import-keeping
