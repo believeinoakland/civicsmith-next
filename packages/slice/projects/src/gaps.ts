@@ -1,7 +1,8 @@
-// `project-gaps`: works out each project's progress and gaps again when something of them moved, and once a day besides,
-// since what is placed in a flow is told by no feed and a stage falls overdue by the day alone. It keeps them for the
-// order of work, with the documents that the objective rests on, and as dated measurements. It reads with sight of
-// everything, and no answer about progress is taken from what it keeps.
+// `project-gaps`: works out each project's progress and gaps again when something of them moved, and once a day
+// besides, since a stage comes due by the day alone, and some of what a flow reads by is told by no feed that is read
+// here (`ProjectsConsumer` lists it). It keeps them for the order of work, with the documents that the objective rests
+// on, and as dated measurements. It reads with sight of everything, and no answer about progress is taken from what it
+// keeps.
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
@@ -10,7 +11,7 @@ import { bundleOf, lastOn } from "./documents.ts";
 import { eyesOf } from "./eyes.ts";
 import { type FlowNeed, followed } from "./flows.ts";
 import { isFlow } from "./instances.ts";
-import { type DueProject, inOrderOfWork } from "./kept.ts";
+import { type DueProject, inOrderOfWork, keptAt } from "./kept.ts";
 import { isOpen } from "./life.ts";
 import { needsHeld } from "./objective.ts";
 import { conditionRead } from "./progress.ts";
@@ -59,15 +60,19 @@ function planned(state: State, now: Instant): readonly DueProject[] {
   });
 }
 
-/** How often something moved in what was read of a project, since it was read. */
-const movedIn = (state: State, project: Id<string>): number =>
-  Number(state.rows(project, sql`SELECT moved FROM ${READING} WHERE project = ${project}`)[0]?.moved ?? 0);
+/** How often something moved in what was read of a project, since it was read; `null` for one that no reading is kept
+ *  of. */
+function movedIn(state: State, project: Id<string>): number | null {
+  const [read] = state.rows(project, sql`SELECT moved FROM ${READING} WHERE project = ${project}`);
+  return read === undefined ? null : Number(read.moved);
+}
 
 /** Reads one project, and keeps what was read in one transaction. */
 async function readAgain(state: State, project: Id<string>, now: Instant): Promise<void> {
   const whole = state.whole();
   const by = readBy(state, project);
   const moved = movedIn(state, project);
+  const looked = keptAt(state, project, "moves_at");
   const isKept = isRead(state, project);
   const eyes = must(eyesOf(state, whole, project), "the gate, for the scheduler");
   const read = await conditionRead(eyes, true);
@@ -85,8 +90,10 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
   }
   const bundle = bundleOf(state, project);
   state.transact(whole, project, (tx) => {
-    // What came while it was read is read at the next firing.
-    const later = Math.max(0, movedIn(state, project) - moved);
+    // What came while it was read is read at the next firing. During a first reading `project-moves` has nothing to
+    // count on, so that it looked at the project at all counts as one.
+    const missed = keptAt(state, project, "moves_at") === looked ? 0 : 1;
+    const later = moved === null ? missed : Math.max(0, (movedIn(state, project) ?? 0) - moved);
     for (const table of [READING, GAP_OF, RESTS, ASKED_OF])
       runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
     if (bundle === null) return accept(true);
