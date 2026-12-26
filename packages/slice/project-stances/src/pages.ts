@@ -8,7 +8,7 @@ import { accept, limitOf, refuse } from "./values.ts";
 export const PROJECTS_PAGE_MAX: typeof C.PROJECTS_PAGE_MAX = 200;
 export type PageAsked = { readonly after: string | null; readonly limit: number };
 
-const placeShown = (state: State, project: Id<string>, n: number): string =>
+export const placeShown = (state: State, project: Id<string>, n: number): string =>
   String(positionShown(state.record(project), n));
 /** The place in a project's order that a position stands for; `null` for the start. */
 export function placeRead(

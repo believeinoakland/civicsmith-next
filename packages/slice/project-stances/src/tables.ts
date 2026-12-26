@@ -44,11 +44,13 @@ export const TOLD = table(
   ],
   { bundleColumn: "bundle" },
 );
-/** Since when a stance needs a second look, as the consumer met it. It reaches no member as it is. */
+/** Since when a stance may need a second look, as the consumer met it. `asked` rises with each thing that moved, and
+ *  `checked` is the one it was at when the consumer last found that a cause stands; a row on which none does is taken
+ *  away. It says only where to look, and reaches no member as it is. */
 export const NEEDS_LOOK = table(
   "needs_look",
   (t) => [
-    sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT NOT NULL, question TEXT NOT NULL, since TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT NOT NULL, question TEXT NOT NULL, since TEXT NOT NULL, asked INTEGER NOT NULL, checked INTEGER NOT NULL)`,
   ],
   { bundleColumn: "bundle" },
 );
