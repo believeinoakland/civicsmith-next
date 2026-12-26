@@ -256,6 +256,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
+      '@civicsmith/slice-reevaluation':
+        specifier: workspace:*
+        version: link:../../slice/reevaluation
       '@civicsmith/slice-register-imports':
         specifier: workspace:*
         version: link:../../slice/register-imports
@@ -864,6 +867,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
+      '@civicsmith/slice-reevaluation':
+        specifier: workspace:*
+        version: link:../../slice/reevaluation
       '@civicsmith/slice-register-imports':
         specifier: workspace:*
         version: link:../../slice/register-imports
@@ -1045,9 +1051,6 @@ importers:
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../../slice/projects
-      '@civicsmith/slice-reevaluation':
-        specifier: workspace:*
-        version: link:../../slice/reevaluation
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding

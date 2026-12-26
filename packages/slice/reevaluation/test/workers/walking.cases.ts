@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { DAY, MINUTE } from "@civicsmith/clock";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { expungeObservation, recordObservation, withdrawObservation } from "@civicsmith/slice-content";
+import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
@@ -14,7 +15,19 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { OFFICE, publish, published } from "@civicsmith/world-docket/cases";
 import { reevaluationWords } from "../../contract.ts";
-import { asked, fed, holding, looksAgain, onDocument, one, rest, told } from "./support.ts";
+import {
+  asked,
+  concluded,
+  fed,
+  holding,
+  looksAgain,
+  onDocument,
+  one,
+  onQuestion,
+  rest,
+  seenOf,
+  told,
+} from "./support.ts";
 import { TIPS, type World, world } from "./world.ts";
 
 /** A question that rests on something, with another that rests on something else, both looked at. */
@@ -132,6 +145,21 @@ export const Cases = casesObject({
     assert.deepEqual(await words(), [null]);
     await w.settle();
     assert.deepEqual(holding(state, "Marlow"), []);
+  },
+
+  "a question concluded anew on another account is told to what rests on it": async (state, env) => {
+    const w = await world(state, env);
+    const beneath = await asked(w, "Was it signed?");
+    await rest(w, beneath, onDocument(await w.read("It was signed.\n")), { letter: "D" });
+    await concluded(w, beneath, "It was signed");
+    const question = await resting(w, onQuestion(beneath));
+    const anew = async () => {
+      const seen = await seenOf(w, beneath);
+      await w.done("ann", reopenQuestion, { question: beneath, seen, reason: "There is more.", acknowledged: [] });
+      await rest(w, beneath, onDocument(await w.read("It was signed by the clerk.\n")), { letter: "D" });
+      await concluded(w, beneath, "The clerk signed it", "second");
+    };
+    assert.deepEqual(await met(w, question, anew), ["concluded_anew"]);
   },
 
   // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
