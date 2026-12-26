@@ -226,6 +226,9 @@ importers:
       '@civicsmith/slice-import-keeping':
         specifier: workspace:*
         version: link:../../slice/import-keeping
+      '@civicsmith/slice-import-lens':
+        specifier: workspace:*
+        version: link:../../slice/import-lens
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../slice/inquiry
@@ -6237,9 +6240,6 @@ importers:
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../basis
-      '@civicsmith/slice-bias':
-        specifier: workspace:*
-        version: link:../bias
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
@@ -6471,10 +6471,67 @@ importers:
 
   packages/slice/import-lens:
     dependencies:
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../basis
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../bias
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import
+      '@civicsmith/slice-import-keeping':
+        specifier: workspace:*
+        version: link:../import-keeping
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../inquiry
+      '@civicsmith/tool-case-checker':
+        specifier: workspace:*
+        version: link:../../tool/case-checker
     devDependencies:
+      '@civicsmith/clock':
+        specifier: workspace:*
+        version: link:../../../tools/clock
+      '@civicsmith/slice-case-judging':
+        specifier: workspace:*
+        version: link:../case-judging
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@civicsmith/world-imported':
+        specifier: workspace:*
+        version: link:../../../tools/world-imported
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2

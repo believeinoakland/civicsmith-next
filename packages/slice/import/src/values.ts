@@ -1,5 +1,6 @@
 // Readers of values from outside and from rows. Pure.
 import { canonicalJson, frontMatterCarries, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { IMPORT_LIMITS, IMPORT_PAGE_MAX } from "@civicsmith/slice-import-keeping";
 import type { TextMalformed } from "../contract.ts";
 import { accept, type Judged, refuseTelling } from "./outcome.ts";
@@ -23,6 +24,12 @@ export function wordsOf(field: string, value: string): Judged<string, TextMalfor
   const carried = text.split(/\r?\n/).every((line) => line === "" || frontMatterCarries(line));
   return shows(text) && carried ? accept(text) : refuseTelling("text_malformed", {}, { field });
 }
+
+/** The reason of an act that nothing here can cut later, but with the edition whole: one that begins with a web address
+ *  is refused, by the same code. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const reasonKept = (reason: string): Judged<string, TextMalformed> =>
+  beginsWithAddress(reason) ? refuseTelling("text_malformed", {}, { field: "reason" }) : wordsOf("reason", reason);
 
 /** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
 export const limitOf = (value: number, most: number = IMPORT_PAGE_MAX): number =>

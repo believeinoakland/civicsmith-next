@@ -75,6 +75,7 @@ import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
+import { IMPORT_LENS_PACKAGE, IMPORT_LENS_READINGS } from "@civicsmith/slice-import-lens";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
@@ -237,6 +238,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STANDING_PACKAGE,
   IMPORT_KEEPING_PACKAGE,
   IMPORT_PACKAGE,
+  IMPORT_LENS_PACKAGE,
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   CASE_DRAFTS_PACKAGE,
@@ -318,6 +320,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REGISTERS_READINGS,
   IMPORT_KEEPING_READINGS,
   IMPORT_READINGS,
+  IMPORT_LENS_READINGS,
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
   CASE_DRAFTS_READINGS,

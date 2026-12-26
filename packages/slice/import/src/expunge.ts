@@ -1,10 +1,10 @@
 // Removing for good what may not be held of an imported case: an edition whole; what a member wrote on one; or what its
-// publisher said of itself, in an entry of its docket or for one; one document; or why a statement was applied. That it
-// was done stays, by whom, when and on what ground.
+// publisher said of itself, in an entry of its docket or for one; or one document. That it was done stays, by whom, when
+// and on what ground.
 
 import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { DemandKindUnlisted } from "@civicsmith/intake-withholding";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -35,22 +35,10 @@ import { type Edition, editionAsked, type Imported, importAsked } from "./held.t
 import { drawn } from "./ids.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
-import {
-  ACCEPTED,
-  APPLIED,
-  APPLIED_WORDS,
-  BRINGING,
-  DONE,
-  ENTRY_SAYS,
-  GONE_ENTRY,
-  GONE_WORDS,
-  OF_ONE,
-  WORDS,
-} from "./tables.ts";
+import { ACCEPTED, BRINGING, DONE, ENTRY_SAYS, GONE_ENTRY, GONE_WORDS, OF_ONE, WORDS } from "./tables.ts";
 import { keepDone, keepUnderHold, moved, ofEdition, tell } from "./telling.ts";
 import { keepWords } from "./texts.ts";
-import { json, textOrNull, wordsOf, written } from "./values.ts";
-import { applicationSeen } from "./weighing.ts";
+import { json, reasonKept, written } from "./values.ts";
 
 /** Why a ground is none the record knows. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -103,10 +91,6 @@ class Clearing {
       this.tx,
       sql`INSERT OR REPLACE INTO ${GONE_WORDS} (home, act, by_actor, at, ground) VALUES (${home}, ${act}, ${this.by}, ${this.at}, ${this.ground})`,
     );
-  }
-  /** What a row says of the removing, where the row itself stays. */
-  mark(): string {
-    return written({ by_actor: this.by, at: this.at, ground: this.ground });
   }
   /** Takes in what came of removing what is held beneath. */
   beneath(left: Held | "nothing_said" | "nothing_held" | null): void {
@@ -196,15 +180,19 @@ function actsOf(state: ImportState, edition: string, acceptance: string): readon
   return [...new Set(acts)].filter((act) => hasWords(state, edition, act));
 }
 
-/** Removes an edition whole: every word written on it here, whose ever, and then the edition itself. */
+/** Removes an edition whole: every word written on it here, whose ever; then what the package above wrote on it; and
+ *  then the edition itself. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:tnxf4b — The removal of cited material is never silent
 function wholeEdition(clearing: Clearing, edition: Edition): void {
   const { state, tx, on, by, hold } = clearing;
   const { id } = edition;
+  if (state.writtenOn === null)
+    throw new TypeError("import: nothing removes what is written on an edition above, so none is expunged");
   const acts = state.rows(sql`SELECT DISTINCT act FROM ${WORDS} WHERE home = ${id}`).map((row) => String(row.act));
   for (const act of acts) clearing.words(id, act);
   for (const table of OF_ONE) clearing.rows(table, { edition: id });
+  if (clearing.refused === null) clearing.beneath(state.writtenOn(tx, id, on, by, hold));
   if (clearing.refused !== null) return;
   clearing.beneath(removeEdition(state.given.writing, tx, id, on, by, hold));
   if (clearing.refused === null) tell(state, tx, ofEdition(edition), "expunged", null);
@@ -241,7 +229,7 @@ function givenWith(
   args: { readonly ground: ExpungeGround; readonly reason: string },
 ): Judged<string, "not_a_session" | "capability_missing" | GroundIncomplete | DemandKindUnlisted | C.TextMalformed> {
   const refused = actRefused(state, ctx) ?? groundRefused(state, args.ground);
-  return refused === null ? wordsOf("reason", args.reason) : refuse(refused);
+  return refused === null ? reasonKept(args.reason) : refuse(refused);
 }
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -381,54 +369,4 @@ export async function expungeEntryRun(
   );
   if (done.ok) await armImportsHeld(state.given.writing);
   return done;
-}
-
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export async function expungeAppliedRun(
-  state: ImportState,
-  ctx: CallContext,
-  args: { readonly application: string; readonly ground: ExpungeGround; readonly reason: string },
-): Answer<
-  { readonly application: C.ApplicationId },
-  "not_a_session" | "capability_missing" | C.ApplicationUnknown | DemandKindUnlisted | Held | C.TextMalformed
-> {
-  type Done = Awaited<ReturnType<typeof expungeAppliedRun>>;
-  const application = args.application as C.ApplicationId;
-  const judge = () => {
-    const refused = actRefused(state, ctx);
-    if (refused !== null) return refuse(refused);
-    const row = applicationSeen(state, ctx, application);
-    if (row === null) return refuse("application_unknown");
-    const given = givenWith(state, ctx, args);
-    return given.ok ? accept({ row, reason: given.value }) : given;
-  };
-  const first = judge();
-  if (!first.ok) return first;
-  const project = textOrNull<Id<string>>(first.value.row.project);
-  // A project's own words are covered by a hold on that project, or on the whole team.
-  const over = project === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: project } as const);
-  return askHold(state.given.store, over, (hold) =>
-    state.transact(ctx, (tx): Done => {
-      const again = judge();
-      if (!again.ok) return again;
-      const edition = String(again.value.row.edition);
-      const isSaid = state.has(
-        sql`SELECT 1 AS held FROM ${APPLIED_WORDS} WHERE application = ${application} AND kind <> 'expunged' LIMIT 1`,
-      );
-      // Nothing is left to remove of one whose words were expunged already.
-      if (!isSaid) return accept({ application });
-      const clearing = new Clearing(state, tx, ctx.caller, args.ground, hold);
-      for (const kind of ["on", "off"]) clearing.rows(APPLIED_WORDS, { application, edition, kind });
-      if (clearing.refused !== null) return refuse(clearing.refused as Held);
-      runIn(tx, sql`UPDATE ${APPLIED} SET gone = ${clearing.mark()} WHERE application = ${application}`);
-      runIn(
-        tx,
-        sql`INSERT OR REPLACE INTO ${APPLIED_WORDS} (application, kind, edition, project, words) VALUES (${application}, 'expunged', ${edition}, ${project}, ${again.value.reason})`,
-      );
-      clearing.underHold({ application, project });
-      return accept({ application });
-    }),
-  );
 }

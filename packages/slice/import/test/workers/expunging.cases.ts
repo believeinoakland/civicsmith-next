@@ -8,11 +8,9 @@ import {
   type CasesEnv,
   caseOf,
   DAY,
-  DREDGED,
   HOUR,
   LEASE,
   LEASED,
-  MINE,
   newKey,
   type Packed,
   Publisher,
@@ -76,7 +74,6 @@ export const Cases = casesObject({
     const question = await w.question();
     await w.rest(question, ref);
     await w.done("ann", C.flagImported, { at, finding: LEASED, issue: "Its first leg is thin." });
-    const { rerun } = await w.done("ann", C.startRerun, { project: MINE, at });
     const files = await w.filesHeld();
     assert.ok(files.length > 5);
 
@@ -93,8 +90,6 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", op, { at, ...page }), "edition_expunged");
     assert.equal(await w.refused("ann", C.importedEdition, at), "edition_expunged");
     assert.equal(await w.refused("ann", C.importedEdition, { ...at, edition: null }), "edition_expunged");
-    assert.equal(await w.refused("ann", C.readRerun, { rerun, ...page }), "edition_expunged");
-    assert.equal((await w.done("ann", C.reruns, { project: null, of: null, ...page })).items.length, 1);
     const read = await C.importedDocument(w.importing, await w.as("ann"), at);
     assert.ok(!read.ok && read.code === "edition_expunged");
     const gone = await w.done("ann", C.importedCase, { imported: at.imported });
@@ -154,28 +149,6 @@ export const Cases = casesObject({
     const told = async (who: "ann" | "bo") =>
       (await w.history(at, who)).flatMap((act) => (act.did === "expunged" ? [act.what] : []));
     assert.deepEqual([await told("bo"), await told("ann")], [["flag", "acceptance"], ["acceptance"]]);
-
-    // Why a project applied a statement is its own, and nothing is said of its removing beside the case.
-    await w.declares("Read it as our own project does.", "the Port", MINE);
-    const own = () => w.done("ann", C.weighImported, { at, lens: "own", under: MINE });
-    const by = { of: "reader", statement: (await own()).own?.statements[0]?.id ?? "" } as const;
-    const effect = { did: "excluded" } as const;
-    const { application } = await w.done("ann", C.applyOwnStatement, {
-      at,
-      under: MINE,
-      finding: DREDGED,
-      leg: 0,
-      by,
-      effect,
-      reason: "Jo Park wrote it.",
-    });
-    const { ground, reason: why } = expunging(at, { at: "edition" });
-    const goes = (who: "ann" | "bo") => w.refused(who, C.expungeAppliedWords, { application, ground, reason: why });
-    assert.equal(await goes("bo"), "application_unknown");
-    assert.equal(await goes("ann"), "accepted");
-    const [applied] = (await own()).own?.applied ?? [];
-    assert.ok(typeof applied?.reason === "object" && applied.bears === "now");
-    assert.deepEqual(await told("ann"), ["acceptance"]);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -236,6 +209,7 @@ export const Cases = casesObject({
     const demand = { ground: "lawful_demand", demand: "Letter of 3 December" };
     assert.equal(await go({ ground: { ...demand, demandKind: "a_neighbor" } }), "demand_kind_unlisted");
     assert.equal(await go({ reason: " " }), "text_malformed");
+    assert.equal(await go({ reason: "https://news.example.org/lease" }), "text_malformed");
     assert.equal(
       await go({ ground: { ...demand, demandKind: "records_act_order" } }, { at: "acceptance", acceptance }),
       "accepted",
@@ -453,36 +427,31 @@ export const Cases = casesObject({
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "the words of a statement taken off go by its id, under a hold on its own project alone": async (
+  "an edition goes only with what is written on it above, and a refusal of that undoes it all": async (
     state,
     env: CasesEnv,
   ) => {
-    const w = await world(state, env);
+    const w = await world(state, env, { writtenOn: null });
     const { at } = await brought(w);
-    await w.declares("Read it as our own project does.", "the Port", MINE);
-    const own = await w.done("ann", C.weighImported, { at, lens: "own", under: MINE });
-    const { application } = await w.done("ann", C.applyOwnStatement, {
-      at,
-      under: MINE,
-      finding: DREDGED,
-      leg: 0,
-      by: { of: "reader", statement: own.own?.statements[0]?.id ?? "" },
-      effect: { did: "excluded" },
-      reason: "Jo Park wrote it.",
-    });
-    await w.done("ann", C.takeOffStatement, { application, reason: "Jo Park asked us to." });
-    w.here.hold = true;
-    const { ground, reason } = expunging(at, { at: "edition" });
-    await w.done("ann", C.expungeAppliedWords, { application, ground, reason });
-    const { expunged } = C.appliedExpungedUnderHold(w.importing, null, 10);
-    assert.deepEqual(
-      expunged.map((one) => [one.application, one.over, one.hold]),
-      [[application, MINE, "in_place"]],
-    );
-    assert.deepEqual(C.importsExpungedUnderHold(w.importing, null, 10).expunged, []);
-    const table = w.tableOf("slice_import", "applied_words");
-    const kinds = state.storage.sql.exec(`SELECT kind FROM "${table}"`).toArray();
-    assert.deepEqual(kinds, [{ kind: "expunged" }]);
+    await w.accepts(at);
+    const { id } = await w.shown(at);
+    const go = () => w.refused("ann", C.expungeImported, expunging(at, { at: "edition" }));
+    await assert.rejects(go(), TypeError);
+    let answer: ReturnType<C.WrittenOnEdition> = "hold_in_place";
+    const asked: unknown[] = [];
+    const removes: C.WrittenOnEdition = (_tx, edition, ground, by, { stands }) => {
+      asked.push([edition, ground, by, stands]);
+      return answer;
+    };
+    assert.ok(C.registerWrittenOn(w.within, removes).ok);
+    const again = C.registerWrittenOn(w.within, removes);
+    assert.ok(!again.ok && again.code === "import_slot_filled");
+    assert.equal(await go(), "hold_in_place");
+    const [held] = await w.findings(at);
+    assert.equal(typeof held?.acceptance?.reason, "string");
+    answer = null;
+    assert.equal(await go(), "accepted");
+    assert.equal(await w.refused("ann", C.importedEdition, at), "edition_expunged");
+    assert.deepEqual(asked.at(-1), [id, UNLAWFUL, "ann", false]);
   },
 });

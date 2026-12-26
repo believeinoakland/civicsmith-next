@@ -3,7 +3,7 @@
 import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
 import { IMPORT_PAGE_MAX } from "@civicsmith/slice-import-keeping";
 
-const { orNull, record, text, whole, word } = shapes;
+const { orNull, record, text, whole } = shapes;
 
 const imported = text("The imported case's id.");
 const edition = whole("The edition's number.", { least: 1 });
@@ -38,15 +38,6 @@ const USES: Readonly<Record<string, ModelUse>> = {
     `Lists the imported editions a document came with, whose each is said to be, and who accepted it. ${THEIRS}`,
     { document: text("The document's id.") },
   ),
-  weigh_imported: {
-    purpose:
-      "Weighs an edition's findings again under a lens, beside this team's or a project's own bar. It re-weighs the analysis there is and cannot write another.",
-    args: record("Which, and how.", {
-      at,
-      lens: word("As published, with bias removed, or this side's own.", ["as_published", "removed", "own"]),
-      under: orNull(text("The project whose bar and lens are used, by its id, or null for the team's.")),
-    }),
-  },
   import_history: paged("Lists what was done to an imported case and found of it, newest first.", { imported }),
   docket_watch: {
     purpose: "Reads whether the publisher's docket of an imported case is watched, and how its last reading went.",
@@ -56,14 +47,6 @@ const USES: Readonly<Record<string, ModelUse>> = {
     "Lists the entries read here of a publisher's docket, oldest first. What one says is that team's statement and never evidence. Where the last reading failed, say that the docket could not be read, never that nothing changed.",
     { imported },
   ),
-  read_rerun: paged(
-    "Reads a project's own redoing of an imported edition beside the source's: where the two part, and whether they still part under the project's lens.",
-    { rerun: text("The rerun's id.") },
-  ),
-  reruns: paged("Lists the projects' own redoings of imported editions that you may see.", {
-    project: orNull(text("The project's id, or null for every one.")),
-    of: orNull(at),
-  }),
 };
 
 /** What the op of that name tells a model. */

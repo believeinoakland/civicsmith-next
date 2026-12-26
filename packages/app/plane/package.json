@@ -77,6 +77,7 @@
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-import-arrivals": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",
+    "@civicsmith/slice-import-lens": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
