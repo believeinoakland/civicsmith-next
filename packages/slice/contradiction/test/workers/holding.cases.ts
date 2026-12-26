@@ -8,7 +8,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { withdrawLeg } from "@civicsmith/slice-citing";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CallerName, DIFFERS, PARA, TIPS, value, type World, world } from "./support.ts";
+import { type CallerName, DIFFERS, DUES, PARA, TIPS, value, type World, world } from "./support.ts";
 
 const refusal = (outcome: { readonly ok: boolean }) => {
   const { code, facts = [] } = outcome as {
@@ -336,6 +336,17 @@ export const Cases = casesObject({
         await w.claims("What did it pay?", "It paid all.", { on: kept }),
         await w.claims("What does it owe?", "It owes all.", { on: kept }),
       ];
+      // Two more rest on one that is limited too, which the assistant in bo's run may not see.
+      const limited = await w.read("The harbor office lets a pier.\n");
+      await w.limit(limited, [DUES]);
+      const [lets, holds] = [
+        await w.claims("What does it let?", "It lets a pier.", { on: limited, limited: true }),
+        await w.claims("What does it hold?", "It holds no pier.", { on: limited, limited: true }),
+      ];
+      // And the words of a rule are kept, against an open passage that a finding rests on.
+      const lawText = await w.read("No office may owe.\n");
+      const rule = (await w.law(lawText)) as unknown as C.Side;
+      const finding = await w.claims("Was it paid in time?", "It was paid in time.", { on: open });
       await w.settle();
       const passage = b.passage as never;
       const reader = dimensionsReader(w.dimensions);
@@ -357,22 +368,36 @@ export const Cases = casesObject({
         const through = [null, { entity: office }, { question: asking }] as never[];
         const pairs = through.map((one) => ({ a, b, through: one }));
         const claims = [null, { passage }].map((one) => ({ a: paid.side, b: owed.side, through: one }));
-        const sides = [a, b, paid.side, owed.side];
+        const others = [
+          { a, b: rule, through: null },
+          { a: lets.side, b: holds.side, through: null },
+        ];
+        const sides = [a, b, paid.side, owed.side, rule, lets.side, holds.side];
         const met = [open, kept, paid.question, owed.question].map((node) => {
           const ask = { node: node as Id<string>, kinds: null, at: null, after: null, limit: 10 };
           return value(neighbours(reader, ctx, C.CONTRADICTION_PACKAGE.name, ask));
         });
-        const finding = { project: TIPS, question: paid.question, version: "first" };
         const asked = { request: null, limit: 10 } as const;
         const { candidate, question, recommendation } = by;
         return {
           lists,
-          pairs: value(C.pairsStanding(w.acting, ctx, null))([...pairs, ...claims]),
+          pairs: value(C.pairsStanding(w.acting, ctx, null))([...pairs, ...claims, ...others]),
           marks: await w.done(who, C.marksOn, { sides }),
           tensions: C.tensionsOn(w.contradictions, ctx, sides as never),
           contested: [open, kept].map((one) => C.contestedReader(w.contradictions)(ctx, one)),
           met,
-          disclosed: value(await C.conflictsToDisclose(w.contradictions, ctx, finding, null)),
+          disclosed: await Promise.all(
+            [paid, finding].map(async ({ question: of }) =>
+              value(
+                await C.conflictsToDisclose(
+                  w.contradictions,
+                  ctx,
+                  { project: TIPS, question: of, version: "first" },
+                  null,
+                ),
+              ),
+            ),
+          ),
           open: [null, recommendation].map((after) =>
             C.recommendationsOpen(w.acting, ctx, { ...asked, after: after as never }),
           ),
@@ -384,12 +409,19 @@ export const Cases = casesObject({
           acted: [{ candidate }, { question }, { recommendation }].map((of) => C.candidateToActOn(w.acting, ctx, of)),
         };
       };
-      const keep = () => w.here.keptIn.set(kept, (place) => place.kind !== "doc-para" || place.para === 1);
+      const keep = () => {
+        w.here.keptIn.set(kept, (place) => place.kind !== "doc-para" || place.para === 1);
+        for (const one of [limited, lawText]) w.here.kept.add(one);
+        w.here.lawKept = true;
+      };
       keep();
       const none = { candidate: "CTD-2026-none", question: asking, recommendation: "proposal-none" };
       const never = await told("run", none);
+      const neverToHelper = await told("helper", none);
 
       w.here.keptIn.delete(kept);
+      w.here.kept.clear();
+      w.here.lawKept = false;
       const joined = { key: "same_entity", through: { entity: office as never }, roles: null } as const;
       const candidate = await w.judged(a, b, "world", { joined });
       const recommendation = await w.recommend(candidate, "time_or_occasion", "It owes since May.", "run");
@@ -399,8 +431,20 @@ export const Cases = casesObject({
       });
       value(await w.act(candidate, { did: "dismissed", as: "same_fact", words: null }));
       value(await w.act(candidate, REOPENED));
+      const ofRule = await w.judged(a, rule, "world");
+      const onRule = await w.recommend(ofRule, "scope", "The rule is of later.", "run");
+      await w.conclude(await w.takeUp(ofRule), { kind: "irreconcilable" });
+      const ofLimited = await w.judged(lets.side, holds.side, "record");
       await w.settle();
+      const toldOpen = await told("run", { candidate: ofRule, question: asking, recommendation: onRule });
+      assert.deepEqual(
+        toldOpen.disclosed[1]?.items.map((one) => one.candidate),
+        [ofRule],
+      );
       keep();
+      assert.deepEqual(await told("run", { candidate: ofRule, question: asking, recommendation: onRule }), never);
+      const byLimited = { candidate: ofLimited, question: asking, recommendation: onRule };
+      assert.deepEqual(await told("helper", byLimited), neverToHelper);
       assert.deepEqual(await told("run", { candidate, question: asking, recommendation }), never);
       // Nor once a member took one up, whose question names its two sides by itself.
       const question = await w.takeUp(candidate);
@@ -416,7 +460,23 @@ export const Cases = casesObject({
         ]),
       );
       const isMarked = (one: object | null) => one !== null && "membersOnly" in one;
-      assert.deepEqual([pairs.every(isMarked), marks.map(isMarked)], [true, [false, true, false, false]]);
+      const unmarked = [false, false, false, false, false];
+      assert.deepEqual(marks.map(isMarked), [false, true, ...unmarked]);
+      // The assistant in bo's run is told of no pair over what he may not see, and by nothing why.
+      const [ofKeptRule, ofSharedLeg] = pairs.slice(-2);
+      assert.deepEqual(
+        [pairs.slice(0, -2).every(isMarked), ofKeptRule, isMarked(ofSharedLeg ?? null)],
+        [true, null, true],
+      );
+      assert.deepEqual(
+        [neverToHelper.pairs.at(-1), neverToHelper.marks.slice(-2).map(isMarked)],
+        [null, [false, false]],
+      );
+      const reason = "The two cannot both be so.";
+      assert.deepEqual(refusal(await w.raise(lets.side, holds.side, { reason }, "helper"))[0], "side_unknown");
+      // Nor is a pair with such a rule one that a member may hand to it.
+      const handed = C.pairsStanding(w.acting, await w.as("ann"), null, true);
+      assert.deepEqual(value(handed)([{ a, b: rule, through: null }]), [null]);
       assert.deepEqual(contested, [false, null]);
       const forAnyone = { candidate: candidate as C.CandidateId, forAnyone: true } as const;
       assert.equal(C.candidateToActOn(w.acting, await w.as("ann"), forAnyone), null);

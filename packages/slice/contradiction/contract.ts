@@ -687,7 +687,8 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  claims that rest on one passage of such a document. To a caller that is no member none of it is there, in any answer,
  *  count, order or refusal, here or in `slice/contradiction-acts`, whether something open joins the two or not. Where
  *  what is asked about is in such a document, `membersOnly` says so, whether or not anything is kept of it; of any
- *  other nothing says that something may be left out. */
+ *  other nothing says that something may be left out. A pair kept so only by a document or a passage that the call may
+ *  not see is answered as one with a side it may not see. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
@@ -897,7 +898,8 @@ export type PairStanding = {
  *  `null`. Each is `null` that is no pair for the call, without saying why: a side is not held or not the call's to
  *  see, or what joined them is not; the entity that joined two passages is named by one of their documents only in a
  *  text kept from the call, or by a naming that is disputed or stale; the two are one thing (`SidesOne`); or they are of
- *  something else than was asked about. */
+ *  something else than was asked about. So is one, to a caller that is no member or `forAnyone`, a side of which is a
+ *  rule whose words are kept inside the team, or that is for members alone by what the call may not see. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export const pairsStanding: (

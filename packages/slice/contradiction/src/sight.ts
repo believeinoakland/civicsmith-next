@@ -60,6 +60,7 @@ export class Eyes {
   readonly #kept = new Map<string, unknown>();
   readonly #forAnyone: boolean;
   #whole: Eyes | null = null;
+  #truth: Eyes | null = null;
 
   /** With `forAnyone`, a text is kept that would be from any caller, though this one is given it. */
   constructor(state: ContradictionState, ctx: CallContext, forAnyone = false) {
@@ -289,25 +290,48 @@ export class Eyes {
     return [...new Set(one === null ? others : [one, ...others])];
   }
 
-  /** Whether a document that a side is in holds a text kept from the call. */
+  /** Whether a document that a side is in holds a text kept from the call, as the call may be told: it sees both. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   isInKept(side: Side): boolean {
-    return !this.#isToldAll && this.documentsOf(side).some((one) => this.keptIn(one) !== null);
+    if (this.#isToldAll || !this.sees(side)) return false;
+    return this.documentsOf(side).some((one) => this.thing(one) && this.keptIn(one) !== null);
   }
-  /** Whether two claims both rest on a passage of a document that does, by the bases of the versions they are of; none of
-   *  any other two sides. They may be judged on that passage's words beside their own. */
+  /** Whether a side is a rule whose own words are kept from the call. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  isKeptRule(side: Side): boolean {
+    if (this.#isToldAll || !("rule" in side)) return false;
+    const at = this.placeOf(side);
+    return at !== null && this.keptIn(at.document)?.(at.extent) === true;
+  }
+  /** Whether two claims both rest on a passage, that the call sees, of a document that does, by the bases of the versions
+   *  they are of; none of any other two sides. They may be judged on that passage's words beside their own. */
   // canon:8qveea — Six rules bring two assertions together to be compared
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  shareKept(a: Side, b: Side): boolean {
-    if (this.#isToldAll || !("claim" in a) || !("claim" in b)) return false;
+  #shareKept(a: Side, b: Side): boolean {
+    if (!("claim" in a) || !("claim" in b)) return false;
     const [one = [], other = []] = [a, b].map(({ claim }) => {
       const legs = this.bases(claim.question).find(({ version }) => version === claim.version)?.legs ?? [];
-      return legs.flatMap(({ target, hunch }) => (target.kind === "content" && !hunch ? [target] : []));
+      return legs.flatMap(({ target, hunch, seen }) => (target.kind === "content" && !hunch && seen ? [target] : []));
     });
     return one.some(
       ({ document, address }) =>
         this.keptIn(document) !== null && other.some((each) => each.document === document && each.address === address),
     );
+  }
+  #areInKept(a: Side, b: Side): boolean {
+    return this.isInKept(a) || this.isInKept(b) || this.#shareKept(a, b);
+  }
+  /** By what, if anything, whatever is kept of two sides is for members alone: a document that either is in holds a text
+   *  kept from the call, or, of two claims, the document of a passage both rest on. `seen` where the call sees such a
+   *  one, so that it may be told; `unseen` where one is only as the whole record has it, of which the call is told
+   *  nothing; `null` where none is. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  keptOver(a: Side, b: Side): "seen" | "unseen" | null {
+    if (this.#isToldAll) return null;
+    if (this.#areInKept(a, b)) return "seen";
+    this.#truth ??= new Eyes(this.state, this.state.given.whole(), true);
+    return this.#truth.#areInKept(a, b) ? "unseen" : null;
   }
 
   /** Whether the call may see a side, held or not. A conclusion is its project's thinking. */

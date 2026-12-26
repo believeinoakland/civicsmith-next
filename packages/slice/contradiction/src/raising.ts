@@ -5,15 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
-import {
-  candidatesOver,
-  isMembersOnly,
-  type Joining,
-  noConflictOf,
-  type Stretch,
-  seesSides,
-  seesThrough,
-} from "./candidate.ts";
+import { candidatesOver, type Joining, noConflictOf, type Stretch, seesSides, seesThrough } from "./candidate.ts";
 import { MARKED_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Stated } from "./shown.ts";
@@ -68,6 +60,11 @@ export function pairsStanding(
     return pairs.map(({ a: one, b: other, through: joined }): C.PairStanding | null => {
       const [a, b] = [eyes.named(one), eyes.named(other)];
       if (a === null || b === null || !eyes.isHeld(a) || !eyes.isHeld(b) || eyes.areOne(a, b)) return null;
+      // A rule whose words are kept is, to a caller that is no member, one not held; and of a pair kept by what the call
+      // doesn't see, nothing may say why.
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const kept = eyes.keptOver(a, b);
+      if (eyes.isKeptRule(a) || eyes.isKeptRule(b) || kept === "unseen") return null;
       const through = joined as Joining["through"] | null;
       if (through !== null && !joins(eyes, through, a, b)) return null;
       if (!isOf(eyes, read.value, { a, b, through })) return null;
@@ -78,7 +75,7 @@ export function pairsStanding(
         turned: inOrder(a, b).turned,
         candidate: conflict?.id ?? null,
         noConflict: none === null ? null : noConflictOf(state, none),
-        ...(isMembersOnly(eyes, a, b) && { membersOnly: true }),
+        ...(kept === "seen" && { membersOnly: true }),
       };
     });
   });
@@ -110,6 +107,8 @@ export function raiseCandidate(
     return side === null || !eyes.isHeld(side);
   });
   if (one === null || other === null || absent.length > 0) return refuseSides("side_unknown", absent);
+  const kept = eyes.keptOver(one, other);
+  if (kept === "unseen") return refuseSides("side_unknown", NAMES);
   if (eyes.areOne(one, other)) return refuse("sides_one");
 
   const { joined, judged } = raised;
@@ -130,9 +129,8 @@ export function raiseCandidate(
   const over = candidatesOver(eyes, a, b, seesSides);
   // Whether one was there already isn't told where none of it is.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  const untold = isMembersOnly(eyes, a, b)
-    ? { candidate: null, proposal: null, already: null, membersOnly: true as const }
-    : null;
+  const untold =
+    kept === "seen" ? { candidate: null, proposal: null, already: null, membersOnly: true as const } : null;
   // A judgment that there is no conflict, given on text read in part, is given anew once all of it is read.
   // canon:8ghvb1 — Undetermined is a first-class answer
   const none = over.none?.inPart === true && !eyes.areInPart(a, b) ? null : over.none;

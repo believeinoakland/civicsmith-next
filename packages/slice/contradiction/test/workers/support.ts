@@ -229,7 +229,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       })
     ).leg.leg;
   /** Writes a version of the question's own legs that states a claim, by the caller, and answers its digest. */
-  async function version(question: string, name: string, claim: string | null, who: CallerName = "ann") {
+  async function version(
+    question: string,
+    name: string,
+    claim: string | null,
+    who: CallerName = "ann",
+    limited = false,
+  ) {
     const { basis, seen } = await done(who, readQuestion, { question });
     await done(who, writeVersion, {
       question,
@@ -242,11 +248,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       grounds: [],
       regroupedWhy: null,
       drafted: null,
+      limited,
     });
     return (await done(who, readVersion, { question, version: name })).digest;
   }
-  const move = (question: string, name: string, to: "accepted" | "rejected" | "considering", who: CallerName = "ann") =>
-    done(who, moveVersion, { question, version: name, to, reason: "It is how it stands." });
+  const move = (
+    question: string,
+    name: string,
+    to: "accepted" | "rejected" | "considering",
+    who: CallerName = "ann",
+    limited = false,
+  ) => done(who, moveVersion, { question, version: name, to, reason: "It is how it stands.", limited });
 
   /** A question the team holds a claim on: asked, resting on a document, its version accepted; answered with the side
    *  the claim is. */
@@ -258,14 +270,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       readonly on?: string;
       readonly project?: Id<string>;
       readonly who?: CallerName;
+      /** Whether what it rests on is limited to projects. */
+      readonly limited?: boolean;
     } = {},
   ) {
-    const { about = [], who = "ann", project = null } = given;
+    const { about = [], limited = false, who = "ann", project = null } = given;
     const question = await open(words, { about: about.map((one) => ({ entity: one })), project }, who);
     const document = given.on ?? (await read(`The ledger, for this: ${words}\n`, {}, who));
-    await cite(question, { document, place: null }, {}, who);
-    const digest = await version(question, "first", claim, who);
-    await move(question, "first", "accepted", who);
+    await cite(question, { document, place: null }, { limited }, who);
+    const digest = await version(question, "first", claim, who, limited);
+    await move(question, "first", "accepted", who, limited);
     await settle();
     return { question, digest, claim, side: { claim: { question, version: "first" } } as const };
   }

@@ -363,8 +363,9 @@ export type PairAsked = { readonly key: PairingKey; readonly a: SideAsked; reado
 // canon:y69pab — A candidate is append-only
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export type PairUnformed = "pair_unformed";
-/** What joins the two is named only in a text kept inside the team, or what is kept of the candidate is for members alone
- *  (`CandidateShown` of `slice/contradiction`): a request that names it may be handed to the assistant, which would learn
+/** What joins the two is named only in a text kept inside the team, or the two are else no pair for a caller that is no
+ *  member (`pairsStanding` of `slice/contradiction`), or what is kept of the candidate is for members alone
+ *  (`CandidateShown` there): a request that names it may be handed to the assistant, which would learn
  *  of that. A member judges by `proposeJudgment`, or recommends by `recommendRespects`, with no request. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type PairMembersOnly = "pair_members_only";

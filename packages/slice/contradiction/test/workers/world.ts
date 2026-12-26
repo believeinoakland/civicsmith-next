@@ -317,6 +317,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     kept: new Set<string>(),
     /** Those of which a part is, each with the test of where. */
     keptIn: new Map<string, (place: Extent) => boolean>(),
+    /** Whether the text of every ordinance is kept inside the team. */
+    lawKept: false,
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -848,7 +850,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     jurisdiction,
     clock,
   });
-  const laws = value(registerLayer(norms, LAW));
+  const keptLaw = kind("ordinance", { imposes: true, textKeptInTeam: () => here.lawKept });
+  const kinds = LAW.kinds.map((one) => (one.kind === keptLaw.kind ? keptLaw : one));
+  const laws = value(registerLayer(norms, { ...LAW, kinds }));
   value(registerLayer(norms, JUDGMENTS));
   const policies = value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sight));
   value(openNorms(norms));

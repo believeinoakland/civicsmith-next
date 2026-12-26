@@ -163,13 +163,12 @@ export function seesRunOf(eyes: Eyes, thing: string): boolean {
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 export const seesSides = (eyes: Eyes, one: Candidate): boolean =>
   isWhole(eyes, one) && eyes.sees(one.a) && eyes.sees(one.b) && (!one.hides || seesRunOf(eyes, one.id));
-/** Whether whatever is kept of two sides is for members alone: a document that either is in holds a text kept from the
- *  call, or, of two claims, the document of a passage both rest on. It goes by the two sides and by nothing kept of
- *  them, so that it is the same whether there is anything or nothing. Everything here that tells of a pair asks it. */
+/** Whether whatever is kept of two sides is for members alone, by `keptOver`. It goes by the two sides and by nothing
+ *  kept of them, so that it is the same whether there is anything or nothing. Everything here that tells of a pair asks
+ *  it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const isMembersOnly = (eyes: Eyes, a: Side, b: Side): boolean =>
-  eyes.isInKept(a) || eyes.isInKept(b) || eyes.shareKept(a, b);
+export const isMembersOnly = (eyes: Eyes, a: Side, b: Side): boolean => eyes.keptOver(a, b) !== null;
 /** Whether a candidate is there for the call: one whose sides it sees, but none of a pair that is for members alone. */
 export const seesWhole = (eyes: Eyes, one: Candidate): boolean =>
   seesSides(eyes, one) && !isMembersOnly(eyes, one.a, one.b);
