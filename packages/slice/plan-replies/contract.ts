@@ -113,7 +113,6 @@ import type {
   PhaseKey,
   PlanClosed,
   PlanId,
-  plans,
   Plans,
   PlansPage,
   PlanUnknown,
@@ -403,8 +402,8 @@ export declare const planTimeline: Op<
  *  set aside, leaving a tombstone. That one was proposed, by whom and when, stays. One that was adopted has no words
  *  here: they go by `expungeFromPlan` of `slice/plans`, with the option. A litigation hold is asked of the
  *  proposal's plan, and counts as it does there. Every hold is asked before anything goes, and what is gone already
- *  is passed over, so the act is repeated after an interruption. It asks for the member's password. Rung: terminal,
- *  and never undone. */
+ *  is passed over, so the act is repeated after an interruption. A reason that begins with a web address can't be cut
+ *  later, and is `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

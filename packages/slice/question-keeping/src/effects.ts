@@ -110,6 +110,7 @@ export function land(
 
 // ---- the history ----
 
+/** Writes a line of a question's history, and answers its place. */
 export function line(
   state: State,
   tx: Transaction,
@@ -122,18 +123,20 @@ export function line(
     v = null,
     ground = null,
   }: { by: Actor | null; at: Instant; v?: number | null; ground?: ExpungeGround | null },
-): void {
+): number {
   const { on = null, reason = null, words = null, wait = null, suggestion = null } = said;
   const stood = on?.stood == null ? null : packed(state, on.target, on.stood);
   const [row] = runIn(
     tx,
     sql`INSERT INTO ${ACT} (question, did, by_actor, at, leg, target, stood, v, wait, proposal, over, limited, stands, ground, worded) VALUES (${question}, ${did}, ${by}, ${at}, ${on?.leg ?? null}, ${written(on?.target)}, ${stood}, ${v}, ${wait}, ${suggestion?.proposal ?? null}, ${suggestion?.over ?? null}, ${suggestion === null ? null : JSON.stringify(suggestion.limited)}, ${suggestion === null ? null : suggestion.stands ? 1 : 0}, ${written(ground)}, ${reason === null && words === null ? 0 : 1}) RETURNING place`,
   );
+  const place = Number(row?.place);
   if (reason !== null || words !== null)
     runIn(
       tx,
-      sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${Number(row?.place)}, ${question}, ${reason}, ${words})`,
+      sql`INSERT INTO ${ACT_WORDS} (place, question, reason, words) VALUES (${place}, ${question}, ${reason}, ${words})`,
     );
+  return place;
 }
 
 // ---- what is told ----

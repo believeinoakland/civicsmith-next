@@ -138,9 +138,8 @@ const RANK: Readonly<Record<C.SideMark["mark"], number>> = {
 };
 
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
-function marksOf(eyes: Eyes, side: C.Side | null): C.SideMarks {
-  if (side === null || !eyes.sees(side)) return { marks: [], more: false };
-  const met = sidedBy(eyes, side).flatMap((one) => {
+function marksOf(eyes: Eyes, conflicts: readonly Met[]): C.SideMarks {
+  const met = conflicts.flatMap((one) => {
     if (!seesWhole(eyes, one.one)) return unseenMarks(eyes, one);
     const mark = markOf(eyes, one);
     return mark === null ? [] : [mark];
@@ -158,16 +157,30 @@ export async function marksRun(
 ): Answer<readonly C.SideMarks[], ArgumentsMalformed | C.SidesOver> {
   if (sides.length > MARKED_MAX) return refuse("sides_over");
   const eyes = new Eyes(state, ctx);
-  return accept(sides.map((asked) => marksOf(eyes, eyes.named(asked))));
+  return accept(
+    sides.map((asked) => {
+      const side = eyes.named(asked);
+      return marksOf(eyes, side === null ? [] : sidedBy(eyes, side));
+    }),
+  );
+}
+
+/** The conflicts on what a leg names, all of it. Of a norm named whole each portion is judged by itself, so that one the
+ *  call may not see puts no mark on it. */
+function restedOn(eyes: Eyes, side: C.SideRestedOn): readonly Met[] {
+  if ("rule" in side && side.rule.portion === null) return portionsOf(eyes, side.rule.norm);
+  const named = side as C.Side;
+  if (!eyes.sees(named)) return [];
+  return "passage" in named ? [...sidedBy(eyes, named), ...amountsOn(eyes, named)] : sidedBy(eyes, named);
 }
 
 export function tensionsOn(
   contradictions: C.Contradictions,
   ctx: CallContext,
-  sides: readonly C.Side[],
+  sides: readonly C.SideRestedOn[],
 ): readonly C.SideMarks[] {
   if (sides.length > MARKED_MAX)
     throw new TypeError("contradiction: more sides were asked about than one asking takes");
   const eyes = new Eyes(ContradictionState.of(contradictions), ctx);
-  return sides.map((side) => marksOf(eyes, side));
+  return sides.map((side) => marksOf(eyes, restedOn(eyes, side)));
 }

@@ -29,12 +29,14 @@ import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
+import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
 import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
+import type * as Packets from "@civicsmith/slice-counsel-packets";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
@@ -124,6 +126,7 @@ type OfOps =
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
+  | RefusedBy<typeof Packets>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
@@ -151,6 +154,7 @@ type OfOps =
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
   | RefusedBy<typeof Sweeps>
+  | RefusedBy<typeof Aspirations>
   | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
@@ -1699,17 +1703,17 @@ export const REFUSALS = {
     "Say what it rests on first.",
   ],
   packet_malformed: [
-    "The packet is about nothing, or holds something only a defense packet does.",
-    "Choose what it is about, and check what is in it.",
+    "The packet is about nothing, holds something only a defense packet does, or names another action or project than its own.",
+    "Choose what it is about, and check what is in it. For another action or project, make a new packet.",
+  ],
+  packet_moved: [
+    "Another version of the packet was made since the one you read.",
+    "Read it again as it now stands, then decide.",
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
     "The packet holds something you can't see, so you can't take it out.",
     "Ask a member who can see it.",
-  ],
-  pointing_stands: [
-    "This points at a sentence, so it is answered on the letter and never just set aside.",
-    "Open the letter and deal with the sentence.",
   ],
   risk_unstated: [
     "Nobody has said how much harm a wrong filing could do, and this action says that a rule was broken.",
@@ -1728,7 +1732,7 @@ export const REFUSALS = {
     "Change it, or say why it stands. Each is named here.",
   ],
   template_not_offered: [
-    "This template is for another kind of action, is not in use, or is a briefing.",
+    "This template is for another kind of action or another purpose, is not in use, or is a briefing.",
     "Choose one of the templates offered.",
   ],
   template_retired: ["This template has been retired.", "Choose another, or write a new one."],
@@ -1746,6 +1750,11 @@ export const REFUSALS = {
     "There is no such letter, or no such version of it, that you can see.",
     "Open the action to see its letters.",
   ],
+  text_withheld: [
+    "The letter rests on something you can't see, so it can't be checked for you, nor say all that it must.",
+    "Ask a member who can see it to approve and send it.",
+  ],
+  words_removed: ["The words of this version were removed for good.", "Write a new version."],
   title_taken: ["Another template of this kind has that title.", "Choose another title."],
   field_uncounted: ["What is found can't be sorted by that.", "Choose one of those offered."],
   focus_unreadable: [
@@ -2170,6 +2179,33 @@ export const REFUSALS = {
     "Questions still refer to this step for your team.",
     "Take off those references first. They are named here.",
   ],
+  aim_unknown: [
+    "Something this directs work at is not in your team's record, or is not something you can see.",
+    "Choose it again, or leave it out.",
+  ],
+  aims_over: [
+    "This names more people, bodies and places, or more progressions, than fit here.",
+    "Leave out some of them.",
+  ],
+  aspiration_retired: ["This was retired, and stays as it is.", "Say what you want to achieve now in a new one."],
+  aspiration_unknown: [
+    "There is nothing of this kind that you can see.",
+    "Go back to the list of what your team wants to achieve.",
+  ],
+  departure_unchanged: ["Your project's stand on this is already so.", "There is nothing more to do."],
+  goal_closed: ["This goal was closed, and stays as it is.", "Set a new goal."],
+  goal_unknown: ["There is no such goal.", "Go back to the list of goals."],
+  link_unchanged: ["This is already said of your project and this goal.", "There is nothing more to do."],
+  no_contact: [
+    "These two do not touch each other, or not any more.",
+    "Reload the page to see which ones touch each other now.",
+  ],
+  not_the_teams: [
+    "This is not your whole team's, so there is nothing for a project to depart from.",
+    "Choose one of your team's.",
+  ],
+  not_your_aspiration: ["This is another member's own.", "Say what you want to achieve in one of your own."],
+  thing_unknown: ["There is no such thing that you can see.", "Go back to the list, and choose it again."],
   about_over: ["This names more things than fit here.", "Leave out some of them."],
   ends_missing: [
     "This kind of hypothesis joins two different things, and two were not given.",
@@ -3332,6 +3368,13 @@ export const OWNERS_REFUSALS = {
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
+  aspirations: {
+    nothing_there: [
+      "Some of these words are not held any more, or are not something you can see.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   understanding: {
     matter_unknown: [
       "Something named here is not in your team's record, or is not something you can see, or is what no hypothesis is about.",
@@ -3533,6 +3576,7 @@ export const OWNERS_REFUSALS = {
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  aspirations: OwnRefusals<typeof Aspirations>;
   understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;
 };

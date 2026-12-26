@@ -7,10 +7,22 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../intake/capture"
+    },
+    {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -37,40 +49,58 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/action"
+      "path": "../action"
     },
     {
-      "path": "../../slice/content"
+      "path": "../action-dates"
     },
     {
-      "path": "../../slice/determinations"
+      "path": "../case-facts"
     },
     {
-      "path": "../../slice/find"
+      "path": "../case-judging"
     },
     {
-      "path": "../../slice/guides"
+      "path": "../content"
     },
     {
-      "path": "../../slice/import"
+      "path": "../determinations"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../find"
     },
     {
-      "path": "../../slice/project-journal"
+      "path": "../guides"
     },
     {
-      "path": "../../slice/project-stances"
+      "path": "../import"
     },
     {
-      "path": "../../slice/projects"
+      "path": "../inquiry"
     },
     {
-      "path": "../../slice/public-read"
+      "path": "../litigation-holds"
     },
     {
-      "path": "../../slice/publication"
+      "path": "../project-journal"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../projects"
+    },
+    {
+      "path": "../public-read"
+    },
+    {
+      "path": "../publication"
+    },
+    {
+      "path": "../question-reading"
+    },
+    {
+      "path": "../review-copies"
     },
     {
       "path": "../../substrate/calendar"
@@ -86,21 +116,6 @@
     },
     {
       "path": "../../substrate/time"
-    },
-    {
-      "path": "../case-facts"
-    },
-    {
-      "path": "../case-judging"
-    },
-    {
-      "path": "../review-copies"
-    },
-    {
-      "path": "../action-dates"
-    },
-    {
-      "path": "../litigation-holds"
     }
   ]
 }

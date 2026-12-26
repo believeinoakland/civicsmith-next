@@ -1122,6 +1122,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["AnswerUnreadable"],
     shape: ["AnswerSentence", "RunResult", "SentenceRests"],
   },
+  "slice/aspirations": {
+    starting: ["OpenGapsRegistered", "RegistrationRefused"],
+    between_packages: ["AspirationChanged"],
+  },
   "slice/basis": {
     between_packages: [
       "BasisReading",

@@ -1,6 +1,6 @@
 # `six-plans-contracts`: the contracts of `slice/plans` and `slice/plan-replies`, on paper
 
-The papers are [`slice-plans.ts`](../../splits/contracts/slice-plans.ts) and [`slice-plan-replies.ts`](../../splits/contracts/slice-plan-replies.ts), made from the contract of `slice/plans` as `main` had it at `983acae9b`; the drawing of the cut is [`plans.md`](../../splits/plans.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-plans.ts`](../../../../../packages/slice/plans/contract.ts) and [`slice-plan-replies.ts`](../../../../../packages/slice/plan-replies/contract.ts), made from the contract of `slice/plans` as `main` had it at `983acae9b`; the drawing of the cut is [`plans.md`](../../splits/plans.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | | Formatted | Bound |
 |---|---|---|

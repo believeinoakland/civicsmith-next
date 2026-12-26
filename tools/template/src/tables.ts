@@ -47,7 +47,8 @@ export const OPEN_ON = table(
 export const UNDER_HOLD = table("under_hold", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, note TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
-/** How far each feed was read, and the secret that positions are sealed under. It never leaves the team, so a copy put
+/** How far each feed was read, what a litigation hold keeps from being removed, and the secret that positions are sealed
+ *  under. It never leaves the team, so a copy put
  *  back reads every feed from its start. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
