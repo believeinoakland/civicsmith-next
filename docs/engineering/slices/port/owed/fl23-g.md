@@ -41,5 +41,7 @@
 - `intake/withholding` * -> none: new items, or comments.
 - `intake/capture` * -> none: `replaceFile`, `cameAs` and `capturesOf` are for `intake/withholding` alone.
 - `intake/withholding` `DocumentForgetter` -> none: `slice/sweeps` reads `goes` here, and the others hold only what was read of a file, or aren't asked.
+- `intake/review` * -> none: `forgetReviewed` is for `intake/withholding` alone, which passes `goes` here.
+- `intake/gathering` * -> none: so with `forgetGathered`.
 - `slice/sweeps` * -> none: a link's `held` may be `null` for one reason more.
 - `kernel/record` * -> none: `replaceOriginal` is for `intake/capture`, and `bundleHistory` answers one field more, `replaced`.
