@@ -84,6 +84,46 @@ import type {
 } from "@civicsmith/slice-understanding";
 import type { Calendar, ProgressionKey } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
+import { AIMS_MAX as AIMS_MAXImpl } from "./src/aspirations.ts";
+import {
+  ASPIRATION_ID as ASPIRATION_IDImpl,
+  ASPIRATIONS_PACKAGE as ASPIRATIONS_PACKAGEImpl,
+  aspirations as aspirationsImpl,
+  aspirationWords as aspirationWordsImpl,
+  closeGoal as closeGoalImpl,
+  contacts as contactsImpl,
+  declareAspiration as declareAspirationImpl,
+  declareGoal as declareGoalImpl,
+  departFromAspiration as departFromAspirationImpl,
+  expungeFromAspirations as expungeFromAspirationsImpl,
+  GOAL_ID as GOAL_IDImpl,
+  goals as goalsImpl,
+  judgeContact as judgeContactImpl,
+  linkObjective as linkObjectiveImpl,
+  pursuit as pursuitImpl,
+  readAspiration as readAspirationImpl,
+  readGoal as readGoalImpl,
+  recordDeadEnd as recordDeadEndImpl,
+  retireAspiration as retireAspirationImpl,
+  reviseAspiration as reviseAspirationImpl,
+  reviseGoal as reviseGoalImpl,
+} from "./src/declare.ts";
+import { goalOf as goalOfImpl } from "./src/goals.ts";
+import { registerPursuitSource as registerPursuitSourceImpl } from "./src/pursuit.ts";
+import {
+  ASPIRATIONS_READINGS as ASPIRATIONS_READINGSImpl,
+  aspirationsRebuild as aspirationsRebuildImpl,
+} from "./src/readings.ts";
+import {
+  registerOpenGaps as registerOpenGapsImpl,
+  servesMine as servesMineImpl,
+  workServes as workServesImpl,
+} from "./src/serves.ts";
+import { startAspirations as startAspirationsImpl } from "./src/start.ts";
+import {
+  aspirationsChangedAfter as aspirationsChangedAfterImpl,
+  aspirationsExpungedUnderHold as aspirationsExpungedUnderHoldImpl,
+} from "./src/words.ts";
 
 // ---- binding ----
 
@@ -91,21 +131,21 @@ import type { Entities, EntityId } from "@civicsmith/substrate-entities";
  *  its dependencies. Everything here is rows and no bundle, only ever added to. A purge of a project clears what was
  *  declared in it. */
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const ASPIRATIONS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ASPIRATIONS_PACKAGE: PackageDeclaration<MeaningScope> = ASPIRATIONS_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Aspirations, departures, judgments of contacts, goals, what serves
  *  them and dead ends go with a copy of either kind, a project's marked with it. The feeds and how far the consumer has
  *  read never leave. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const ASPIRATIONS_READINGS: OwnerReadings;
+export const ASPIRATIONS_READINGS: OwnerReadings = ASPIRATIONS_READINGSImpl;
 /** An aspiration's id kind: prefix `ASP`, opaque, registered with the record as a kind of row. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ASPIRATION_ID: IdKind<"ASP">;
+export const ASPIRATION_ID: IdKind<"ASP"> = ASPIRATION_IDImpl;
 /** An aspiration's id. */
 export type AspirationId = Id<"ASP">;
 /** A goal's id kind: prefix `GOAL`, opaque, registered with the record as a kind of row. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const GOAL_ID: IdKind<"GOAL">;
+export const GOAL_ID: IdKind<"GOAL"> = GOAL_IDImpl;
 /** A goal's id. */
 export type GoalId = Id<"GOAL">;
 
@@ -146,28 +186,29 @@ export type RegistrationRefused = "registration_refused";
  *  member's own aspirations, which any member's session may call. None admits a caller with no credential.
  *
  *  **`aspirations-orphans`,** its consumer, removes what members said of a contact with an aspiration of a project
- *  since purged, of which nobody is answered anything from the purge on, and takes that aspiration off the goals under
- *  it. While a project's aspiration has a contact judged or a goal under it, it looks once a day; otherwise it wants no
- *  wake, having nothing to do. It takes a bounded batch a firing, the oldest first, and does its work before it marks
- *  it done. It asks no outside host and no AI, so it costs a team no more than the reading of its own rows. */
+ *  since purged, and a dead end met on it in another project, of which nobody is answered anything from the purge on,
+ *  and takes that aspiration off the goals under it. While a project's aspiration has a contact judged, a goal under it
+ *  or such a dead end, it looks once a day; otherwise it wants no wake, having nothing to do. It takes a bounded batch
+ *  a firing, the oldest first, and does its work before it marks it done. It asks no outside host and no AI, so it
+ *  costs a team no more than the reading of its own rows. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:aqe6nw — What a consumer costs a team
-export declare const startAspirations: (
+export const startAspirations: (
   start: AspirationsStart,
 ) => Outcome<
   Aspiring,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startAspirationsImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: both feeds
  *  below go on past the last position given. The composition root registers it with the package that puts a copy back.
  */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const aspirationsRebuild: (aspiring: Aspiring) => OwnerRebuild;
+export const aspirationsRebuild: (aspiring: Aspiring) => OwnerRebuild = aspirationsRebuildImpl;
 
 /** What a refusal of a member's own act begins with. */
 type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
@@ -216,7 +257,7 @@ export type NotYourAspiration = "not_your_aspiration";
 /** An entry or a progression named is not held; the items name each entry, and a fact each `progression`. */
 export type AimUnknown = "aim_unknown";
 /** The most entries, and the most progressions, one aspiration names. */
-export declare const AIMS_MAX: 50;
+export const AIMS_MAX: 50 = AIMS_MAXImpl;
 /** More are named than `AIMS_MAX`; facts give which of the two (`field`), the `size` and the `bound`. */
 export type AimsOver = "aims_over";
 
@@ -233,7 +274,7 @@ export type NotTheirsToDeclare = NotAnAdministrator | CapabilityMissing | Positi
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
 // canon:vzyb13 — Aspirations set priority and never filter evidence
-export declare const declareAspiration: Op<
+export const declareAspiration: Op<
   {
     readonly scope:
       | { readonly of: "team" }
@@ -247,12 +288,13 @@ export declare const declareAspiration: Op<
   { readonly aspiration: Aspiration },
   ArgumentsMalformed | NotASession | NotTheirsToDeclare | AimUnknown | AimsOver | PersonUnacknowledged | TextMalformed,
   "authored"
->;
-/** Takes an aspiration, what it says and directs work at now, why, the persons they mean to name, and the act that
- *  wrote the words they read; and revises it, the earlier ones staying in the pursuit record. Rung: reversible. */
+> = declareAspirationImpl;
+/** Takes an aspiration, what it says and directs work at now, why, the persons they mean to name, and the act that wrote
+ *  the words they read, or `null` where they read that its words were expunged; and revises it, the earlier ones staying
+ *  in the pursuit record. Rung: reversible. */
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const reviseAspiration: Op<
+export const reviseAspiration: Op<
   {
     readonly aspiration: string;
     readonly statement: Wording;
@@ -260,7 +302,7 @@ export declare const reviseAspiration: Op<
     readonly progressions: readonly string[];
     readonly reason: Wording;
     readonly acknowledged: readonly string[];
-    readonly was: string;
+    readonly was: string | null;
   },
   { readonly aspiration: Aspiration },
   | ArgumentsMalformed
@@ -274,19 +316,19 @@ export declare const reviseAspiration: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = reviseAspirationImpl;
 /** Takes an aspiration and what pursuing it taught, and retires it for good. It and its pursuit record stay readable,
  *  and its goals stay as they are; no goal is declared under it any more, and a dead end is still recorded on it. Rung:
  *  terminal. */
 // canon:3dvba9 — Retiring an aspiration states what it taught; a dead end carries the member's note
 // canon:vtmew6 — An aspiration moves only from held to retired, a goal only from open to closed
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const retireAspiration: Op<
+export const retireAspiration: Op<
   { readonly aspiration: string; readonly taught: Wording },
   { readonly aspiration: Aspiration },
   ArgumentsMalformed | NotASession | NotTheirsToDeclare | AspirationUnknown | AspirationRetired | TextMalformed,
   "authored"
->;
+> = retireAspirationImpl;
 
 /** A project's departure from an aspiration of the team's: which; why; by whom and when. It is a statement about the
  *  project's work, shown wherever its aspirations are, and to nobody else. */
@@ -308,12 +350,12 @@ export type DepartureUnchanged = "departure_unchanged";
  *  Rung: reasoned. */
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
-export declare const departFromAspiration: Op<
+export const departFromAspiration: Op<
   { readonly project: string; readonly aspiration: string; readonly departs: boolean; readonly reason: Wording },
   { readonly departs: boolean },
   ActRefused | PositionCode | AspirationUnknown | AspirationRetired | NotTheTeams | DepartureUnchanged | TextMalformed,
   "authored"
->;
+> = departFromAspirationImpl;
 
 /** Takes a project whose thinking the call may read, or `null`, whether those retired are asked for too, a position (or
  *  `null`) and a limit, and answers what is in force: the team's, less what the project departs from; the project's
@@ -322,7 +364,7 @@ export declare const departFromAspiration: Op<
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
-export declare const aspirations: Op<
+export const aspirations: Op<
   {
     readonly project: string | null;
     readonly members: boolean;
@@ -333,16 +375,16 @@ export declare const aspirations: Op<
   UnderstandingPage<Aspiration> & { readonly departures: readonly Departure[] },
   ArgumentsMalformed | ProjectAbsent | NotAParticipant | NotJoined | PositionMalformed,
   "look"
->;
+> = aspirationsImpl;
 
 /** Takes an aspiration, held or retired, and answers it. What it said before is in its pursuit record. */
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const readAspiration: Op<
+export const readAspiration: Op<
   { readonly aspiration: string },
   { readonly aspiration: Aspiration },
   ArgumentsMalformed | AspirationUnknown,
   "look"
->;
+> = readAspirationImpl;
 
 /** Two aspirations in force that meet: which; what they share, that is, the entries and the progressions both direct
  *  work at, and the projects, of those the call may see, in which they put different questions first; and each
@@ -365,12 +407,12 @@ export type Contact = {
 /** Takes an aspiration or `null` for any, a position (or `null`) and a limit, and answers the pairs that meet and
  *  that the call may see both of. */
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
-export declare const contacts: Op<
+export const contacts: Op<
   { readonly aspiration: string | null; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Contact>,
   ArgumentsMalformed | AspirationUnknown | PositionMalformed,
   "look"
->;
+> = contactsImpl;
 /** The two do not meet, or not any more. */
 export type NoContact = "no_contact";
 /** Takes two aspirations that meet, in either order, whether they contradict, or `null` to take the member's own
@@ -378,12 +420,12 @@ export type NoContact = "no_contact";
  *  reversible. */
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
 // canon:yhmvfc — A contradiction between aspirations is a different construct, and its rule is never carried over to claims
-export declare const judgeContact: Op<
+export const judgeContact: Op<
   { readonly a: string; readonly b: string; readonly contradict: boolean | null; readonly why: Wording | null },
   { readonly contact: Contact },
   ActRefused | AspirationUnknown | NoContact | TextMalformed,
   "authored"
->;
+> = judgeContactImpl;
 
 // ---- goals ----
 
@@ -427,7 +469,7 @@ export type GoalClosed = "goal_closed";
  *  public role the member means to name; and declares it, for every member to see. Rung: reversible. */
 // canon:rzh4br — A member declares a goal
 // canon:jhz2m3 — Aspirations, goals and objectives are three different things, never conflated
-export declare const declareGoal: Op<
+export const declareGoal: Op<
   {
     readonly statement: Wording;
     readonly bounds: Wording;
@@ -437,55 +479,55 @@ export declare const declareGoal: Op<
   { readonly goal: Goal },
   ActRefused | AspirationUnknown | AspirationRetired | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = declareGoalImpl;
 /** Takes a goal, what it is and what bounds it now, why, the persons they mean to name, and the act that wrote the
- *  statement they read; and revises it, the earlier words staying in the record (`aspirationWords`). Any contributing
- *  member may. Rung: reversible. */
-export declare const reviseGoal: Op<
+ *  statement they read, or `null` where they read that its words were expunged; and revises it, the earlier words
+ *  staying in the record (`aspirationWords`). Any contributing member may. Rung: reversible. */
+export const reviseGoal: Op<
   {
     readonly goal: string;
     readonly statement: Wording;
     readonly bounds: Wording;
     readonly reason: Wording;
     readonly acknowledged: readonly string[];
-    readonly was: string;
+    readonly was: string | null;
   },
   { readonly goal: Goal },
   ActRefused | GoalUnknown | GoalClosed | Moved | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = reviseGoalImpl;
 /** The project's objective already serves the goal, or, to take it off, does not. */
 export type LinkUnchanged = "link_unchanged";
 /** Takes an open goal, a project the member has joined, whether its objective serves the goal or no longer does, and
  *  why, or `null`; and records it as their claim, with the date. A project that is hidden is named on the goal only
  *  to those who may learn of it. Rung: reversible. */
 // canon:aq8yn5 — Breaking a goal into objectives is a member's claim, authored and dated
-export declare const linkObjective: Op<
+export const linkObjective: Op<
   { readonly goal: string; readonly project: string; readonly serves: boolean; readonly why: Wording | null },
   { readonly goal: Goal },
   ActRefused | PositionCode | GoalUnknown | GoalClosed | LinkUnchanged | TextMalformed,
   "authored"
->;
+> = linkObjectiveImpl;
 /** Takes a goal and why, and closes it for good. It stays readable, with its objectives. Any contributing member may.
  *  Rung: terminal. */
 // canon:vtmew6 — An aspiration moves only from held to retired, a goal only from open to closed
-export declare const closeGoal: Op<
+export const closeGoal: Op<
   { readonly goal: string; readonly reason: Wording },
   { readonly goal: Goal },
   ActRefused | GoalUnknown | GoalClosed | TextMalformed,
   "authored"
->;
+> = closeGoalImpl;
 /** Takes a goal, open or closed, and answers it. What it said before is in `aspirationWords`. */
 // canon:2ymgp9 — Goal
-export declare const readGoal: Op<
+export const readGoal: Op<
   { readonly goal: string },
   { readonly goal: Goal },
   ArgumentsMalformed | GoalUnknown,
   "look"
->;
+> = readGoalImpl;
 /** Takes an aspiration they are pursued under or `null` for any, a state or `null` for either, a position (or `null`)
  *  and a limit, and answers the goals, newest first. */
-export declare const goals: Op<
+export const goals: Op<
   {
     readonly under: string | null;
     readonly state: GoalState | null;
@@ -495,22 +537,23 @@ export declare const goals: Op<
   UnderstandingPage<Goal>,
   ArgumentsMalformed | AspirationUnknown | PositionMalformed,
   "look"
->;
+> = goalsImpl;
 
 // ---- what pursuing an aspiration left ----
 
-/** Takes an aspiration, held or retired, the project it was pursued in, or `null`, and what was tried and why it went
+/** Takes an aspiration, held or retired, the project it was pursued in, or `null`, which for a project's own aspiration
+ *  is that project, and what was tried and why it went
  *  nowhere; and keeps it as a dead end, dated and by name, never to be removed but by expunging. One met in a project
  *  is seen by those who may read its thinking. A dead end of a member's own aspiration is that member's to record,
  *  whether or not they hold contribute. Rung: reversible. */
 // canon:3dvba9 — Retiring an aspiration states what it taught; a dead end carries the member's note
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const recordDeadEnd: Op<
+export const recordDeadEnd: Op<
   { readonly aspiration: string; readonly project: string | null; readonly note: Wording },
   { readonly entry: PursuitEntry },
   ActRefused | PositionCode | AspirationUnknown | NotYourAspiration | TextMalformed,
   "authored"
->;
+> = recordDeadEndImpl;
 /** One thing an aspiration's pursuit left: what; when; by whom, `null` for the system; in which project, `null` for
  *  one done outside any and never for one that is withheld; and the words or the thing it is about. The first kinds
  *  are this package's; the rest are told by the packages that keep them (`registerPursuitSource`). */
@@ -540,12 +583,12 @@ export type PursuitEntry = {
 // canon:m3nb22 — A count is a disclosure
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
 // canon:z0917b — Pursuit record
-export declare const pursuit: Op<
+export const pursuit: Op<
   { readonly aspiration: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<PursuitEntry> & { readonly unread: readonly string[] },
   ArgumentsMalformed | AspirationUnknown | PositionMalformed,
   "look"
->;
+> = pursuitImpl;
 /** Answers what a package keeps of the pursuit of an aspiration: requests made or measurements taken, by projects whose
  *  objectives serve its goals, or have served one, under the call's own sight, newest first; or `null` where it cannot
  *  be read. Those of one instant are never parted: the last of them come too, though they pass the limit, so that
@@ -563,11 +606,11 @@ export type PursuitSource = (
 /** Takes the handle, a name and a source, and registers it: `slice/action` for the requests, `slice/projects` for the
  *  measurements. Until one is, its entries are absent, and `pursuit` names it nowhere. */
 // canon:z0917b — Pursuit record
-export declare const registerPursuitSource: (
+export const registerPursuitSource: (
   aspiring: Aspiring,
   name: string,
   source: PursuitSource,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerPursuitSourceImpl;
 
 // ---- what work serves ----
 
@@ -580,7 +623,8 @@ export type OpenGapsRegistered = "open_gaps_registered";
 /** Takes the handle and the reader the package that keeps objectives offers (`slice/projects`), and registers it;
  *  there is one. Until it is, no work serves a gap. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export declare const registerOpenGaps: (aspiring: Aspiring, reader: OpenGapReader) => Outcome<true, OpenGapsRegistered>;
+export const registerOpenGaps: (aspiring: Aspiring, reader: OpenGapReader) => Outcome<true, OpenGapsRegistered> =
+  registerOpenGapsImpl;
 /** Takes the handle, what work is over and the project it is for, or `null` where the asker names none, and returns
  *  what it serves now: an open gap first; else an aspiration in force, where the work is over an entry it names, a
  *  question about one, or a document placed in a progression it names; else neither. With a project, the gaps are that
@@ -596,16 +640,16 @@ export declare const registerOpenGaps: (aspiring: Aspiring, reader: OpenGapReade
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
-export declare const workServes: (aspiring: Aspiring, over: Id<string>, project: Id<string> | null) => Serves;
+export const workServes: (aspiring: Aspiring, over: Id<string>, project: Id<string> | null) => Serves = workServesImpl;
 /** Takes the handle, the call's context and ids, and returns those over which work serves the caller's own
  *  aspirations, for whoever orders that member's own list. It moves things up and leaves nothing out. */
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
-export declare const servesMine: (
+export const servesMine: (
   aspiring: Aspiring,
   ctx: CallContext,
   over: readonly Id<string>[],
-) => ReadonlySet<Id<string>>;
+) => ReadonlySet<Id<string>> = servesMineImpl;
 
 // ---- every text kept, and removing what may not be held ----
 
@@ -630,12 +674,12 @@ export type ThingUnknown = "thing_unknown";
  *  and is left out unsaid otherwise. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export declare const aspirationWords: Op<
+export const aspirationWords: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<AspirationWordsKept>,
   ArgumentsMalformed | ThingUnknown | PositionMalformed,
   "look"
->;
+> = aspirationWordsImpl;
 
 /** Takes the acts whose words are to go, the ground and why; and removes those words for good wherever they show,
  *  leaving that the act was done, by whom and when, and a tombstone. An aspiration or a goal whose present words went
@@ -650,17 +694,17 @@ export declare const aspirationWords: Op<
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export declare const expungeFromAspirations: Op<
+export const expungeFromAspirations: Op<
   { readonly acts: readonly string[]; readonly ground: AsData<ExpungeGround>; readonly reason: string },
   { readonly expunged: true },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
->;
+> = expungeFromAspirationsImpl;
 
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context and an id from outside, and returns the goal, or refuses. */
-export declare const goalOf: (aspiring: Aspiring, ctx: CallContext, id: unknown) => Outcome<Goal, GoalUnknown>;
+export const goalOf: (aspiring: Aspiring, ctx: CallContext, id: unknown) => Outcome<Goal, GoalUnknown> = goalOfImpl;
 
 /** A position in the feeds below. Positions only increase. */
 export type AspirationPosition = Branded<number, "AspirationPosition">;
@@ -682,11 +726,12 @@ export type AspirationChanged = {
  *  hidden projects. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const aspirationsChangedAfter: (
+export const aspirationsChangedAfter: (
   aspiring: Aspiring,
   after: AspirationPosition | null,
   limit: number,
-) => { readonly changes: readonly AspirationChanged[]; readonly next: AspirationPosition | null };
+) => { readonly changes: readonly AspirationChanged[]; readonly next: AspirationPosition | null } =
+  aspirationsChangedAfterImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that
  *  went on while a litigation hold stood, or could not be asked, in order, for the package that keeps the holds, which
@@ -694,7 +739,7 @@ export declare const aspirationsChangedAfter: (
  *  found: the project for which all that went was done, or `null` for any hold in the team. Internal: it applies no
  *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const aspirationsExpungedUnderHold: (
+export const aspirationsExpungedUnderHold: (
   aspiring: Aspiring,
   after: AspirationPosition | null,
   limit: number,
@@ -708,4 +753,4 @@ export declare const aspirationsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: AspirationPosition | null;
-};
+} = aspirationsExpungedUnderHoldImpl;
