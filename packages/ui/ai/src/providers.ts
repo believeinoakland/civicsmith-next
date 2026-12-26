@@ -1,15 +1,15 @@
 // AI providers, as a whole: how the team's AI stands, what waits for the reader, the accounts in the order they are used,
-// and every AI there is.
+// every AI there is, and what binds them all.
 
 import {
   type Ask,
-  called,
   fold,
   heading,
   layout,
   link,
   look,
-  moment,
+  type Phrase,
+  part,
   row,
   type Screen,
   type ScreenView,
@@ -19,26 +19,40 @@ import {
   state,
   together,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { type AnyAccount, accountRow, isWhole, onOff, removedShown } from "./accounts.ts";
+import { accountList, inOrder, isWhole, nameIn, onOff, type Removal } from "./accounts.ts";
+import { allowedPart, keepingAway, keptShown } from "./allowed.ts";
 import { accountOf, askWaits, attentionShown, standingsOf, type Waits } from "./attention.ts";
+import { askChanges, type Changes, changesPart, type Turned } from "./changes.ts";
+import { checksPart } from "./checks.ts";
+import { askUsed, LOOKED, type Looked, limitsPart, type Used } from "./limits.ts";
 import { beyondList, catalogShown, listStands } from "./listed.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, type Catalog, type Known, line, planNamed } from "./parts.ts";
+import { AT, type Catalog, type Known } from "./parts.ts";
+import { type KeyMemory, NO_KEY, searchPart, switchesPart } from "./searching.ts";
 
 type Reads = {
   readonly ai: Answer<"ownersAi">;
   readonly catalog: Catalog;
   readonly waits: Waits;
+  readonly search: Answer<"searchSettings">;
+  readonly zone: Answer<"teamZone">;
+  /** Asked for an administrator alone, as the changes are. */
+  readonly used: Used;
+  readonly changes: Changes;
 };
 type Memory = {
-  /** What became of the account removed last. */
-  readonly removed: { readonly name: string; readonly answer: Answer<"removeAccount"> } | null;
+  readonly removed: Removal | null;
+  readonly looked: Looked;
+  readonly key: KeyMemory;
+  readonly turned: Turned;
 };
 type Providers = ScreenView<Reads, Memory>;
 type TeamsAi = Reads["ai"];
 
+const TEAM = { kind: "team" } as const;
 const administers = ({ me }: Providers): boolean => me?.administrator === true;
 
 /** What the reader is told in place of what couldn't be read of the list: every AI and plan is then named by its id. */
@@ -47,10 +61,6 @@ const knownOf = ({ readings: { catalog, waits }, liking }: Providers): Known => 
   language: liking.language,
   projects: waits.is === "read" ? standingsOf(waits.value) : [],
 });
-
-/** The team's accounts, in the order they are used. */
-const inOrder = ({ accounts, order }: TeamsAi): readonly AnyAccount[] =>
-  order.accounts.flatMap((id) => accounts.filter(({ account }) => account === id));
 
 // ---- how things stand ----
 
@@ -112,54 +122,17 @@ function waiting(view: Providers, ai: TeamsAi): View {
 
 // ---- the accounts ----
 
-function accounts(view: Providers, ai: TeamsAi): View {
-  const known = knownOf(view);
-  const all = inOrder(ai);
-  const { removed } = view.memory;
-  return section(
+const accounts = (view: Providers, ai: TeamsAi): View =>
+  section(
     "screen.ai-providers.in-order",
-    layout(
-      "stack",
-      removed === null ? null : removedShown(removed.answer, removed.name),
-      all.length === 0
-        ? layout("note", said("screen.ai-providers.no-accounts"))
-        : layout(
-            "sheet",
-            ...all.map((account) =>
-              accountRow(account, known, {
-                place: {
-                  at: ai.order.accounts.indexOf(account.account),
-                  order: ai.order.accounts,
-                  owner: ai.order.owner,
-                },
-                sets: administers(view),
-                administers: administers(view),
-                removed: (answer, name) => view.remember({ removed: { answer, name } }),
-              }),
-            ),
-          ),
-      // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-      layout("note", said("screen.ai-providers.in-order-says")),
-      ai.removed === null || ai.removed.length === 0
-        ? null
-        : fold(
-            "removed",
-            "screen.ai.removed-accounts",
-            layout(
-              "sheet",
-              ...ai.removed.map(({ account, name, plan, removed: at }) =>
-                row({
-                  key: account,
-                  words: called(name),
-                  beneath: line(called(planNamed(known, plan))),
-                  end: moment(at),
-                }),
-              ),
-            ),
-          ),
-    ),
+    accountList(ai, knownOf(view), {
+      sets: administers(view),
+      administers: administers(view),
+      removed: view.memory.removed,
+      remember: (removed) => view.remember({ removed }),
+      none: "screen.ai-providers.no-accounts",
+    }),
   );
-}
 
 // ---- every AI there is ----
 
@@ -181,6 +154,75 @@ const adding = (view: Providers): View =>
     ),
   );
 
+// ---- what binds it ----
+
+/** The numbered parts: what an administrator sets for the whole team; and of them, what every member may read. */
+// canon:ex0thw — Long tasks are drawn in numbered parts that open and close
+function binding(view: Providers, ai: TeamsAi): View {
+  const sets = administers(view);
+  const { readings, memory, remember, now } = view;
+  const known = knownOf(view);
+  const every: readonly (readonly [title: Phrase, why: Phrase, body: ViewPart] | null)[] = [
+    sets
+      ? [
+          "screen.ai.limits-part",
+          "screen.ai.limits-why",
+          limitsPart(
+            inOrder(ai).filter(isWhole),
+            ai.removed ?? [],
+            {
+              used: readings.used,
+              zone: readings.zone,
+              looked: memory.looked,
+              look: (some) => remember({ looked: { ...memory.looked, ...some } }),
+              now,
+            },
+            known,
+          ),
+        ]
+      : null,
+    [
+      "screen.ai.checks-part",
+      "screen.ai.checks-why",
+      layout(
+        "stack",
+        checksPart({ checks: ai.checks, owner: TEAM, level: "team", sets, writes: sets }, known),
+        layout("note", said("screen.ai.checks-says")),
+      ),
+    ],
+    [
+      "screen.ai.allowed-part",
+      sets ? "screen.ai.allowed-why" : "screen.ai.allowed-why-member",
+      state(readings.catalog, () => allowedPart(ai.allowed, TEAM, sets, known)),
+    ],
+    sets ? ["screen.ai.keep-part", "screen.ai.keep-why", keepingAway(ai.keptAway, TEAM)] : null,
+    [
+      "screen.ai.search-part",
+      "screen.ai.search-why",
+      state(readings.search, (settings) =>
+        searchPart(settings, sets, memory.key, (some) => remember({ key: { ...memory.key, ...some } })),
+      ),
+    ],
+    sets
+      ? ["screen.ai.switches-part", "screen.ai.switches-why", switchesPart(ai.retests, ai.sharesCounts, sets)]
+      : null,
+    sets
+      ? [
+          "screen.ai.changes-part",
+          "screen.ai.changes-why",
+          state(readings.changes, (changes) =>
+            changesPart(changes, TEAM, memory.turned, (turned) => remember({ turned }), nameIn(ai)),
+          ),
+        ]
+      : null,
+  ];
+  const drawn = every.filter((one) => one !== null);
+  // A numbered part is something to do, so whoever only reads has sections in their place.
+  return sets
+    ? layout("parts", ...drawn.map(([title, why, body], at) => part(at + 1, title, why, "optional", body)))
+    : together(...drawn.map(([title, why, body]) => section(title, layout("stack", layout("note", said(why)), body))));
+}
+
 // ---- the screen ----
 
 // canon:a77h97 — AI providers
@@ -190,16 +232,27 @@ export const providers: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ai-providers.title",
   place: "settings",
-  memory: { removed: null },
-  asks: (): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
-    ai: look(OPS.ownersAi, { of: { kind: "team" } }),
-    catalog: look(OPS.aiCatalog, { project: null }),
-    waits: askWaits(),
-  }),
+  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [] },
+  asks: (_address, memory, me, _beside, now) =>
+    ({
+      ai: look(OPS.ownersAi, { of: TEAM }),
+      catalog: look(OPS.aiCatalog, { project: null }),
+      waits: askWaits(),
+      search: look(OPS.searchSettings, {}),
+      zone: look(OPS.teamZone, {}),
+      // Another member is refused these.
+      ...(me?.administrator === true && {
+        used: askUsed(TEAM, memory.looked, now),
+        changes: askChanges(TEAM, memory.turned),
+      }),
+    }) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) =>
     together(
       heading("screen.ai-providers.purpose", "screen.ai-providers.title", said("screen.ai-providers.says")),
-      state(view.readings.ai, (ai) => together(stands(ai), waiting(view, ai), accounts(view, ai))),
+      state(view.readings.ai, (ai) =>
+        together(keptShown(ai.keptAway, "team"), stands(ai), waiting(view, ai), accounts(view, ai)),
+      ),
       adding(view),
+      state(view.readings.ai, (ai) => binding(view, ai)),
     ),
 };

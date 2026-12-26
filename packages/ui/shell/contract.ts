@@ -25,6 +25,7 @@ import {
   act as actImpl,
   field as fieldImpl,
   form as formImpl,
+  handOver as handOverImpl,
   press as pressImpl,
   rows as rowsImpl,
   searchBox as searchBoxImpl,
@@ -939,6 +940,25 @@ export const form: (...given: readonly ViewPart[]) => View = formImpl;
  *  each other. Enter in the line presses it. The line's label is read out, and not drawn: the button beside it says what
  *  the line is for. */
 export const searchBox: (options: Omit<FieldOptions, "takes" | "help">, go: View) => View = searchBoxImpl;
+
+/** A form by which the member's browser sends a secret, such as a key, straight to the program that keeps it, at an
+ *  address of that program's own: where it goes, the ticket sent with it, and the names the two are sent by; its label,
+ *  with its help; and the words of its button. */
+export type HandedOver = {
+  readonly to: {
+    readonly action: string;
+    readonly ticket: string;
+    readonly ticketField: string;
+    readonly givenField: string;
+  };
+  readonly label: Phrase;
+  readonly help?: Phrase;
+  readonly sends: Phrase;
+};
+/** Draws it. What is typed there is no field of the screen's: it is told to nobody here, neither the screen nor the main
+ *  program, and stays in no memory of the shell's. Sending it leaves the page for that address. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const handOver: (given: HandedOver) => View = handOverImpl;
 
 /** A button for what is no act of the program's: it changes what the screen shows, or something in the member's own
  *  browser, such as the file of their signing key. Its label; what it does, which explains it; its icon and tone; `on`,

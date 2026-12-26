@@ -517,7 +517,7 @@ export function accountRow(account: AnyAccount | AccountLine, known: Known, opti
 
 /** Moving it in the list, switching it on or off, and removing it. */
 function acting(
-  { account, name, on }: AccountLine,
+  { account, name, on, owner }: AccountLine,
   place: RowOptions["place"],
   whole: AiAccount | null,
   removed: RowOptions["removed"],
@@ -536,6 +536,18 @@ function acting(
     "acts",
     move("screen.ai.move-up", -1),
     move("screen.ai.move-down", 1),
+    // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
+    place === null || owner.kind === "member" || owner.kind === place.owner.kind
+      ? null
+      : act(OPS.orderAccounts, {
+          key: `off-${account}`,
+          label: "screen.ai.take-off",
+          reason: "none",
+          args: () => ({
+            owner: ownerGiven(place.owner),
+            accounts: place.order.filter((one) => one !== account),
+          }),
+        }),
     whole === null
       ? null
       : act(OPS.switchAccount, {
@@ -594,3 +606,70 @@ export const removedShown = ({ gone, atProvider }: Answer<"removeAccount">, name
     said(gone ? "screen.ai.removed-gone" : "screen.ai.removed-soon"),
     said(codeWord("ai-accounts", atProvider)),
   );
+
+// ---- the accounts of a list ----
+
+/** An owner's accounts, in the order they are used: its own, and those it added that others opened. */
+export const inOrder = ({ accounts, order }: Answer<"ownersAi">): readonly AnyAccount[] =>
+  order.accounts.flatMap((id) => accounts.filter(({ account }) => account === id));
+
+/** What a page remembers of the account removed last. */
+export type Removal = { readonly name: string; readonly answer: Answer<"removeAccount"> };
+export type ListOptions = Pick<RowOptions, "sets" | "administers"> & {
+  readonly removed: Removal | null;
+  readonly remember: (removed: Removal) => void;
+  /** What is said where there is no account. */
+  readonly none: Phrase;
+};
+
+/** All of them, a row each, with what became of the one removed last; and those that were removed before, folded. */
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+export function accountList(ai: Answer<"ownersAi">, known: Known, options: ListOptions): View {
+  const { sets, administers, removed, remember, none } = options;
+  const all = inOrder(ai);
+  return layout(
+    "stack",
+    removed === null ? null : removedShown(removed.answer, removed.name),
+    all.length === 0
+      ? layout("note", said(none))
+      : layout(
+          "sheet",
+          ...all.map((account) =>
+            accountRow(account, known, {
+              place: {
+                at: ai.order.accounts.indexOf(account.account),
+                order: ai.order.accounts,
+                owner: ai.order.owner,
+              },
+              sets,
+              administers,
+              removed: (answer, name) => remember({ answer, name }),
+            }),
+          ),
+        ),
+    layout("note", said("screen.ai-providers.in-order-says")),
+    ai.removed === null || ai.removed.length === 0
+      ? null
+      : fold(
+          "removed",
+          "screen.ai.removed-accounts",
+          layout(
+            "sheet",
+            ...ai.removed.map(({ account, name, plan, removed: at }) =>
+              row({
+                key: account,
+                words: called(name),
+                beneath: line(called(planNamed(known, plan))),
+                end: moment(at),
+              }),
+            ),
+          ),
+        ),
+  );
+}
+
+/** What an account of an owner's is called, one removed among them; `null` where it isn't told. */
+export const nameIn =
+  ({ accounts, removed }: Answer<"ownersAi">) =>
+  (account: string): string | null =>
+    [...accounts, ...(removed ?? [])].find((one) => one.account === account)?.name ?? null;

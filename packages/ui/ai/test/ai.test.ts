@@ -10,6 +10,7 @@ import * as questionReading from "@civicsmith/slice-question-reading";
 import * as webSearch from "@civicsmith/slice-web-search";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { OPS } from "../src/ops.ts";
+import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
 import { AT, account, catalog, limit, plan, teamsAi } from "./given.ts";
 
@@ -156,4 +157,133 @@ test("that the list is old, or that none is held, is said", () => {
   const held = { number: 7, issued: AT, fetched: AT, old: true, newerUnread: false, unread: [] };
   assert.ok(listed(held).says("screen.ai.list-old") && !listed(held).says("screen.ai.list-none"));
   assert.ok(listed(null).says("screen.ai.list-none"));
+});
+
+// ---- what binds it ----
+
+const BINDS = [
+  OPS.setLimits,
+  OPS.requireCheck,
+  OPS.writeCheck,
+  OPS.answerCheck,
+  OPS.removeCheck,
+  OPS.allowAis,
+  OPS.keepFromAi,
+  OPS.setTeamSearch,
+  OPS.beginSearchKey,
+  OPS.switchRetests,
+  OPS.shareCounts,
+];
+const teamCheck = {
+  check: "own-check",
+  words: "Nobody we are in dispute with owns it.",
+  by: "bo",
+  at: AT,
+  answers: [],
+};
+const engine = (over: object) => ({
+  engine: "one",
+  name: "One",
+  reached: "hosting_account",
+  standing: "ready",
+  terms: { trainsOnSearches: true, licenseForGood: false, keepsDays: null, asksNothingPersonal: false, said: [] },
+  ...over,
+});
+const settings = {
+  engines: [engine({}), engine({ engine: "two", name: "Two", reached: "service_key", standing: "key_needed" })],
+  team: null,
+  own: null,
+  serves: "one",
+};
+const line = {
+  day: "2026-10-04",
+  account: "AIACCT-1",
+  member: "bo",
+  use: "ask",
+  ai: "north-1",
+  totals: { calls: 2, tokens: 0, callsWithoutTokens: 2, money: [], callsWithoutMoney: 2 },
+};
+const change = { by: "bo", at: AT, what: "limits_set", account: "AIACCT-1", set: null };
+const more = (ai: object) => ({
+  catalog: yes(catalog({ teamChecks: [teamCheck] })),
+  search: yes(settings),
+  zone: yes({ zone: "UTC" }),
+  used: yes({ given: ai, each: [yes([line])] }),
+  changes: yes({ changes: [change], next: null }),
+});
+
+// canon:a77h97 — AI providers
+test("an administrator sets what binds the team's AI and sees its use and changes; a member reads the rest with no act", () => {
+  const ai = teamsAi([account()]);
+  const sets = team(true, ai, more(ai));
+  for (const { name } of BINDS) assert.ok(sets.acts.includes(name), name);
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  assert.ok(sets.says("screen.ai.no-money") && sets.says("ai-accounts.ai-change.what.limits_set"));
+
+  const theirs = teamsAi([lineOf(account())], { removed: null, federated: null });
+  const reads = team(false, theirs, { ...more(theirs), used: WAITING, changes: WAITING });
+  assert.deepEqual(reads.acts, []);
+  for (const key of ["screen.ai.check-not-required", "screen.ai.allowed-all", "screen.web-search.trains"])
+    assert.ok(reads.says(key), key);
+  assert.ok(!reads.says("screen.ai.limits-part") && !reads.says("screen.ai.changes-part"));
+});
+
+// canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
+test("that the team's material is kept away from AI is told to every member, and only while it is", () => {
+  const keptAway = { on: true, by: "bo", at: AT, reason: "We are waiting for advice." };
+  for (const administrator of [true, false]) {
+    assert.ok(team(administrator, teamsAi([], { keptAway })).says("screen.ai.kept-team-ask"));
+    assert.ok(!team(administrator, teamsAi([])).says("screen.ai.kept-team-ask"));
+  }
+});
+
+// ---- AI for this project ----
+
+const project = (decide: readonly string[], over: object = {}) => {
+  const own = account({ account: "AIACCT-5", owner: { kind: "project", project: "PROJ-1" } });
+  const owns = decide.includes(MEMBER.member);
+  const ai = teamsAi([owns ? own : { ...lineOf(own), limits: [limit()] }], {
+    decide,
+    order: { owner: { kind: "project", project: "PROJ-1" }, accounts: ["AIACCT-5"] },
+    removed: owns ? [] : null,
+    ...over,
+  });
+  return drawn(forProject, {
+    subject: "PROJ-1",
+    readings: {
+      ...more(ai),
+      ai: yes(ai),
+      standing: yes({ project: "PROJ-1", name: "Pothole repairs" }),
+      team: yes(teamsAi([lineOf(account())])),
+    },
+  });
+};
+
+// canon:s8y8kv — AI for this project
+test("an owner sets a project's AI; another who joined it reads the same, with who decides, and may add a team's account", () => {
+  const sets = project(["ana"]);
+  for (const { name } of [
+    OPS.allowAis,
+    OPS.setLimits,
+    OPS.requireCheck,
+    OPS.keepFromAi,
+    OPS.switchAccount,
+    OPS.addTeamAccount,
+  ])
+    assert.ok(sets.acts.includes(name), name);
+  // canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+  assert.ok(!sets.acts.includes(OPS.writeCheck.name) && !sets.acts.includes(OPS.answerCheck.name));
+
+  const reads = project(["mai"]);
+  assert.deepEqual(reads.acts, [OPS.addTeamAccount.name]);
+  assert.ok(reads.says("screen.project-ai.decide") && reads.says("screen.ai.limit-stops"));
+});
+
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+test("a check the team requires can be made stricter for a project, and never left off there", () => {
+  const required = (by: string) =>
+    project(["ana"], { checks: [{ check: "no_training", required: true, by: [by], acceptsExceptions: true }] });
+  assert.ok(required("team").says("screen.ai.check-tighten") && required("team").says("screen.ai.check-locked"));
+  assert.ok(!required("team").says("screen.ai.check-leave-off"));
+  assert.ok(required("project").says("screen.ai.check-leave-off"));
 });

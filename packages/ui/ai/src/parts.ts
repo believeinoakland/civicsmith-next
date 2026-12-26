@@ -2,6 +2,7 @@
 // and how much of a limit is used.
 
 import { type CodeIn, codeWord, type Said } from "@civicsmith/edge-words";
+import type { GiveForm, KeyholderLimit } from "@civicsmith/fleet-keyholder";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { AccountLimit, AccountOwner, Amount, LimitStanding, LimitUsed, Loan } from "@civicsmith/slice-ai-accounts";
 import type { AiId, AiPlanId, Estimate, Fact, ListedWords, Money, Span, UseTotals } from "@civicsmith/slice-ai-catalog";
@@ -12,9 +13,11 @@ import {
   type DaysShown,
   day,
   days,
+  handOver,
   identifier,
   layout,
   link,
+  list,
   meter,
   moment,
   type Phrase,
@@ -369,6 +372,43 @@ export const callsBetween = ({ low, high }: Span): View =>
     low === high
       ? { key: "screen.ai.amount-calls", values: { amount: low } }
       : { key: "screen.ai.calls-between", values: { low, high } },
+  );
+
+// ---- days ----
+
+const DAY = 86_400_000;
+/** The calendar day an instant falls on in a zone. */
+export const dayIn = (instant: number, zone: string): string => {
+  const { year, month, day } = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(instant)
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${year}-${month}-${day}`;
+};
+/** The day so many days after a day, or before it. */
+export const daysAfter = (date: string, by: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10);
+
+// ---- a key, given to the program that keeps it ----
+
+/** What is told before a key is given to the keyholder, in its own order, each by its code. */
+export const KEYHOLDER_LIMITS = [
+  "written-by-civicsmith",
+  "replaceable-by-hosting-account",
+] as const satisfies readonly KeyholderLimit[];
+type Untold = Exclude<KeyholderLimit, (typeof KEYHOLDER_LIMITS)[number]>;
+/** Those limits in words. A limit left out of the list above doesn't compile here. */
+export const limitsTold = (told: readonly (KeyholderLimit & ([Untold] extends [never] ? unknown : never))[]): View =>
+  list(told.map((limit) => said(codeWord("keyholder", limit))));
+
+/** The field in which a key is typed, which the browser sends straight to where the form says, and until when it can. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const keyGiven = ({ form, lapses }: { readonly form: GiveForm; readonly lapses: string }, label: Phrase): View =>
+  layout(
+    "stack",
+    handOver({ to: form, label, help: "screen.ai.key-goes", sends: "screen.ai.key-send" }),
+    layout("small", said("screen.ai.key-until"), space, moment(lapses)),
   );
 
 /** An id a machine made, where there is nothing better to call the thing by. */
