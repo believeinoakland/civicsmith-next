@@ -121,4 +121,16 @@ export const Cases = casesObject({
     assert.doesNotMatch((await w.done("bo", deadlinesFile, { actions: null })).file, /VEVENT/);
     assert.equal(await w.refused("cy", deadlinesFile, { actions: [action] }), "action_unknown");
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a member's file says that a date is open since the office's own closed days aren't known": async (state, env) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const action = await opened(w, office, { kind: "other" });
+    const rule = { basis: "rule", rule: "records_response", anchor: { at: day("2026-12-21") }, office };
+    await stated(w, action, { basis: rule });
+    const unfolded = (await w.done("ann", deadlinesFile, { actions: null })).file.replaceAll("\r\n ", "");
+    assert.match(unfolded, /because a last day on which the office is closed moves to its next open day\\, and this/);
+    assert.doesNotMatch(unfolded, /isn't known exactly/);
+  },
 });

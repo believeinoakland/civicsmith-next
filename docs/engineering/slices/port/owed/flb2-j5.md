@@ -16,6 +16,7 @@ Mends points 2 to 4 of the flaw notice `n81025sf8` (`Profile` of `found/jurisdic
 - `substrate/money-sums`: where no label names a body, the year suggested is the profiles' for where nobody is named, so the federal year doesn't silence it. Where the profiles disagree on it, or on a named body's by any of its names, none is suggested.
 - `edge/words`: the words of the two new notes, in `Met`'s `NoteCode` of `found/civil-time`.
 - `ui/subjects`: a due date uncertain by `office_closures_open`, alone or beside another note, is told as from the first day to the last (`RANGES` of `src/due-working.ts`), since a day between them may be it.
+- `slice/action-dates`: a member's calendar file says why a day is open where a note of the count alone tells it: the office's closed days, whose business days are meant, the office's rule on receipt, a month without that day. It said of each that the day the date goes by isn't known exactly, which was untrue.
 
 ## The answers that move
 
@@ -40,7 +41,7 @@ The City is closed on 9 September, Admission Day, and the courts are not (Code C
 
 - `found/jurisdictions` `Profile` -> none: `found/civil-time`, `found/recognisers`, `substrate/money` and `substrate/money-sums` read what changed, and are brought into step here; every other user hands the profile on.
 - `found/civil-time` `fiscalPeriod`, `FiscalTrace` -> none: `found/calc`, `substrate/analysis` and `substrate/datasets` ask for the year of `*`, which is as it was, or of a body that a member names, and take an undetermined answer already; none of them knows a body's level.
-- `found/civil-time` `NoteCode` -> none: `ui/subjects` tells a due date that is uncertain by `office_closures_open` as any day from the first to the last, here.
+- `found/civil-time` `NoteCode` -> none: `ui/subjects` tells a due date that is uncertain by `office_closures_open` as any day from the first to the last, here. `slice/action-dates` gives it as a reason in a member's calendar file, here too.
 - `found/civil-time` `evaluateRule`, `RuleTrace`, `ReasonCode` -> none: a last day and a time may differ, an answer may have two days where it had one, which every user takes already, and what is new in the trace may be missing.
 - `found/recognisers` `TemporalWhy`, `PracticeValue`, `practiceValue`, `Reading` -> none: nobody else reads a practice, and the reason's words say what it says now.
 - `substrate/money` `FiscalYearUnread` -> none: the same reason, for one case more, and a `level` that may be missing.
