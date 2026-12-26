@@ -778,7 +778,8 @@ export const dataAt: <T extends JsonValue>(address: string) => Ask<T> = dataAtIm
 export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = takenImpl;
 /** Takes an ask, and what to ask of its answer, and answers both: `given`, the answer; and `each`, the reading of every ask
  *  made of it, in their order, each one waiting, refused or read by itself. It is for an answer that names things by their
- *  ids alone, such as the questions that rest on a document. It is for what a screen `asks`, and not for its desk
+ *  ids alone, such as the questions that rest on a document. The asks that `then` makes may themselves be made by `each`;
+ *  the ask it is given may not, and throws as the screen opens. It is for what a screen `asks`, and not for its desk
  *  (`ScreenDesk`), where it throws. */
 export const each: <T, U>(
   ask: Ask<T>,
@@ -1036,6 +1037,11 @@ export type SignsIn = "own_device" | "shared_device";
  *    never taken by `args` is a defect, and throws: no member writes one that is dropped.
  *  - `password`: the op takes the member's password among its arguments. Of an act whose op asks for it itself
  *    (`kernel/ops`' `asksPassword`) a screen says nothing: the shell asks for it, and sends it beside the arguments.
+ *  - `forGood`, for an act that does something for good on this object as it now stands, or with what the member has
+ *    given, though its op doesn't everywhere: the sentences that say what, or none where it does nothing so. Where there
+ *    is one, the act weighs as one that can never be undone does: by its mark, its dialog, which gives the sentences, and
+ *    on a phone. It is asked anew at each drawing and as the member gives something. Once answered the button is ready
+ *    again, unless the op itself is done for good.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
@@ -1043,6 +1049,9 @@ export type SignsIn = "own_device" | "shared_device";
  *    whatever comes of it: where such a step is refused or not answered, nothing is said, so only what the member can
  *    see and do again elsewhere belongs here.
  *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
+ *  - `refused`, what the screen does once the act itself was refused, told the refusal, which stands beside the button in
+ *    any case: for a screen that asks for something only where the act refuses without it. It isn't told of what a step or
+ *    a dry run refused, nor of an item of `every`.
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`
  *    gives, or where they were going, or their home. Its arguments say whose computer it is too (`signIn`'s `computer`),
  *    by which the program ends the session; where the member chose it, `signs` reads it from them as they were sent.
@@ -1057,6 +1066,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly bytes?: (given: Given) => { readonly at: readonly string[]; readonly file: Blob } | null;
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;
+  readonly forGood?: (given: Given) => readonly Phrase[];
   readonly phone?: "larger";
   readonly label?: Phrase;
   readonly icon?: IconName;
@@ -1064,6 +1074,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly names?: (item: string) => ViewPart;
   readonly next?: (answer: Answer<T, N>, given: Given, send: SendStep) => Promise<void>;
   readonly then?: (answer: Answer<T, N>) => void;
+  readonly refused?: (refusal: RefusalCame) => void;
   readonly signs?: SignsIn | ((args: Arguments<A>) => SignsIn);
   readonly ends?: true;
   readonly opens?: string;

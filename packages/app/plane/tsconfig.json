@@ -209,6 +209,9 @@
       "path": "../../slice/import-keeping"
     },
     {
+      "path": "../../slice/import-lens"
+    },
+    {
       "path": "../../slice/inquiry"
     },
     {

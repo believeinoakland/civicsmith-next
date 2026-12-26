@@ -1,6 +1,6 @@
 # `w9-import-contracts`: the contracts of `slice/import-keeping`, `slice/import`, `slice/import-arrivals` and `slice/import-lens`, on paper
 
-The papers are `slice-import-keeping.ts` (in the package since [`w9-import-keeping`](w9-import-keeping.md)), [`slice-import.ts`](../../splits/contracts/slice-import.ts) (what is still to come of it), [`slice-import-arrivals.ts`](../../splits/contracts/slice-import-arrivals.ts) and [`slice-import-lens.ts`](../../splits/contracts/slice-import-lens.ts), made from the contract of `slice/import` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are `slice-import-keeping.ts` (in the package since [`w9-import-keeping`](w9-import-keeping.md)), [`slice-import.ts`](../../splits/contracts/slice-import.ts) (what is still to come of it), [`slice-import-arrivals.ts`](../../splits/contracts/slice-import-arrivals.ts) and `slice-import-lens.ts` (in the package since [`w9-import-lens`](w9-import-lens.md)), made from the contract of `slice/import` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

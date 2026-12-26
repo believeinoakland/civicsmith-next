@@ -1,6 +1,6 @@
 # How `slice/understanding` is split
 
-> The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `understanding` 82 KB, `reevaluation` 41, `aspirations` 39. `ThingUnknown` is `slice/aspirations`', and `slice/reevaluation` takes no `serves` at its start: see [`w11-understanding-contracts.md`](../port/owed/w11-understanding-contracts.md).
+> The contracts are the packages' own (`packages/slice/understanding`, `reevaluation`, `aspirations`), and hold where this drawing says otherwise: `understanding` 82 KB, `reevaluation` 41, `aspirations` 39. `ThingUnknown` is `slice/aspirations`', and `slice/reevaluation` takes no `serves` at its start: see [`w11-understanding-contracts.md`](../port/owed/w11-understanding-contracts.md).
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (112,344 bytes), item by item, by script. The earlier design (`understanding-build.md`) proposed the same line; I checked it against the contract and it holds.*
 

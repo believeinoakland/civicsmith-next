@@ -1,6 +1,6 @@
 # `w11-understanding-contracts`: the contracts of `slice/understanding`, `slice/reevaluation` and `slice/aspirations`, on paper
 
-The papers are [`slice-understanding.ts`](../../splits/contracts/slice-understanding.ts), [`slice-reevaluation.ts`](../../splits/contracts/slice-reevaluation.ts) and [`slice-aspirations.ts`](../../splits/contracts/slice-aspirations.ts), made from the contract of `slice/understanding` as `main` had it at `6292a6ffb`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers have left `splits/contracts/` and are the contracts of [`slice/understanding`](../../../../../packages/slice/understanding/contract.ts), [`slice/reevaluation`](../../../../../packages/slice/reevaluation/contract.ts) and [`slice/aspirations`](../../../../../packages/slice/aspirations/contract.ts); what was worded anew then is in [`w11-names.md`](w11-names.md). They were made from the contract of `slice/understanding` as `main` had it at `6292a6ffb`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

@@ -36,7 +36,7 @@ import { actRefused, ImportState } from "./state.ts";
 import { ACCEPTED, DONE, WATCHER } from "./tables.ts";
 import { keepDone, ofEdition } from "./telling.ts";
 import { keepWords, wordsOfAct } from "./texts.ts";
-import { json, limitOf, numberOrNull, textOrNull, wordsOf } from "./values.ts";
+import { json, limitOf, numberOrNull, reasonKept, textOrNull } from "./values.ts";
 
 type Paged = { readonly after: string | null; readonly limit: number };
 type OfEdition = Paged & { readonly at: C.ImportedAsked };
@@ -210,7 +210,7 @@ export async function fileRun(
     const asked = editionAsked(state, args.at);
     if (!asked.ok) return asked;
     const edition = asked.value;
-    const reason = wordsOf("reason", args.reason);
+    const reason = reasonKept(args.reason);
     if (!reason.ok) return reason;
     if (isChecking(state, edition)) return refuse("not_yet_checked");
     const filed = fileDocuments(state.given.writing, tx, edition.id, ctx.caller);

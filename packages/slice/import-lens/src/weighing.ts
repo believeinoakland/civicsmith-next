@@ -6,15 +6,16 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type AgainstBar, againstBar, type FrozenStrength } from "@civicsmith/slice-basis";
 import { type LensFingerprint, lensFor } from "@civicsmith/slice-bias";
 import type { CaseDocument, LensStatement } from "@civicsmith/slice-case-document";
-import { documentInHand, editionPage, type FindingInHand } from "@civicsmith/slice-import-keeping";
+import type { TextMalformed } from "@civicsmith/slice-import";
+import type * as Held from "@civicsmith/slice-import-keeping";
+import { documentInHand, type FindingInHand } from "@civicsmith/slice-import-keeping";
 import { type Lens, type Reweighing, reweigh, type StatementRef } from "@civicsmith/tool-case-checker";
 import type * as C from "../contract.ts";
-import { type Edition, editionAsked, editionOf, findingHeld, findingsHeld, refOf } from "./held.ts";
+import { type Edition, editionAsked, editionOf, findingHeld, findingsHeld, printedBy, refOf } from "./held.ts";
 import { drawn } from "./ids.ts";
 import { type Answer, accept, type Judged, refuse, refuseOf, refuseTelling } from "./outcome.ts";
-import { actRefused, type ImportState, positionRefused, runIn, seesProject } from "./state.ts";
+import { actRefused, type LensState, positionRefused, runIn, seesProject } from "./state.ts";
 import { APPLIED, APPLIED_WORDS } from "./tables.ts";
-import { goneAs } from "./texts.ts";
 import { json, jsonOrNull, textOrNull, wordsOf, written } from "./values.ts";
 
 export type Stated = Pick<LensStatement, "id" | "kind" | "subject" | "text">;
@@ -23,7 +24,7 @@ export type OwnLens = { readonly fingerprint: LensFingerprint | null; readonly s
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function ownLens(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   project: string | null,
 ): Judged<OwnLens, C.OwnLensUnreadable> {
@@ -44,15 +45,21 @@ const alike = (a: Stated, b: Stated): boolean => a.kind === b.kind && a.subject 
 // canon:y1wem8 — An importing team applies its own lens to an imported case
 export const sharedWith = (printed: readonly LensStatement[], own: OwnLens): readonly string[] =>
   printed.filter((one) => own.statements.some((mine) => alike(one, mine))).map(({ id }) => id);
-export const printedBy = (state: ImportState, { id }: Edition): readonly LensStatement[] =>
-  editionPage(state.given.held, id).sourceLens.statements;
 
 // ---- what a side applied ----
+
+/** What stands where words were, from what an application keeps of who removed them. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const goneAs = (gone: Row): Held.WordsExpunged => ({
+  expungedBy: String(gone.by_actor) as Actor,
+  at: String(gone.at) as Instant,
+  ground: String(gone.ground) as Held.WordsExpunged["ground"],
+});
 
 const isInForce = (by: StatementRef, own: OwnLens, shared: readonly string[]): boolean =>
   by.of === "case" ? shared.includes(by.statement) : own.statements.some(({ id }) => id === by.statement);
 type Applying = { readonly own: OwnLens; readonly shared: readonly string[] };
-function appliedRead(state: ImportState, row: Row, { own, shared }: Applying): C.AppliedHere {
+function appliedRead(state: LensState, row: Row, { own, shared }: Applying): C.AppliedHere {
   const by: StatementRef = { of: String(row.of_lens) as StatementRef["of"], statement: String(row.statement) };
   const gone = jsonOrNull<Row>(row.gone);
   const words = state.row(
@@ -60,7 +67,7 @@ function appliedRead(state: ImportState, row: Row, { own, shared }: Applying): C
   );
   return {
     application: String(row.application) as C.ApplicationId,
-    finding: String(row.finding) as C.ImportedFindingId,
+    finding: String(row.finding) as Held.ImportedFindingId,
     leg: Number(row.leg),
     by,
     effect: json(row.effect),
@@ -70,7 +77,7 @@ function appliedRead(state: ImportState, row: Row, { own, shared }: Applying): C
     reason: gone === null ? String(words?.words) : goneAs(gone),
   };
 }
-const appliedBy = (state: ImportState, edition: string, project: string | null, on: Applying) =>
+const appliedBy = (state: LensState, edition: string, project: string | null, on: Applying) =>
   state
     .rows(
       sql`SELECT * FROM ${APPLIED} WHERE edition = ${edition} AND project IS ${project} AND off_by IS NULL ORDER BY n`,
@@ -80,7 +87,7 @@ const appliedBy = (state: ImportState, edition: string, project: string | null, 
 /** The lens a side weighs an edition under: the case's statements it holds too, its own, and where it applied any that
  *  is still in force. */
 export function sideLens(
-  state: ImportState,
+  state: LensState,
   edition: Edition,
   findings: readonly FindingInHand[],
   project: string | null,
@@ -101,27 +108,27 @@ export function sideLens(
 }
 export function weigh(document: CaseDocument, lens: Lens): Reweighing {
   const weighed = reweigh(document, lens);
-  if (!weighed.ok) throw new TypeError(`import: a lens made here does not fit its case (${weighed.code})`);
+  if (!weighed.ok) throw new TypeError(`import-lens: a lens made here does not fit its case (${weighed.code})`);
   return weighed.value;
 }
 
 // canon:962bct — An imported finding is shown against the importing team's own bar
 // canon:vat4nm — The bar is a property of a project, and nothing composes across projects
-function ownBar({ projects }: ImportState, ctx: CallContext, project: string | null): C.OwnBar {
+function ownBar({ projects }: LensState, ctx: CallContext, project: string | null): C.OwnBar {
   const bar = projects === null ? "undetermined" : projects.bar(ctx, project as Id<string> | null);
   return bar === "undetermined" ? { bar } : { bar };
 }
 
 export async function weighRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
-  args: { readonly at: C.ImportedAsked; readonly lens: Lens["is"]; readonly under: C.Under },
+  args: { readonly at: Held.ImportedAsked; readonly lens: Lens["is"]; readonly under: C.Under },
 ): Answer<
   C.Weighed,
-  | C.EditionRefused
+  | Held.EditionRefused
   | NonNullable<ReturnType<typeof positionRefused>>
   | C.OwnLensUnreadable
-  | C.TextLost
+  | Held.TextLost
   | "files_unavailable"
 > {
   const { under } = args;
@@ -170,10 +177,10 @@ export async function weighRun(
 type ActBarred = "not_a_session" | "capability_missing" | NonNullable<ReturnType<typeof positionRefused>>;
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 export async function applyRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   args: {
-    readonly at: C.ImportedAsked;
+    readonly at: Held.ImportedAsked;
     readonly under: C.Under;
     readonly finding: string;
     readonly leg: number;
@@ -184,12 +191,12 @@ export async function applyRun(
 ): Answer<
   C.AppliedHere,
   | ActBarred
-  | C.EditionRefused
-  | C.ImportedFindingUnknown
+  | Held.EditionRefused
+  | Held.ImportedFindingUnknown
   | C.LegNotThere
   | C.StatementNotHeld
   | C.OwnLensUnreadable
-  | C.TextMalformed
+  | TextMalformed
 > {
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof applyRun>> => {
     const { under, finding, leg, by, effect } = args;
@@ -224,16 +231,16 @@ export async function applyRun(
 
 /** An application the call may see: a project's, only one of a project it sees in full. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export function applicationSeen(state: ImportState, ctx: CallContext, application: string): Row | null {
+export function applicationSeen(state: LensState, ctx: CallContext, application: string): Row | null {
   const row = state.row(sql`SELECT * FROM ${APPLIED} WHERE application = ${application}`);
   const project = textOrNull(row?.project);
   return row !== null && (project === null || seesProject(ctx, project)) ? row : null;
 }
 export async function takeOffRun(
-  state: ImportState,
+  state: LensState,
   ctx: CallContext,
   args: { readonly application: string; readonly reason: string },
-): Answer<{ readonly application: C.ApplicationId }, ActBarred | C.ApplicationUnknown | C.TextMalformed> {
+): Answer<{ readonly application: C.ApplicationId }, ActBarred | C.ApplicationUnknown | TextMalformed> {
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof takeOffRun>> => {
     const { application } = args;
     const refused = actRefused(state, ctx);

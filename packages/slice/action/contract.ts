@@ -74,6 +74,7 @@ import type {
   WorkHold,
   WorkKind,
 } from "@civicsmith/kernel-work";
+import type { PursuitSource } from "@civicsmith/slice-aspirations";
 import type { CaseDraftId, CaseDrafts } from "@civicsmith/slice-case-drafts";
 import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
 import type { QuestionOpener } from "@civicsmith/slice-citing";
@@ -94,7 +95,6 @@ import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } fro
 import type { DemandKindReader, NoneExistsReader, OpenedReader } from "@civicsmith/slice-projects";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import type { ActionReader, StepId, StepNotStarted, Steps, StepUnknown } from "@civicsmith/slice-steps";
-import type { PursuitSource } from "@civicsmith/slice-understanding";
 import type {
   DueAsk,
   DueDate,

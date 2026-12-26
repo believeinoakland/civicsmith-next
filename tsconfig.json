@@ -356,6 +356,12 @@
       "path": "packages/slice/import-lens"
     },
     {
+      "path": "packages/slice/import-lens/test"
+    },
+    {
+      "path": "packages/slice/import-lens/test/workers"
+    },
+    {
       "path": "packages/slice/operations/test"
     },
     {
@@ -410,10 +416,22 @@
       "path": "packages/slice/understanding/test"
     },
     {
+      "path": "packages/slice/reevaluation/test"
+    },
+    {
+      "path": "packages/slice/aspirations/test"
+    },
+    {
       "path": "packages/slice/docket/test"
     },
     {
       "path": "packages/slice/projects/test"
+    },
+    {
+      "path": "packages/slice/project-stances/test"
+    },
+    {
+      "path": "packages/slice/project-journal/test"
     },
     {
       "path": "packages/slice/standing/test"

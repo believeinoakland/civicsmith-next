@@ -15,18 +15,6 @@ test("what is under way never leaves, and every table that travels has a reading
   assert.deepEqual(Object.keys(readings).sort(), travels.sort());
 });
 
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-test("each row of a project's rerun or applied statement is marked with the project, and goes with its purge", () => {
-  const bundled = tables.filter(({ bundleColumn }) => bundleColumn !== null);
-  assert.deepEqual(bundled.map(({ name, bundleColumn }) => [String(name), String(bundleColumn)]).sort(), [
-    ["applied", "project"],
-    ["applied_under_hold", "project"],
-    ["applied_words", "project"],
-    ["paired", "project"],
-    ["rerun", "project"],
-  ]);
-});
-
 const isOp = (value: unknown): value is Op<unknown, never, string, "authored"> =>
   typeof value === "object" &&
   value !== null &&
@@ -51,15 +39,13 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => weight?.rung === rung)
       .map(({ name }) => String(name))
       .sort();
-  assert.deepEqual(at("terminal"), ["expunge_applied_words", "expunge_docket_entry", "expunge_imported"]);
+  assert.deepEqual(at("terminal"), ["expunge_docket_entry", "expunge_imported"]);
   assert.deepEqual(at("reasoned"), [
     "accept_imported",
-    "apply_own_statement",
     "clear_flag",
     "file_materials",
     "flag_imported",
     "keep_acceptance",
-    "take_off_statement",
     "withdraw_acceptance",
   ]);
   assert.deepEqual(
@@ -67,6 +53,6 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => weight?.neverUndone)
       .map(({ name }) => String(name))
       .sort(),
-    ["expunge_applied_words", "expunge_docket_entry", "expunge_imported"],
+    ["expunge_docket_entry", "expunge_imported"],
   );
 });

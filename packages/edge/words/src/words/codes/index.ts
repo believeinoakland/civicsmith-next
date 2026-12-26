@@ -176,6 +176,7 @@ import {
   importKeepingMaterialHeld,
   importKeepingUnplaced,
 } from "./slice-import-keeping.ts";
+import { importLens } from "./slice-import-lens.ts";
 import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
@@ -387,6 +388,7 @@ export const VOCABULARIES = {
   "import-keeping.bring-into": importKeepingBringInto,
   "import-keeping.check-list": importKeepingCheckList,
   "import-keeping.imported-material.held": importKeepingMaterialHeld,
+  "import-lens": importLens,
   import: imported,
   "import.bringing": importedBringing,
   "import.bringing-waits.why": importedBringingWaits,

@@ -43,6 +43,9 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../slice/aspirations"
+    },
+    {
       "path": "../../slice/case-drafts"
     },
     {
@@ -65,9 +68,6 @@
     },
     {
       "path": "../../slice/steps"
-    },
-    {
-      "path": "../../slice/understanding"
     },
     {
       "path": "../../substrate/calendar"
