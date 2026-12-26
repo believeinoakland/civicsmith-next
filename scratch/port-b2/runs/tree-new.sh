@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 cd /home/user/civicsmith-next; git fetch -q origin main
-for n in "$@"; do git worktree add --no-track -b claude/sm-22-$n /home/user/sm-22-$n origin/main 2>&1 | tail -1; (cd /home/user/sm-22-$n && pnpm install 2>&1 | tail -2); done
+for n in "$@"; do git worktree add --no-track -b claude/sm-b2-$n /home/user/sm-b2-$n origin/main 2>&1 | tail -1; (cd /home/user/sm-b2-$n && pnpm install 2>&1 | tail -2); done

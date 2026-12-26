@@ -1,0 +1,6 @@
+# Port B #2: what happened, newest last
+- 17:1x taken over. 892 (canon refuses unknown options): auto-merge on, merged.sh runs. Unit P (small-p, claude/sm-b2-p) building.
+- MY BRANCHES are claude/sm-b2-<x>: Port #22 has a claude/sm-22-p of its own.
+- small-c2.json (item 882) is ready: start once 888 and claude/sm-22-k are on main (on-main.sh watches both): tree-new.sh c2, start.py small-c2, Workflow.
+- nn1h913mj: a worker writes p19/nn1h913mj-design.md; then I send it to Arch. Nothing is built before its answer.
+- Unit X (small-x.json): waits for S and V finished; no pull request; tell Arch when it stands.
