@@ -18,7 +18,7 @@ const theme = text("The theme's id.");
 /** What each op tells a model, by the op's name. */
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   connections_of: {
-    purpose: "List the connections of an entity or a document, strongest first.",
+    purpose: "List the connections of an entity or a document, strongest first. Where membersOnly is given on one, a reference is left out, being of a text that only members may read.",
     args: record("Whose connections.", { of: text("The entity's or document's id."), after, limit: limit(5000) }),
   },
   asserted_connections: {

@@ -4,6 +4,7 @@
 import { joinLocal } from "@civicsmith/found-civil-time";
 import { joinLegistarPages, type LegistarRow, type RegisterRow, readBodyName } from "@civicsmith/found-readers-civic";
 import { matchersOf } from "@civicsmith/found-recognisers";
+import { keptFrom } from "@civicsmith/intake-text";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -779,7 +780,14 @@ export async function leftOutRun(state: State, ctx: CallContext, { follow, after
   }
   const page = rows.slice(0, most);
   const names = new Map<string, Names>();
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const keptIn = keptFrom(state.given.text, ctx);
+  let isLeftOut = false;
   for (const of of new Set(page.map((row) => String(row.document)))) {
+    if (keptIn(of) !== null) {
+      isLeftOut = true;
+      continue;
+    }
     const [at] = state.rows(
       sql`SELECT a.address FROM ${LOOK} l JOIN ${ADDRESS} a ON a.n = l.address WHERE l.followed = ${follow} AND l.document = ${of} ORDER BY l.at DESC, l.n DESC LIMIT 1`,
     );
@@ -800,5 +808,6 @@ export async function leftOutRun(state: State, ctx: CallContext, { follow, after
     rows.length > most && end !== undefined
       ? positionAt(state, list, JSON.stringify([end.document, end.place, end.part]))
       : null;
-  return accept({ items, next, paused: pauseNow(state) });
+  const said = { items, next, paused: pauseNow(state) };
+  return accept(isLeftOut ? { ...said, membersOnly: true as const } : said);
 }

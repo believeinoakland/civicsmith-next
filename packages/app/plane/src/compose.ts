@@ -594,6 +594,7 @@ import {
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   registerHypothesisTest as moneyHypotheses,
+  registerKeptReader as registerKeptInMoney,
   moneyLane,
   registerBindingResolver,
   registerLineReader,
@@ -668,6 +669,7 @@ import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standar
 import {
   connectionsResting,
   linksTo,
+  registerKeptReader as registerKeptInTies,
   registerOverlapKinds,
   registerTextReader,
   startTies,
@@ -1260,6 +1262,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerTextReader(ties, textReader(text)));
+  kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1323,6 +1326,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const fiscalYear = teamFiscalYearReader(instance);
   const money = kept(startMoney({ ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS), ...common, time, fiscalYear }));
+  kept(registerKeptInMoney(money, (ctx) => keptFrom(text, ctx)));
   const moneySums = kept(
     startMoneySums({
       ...holds(MONEY_SUMS_PACKAGE),
@@ -1749,6 +1753,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       acts,
       operating,
       record: recordOf(SWEEPS_PACKAGE),

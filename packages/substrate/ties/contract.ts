@@ -7,6 +7,7 @@
 
 import type { PairJudgment } from "@civicsmith/found-id-spaces";
 import type { IdSpace } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type {
   Derivation,
   DimensionHold,
@@ -99,6 +100,7 @@ import {
   linksTo as linksToImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerOverlapKinds as registerOverlapKindsImpl,
+  registerKeptReader as registerKeptReaderImpl,
   registerTextReader as registerTextReaderImpl,
   stepSourcesOf as stepSourcesOfImpl,
 } from "./src/handle.ts";
@@ -250,7 +252,12 @@ export type AssertedBy =
  *  for an inferred membership in a file, the latest member's judgment of it (`null` until one is made, and for every
  *  other kind); and when it was made. It is `unchecked` where a passage it cites, or one a member chose on an end, is,
  *  at the bound of the first such passage; and `stale` where an inferred membership is no longer given by a later
- *  reading of the document it was read in. */
+ *  reading of the document it was read in.
+ *
+ *  A reference is its document's own words. To a caller that is no member, `connectionsOf` and `asserted` give the
+ *  connection without each reference that stands in a text kept inside the team (`registerKeptReader`), or that a later
+ *  reading no longer gives in a document with such a text, and `membersOnly` says so. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zetkjr — Connection
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
@@ -275,6 +282,7 @@ export type Connection = {
   readonly derivation: Derivation | null;
   readonly judgment: MembershipJudgment | null;
   readonly at: Instant;
+  readonly membersOnly?: true;
 } & Unchecked &
   Stale;
 
@@ -329,6 +337,17 @@ export type TextReader = (ctx: CallContext, document: DocumentId, value: string)
  *  alone, and until it is filled `judgeSharedIdentifier` refuses such an end `texts_unreadable`. */
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 export const registerTextReader: (ties: Ties, reader: TextReader) => Outcome<true, SlotClosed> = registerTextReaderImpl;
+
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
+/** Takes the handle and the reader of what is kept inside the team, and registers it; there is one. Filled once at
+ *  startup by the composition root, since ties does not import `intake/text`. Until it is, every reference is kept from
+ *  everybody but a member, signed in or away, and the scheduler's own call (`Connection`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptReader: (ties: Ties, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
 // ---- what ties answers to a search ----
 
@@ -947,7 +966,9 @@ export type ConnectionFrom = {
  *  read from that end; or refuses, as one, where no such connection stands, it has no such end, or the call may not see
  *  it whole. A derived connection is held under the id of its last derivation, and an earlier one's is unknown. Worked
  *  out at each asking, synchronously, for any caller. Read by the package that keeps passages, to say what a connection
- *  earns a leg on a part of a document, and by the one that keeps questions. */
+ *  earns a leg on a part of a document, and by the one that keeps questions. It gives every reference whatever the call,
+ *  since grades are worked out by it: whoever answers a call with words it gave asks `keptFrom` of `intake/text`. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:zgzxbd — A connection points at the specific mention in each document that established it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionFrom: (

@@ -10,6 +10,7 @@ import {
   type RowsGiven,
   type SourceRow,
 } from "@civicsmith/found-row-changes";
+import { keptFrom } from "@civicsmith/intake-text";
 import type { Id, JsonValue, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -279,11 +280,17 @@ export async function compareRun(state: State, ctx: CallContext, asked: CompareA
   if ([before, after].some((each) => documentWaits(state.given.operating, ctx, each as Id<string>) !== null))
     return refuse("not_readable");
   const limit = limitOf(asked.limit, OPERATIONS_PAGE_MAX);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = [before, after].some((each) => keptFrom(state.given.text, ctx)(each) !== null);
   const found = await whileReadable(async () => {
     const versions = [
       await versionOf(state, ctx, one, address, before),
       await versionOf(state, ctx, one, address, after),
     ] as const;
+    if (isKept) {
+      const page = await differ(state, ...versions, null);
+      return page === "position_malformed" || !("counts" in page) ? page : { items: [], next: null, counts: page.counts };
+    }
     // What a register says of its proceeding comes first, before any of its rows.
     const about = from.value === null ? proceedingChanged(...versions) : null;
     const most = about === null ? limit : limit - 1;
@@ -300,5 +307,6 @@ export async function compareRun(state: State, ctx: CallContext, asked: CompareA
   if (found === "position_malformed") return refuse("position_malformed");
   if (!("counts" in found)) return refused(found);
   const next = found.next === null ? null : positionAt(state, list, `r${encodeURIComponent(found.next)}`);
-  return accept({ items: found.items, next, counts: found.counts, paused: pauseNow(state) });
+  const told = { items: found.items, next, counts: found.counts, paused: pauseNow(state) };
+  return accept(isKept ? { ...told, membersOnly: true as const } : told);
 }

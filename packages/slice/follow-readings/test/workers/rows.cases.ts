@@ -185,6 +185,12 @@ export const Cases = casesObject({
       ok: false,
       code: "versions_unknown",
     });
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    w.here.kept.add(String(look.document));
+    const asked = { follow: one, before: look.before ?? "", after: look.document ?? "", position: null, limit: 9 };
+    const told = await w.done("ai", compareVersions, asked);
+    assert.deepEqual([told.items, told.next, told.counts, told.membersOnly], [[], null, counts, true]);
+    assert.equal((await w.done("bo", compareVersions, asked)).items.length, 4);
   },
 
   // canon:v4vvtc — What is followed, and how each is read
@@ -301,6 +307,12 @@ export const Cases = casesObject({
     w.moves("changed", registerOf(one, { reads }));
     await next(w, page(b, a, c));
     assert.deepEqual([(await told("listed")).length, await told("gone")], [4, []]);
+
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    for (const { listing } of await entries("listed")) w.here.kept.add(listing);
+    const shut = await w.done("ai", portalEntries, { follow: one, which: "listed", after: null, limit: 9 });
+    assert.deepEqual([shut.items.map(({ words, later }) => words ?? later), shut.membersOnly], [[null, null, null, null], true]);
+    assert.ok((await told("listed")).includes(`c.pdf Travel ${day(0)}`));
 
     // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
     const over = await next(w, page(...Array.from({ length: 10_001 }, (_, i) => [`${i}.pdf`, "Rule"] as const)));

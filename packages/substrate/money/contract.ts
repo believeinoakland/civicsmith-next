@@ -35,6 +35,7 @@
 
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Extent } from "@civicsmith/found-passages";
 import type {
   DimensionHold,
   EndGrades,
@@ -139,6 +140,7 @@ import {
   moneyLane as moneyLaneImpl,
   registerBindingResolver as registerBindingResolverImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
+  registerKeptReader as registerKeptReaderImpl,
   registerLineReader as registerLineReaderImpl,
 } from "./src/handle.ts";
 import { MONEY_READINGS as MONEY_READINGSImpl } from "./src/readings.ts";
@@ -252,6 +254,17 @@ export const startMoney: (
 
 /** A slot was filled after money served its first call, or filled twice; registration is closed. */
 export type SlotClosed = "slot_closed";
+
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
+/** Takes the handle and the reader of what is kept inside the team, and registers it; there is one. Filled once at
+ *  startup. Until it is, the words of every standing are kept from everybody but a member, signed in or away, and the
+ *  scheduler's own call (`FactStanding`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptReader: (money: Money, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
 /** Whether a line is held, standing, and visible to the call's sight: organisations' judgment, which money holds no
  *  table of. `false` for an id that names no line. */
@@ -513,15 +526,26 @@ export type FigureAttestation = { readonly by: Actor; readonly at: Instant };
  *  What members said of the fact (`stateStanding`) holds first, the latest before the earlier; then what it was
  *  recorded with, or its row says; then what its table's binding says (`AdoptedBinding`). A call that may not see the
  *  document of a standing's passage is answered by the next that it may see, else `not_read`, and nothing tells that
- *  there was another. */
+ *  there was another.
+ *
+ *  The words and the passage are `null`, and `membersOnly` says so, for a caller that is no member where they lie in a
+ *  text kept inside the team (`registerKeptReader`), as words in the row do where the table was read from such a place.
+ *  The standing is told all the same. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type FactStanding =
   | {
       readonly standing: Exclude<FigureStanding, "undetermined">;
       readonly words: string;
       readonly passage: HeldPassage | null;
+    }
+  | {
+      readonly standing: Exclude<FigureStanding, "undetermined">;
+      readonly words: null;
+      readonly passage: null;
+      readonly membersOnly: true;
     }
   | { readonly standing: "undetermined"; readonly why: "not_stated" | "not_read" | "row_says_other" };
 

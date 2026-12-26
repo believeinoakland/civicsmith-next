@@ -11875,6 +11875,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding
@@ -11930,9 +11933,6 @@ importers:
       '@civicsmith/intake-member-sign-ins':
         specifier: workspace:*
         version: link:../../intake/member-sign-ins
-      '@civicsmith/intake-text':
-        specifier: workspace:*
-        version: link:../../intake/text
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials

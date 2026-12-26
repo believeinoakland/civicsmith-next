@@ -1,5 +1,5 @@
 // Ties' state, which its handle is: what the composition root gave it, the names `kernel/dimension` and
-// `kernel/record` gave its kinds, and its three slots. It holds nothing read from storage, so nothing outlives a
+// `kernel/record` gave its kinds, and its four slots. It holds nothing read from storage, so nothing outlives a
 // request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -20,7 +20,7 @@ import {
 import type { WorkHold } from "@civicsmith/kernel-work";
 import { type DocumentId, type Entities, entityOf, type JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type { ConnectionKind, HypothesisTest, OriginReader, TextReader, TiesStart } from "../contract.ts";
+import type { ConnectionKind, HypothesisTest, KeptReader, OriginReader, TextReader, TiesStart } from "../contract.ts";
 import { PRODUCED_BY, THEME_ID } from "./declare.ts";
 import { isObject } from "./shapes.ts";
 import { THEME } from "./tables.ts";
@@ -44,6 +44,7 @@ export class TiesState {
   readonly overlapKinds: RelationshipKindName[] = [];
   hypothesis: HypothesisTest | null = null;
   texts: TextReader | null = null;
+  kept: KeptReader | null = null;
   /** Set at the first call ties serves, which closes its slots. */
   served = false;
 

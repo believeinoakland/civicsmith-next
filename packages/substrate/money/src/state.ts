@@ -19,13 +19,21 @@ import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type { BindingResolver, HypothesisTest, LineReader, MoneyStart, TeamFiscalYearReader } from "../contract.ts";
+import type {
+  BindingResolver,
+  HypothesisTest,
+  KeptReader,
+  LineReader,
+  MoneyStart,
+  TeamFiscalYearReader,
+} from "../contract.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
   lines: LineReader | null;
   bindings: BindingResolver | null;
   hypothesis: HypothesisTest | null;
+  kept: KeptReader | null;
 };
 
 export class MoneyState {
@@ -43,7 +51,9 @@ export class MoneyState {
   flow: RelationshipKindName | null = null;
   /** Whether money has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null };
+  readonly slots: Slots = { lines: null, bindings: null, hypothesis: null, kept: null };
+  /** What is kept from each call, asked once for each: the answer holds for that call alone. */
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
 
   constructor(given: MoneyStart) {
     this.store = given.store;
@@ -68,6 +78,13 @@ export class MoneyState {
   serve(): MoneyState {
     this.served = true;
     return this;
+  }
+
+  /** Tells what of a document is kept from a call that isn't given all, as the slot says; everything while it is empty. */
+  keptFrom(ctx: CallContext, document: string): ReturnType<ReturnType<KeptReader>> {
+    const kept = this.#kept.get(ctx) ?? this.slots.kept?.(ctx) ?? (() => () => true);
+    this.#kept.set(ctx, kept);
+    return kept(document);
   }
 
   /** The name of the flow kind; asked before it was registered, it is a defect. */

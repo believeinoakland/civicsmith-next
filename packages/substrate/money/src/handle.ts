@@ -12,6 +12,7 @@ import type {
   BindingResolver,
   FactSource,
   HypothesisTest,
+  KeptReader,
   LineReader,
   Money,
   MoneyFact,
@@ -50,6 +51,13 @@ export function registerBindingResolver(money: Money, resolver: BindingResolver)
   const state = MoneyState.of(money);
   return fillOnce(state, state.slots.bindings !== null, () => {
     state.slots.bindings = resolver;
+  });
+}
+
+export function registerKeptReader(money: Money, kept: KeptReader): Outcome<true, SlotClosed> {
+  const state = MoneyState.of(money);
+  return fillOnce(state, state.slots.kept !== null, () => {
+    state.slots.kept = kept;
   });
 }
 

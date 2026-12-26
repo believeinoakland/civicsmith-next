@@ -29,6 +29,7 @@ import { notInUse } from "./citing.ts";
 import { connectionOf, heldWith, linksWith, standingConnection, testimony, writeConnection } from "./connections.ts";
 import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "./declare.ts";
 import { derivationCut } from "./derive.ts";
+import { toldTo } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { memberReason } from "./shapes.ts";
 import { isMember, runIn, type TiesState } from "./state.ts";
@@ -169,7 +170,7 @@ export async function connectionsOfRun(
           const afterRank = Number(after[1]);
           return rank < afterRank || (rank === afterRank && connection.id > (after[2] ?? ""));
         });
-  const items = rest.slice(0, args.limit);
+  const items = rest.slice(0, args.limit).map(toldTo(state, ctx));
   const last = items[items.length - 1];
   // A document left out of every pair through an entity has no connection to show for it, so its resolutions are asked.
   // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
@@ -205,7 +206,13 @@ export async function assertedRun(
     return refuse("arguments_malformed");
   const memo = new Map<string, boolean>();
   if (!state.sees(ctx, args.document, memo)) return refuse("end_unknown");
-  const held = heldWith(state, ctx, args.document, ["asserted_referential", "asserted_temporal", "file_member"], memo);
+  const held = heldWith(
+    state,
+    ctx,
+    args.document,
+    ["asserted_referential", "asserted_temporal", "file_member"],
+    memo,
+  ).map(toldTo(state, ctx));
   return accept({
     member: held.filter((c) => c.kind !== "file_member").slice(0, args.limit),
     source: linksWith(state, ctx, args.document, memo).slice(0, args.limit),

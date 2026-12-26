@@ -10,8 +10,9 @@ import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, Standin
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { oneOf, parseStateStanding } from "./declare.ts";
-import { boundOf, seenRow, withdrawnOf } from "./facts.ts";
+import { boundOf, factRow, passageUnder, seenRow, withdrawnOf } from "./facts.ts";
 import { hypothesisFence, type Judging, refused } from "./judge.ts";
+import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, passage as passageOf, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
@@ -140,7 +141,8 @@ const isSeen = (state: MoneyState, ctx: CallContext, standing: FactStanding): bo
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function standingOf(state: MoneyState, ctx: CallContext, row: Row): FactStanding {
-  for (const one of standings(state, ctx, row)) if (isSeen(state, ctx, one)) return one;
+  for (const one of standings(state, ctx, row))
+    if (isSeen(state, ctx, one)) return standingTold(state, ctx, one, () => passageUnder(state, ctx, row));
   return { standing: "undetermined", why: "not_read" };
 }
 
@@ -152,7 +154,14 @@ export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string)
       by: text(row.author) as StandingSaid["by"],
       at: text(row.made_at) as Instant,
     }))
-    .filter((one) => isSeen(state, ctx, one.standing));
+    .filter((one) => isSeen(state, ctx, one.standing))
+    .map((one) => ({
+      ...one,
+      standing: standingTold(state, ctx, one.standing, () => {
+        const row = factRow(state, fact);
+        return row === null ? null : passageUnder(state, ctx, row);
+      }),
+    }));
 }
 
 /** The documents by whose passages a fact's standing is said to one reader or another: each that is named by what members
