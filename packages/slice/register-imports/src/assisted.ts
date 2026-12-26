@@ -1,0 +1,361 @@
+// The assisted part: what a member asks for over the registers, what is proposed in answer, and a member's deciding it.
+// Until it has come (`REGISTERS_WAIT` of `slice/register-list`), `State.assistedWaits` holds all of it back: nothing is
+// asked for or held, so there is no proposal to list or to decide.
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import {
+  type Acceptance,
+  askForWork,
+  judgeUptake,
+  newProposalId,
+  newRequestId,
+  type OpenProposal,
+  type OpenProposalsAsked,
+  type ProposalHeld,
+  type ProposalSetAside,
+  type Proposed,
+  type SettingAside,
+  type WorkProposalId,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
+import type { FollowId } from "@civicsmith/slice-follow-readings";
+import { followSubject } from "@civicsmith/slice-following";
+import { registerOf, registerRead } from "@civicsmith/slice-register-list";
+import {
+  filterFor,
+  matchRow,
+  type RegisterId,
+  type RegisterRow,
+  type RegistersPage,
+  type RowFilter,
+  readRow,
+} from "@civicsmith/slice-registers";
+import { REASON_MAX } from "@civicsmith/slice-standing-acts";
+import { entityOf } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
+import { isProposal, REGISTER_WORK } from "./declare.ts";
+import { subjectOf } from "./numbers.ts";
+import { reasonRefused } from "./settled.ts";
+import { inSession, mayAct, runIn, type State, sees } from "./state.ts";
+import { PROPOSAL, WORK_ASKED } from "./tables.ts";
+import { accept, lineOf, parsed, refuse, refuseWith, textOrNull } from "./values.ts";
+
+type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
+
+// ---- asked for ----
+
+/** The most characters of what a member asks in their own words. */
+const WORDS_MOST = REASON_MAX;
+export async function askForRun(
+  state: State,
+  ctx: CallContext,
+  asked: C.RegisterWork,
+): Answered<
+  { readonly request: WorkRequestId },
+  | "arguments_malformed"
+  | "not_a_session"
+  | "capability_missing"
+  | "assisted_waits"
+  | "register_unknown"
+  | "project_unknown"
+  | "not_joined"
+  | "reason_malformed"
+  | "route_absent"
+  | ForeignCode
+> {
+  const may = mayAct(state, ctx, null);
+  if (!may.ok) return may;
+  if (state.assistedWaits) return refuse("assisted_waits");
+  const project = asked.want === "search" ? null : asked.project;
+  const inProject = mayAct(state, ctx, project);
+  if (!inProject.ok) return inProject;
+  const registers = asked.want === "watches" ? null : asked.registers;
+  if (!areKnown(state, ctx, registers)) return refuse("register_unknown");
+  if (asked.want === "search" && lineOf(asked.words, WORDS_MOST) === null) {
+    const size = [...asked.words].length;
+    const isLong = size > WORDS_MOST;
+    return refuseWith(
+      "reason_malformed",
+      isLong
+        ? [
+            { name: "size", value: size },
+            { name: "bound", value: WORDS_MOST },
+          ]
+        : [],
+    );
+  }
+  // Who asked is kept before anybody can have the request, so that no answer to it ever stands without them.
+  const { work } = state.given;
+  const request = newRequestId(work);
+  state.transact(ctx, (tx) =>
+    accept(
+      runIn(
+        tx,
+        sql`INSERT INTO ${WORK_ASKED} (request, by_actor, project, want, at) VALUES (${request}, ${ctx.caller}, ${project}, ${asked.want}, ${state.instant()})`,
+      ),
+    ),
+  );
+  const taken = await askForWork(work, ctx, REGISTER_WORK, asked, project as Id<string> | null, request);
+  if (taken.ok) return taken;
+  state.transact(ctx, (tx) => accept(runIn(tx, sql`DELETE FROM ${WORK_ASKED} WHERE request = ${request}`)));
+  if (taken.code === "kind_not_asked") throw new TypeError("register imports: the kind of work isn't its own");
+  return refuse(taken.code);
+}
+const areKnown = (state: State, ctx: CallContext, registers: readonly string[] | null): boolean =>
+  (registers ?? []).every((register) => registerOf(state.given.list, ctx, register) !== null);
+
+// ---- judged, as the act it proposes would judge it ----
+
+/** A heading as two are told to be one, as `matchRow` reads it. */
+const folded = (heading: string): string => heading.trim().toLowerCase();
+/** A proposal in the form it is held in, with what doing it takes. */
+type Judged =
+  | { readonly propose: "search"; readonly registers: readonly RegisterId[] | null; readonly filter: RowFilter }
+  | { readonly propose: "match"; readonly row: string; readonly heading: string; readonly entity: string }
+  | { readonly propose: "watch"; readonly subject: Awaited<ReturnType<typeof subjectOf>> & { readonly ok: true } };
+async function judge(
+  state: State,
+  ctx: CallContext,
+  proposal: C.RegisterProposal,
+): Answered<Judged, "arguments_malformed" | C.RegisterProposalRefused> {
+  if (!isProposal(proposal)) return refuse("arguments_malformed");
+  if (lineOf(proposal.why, REASON_MAX) === null) return refuse("reason_malformed");
+  // What a member writes here nothing could cut later; the assistant's own words are taken as they are.
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  const refused = ctx.class === "interface" ? reasonRefused(proposal.why) : null;
+  if (refused !== null) return refused;
+  switch (proposal.propose) {
+    case "search": {
+      const { registers } = proposal;
+      if (!areKnown(state, ctx, registers)) return refuse("register_unknown");
+      const [only] = registers?.length === 1 ? registers : [];
+      const read = only === undefined ? null : registerRead(state.given.list, only);
+      const filter = filterFor(state.given.registers, read?.ok === true ? read.value : null, proposal.filter);
+      return filter.ok
+        ? accept({ propose: "search", registers: registers as readonly RegisterId[] | null, filter: filter.value })
+        : filter;
+    }
+    case "match": {
+      const { row, heading, entity } = proposal;
+      const held = await call(state.given.ops, ctx, readRow, { row, after: null, limit: 1 });
+      if (!held.ok) {
+        const isTold = held.code === "row_unknown" || held.code === "row_removed" || held.code === "assisted_waits";
+        return isTold ? { ...held, code: held.code } : refuse("arguments_malformed");
+      }
+      const columns = registerOf(state.given.list, ctx, held.value.row.register)?.columns ?? [];
+      const column = columns.find((one) => folded(one.heading) === folded(heading));
+      if (column?.keeps !== true || column.role.holds !== "identifier") return refuse("not_an_identifier");
+      if (column.role.space === null) return refuse("name_alone");
+      if (!entityOf(state.given.entities, ctx, entity).ok) return refuse("entity_unknown");
+      return accept({ propose: "match", row, heading, entity });
+    }
+    default: {
+      if (state.given.position(ctx, proposal.project as Id<string>) === null) return refuse("project_unknown");
+      const subject = await subjectOf(state, ctx, proposal);
+      return subject.ok ? accept({ propose: "watch", subject }) : subject;
+    }
+  }
+}
+
+// ---- held ----
+
+type Held = {
+  readonly n: number;
+  readonly id: WorkProposalId;
+  readonly request: WorkRequestId | null;
+  readonly by: Actor;
+  readonly machine: boolean;
+  readonly forMember: Actor;
+  readonly project: string | null;
+  readonly proposal: C.RegisterProposal;
+  readonly made: Instant;
+  readonly isOpen: boolean;
+};
+const heldFrom = (row: Row): Held => ({
+  n: Number(row.n),
+  id: String(row.proposal) as WorkProposalId,
+  request: textOrNull(row.request) as WorkRequestId | null,
+  by: String(row.by_actor) as Actor,
+  machine: Number(row.machine) === 1,
+  forMember: String(row.for_member) as Actor,
+  project: textOrNull(row.project),
+  proposal: parsed(row.content),
+  made: String(row.made) as Instant,
+  isOpen: row.state === "open",
+});
+/** Whether a call sees a proposal: its project; and of a search, that the caller asked for it or proposed it. */
+// canon:m3nb22 — A count is a disclosure
+const seenBy = (ctx: CallContext, held: Held): boolean =>
+  sees(ctx, held.project) &&
+  (held.proposal.propose !== "search" || held.forMember === ctx.caller || held.by === ctx.caller);
+function proposalSeen(state: State, ctx: CallContext, id: string): Held | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${id}`);
+  const held = row === undefined ? null : heldFrom(row);
+  return held !== null && seenBy(ctx, held) ? held : null;
+}
+
+// canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+export async function proposeRun(
+  state: State,
+  ctx: CallContext,
+  { request, proposal }: Proposed<C.RegisterProposal>,
+): Answered<ProposalHeld, "arguments_malformed" | C.RegisterProposalRefused> {
+  if (state.assistedWaits) return refuse("assisted_waits");
+  const isMember = ctx.class === "interface";
+  if (isMember && !inSession(ctx)) return refuse("arguments_malformed");
+  const judged = await judge(state, ctx, proposal);
+  if (!judged.ok) return judged;
+  const [asked] = request === null ? [] : state.rows(sql`SELECT * FROM ${WORK_ASKED} WHERE request = ${request}`);
+  // One that the call may not see is no request, as one that was never made.
+  if (request !== null && (asked === undefined || !sees(ctx, textOrNull(asked.project))))
+    return refuse("arguments_malformed");
+  // Of a search with no request, only a member's own session says whose it is.
+  if (proposal.propose === "search" && asked === undefined && !isMember) return refuse("arguments_malformed");
+  const askedFor = textOrNull(asked?.project);
+  const project = proposal.propose === "watch" ? proposal.project : askedFor;
+  // What answers a request made for one project is for no other: whoever sees that one would learn of the request.
+  if (askedFor !== null && project !== askedFor) return refuse("arguments_malformed");
+  const id = newProposalId(state.given.work);
+  state.transact(ctx, (tx) =>
+    accept(
+      runIn(
+        tx,
+        sql`INSERT INTO ${PROPOSAL} (proposal, request, by_actor, machine, for_member, project, content, made, state) VALUES (${id}, ${request}, ${ctx.caller}, ${isMember ? 0 : 1}, ${textOrNull(asked?.by_actor) ?? ctx.caller}, ${project}, ${JSON.stringify(proposal)}, ${state.instant()}, 'open')`,
+      ),
+    ),
+  );
+  return accept({ proposal: id });
+}
+
+export async function openProposalsRun(
+  state: State,
+  ctx: CallContext,
+  { request, after, limit }: OpenProposalsAsked,
+): Answered<RegistersPage<OpenProposal<C.RegisterProposal>>, "arguments_malformed" | "position_malformed"> {
+  // A place that names a proposal the call may not see is none, though it stands there: else the refusal would tell of it.
+  const from = after === null ? null : proposalSeen(state, ctx, after);
+  if (after !== null && from === null) return refuse("position_malformed");
+  const found = state
+    .rows(
+      sql`SELECT * FROM ${PROPOSAL} WHERE state = 'open' AND (${request} IS NULL OR request = ${request}) AND (${from?.n ?? null} IS NULL OR n < ${from?.n ?? null}) ORDER BY n DESC`,
+    )
+    .map(heldFrom)
+    .filter((held) => seenBy(ctx, held));
+  return accept({
+    items: found.slice(0, limit).map((held) => ({
+      id: held.id,
+      request: held.request,
+      proposal: held.proposal,
+      by: held.by,
+      machine: held.machine,
+      at: held.made,
+    })),
+    next: found.length > limit ? (found[limit - 1]?.id ?? null) : null,
+  });
+}
+
+// ---- decided ----
+
+/** Writes how a proposal was decided; answers whether it was still open. */
+function decides(state: State, ctx: CallContext, id: string, as: "taken" | "set_aside", decided: object): boolean {
+  const done = state.transact(ctx, (tx) =>
+    accept(
+      runIn(
+        tx,
+        sql`UPDATE ${PROPOSAL} SET state = ${as}, decided = ${JSON.stringify(decided)} WHERE proposal = ${id} AND state = 'open' RETURNING n`,
+      ).length > 0,
+    ),
+  );
+  return done.ok && done.value;
+}
+type Took =
+  | { readonly took: "search"; readonly registers: readonly RegisterId[] | null; readonly filter: RowFilter }
+  | { readonly took: "match"; readonly row: RegisterRow }
+  | { readonly took: "watch"; readonly follow: FollowId };
+
+/** Does what a proposal says as the member's own act, which is judged and refused as that act is; only then is the
+ *  proposal decided, so that one whose act was refused, or never came to be, stays open. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function acceptRun(
+  state: State,
+  ctx: CallContext,
+  { proposal: id, taken }: Acceptance<C.RegisterProposal>,
+): Answered<
+  Took,
+  | "arguments_malformed"
+  | "not_a_session"
+  | "capability_missing"
+  | "proposal_unknown"
+  | "not_joined"
+  | C.RegisterProposalRefused
+  | ForeignCode
+> {
+  const may = mayAct(state, ctx, null);
+  if (!may.ok) return may;
+  if (state.assistedWaits) return refuse("assisted_waits");
+  const held = proposalSeen(state, ctx, id);
+  if (held === null || !held.isOpen) return refuse("proposal_unknown");
+  const uptake = judgeUptake(REGISTER_WORK, taken);
+  if (!uptake.ok) throw new TypeError("register imports: taking up a proposal here vouches for nothing");
+  const content = uptake.value.uptake === "as_proposed" ? held.proposal : uptake.value.content;
+  const judged = await judge(state, ctx, content);
+  if (!judged.ok) return judged;
+  // Another kind, or another project, is another proposal: one that others see would else leave their list for it.
+  const isSame =
+    content.propose === held.proposal.propose &&
+    (content.propose !== "watch" || held.proposal.propose !== "watch" || content.project === held.proposal.project);
+  if (!isSame) return refuse("arguments_malformed");
+  const done = await does(state, ctx, judged.value, content);
+  if (done.ok) decides(state, ctx, id, "taken", { taken: uptake.value, by: ctx.caller, at: state.instant() });
+  return done;
+}
+async function does(
+  state: State,
+  ctx: CallContext,
+  judged: Judged,
+  content: C.RegisterProposal,
+): Answered<Took, "project_unknown" | "not_joined" | "not_a_session" | "capability_missing" | ForeignCode> {
+  const { ops } = state.given;
+  if (judged.propose === "search")
+    return accept({ took: "search", registers: judged.registers, filter: judged.filter });
+  if (judged.propose === "match") {
+    const { row, heading, entity } = judged;
+    const matched = await call(ops, ctx, matchRow, { row, heading, entity });
+    return matched.ok ? accept({ took: "match", row: matched.value.written }) : foreign(matched);
+  }
+  const project = content.propose === "watch" ? content.project : null;
+  const may = mayAct(state, ctx, project);
+  if (!may.ok) return may;
+  const followed = await call(ops, ctx, followSubject, {
+    subject: judged.subject.value,
+    settings: { every: "daily", page: "as_served", access: "open", archiveSave: "team_setting" },
+    project,
+    until: null,
+  });
+  return followed.ok ? accept({ took: "watch", follow: followed.value.written.follow.follow }) : foreign(followed);
+}
+/** Another package's refusal, passed on with all it told. */
+const foreign = <R extends { readonly ok: false; readonly code: string } & OffendingItems>(refused: R) => ({
+  ...refused,
+  code: refused.code as ForeignCode,
+});
+
+export async function declineRun(
+  state: State,
+  ctx: CallContext,
+  { proposal: id, reason }: SettingAside,
+): Answered<
+  ProposalSetAside,
+  "arguments_malformed" | "not_a_session" | "capability_missing" | "proposal_unknown" | "reason_malformed"
+> {
+  const may = mayAct(state, ctx, null);
+  if (!may.ok) return may as Outcome<never, "not_a_session" | "capability_missing">;
+  const held = proposalSeen(state, ctx, id);
+  if (held === null || !held.isOpen) return refuse("proposal_unknown");
+  const refused = reason === null ? null : reasonRefused(reason);
+  if (refused !== null) return refused;
+  const at = state.instant();
+  if (!decides(state, ctx, id, "set_aside", { by: ctx.caller, at, reason })) return refuse("proposal_unknown");
+  return accept({ proposal: id, by: ctx.caller, at, reason });
+}

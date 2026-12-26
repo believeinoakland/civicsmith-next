@@ -4,27 +4,42 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { looksUnder } from "@civicsmith/slice-looks";
 import { correctRegister, type RegisterStated, registerOf } from "@civicsmith/slice-register-list";
-import { type RegisterRead, type RowFilter, removeRow, searchRegisters, settleFile } from "@civicsmith/slice-registers";
+import { removeRow, searchRegisters, settleFile } from "@civicsmith/slice-registers";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, HOUR, MINE, TIPS, value, type World } from "@civicsmith/world";
 import {
   expungeRegisterWords,
-  type ImportPlan,
   importReadings,
   importRegister,
   imports,
   type PartSettled,
-  planImport,
   REGISTER_IMPORTS_PACKAGE,
   type RegisterImport,
   readImportAgain,
   readingRows,
+  registerImportsRebuild,
   registerWordsExpungedUnderHold,
   setStandingEnd,
   setWatched,
   stopReading,
   takeOverStanding,
 } from "../../contract.ts";
+import {
+  ADA,
+  AT,
+  BEN,
+  begins,
+  broughtIn,
+  CID,
+  csv,
+  HEAD,
+  importOf,
+  plans,
+  stopsAfter,
+  tableNamed,
+  yearIs,
+  yearOf,
+} from "./bringing.ts";
 import {
   brought,
   EVERY,
@@ -39,61 +54,9 @@ import {
   world,
 } from "./world.ts";
 
-const AT = "https://records.example.gov/contributions.csv";
-const HEAD = "Contributor,Amount,Filing ID\n";
-const csv = (...rows: readonly string[]): string => `${HEAD}${rows.map((row) => `${row}\n`).join("")}`;
-const ADA = "Ada Lane,100.00,F-1";
-const BEN = "Ben Stone,50.00,F-2";
-const CID = "Cid Moor,75.00,F-3";
 /** A register too big for one turn. */
 const many = (rows: number): string =>
   `${HEAD}${Array.from({ length: rows }, (_, n) => `${"Contributor number".padEnd(22)},${n}.00,G-${String(n).padStart(9, "0")}\n`).join("")}`;
-const yearOf = (year: number) =>
-  ({ covers: "period", period: { unit: "year", start: `${year}-01-01`, end: `${year}-12-31` } }) as const;
-const yearIs = (year: number): PartSettled => ({ part: PART, covers: yearOf(year), date: null, standing: null });
-
-type Asked = {
-  readonly filter?: Partial<RowFilter>;
-  readonly year?: number;
-  readonly project?: string;
-  readonly document?: string;
-  readonly who?: string;
-  readonly reason?: string;
-  readonly settled?: PartSettled;
-};
-const plans = (w: World, read: RegisterRead, asked: Asked): Promise<ImportPlan> =>
-  w.done(asked.who ?? "ann", planImport, {
-    register: read.register as string,
-    parts: null,
-    filter: { ...EVERY, ...asked.filter },
-    from: asked.document === undefined ? { at: "source" } : { at: "document", document: asked.document },
-    for: asked.project === undefined ? "team" : { project: asked.project },
-    stated: [asked.settled ?? yearIs(asked.year ?? 2024)],
-    by: "estimate",
-  });
-const begins = async (w: World, read: RegisterRead, asked: Asked = {}) => {
-  const { plan } = await plans(w, read, asked);
-  const confirmed = [{ part: PART, covers: yearOf(asked.year ?? 2024) }];
-  return w.done(asked.who ?? "ann", importRegister, { plan, confirmed, reason: asked.reason ?? null });
-};
-const importOf = async (w: World, one: RegisterImport, who = "ann"): Promise<RegisterImport> => {
-  const { items } = await w.done(who, imports, {
-    register: null,
-    project: null,
-    watched: false,
-    after: null,
-    limit: 50,
-  });
-  const found = items.find((held) => held.import === one.import);
-  assert.ok(found, "the import isn't listed");
-  return found;
-};
-/** An import begun and read to its end. */
-const broughtIn = async (w: World, read: RegisterRead, asked: Asked = {}): Promise<RegisterImport> => {
-  const { import: begun } = await begins(w, read, asked);
-  await w.settle();
-  return importOf(w, begun, asked.who);
-};
 const again = async (w: World, one: RegisterImport, stated: readonly PartSettled[] = [], document?: string) => {
   const from = document === undefined ? ({ at: "source" } as const) : ({ at: "document", document } as const);
   await w.done("ann", readImportAgain, { import: one.import, from, stated, reason: null });
@@ -117,22 +80,6 @@ const looked = async (w: World, one: RegisterImport, who = "ann") =>
   value(
     looksUnder(looks(w), await w.as(who), { kind: "register", act: one.import as unknown as Id<string> }, null, 50),
   ).items.map(({ state }) => state);
-
-/** Runs what is due, but that the program is stopped right after the package's nth write, and answers how many it made. */
-async function stopsAfter(w: World, nth: number): Promise<number> {
-  const ours = importingOf(w) as unknown as { transact: (...given: readonly unknown[]) => unknown };
-  const plain = ours.transact.bind(ours);
-  let writes = 0;
-  ours.transact = (...given) => {
-    const made = plain(...given);
-    writes += 1;
-    if (writes === nth) throw new Error("stopped");
-    return made;
-  };
-  await w.settle().catch(() => undefined);
-  ours.transact = plain;
-  return writes;
-}
 
 export const Cases = casesObject({
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -248,7 +195,7 @@ export const Cases = casesObject({
     sourcesOf(w).at.set(AT, { body: csv(ADA), etag: '"a"' });
     const tips = { project: TIPS as string };
     const held = await broughtIn(w, read, tips);
-    assert.deepEqual(held.watched, { watched: true, turn: { next: null, runs: true } });
+    assert.ok(held.watched.watched && held.watched.turn.runs, "a watched import has no turn");
     const watches = (watched: boolean, who = "ann", one = held) =>
       w.done(who, setWatched, { import: one.import, watched });
     assert.deepEqual((await watches(false, "bo")).watched, { watched: false, why: "member_chose" });
@@ -482,6 +429,16 @@ export const Cases = casesObject({
       [["court_order", "ann", "in_place"]],
     );
     assert.deepEqual(registerWordsExpungedUnderHold(importingOf(w), next, 10), { expunged: [], next });
+    // In a copy put back the feed begins empty, and gives no place again that it gave before.
+    for (const table of ["under_hold", "sqlite_sequence"]) {
+      const isOurs = table === "under_hold";
+      const name = isOurs ? tableNamed(state, table) : table;
+      state.storage.sql.exec(`DELETE FROM "${name}" ${isOurs ? "" : "WHERE name LIKE '%under_hold'"}`);
+    }
+    assert.equal(registerImportsRebuild(importingOf(w)).rebuild(null), null);
+    await w.done("ann", correctRegister, { register, stated: { ...stated, name: "Contributions of Port Ellery" } });
+    await w.done("ann", expungeRegisterWords, ordered);
+    assert.equal(registerWordsExpungedUnderHold(importingOf(w), next, 10).expunged.length, 1);
     w.here.hold = false;
     await w.settle();
     assert.notEqual((await importOf(w, begun)).last.ended, null);

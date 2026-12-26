@@ -7189,6 +7189,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
       '@civicsmith/intake-interpretation':
         specifier: workspace:*
         version: link:../../intake/interpretation
@@ -7280,9 +7283,6 @@ importers:
       '@civicsmith/intake-captured-files':
         specifier: workspace:*
         version: link:../../intake/captured-files
-      '@civicsmith/intake-gathering':
-        specifier: workspace:*
-        version: link:../../intake/gathering
       '@civicsmith/intake-member-sign-ins':
         specifier: workspace:*
         version: link:../../intake/member-sign-ins
@@ -7322,6 +7322,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../publication
+      '@civicsmith/slice-watches':
+        specifier: workspace:*
+        version: link:../watches
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
@@ -7376,6 +7379,9 @@ importers:
       '@civicsmith/world-following':
         specifier: workspace:*
         version: link:../../../tools/world-following
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@civicsmith/world-standing-acts':
         specifier: workspace:*
         version: link:../../../tools/world-standing-acts

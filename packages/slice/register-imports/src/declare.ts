@@ -14,14 +14,27 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
+  type ProposeNature,
   shapes,
   type Weight,
 } from "@civicsmith/kernel-ops";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import type { CorpusScope, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
+import {
+  declareWorkKind,
+  openProposalsShape,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+  proposedShape,
+} from "@civicsmith/kernel-work";
+import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
+  accept,
+  type Check,
   either,
   fields,
   ground,
@@ -33,6 +46,7 @@ import {
   oneOf,
   orNull,
   parser,
+  refuse,
   text,
   yesOrNo,
 } from "./values.ts";
@@ -57,6 +71,7 @@ export const REGISTER_IMPORTS_PACKAGE: PackageDeclaration<CorpusScope> = Object.
       "intake-capture",
       "intake-fetch",
       "intake-file-safety",
+      "intake-gathering",
       "intake-interpretation",
       "intake-review",
       "intake-withholding",
@@ -156,6 +171,23 @@ export const look = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
+/** What the assistant, or a member, may send to be held until a member decides. */
+const propose = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, ProposeNature> =>
+  must(
+    declareOp<A, "one", T, K, ProposeNature>({
+      ...base,
+      name,
+      classes: ["interface", "assistant"],
+      nature: "propose",
+      model,
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 /** What is asked of a source can't be taken back. */
 const ASKS_OUTSIDE: Weight = { ...REVERSIBLE, effectOutside: true };
@@ -209,6 +241,25 @@ export const SETTLED = fields({
 export const SETTLED_LIST = listOf(SETTLED, 200);
 export const PARTS = orNull(listOf(text, 200));
 
+/** What kind of number a register may be asked by (`IdentifierIs`). */
+const NUMBERS = ["filer", "license", "docket", "registration", "other"] as const satisfies readonly IdentifierIs[];
+const some =
+  (check: Check): Check =>
+  (value) =>
+    listOf(check, 200)(value) && (value as readonly unknown[]).length > 0;
+const REGISTERS_NAMED = orNull(some(text));
+/** What the assistant is asked for (`RegisterWork`), and what it may propose (`RegisterProposal`). */
+const WORK_ASKED_FOR = either(
+  fields({ want: oneOf("search"), words: text, registers: REGISTERS_NAMED }),
+  fields({ want: oneOf("matches"), registers: REGISTERS_NAMED, project: orNull(text) }),
+  fields({ want: oneOf("watches"), project: text }),
+);
+export const isProposal: Check = either(
+  fields({ why: text, propose: oneOf("search"), registers: REGISTERS_NAMED, filter: FILTER }),
+  fields({ why: text, propose: oneOf("match"), row: text, heading: text, entity: text }),
+  fields({ why: text, propose: oneOf("watch"), register: text, is: oneOf(...NUMBERS), value: text, project: text }),
+);
+
 const WHICH = ["added", "changed", "behind", "gone", "not_found"] as const;
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -259,6 +310,28 @@ export const PARSE = {
     ground,
     reason: text,
   }),
+  identifierSubject: parser<ArgsOf<typeof C.identifierSubject>>({
+    register: text,
+    is: oneOf(...NUMBERS),
+    value: text,
+  }),
+  alertServices: parser<ArgsOf<typeof C.alertServices>>({}),
+  connectAlerts: parser<ArgsOf<typeof C.connectAlerts>>({ service: text, key: text }),
+  disconnectAlerts: parser<ArgsOf<typeof C.disconnectAlerts>>({ service: text }),
+  askForAlert: parser<ArgsOf<typeof C.askForAlert>>({
+    service: text,
+    identifier: text,
+    project: orNull(text),
+    until: orNull(text),
+  }),
+  stopAlert: parser<ArgsOf<typeof C.stopAlert>>({ alert: text }),
+  alerts: parser<ArgsOf<typeof C.alerts>>({ project: orNull(text), after: orNull(text), limit: number }),
+  askForRegisters: (input: unknown): Outcome<C.RegisterWork, "arguments_malformed"> =>
+    WORK_ASKED_FOR(input) ? accept(input as C.RegisterWork) : refuse("arguments_malformed"),
+  proposeForRegisters: parseProposed<C.RegisterProposal>,
+  openRegisterProposals: parseOpenProposalsAsked,
+  acceptForRegisters: parseAcceptance<C.RegisterProposal>,
+  declineForRegisters: parseSettingAside,
 };
 
 export const prefillFilter: typeof C.prefillFilter = look("prefill_register_filter", PARSE.prefillFilter);
@@ -320,4 +393,83 @@ export const expungeRegisterWords: typeof C.expungeRegisterWords = act(
   PARSE.expungeRegisterWords,
   FOR_GOOD,
   true,
+);
+
+export const identifierSubject: typeof C.identifierSubject = look("register_number_subject", PARSE.identifierSubject);
+export const alertServices: typeof C.alertServices = look("register_alert_services", PARSE.alertServices);
+export const connectAlerts: typeof C.connectAlerts = act("connect_register_alerts", PARSE.connectAlerts, ASKS_OUTSIDE);
+export const disconnectAlerts: typeof C.disconnectAlerts = act(
+  "disconnect_register_alerts",
+  PARSE.disconnectAlerts,
+  REVERSIBLE,
+);
+export const askForAlert: typeof C.askForAlert = act("ask_for_register_alert", PARSE.askForAlert, ASKS_OUTSIDE);
+export const stopAlert: typeof C.stopAlert = act("stop_register_alert", PARSE.stopAlert, REVERSIBLE);
+export const alerts: typeof C.alerts = look("register_alerts", PARSE.alerts, {
+  purpose: "Lists the alerts asked of outside services about court dockets, and what each service last told of.",
+  args: shapes.record("Which alerts.", {
+    project: shapes.orNull(said("A project's id, or null for any.")),
+    after: PLACE,
+    limit: pageOf("alerts"),
+  }),
+});
+
+const WHY = said("Why it is proposed, in a line or two, resting on no more than you were shown.");
+const FILTER_SHAPE = shapes.json(
+  "Which rows, as `search_registers` takes its filter: names, organizations, identifiers, amount, days, places and entryKinds, each null where nothing is asked by it.",
+);
+export const proposeForRegisters: typeof C.proposeForRegisters = propose(
+  "propose_for_registers",
+  PARSE.proposeForRegisters,
+  {
+    purpose:
+      "Proposes a search of the registers held, whose number a row's is, or a number to watch for a project. Nothing is done until a member takes it up.",
+    args: proposedShape(
+      shapes.either("One of three.", [
+        shapes.record("A search of the rows held.", {
+          propose: shapes.word("What is proposed.", ["search"]),
+          why: WHY,
+          registers: shapes.orNull(
+            shapes.list("The registers' ids.", said("A register's id."), { least: 1, most: 200 }),
+          ),
+          filter: FILTER_SHAPE,
+        }),
+        shapes.record("That a number standing in a row is a person's or an organization's of the registry.", {
+          propose: shapes.word("What is proposed.", ["match"]),
+          why: WHY,
+          row: said("The row's id."),
+          heading: said("The heading of the column that holds the number."),
+          entity: said("The id of the person or organization."),
+        }),
+        shapes.record("One filer, license or docket to watch.", {
+          propose: shapes.word("What is proposed.", ["watch"]),
+          why: WHY,
+          register: said("The register's id."),
+          is: shapes.word("What kind of number it is.", NUMBERS),
+          value: said("The number, as the register writes it."),
+          project: said("The id of the project to watch it for."),
+        }),
+      ]),
+    ),
+  },
+);
+export const REGISTER_WORK: typeof C.REGISTER_WORK = must(
+  declareWorkKind<C.RegisterWork, C.RegisterProposal>("register_work", proposeForRegisters, false),
+  "the kind of work asked over registers",
+);
+export const askForRegisters: typeof C.askForRegisters = act("ask_for_registers", PARSE.askForRegisters, REVERSIBLE);
+export const openRegisterProposals: typeof C.openRegisterProposals = look(
+  "open_register_proposals",
+  PARSE.openRegisterProposals,
+  { purpose: "Lists the proposals over public registers that no member has decided yet.", args: openProposalsShape },
+);
+export const acceptForRegisters: typeof C.acceptForRegisters = act(
+  "accept_for_registers",
+  PARSE.acceptForRegisters,
+  REVERSIBLE,
+);
+export const declineForRegisters: typeof C.declineForRegisters = act(
+  "decline_for_registers",
+  PARSE.declineForRegisters,
+  REVERSIBLE,
 );

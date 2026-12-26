@@ -281,6 +281,7 @@ export async function planRun(
         project,
         by: ctx.caller,
         because: "member_asked",
+        counted: null,
         began: at,
         files: files.map((file) => {
           const said = planned.find(({ part }) => part === file.part)?.said.covers?.covers ?? null;

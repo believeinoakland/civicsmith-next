@@ -1,7 +1,7 @@
 // The world of this package's tests: capture's family, file safety, acquisition's family and content started here, so that
 // this package and `slice/registers` are among those that forget a document, over the shared starters of all beneath
 // them; then `slice/register-list`, `slice/registers` and this package. A source is one of `sources`, which counts what
-// it was asked. Following isn't started: what asks it throws and says so.
+// it was asked, and `service` what an outside service answers.
 import assert from "node:assert/strict";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { RegisterBytes } from "@civicsmith/found-register-files";
@@ -18,6 +18,7 @@ import {
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { registerRegisterFiles, registerTextIndex, textReader } from "@civicsmith/intake-text";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { registerPassageReader } from "@civicsmith/kernel-passages";
@@ -30,6 +31,12 @@ import {
   registerRowPlaces,
   startContent,
 } from "@civicsmith/slice-content";
+import {
+  FOLLOW_READINGS_PACKAGE,
+  followsResting,
+  interestTurns,
+  registerInterestSource,
+} from "@civicsmith/slice-follow-readings";
 import {
   type ListedLimit,
   type ListedRegister,
@@ -68,18 +75,31 @@ import { at, world as begin, bytesOf, packageName, SCHEDULER, starter, value, ty
 import { credentialsOf } from "@civicsmith/world/kernel-credentials";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { looksOf } from "@civicsmith/world/slice-looks";
+import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
+import { obligationsOf } from "@civicsmith/world/substrate-obligations";
+import { normsOf } from "@civicsmith/world/substrate-policies";
 import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmith/world-acquisition";
 import { startCaptureFamily } from "@civicsmith/world-capture";
+import {
+  FOLLOWING_FAMILY_FORGETTERS,
+  FOLLOWING_FAMILY_RESTING,
+  startFollowingFamily,
+} from "@civicsmith/world-following";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
 
 import {
   ALERT_KEY,
+  interestSource,
   REGISTER_IMPORTS_BUNDLES,
   REGISTER_IMPORTS_PACKAGE,
+  REGISTER_WORK,
+  REGISTERS_ITEMS,
   type RegisterImports,
+  registerImportsResting,
+  registerInterestTurns,
   startRegisterImports,
 } from "../../contract.ts";
 
@@ -87,7 +107,7 @@ import {
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
 const fetches = starter("fetch", (w) => {
   const own = w.holds(FETCH_PACKAGE);
-  const sources: Sources = { at: new Map(), asked: [] };
+  const sources: Sources = { at: new Map(), asked: [], service: null };
   const browser = new Proxy({ send: sending(w, sources) } as Record<string, unknown>, {
     get: (target, name) => Reflect.get(target, name) ?? unreachable,
   }) as never;
@@ -171,11 +191,12 @@ const capture = starter("the capture family", (w) =>
       FILE_SAFETY_PACKAGE.name,
       ...ACQUISITION_FAMILY_FORGETTERS,
       ...STANDING_ACTS_FAMILY_FORGETTERS,
+      ...FOLLOWING_FAMILY_FORGETTERS,
       CONTENT_PACKAGE.name,
       REGISTER_IMPORTS_PACKAGE.name,
       REGISTERS_PACKAGE.name,
     ],
-    resting: [],
+    resting: [...FOLLOWING_FAMILY_RESTING, REGISTER_IMPORTS_PACKAGE.name],
     clock: w.clock,
     randomness: w.randomness,
   }),
@@ -314,6 +335,40 @@ const standing = starter("standing acts", (w) =>
     clock: w.clock,
   }),
 );
+const follows = starter("following", (w) => {
+  const family = startFollowingFamily({
+    holds: (of) => w.holds(of),
+    recordOf: (of, types) => w.holds(of).record(types),
+    workOf: (of, kinds) => w.holds(of).work(kinds),
+    itemsOf: (of, kinds) => w.holds(of).items(kinds),
+    capture: capture(w),
+    acquisition: contents(w).acquisition,
+    standingActs: standing(w),
+    fetching: fetchingOf(w),
+    safety: safe(w).safety,
+    provenance: provenanceOf(w),
+    looks: looksOf(w),
+    entities: entitiesOf(w),
+    time: timeOf(w),
+    calendar: calendarOf(w),
+    norms: normsOf(w),
+    obligations: obligationsOf(w),
+    view: () => w.jurisdiction().view,
+    zone: () => null,
+    contribute: w.authority.contribute,
+    position: w.authority.position,
+    joined: w.authority.joined,
+    owners: w.authority.owners,
+    activeProject: w.authority.activeProject,
+    custody: (() => false) as never,
+    activeMember: w.authority.activeMember,
+    demandKnown: w.demandKnown,
+    clock: w.clock,
+    randomness: w.randomness,
+  });
+  value(registerRestingReader(capture(w).withholding, FOLLOW_READINGS_PACKAGE.name, followsResting(family.readings)));
+  return family;
+});
 const lists = starter("the list of registers", (w) => {
   const own = w.holds(REGISTER_LIST_PACKAGE);
   const profiles = {
@@ -349,7 +404,13 @@ const viewOf = (w: World) => {
 };
 /** What each address serves, or that it fails: its bytes, and the entity tag by which it is asked for the rest. */
 type Source = { body: string; etag?: string; name?: string; fails?: boolean; size?: number };
-export type Sources = { readonly at: Map<string, Source>; readonly asked: { address: string; from: number }[] };
+/** What an outside service answers a request by its address and the key it came with. */
+type Service = (address: string, key: string) => { readonly status: number; readonly body: unknown } | null;
+export type Sources = {
+  readonly at: Map<string, Source>;
+  readonly asked: { address: string; from: number }[];
+  service: Service | null;
+};
 type Asked = {
   readonly address: string;
   readonly headers?: readonly { readonly name: string; readonly value: string }[];
@@ -361,6 +422,13 @@ const sending =
     const range = headers.find(({ name }) => name.toLowerCase() === "range")?.value;
     const from = range === undefined ? 0 : Number(/bytes=(\d+)-/.exec(range)?.[1] ?? 0);
     sources.asked.push({ address, from });
+    const key = headers.find(({ name }) => name.toLowerCase() === "authorization")?.value;
+    if (key !== undefined) {
+      const answer = sources.service?.(address, key) ?? null;
+      if (answer === null) return { ok: false, code: "unreachable" };
+      const body = new Response(JSON.stringify(answer.body)).body;
+      return { ok: true, status: answer.status, headers: [], body, at: at(w.clock.now()) };
+    }
     if (source === undefined || source.fails === true) return { ok: false, code: "unreachable" };
     const unless = headers.find(({ name }) => name.toLowerCase() === "if-none-match")?.value;
     if (unless !== undefined && unless === source.etag) {
@@ -415,10 +483,6 @@ const started = starter("slice-registers", (w) => {
   value(registerRowPlaces(contents(w).contents, places));
   value(registerRegisterFiles(contents(w).text, places.holds));
   const mine = w.holds(REGISTER_IMPORTS_PACKAGE);
-  const notStarted = new Proxy(
-    {},
-    { get: (_, name) => assert.fail(`asked of what isn't started: ${String(name)}`) },
-  ) as never;
   const importing = value(
     startRegisterImports({
       store: mine.store,
@@ -426,8 +490,8 @@ const started = starter("slice-registers", (w) => {
       ops: mine.ops,
       record: mine.record(REGISTER_IMPORTS_BUNDLES),
       scheduler: mine.scheduler,
-      work: notStarted,
-      items: notStarted,
+      work: mine.work([REGISTER_WORK]),
+      items: mine.items(REGISTERS_ITEMS),
       secrets: value(bindSecretsPackage(credentialsOf(w).sealed, REGISTER_IMPORTS_PACKAGE.name, [ALERT_KEY])),
       registers,
       list: lists(w).list,
@@ -439,7 +503,7 @@ const started = starter("slice-registers", (w) => {
       provenance: provenanceOf(w),
       looks: looksOf(w),
       acts: standing(w).acts,
-      following: notStarted,
+      following: follows(w).following,
       entities: entitiesOf(w),
       view: () => viewOf(w),
       zone: () => null,
@@ -454,6 +518,10 @@ const started = starter("slice-registers", (w) => {
       randomness: w.randomness,
     }),
   );
+  const { readings } = follows(w);
+  value(registerInterestSource(readings, interestSource(importing)));
+  value(registerInterestTurns(importing, interestTurns(readings)));
+  value(registerRestingReader(withholding, REGISTER_IMPORTS_PACKAGE.name, registerImportsResting(importing)));
   return { registers, importing, sources: fetches(w).sources };
 });
 
@@ -465,6 +533,8 @@ export const listOf = (w: World) => lists(w).list;
 export const profilesOf = (w: World) => lists(w).profiles;
 export const captureOf = (w: World) => capture(w);
 export const contentsOf = (w: World) => contents(w).contents;
+export const followsOf = (w: World) => follows(w);
+export const entitiesIn = (w: World) => entitiesOf(w);
 export const scannerOf = (w: World) => safe(w).scan;
 
 /** The package of whoever reads imports, whose transaction a stretch is marked in. */

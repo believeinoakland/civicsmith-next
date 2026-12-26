@@ -12,8 +12,8 @@ import { asksByName } from "./asking.ts";
 import { changedIn } from "./bundles.ts";
 import { lastRunOf, workOf } from "./runs.ts";
 import { keepIn, runIn, type Standing, type State, standingFrom } from "./state.ts";
-import { IMPORT, READING } from "./tables.ts";
-import { accept, parsed } from "./values.ts";
+import { ALERT, IMPORT, READING } from "./tables.ts";
+import { accept, orNothing, parsed } from "./values.ts";
 
 /** Today in the team's zone, or in UTC where it stated none. */
 export function today(state: State): string {
@@ -24,12 +24,13 @@ export function today(state: State): string {
 export const isOver = (state: State, { until }: Pick<Standing, "until">): boolean =>
   until !== null && until.day < today(state);
 
-/** What forbids that something be watched, `null` for nothing. */
+/** What forbids that something be watched, `null` for nothing. With no call, as when what is watched is only listed, the
+ *  names a filter asks by aren't judged: each reading judges them before it begins. */
 // canon:r449qm — A register behind a member's account or a fee is read only at that member's act
 // canon:008bcy — There is never an unattended crawl of, or search for, a person
 export function forbids(
   state: State,
-  ctx: CallContext,
+  ctx: CallContext | null,
   asked: {
     readonly read: RegisterRead | null;
     readonly filter: RowFilter;
@@ -42,12 +43,12 @@ export function forbids(
   if (asked.project === null) return "no_project";
   if (read === null) return "no_longer_listed";
   if (read.access !== "open" || asked.isFromDocument) return "act_required";
-  if (asksByName(state, ctx, asked.filter, read)) return "asks_by_name";
+  if (ctx !== null && asksByName(state, ctx, asked.filter, read)) return "asks_by_name";
   return asked.isWholeAndLarge ? "source_whole" : null;
 }
 /** What forbids that an import be watched, `null` for nothing. Its rows came from a document where it never was read at
  *  its source; and its file is too large where the last reading there that ended says so. */
-export function forbidden(state: State, ctx: CallContext, held: Standing): C.NotWatched | null {
+export function forbidden(state: State, ctx: CallContext | null, held: Standing): C.NotWatched | null {
   const read = registerRead(state.given.list, held.register);
   const [last] = state.rows(
     sql`SELECT cut FROM ${READING} WHERE owner = ${held.import} AND document IS NULL AND ended IS NOT NULL ORDER BY began DESC, run DESC LIMIT 1`,
@@ -66,7 +67,7 @@ export function forbidden(state: State, ctx: CallContext, held: Standing): C.Not
 }
 /** Why an import isn't watched now, `null` where it is. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
-export function watchedNow(state: State, ctx: CallContext, held: Standing): C.NotWatched | null {
+export function watchedNow(state: State, ctx: CallContext | null, held: Standing): C.NotWatched | null {
   if (!held.watched) return held.whyNot ?? "member_chose";
   return isOver(state, held) ? "ended" : forbidden(state, ctx, held);
 }
@@ -91,14 +92,18 @@ export function unwatchedIn(state: State, tx: Transaction, ctx: CallContext, hel
 }
 const LOOKED = "watched looked at";
 const DAY_MS = 24 * 60 * 60_000;
-/** When what is watched is next looked at, `null` while nothing is: once a day. */
+/** When what is watched, and each alert that has a last day, is next looked at, `null` while nothing is: once a day. */
 export function nextToEnd(state: State): Instant | null {
-  if (state.rows(sql`SELECT 1 FROM ${IMPORT} WHERE watched = 1 LIMIT 1`).length === 0) return null;
+  const stands = [
+    sql`SELECT 1 FROM ${IMPORT} WHERE watched = 1 LIMIT 1`,
+    sql`SELECT 1 FROM ${ALERT} WHERE state = 'standing' AND until IS NOT NULL LIMIT 1`,
+  ].some((asked) => state.rows(asked).length > 0);
+  if (!stands) return null;
   const last = state.kept(LOOKED);
   return (last === null ? state.instant() : new Date(Date.parse(last) + DAY_MS).toISOString()) as Instant;
 }
 /** Ends the watching of each import whose last day passed, or that can be watched no more, so that no cause that goes
- *  again has it read without a member's act. */
+ *  again has it read without a member's act; and each alert whose last day passed. */
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 export function endWatching(state: State, ctx: CallContext): number {
   const due = nextToEnd(state);
@@ -110,6 +115,16 @@ export function endWatching(state: State, ctx: CallContext): number {
     if (why === null) continue;
     state.transact(ctx, (tx) => {
       unwatchedIn(state, tx, ctx, held, why);
+      return accept(true);
+    });
+    ended += 1;
+  }
+  for (const row of state.rows(sql`SELECT alert, until FROM ${ALERT} WHERE state = 'standing' AND until IS NOT NULL`)) {
+    if (!isOver(state, { until: orNothing(row.until) })) continue;
+    state.transact(ctx, (tx) => {
+      const id = String(row.alert);
+      runIn(tx, sql`UPDATE ${ALERT} SET state = 'ended', counting = NULL WHERE alert = ${id}`);
+      changedIn(state, tx, ctx, id, { to: "stopped", reason: "ended" });
       return accept(true);
     });
     ended += 1;

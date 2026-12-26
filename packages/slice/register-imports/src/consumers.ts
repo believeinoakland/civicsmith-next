@@ -7,7 +7,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { clearPieces, isPieceOwed } from "./aside.ts";
 import { verdictOn } from "./keeping.ts";
 import { forgetPlans, nextToForget } from "./plans.ts";
-import { advance, budgetOf, owedLooks } from "./reading.ts";
+import { advance, type Budget, budgetOf, owedLooks } from "./reading.ts";
 import { type Run, underWay, workOf } from "./runs.ts";
 import { runIn, running, type State } from "./state.ts";
 import { LOOK_OWED, WORK } from "./tables.ts";
@@ -17,7 +17,7 @@ import { endWatching, nextToEnd } from "./watching.ts";
 const isLookOwed = (state: State): boolean => state.rows(sql`SELECT 1 FROM ${LOOK_OWED} LIMIT 1`).length > 0;
 /** From when a run is to be taken up: as soon as what it awaits has come, and else when it is due; not before the claim
  *  on it is over. */
-function dueOf(state: State, run: Run, now: Instant): Instant | null {
+export function dueOf(state: State, run: Run, now: Instant): Instant | null {
   const work = workOf(state, run.run);
   if (work === null) return null;
   const hasCome =
@@ -50,10 +50,17 @@ const dueRuns = (state: State): readonly Run[] => {
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 
 const HOUR_MS = 60 * 60_000;
-const setAsideAWhile = (state: State, run: Run): void =>
-  void state.transact(null, (tx) =>
-    accept(runIn(tx, sql`UPDATE ${WORK} SET due = ${state.instant(HOUR_MS)}, waits = NULL WHERE run = ${run.run}`)),
-  );
+/** Has a run go on for one turn. One that meets a defect is set aside a while, so that it isn't met again at once. */
+export async function takesUp(state: State, ctx: CallContext, run: Run, budget: Budget): Promise<void> {
+  try {
+    await advance(state, ctx, run, budget);
+  } catch (error) {
+    state.transact(null, (tx) =>
+      accept(runIn(tx, sql`UPDATE ${WORK} SET due = ${state.instant(HOUR_MS)}, waits = NULL WHERE run = ${run.run}`)),
+    );
+    throw error;
+  }
+}
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 export const importsConsumer = (state: State): ConsumerSpec => ({
   name: "register-imports",
@@ -70,11 +77,10 @@ export const importsConsumer = (state: State): ConsumerSpec => ({
       if (budget.bytes <= 0) break;
       isAny = true;
       try {
-        await advance(state, ctx, run, budget);
+        await takesUp(state, ctx, run, budget);
       } catch (error) {
         // A defect met by one run holds up no other, and is told once all had their turn.
         thrown ??= { error };
-        setAsideAWhile(state, run);
       }
     }
     if (thrown !== null) throw thrown.error;

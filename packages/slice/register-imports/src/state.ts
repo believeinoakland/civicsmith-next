@@ -1,6 +1,7 @@
 // The state, which the handle is: what the composition root gave, and the slots filled at startup. It holds nothing read
 // from storage, so nothing outlives a request. Here stand once each what a call may see, who may act, and why something
 // doesn't run.
+import type { Service } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotASession, NotJoined } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -18,6 +19,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { InterestTurns } from "@civicsmith/slice-follow-readings";
 import type { WatchEnd } from "@civicsmith/slice-operations";
+import { REGISTERS_WAIT } from "@civicsmith/slice-register-list";
 import type { RowFilter } from "@civicsmith/slice-registers";
 import { fetchingPause, type ProjectUnknown } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
@@ -32,6 +34,10 @@ export class State {
   readonly given: C.RegisterImportsStart;
   facts: C.ProjectFactsReader | null = null;
   turns: InterestTurns | null = null;
+  /** The outside services declared to fetch, each once for as long as the program runs. */
+  readonly services = new Map<string, Service>();
+  /** Whether the assisted part has yet to come: the one place here that asks it, which a test may set. */
+  assistedWaits = REGISTERS_WAIT.assisted !== null;
   constructor(given: C.RegisterImportsStart) {
     this.given = given;
   }

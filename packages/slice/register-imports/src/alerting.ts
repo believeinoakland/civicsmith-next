@@ -1,0 +1,267 @@
+// Asking an alert service: with the team's own key, on its behalf, and what its answer does to the alert and to the
+// service. Nothing of it reads or writes evidence.
+import { callService, declareService, type PublicAddress, type Service } from "@civicsmith/intake-fetch";
+import { openSecret, type SealedSecretId } from "@civicsmith/kernel-credentials";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { type AlertHeld, alertsStanding, whyNotRunning } from "./alerts.ts";
+import { type EntriesPage, entriesAt, entriesIn, HOST, headersFor, REQUESTS_A_MINUTE } from "./courtlistener.ts";
+import { runIn, type State } from "./state.ts";
+import { ALERT, ALERT_SERVICE, ALERT_TOLD, SERVICE_KEY } from "./tables.ts";
+import { accept, must, textOrNull, written } from "./values.ts";
+
+const HOUR_MS = 60 * 60_000;
+const DAY_MS = 24 * HOUR_MS;
+
+// ---- the service, and its key ----
+
+/** What is held of a service that is connected. */
+export type Connection = {
+  readonly secret: SealedSecretId;
+  readonly refusedAt: Instant | null;
+  readonly unreachableSince: Instant | null;
+  readonly due: Instant | null;
+  readonly claimedUntil: Instant | null;
+};
+export function connectionOf(state: State, service: C.AlertServiceName): Connection | null {
+  const [row] = state.rows(sql`SELECT * FROM ${SERVICE_KEY} WHERE service = ${service}`);
+  if (row === undefined) return null;
+  return {
+    secret: String(row.secret) as SealedSecretId,
+    refusedAt: textOrNull(row.refused_at) as Instant | null,
+    unreachableSince: textOrNull(row.unreachable_since) as Instant | null,
+    due: textOrNull(row.due) as Instant | null,
+    claimedUntil: textOrNull(row.claimed_until) as Instant | null,
+  };
+}
+/** Writes that a service is off: every alert it served stands, and says that it isn't connected. */
+export function offIn(tx: Transaction, service: C.AlertServiceName): void {
+  runIn(tx, sql`DELETE FROM ${SERVICE_KEY} WHERE service = ${service}`);
+  runIn(tx, sql`UPDATE ${ALERT_SERVICE} SET connected_by = NULL, connected_at = NULL WHERE service = ${service}`);
+}
+const serviceOf = (state: State): Service => {
+  const held = state.services.get(HOST);
+  if (held !== undefined) return held;
+  const made = must(declareService(state.given.fetching, HOST, REQUESTS_A_MINUTE, "outside"), "the alert service");
+  state.services.set(HOST, made);
+  return made;
+};
+
+/** What a service answered: entries; that it doesn't take the key; that it is to be asked later, which is an answer too,
+ *  or our own pace holds us off, which says nothing of it; or nothing that can be read. */
+export type Asked =
+  | { readonly came: "entries"; readonly page: EntriesPage }
+  | { readonly came: "refused" }
+  | { readonly came: "later"; readonly until: Instant | null; readonly byService: boolean }
+  | { readonly came: "nothing"; readonly code: ForeignCode };
+const ANSWER_BYTES = 1024 * 1024;
+const nothing = (code: string): Asked => ({ came: "nothing", code: code as ForeignCode });
+/** Asks a service one thing with a key. The key goes to that service alone, in the header it takes one in. */
+// canon:7m4571 — An outside alert service is asked only with the team's own free key, and what it says is not evidence
+export async function askService(state: State, key: string, address: PublicAddress): Promise<Asked> {
+  const answer = await callService(
+    state.given.fetching,
+    serviceOf(state),
+    { address, method: "GET", headers: headersFor(key), body: null },
+    { mostBytes: ANSWER_BYTES, answerWithinMs: 30_000 },
+  );
+  if (!answer.ok) {
+    if (answer.code === "host_held") return { came: "later", until: answer.until, byService: false };
+    if (answer.code === "source_failed") return nothing(answer.reason);
+    if (answer.code === "body_too_large") return nothing(answer.code);
+    // The team's own browser is away or full: the service was never asked.
+    return { came: "later", until: "until" in answer ? answer.until : null, byService: false };
+  }
+  const { status, body } = answer.value;
+  if (status !== 200) {
+    await body.stop();
+    if (status === 401 || status === 403) return { came: "refused" };
+    if (status === 429) return { came: "later", until: null, byService: true };
+    // A docket it doesn't hold has no entries yet.
+    if (status === 400 || status === 404) return { came: "entries", page: { entries: [], next: null } };
+    return nothing("source_refused");
+  }
+  const pieces: Uint8Array[] = [];
+  for (;;) {
+    const got = await body.next();
+    if (!got.ok) {
+      const isOurs = got.code !== "body_interrupted" && got.code !== "body_too_large";
+      return isOurs ? { came: "later", until: null, byService: false } : nothing(got.code);
+    }
+    if (got.value === null) break;
+    pieces.push(got.value);
+  }
+  const whole = new Uint8Array(pieces.reduce((all, { length }) => all + length, 0));
+  let from = 0;
+  for (const piece of pieces) {
+    whole.set(piece, from);
+    from += piece.length;
+  }
+  const page = entriesIn(whole);
+  return page === null ? nothing("source_unread") : { came: "entries", page };
+}
+
+// ---- its turns ----
+
+/** Left unread for longer, the first answer says from when entries are new and tells nothing. */
+const UNREAD_MS = 14 * DAY_MS;
+/** After longer than the platform would let a turn run. */
+const CLAIM_MS = 15 * 60_000;
+/** How many requests one firing makes. */
+const A_TURN = 5;
+const SERVICES: readonly C.AlertServiceName[] = ["courtlistener"];
+
+/** The alerts of a service that are asked about, the longest unasked first, each with when it is due: a day after its
+ *  last answer, and at once while its entries are still being counted. */
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+const queue = (state: State, service: C.AlertServiceName): readonly { alert: AlertHeld; due: Instant }[] =>
+  alertsStanding(state)
+    .filter((one) => one.service === service && whyNotRunning(state, one).length === 0)
+    .map((alert) => ({
+      alert,
+      due: (alert.asked === null || alert.counting !== null
+        ? alert.made
+        : new Date(Date.parse(alert.asked) + DAY_MS).toISOString()) as Instant,
+    }))
+    .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+function nextTurn(state: State): Instant | null {
+  let first: Instant | null = null;
+  for (const service of SERVICES) {
+    const connection = connectionOf(state, service);
+    if (connection === null) continue;
+    const [next] = queue(state, service);
+    if (next === undefined) continue;
+    const at = [next.due, connection.due, connection.claimedUntil].reduce<Instant>(
+      (last, one) => (one !== null && one > last ? one : last),
+      next.due,
+    );
+    if (first === null || at < first) first = at;
+  }
+  return first;
+}
+
+function claimed(state: State, service: C.AlertServiceName): string | null {
+  const mark = state.drawn(32);
+  const now = state.instant();
+  const taken = state.transact(null, (tx) =>
+    accept(
+      runIn(
+        tx,
+        sql`UPDATE ${SERVICE_KEY} SET claim = ${mark}, claimed_until = ${state.instant(CLAIM_MS)} WHERE service = ${service} AND (claim IS NULL OR claimed_until <= ${now}) RETURNING service`,
+      ).length,
+    ),
+  );
+  return taken.ok && taken.value === 1 ? mark : null;
+}
+/** Writes what an answer came to, unless the service was connected anew or turned off, or another turn began, since it
+ *  was asked. Any answer ends that it gave none. */
+function noted(state: State, ctx: CallContext, claim: string, alert: AlertHeld, asked: Asked): void {
+  state.transact(ctx, (tx) => {
+    const [held] = runIn(
+      tx,
+      sql`SELECT unreachable_since FROM ${SERVICE_KEY} WHERE service = ${alert.service} AND claim = ${claim}`,
+    );
+    if (held === undefined) return accept(false);
+    const now = state.instant();
+    const since = textOrNull(held.unreachable_since) ?? now;
+    const set = (is: { readonly refused?: true; readonly gone?: true; readonly due: Instant | null }) =>
+      runIn(
+        tx,
+        sql`UPDATE ${SERVICE_KEY} SET refused_at = ${is.refused ? now : null}, unreachable_since = ${is.gone ? since : null}, due = ${is.due} WHERE service = ${alert.service}`,
+      );
+    switch (asked.came) {
+      case "refused":
+        set({ refused: true, due: null });
+        break;
+      case "nothing":
+        set({ gone: true, due: state.instant(HOUR_MS) });
+        break;
+      case "later": {
+        const due = asked.until ?? state.instant(HOUR_MS);
+        if (asked.byService) set({ due });
+        else runIn(tx, sql`UPDATE ${SERVICE_KEY} SET due = ${due} WHERE service = ${alert.service}`);
+        break;
+      }
+      default:
+        set({ due: null });
+        countedIn(state, tx, alert.alert, asked.page, now);
+    }
+    return accept(true);
+  });
+}
+/** Counts what a page has that the service hadn't before, and tells of it once the last page with any is read. */
+function countedIn(state: State, tx: Transaction, id: string, page: EntriesPage, now: Instant): void {
+  const alert = alertsStanding(state).find((one) => one.alert === id);
+  // Stopped meanwhile: nothing is told of it.
+  if (alert === undefined) return;
+  const { countFrom, counting, asked } = alert;
+  const isCounted = countFrom !== null && asked !== null && Date.parse(now) - Date.parse(asked) <= UNREAD_MS;
+  const fresh = isCounted ? page.entries.filter((one) => one.id > countFrom) : [];
+  const newest = counting?.newest ?? page.entries[0] ?? null;
+  const entries = (counting?.entries ?? 0) + fresh.length;
+  if (newest !== null && fresh.length > 0 && fresh.length === page.entries.length && page.next !== null) {
+    const so = { next: page.next, entries, newest };
+    runIn(tx, sql`UPDATE ${ALERT} SET counting = ${written(so)} WHERE alert = ${id}`);
+    return;
+  }
+  const from = Math.max(newest?.id ?? 0, countFrom ?? 0);
+  runIn(tx, sql`UPDATE ${ALERT} SET asked = ${now}, count_from = ${from}, counting = NULL WHERE alert = ${id}`);
+  if (entries > 0) {
+    runIn(
+      tx,
+      sql`INSERT INTO ${ALERT_TOLD} (alert, at, entries, newest) VALUES (${id}, ${now}, ${entries}, ${newest?.at ?? null})`,
+    );
+  }
+}
+
+/** One turn of a service: its key opened once, and a few alerts asked about, the longest unasked first. */
+async function serves(state: State, ctx: CallContext, service: C.AlertServiceName): Promise<boolean> {
+  const connection = connectionOf(state, service);
+  if (connection === null || (connection.due !== null && connection.due > state.instant())) return false;
+  const isDue = () => queue(state, service).find(({ due }) => due <= state.instant())?.alert ?? null;
+  if (isDue() === null) return false;
+  const claim = claimed(state, service);
+  if (claim === null) return false;
+  try {
+    const opened = await openSecret(state.given.secrets, ctx, connection.secret);
+    if (!opened.ok) {
+      // No key can be had of it any more, so the team is to give it again.
+      state.transact(ctx, (tx) => {
+        const [held] = runIn(tx, sql`SELECT claim FROM ${SERVICE_KEY} WHERE service = ${service}`) as readonly Row[];
+        if (held?.claim === claim) offIn(tx, service);
+        return accept(true);
+      });
+      return true;
+    }
+    for (let request = 0; request < A_TURN; request += 1) {
+      const alert = isDue();
+      if (alert === null) break;
+      const address = alert.counting?.next ?? entriesAt(alert.identifier);
+      const asked = await askService(state, opened.value.reveal(), address);
+      noted(state, ctx, claim, alert, asked);
+      if (asked.came !== "entries") break;
+    }
+    return true;
+  } finally {
+    state.transact(null, (tx) =>
+      accept(runIn(tx, sql`UPDATE ${SERVICE_KEY} SET claim = NULL, claimed_until = NULL WHERE claim = ${claim}`)),
+    );
+  }
+}
+
+// canon:7zxj55 — No background process uses a paid account of the team's, and a paid officeholder feed is never a dependency
+export const alertsConsumer = (state: State): ConsumerSpec => ({
+  name: "register-alerts",
+  phase: must(parsePhase(7), "the phase"),
+  wake: () => nextTurn(state),
+  due: () => nextTurn(state),
+  holdsItself: false,
+  async run(ctx: CallContext) {
+    let isAny = false;
+    for (const service of SERVICES) isAny = (await serves(state, ctx, service)) || isAny;
+    return { endedRows: isAny };
+  },
+});

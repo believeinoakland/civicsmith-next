@@ -6,7 +6,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WatchEnd } from "@civicsmith/slice-operations";
-import { type FileCovers, type RegisterRead, sourceFileOf } from "@civicsmith/slice-registers";
+import { type FileCovers, filterFor, type RegisterRead, sourceFileOf } from "@civicsmith/slice-registers";
 import type { Behind } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { alikeKey, filesFor } from "./asking.ts";
@@ -102,8 +102,10 @@ function lastShown(state: State, id: string, part: string): FileCovers | null {
 
 // ---- a reading begun ----
 
-/** Begins a reading of an import in the caller's transaction. One that no member asked for reads no part whose period
- *  nobody confirmed and neither its name nor its address tells, since nothing would say what its rows are of. */
+/** Begins a reading of an import in the caller's transaction, `counted` the turn it is, `null` for a member's own. One
+ *  that no member asked for reads no part whose period nobody confirmed and neither its name nor its address tells, since
+ *  nothing would say what its rows are of; and where no part is left, or the register no longer keeps a column that the
+ *  filter asks, it is cut as it begins, and so says why. */
 export function readingIn(
   state: State,
   tx: Transaction,
@@ -114,13 +116,15 @@ export function readingIn(
     readonly from: C.ImportFrom;
     readonly by: Actor;
     readonly because: Run["because"];
+    readonly counted?: Instant;
     readonly confirmed: ReadonlyMap<string, Confirmed>;
     readonly stated: ReadonlyMap<string, Stated>;
     readonly reasons: ReadonlyMap<string, ReasonGiven>;
   },
 ): string {
   const { read, from } = begun;
-  const files = filesFor(read, held.parts, held.filter, from).flatMap((file): readonly FileToRead[] => {
+  const every = filesFor(read, held.parts, held.filter, from);
+  const known = every.flatMap((file): readonly FileToRead[] => {
     const confirmed = begun.confirmed.get(file.part) ?? null;
     if (confirmed === null && begun.because === "watched") {
       if (saidOf(state, ctx, { from }, read, file, null, null).covers === null) return [];
@@ -128,6 +132,8 @@ export function readingIn(
     const stated = begun.stated.get(file.part) ?? null;
     return [{ ...file, confirmed, stated, reason: begun.reasons.get(file.part) ?? null }];
   });
+  const isLost = known.length === 0 || !filterFor(state.given.registers, read, held.filter).ok;
+  const files = isLost ? every.map((file) => ({ ...file, confirmed: null, stated: null, reason: null })) : known;
   const run = `RREAD-${state.drawn(32)}`;
   // Two readings of an import are told in the order they began, so no two begin at one instant.
   const last = lastRunOf(state, "reading", held.import)?.began ?? null;
@@ -144,8 +150,11 @@ export function readingIn(
     by: begun.by,
     because: begun.because,
     began,
+    counted: begun.counted ?? null,
     files,
   });
+  const lost = isLost ? runOf(state, "reading", run) : null;
+  if (lost !== null) endedIn(state, tx, lost, { why: "register_changed" });
   return run;
 }
 /** A member's reason, with the files of each part that they see now: which file it is given for is known once the file

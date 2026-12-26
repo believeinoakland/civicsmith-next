@@ -51,6 +51,7 @@ import {
   type Run,
   type RunFile,
   runOf,
+  type ServedBy,
   unclaim,
   type Working,
   workOf,
@@ -832,7 +833,7 @@ export function lookAtLeaving(
   tx: Transaction,
   ctx: CallContext | null,
   run: Run,
-  given: Given | null,
+  given: Given | ServedBy | null,
 ): void {
   if (run.state !== "arriving" || given === null) return;
   const { address } = fileInHand(run);

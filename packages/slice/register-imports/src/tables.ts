@@ -13,6 +13,10 @@
 // | what a part's files are taken to cover now, a member's later word on a file with it | `confirmedFor` (`imports.ts`) |
 // | by what filter a file was asked | `asked`, written with the first rows marked of it |
 // | whose act a plan was | `plan_maker`, which outlives the plan |
+// | which reading a turn of a watched import is | `reading`, its `counted` (`interests.ts`) |
+// | whether an alert stands | `alert`, its `state` and last day (`standsNow`, `alerts.ts`) |
+// | what an alert last told | `alert_told`, its last row |
+// | whether a service is connected | `service_key`, whether it has a row; by whom and when, `alert_service` |
 //
 // A reading and a plan's count are of one shape and of one table of moves, in tables of their own: a reading's travel in
 // an export, and a count's never do.
@@ -61,12 +65,13 @@ export const IMPORT_COVERS = table(
 );
 
 /** One reading or count: `owner` is the import or the plan, `source` an `ImportFrom`, `file` which of its files is in
- *  hand, counted from 0, and `kept` how many files of rows it has kept, by which each is told from the others. */
+ *  hand, counted from 0, `kept` how many files of rows it has kept, by which each is told from the others, and `counted`
+ *  the instant of the turn that it is, of a reading that one began or met under way. */
 const runTable = (name: string, more: Partial<Spec>) =>
   table(
     name,
     (t) => [
-      sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, owner TEXT NOT NULL, register TEXT NOT NULL, stamp TEXT NOT NULL, filter TEXT NOT NULL, source TEXT NOT NULL, document TEXT, project TEXT, by_actor TEXT NOT NULL, because TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, state TEXT NOT NULL, file INTEGER NOT NULL, kept INTEGER NOT NULL DEFAULT 0, cut TEXT)`,
+      sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, owner TEXT NOT NULL, register TEXT NOT NULL, stamp TEXT NOT NULL, filter TEXT NOT NULL, source TEXT NOT NULL, document TEXT, project TEXT, by_actor TEXT NOT NULL, because TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, state TEXT NOT NULL, file INTEGER NOT NULL, kept INTEGER NOT NULL DEFAULT 0, cut TEXT, counted TEXT)`,
       sql`CREATE INDEX ${t}_by_owner ON ${t} (owner, began)`,
       sql`CREATE INDEX ${t}_by_state ON ${t} (state, register)`,
     ],
@@ -151,15 +156,24 @@ export const PLAN_MAKER = table(
   { key: ["plan"], ...NEVER },
 );
 
-/** An alert asked for, one for each number and project; `told` is what the service last told of, `count_from` the entry
- *  after which entries are new. */
+/** An alert asked for, one for each number and project. `state` is `standing`, `stopped` or `ended`, moved by a member's
+ *  act or its last day alone: why one that stands isn't asked about is judged afresh each time. `count_from` is the entry
+ *  after which entries are new, `null` until the first answer; `counting` how far a count over several pages has come. */
 export const ALERT = table(
   "alert",
   (t) => [
-    sql`CREATE TABLE ${t} (alert TEXT PRIMARY KEY, service TEXT NOT NULL, identifier TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, since TEXT NOT NULL, state TEXT NOT NULL, until TEXT, asked TEXT, told TEXT, count_from TEXT, made TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (alert TEXT PRIMARY KEY, service TEXT NOT NULL, identifier TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, since TEXT NOT NULL, state TEXT NOT NULL, until TEXT, asked TEXT, count_from INTEGER, counting TEXT, made TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_number ON ${t} (service, identifier)`,
   ],
   { key: ["alert"], bundleColumn: "alert" },
+);
+/** Each time a service told of new entries of an alert's number: its own word, and no evidence. */
+export const ALERT_TOLD = table(
+  "alert_told",
+  (t) => [
+    sql`CREATE TABLE ${t} (alert TEXT NOT NULL, at TEXT NOT NULL, entries INTEGER NOT NULL, newest TEXT, PRIMARY KEY (alert, at))`,
+  ],
+  { key: ["alert", "at"], bundleColumn: "alert" },
 );
 /** That a service was connected, by whom and when, `null` once it is off. */
 export const ALERT_SERVICE = table(
@@ -167,16 +181,19 @@ export const ALERT_SERVICE = table(
   (t) => [sql`CREATE TABLE ${t} (service TEXT PRIMARY KEY, connected_by TEXT, connected_at TEXT)`],
   { key: ["service"] },
 );
-/** What a service's key is sealed as, and how the service answers it. */
+/** What a service's key is sealed as, held only while the service is connected, and how the service answers it: since when
+ *  it refuses the key, or gives no answer; from when it is to be asked again; and the claim on asking it. */
+// canon:amzw46 — A claim carries its time and expires by itself
 export const SERVICE_KEY = table(
   "service_key",
   (t) => [
-    sql`CREATE TABLE ${t} (service TEXT PRIMARY KEY, secret TEXT NOT NULL, refused_at TEXT, unreachable_since TEXT, due TEXT)`,
+    sql`CREATE TABLE ${t} (service TEXT PRIMARY KEY, secret TEXT NOT NULL, refused_at TEXT, unreachable_since TEXT, due TEXT, claim TEXT, claimed_until TEXT)`,
   ],
   { key: ["service"], ...NEVER },
 );
 
-/** Who asked for a piece of the assisted part, and what, by the request's id. */
+/** Who asked for a piece of the assisted part, for which project, and which of the three it is, by the request's id. What
+ *  they wrote goes to whoever does the work, and isn't kept here. */
 export const WORK_ASKED = table(
   "work_asked",
   (t) => [
@@ -184,10 +201,12 @@ export const WORK_ASKED = table(
   ],
   { key: ["request"], ...NEVER },
 );
+/** A proposal: `for_member` is who alone sees one of a search, `state` whether it is `open`, `taken` or `set_aside`, and
+ *  `decided` how, by whom and when. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, proposal TEXT NOT NULL UNIQUE, request TEXT, session TEXT, project TEXT, content TEXT NOT NULL, made TEXT NOT NULL, state TEXT NOT NULL, taken TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, proposal TEXT NOT NULL UNIQUE, request TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, for_member TEXT NOT NULL, project TEXT, content TEXT NOT NULL, made TEXT NOT NULL, state TEXT NOT NULL, decided TEXT)`,
   ],
   { key: ["proposal"], ...NEVER },
 );
@@ -225,6 +244,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLAN,
   PLAN_MAKER,
   ALERT,
+  ALERT_TOLD,
   ALERT_SERVICE,
   SERVICE_KEY,
   WORK_ASKED,

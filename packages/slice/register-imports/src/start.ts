@@ -2,6 +2,7 @@
 import { type MandateReader, registerMandateReader } from "@civicsmith/intake-fetch";
 import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type JsonValue, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { registerFocusReader, registerReleaseJudge } from "@civicsmith/kernel-record";
@@ -9,14 +10,18 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import { registerAuthority } from "@civicsmith/slice-looks";
 import { type AskedOfFile, type ImportsSeen, type ReadingId, registerImportsSeen } from "@civicsmith/slice-registers";
-import { addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
+import { alertsConsumer } from "./alerting.ts";
+import { alertsRun, askRun, connectRun, disconnectRun, servicesRun, stopAlertRun } from "./alerts.ts";
+import { acceptRun, askForRun, declineRun, openProposalsRun, proposeRun } from "./assisted.ts";
 import { importsConsumer, upkeepConsumer } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { forgetter } from "./forgetting.ts";
 import { againRun, importRun, setEndRun, setWatchedRun, stopRun, takeOverRun } from "./imports.ts";
+import { producers } from "./items.ts";
+import { identifierRun } from "./numbers.ts";
 import { planRun, prefillRun, readPlanRun, stopCountingRun } from "./plans.ts";
-import { fileInHand, isUnderWay, lastRunOf, runOf, workOf } from "./runs.ts";
+import { isUnderWay, lastRunOf, readsAt, runOf } from "./runs.ts";
 import { importSeen, isMaker, State, sees, standingFrom } from "./state.ts";
 import { ALERT, ASKED, IMPORT, READING } from "./tables.ts";
 import { importsRun, readingRowsRun, readingsRun } from "./told.ts";
@@ -30,8 +35,7 @@ type Registered = { readonly ok: true } | { readonly ok: false; readonly code: s
 const actSeen = (state: State, ctx: CallContext, act: string): boolean =>
   importSeen(state, ctx, act) !== null || isMaker(state, ctx, act);
 
-/** What an act of this package's lets be fetched: the file a run under way has in hand, or its headings' address, as the
- *  member who began it. What a redirect leads to is the source's own way to that file. */
+/** What an act of this package's lets be fetched, for the member who began the run under way (`readsAt`). */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 const mandate =
@@ -39,13 +43,9 @@ const mandate =
   (_, act) => {
     const run = lastRunOf(state, "count", act) ?? lastRunOf(state, "reading", act);
     if (run === null || !isUnderWay(run)) return null;
-    const work = workOf(state, run.run);
-    const form = work?.read.form;
-    const headings = form?.as === "delimited" && form.headings.stand === "at_address" ? form.headings.address : null;
-    const covered = [fileInHand(run).address, headings].flatMap((one) => (one === null ? [] : [addressKey(one)]));
     return {
       member: run.by,
-      covers: (address, reached) => reached === "by_redirect" || covered.includes(addressKey(address)),
+      covers: readsAt(state, run),
       finishes: run.because === "member_asked",
       directsLogin: () => false,
     };
@@ -114,7 +114,9 @@ export const startRegisterImports: typeof C.startRegisterImports = (start) => {
     ["slice/registers", () => registerImportsSeen(registers, importsSeen(state), askedOfFile(state))],
     ["intake/withholding", () => registerDocumentForgetter(withholding, D.PACKAGE_NAME, forgetter(state))],
     ["kernel/scheduler", () => registerConsumer(scheduler, importsConsumer(state))],
+    ["kernel/scheduler", () => registerConsumer(scheduler, alertsConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(scheduler, upkeepConsumer(state))],
+    ...producers(state).map((one) => ["kernel/notice", () => registerItemProducer(start.items, one)] as const),
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -152,6 +154,18 @@ export const startRegisterImports: typeof C.startRegisterImports = (start) => {
     provide(D.takeOverStanding, PARSE.takeOverStanding, takeOverRun),
     provide(D.readingRows, PARSE.readingRows, readingRowsRun),
     provide(D.expungeRegisterWords, PARSE.expungeRegisterWords, expungeWordsRun),
+    provide(D.identifierSubject, PARSE.identifierSubject, identifierRun),
+    provide(D.alertServices, PARSE.alertServices, servicesRun),
+    provide(D.connectAlerts, PARSE.connectAlerts, connectRun),
+    provide(D.disconnectAlerts, PARSE.disconnectAlerts, disconnectRun),
+    provide(D.askForAlert, PARSE.askForAlert, askRun),
+    provide(D.stopAlert, PARSE.stopAlert, stopAlertRun),
+    provide(D.alerts, PARSE.alerts, alertsRun),
+    provide(D.askForRegisters, PARSE.askForRegisters, askForRun),
+    provide(D.proposeForRegisters, PARSE.proposeForRegisters, proposeRun),
+    provide(D.openRegisterProposals, PARSE.openRegisterProposals, openProposalsRun),
+    provide(D.acceptForRegisters, PARSE.acceptForRegisters, acceptRun),
+    provide(D.declineForRegisters, PARSE.declineForRegisters, declineRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.RegisterImports);

@@ -211,6 +211,15 @@
     },
     {
       "path": "../../../../../tools/world-standing-acts"
+    },
+    {
+      "path": "../../../../slice/following"
+    },
+    {
+      "path": "../../../../slice/watches"
+    },
+    {
+      "path": "../../../../../tools/world-following"
     }
   ]
 }

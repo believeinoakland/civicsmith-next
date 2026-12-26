@@ -20,6 +20,7 @@ import {
   type RowKnown,
   type SourceFileId,
 } from "@civicsmith/slice-registers";
+import { addressKey } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { letGo } from "./aside.ts";
 import {
@@ -111,6 +112,8 @@ export type Run = {
   /** How many files of rows it has kept. */
   readonly kept: number;
   readonly cut: EndedWhy | null;
+  /** The instant of the turn of its import that a reading is, `null` for none. */
+  readonly counted: Instant | null;
   readonly files: readonly RunFile[];
 };
 /** What a run under way works with. */
@@ -189,6 +192,7 @@ function runFrom(state: State, kind: RunKind, row: Row): Run {
     file: Number(row.file),
     kept: Number(row.kept),
     cut: orNothing(row.cut),
+    counted: textOrNull(row.counted) as Instant | null,
     files: state.rows(sql`SELECT * FROM ${RUN_FILES[kind]} WHERE run = ${run} ORDER BY n`).map(fileFrom),
   };
 }
@@ -231,12 +235,25 @@ export function fileInHand(run: Run): RunFile {
   return file;
 }
 
+/** Whether an address is one that a run under way reads at: the file it has in hand, or its headings' address. What a
+ *  redirect leads to is the source's own way to that file. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+export function readsAt(state: State, run: Run): (address: string, reached: "asked" | "by_redirect") => boolean {
+  const form = workOf(state, run.run)?.read.form;
+  const headings = form?.as === "delimited" && form.headings.stand === "at_address" ? form.headings.address : null;
+  const covered = [fileInHand(run).address, headings].flatMap((one) => (one === null ? [] : [addressKey(one)]));
+  return (address, reached) => reached === "by_redirect" || covered.includes(addressKey(address));
+}
+
 // ---- beginning one ----
 
 export type FileToRead = Pick<RunFile, "part" | "address" | "number" | "confirmed" | "stated" | "reason">;
 export function beginRun(
   tx: Transaction,
-  begun: Pick<Run, "kind" | "run" | "owner" | "filter" | "from" | "project" | "by" | "because" | "began"> & {
+  begun: Pick<
+    Run,
+    "kind" | "run" | "owner" | "filter" | "from" | "project" | "by" | "because" | "began" | "counted"
+  > & {
     readonly read: RegisterRead;
     readonly files: readonly FileToRead[];
   },
@@ -244,7 +261,7 @@ export function beginRun(
   const { read, from } = begun;
   runIn(
     tx,
-    sql`INSERT INTO ${RUNS[begun.kind]} (run, owner, register, stamp, filter, source, document, project, by_actor, because, began, state, file) VALUES (${begun.run}, ${begun.owner}, ${read.register}, ${read.stamp}, ${JSON.stringify(begun.filter)}, ${JSON.stringify(from)}, ${from.at === "document" ? from.document : null}, ${begun.project}, ${begun.by}, ${begun.because}, ${begun.began}, 'to_do', 0)`,
+    sql`INSERT INTO ${RUNS[begun.kind]} (run, owner, register, stamp, filter, source, document, project, by_actor, because, began, counted, state, file) VALUES (${begun.run}, ${begun.owner}, ${read.register}, ${read.stamp}, ${JSON.stringify(begun.filter)}, ${JSON.stringify(from)}, ${from.at === "document" ? from.document : null}, ${begun.project}, ${begun.by}, ${begun.because}, ${begun.began}, ${begun.counted}, 'to_do', 0)`,
   );
   for (const [n, file] of begun.files.entries()) {
     runIn(

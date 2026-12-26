@@ -140,26 +140,56 @@ import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-en
 import {
   ALERT_ID as ALERT_IDImpl,
   ALERT_KEY as ALERT_KEYImpl,
+  acceptForRegisters as acceptForRegistersImpl,
+  alertServices as alertServicesImpl,
+  alerts as alertsImpl,
+  askForAlert as askForAlertImpl,
+  askForRegisters as askForRegistersImpl,
+  connectAlerts as connectAlertsImpl,
+  declineForRegisters as declineForRegistersImpl,
+  disconnectAlerts as disconnectAlertsImpl,
   expungeRegisterWords as expungeRegisterWordsImpl,
   IMPORT_ID as IMPORT_IDImpl,
+  identifierSubject as identifierSubjectImpl,
   importReadings as importReadingsImpl,
   importRegister as importRegisterImpl,
   imports as importsImpl,
+  openRegisterProposals as openRegisterProposalsImpl,
   planImport as planImportImpl,
   prefillFilter as prefillFilterImpl,
+  proposeForRegisters as proposeForRegistersImpl,
   REGISTER_IMPORTS_BUNDLES as REGISTER_IMPORTS_BUNDLESImpl,
   REGISTER_IMPORTS_PACKAGE as REGISTER_IMPORTS_PACKAGEImpl,
+  REGISTER_WORK as REGISTER_WORKImpl,
   readImportAgain as readImportAgainImpl,
   readingRows as readingRowsImpl,
   readPlan as readPlanImpl,
   setStandingEnd as setStandingEndImpl,
   setWatched as setWatchedImpl,
+  stopAlert as stopAlertImpl,
   stopCounting as stopCountingImpl,
   stopReading as stopReadingImpl,
   takeOverStanding as takeOverStandingImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
-import { REGISTER_IMPORTS_READINGS as REGISTER_IMPORTS_READINGSImpl } from "./src/readings.ts";
+import {
+  interestSource as interestSourceImpl,
+  registerInterestTurns as registerInterestTurnsImpl,
+} from "./src/interests.ts";
+import {
+  ALERT_CAME as ALERT_CAMEImpl,
+  ALERTS_UNREAD as ALERTS_UNREADImpl,
+  IMPORT_ENDED as IMPORT_ENDEDImpl,
+  REGISTERS_ITEMS as REGISTERS_ITEMSImpl,
+  STANDING_PAUSED as STANDING_PAUSEDImpl,
+} from "./src/items.ts";
+import {
+  REGISTER_IMPORTS_READINGS as REGISTER_IMPORTS_READINGSImpl,
+  registerImportsRebuild as registerImportsRebuildImpl,
+} from "./src/readings.ts";
+import {
+  registerImportsResting as registerImportsRestingImpl,
+  standingBehind as standingBehindImpl,
+} from "./src/resting.ts";
 import {
   registerProjectFacts as registerProjectFactsImpl,
   startRegisterImports as startRegisterImportsImpl,
@@ -318,7 +348,7 @@ export const REGISTER_IMPORTS_READINGS: OwnerReadings = REGISTER_IMPORTS_READING
  *  says `browser_unread` until it is read. The feed here goes on past the last position given. The rebuild arms no
  *  alarm. */
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
-export const registerImportsRebuild: (importing: RegisterImports) => OwnerRebuild = later("registerImportsRebuild");
+export const registerImportsRebuild: (importing: RegisterImports) => OwnerRebuild = registerImportsRebuildImpl;
 
 // ---- a filter begun from a project ----
 
@@ -1012,7 +1042,7 @@ export const identifierSubject: Op<
   Extract<FollowSubject, { readonly of: "register_query" }>,
   ArgumentsMalformed | NotASession | RegisterUnknown | NoAnswerForOne | IdentifierUnnamed,
   "look"
-> = later("identifierSubject");
+> = identifierSubjectImpl;
 
 // ---- alerts from an outside service ----
 
@@ -1049,7 +1079,7 @@ export const alertServices: Op<
   readonly AlertService[],
   ArgumentsMalformed | NotASession,
   "look"
-> = later("alertServices");
+> = alertServicesImpl;
 
 /** No service of that name is known. */
 export type ServiceUnknown = "service_unknown";
@@ -1078,7 +1108,7 @@ export const connectAlerts: Op<
   | KeysUnready
   | SourceUnread,
   "authored"
-> = later("connectAlerts");
+> = connectAlertsImpl;
 
 /** The service is not connected. */
 export type NotConnected = "not_connected";
@@ -1090,7 +1120,7 @@ export const disconnectAlerts: Op<
   AlertService,
   ArgumentsMalformed | NotASession | CapabilityMissing | ServiceUnknown | NotConnected,
   "authored"
-> = later("disconnectAlerts");
+> = disconnectAlertsImpl;
 
 /** Why an alert is not being asked about now: as operations says of an act, or that its service is off or refuses the
  *  key. */
@@ -1163,7 +1193,7 @@ export const askForAlert: Op<
   | NotJoined
   | DayRefused,
   "authored"
-> = later("askForAlert");
+> = askForAlertImpl;
 
 /** Takes an alert and stops it. Admitted to any session of a member who may see it. */
 export const stopAlert: Op<
@@ -1171,7 +1201,7 @@ export const stopAlert: Op<
   Alert,
   ArgumentsMalformed | NotASession | StandingUnknown | ActStanding,
   "authored"
-> = later("stopAlert");
+> = stopAlertImpl;
 
 /** Takes a project (`null` for any), a position (or `null`) and a limit, and answers the alerts, the latest told first;
  *  and how the pause stands. Admitted to a member's session and to the assistant. */
@@ -1180,7 +1210,7 @@ export const alerts: Op<
   OperationsPage<Alert>,
   ArgumentsMalformed | ProjectUnknown | PositionMalformed,
   "look"
-> = later("alerts");
+> = alertsImpl;
 
 // ---- the assisted part ----
 
@@ -1217,7 +1247,7 @@ export type RegisterProposal = { readonly why: string } & (
 );
 
 /** The kind of work whose results `proposeForRegisters` receives; accepting one vouches for no statement. */
-export const REGISTER_WORK: WorkKind<RegisterWork, RegisterProposal> = later("REGISTER_WORK");
+export const REGISTER_WORK: WorkKind<RegisterWork, RegisterProposal> = REGISTER_WORKImpl;
 
 /** Takes what a member wants, and asks for it to be worked out, answering the request's id; nothing here starts a run.
  *  Until the assisted part has come it is refused. Admitted to a session of a member who holds contribute and, where a
@@ -1237,7 +1267,7 @@ export const askForRegisters: Op<
   | RouteAbsent
   | ForeignCode,
   "authored"
-> = later("askForRegisters");
+> = askForRegistersImpl;
 
 /** Why a proposal is not held. */
 export type RegisterProposalRefused =
@@ -1265,7 +1295,7 @@ export const proposeForRegisters: Op<
   ProposalHeld,
   ArgumentsMalformed | RegisterProposalRefused,
   "propose"
-> = later("proposeForRegisters");
+> = proposeForRegistersImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
  *  to a call that sees the project each names, a search only to the member who asked for it, or in whose session it was
@@ -1276,7 +1306,7 @@ export const openRegisterProposals: Op<
   RegistersPage<OpenProposal<RegisterProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
-> = later("openRegisterProposals");
+> = openRegisterProposalsImpl;
 
 /** No open proposal of that id is held, or the call may not see it. */
 export type ProposalUnknown = "proposal_unknown";
@@ -1301,7 +1331,7 @@ export const acceptForRegisters: Op<
   | RegisterProposalRefused
   | ForeignCode,
   "authored"
-> = later("acceptForRegisters");
+> = acceptForRegistersImpl;
 
 /** Takes a proposal and a reason (or `null`), and sets it aside. A reason that begins with a web address is refused.
  *  Admitted to a session of a member who holds contribute and sees it. */
@@ -1311,7 +1341,7 @@ export const declineForRegisters: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | ProposalUnknown | ReasonMalformed,
   "authored"
-> = later("declineForRegisters");
+> = declineForRegistersImpl;
 
 // ---- for the packages below and above ----
 
@@ -1324,7 +1354,7 @@ export type { InterestNotRead, InterestTurn, InterestTurns } from "@civicsmith/s
  *  is, a watched import is told as having no turn to come, and is read only when a member reads it again. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 export const registerInterestTurns: (importing: RegisterImports, turns: InterestTurns) => Outcome<true, SlotFilled> =
-  later("registerInterestTurns");
+  registerInterestTurnsImpl;
 
 /** Takes the handle, and returns the source for the slot `slice/follow-readings` declares, by which the interests
  *  projects have stated are read: those watched whose last day has not passed. One call of its `read` asks of the
@@ -1335,13 +1365,13 @@ export const registerInterestTurns: (importing: RegisterImports, turns: Interest
  *  no sight. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
-export const interestSource: (importing: RegisterImports) => InterestSource = later("interestSource");
+export const interestSource: (importing: RegisterImports) => InterestSource = interestSourceImpl;
 
 /** Takes the handle, and returns the reader `kernel/authority` asks what would pause if a member left: the readings
  *  under way, the watched imports and the alerts they stand behind. The root joins it with those of
  *  `slice/standing-acts` and `slice/following`. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const standingBehind: (importing: RegisterImports) => PauseReader = later("standingBehind");
+export const standingBehind: (importing: RegisterImports) => PauseReader = standingBehindImpl;
 
 /** Takes the handle, and returns what withholding asks before a document is limited to projects
  *  (`registerRestingReader`): each import with a reading under way, and each plan with a count, that takes rows from
@@ -1349,22 +1379,26 @@ export const standingBehind: (importing: RegisterImports) => PauseReader = later
  *  What rests on a document by rows held or being kept, which a cut does not stop, `slice/registers` says
  *  (`registersResting`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const registerImportsResting: (importing: RegisterImports) => RestingReader = later("registerImportsResting");
+export const registerImportsResting: (importing: RegisterImports) => RestingReader = registerImportsRestingImpl;
 
 // ---- what members are told ----
 
 /** What an item about a reading or a count that ended says: that the import is ready, or the plan counted; or that it
- *  was cut, and why. */
+ *  was cut, and why. Each comes with `register`, its name, `null` where none of the id is listed any more; and, for a
+ *  reading, with `reading`, its id, and `added` and `changed`, its rows, all three `null` for a count. */
 export type ImportEndedCode = "ready" | "counted" | "cut" | ReadingCut["why"];
 
-/** What an item about something paused says: which of the two, and that the member behind it left. */
+/** What an item about something paused says: which of the two, and that the member behind it left. Each comes with
+ *  `of`, the register's name or the docket's number. */
 export type StandingPausedCode = "import" | "alert" | "member_gone";
 
 /** What an item about an alert says: how many entries the service has that it had not before, and that this is the
- *  service's own word. */
+ *  service's own word. Each comes with `docket`, the number; `host`, the service's; `entries`, how many; and `newest`,
+ *  when the newest was entered there, or `null`. */
 export type AlertCameCode = "new_entries" | "by_the_service";
 
-/** What an item about alerts that do not run says: that the service refuses the key, or does not answer. */
+/** What an item about alerts that do not run says: that the service refuses the key, or does not answer. Each
+ *  comes with `host`, the service's. */
 export type AlertsUnreadCode = KeyRefused | "unreachable";
 
 /** A reading or a count a member began has ended: a Status item, once, told to that member alone. For a reading it
@@ -1372,13 +1406,13 @@ export type AlertsUnreadCode = KeyRefused | "unreachable";
  *  count, `readPlan` and `importRegister`. What a watched reading found is told by `slice/following`. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export const IMPORT_ENDED: ItemKind<ImportEndedCode> = later("IMPORT_ENDED");
+export const IMPORT_ENDED: ItemKind<ImportEndedCode> = IMPORT_ENDEDImpl;
 
 /** A reading, a watched import or an alert paused because the member behind it left: a To-do, addressed to its
  *  project's owners, or for one of no project to nobody yet: any member who may take it over sees it. It leaves by
  *  `takeOverStanding`, or by the act that ends it: `stopReading`, `setWatched` or `stopAlert`. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const STANDING_PAUSED: ItemKind<StandingPausedCode> = later("STANDING_PAUSED");
+export const STANDING_PAUSED: ItemKind<StandingPausedCode> = STANDING_PAUSEDImpl;
 
 /** A service told of new entries: a Noticed item, one for each time it did, whatever the number of entries. An alert of
  *  a project is told to all who see it; one of no project to the member behind it alone. It says that something is
@@ -1386,14 +1420,14 @@ export const STANDING_PAUSED: ItemKind<StandingPausedCode> = later("STANDING_PAU
 // canon:6w0wxd — Public registers
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:k96jgc — Following watches and captures, and never says what a change means
-export const ALERT_CAME: ItemKind<AlertCameCode> = later("ALERT_CAME");
+export const ALERT_CAME: ItemKind<AlertCameCode> = ALERT_CAMEImpl;
 
 /** A service refuses the team's key, or has not answered for two days: a Status item, told to the member behind each
  *  alert it stops, for their own, and to nobody else, the member who connected the service included, since that an
  *  alert stands is not theirs to know. It offers `connectAlerts`. */
 // canon:m3nb22 — A count is a disclosure
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export const ALERTS_UNREAD: ItemKind<AlertsUnreadCode> = later("ALERTS_UNREAD");
+export const ALERTS_UNREAD: ItemKind<AlertsUnreadCode> = ALERTS_UNREADImpl;
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by who may see what it is about. */
@@ -1403,4 +1437,4 @@ export const REGISTERS_ITEMS: readonly [
   typeof STANDING_PAUSED,
   typeof ALERT_CAME,
   typeof ALERTS_UNREAD,
-] = later("REGISTERS_ITEMS");
+] = REGISTERS_ITEMSImpl;
