@@ -110,7 +110,14 @@ export const TOLD_BY: Readonly<Record<FeedName, C.MoveTold>> = {
   published: "published",
   evidence: "evidence",
 };
-type EntryOf<F extends FeedName> = ReturnType<(typeof FEEDS)[F]>["entries"][number];
+/** What one entry of a feed is. */
+export type EntryOf<F extends FeedName> = (typeof FEEDS)[F] extends (
+  state: State,
+  project: Id<string>,
+  after: never,
+) => { readonly entries: readonly (infer Entry)[] }
+  ? Entry
+  : never;
 /** A position as it is kept: whatever its owner gave, `null` for the start. */
 export type Kept = string | number | null;
 

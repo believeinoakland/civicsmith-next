@@ -1,7 +1,7 @@
 // The parts of a case that say who publishes it and how they stand to it: the team and its address, its stakes, the
 // project's bar, the declared bias in force, the persons named, and the edition before.
 import { heldDocument } from "@civicsmith/intake-review";
-import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type LensStatement as InForce, lensFor } from "@civicsmith/slice-bias";
@@ -12,6 +12,7 @@ import { nextEdition, whereStands } from "@civicsmith/slice-publication";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
+import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
 /** The team's slug and its public page, the case's point of contact; wanted while the copy's own address isn't known. */
@@ -39,6 +40,14 @@ export function stakesStated(making: Making): Stakes | null {
         ? null
         : { says: declared.stake, since: making.moment(declared.since) },
   };
+}
+
+/** How the stakes stand as their owners hold them, by which a held case is known to state them still; `null` where they
+ *  can't be read. */
+export function stakesMark({ given }: State, project: Id<string>): Sha256Hex | null {
+  const declared = given.stake(project);
+  if (declared === null) return null;
+  return sha256(canonicalJson(asJson([teamIdentityOf(given.publicRead).stake, declared])));
 }
 
 // canon:a9zqec — The case document states an unset axis in words, never as a default and never by omitting it
@@ -69,6 +78,8 @@ export async function lensStated(making: Making): Promise<BiasManifest | null> {
   const { given } = making.state;
   const lens = lensFor(given.bias, making.ctx, making.project);
   if (lens.inForce === null) return null;
+  const inForce = lens.inForce ? lens.sets : [];
+  for (const { set } of [...inForce, ...lens.pinsNotInForce]) making.rests.sets.push(set);
   const pinsNotAdopted: BiasManifest["pinsNotAdopted"] = lens.pinsNotInForce.map((pin) => {
     const { set, revision, level, standsAt } = pin;
     return { set, revision, scope: level, state: standsAt as BiasManifest["pinsNotAdopted"][number]["state"] };
@@ -128,13 +139,17 @@ async function publicly(making: Making, document: Id<string>): Promise<string | 
   return isServed ? read.value.address : null;
 }
 
+/** How a person that a draft names stands there, with their basis and cites, by which a change of either is known. */
+export const personStood = ({ name, basis, cites }: { name: unknown; basis: unknown; cites: unknown }): Sha256Hex =>
+  sha256(canonicalJson(asJson({ name, basis, cites })));
+
 /** The persons the draft names, each with its recorded basis and what bears it out. One that cites nothing in the case
  *  is judged by the check, which finds it without a basis. */
 // canon:da63c0 — Publication names a person outside any official, professional or public role only where their documented act, tie or interest bears on a finding
 export function peopleStated(making: Making): CaseDocument["people"] {
   return (making.asked.draft.parts.people.words ?? []).map((person) => {
     const { key, name, basis, cites } = person;
-    making.rests.people.push({ key, stood: sha256(canonicalJson(asJson({ name, basis, cites }))) });
+    making.rests.people.push({ key, stood: personStood(person) });
     return { name, basis, cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])) };
   });
 }

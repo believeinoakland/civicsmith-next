@@ -6,7 +6,6 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { Cite, MachineDraft } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
-import type { AsShown } from "@civicsmith/slice-case-evidence";
 import {
   type CaseReach,
   type ContributionIn,
@@ -19,11 +18,11 @@ import {
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
-import { limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
+import { opensOf } from "./seen.ts";
 import type { Thing } from "./standing.ts";
-import type { State } from "./state.ts";
+import type { How, State } from "./state.ts";
 
 /** A document the case can state: one read, that the call may see. */
 export type Stated = Exclude<MaterialHere, { readonly is: "unseen" | "gone" | "unread" }>;
@@ -51,9 +50,24 @@ export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
 };
 const keyOf = (of: ContributionIn): string => JSON.stringify(of);
 
+/** Where words that a case quotes stand: a piece of content, or a place that nobody cited. */
+export type Quoted = { readonly document: Id<string> } & (
+  | { readonly address: ContentAddress }
+  | { readonly extent: Extent }
+);
+
 type Resting = Pick<
   Pins,
-  "sides" | "conflicts" | "acknowledged" | "calculations" | "norms" | "rows" | "imported" | "editions" | "people"
+  | "sides"
+  | "conflicts"
+  | "acknowledged"
+  | "calculations"
+  | "norms"
+  | "sets"
+  | "rows"
+  | "imported"
+  | "editions"
+  | "people"
 >;
 type Gathering = { -readonly [K in keyof Resting]: Resting[K][number][] } & {
   readonly leftOut: { events: number };
@@ -71,7 +85,7 @@ export type TeamsWork = {
   readonly publisherRemoved: boolean;
 };
 /** One thing an owner may acknowledge, as it stands; and of a document whether what confirms it was asked for again. */
-export type Acknowledgeable = { readonly shown: AsShown; readonly asked: boolean };
+export type Acknowledgeable = How & { readonly asked: boolean };
 export const thingKey = ({ kind, thing, finding }: Thing): string => JSON.stringify([kind, thing, finding]);
 
 export class Making {
@@ -84,6 +98,7 @@ export class Making {
     acknowledged: [],
     calculations: [],
     norms: [],
+    sets: [],
     rows: [],
     imported: [],
     editions: [],
@@ -111,6 +126,9 @@ export class Making {
   readonly places = new Map<string, Cite>();
   /** The pieces that legs cite of each document, by their address in the record, each with its place there. */
   readonly cited = new Map<string, Map<ContentAddress, { readonly address: ContentAddress; readonly place: Extent }>>();
+  /** What the case quotes: each piece, or place in a document, whose words it gives, by which a copy of a draft is known
+   *  to quote what reads otherwise since (`copied.ts`). */
+  readonly quoted = new Map<string, Quoted>();
   /** The documents that hold the text of a standard not free to publish, and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
@@ -163,6 +181,7 @@ export class Making {
       return this.unread(part);
     }
   }
+  quote = (one: Quoted): void => void this.quoted.set(JSON.stringify(one), one);
   /** A document or an observation the case can state, or `null`. */
   stated(id: string): Stated | null {
     const one = this.materials.get(id);
@@ -221,7 +240,7 @@ export class Making {
     return this.reach.materials.map(({ material, behind }) => ({
       material,
       behind,
-      opens: limitedTo(this.state.given.time, material),
+      opens: opensOf(this.state, this.ctx, material),
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

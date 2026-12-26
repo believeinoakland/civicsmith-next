@@ -28,7 +28,7 @@ export function sideKey(side: AnySide): string {
   return JSON.stringify(["amount", side.amount]);
 }
 /** The side a leg on a standard holds: with no portion, any of that standard's. */
-const ruleKey = (norm: unknown, portion: unknown): string => JSON.stringify(["rule", norm, portion]);
+export const ruleKey = (norm: unknown, portion: unknown): string => JSON.stringify(["rule", norm, portion]);
 
 const resolved = (making: Making, question: unknown): FindingResolved | null => {
   for (const chain of making.reach.chains.values()) {
@@ -101,14 +101,14 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
   const stated: C.ConflictStated = one.standing === "unseen" || one.otherLimited ? "record_not_shown" : one.standing;
   const finding = pin.question as C.CaseMoved["findings"][number];
 
-  const shown = making.state.shown(making.project, "conflict", [pin.question, pin.version, one]);
+  const how = making.state.how(making.project, "conflict", [pin.question, pin.version, one]);
   const of = { kind: "conflict", thing: candidate, finding: pin.question } as const;
-  const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, shown);
-  making.acknowledgeable.set(thingKey(of), { shown, asked: true });
+  const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, how);
+  making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
   const act = standing.is === "stands" ? standing.of : null;
   if (act === null) {
     const unseen = one.standing === "unseen";
-    making.want({ want: "conflict_acknowledged", finding, conflict: candidate, stated, unseen, shown });
+    making.want({ want: "conflict_acknowledged", finding, conflict: candidate, stated, unseen, shown: how.shown });
   } else making.rests.acknowledged.push(act.act);
   making.rests.conflicts.push({
     candidate,
@@ -156,6 +156,7 @@ function wordsCarried(making: Making, { side, words, wordsAbsent, document }: Si
   if (!("passage" in side)) return isCovered(making, { document }) ? null : words;
   const [piece] = contentNamed(making.state.given.contents, making.ctx, [side.passage as never]);
   if (piece == null) return null;
+  making.quote({ document: document.id, address: piece.address });
   const passage = {
     capture: one.stated,
     extent: piece.place,

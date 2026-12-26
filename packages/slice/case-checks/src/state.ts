@@ -18,7 +18,15 @@
 // | A slot | `empty` | nothing fills it: the part can't be read, so no case is prepared | `registerOutwardActs`, `registerDeterminations`: filled for good |
 // | An outcome that an edition states (`outcome_owed`) | `owed` | its row stands, written in the commit that closed the case | told without a throw: the row goes |
 // | | `told` | no row | nothing |
-import { canonicalJson, type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  instantAt,
+  type Outcome,
+  type Sha256Hex,
+  sha256,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type PackageStore,
@@ -40,6 +48,11 @@ import { accept, asJson, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("case-checks"), "the package's own name as an actor");
+
+export type How = { readonly shown: AsShown; readonly stood: Sha256Hex };
+/** How a thing stood, as an acknowledgment keeps it: under a word of its own, drawn for it, which a team's copy brings
+ *  with the row. By it an acknowledgment that came with a copy stands while its thing does, though no secret came. */
+export const keptUnder = (salt: string, { stood }: Pick<How, "stood">): Sha256Hex => sha256(`${salt}\n${stood}`);
 
 export class State {
   readonly given: C.CaseChecksStart;
@@ -76,29 +89,36 @@ export class State {
     const [row] = this.rows(project, sql`SELECT value FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);
     return row === undefined ? null : String(row.value);
   }
+  /** 32 bytes at random, as a digest. */
+  drawn(): Sha256Hex {
+    const bytes = new Uint8Array(32);
+    this.given.randomness.fill(bytes);
+    return sha256(bytes);
+  }
   /** The project's secret, drawn where none is held: at the first use, and in a copy put back. */
   secret(project: string): string {
     const held = this.kept(project, "secret");
     if (held !== null) return held;
-    const bytes = new Uint8Array(32);
-    this.given.randomness.fill(bytes);
-    const made = sha256(bytes);
+    const made = this.drawn();
     this.transact(null, project, (tx) => accept(keep(tx, project, "secret", made)));
     return made;
   }
-  /** How something stood when it was read: a digest under the project's secret over all that is told of it and all that
-   *  it was worked out from, so that whoever holds it can try nothing against it. */
-  shown(project: string, of: string, value: unknown): AsShown {
-    return sha256(`${this.secret(project)}\n${of}\n${canonicalJson(asJson(value))}`) as string as AsShown;
+  /** How something stands as it is read: `stood`, a digest over all that is told of it and all that it was worked out
+   *  from; and `shown`, by which a member is given it, the same under the project's secret, so that whoever holds that
+   *  can try nothing against it. */
+  how(project: string, of: string, value: unknown): How {
+    const stood = sha256(`${of}\n${canonicalJson(asJson(value))}`);
+    return { stood, shown: sha256(`${this.secret(project)}\n${stood}`) as string as AsShown };
   }
 }
 
 /** The number of the next act by which an owner acknowledges something, or something of it is expunged: it follows the
  *  clock and is greater than every one before, those that a copy put back brought included. */
+/** Every act and every expunging leaves with the team's copy, so in one put back the numbers go on past them all. */
 export function nextAct(state: State, tx: Transaction, project: string): number {
   const [acknowledged] = runIn(tx, sql`SELECT max(act) AS last FROM ${ACKNOWLEDGED} WHERE project = ${project}`);
   const [expunged] = runIn(tx, sql`SELECT max(position) AS last FROM ${EXPUNGED} WHERE project = ${project}`);
-  const last = [acknowledged?.last, expunged?.last, state.kept(project, "last_act")].map((one) => Number(one ?? 0));
+  const last = [acknowledged?.last, expunged?.last].map((one) => Number(one ?? 0));
   return Math.max(state.given.clock.now(), Math.max(...last) + 1);
 }
 

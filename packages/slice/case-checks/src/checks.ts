@@ -1,12 +1,12 @@
 // One function for each check that needs the record, and for what the published record would refuse. A case composed
 // just now says what the record holds, so of it a check finds what no composing can put right; one prepared before is
 // held against what the record gives now (`Composition`). None waits: what waits is asked before (`judge.ts`).
-import { canonicalJson, type Id, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { type RecordCheck, recordsNamed } from "@civicsmith/slice-case-judging";
-import { type EntryRef, unlawfulOver } from "@civicsmith/slice-public-docket";
+import type { EntryRef } from "@civicsmith/slice-public-docket";
 import { type EditionRefusal, editionAsSigned, editionsOf, editionsOfFinding } from "@civicsmith/slice-publication";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import { findingKey } from "./chain.ts";
@@ -48,6 +48,11 @@ const materialAt = ({ document, now }: Judging, id: string | null): Partial<Wher
     document.materials.find((one) => one.document === id)?.sha256 ??
     (id === null ? null : (now.making.stated(id)?.stated ?? null)),
 });
+/** The name by which the case tells a document's source, with which a fault of consent is told. */
+export function sourceNamed({ materials }: CaseDocument, material: string | null): Pick<Found, "name"> {
+  const source = materials.find(({ sha256 }) => sha256 === material)?.source;
+  return source != null && "named" in source ? { name: source.named } : {};
+}
 const lapsed = (judging: Judging, why: Judging["still"]["lapsed"][number]["why"]): readonly Found[] =>
   judging.still.lapsed.filter((one) => one.why === why).map(({ material }) => materialAt(judging, material));
 /** Of a case prepared before, a part it states otherwise than the record gives it now. A part that can't be read now is
@@ -78,20 +83,79 @@ const bindingOf = (leg: Leg): unknown => {
   return { ...leg.standard, binding: { ...binding, because } };
 };
 const wordsOf = (sentences: CaseDocument["account"]): string => sentences.map(({ text }) => text.trim()).join("\n");
-const publicAlready = ({ state }: Judging, question: string): boolean =>
+const publicAlready = (state: State, question: string): boolean =>
   editionsOfFinding(state.given.publication, question as Id<"INQ">, null, null, 1).items.length > 0;
+
+/** Whether the project is a counsel matter, and which findings are open in such projects alone. */
+export function counselIn(state: State, project: Id<string>, pins: Pick<Pins, "findings">): readonly Found[] {
+  const { counselMatter } = state.given;
+  const isCounsel = (projects: readonly string[]) =>
+    projects.length > 0 && projects.every((one) => counselMatter(one as Id<string>));
+  return [
+    ...(counselMatter(project) ? [{}] : []),
+    ...pins.findings.flatMap(({ key, opens }) => (opens.some(isCounsel) ? [{ finding: key }] : [])),
+  ];
+}
+/** Each person whose basis, or what bears it out, the draft has otherwise now, or no more: the basis is the draft's own,
+ *  and one that was taken back or changed there bears out nobody. */
+export function peopleMoved(was: Pins["people"], now: Pins["people"], document: CaseDocument): readonly Found[] {
+  const stands = new Set(now.map(({ key, stood }) => JSON.stringify([key, stood])));
+  return was.flatMap(({ key, stood }, place) => {
+    const name = document.people[place]?.name;
+    return stands.has(JSON.stringify([key, stood])) ? [] : [name === undefined ? {} : { name }];
+  });
+}
+type OfText = Pick<Judging, "state" | "ctx" | "project" | "document">;
+/** The checks that go by the case's own text and what is published, and by nothing composed, so that the last look can
+ *  ask them of a case prepared before. */
+export const OF_THE_TEXT = {
+  person_without_basis: ({ state, ctx, project, document }) => {
+    // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
+    const isPrivate = state.given.ownMatter(project);
+    const people = document.people.flatMap(({ name, basis, cites }) => {
+      const isBorneOut = basis === "consent" || basis === "already_public" || basis === "private_party";
+      const isBarred = isPrivate && (basis === "private_party" || basis === "consent");
+      return isBarred || (!isBorneOut && cites.length === 0) ? [{ name }] : [];
+    });
+    return [...people, ...namedWithoutBasis(state, ctx, document).map(({ name, at }) => ({ ...at, name }))];
+  },
+  statement_repeated: ({ state, document }) => {
+    const { previous, case: of, statements } = document;
+    if (previous === null) return [];
+    const last = editionAsSigned(state.given.publication, { case: of, edition: previous.edition });
+    if (!last.ok) return [];
+    return (["left_out", "acknowledgment"] as const).flatMap((part) => {
+      const words = wordsOf(statements[part]);
+      return words !== "" && words === wordsOf(last.value.document.statements[part]) ? [{ part }] : [];
+    });
+  },
+  unpublished_reference: ({ state, document }) => {
+    const here = new Set<string>([
+      document.case,
+      document.project,
+      ...document.chain.map(({ inquiry }) => inquiry),
+      ...document.materials.map((one) => one.document),
+      ...document.calculations.map((one) => one.calculation),
+    ]);
+    return recordsNamed(document).flatMap(({ id, as }) => {
+      if (here.has(id)) return [];
+      if (as === "project" || as === "document") return [{}];
+      if (as === "calculation") return [{ calculation: id as Id<"CALC"> }];
+      const isPublic =
+        as === "case"
+          ? editionsOf(state.given.publication, id as Id<"CASE">).length > 0
+          : as === "question" || as === "finding"
+            ? publicAlready(state, id)
+            : // What a leg, a determination or an outcome rests on and states is published by it.
+              true;
+      return isPublic ? [] : [{}];
+    });
+  },
+} satisfies Partial<Record<RecordCheck, (judging: OfText) => readonly Found[]>>;
 
 export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging: Judging) => readonly Found[] } = {
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
-  counsel_matter: ({ state, project, now }) => {
-    const { counselMatter } = state.given;
-    const isCounsel = (projects: readonly string[]) =>
-      projects.length > 0 && projects.every((one) => counselMatter(one as Id<string>));
-    return [
-      ...(counselMatter(project) ? [{}] : []),
-      ...now.pins.findings.flatMap(({ key, opens }) => (opens.some(isCounsel) ? [{ finding: key }] : [])),
-    ];
-  },
+  counsel_matter: ({ state, project, now }) => counselIn(state, project, now.pins),
   finding_moved: (judging) => {
     const { now, kept, document } = judging;
     // One that the project no longer concludes has no version to publish.
@@ -142,10 +206,7 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   },
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   source_not_consented: (judging) =>
-    lapsed(judging, "consent_lacking").map((at) => {
-      const source = judging.document.materials.find(({ sha256 }) => sha256 === at.material)?.source;
-      return source != null && "named" in source ? { ...at, name: source.named } : at;
-    }),
+    lapsed(judging, "consent_lacking").map((at) => ({ ...at, ...sourceNamed(judging.document, at.material ?? null) })),
   withheld_source_misstated: (judging) => lapsed(judging, "source_changed"),
   // Judged as of when it was prepared: what an owner said then stands until it is expunged or said anew.
   self_attested_misstated: (judging) => {
@@ -162,65 +223,21 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   withdrawal_waiting: ({ still }) => (still.lapsed.some(({ why }) => why === "withdrawal_waits") ? [{}] : []),
   // canon:da63c0 — Publication names a person outside any official, professional or public role only where their documented act, tie or interest bears on a finding
   // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
-  person_without_basis: (judging) => {
-    const { state, ctx, project, document, kept, now } = judging;
-    // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
-    const isPrivate = state.given.ownMatter(project);
-    const people = document.people.flatMap(({ name, basis, cites }) => {
-      const isBorneOut = basis === "consent" || basis === "already_public" || basis === "private_party";
-      const isBarred = isPrivate && (basis === "private_party" || basis === "consent");
-      return isBarred || (!isBorneOut && cites.length === 0) ? [{ name }] : [];
-    });
-    // The basis is the draft's own, and one that was taken back or changed there bears out nobody.
-    const stands = new Set(now.pins.people.map(({ key, stood }) => JSON.stringify([key, stood])));
-    const moved = (kept?.people ?? []).flatMap(({ key, stood }, place) => {
-      const name = document.people[place]?.name;
-      return stands.has(JSON.stringify([key, stood])) ? [] : [name === undefined ? {} : { name }];
-    });
-    const unnamed = namedWithoutBasis(state, ctx, document).map(({ name, at }) => ({ ...at, name }));
-    return [...people, ...moved, ...unnamed, ...lapsed(judging, "credit_changed")];
-  },
+  person_without_basis: (judging) => [
+    ...OF_THE_TEXT.person_without_basis(judging),
+    ...peopleMoved(judging.kept?.people ?? [], judging.now.pins.people, judging.document),
+    ...lapsed(judging, "credit_changed"),
+  ],
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
   acceptance_lapsed: (judging) => [
     ...judging.now.making.unaccepted.map(({ question, leg }) => ({ finding: findingKey(question), leg })),
     ...legsDiffering(judging, (leg) => ("accepted" in leg ? { ...leg.accepted, accepted: null } : null)),
   ],
-  statement_repeated: ({ state, document }) => {
-    const { previous, case: of, statements } = document;
-    if (previous === null) return [];
-    const last = editionAsSigned(state.given.publication, { case: of, edition: previous.edition });
-    if (!last.ok) return [];
-    return (["left_out", "acknowledgment"] as const).flatMap((part) => {
-      const words = wordsOf(statements[part]);
-      return words !== "" && words === wordsOf(last.value.document.statements[part]) ? [{ part }] : [];
-    });
-  },
+  statement_repeated: OF_THE_TEXT.statement_repeated,
   copy_outdated: (judging) => lapsed(judging, "copy_changed"),
   home_details_unchecked: (judging) => lapsed(judging, "cover_changed"),
   home_detail_told: ({ tells }) => tells,
-  unpublished_reference: (judging) => {
-    const { state, document } = judging;
-    const here = new Set<string>([
-      document.case,
-      document.project,
-      ...document.chain.map(({ inquiry }) => inquiry),
-      ...document.materials.map((one) => one.document),
-      ...document.calculations.map((one) => one.calculation),
-    ]);
-    return recordsNamed(document).flatMap(({ id, as }) => {
-      if (here.has(id)) return [];
-      if (as === "project" || as === "document") return [{}];
-      if (as === "calculation") return [{ calculation: id as Id<"CALC"> }];
-      const isPublic =
-        as === "case"
-          ? editionsOf(state.given.publication, id as Id<"CASE">).length > 0
-          : as === "question" || as === "finding"
-            ? publicAlready(judging, id)
-            : // What a leg, a determination or an outcome rests on and states is published by it.
-              true;
-      return isPublic ? [] : [{}];
-    });
-  },
+  unpublished_reference: OF_THE_TEXT.unpublished_reference,
   independence_misstated: (judging) => {
     const { document, now, kept } = judging;
     if (kept === null || now.undrawn.has("chain")) return [];
@@ -291,16 +308,3 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   framing_carried: () => [],
   not_publishable: ({ refused }) => refused,
 };
-
-/** Every document deleted as unlawful to hold that a case reaches, by the docket entry that deleted it: what it states,
- *  or what stands behind that, when what it states is named and nothing is said of what is behind. */
-// canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-export function unlawfulIn(state: State, now: Composition, kept: Pins | null, document: CaseDocument) {
-  const reached = kept?.materials ?? now.making.reach.materials;
-  return reached.flatMap(({ material, behind }): (Found & { readonly material: Sha256Hex | null })[] => {
-    const by = [material, ...behind].map((one) => unlawfulOver(state.given.docket, one as Id<string>)).find(Boolean);
-    const stated = document.materials.find((one) => one.document === material)?.sha256;
-    const at = stated ?? now.making.stated(material)?.stated ?? null;
-    return by == null ? [] : [{ material: at, why: "material_unlawful", entry: by }];
-  });
-}

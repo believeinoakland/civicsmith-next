@@ -1,19 +1,18 @@
 // Judging a case, composed just now or prepared before: every check of the one table, what the published record would
 // refuse, and all an owner is shown. What must be waited for is asked first; whether each source may still be shown so
 // is asked last, in the turn that answers (rule: withheld first, consent last).
-import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { evidenceStill } from "@civicsmith/slice-case-evidence";
 import { CHECKS, checkCaseDocument, type DocumentCheck, type RecordCheck } from "@civicsmith/slice-case-judging";
-import { type EditionForeseen, foreseeEdition } from "@civicsmith/slice-publication";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
-import { findingKey } from "./chain.ts";
 import { CHECKED, WANTED_AS } from "./checked.ts";
-import { type Found, JUDGED, type Judging, unlawfulIn } from "./checks.ts";
+import { type Found, JUDGED, type Judging } from "./checks.ts";
 import { type Composition, composedAgain, compositionOf } from "./compose.ts";
 import { coveredTold } from "./covered.ts";
+import { foresee, reachedBy } from "./foreseen.ts";
 import { TOLD_WANT } from "./making.ts";
 import { noticesOf, stancesOf } from "./notices.ts";
 import { ownMatterStated } from "./own-matter.ts";
@@ -23,7 +22,7 @@ import { isSession, State } from "./state.ts";
 import { NOWHERE } from "./texts.ts";
 import { accept, refuse } from "./values.ts";
 
-type Check = DocumentCheck | RecordCheck | "not_publishable";
+export type Check = DocumentCheck | RecordCheck | "not_publishable";
 /** Who may be told that a check failed: whoever reads a copy, but for these. Why the first fail would tell of a person,
  *  a source or a tie; the others tell of what is inside the team. */
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
@@ -42,9 +41,12 @@ const TO_OWNERS: ReadonlySet<Check> = new Set<Check>([
   "not_publishable",
 ]);
 const TO_MEMBERS: ReadonlySet<Check> = new Set<Check>(["counsel_matter", "unpublished_reference"]);
-const toldTo = (check: Check): MissingToldTo =>
+export const toldTo = (check: Check): MissingToldTo =>
   TO_OWNERS.has(check) ? "owners" : TO_MEMBERS.has(check) ? "members" : "readers";
-const faultOf = (check: Check, { name = null, why, entry, ...at }: Omit<Found, "name"> & { name?: string | null }) =>
+export const faultOf = (
+  check: Check,
+  { name = null, why, entry, ...at }: Omit<Found, "name"> & { name?: string | null },
+) =>
   ({
     ...NOWHERE,
     ...at,
@@ -138,56 +140,14 @@ function documentFaults(document: CaseDocument, undrawn: ReadonlySet<EvidencePar
   });
 }
 
-// ---- what the published record would refuse ----
+// ---- the whole ----
 
-type Foreseen = {
-  /** Whether the published record was asked everything. */
-  readonly foreseen: boolean;
-  readonly refused: readonly Found[];
-  /** What of the text this program can't read, or takes for another team's. */
-  readonly unread: EvidencePart | null;
-};
 /** Whoever would sign: an owner who asks. For any other member who is shown what is missing, that they are no owner
  *  is no fault of the case, so it is asked for one who is. */
 function signerOf({ state, ctx, project, kept }: Pick<Judging, "state" | "ctx" | "project" | "kept">) {
   const owners = state.given.owners(project)?.owners ?? [];
   return kept !== null || owners.includes(ctx.caller) ? ctx.caller : (owners[0] ?? ctx.caller);
 }
-// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
-function foresee(
-  asked: Pick<Judging, "state" | "ctx" | "project" | "kept" | "now" | "document">,
-  text: string | null,
-  isNew: boolean,
-): Foreseen {
-  const { state, now, kept, document } = asked;
-  const unlawful = unlawfulIn(state, now, kept, document);
-  if (text === null) return { foreseen: false, refused: unlawful, unread: null };
-  const answer = foreseeEdition(state.given.publication, text, signerOf(asked));
-  // A document that fails its own checks is told by those, and nothing more is asked of it until they are met.
-  if (!answer.ok)
-    return {
-      foreseen: false,
-      refused: unlawful,
-      unread: answer.code === "case_checks_failed" ? null : answer.code === "team_differs" ? "team" : "method",
-    };
-  const told = (answer.value as EditionForeseen).flatMap(({ refused: why, detail }): Found[] => {
-    // A new case has no id until it is prepared.
-    if (isNew && why === "case_not_drawn") return [];
-    const { finding, file, by } = detail;
-    if (why === "material_unlawful" && unlawful.some((one) => one.material === (file ?? null))) return [];
-    return [
-      {
-        why,
-        entry: by ?? null,
-        ...(finding === undefined ? {} : { finding: findingKey(finding) }),
-        ...(file === undefined ? {} : { material: file as Sha256Hex }),
-      },
-    ];
-  });
-  return { foreseen: true, refused: [...unlawful, ...told], unread: null };
-}
-
-// ---- the whole ----
 
 /** What a case is judged from, whichever it is. */
 type Judged = {
@@ -261,7 +221,11 @@ export async function judgeCase(
   if (!isJoined()) return refuse("draft_unknown");
 
   const asked = { state, ctx, project, draft: draft.draft, document, now, kept };
-  const { foreseen, refused, unread } = foresee(asked, text, isNew);
+  const { foreseen, refused, unread } = foresee(
+    { state, document, reached: reachedBy(now, kept), statedAs: now.making.stated, signer: signerOf(asked) },
+    text,
+    isNew,
+  );
   const still = evidenceStill(state.given.evidencing, ctx, draft, judged.evidencePins);
   const judging: Judging = { ...asked, tells: tells ?? [], refused, still };
   const parts: readonly EvidencePart[] = [
@@ -299,7 +263,7 @@ export async function judgeCase(
 /** What one check finds, each fault once. One that throws is that check's fault, never passed over; one that is judged
  *  of the moment a case is prepared alone has nothing to find in one prepared before. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function recordFaults(check: keyof typeof JUDGED, judging: Judging): readonly C.CaseFault[] {
+export function recordFaults(check: keyof typeof JUDGED, judging: Judging): readonly C.CaseFault[] {
   if (judging.kept !== null && CHECKED[check].voids.length === 0) return [];
   let found: readonly Found[];
   try {

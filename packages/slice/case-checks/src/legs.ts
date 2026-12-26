@@ -42,6 +42,7 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
     const isWhole = piece.place.kind === "document";
     const quoted = piece.text.words ?? (isWhole || piece.text.why === "cited_as_itself" ? "" : null);
     if (quoted === null) return null;
+    if (!isWhole) making.quote({ document: target.document, address: target.address });
     const cited = making.cited.get(target.document) ?? new Map();
     making.cited.set(target.document, cited.set(target.address, { address: target.address, place: piece.place }));
     // Neither the leg's address nor the passage's is the record's own where the fingerprint is sealed.

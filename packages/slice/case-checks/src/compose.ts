@@ -2,7 +2,7 @@
 // every feed's position first; what the case reaches; whether a source is withheld, with each document (`materialOf`);
 // then the parts, those a cite may name before the sentences that cite them; and last, in the turn that answers, what
 // may be shown of each source again.
-import { canonicalJson, type Id, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { GRADING_VERSION } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
@@ -32,9 +32,9 @@ import { type Pins, pinned } from "./pins.ts";
 import { searchedStated } from "./searched.ts";
 import { type SlotsRead, slotsStated } from "./slots.ts";
 import { isSession, State } from "./state.ts";
-import { barStated, lensStated, peopleStated, previousStated, stakesStated, teamStated } from "./team.ts";
+import { barStated, lensStated, peopleStated, previousStated, stakesMark, stakesStated, teamStated } from "./team.ts";
 import { timelineStated } from "./timeline.ts";
-import { accept, asJson, bytesIn, refuse } from "./values.ts";
+import { accept, bytesIn, refuse } from "./values.ts";
 import { citesOf, commentsStated, exclusionsStated, readersStated, STATEMENTS, sentencesStated } from "./words.ts";
 
 type Refused = Extract<Awaited<ReturnType<typeof C.composeCase>>, { readonly ok: false }>["code"];
@@ -254,7 +254,7 @@ async function composedOnce(
     findings: chain.pins,
     materials: making.materialPins(),
     ties: tiesMark(given.organisations, draft.project),
-    stakes: sha256(canonicalJson(asJson(stakes))),
+    stakes: stakesMark(state, draft.project),
     determinations: slots.stated,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
